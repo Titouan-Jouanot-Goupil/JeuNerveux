@@ -12,7 +12,7 @@ import com.example.app.ui.Gui;
 
 import java.awt.*;
 
-/** Spend Spirit Essence on permanent upgrades between runs. */
+/** The camp of an adventure save: spend Spirit Essence on permanent upgrades, pick the waystone, start a run. */
 public class CampScreen implements Screen {
 
     private static final Color BACKGROUND_TOP = new Color(24, 30, 46);
@@ -47,6 +47,7 @@ public class CampScreen implements Screen {
         drawFire(g2, w - 70, 70);
 
         Gui.text(g2, "Shaman Camp", 24, 50, Gui.H1, Gui.GOLD);
+        Gui.text(g2, save.name, 230, 48, Gui.BODY_BOLD, Gui.MUTED);
         Gui.text(g2, "Spirit Essence is kept even when you fall. Spend it to grow stronger.", 24, 74, Gui.SMALL, Gui.MUTED);
         Gui.text(g2, "Essence  " + save.essence, 24, 100, Gui.H2, Gui.ESSENCE);
 
@@ -84,7 +85,7 @@ public class CampScreen implements Screen {
 
         int bw = 220, bh = 42, by = h - 54;
         if (Gui.button(gc, g2, w / 2 - bw - 10, by, bw, bh, "Back", true)) {
-            gc.showTitle();
+            gc.setScreen(new SaveSlotsScreen(gc));
         }
         if (Gui.button(gc, g2, w / 2 + 10, by, bw, bh, "Start Adventure", true)) {
             gc.startAdventure();
@@ -117,7 +118,7 @@ public class CampScreen implements Screen {
             save.save();
         }
         String level = z > 0 ? "  (level " + Progression.entryLevel(Progression.tierOf(z, zones)) + ")" : "";
-        Gui.textCentered(g2, "Waystone: " + (z + 1) + ". " + names[Math.min(z, names.length - 1)] + level, cx, y + 20, Gui.BODY_BOLD, furthest > 0 ? Gui.GOLD : Gui.MUTED);
+        Gui.textCentered(g2, "Waystone: " + (z + 1) + ". " + (save.zoneSeen[Math.min(z, save.zoneSeen.length - 1)] ? names[Math.min(z, names.length - 1)] : "???") + level, cx, y + 20, Gui.BODY_BOLD, furthest > 0 ? Gui.GOLD : Gui.MUTED);
     }
 
     private void drawFire(Graphics2D g2, int cx, int cy) {

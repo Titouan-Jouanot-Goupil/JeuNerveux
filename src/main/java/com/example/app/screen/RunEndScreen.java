@@ -13,7 +13,7 @@ import java.util.List;
 public class RunEndScreen implements Screen {
 
     private final GameCanvas gc;
-    private final World world;
+    public final World world;
 
     public RunEndScreen(GameCanvas gc, World world) {
         this.gc = gc;
@@ -59,10 +59,14 @@ public class RunEndScreen implements Screen {
             y += 28;
         }
 
-        Gui.textCentered(g2, "Spirit Essence +" + world.stats.essence, cx, py + ph - 92, Gui.H2, Gui.ESSENCE);
+        boolean adventure = world.mode.banksEssence();
+        if (adventure) {
+            Gui.textCentered(g2, "Spirit Essence +" + world.stats.essence, cx, py + ph - 92, Gui.H2, Gui.ESSENCE);
+        }
 
+        int buttons = adventure ? 3 : 2;
         int bw = 124, bh = 44, by = py + ph - 70, gap = 10;
-        int bx = cx - (bw * 3 + gap * 2) / 2;
+        int bx = cx - (bw * buttons + gap * (buttons - 1)) / 2;
         if (Gui.button(gc, g2, bx, by, bw, bh, "Play again", true)) {
             if (world.mode instanceof com.example.app.game.AdventureMode) {
                 gc.startAdventure();
@@ -70,10 +74,10 @@ public class RunEndScreen implements Screen {
                 gc.startRun(world.mode.freshCopy());
             }
         }
-        if (Gui.button(gc, g2, bx + bw + gap, by, bw, bh, "Camp", true)) {
+        if (adventure && Gui.button(gc, g2, bx + bw + gap, by, bw, bh, "Camp", true)) {
             gc.setScreen(new CampScreen(gc));
         }
-        if (Gui.button(gc, g2, bx + (bw + gap) * 2, by, bw, bh, "Title", true)) {
+        if (Gui.button(gc, g2, bx + (bw + gap) * (buttons - 1), by, bw, bh, "Title", true)) {
             gc.showTitle();
         }
     }

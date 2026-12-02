@@ -431,3 +431,40 @@ Road travel test on the default world (normal speed, gates open, start to dragon
 Average 122 s per zone; the spread comes from the road lengths in the picture (the builder report predicts
 them within 10 %). 60-61 FPS the whole way, worst frame 3.3 ms median, 13.8 ms max after the first load
 (54 ms), 35-160 regions loaded (LRU cap), 40 units simulated on average (76 max).
+
+## M16 - Adventure saves and fog of war (v3.1.0)
+
+- **Save slots**: Adventure has 6 saves (title > Adventure). Each one keeps its camp, essence, heroes, bosses,
+  waystone, cycle, discovered species, zones entered and explored map, plus its play time and last played date.
+  Empty slots offer "New game"; a save offers "Play" (its camp) or "Continue" when a run is in progress, and
+  "Delete" behind a confirmation. Files: `saves/slotN.properties`, `saves/slotN.fog`, `saves/records.properties`.
+- **Run in progress**: "Save and quit" in the pause menu, closing the window, or the autosave every 60 s keep
+  the run (position, HP, level, XP, army with each creature's stats, run rewards and statistics); "Continue"
+  puts the shaman back where it stood. Dying, abandoning or winning ends the run as before.
+- The old single `save.properties` becomes slot 1 on the first launch (kinds already killed and beaten bosses
+  count as discovered; zones up to the furthest open one as entered) and is kept as `save.properties.old`.
+- **Endless is always fresh**: no save, no camp upgrades, essence not banked; War Cry and Spirit Bolt are unlocked,
+  3 meadow creatures start tamed and the first wave comes after 10 s (was 6 s) to make up for the missing
+  upgrades. Only the best score and wave (and the run count) are kept, in `records.properties`.
+- **Fog of war** (per save, `game/FogMap`): the world is split in 4x4-tile cells; 18 tiles around the shaman
+  become known. The minimap and the world map draw unexplored land dark (updated cell by cell, no full redraw),
+  wild creatures show on the minimap only within sight, boss markers appear once their lair has been seen and
+  zone names stay "???" until entered (map, camp waystone, saves screen). The fog belongs to the world picture
+  it was explored on.
+- **Species**: a species is known once one has been defeated (first kill: "New species: ..."). The hero panel
+  lists only known species, zone tabs stay "?" until their first one, and a boss's health bar or Endless banner
+  says "???" until that boss has been beaten once. Endless starts every run knowing nothing.
+- Fix: closing the window never reached the game (the "keep the run on close" code was not called). The window
+  now asks the game thread to keep the run (up to 1 s) before it exits.
+- Autopilot: `-Djn.saves=<folder>` (replaces `-Djn.save`), `-Djn.autopilot.mode=slots`,
+  `-Djn.autopilot.clicks=t:x,y;...` (injected clicks, each followed by a capture), `-Djn.autopilot.close=<s>`,
+  world map capture at 64 s,
+  the run-end log gives the reason, time, level and kills.
+
+Checks: a 75 s run autosaved at 60 s (level 3, 6 creatures, 5 species, fog file) and the next launch resumed it
+(same level, army, HP, kills, 274 explored cells); saves screen with a run in progress and a second save; delete
+confirmation (Cancel keeps it, Delete removes both files); New game from an empty slot; Endless leaves the slot
+files untouched (md5) and writes only its records; the legacy save of this machine migrated (copy in a test home
+folder); hero panel and world map captured with the fog; jar run. Closing the window at 20 s (before any
+autosave) kept the run (level 2, 6 kills, 3 creatures). Endless bot before / after the start changes:
+waves 5, 2, 1, 5 -> 5, 7 in 5 minutes.

@@ -8,7 +8,8 @@ import java.util.List;
 
 /**
  * Endless Survival: an arena, waves of hunting animals that grow stronger, a boss every 5 waves.
- * Camp upgrades apply, but heroes start locked every run. Score = kills x 10 + waves x 100 + bosses x 500.
+ * Always a fresh start: no save, no camp upgrades (both abilities are unlocked), heroes and discovered species
+ * start empty every run. Only the records are kept. Score = kills x 10 + waves x 100 + bosses x 500.
  */
 public class EndlessMode extends GameMode {
 
@@ -20,7 +21,11 @@ public class EndlessMode extends GameMode {
     public static final int LAST_ZONE_WAVE = 37;
 
     private int wave;
-    private double waveTimer = 6;     // first wave comes quickly
+    private double waveTimer = FIRST_WAVE;
+    /** Seconds before the first wave (time to tame the calm animals around). */
+    public static final double FIRST_WAVE = 10;
+    /** Meadow creatures tamed at the start (Endless has no camp upgrades). */
+    public static final int START_BAND = 3;
     private double clearTimer = -1;
     private int waveAlive;
     private double bannerTimer;
@@ -29,13 +34,18 @@ public class EndlessMode extends GameMode {
 
     @Override
     public void start() {
-        SaveData save = SaveData.get();
-        bestBefore = save.endlessBestScore;
+        bestBefore = Records.get().endlessBestScore;
         w.gc.tileM.loadMap(MAP);
         double cx = w.gc.tileM.getMaxWorldCol() / 2 * w.ts + w.ts / 2.0;
         double cy = w.gc.tileM.getMaxWorldRow() / 2 * w.ts + w.ts * 0.8;
         w.spawnPlayer(cx, cy, AdventureMode.SHAMAN_HP, AdventureMode.SHAMAN_DMG);
-        w.applyUpgrades(save);
+        w.applyUpgrades(new int[Upgrade.values().length]);
+        w.abilities.unlocked[Abilities.WAR_CRY] = true;
+        w.abilities.unlocked[Abilities.SPIRIT_BOLT] = true;
+        w.companionZone = 1;      // creatures of the first zone
+        for (int i = 0; i < START_BAND; i++) {
+            w.addStartingMinion(w.companionType());
+        }
         // A few calm meadow animals to tame before the first wave
         for (int i = 0; i < 3; i++) {
             if (w.randomSpotIn(3, 3, w.gc.tileM.getMaxWorldCol() - 4, w.gc.tileM.getMaxWorldRow() - 4, w.ts * 5, w.tmp)) {
@@ -102,7 +112,7 @@ public class EndlessMode extends GameMode {
                 p.aggro = true;
             }
             budget /= 2;
-            showBanner("Wave " + wave + " - " + boss.displayName + "!", 3);
+            showBanner("Wave " + wave + " - " + w.nameOf(boss) + "!", 3);
         } else {
             showBanner("Wave " + wave, 2);
         }
@@ -184,15 +194,13 @@ public class EndlessMode extends GameMode {
 
     @Override
     public void onRunEnd(boolean victory) {
-        SaveData save = SaveData.get();
+        // Endless keeps nothing but its records
+        Records r = Records.get();
         w.stats.score = score();
-        save.essence += w.stats.essence;
-        save.totalEssence += w.stats.essence;
-        save.runs++;
-        save.totalKills += w.stats.kills;
-        save.endlessBestScore = Math.max(save.endlessBestScore, w.stats.score);
-        save.endlessBestWave = Math.max(save.endlessBestWave, wave);
-        save.save();
+        r.endlessRuns++;
+        r.endlessBestScore = Math.max(r.endlessBestScore, w.stats.score);
+        r.endlessBestWave = Math.max(r.endlessBestWave, wave);
+        r.save();
     }
 
     @Override
@@ -218,6 +226,11 @@ public class EndlessMode extends GameMode {
             Gui.textCentered(g2, banner, w.gc.screenWidth / 2, 140, Gui.H1, Gui.GOLD);
             g2.setComposite(old);
         }
+    }
+
+    @Override
+    public boolean announcesDiscoveries() {
+        return true;
     }
 
     @Override

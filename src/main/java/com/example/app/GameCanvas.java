@@ -213,6 +213,18 @@ public class GameCanvas extends Canvas implements Runnable {
                 next = now + stepNs; // too far behind (debugger, window drag...): don't try to catch up
             }
 
+            java.util.concurrent.CountDownLatch close = closeLatch;
+            if (close != null) {
+                // The window is closing: keep the run on the game thread, then let the window exit
+                closeLatch = null;
+                try {
+                    onWindowClosing();
+                } catch (RuntimeException e) {
+                    e.printStackTrace();
+                } finally {
+                    close.countDown();
+                }
+            }
             keyH.beginFrame();
             mouseH.beginFrame();
             long t0 = System.nanoTime();
@@ -288,11 +300,28 @@ public class GameCanvas extends Canvas implements Runnable {
         Toolkit.getDefaultToolkit().sync();
     }
 
-    /** Keep the rewards of a run in progress when the window is closed. */
-    public void onWindowClosing() {
+    private volatile java.util.concurrent.CountDownLatch closeLatch;
+
+    /** Called by the window (AWT thread) before it exits: waits up to 1 s for the game thread to keep the run. */
+    public void requestClose() {
+        java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        closeLatch = latch;
+        try {
+            latch.await(1, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Window closed during a run: an adventure is saved to continue later, other modes keep their rewards. */
+    private void onWindowClosing() {
         Screen s = screen;
         if (s instanceof PlayScreen ps) {
-            ps.world.commitRun();
+            if (ps.world.mode.canSaveRun() && !ps.world.ending) {
+                ps.world.mode.saveRun();
+            } else {
+                ps.world.commitRun();
+            }
         }
     }
 

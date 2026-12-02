@@ -1,29 +1,50 @@
 package com.example.app.game;
 
 import com.example.app.utils.FileUtils;
+import com.example.app.world.WorldInfo;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
 
 /**
- * Everything kept between runs, saved in <user home>/.myapp/jeuNerveux/save.properties.
- * Loaded once at startup ({@link #get()}), saved after every run and every purchase.
+ * One adventure save slot: everything kept between runs (camp upgrades, heroes, bosses, waystone, discovered
+ * species, explored map) and the run in progress when the player chose "Save and quit".
+ * Slots are files in <user home>/.myapp/jeuNerveux/saves/ (slotN.properties + slotN.fog, the explored map);
+ * -Djn.saves=<folder> uses another folder. Endless Survival never uses a slot (see {@link Records}).
  */
 public final class SaveData {
 
-    private static final String FILE = "save.properties";
-    private static SaveData instance;
+    public static final int SLOTS = 6;
+    private static SaveData current;
+    private static boolean migrated;
+
+    public final int slot;
+    public String name;
+    public long created, lastPlayed;
+    public double playTime;
 
     public int essence;
     public int totalEssence;
     public final int[] upgrades = new int[Upgrade.values().length];
 
-    // Adventure heroes (Endless starts every run without heroes)
-    public final int[] heroKills = new int[AnimalType.values().length];
-    public final boolean[] heroDeployed = new boolean[AnimalType.values().length];
+    // Heroes (permanent in Adventure)
+    public final int[] heroKills = new int[AnimalType.count()];
+    public final boolean[] heroDeployed = new boolean[AnimalType.count()];
+
+    // Fog of war: species known once killed, zones known once entered, the map once seen (fog file)
+    public final boolean[] discovered = new boolean[AnimalType.count()];
+    public final boolean[] zoneSeen = new boolean[16];
+    private FogMap fog;
 
     // Adventure world progress
     public final boolean[] bossDefeated = new boolean[16];
@@ -31,23 +52,165 @@ public final class SaveData {
     public int cycle;               // adventure victories make the next cycle harder
     public int waystone;            // zone the next adventure starts in (entrance of an unlocked zone)
 
-    // Endless
-    public int endlessBestScore;
-    public int endlessBestWave;
-
     // Stats
     public int runs;
     public int totalKills;
 
-    private SaveData() {
+    /** Run kept by "Save and quit" (null when no run is in progress). */
+    public RunState run;
+
+    /** A run in progress: where the shaman stands and what the run has gathered so far. */
+    public static final class RunState {
+        public double x, y, hpRatio = 1;
+        public int level = 1;
+        public double xp, essence;
+        public double time;
+        public int kills, captures, maxArmy, bossesKilled, heroesUnlocked;
+        public final List<Minion> minions = new ArrayList<>();
     }
 
-    public static SaveData get() {
-        if (instance == null) {
-            instance = load();
-        }
-        return instance;
+    /** A tamed creature of a saved run. */
+    public record Minion(AnimalType type, boolean elite, double size, double baseHp, double baseDmg,
+                         double atkInterval, double speed, double hpRatio) {
     }
+
+    private SaveData(int slot) {
+        this.slot = slot;
+        this.name = "Save " + slot;
+    }
+
+    // ------------------------------------------------------------------ SLOTS
+
+    /** The selected slot; selects the last used one (or creates slot 1) when none is selected yet. */
+    public static SaveData get() {
+        if (current == null) {
+            int last = Records.get().lastSlot;
+            SaveData s = last >= 1 && last <= SLOTS ? peek(last) : null;
+            for (int i = 1; s == null && i <= SLOTS; i++) {
+                s = peek(i);
+            }
+            if (s == null) {
+                s = create(1);
+            }
+            current = s;
+        }
+        return current;
+    }
+
+    /** The selected slot, or null. */
+    public static SaveData current() {
+        return current;
+    }
+
+    /** Make a slot the current one (null if it does not exist). */
+    public static SaveData select(int slot) {
+        SaveData s = peek(slot);
+        if (s != null) {
+            current = s;
+            Records r = Records.get();
+            r.lastSlot = slot;
+            r.save();
+        }
+        return s;
+    }
+
+    /** Start a new save in a slot (replacing what was there) and select it. */
+    public static SaveData create(int slot) {
+        SaveData s = new SaveData(slot);
+        s.created = System.currentTimeMillis();
+        s.lastPlayed = s.created;
+        s.save();
+        current = s;
+        Records r = Records.get();
+        r.lastSlot = slot;
+        r.save();
+        return s;
+    }
+
+    /** Read a slot without selecting it (null when empty). */
+    public static SaveData peek(int slot) {
+        try {
+            Path p = file(slot, ".properties");
+            if (!Files.exists(p)) {
+                return null;
+            }
+            return load(slot, p);
+        } catch (IOException e) {
+            System.err.println("Could not read save " + slot + ": " + e);
+            return null;
+        }
+    }
+
+    /** Delete a slot and its explored map (cannot be undone). */
+    public static void delete(int slot) {
+        try {
+            Files.deleteIfExists(file(slot, ".properties"));
+            Files.deleteIfExists(file(slot, ".fog"));
+        } catch (IOException e) {
+            System.err.println("Could not delete save " + slot + ": " + e);
+        }
+        if (current != null && current.slot == slot) {
+            current = null;
+        }
+    }
+
+    /** Folder holding the slots (and the records). */
+    public static Path dir() throws IOException {
+        String override = System.getProperty("jn.saves");
+        Path dir = override != null ? Path.of(override) : FileUtils.getUserGameDir("saves");
+        Files.createDirectories(dir);
+        if (override == null && !migrated) {
+            migrated = true;
+            migrateLegacy(dir);
+        }
+        return dir;
+    }
+
+    private static Path file(int slot, String ext) throws IOException {
+        return dir().resolve("slot" + slot + ext);
+    }
+
+    /** Saves from before 3.1 were one file: it becomes slot 1 (its Endless records go to the records file). */
+    private static void migrateLegacy(Path dir) {
+        try {
+            Path legacy = FileUtils.getUserGameDir().resolve("save.properties");
+            Path slot1 = dir.resolve("slot1.properties");
+            if (!Files.exists(legacy) || Files.exists(slot1)) {
+                return;
+            }
+            Properties props = read(legacy);
+            Files.copy(legacy, slot1);
+            SaveData s = load(1, slot1);
+            for (AnimalType t : AnimalType.values()) {
+                if (s.heroKills[t.ordinal()] > 0) {
+                    s.discovered[t.ordinal()] = true;
+                }
+            }
+            for (int z = 0; z < s.bossDefeated.length; z++) {
+                if (s.bossDefeated[z]) {
+                    s.zoneSeen[z] = true;
+                    s.zoneSeen[Math.min(s.zoneSeen.length - 1, z + 1)] = true;
+                    AnimalType boss = AdventureLayout.BOSSES[Math.min(AdventureLayout.BOSSES.length - 1, z)];
+                    s.discovered[boss.ordinal()] = true;
+                }
+            }
+            s.zoneSeen[0] = true;
+            s.created = System.currentTimeMillis();
+            s.lastPlayed = s.created;
+            s.save();
+            Records r = Records.get();
+            r.endlessBestScore = Math.max(r.endlessBestScore, intOf(props, "endless.bestScore"));
+            r.endlessBestWave = Math.max(r.endlessBestWave, intOf(props, "endless.bestWave"));
+            r.lastSlot = 1;
+            r.save();
+            Files.move(legacy, legacy.resolveSibling("save.properties.old"), StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("[SAVE] old save moved to slot 1");
+        } catch (Exception e) {
+            System.err.println("Could not move the old save to slot 1: " + e);
+        }
+    }
+
+    // ------------------------------------------------------------------ CAMP
 
     public int rank(Upgrade u) {
         return upgrades[u.ordinal()];
@@ -68,95 +231,6 @@ public final class SaveData {
         return true;
     }
 
-    private static Path path() throws java.io.IOException {
-        String override = System.getProperty("jn.save");
-        if (override != null) {
-            return Path.of(override);
-        }
-        return FileUtils.getUserGameDir().resolve(FILE);
-    }
-
-    private static SaveData load() {
-        SaveData d = new SaveData();
-        try {
-            Path p = path();
-            if (!Files.exists(p)) {
-                return d;
-            }
-            Properties props = new Properties();
-            try (InputStream in = Files.newInputStream(p)) {
-                props.load(in);
-            }
-            d.essence = intOf(props, "essence");
-            d.totalEssence = intOf(props, "totalEssence");
-            for (Upgrade u : Upgrade.values()) {
-                d.upgrades[u.ordinal()] = Math.min(u.maxRank, intOf(props, "upgrade." + u.name()));
-            }
-            for (AnimalType t : AnimalType.values()) {
-                d.heroKills[t.ordinal()] = intOf(props, "hero.kills." + t.name());
-                d.heroDeployed[t.ordinal()] = "true".equals(props.getProperty("hero.deployed." + t.name()));
-            }
-            for (int i = 0; i < d.bossDefeated.length; i++) {
-                d.bossDefeated[i] = "true".equals(props.getProperty("boss." + i));
-            }
-            d.victories = intOf(props, "victories");
-            d.cycle = intOf(props, "cycle");
-            d.waystone = intOf(props, "waystone");
-            d.endlessBestScore = intOf(props, "endless.bestScore");
-            d.endlessBestWave = intOf(props, "endless.bestWave");
-            d.runs = intOf(props, "runs");
-            d.totalKills = intOf(props, "totalKills");
-        } catch (Exception e) {
-            System.err.println("Could not read save file, starting fresh: " + e);
-        }
-        return d;
-    }
-
-    private static int intOf(Properties props, String key) {
-        try {
-            return Integer.parseInt(props.getProperty(key, "0").trim());
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    public void save() {
-        Properties props = new Properties();
-        props.setProperty("essence", String.valueOf(essence));
-        props.setProperty("totalEssence", String.valueOf(totalEssence));
-        for (Upgrade u : Upgrade.values()) {
-            props.setProperty("upgrade." + u.name(), String.valueOf(upgrades[u.ordinal()]));
-        }
-        for (AnimalType t : AnimalType.values()) {
-            if (heroKills[t.ordinal()] > 0) {
-                props.setProperty("hero.kills." + t.name(), String.valueOf(heroKills[t.ordinal()]));
-            }
-            if (heroDeployed[t.ordinal()]) {
-                props.setProperty("hero.deployed." + t.name(), "true");
-            }
-        }
-        for (int i = 0; i < bossDefeated.length; i++) {
-            props.setProperty("boss." + i, String.valueOf(bossDefeated[i]));
-        }
-        props.setProperty("victories", String.valueOf(victories));
-        props.setProperty("cycle", String.valueOf(cycle));
-        props.setProperty("waystone", String.valueOf(waystone));
-        props.setProperty("endless.bestScore", String.valueOf(endlessBestScore));
-        props.setProperty("endless.bestWave", String.valueOf(endlessBestWave));
-        props.setProperty("runs", String.valueOf(runs));
-        props.setProperty("totalKills", String.valueOf(totalKills));
-        try {
-            Path p = path();
-            Path tmp = p.resolveSibling(FILE + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                props.store(out, "JeuNerveux save");
-            }
-            Files.move(tmp, p, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception e) {
-            System.err.println("Could not write save file: " + e);
-        }
-    }
-
     /** Furthest zone reachable: every boss before it is defeated (waystones up to it are open). */
     public int furthestZone(int zones) {
         int z = 0;
@@ -171,22 +245,234 @@ public final class SaveData {
         return Math.max(0, Math.min(waystone, furthestZone(zones)));
     }
 
-    /** Reset everything (used by the "reset progress" button). */
-    public void reset() {
-        SaveData fresh = new SaveData();
-        essence = fresh.essence;
-        totalEssence = 0;
-        java.util.Arrays.fill(upgrades, 0);
-        java.util.Arrays.fill(heroKills, 0);
-        java.util.Arrays.fill(heroDeployed, false);
-        java.util.Arrays.fill(bossDefeated, false);
-        victories = 0;
-        cycle = 0;
-        waystone = 0;
-        endlessBestScore = 0;
-        endlessBestWave = 0;
-        runs = 0;
-        totalKills = 0;
-        save();
+    public int discoveredCount() {
+        int n = 0;
+        for (boolean d : discovered) {
+            if (d) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    public int bossesDefeated() {
+        int n = 0;
+        for (boolean b : bossDefeated) {
+            if (b) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------ FOG OF WAR
+
+    /** Explored map of this save on `world` (loaded once; a different world starts a new fog). */
+    public FogMap fog(WorldInfo world) {
+        if (fog != null && fog.worldId.equals(world.sourceHash)) {
+            return fog;
+        }
+        fog = null;
+        try {
+            Path p = file(slot, ".fog");
+            if (Files.exists(p)) {
+                fog = FogMap.decode(Files.readAllBytes(p), world.cols, world.rows, world.sourceHash);
+            }
+        } catch (IOException e) {
+            System.err.println("Could not read the explored map: " + e);
+        }
+        if (fog == null) {
+            fog = new FogMap(world.cols, world.rows, world.sourceHash);
+        }
+        return fog;
+    }
+
+    // ------------------------------------------------------------------ FILE
+
+    private static Properties read(Path p) throws IOException {
+        Properties props = new Properties();
+        try (InputStream in = Files.newInputStream(p)) {
+            props.load(in);
+        }
+        return props;
+    }
+
+    private static SaveData load(int slot, Path p) throws IOException {
+        Properties props = read(p);
+        SaveData d = new SaveData(slot);
+        d.name = props.getProperty("name", d.name);
+        d.created = longOf(props, "created");
+        d.lastPlayed = longOf(props, "lastPlayed");
+        d.playTime = doubleOf(props, "playTime");
+        d.essence = intOf(props, "essence");
+        d.totalEssence = intOf(props, "totalEssence");
+        for (Upgrade u : Upgrade.values()) {
+            d.upgrades[u.ordinal()] = Math.min(u.maxRank, intOf(props, "upgrade." + u.name()));
+        }
+        Map<String, AnimalType> byName = new HashMap<>();
+        for (AnimalType t : AnimalType.values()) {
+            byName.put(t.name(), t);
+            d.heroKills[t.ordinal()] = intOf(props, "hero.kills." + t.name());
+            d.heroDeployed[t.ordinal()] = "true".equals(props.getProperty("hero.deployed." + t.name()));
+        }
+        for (String id : props.getProperty("discovered", "").split(",")) {
+            AnimalType t = byName.get(id.trim().toUpperCase(Locale.ROOT));
+            if (t != null) {
+                d.discovered[t.ordinal()] = true;
+            }
+        }
+        for (String z : props.getProperty("zonesSeen", "").split(",")) {
+            try {
+                int i = Integer.parseInt(z.trim());
+                if (i >= 0 && i < d.zoneSeen.length) {
+                    d.zoneSeen[i] = true;
+                }
+            } catch (NumberFormatException ignored) {
+                // empty list
+            }
+        }
+        for (int i = 0; i < d.bossDefeated.length; i++) {
+            d.bossDefeated[i] = "true".equals(props.getProperty("boss." + i));
+        }
+        d.victories = intOf(props, "victories");
+        d.cycle = intOf(props, "cycle");
+        d.waystone = intOf(props, "waystone");
+        d.runs = intOf(props, "runs");
+        d.totalKills = intOf(props, "totalKills");
+        if ("true".equals(props.getProperty("run"))) {
+            RunState r = new RunState();
+            r.x = doubleOf(props, "run.x");
+            r.y = doubleOf(props, "run.y");
+            r.hpRatio = doubleOf(props, "run.hp");
+            r.level = Math.max(1, intOf(props, "run.level"));
+            r.xp = doubleOf(props, "run.xp");
+            r.essence = doubleOf(props, "run.essence");
+            r.time = doubleOf(props, "run.time");
+            r.kills = intOf(props, "run.kills");
+            r.captures = intOf(props, "run.captures");
+            r.maxArmy = intOf(props, "run.maxArmy");
+            r.bossesKilled = intOf(props, "run.bossesKilled");
+            r.heroesUnlocked = intOf(props, "run.heroesUnlocked");
+            int n = intOf(props, "run.minions");
+            for (int i = 0; i < n; i++) {
+                String[] f = props.getProperty("run.minion." + i, "").split(";");
+                AnimalType t = f.length == 8 ? byName.get(f[0]) : null;
+                if (t == null) {
+                    continue;
+                }
+                try {
+                    r.minions.add(new Minion(t, "1".equals(f[1]), Double.parseDouble(f[2]), Double.parseDouble(f[3]),
+                            Double.parseDouble(f[4]), Double.parseDouble(f[5]), Double.parseDouble(f[6]), Double.parseDouble(f[7])));
+                } catch (NumberFormatException ignored) {
+                    // damaged line: that creature is lost
+                }
+            }
+            d.run = r;
+        }
+        return d;
+    }
+
+    private static int intOf(Properties props, String key) {
+        try {
+            return Integer.parseInt(props.getProperty(key, "0").trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static long longOf(Properties props, String key) {
+        try {
+            return Long.parseLong(props.getProperty(key, "0").trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static double doubleOf(Properties props, String key) {
+        try {
+            return Double.parseDouble(props.getProperty(key, "0").trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    public void save() {
+        Properties props = new Properties();
+        props.setProperty("name", name);
+        props.setProperty("created", String.valueOf(created));
+        props.setProperty("lastPlayed", String.valueOf(lastPlayed));
+        props.setProperty("playTime", String.valueOf(Math.round(playTime)));
+        props.setProperty("essence", String.valueOf(essence));
+        props.setProperty("totalEssence", String.valueOf(totalEssence));
+        for (Upgrade u : Upgrade.values()) {
+            props.setProperty("upgrade." + u.name(), String.valueOf(upgrades[u.ordinal()]));
+        }
+        StringBuilder disc = new StringBuilder();
+        for (AnimalType t : AnimalType.values()) {
+            if (heroKills[t.ordinal()] > 0) {
+                props.setProperty("hero.kills." + t.name(), String.valueOf(heroKills[t.ordinal()]));
+            }
+            if (heroDeployed[t.ordinal()]) {
+                props.setProperty("hero.deployed." + t.name(), "true");
+            }
+            if (discovered[t.ordinal()]) {
+                disc.append(disc.isEmpty() ? "" : ",").append(t.name());
+            }
+        }
+        props.setProperty("discovered", disc.toString());
+        StringBuilder seen = new StringBuilder();
+        for (int z = 0; z < zoneSeen.length; z++) {
+            if (zoneSeen[z]) {
+                seen.append(seen.isEmpty() ? "" : ",").append(z);
+            }
+        }
+        props.setProperty("zonesSeen", seen.toString());
+        for (int i = 0; i < bossDefeated.length; i++) {
+            props.setProperty("boss." + i, String.valueOf(bossDefeated[i]));
+        }
+        props.setProperty("victories", String.valueOf(victories));
+        props.setProperty("cycle", String.valueOf(cycle));
+        props.setProperty("waystone", String.valueOf(waystone));
+        props.setProperty("runs", String.valueOf(runs));
+        props.setProperty("totalKills", String.valueOf(totalKills));
+        if (run != null) {
+            RunState r = run;
+            props.setProperty("run", "true");
+            props.setProperty("run.x", String.valueOf(r.x));
+            props.setProperty("run.y", String.valueOf(r.y));
+            props.setProperty("run.hp", String.valueOf(r.hpRatio));
+            props.setProperty("run.level", String.valueOf(r.level));
+            props.setProperty("run.xp", String.valueOf(r.xp));
+            props.setProperty("run.essence", String.valueOf(r.essence));
+            props.setProperty("run.time", String.valueOf(r.time));
+            props.setProperty("run.kills", String.valueOf(r.kills));
+            props.setProperty("run.captures", String.valueOf(r.captures));
+            props.setProperty("run.maxArmy", String.valueOf(r.maxArmy));
+            props.setProperty("run.bossesKilled", String.valueOf(r.bossesKilled));
+            props.setProperty("run.heroesUnlocked", String.valueOf(r.heroesUnlocked));
+            props.setProperty("run.minions", String.valueOf(r.minions.size()));
+            for (int i = 0; i < r.minions.size(); i++) {
+                Minion m = r.minions.get(i);
+                props.setProperty("run.minion." + i, String.join(";", m.type().name(), m.elite() ? "1" : "0",
+                        String.valueOf(m.size()), String.valueOf(m.baseHp()), String.valueOf(m.baseDmg()),
+                        String.valueOf(m.atkInterval()), String.valueOf(m.speed()), String.valueOf(m.hpRatio())));
+            }
+        }
+        try {
+            Path p = file(slot, ".properties");
+            Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
+            try (OutputStream out = Files.newOutputStream(tmp)) {
+                props.store(out, "JeuNerveux adventure save " + slot);
+            }
+            Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+            if (fog != null) {
+                Path f = file(slot, ".fog");
+                Path ftmp = f.resolveSibling(f.getFileName() + ".tmp");
+                Files.write(ftmp, fog.encode());
+                Files.move(ftmp, f, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (Exception e) {
+            System.err.println("Could not write save " + slot + ": " + e);
+        }
     }
 }

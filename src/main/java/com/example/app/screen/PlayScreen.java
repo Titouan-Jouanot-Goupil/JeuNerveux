@@ -67,13 +67,20 @@ public class PlayScreen implements Screen {
             if (Gui.button(gc, g2, cx - 130, 210, 260, 44, "Resume", true)) {
                 paused = false;
             }
-            if (Gui.button(gc, g2, cx - 130, 266, 260, 44, "Abandon run", world.player != null)) {
-                paused = false;
-                world.endRun(false, "Run abandoned");
-            }
-            if (Gui.button(gc, g2, cx - 130, 322, 260, 44, "Quit to title", true)) {
+            boolean canSave = world.mode.canSaveRun() && world.player != null && !world.player.dead;
+            if (canSave) {
+                // Adventure: the run is kept in the save slot and continues from here next time
+                if (Gui.button(gc, g2, cx - 130, 266, 260, 44, "Save and quit", true)) {
+                    world.mode.saveRun();
+                    gc.setScreen(new SaveSlotsScreen(gc));
+                }
+            } else if (Gui.button(gc, g2, cx - 130, 266, 260, 44, "Quit to title", true)) {
                 world.commitRun();
                 gc.showTitle();
+            }
+            if (Gui.button(gc, g2, cx - 130, 322, 260, 44, "Abandon run", world.player != null)) {
+                paused = false;
+                world.endRun(false, "Run abandoned");
             }
             Gui.textCentered(g2, "Move: ZQSD / WASD / arrows   Dash: Space", cx, 400, Gui.SMALL, Gui.MUTED);
         }

@@ -82,12 +82,17 @@ public class World {
     public double eliteChance = ELITE_CHANCE;
     public double essenceEarned;
     private boolean committed;
+
+    // Fog of war: species known by this run (Adventure shares the save's array), explored map (Adventure only)
+    public boolean[] discovered = new boolean[AnimalType.count()];
+    public FogMap fog;
     public final HeroRoster heroes;
     public final Behaviors behaviors;
 
     private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
     private static final Color LEVEL_TEXT = new Color(255, 225, 90);
     private static final Color ESCAPED_TEXT = new Color(170, 170, 180);
+    private static final Color DISCOVERY_TEXT = new Color(150, 210, 255);
     private static final Color POTION_TEXT = new Color(255, 120, 140);
     private static final Color DMG_TAKEN = new Color(255, 90, 80);
     private static final Color DMG_DEALT = new Color(255, 245, 210);
@@ -836,6 +841,7 @@ public class World {
     /** Rewards common to every mode, then the mode's own rules. */
     private void onWildKilled(Unit v) {
         stats.kills++;
+        discover(v.type);
         gainXp(v.type.xp * (v.elite ? 3 : 1) * rewardMul * v.rewardMul);
         addEssence(v.type.essence * (v.elite ? 3 : 1) * rewardMul * v.rewardMul);
         heroes.onKill(v.type.baseType());
@@ -857,17 +863,23 @@ public class World {
 
     /** Apply the permanent upgrades bought in the Shaman Camp. Call after spawnPlayer. */
     public void applyUpgrades(SaveData s) {
-        hpUpgradeMul = 1 + 0.12 * s.rank(Upgrade.VITALITY);
-        dmgUpgradeMul = 1 + 0.10 * s.rank(Upgrade.STRENGTH);
-        captureChance = Math.min(1, CAPTURE_CHANCE + 0.05 * s.rank(Upgrade.TAMING));
-        capBonus = s.rank(Upgrade.LEADERSHIP);
-        minionUpgradeMul = 1 + 0.08 * s.rank(Upgrade.PACK_BOND);
-        xpMul = 1 + 0.10 * s.rank(Upgrade.WISDOM);
-        essenceMul = 1 + 0.10 * s.rank(Upgrade.FORTUNE);
-        abilities.unlocked[Abilities.WAR_CRY] = s.rank(Upgrade.WAR_CRY) > 0;
-        abilities.unlocked[Abilities.SPIRIT_BOLT] = s.rank(Upgrade.SPIRIT_BOLT) > 0;
-        potionChance = POTION_CHANCE + 0.02 * s.rank(Upgrade.HERBALISM);
-        int swift = s.rank(Upgrade.SWIFTNESS);
+        applyUpgrades(s.upgrades);
+    }
+
+    /** Apply camp upgrade ranks (indexed by Upgrade.ordinal; all zero for a fresh Endless run). */
+    public void applyUpgrades(int[] ranks) {
+        java.util.function.ToIntFunction<Upgrade> s = u -> ranks[u.ordinal()];
+        hpUpgradeMul = 1 + 0.12 * s.applyAsInt(Upgrade.VITALITY);
+        dmgUpgradeMul = 1 + 0.10 * s.applyAsInt(Upgrade.STRENGTH);
+        captureChance = Math.min(1, CAPTURE_CHANCE + 0.05 * s.applyAsInt(Upgrade.TAMING));
+        capBonus = s.applyAsInt(Upgrade.LEADERSHIP);
+        minionUpgradeMul = 1 + 0.08 * s.applyAsInt(Upgrade.PACK_BOND);
+        xpMul = 1 + 0.10 * s.applyAsInt(Upgrade.WISDOM);
+        essenceMul = 1 + 0.10 * s.applyAsInt(Upgrade.FORTUNE);
+        abilities.unlocked[Abilities.WAR_CRY] = s.applyAsInt(Upgrade.WAR_CRY) > 0;
+        abilities.unlocked[Abilities.SPIRIT_BOLT] = s.applyAsInt(Upgrade.SPIRIT_BOLT) > 0;
+        potionChance = POTION_CHANCE + 0.02 * s.applyAsInt(Upgrade.HERBALISM);
+        int swift = s.applyAsInt(Upgrade.SWIFTNESS);
         if (player != null) {
             player.speed *= 1 + 0.05 * swift;
             dashCooldownMax = DASH_COOLDOWN * (1 - 0.08 * swift);
@@ -875,7 +887,7 @@ public class World {
             player.hp = player.maxHp;
         }
         updateArmyCap();
-        for (int i = 0; i < s.rank(Upgrade.COMPANIONS); i++) {
+        for (int i = 0; i < s.applyAsInt(Upgrade.COMPANIONS); i++) {
             addStartingMinion(companionType());
         }
     }
@@ -905,6 +917,59 @@ public class World {
         Unit m = new Unit(type, Unit.TEAM_PLAYER, ts);
         m.rescale(minionMul(), minionMul());
         m.hp = m.maxHp;
+        double angle = Math.random() * Math.PI * 2;
+        m.setPosition(player.x + Math.cos(angle) * ts, player.y + Math.sin(angle) * ts * 0.6);
+        if (isBlocked(m.x, m.y, m)) {
+            m.setPosition(player.x, player.y);
+        }
+        army.minions.add(m);
+        army.assignSlots();
+        addUnit(m);
+        return m;
+    }
+
+    /** Fog of war: a species is known once one of its creatures has been killed. */
+    public boolean isDiscovered(AnimalType t) {
+        return t != null && discovered[t.ordinal()];
+    }
+
+    /** Name of a species, or "???" while it is undiscovered. */
+    public String nameOf(AnimalType t) {
+        return isDiscovered(t) ? t.displayName : "???";
+    }
+
+    private void discover(AnimalType t) {
+        if (t == null) {
+            return;
+        }
+        AnimalType base = t.baseType();
+        if (base != null && base != t) {
+            discover(base);
+        }
+        if (!discovered[t.ordinal()]) {
+            discovered[t.ordinal()] = true;
+            if (player != null && mode.announcesDiscoveries()) {
+                effects.text(player.x, player.y - player.px - 34, "New species: " + t.displayName, DISCOVERY_TEXT, Effects.LARGE, 2.2);
+            }
+        }
+    }
+
+    /** A tamed creature of a saved run, next to the shaman. */
+    public Unit restoreMinion(SaveData.Minion s) {
+        if (player == null || army.isFull()) {
+            return null;
+        }
+        Unit m = new Unit(s.type(), Unit.TEAM_PLAYER, ts);
+        m.elite = s.elite();
+        m.setSize(s.size(), ts);
+        m.baseMaxHp = s.baseHp();
+        m.baseDmg = s.baseDmg();
+        m.maxHp = 1;
+        m.hp = 1;
+        m.rescale(minionMul(), minionMul());
+        m.hp = Math.max(1, m.maxHp * s.hpRatio());
+        m.atkInterval = s.atkInterval();
+        m.speed = s.speed();
         double angle = Math.random() * Math.PI * 2;
         m.setPosition(player.x + Math.cos(angle) * ts, player.y + Math.sin(angle) * ts * 0.6);
         if (isBlocked(m.x, m.y, m)) {

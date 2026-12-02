@@ -10,6 +10,7 @@ import java.awt.image.BufferedImage;
  * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden.
  * The terrain picture is the map overview (re-read when tiles change). On huge streamed worlds the minimap
  * shows a window around the shaman; the world map shows the whole island with bosses and gates.
+ * With a fog of war (Adventure) only the explored parts, the bosses seen and the zones entered are shown.
  */
 public final class Minimap {
 
@@ -23,6 +24,11 @@ public final class Minimap {
 
     private BufferedImage terrain;
     private int version = -1;
+    // Fog of war: the terrain with the unexplored parts hidden (Adventure)
+    private static final int FOG_DARK = 0x14161d, FOG_LIGHT = 0x1a1d26;
+    private BufferedImage fogged;
+    private int foggedVersion = -1;
+    private FogMap foggedFrom;
     private int mode;           // 0 minimap, 1 world map, 2 hidden
     public boolean visible = true;
 
@@ -48,6 +54,67 @@ public final class Minimap {
             version = tm.getVersion();
             terrain = tm.renderOverview();
         }
+    }
+
+    /** The terrain picture to draw: fogged when the world has a fog of war. */
+    private BufferedImage picture(World w) {
+        FogMap fog = w.fog;
+        if (fog == null) {
+            return terrain;
+        }
+        int tpp = tilesPerPixel(w);
+        if (fogged == null || foggedVersion != version || foggedFrom != fog
+                || fogged.getWidth() != terrain.getWidth() || fogged.getHeight() != terrain.getHeight()) {
+            fogged = new BufferedImage(terrain.getWidth(), terrain.getHeight(), BufferedImage.TYPE_INT_RGB);
+            foggedVersion = version;
+            foggedFrom = fog;
+            fog.drainFresh(i -> { });
+            paintFog(fog, tpp, 0, 0, terrain.getWidth(), terrain.getHeight());
+        } else {
+            boolean listed = fog.drainFresh(i -> {
+                int cx = i % fog.cols, cy = i / fog.cols;
+                int x0 = cx * FogMap.CELL / tpp, y0 = cy * FogMap.CELL / tpp;
+                int x1 = ((cx + 1) * FogMap.CELL + tpp - 1) / tpp, y1 = ((cy + 1) * FogMap.CELL + tpp - 1) / tpp;
+                paintFog(fog, tpp, x0, y0, x1, y1);
+            });
+            if (!listed) {
+                paintFog(fog, tpp, 0, 0, terrain.getWidth(), terrain.getHeight());
+            }
+        }
+        return fogged;
+    }
+
+    /** Copy the explored terrain pixels of a rectangle (picture pixels), the rest stays dark. */
+    private void paintFog(FogMap fog, int tpp, int x0, int y0, int x1, int y1) {
+        x0 = Math.max(0, x0);
+        y0 = Math.max(0, y0);
+        x1 = Math.min(terrain.getWidth(), x1);
+        y1 = Math.min(terrain.getHeight(), y1);
+        if (x1 <= x0 || y1 <= y0) {
+            return;
+        }
+        int width = x1 - x0;
+        int[] row = new int[width];
+        for (int y = y0; y < y1; y++) {
+            terrain.getRGB(x0, y, width, 1, row, 0, width);
+            int tileRow = y * tpp + tpp / 2;
+            for (int x = x0; x < x1; x++) {
+                if (!fog.isExploredTile(x * tpp + tpp / 2, tileRow)) {
+                    row[x - x0] = ((x >> 1) + (y >> 1) & 1) == 0 ? FOG_DARK : FOG_LIGHT;
+                }
+            }
+            fogged.setRGB(x0, y, width, 1, row, 0, width);
+        }
+    }
+
+    /** Wild creatures show on the map only while the shaman can see them. */
+    private static boolean inSight(World w, Unit u) {
+        if (w.fog == null || w.player == null) {
+            return true;
+        }
+        double r = FogMap.VISION * w.ts;
+        double dx = u.x - w.player.x, dy = u.y - w.player.y;
+        return dx * dx + dy * dy <= r * r;
     }
 
     public void draw(Graphics2D g2, World w) {
@@ -77,7 +144,7 @@ public final class Minimap {
         int y0 = w.gc.screenHeight - dh - 34;
         g2.setColor(Gui.PANEL);
         g2.fillRect(x0 - 4, y0 - 4, dw + 8, dh + 8);
-        g2.drawImage(terrain, x0, y0, x0 + dw, y0 + dh,
+        g2.drawImage(picture(w), x0, y0, x0 + dw, y0 + dh,
                 (int) (srcX / tpp), (int) (srcY / tpp), (int) ((srcX + srcW) / tpp), (int) ((srcY + srcH) / tpp), null);
         g2.setColor(new Color(0, 0, 0, 60));
         g2.fillRect(x0, y0, dw, dh);
@@ -96,6 +163,8 @@ public final class Minimap {
             if (u.team == Unit.TEAM_PLAYER) {
                 g2.setColor(u.hero ? HERO : ARMY);
                 g2.fillRect(ux - 1, uy - 1, 2, 2);
+            } else if (!inSight(w, u)) {
+                continue;
             } else if (u.boss) {
                 g2.setColor(BOSS);
                 g2.fillOval(ux - 3, uy - 3, 7, 7);
@@ -126,7 +195,7 @@ public final class Minimap {
         double scale = Math.min(maxW / (double) tm.getMaxWorldCol(), maxH / (double) tm.getMaxWorldRow());
         int dw = (int) (tm.getMaxWorldCol() * scale), dh = (int) (tm.getMaxWorldRow() * scale);
         int x0 = (sw - dw) / 2, y0 = (sh - dh) / 2 + 10;
-        g2.drawImage(terrain, x0, y0, dw, dh, null);
+        g2.drawImage(picture(w), x0, y0, dw, dh, null);
         g2.setColor(Gui.PANEL_BORDER);
         g2.setStroke(new BasicStroke(2f));
         g2.drawRect(x0, y0, dw, dh);
@@ -141,12 +210,16 @@ public final class Minimap {
                     continue;
                 }
                 boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
+                if (w.fog != null && !beaten && !w.fog.isExploredTile(b[0], b[1])) {
+                    continue;      // fog of war: bosses appear once their lair has been seen
+                }
+                boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
                 int bx = x0 + (int) (b[0] * scale), by = y0 + (int) (b[1] * scale);
                 g2.setColor(beaten ? Color.GRAY : BOSS);
                 g2.fillOval(bx - 4, by - 4, 9, 9);
                 g2.setColor(Color.BLACK);
                 g2.drawOval(bx - 4, by - 4, 9, 9);
-                Gui.text(g2, (z + 1) + ". " + info.names[z], bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+                Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
             }
         }
         if (w.player != null && !w.player.dead) {

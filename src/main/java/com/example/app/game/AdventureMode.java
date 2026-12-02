@@ -29,6 +29,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public static final int WAYSTONE_BAND = 3;
     private double bannerTimer;
     private String bannerTitle, bannerSub;
+    /** Seconds between automatic saves of the run in progress (a crash or a closed window keeps it). */
+    public static final double AUTOSAVE = 60;
+    private double autosaveTimer = AUTOSAVE;
+    private double unsavedPlayTime;
+    private int fogCellX = Integer.MIN_VALUE, fogCellY;
 
     @SuppressWarnings("unchecked")
     private static List<AnimalType>[] zonePools() {
@@ -59,7 +64,62 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.gc.tileM.loadWorld(info);
         w.enemyMul = 1 + 0.5 * save.cycle;
         w.rewardMul = 1 + 0.25 * save.cycle;
+        // Fog of war of this save: known species and explored map
+        w.discovered = save.discovered;
+        w.fog = save.fog(info);
+        save.lastPlayed = System.currentTimeMillis();
 
+        if (save.run != null) {
+            resume(save, save.run);
+        } else {
+            startFresh(save);
+        }
+
+        boolean openAll = Boolean.getBoolean("jn.openGates");
+        for (int z = 0; z < info.zones; z++) {
+            if (openAll || (z < save.bossDefeated.length && save.bossDefeated[z])) {
+                w.gc.tileM.openZoneGates(z);
+            }
+        }
+        spawner = new OpenWorldSpawner(w, info, this, save.bossDefeated);
+        revealAround();
+    }
+
+    /** Continue a run kept by "Save and quit" (or by the autosave). */
+    private void resume(SaveData save, SaveData.RunState r) {
+        w.spawnPlayer(r.x, r.y, SHAMAN_HP, SHAMAN_DMG);
+        startZone = Math.max(0, zoneAt(r.x, r.y));
+        w.level = r.level;
+        w.xp = r.xp;
+        w.stats.level = r.level;
+        w.essenceEarned = r.essence;
+        w.stats.essence = (int) r.essence;
+        w.stats.time = r.time;
+        w.stats.kills = r.kills;
+        w.stats.captures = r.captures;
+        w.stats.maxArmy = r.maxArmy;
+        w.stats.bossesKilled = r.bossesKilled;
+        w.stats.heroesUnlocked = r.heroesUnlocked;
+        System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
+        System.arraycopy(save.heroDeployed, 0, w.heroes.deployed, 0, save.heroDeployed.length);
+        // Upgrades as bought, but the saved army replaces the starting companions
+        int[] ranks = save.upgrades.clone();
+        ranks[Upgrade.COMPANIONS.ordinal()] = 0;
+        w.applyUpgrades(ranks);
+        for (SaveData.Minion m : r.minions) {
+            w.restoreMinion(m);
+        }
+        w.player.hp = Math.max(1, w.player.maxHp * Math.min(1, r.hpRatio));
+        w.heroes.spawnDeployed();
+        playerZone = startZone;
+        save.zoneSeen[startZone] = true;
+        banner("Welcome back", info.names[startZone], 3);
+        System.out.println("[RESUME] level " + r.level + ", " + r.minions.size() + " creatures, zone " + startZone + ", tile "
+                + (int) (r.x / w.ts) + "," + (int) (r.y / w.ts) + ", explored cells " + w.fog.exploredCells());
+    }
+
+    /** A new run, at the start or at the chosen waystone. */
+    private void startFresh(SaveData save) {
         // Waystones: a run can start at the entrance of any zone whose previous boss is defeated
         startZone = save.startZone(info.zones);
         double sx = info.startCol * w.ts + w.ts / 2.0;
@@ -92,15 +152,78 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
             banner("Waystone", info.names[startZone], 3);
             playerZone = startZone;
+            save.zoneSeen[startZone] = true;
         }
+    }
 
-        boolean openAll = Boolean.getBoolean("jn.openGates");
-        for (int z = 0; z < info.zones; z++) {
-            if (openAll || (z < save.bossDefeated.length && save.bossDefeated[z])) {
-                w.gc.tileM.openZoneGates(z);
+    /** Fog of war: the map around the shaman becomes known. */
+    private void revealAround() {
+        if (w.fog == null || w.player == null) {
+            return;
+        }
+        double tx = w.player.x / w.ts, ty = w.player.y / w.ts;
+        int cx = (int) Math.floor(tx / 2), cy = (int) Math.floor(ty / 2);
+        if (cx != fogCellX || cy != fogCellY) {
+            fogCellX = cx;
+            fogCellY = cy;
+            w.fog.reveal(tx, ty, FogMap.VISION);
+        }
+    }
+
+    // ------------------------------------------------------------------ SAVE
+
+    @Override
+    public boolean canSaveRun() {
+        return true;
+    }
+
+    @Override
+    public boolean banksEssence() {
+        return true;
+    }
+
+    @Override
+    public boolean announcesDiscoveries() {
+        return true;
+    }
+
+    /** Keep the run in progress in the save slot ("Save and quit", autosave, window closed). */
+    @Override
+    public void saveRun() {
+        if (w.player == null || w.player.dead || w.ending) {
+            return;
+        }
+        SaveData save = SaveData.get();
+        SaveData.RunState r = new SaveData.RunState();
+        r.x = w.player.x;
+        r.y = w.player.y;
+        r.hpRatio = w.player.hp / w.player.maxHp;
+        r.level = w.level;
+        r.xp = w.xp;
+        r.essence = w.essenceEarned;
+        r.time = w.stats.time;
+        r.kills = w.stats.kills;
+        r.captures = w.stats.captures;
+        r.maxArmy = w.stats.maxArmy;
+        r.bossesKilled = w.stats.bossesKilled;
+        r.heroesUnlocked = w.stats.heroesUnlocked;
+        for (Unit m : w.army.minions) {
+            if (!m.dead && m.type != null) {
+                r.minions.add(new SaveData.Minion(m.type, m.elite, m.px / (double) w.ts, m.baseMaxHp, m.baseDmg,
+                        m.atkInterval, m.speed, m.hp / m.maxHp));
             }
         }
-        spawner = new OpenWorldSpawner(w, info, this, save.bossDefeated);
+        save.run = r;
+        System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
+        System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
+        flushPlayTime(save);
+        save.save();
+    }
+
+    private void flushPlayTime(SaveData save) {
+        save.playTime += unsavedPlayTime;
+        unsavedPlayTime = 0;
+        save.lastPlayed = System.currentTimeMillis();
     }
 
     /** Walkable tile of zone z close to the gate it is entered from (the previous zone's gate). */
@@ -195,7 +318,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             int zone = zoneAt(w.player.x, w.player.y);
             if (zone >= 0 && zone != playerZone) {
                 playerZone = zone;
+                SaveData.get().zoneSeen[Math.min(zone, 15)] = true;
                 banner(info.names[zone], "Danger " + "*".repeat(Math.min(10, zone + 1)), 3);
+            }
+            revealAround();
+            unsavedPlayTime += dt;
+            autosaveTimer -= dt;
+            if (autosaveTimer <= 0 && !w.ending) {
+                autosaveTimer = AUTOSAVE;
+                saveRun();
             }
         }
         spawner.update(dt);
@@ -244,6 +375,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void onRunEnd(boolean victory) {
         SaveData save = SaveData.get();
+        save.run = null;          // the run is over: nothing to resume
+        flushPlayTime(save);
         save.essence += w.stats.essence;
         save.totalEssence += w.stats.essence;
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
@@ -271,7 +404,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                     && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.aggro))) {
                 int bx = 274, bw = w.gc.screenWidth - bx - 22, by = 18;
                 Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
-                Gui.textCentered(g2, b.type.displayName, bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));
+                Gui.textCentered(g2, w.nameOf(b.type), bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));
                 Gui.bar(g2, bx, by + 18, bw, 12, b.hpRatio(), new Color(200, 40, 40), new Color(50, 15, 15, 220));
                 break;
             }

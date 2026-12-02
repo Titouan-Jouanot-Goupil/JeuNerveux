@@ -35,6 +35,25 @@ public abstract class GameMode {
     /** A new instance of this mode, to play again. */
     public abstract GameMode freshCopy();
 
+    /** True for modes whose run can be kept and resumed later ("Save and quit"). */
+    public boolean canSaveRun() {
+        return false;
+    }
+
+    /** Keep the run in progress so it can be resumed (only when {@link #canSaveRun()}). */
+    public void saveRun() {
+    }
+
+    /** True when the run's Spirit Essence goes to a save (shown at the end of the run). */
+    public boolean banksEssence() {
+        return false;
+    }
+
+    /** Show a message the first time a species is killed. */
+    public boolean announcesDiscoveries() {
+        return false;
+    }
+
     /** False for modes without the run HUD (map editor free roam). */
     public boolean showHud() {
         return true;

@@ -32,24 +32,19 @@ public class TitleScreen implements Screen {
         int cx = gc.screenWidth / 2;
         Gui.textCentered(g2, "JeuNerveux", cx, 120, Gui.TITLE, Gui.GOLD);
         Gui.textCentered(g2, "Tame the wild. Lead the pack.", cx, 158, Gui.BODY, Gui.TEXT);
-        com.example.app.game.SaveData save = com.example.app.game.SaveData.get();
         if (!gc.editorMode) Gui.textCentered(g2, "Move ZQSD / WASD   Dash Space   Abilities 1-3   Heroes H   Map M   Music N", cx, gc.screenHeight - 44, Gui.SMALL, Gui.MUTED);
-        Gui.textRight(g2, "Spirit Essence " + save.essence, gc.screenWidth - 16, gc.screenHeight - 16, Gui.BODY_BOLD, Gui.ESSENCE);
-        if (save.runs > 0) {
-            Gui.text(g2, "Runs " + save.runs + "   Victories " + save.victories + "   Endless best " + save.endlessBestScore + " (wave " + save.endlessBestWave + ")", 16, gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
+        com.example.app.game.Records records = com.example.app.game.Records.get();
+        if (records.endlessRuns > 0 || records.endlessBestScore > 0) {
+            Gui.text(g2, "Endless best " + records.endlessBestScore + " (wave " + records.endlessBestWave + ")", 16, gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
         }
 
         int bw = 280, bh = 46, x = cx - bw / 2, y = 200;
         if (Gui.button(gc, g2, x, y, bw, bh, "Adventure", true)) {
-            gc.startAdventure();
+            gc.setScreen(new SaveSlotsScreen(gc));
         }
         y += bh + 14;
         if (Gui.button(gc, g2, x, y, bw, bh, "Endless Survival", true)) {
             gc.startRun(new com.example.app.game.EndlessMode());
-        }
-        y += bh + 14;
-        if (Gui.button(gc, g2, x, y, bw, bh, "Shaman Camp", true)) {
-            gc.setScreen(new CampScreen(gc));
         }
         y += bh + 14;
         if (gc.editorMode) {

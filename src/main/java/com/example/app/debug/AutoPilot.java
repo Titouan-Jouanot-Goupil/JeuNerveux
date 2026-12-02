@@ -32,6 +32,38 @@ public class AutoPilot {
     private double endScreenTimer;
     private double campTimer;
     private double campShotAt = -1;
+    // -Djn.autopilot.clicks=t:x,y;t:x,y  clicks at given times (seconds), each followed by a capture
+    private final double[][] clicks = parseClicks(System.getProperty("jn.autopilot.clicks", ""));
+    private int nextClick;
+
+    private static double[][] parseClicks(String spec) {
+        java.util.List<double[]> out = new java.util.ArrayList<>();
+        for (String part : spec.split(";")) {
+            String[] tp = part.trim().split(":");
+            if (tp.length != 2) {
+                continue;
+            }
+            String[] xy = tp[1].split(",");
+            out.add(new double[]{Double.parseDouble(tp[0]), Double.parseDouble(xy[0]), Double.parseDouble(xy[1])});
+        }
+        return out.toArray(new double[0][]);
+    }
+
+    private double clickShotAt = -1;
+
+    private void clicks() {
+        if (nextClick < clicks.length && t >= clicks[nextClick][0]) {
+            double[] c = clicks[nextClick++];
+            gc.mouseMH.injectPosition((int) c[1], (int) c[2]);
+            gc.mouseH.injectClick();
+            System.out.printf("[AP] click %d,%d at t=%.1f%n", (int) c[1], (int) c[2], t);
+            clickShotAt = t + 0.4;
+        }
+        if (clickShotAt > 0 && t >= clickShotAt) {
+            clickShotAt = -1;
+            captureRequested = shots != null;
+        }
+    }
 
     public static AutoPilot fromProperties(GameCanvas gc) {
         String d = System.getProperty("jn.autopilot");
@@ -56,9 +88,11 @@ public class AutoPilot {
         t += dt;
         if (!started && t > 0.8) {
             started = true;
-            if ("camp".equals(System.getProperty("jn.autopilot.mode"))) {
-                // -Djn.autopilot.mode=camp: capture the Shaman Camp screen
-                gc.setScreen(new com.example.app.screen.CampScreen(gc));
+            String screenMode = System.getProperty("jn.autopilot.mode", "");
+            if (screenMode.equals("camp") || screenMode.equals("slots")) {
+                // -Djn.autopilot.mode=camp | slots: capture the Shaman Camp or the adventure saves screen
+                gc.setScreen(screenMode.equals("camp") ? new com.example.app.screen.CampScreen(gc)
+                        : new com.example.app.screen.SaveSlotsScreen(gc));
                 campShotAt = t + 0.5;
                 return;
             }
@@ -68,6 +102,7 @@ public class AutoPilot {
                 gc.startRun(newMode());
             }
         }
+        clicks();
         if (campShotAt > 0 && t >= campShotAt) {
             // The camp screen is shown from the next frame on
             campShotAt = -1;
@@ -81,7 +116,8 @@ public class AutoPilot {
             endScreenTimer += dt;
             if (endScreenTimer > 0.5 && endScreenTimer - dt <= 0.5) {
                 captureRequested = shots != null;
-                System.out.println("[AP] run ended");
+                var ended = ((com.example.app.screen.RunEndScreen) gc.getScreen()).world;
+                System.out.printf("[AP] run ended: %s (%.0f s, level %d, %d kills)%n", ended.endTitle, ended.stats.time, ended.level, ended.stats.kills);
             }
             if (endScreenTimer > 1.5) {
                 gc.setScreen(new com.example.app.screen.CampScreen(gc));
@@ -140,6 +176,18 @@ public class AutoPilot {
         if (t > 61.2 && t - dt <= 61.2) {
             gc.keyH.inject(KeyEvent.VK_H, false);
         }
+        // World map (M cycles minimap, world map, hidden): capture it, then back to the minimap
+        for (double at : new double[]{64, 65.5, 66.5}) {
+            if (t > at && t - dt <= at) {
+                gc.keyH.inject(KeyEvent.VK_M, true);
+            }
+            if (t > at + 0.2 && t - dt <= at + 0.2) {
+                gc.keyH.inject(KeyEvent.VK_M, false);
+            }
+        }
+        if (t > 65 && t - dt <= 65) {
+            captureRequested = shots != null;
+        }
         if (t >= nextLog) {
             nextLog += 2;
             if (w != null) {
@@ -161,6 +209,15 @@ public class AutoPilot {
                     System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), wpIndex, waypoints == null ? 0 : waypoints.size());
                 }
             }
+        }
+        double closeAt = Double.parseDouble(System.getProperty("jn.autopilot.close", "-1"));
+        if (closeAt > 0 && t > closeAt && t - dt <= closeAt) {
+            // -Djn.autopilot.close=<seconds>: close the window like the player would
+            System.out.println("[AP] closing the window");
+            java.awt.EventQueue.invokeLater(() -> {
+                java.awt.Window win = javax.swing.SwingUtilities.getWindowAncestor(gc);
+                win.dispatchEvent(new java.awt.event.WindowEvent(win, java.awt.event.WindowEvent.WINDOW_CLOSING));
+            });
         }
         if (t > duration) {
             System.out.println("[AP] done");

@@ -7,6 +7,12 @@ public class MouseMotionHandler implements MouseMotionListener {
     int screenX, screenY;
     boolean isDragging = false;
 
+    /** Debug (autopilot): move the pointer. */
+    public void injectPosition(int x, int y) {
+        screenX = x;
+        screenY = y;
+    }
+
     public int getScreenX() {
         return screenX;
     }

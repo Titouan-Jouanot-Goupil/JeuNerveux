@@ -33,6 +33,22 @@ public final class HeroPanel {
         Gui.textCentered(g2, "Defeat " + HeroRoster.UNLOCK_KILLS + " animals of a kind to unlock its hero. "
                 + "More kills make it stronger. Click to deploy / recall.", gc.screenWidth / 2, py + 60, Gui.SMALL, Gui.MUTED);
 
+        // Fog of war: only the species already defeated are listed, a zone tab opens with its first one
+        int[] known = new int[10];
+        for (AnimalType t : AnimalType.CAPTURABLE) {
+            if (t.zone >= 0 && t.zone < known.length && w.isDiscovered(t)) {
+                known[t.zone]++;
+            }
+        }
+        if (known[page] == 0) {
+            for (int z = 0; z < known.length; z++) {
+                if (known[z] > 0) {
+                    page = z;
+                    break;
+                }
+            }
+        }
+
         // Zone tabs
         int tabW = 62, tabGap = 4, tabX = px + (pw - (10 * tabW + 9 * tabGap)) / 2, tabY = py + 72;
         for (int z = 0; z < 10; z++) {
@@ -42,18 +58,20 @@ public final class HeroPanel {
                     unlocked++;
                 }
             }
-            String label = "Z" + (z + 1) + (unlocked > 0 ? " (" + unlocked + ")" : "");
-            if (Gui.button(gc, g2, tabX + z * (tabW + tabGap), tabY, tabW, 24, label, z != page)) {
+            String label = known[z] == 0 ? "?" : "Z" + (z + 1) + (unlocked > 0 ? " (" + unlocked + ")" : "");
+            if (Gui.button(gc, g2, tabX + z * (tabW + tabGap), tabY, tabW, 24, label, z != page && known[z] > 0)) {
                 page = z;
             }
         }
-        Gui.textCentered(g2, WorldBuilder.BIOME_NAMES[page], gc.screenWidth / 2, py + 120, Gui.BODY_BOLD, Gui.TEXT);
+        String pageTitle = known[page] > 0 ? WorldBuilder.BIOME_NAMES[page] + "  -  " + known[page] + " species found"
+                : "No species found yet: defeat a creature to learn about its kind";
+        Gui.textCentered(g2, pageTitle, gc.screenWidth / 2, py + 120, Gui.BODY_BOLD, known[page] > 0 ? Gui.TEXT : Gui.MUTED);
 
         int cols = 4, cw = 160, ch = 86, gap = 10;
         int gx = px + (pw - (cols * cw + (cols - 1) * gap)) / 2, gy = py + 132;
         int i = 0;
         for (AnimalType t : AnimalType.CAPTURABLE) {
-            if (t.zone != page) {
+            if (t.zone != page || !w.isDiscovered(t)) {
                 continue;
             }
             int cx = gx + (i % cols) * (cw + gap);

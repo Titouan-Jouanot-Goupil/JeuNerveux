@@ -2,8 +2,8 @@
 
 A top-down action game inspired by Wild Tamer: you play a shaman who tames the creatures you defeat, grows an
 army and heroes, and crosses a huge island of 10 zones (93 creatures, 10 bosses) up to the Ember Dragon.
-Two modes: **Adventure** (streamed open world, zone bosses, waystones, final dragon) and **Endless Survival**
-(scaling waves, high score), with permanent upgrades between runs.
+Two modes: **Adventure** (streamed open world with a fog of war, zone bosses, waystones, final dragon, 6 save slots
+with permanent upgrades between runs) and **Endless Survival** (a fresh start every run, scaling waves, high score).
 
 ## Technologies
 
@@ -37,10 +37,10 @@ The first Adventure builds the world from `maps/world.png` (a few seconds, then 
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.0.0.jar
+java -jar build\libs\JeuNerveux-3.1.0.jar
 ```
 
-A pre-built `JeuNerveux-3.0.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-3.1.0.jar` is also at the root of the repository.
 
 ### Test
 

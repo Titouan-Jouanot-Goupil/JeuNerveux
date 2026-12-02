@@ -11,9 +11,13 @@ Two independent modes:
   Redrock Canyon, Howling Peaks, Frostveil Tundra, Glimmer Grotto, Ashen Wastes, Dragon's Maw). Following the
   road across a zone takes about 2 minutes of running. Each zone's boss guards the gate to the next one;
   beating the Ember Dragon wins and starts a harder cycle. The world is streamed: only the area around the
-  shaman is loaded and simulated.
+  shaman is loaded and simulated. Up to **6 adventure saves**, each with its own camp, heroes, bosses,
+  waystones and run in progress ("Save and quit" continues exactly where you were).
+  **Fog of war**: the map shows only what the shaman has seen, zone and boss names stay "???" until you have
+  been there, and a species appears in the hero panel only once you have defeated one.
 - **Endless Survival**: an arena with waves of hunting creatures that walk through the 10 zones' tables, a
-  boss every 5 waves (the Ember Dragon every 50), and a saved best score.
+  boss every 5 waves (the Ember Dragon every 50). Always a fresh start: no save, no camp upgrades, only the
+  best score and wave are kept.
 
 ## Technologies
 
@@ -22,7 +26,7 @@ Two independent modes:
 | Language | Java 21 (records, switch expressions) |
 | Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
 | Sound | `javax.sound.sampled` (looping WAV music) |
-| Storage | DEFLATE-compressed world regions, Java `Properties` save file |
+| Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Build | Gradle 9.0.0 (wrapper), `application` plugin |
 | JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
 
@@ -57,7 +61,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.0.0.jar
+java -jar build\libs\JeuNerveux-3.1.0.jar
 ```
 
 ### Launch options
@@ -68,13 +72,16 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 |---|---|
 | `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
 | `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
-| `-Djn.save=<file>` | Uses another save file (tests, several profiles) |
+| `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
 | `-Djn.openGates=true` | Debug: every zone gate starts open |
 | `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
 | `-Djn.god=true` | Debug: the shaman takes no damage |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
+| `-Djn.autopilot.mode=slots` | Debug: opens the adventure saves screen and saves one frame |
+| `-Djn.autopilot.clicks=t:x,y;...` | Debug: clicks at screen point x,y after t seconds (each click is followed by a frame) |
+| `-Djn.autopilot.close=<seconds>` | Debug: closes the window after that time, like the player would (tests the save on close) |
 | `-Djn.shots=<folder>` | Debug: with the autopilot, saves a frame every 6 s |
 | `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
 | `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures |
@@ -86,9 +93,9 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | Z Q S D / W A S D / arrows | Move |
 | Space | Dash (short burst, invulnerable) |
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
-| H | Hero panel (one page per zone; deploy / recall heroes, game paused) |
-| M | Cycles minimap / world map (whole island and bosses) / hidden |
-| Esc | Pause menu (resume, abandon run, quit to title) |
+| H | Hero panel (one page per zone, discovered species only; deploy / recall heroes, game paused) |
+| M | Cycles minimap / world map (explored island, bosses seen) / hidden |
+| Esc | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), abandon run |
 | N | Music on / off |
 | F3 | FPS counter |
 | Mouse | Menus |
@@ -133,23 +140,35 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   max 60). The shaman starts with 100 HP and 12 damage.
 - **Heroes**: 8 kills of a kind unlock its hero (2.5x HP, 2x damage, bigger, crowned). It grows with kills of
   its kind (`1 + 0.25 log2(1 + kills/3)`), is outside the army cap, max 5 deployed, respawns 30 s after dying.
-  Adventure heroes are permanent; Endless heroes start from zero each run.
+  Adventure heroes are permanent (per save); Endless heroes start from zero each run.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated
   (chosen in the Shaman Camp; beating a boss moves it forward). The run then starts at the level expected
   there (`1 + 4 x zone`) with a band of 3 creatures from the zone before.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
-  Spirit Bolt (4x shaman damage around you, 16 s). War Cry and Spirit Bolt are bought in the camp. Dash: 4 s.
+  Spirit Bolt (4x shaman damage around you, 16 s). War Cry and Spirit Bolt are bought in the camp
+  (always unlocked in Endless). Dash: 4 s.
 - **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 % and nearby army 15 %.
 - **Regeneration**: 1.5 % HP per second after 7 s out of combat.
-- **Spirit Essence**: from every kill, every level, wave clears and the final victory. Always kept, even when
-  you die, abandon or close the window. Spent in the **Shaman Camp** on 12 permanent upgrades: Vitality
+- **Spirit Essence** (Adventure): from every kill, every level and the final victory. Kept by the save even
+  when you die or abandon. Spent in the **Shaman Camp** on 12 permanent upgrades: Vitality
   (+12 % HP, 25 ranks), Strength (+10 % damage, 25), Pack Bond (+8 % army, 25), Leadership (+1 army, 20),
   Taming, Companions (start with creatures of the zone before your waystone), Swiftness, Wisdom, Fortune,
   Herbalism, War Cry, Spirit Bolt. Costs grow ~1.6x per zone's worth of ranks, like essence income.
 - **Cycles**: after a victory, cycle N+1: enemies +50 % per cycle, rewards +25 %, bosses and waystones reset.
-- **Endless**: a wave every 35 s (or 4 s after a clear), one zone table every 4 waves, enemies +3 % per wave
+- **Endless**: a fresh shaman every run (no camp upgrades, both abilities unlocked, 3 meadow creatures tamed,
+  first wave after 10 s); - **Endless**: a wave every 35 s (or 4 s after a clear), one zone table every 4 waves, enemies +3 % per wave
   (+10 % per wave past wave 37), zone bosses in order every 5 waves, the Ember Dragon every 50 waves.
   Score = kills x 10 + waves cleared x 100 + bosses x 500.
+- **Saves** (Adventure): 6 slots (title, Adventure). A slot keeps the camp, essence, heroes, defeated bosses,
+  waystone, cycle, discovered species, zones entered and the explored map. "Save and quit" (pause menu) or
+  closing the window keeps the run in progress (position, level, army, run rewards) and "Continue" resumes it;
+  the run is also saved every 60 s. Dying, abandoning or winning ends the run. Delete asks for a confirmation.
+- **Fog of war** (Adventure, per save): the minimap and the world map show only the land seen (18 tiles around
+  the shaman, kept in 4x4-tile cells); wild creatures appear on the minimap only within sight; a boss marker
+  appears once its lair has been seen; zone names stay "???" until entered (map, camp waystone, saves screen).
+  A species is known once one is defeated: the hero panel lists only known species (a zone tab stays "?" until
+  its first one), a boss's health bar and the Endless boss banner say "???" until it has been beaten once, and
+  the first kill of a species shows "New species".
 
 ### Balance targets
 
@@ -233,10 +252,10 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 
 ```
 src/main/java/com/example/app/
-  Main, GameWindow        entry point and window (saves the run on close)
+  Main, GameWindow        entry point and window (keeps the run on close)
   GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers
-  screen/                 TitleScreen, WorldBuildScreen, PlayScreen (HUD, pause), CampScreen (upgrades,
-                          waystone), RunEndScreen, HeroPanel
+  screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
+                          WorldBuildScreen, PlayScreen (HUD, pause), RunEndScreen, HeroPanel
   game/                   simulation and rules
     World                 units, AI, movement, collisions, combat, captures, leveling, abilities, potions
     Behaviors, Projectile creature behaviors, status effects, shots, dragon breath
@@ -247,7 +266,8 @@ src/main/java/com/example/app/
     OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
     SpatialGrid           neighbour queries in the simulated window
     Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats
-    SaveData, Upgrade     permanent progression
+    SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
+    FogMap, Records       explored map of a save; Endless records and last slot played
     Assets, PixelSprites, SpriteFactory   sprites (12 data-driven body plans) and caches
   world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
                           WorldInfo (world.properties), RegionTiles (streamed tile source)
@@ -286,11 +306,19 @@ The editor uses the original retained-mode UI (`ui/UIObject`, `ui/frame/UIFrame`
   anchored. With `drawReference=DRAW_BOTTOM_RIGHT_CORNER`, place the bottom-right corner where the absolute
   center should be; the frame then grows toward negative X and Y.
 
-## Save file
+## Save files
 
-`<user home>/.myapp/jeuNerveux/save.properties` (plain text, written atomically): essence, upgrade ranks,
-Adventure heroes, defeated bosses, waystone, cycle, Endless best score and wave, run statistics.
-To reset all progress, close the game and delete that file. The built world is cached in
+In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
+- `slotN.properties` (N = 1 to 6, plain text): name, dates, play time, essence, upgrade ranks, heroes, defeated
+  bosses, waystone, cycle, discovered species, zones entered, statistics and the run in progress (`run.*`:
+  position, level, XP, army, run rewards).
+- `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world it was explored on:
+  a new world picture starts a new fog.
+- `records.properties`: Endless best score and wave, last slot played.
+
+Delete a save from the saves screen (Adventure > Delete). A save from before 3.1 (`save.properties`) becomes
+slot 1 on the first launch (its killed kinds and beaten bosses count as discovered) and is kept as
+`save.properties.old`. The built world is cached in
 `<user home>/.myapp/jeuNerveux/worlds/` and can be deleted at any time (it is rebuilt on the next Adventure).
 
 ## Dev tools
@@ -320,10 +348,10 @@ There is no unit test suite. Three automated checks are used instead:
   plus an economy table (kills needed per zone for its levels and its camp tier).
 - **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game (path finding around lakes and cliffs),
   buys upgrades between runs and logs FPS, worst frame, units, regions, level, army, heroes, kills, zone, bosses
-  and memory. Use `-Djn.save=<file>` so it does not touch your save:
+  and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.save=test_save.properties" "-Djn.shots=shots" -cp "build\classes\java\main;build\resources\main" com.example.app.Main
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -cp "build\classes\java\main;build\resources\main" com.example.app.Main
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole
@@ -336,5 +364,9 @@ There is no unit test suite. Three automated checks are used instead:
 - **"The world could not be built"**: the picture in `maps/world.png` could not be read or has no zones; check it
   with the `WorldBuilder` command above, or delete the user-folder copy to go back to the bundled one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/` to force a rebuild.
+- **The map is all dark after changing the world picture**: the fog of war belongs to the world it was explored
+  on, so a new world starts unexplored (the rest of the save is kept).
+- **A save is missing or damaged**: saves are plain text files in `<user home>/.myapp/jeuNerveux/saves/`; a
+  slot whose file cannot be read shows as empty, and starting a new game there replaces the file.
 - **A map edited in the editor does not change in the game**: the game loads `arena` / `TitleScenery` by name;
   edited copies are saved with a `-savN` suffix in the user folder.

@@ -27,6 +27,11 @@ public class MouseHandler implements MouseListener {
         rightClickPressed = rightDownAwt || rightClickClicked;
     }
 
+    /** Debug (autopilot): a left click published at the start of the next frame. */
+    public void injectClick() {
+        leftLatch = true;
+    }
+
     /** Consume the current left click so that nothing else reacts to it this frame. */
     public void consumeLeftClick() {
         leftClickClicked = false;
