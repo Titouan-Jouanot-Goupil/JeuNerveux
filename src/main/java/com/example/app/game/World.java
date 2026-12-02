@@ -67,6 +67,7 @@ public class World {
     public double hpUpgradeMul = 1, dmgUpgradeMul = 1, minionUpgradeMul = 1, xpMul = 1;
     public int capBonus;
     public double essenceMul = 1;
+    public double enemyMul = 1, rewardMul = 1;   // harder cycles / endless waves
     public double essenceEarned;
     private boolean committed;
     public final HeroRoster heroes;
@@ -131,10 +132,20 @@ public class World {
 
     public WildPack spawnPack(AnimalType type, double x, double y, int count, double leashTiles) {
         WildPack pack = new WildPack(type, x, y, leashTiles * ts);
+        addToPack(pack, type, count);
+        packs.add(pack);
+        return pack;
+    }
+
+    /** Add wild animals around the home of an existing pack (boss escorts...). */
+    public void addToPack(WildPack pack, AnimalType type, int count) {
+        double x = pack.homeX, y = pack.homeY;
         for (int i = 0; i < count; i++) {
             Unit u = new Unit(type, Unit.TEAM_WILD, ts);
+            u.rescale(enemyMul, enemyMul);
+            u.hp = u.maxHp;
             double angle = Math.random() * Math.PI * 2;
-            double r = (i == 0) ? 0 : ts * (0.5 + Math.random() * 0.8);
+            double r = (pack.members.isEmpty()) ? 0 : ts * (0.6 + Math.random() * (0.8 + u.px / (double) ts));
             double px = x + Math.cos(angle) * r;
             double py = y + Math.sin(angle) * r;
             if (isBlocked(px, py, u)) {
@@ -147,8 +158,6 @@ public class World {
             pack.members.add(u);
             addUnit(u);
         }
-        packs.add(pack);
-        return pack;
     }
 
     /** World position (feet) at the center-bottom of tile index t. */
@@ -296,7 +305,7 @@ public class World {
             }
             if (!u.isPlayer) {
                 Unit t = u.target;
-                if (t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t)) {
+                if (t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t) && hasLineOfSight(u, t)) {
                     attack(u, t);
                 }
             }
@@ -348,7 +357,7 @@ public class World {
 
         // Auto attack the nearest enemy in reach
         if (p.atkTimer <= 0) {
-            Unit t = grid.nearest(p.x, p.y, p.reach + ts * 1.2, Unit.TEAM_WILD);
+            Unit t = nearestVisible(p, p.reach + ts * 1.2, Unit.TEAM_WILD, null, 0);
             if (t != null && p.inReach(t)) {
                 p.facingLeft = t.x < p.x;
                 attack(p, t);
@@ -366,10 +375,9 @@ public class World {
             u.thinkTimer = 0.25;
             Unit t = u.target;
             boolean keep = t != null && !t.dead && t.distanceTo(player) < MINION_LEASH_TILES * ts
-                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5;
+                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && hasLineOfSight(u, t);
             if (!keep) {
-                u.target = grid.nearest(u.x, u.y, MINION_ENGAGE_TILES * ts, Unit.TEAM_WILD,
-                        player.x, player.y, MINION_LEASH_TILES * ts);
+                u.target = nearestVisible(u, MINION_ENGAGE_TILES * ts, Unit.TEAM_WILD, player, MINION_LEASH_TILES * ts);
             }
             // Way too far: teleport next to the shaman
             if (u.distanceTo(player) > ts * 20) {
@@ -422,7 +430,7 @@ public class World {
                 u.target = null;
             } else {
                 Unit t = u.target;
-                if (t != null && (t.dead || u.distanceTo(t) > CHASE_TILES * ts)) {
+                if (t != null && (t.dead || u.distanceTo(t) > CHASE_TILES * ts || !hasLineOfSight(u, t))) {
                     t = null;
                 }
                 if (t == null) {
@@ -432,7 +440,7 @@ public class World {
                         if (u.boss) {
                             range *= 1.3;
                         }
-                        t = grid.nearest(u.x, u.y, range, Unit.TEAM_PLAYER);
+                        t = nearestVisible(u, range, Unit.TEAM_PLAYER, null, 0);
                     }
                     if (t != null && pack != null) {
                         pack.aggro = true;
@@ -517,6 +525,57 @@ public class World {
             u.hasGoal = false;
             u.stop();
         }
+    }
+
+    // ------------------------------------------------------------------ LINE OF SIGHT
+
+    /** True if no blocking tile lies between the two units (walls, gates, trees, water). */
+    public boolean hasLineOfSight(Unit a, Unit b) {
+        double x0 = a.x, y0 = a.y - ts * 0.2;
+        double x1 = b.x, y1 = b.y - ts * 0.2;
+        double dist = Math.hypot(x1 - x0, y1 - y0);
+        int steps = (int) (dist / (ts * 0.33));
+        int lastCol = -1, lastRow = -1;
+        for (int i = 1; i < steps; i++) {
+            double t = i / (double) steps;
+            int col = (int) ((x0 + (x1 - x0) * t) / ts);
+            int row = (int) ((y0 + (y1 - y0) * t) / ts);
+            if (col == lastCol && row == lastRow) {
+                continue;
+            }
+            lastCol = col;
+            lastRow = row;
+            if (gc.tileM.isSolidTile(col, row)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Unit losRefUnit;
+    private final java.util.Comparator<Unit> byDistance = (u1, u2) ->
+            Double.compare(losRefUnit.distanceTo(u1), losRefUnit.distanceTo(u2));
+
+    /** Nearest unit of a team within range that can be seen (optionally within leash of an anchor unit). */
+    public Unit nearestVisible(Unit from, double range, int team, Unit anchor, double leash) {
+        Unit best = grid.nearest(from.x, from.y, range, team,
+                anchor != null ? anchor.x : 0, anchor != null ? anchor.y : 0, anchor != null ? leash : -1);
+        if (best == null || hasLineOfSight(from, best)) {
+            return best;
+        }
+        // The nearest one is hidden: check the others from the closest to the farthest
+        grid.query(from.x, from.y, range, team, scratch);
+        losRefUnit = from;
+        scratch.sort(byDistance);
+        for (Unit u : scratch) {
+            if (anchor != null && u.distanceTo(anchor) > leash) {
+                continue;
+            }
+            if (hasLineOfSight(from, u)) {
+                return u;
+            }
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ COLLISIONS
@@ -647,8 +706,8 @@ public class World {
     /** Rewards common to every mode, then the mode's own rules. */
     private void onWildKilled(Unit v) {
         stats.kills++;
-        gainXp(v.type.xp * (v.elite ? 3 : 1));
-        addEssence(v.type.essence * (v.elite ? 3 : 1));
+        gainXp(v.type.xp * (v.elite ? 3 : 1) * rewardMul);
+        addEssence(v.type.essence * (v.elite ? 3 : 1) * rewardMul);
         heroes.onKill(v.type.baseType());
         Unit m = tryCapture(v);
         if (m != null) {

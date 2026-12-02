@@ -112,6 +112,14 @@ public class TileManager {
         addTile("path_horizontal.png", Tile.ORANGE, false);   // 7
         addTile("path_vertical.png", Tile.ORANGE, false);     // 8
         addTile("tree.png", Tile.DARK_GREEN, true);           // 9
+        addTile("forest_grass.png", Tile.FOREST, false);      // 10
+        addTile("rock_floor.png", Tile.ROCK, false);          // 11
+        addTile("den_floor.png", Tile.DEN, false);            // 12
+        addTile("gate.png", Tile.GATE, true);                 // 13
+        addTile("flowers.png", Tile.GREEN, false);            // 14
+        addTile("boulder.png", Tile.GRAY, true);              // 15
+        addTile("pine.png", Tile.DARK_GREEN, true);           // 16
+        addTile("bones.png", Tile.DEN, false);                // 17
     }
 
     // ---------------------------------------------------------------- LOOKUPS

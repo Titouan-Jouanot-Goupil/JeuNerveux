@@ -123,8 +123,9 @@ public class AutoPilot {
         if (t >= nextLog) {
             nextLog += 2;
             if (w != null && w.player != null) {
-                System.out.printf("[AP] t=%.0f fps=%d units=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d%n", t, gc.getFps(),
-                        w.units.size(), w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills);
+                System.out.printf("[AP] t=%.0f fps=%d units=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d zone=%d bosses=%d%n", t, gc.getFps(),
+                        w.units.size(), w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
+                        com.example.app.game.AdventureLayout.zoneOfCol((int) (w.player.x / w.ts)), w.stats.bossesKilled);
             }
         }
         if (t > duration) {
@@ -163,8 +164,19 @@ public class AutoPilot {
             Unit p = w.player;
             Unit best = null;
             double bestScore = Double.MAX_VALUE;
+            int myZone = com.example.app.game.AdventureLayout.zoneOfCol((int) (p.x / w.ts));
+            boolean gateOpen = myZone < 3 && !w.gc.tileM.isSolidTile(com.example.app.game.AdventureLayout.DIVIDER[myZone], com.example.app.game.AdventureLayout.START_ROW);
+            boolean strong = w.army.size() >= w.army.cap - 1 && w.level >= 5 + myZone * 5;
+            Unit boss = null;
             for (Unit u : w.units) {
                 if (u.team != Unit.TEAM_WILD || u.dead) {
+                    continue;
+                }
+                if (com.example.app.game.AdventureLayout.zoneOfCol((int) (u.x / w.ts)) != myZone) {
+                    continue;
+                }
+                if (u.boss) {
+                    boss = u;
                     continue;
                 }
                 double d = p.distanceTo(u);
@@ -176,8 +188,15 @@ public class AutoPilot {
                     best = u;
                 }
             }
+            if (strong && boss != null) {
+                best = boss;
+            }
             double tx = p.x, ty = p.y;
-            if (p.hpRatio() < 0.35 && best != null) {
+            if (strong && gateOpen && p.hpRatio() >= 0.35) {
+                tx = (com.example.app.game.AdventureLayout.DIVIDER[myZone] + 4) * w.ts;
+                ty = com.example.app.game.AdventureLayout.START_ROW * w.ts;
+                best = null;
+            } else if (p.hpRatio() < 0.35 && best != null) {
                 tx = p.x - (best.x - p.x);
                 ty = p.y - (best.y - p.y);
                 gc.keyH.inject(KeyEvent.VK_SPACE, true);

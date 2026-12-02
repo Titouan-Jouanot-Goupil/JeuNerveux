@@ -28,6 +28,7 @@ public final class SaveData {
     // Adventure world progress
     public final boolean[] bossDefeated = new boolean[4];
     public int victories;
+    public int cycle;               // adventure victories make the next cycle harder
 
     // Endless
     public int endlessBestScore;
@@ -98,6 +99,7 @@ public final class SaveData {
                 d.bossDefeated[i] = "true".equals(props.getProperty("boss." + i));
             }
             d.victories = intOf(props, "victories");
+            d.cycle = intOf(props, "cycle");
             d.endlessBestScore = intOf(props, "endless.bestScore");
             d.endlessBestWave = intOf(props, "endless.bestWave");
             d.runs = intOf(props, "runs");
@@ -135,6 +137,7 @@ public final class SaveData {
             props.setProperty("boss." + i, String.valueOf(bossDefeated[i]));
         }
         props.setProperty("victories", String.valueOf(victories));
+        props.setProperty("cycle", String.valueOf(cycle));
         props.setProperty("endless.bestScore", String.valueOf(endlessBestScore));
         props.setProperty("endless.bestWave", String.valueOf(endlessBestWave));
         props.setProperty("runs", String.valueOf(runs));
@@ -161,6 +164,7 @@ public final class SaveData {
         java.util.Arrays.fill(heroDeployed, false);
         java.util.Arrays.fill(bossDefeated, false);
         victories = 0;
+        cycle = 0;
         endlessBestScore = 0;
         endlessBestWave = 0;
         runs = 0;

@@ -11,7 +11,7 @@ public class WildPack {
     public boolean aggro;
     public boolean returning;
     public double leash;
-    public int zone;
+    public int zone = -1;
 
     public WildPack(AnimalType type, double homeX, double homeY, double leash) {
         this.type = type;
