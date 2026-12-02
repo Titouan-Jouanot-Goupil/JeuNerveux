@@ -20,7 +20,7 @@ Two independent modes:
 | Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
 | Sound | `javax.sound.sampled` (looping WAV music) |
 | Build | Gradle 9.0.0 (wrapper), `application` plugin |
-| JDK | Any JDK 21; this project was built with IntelliJ IDEA 2025.3's bundled JBR 21 |
+| JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
 
 No external dependency: everything (rendering, UI, sprites, save file) is plain JDK.
 
@@ -28,7 +28,7 @@ No external dependency: everything (rendering, UI, sprites, save file) is plain 
 
 ### Prerequisites
 
-A JDK 21. With IntelliJ IDEA Community installed, its bundled runtime works (Windows, PowerShell):
+A JDK 21 or newer. In IntelliJ, use the same JDK as Project SDK (File > Project Structure) and Gradle JVM (Settings > Build Tools > Gradle), reload the Gradle project, then run `application > run` from the Gradle tool window. From a terminal (Windows, PowerShell):
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
@@ -211,7 +211,7 @@ There is no unit test suite. Two automated checks are used instead:
 
 ## Troubleshooting
 
-- **`JAVA_HOME is not set` / wrong Java version**: set `JAVA_HOME` to a JDK 21 (see Prerequisites).
+- **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM (IntelliJ), then reload the Gradle project.
 - **No music**: press N (music may be off), or the system has no audio output.
 - **A map edited in the editor does not change in the game**: the game loads `adventure` / `arena` by name;
   edited copies are saved with a `-savN` suffix in the user folder.

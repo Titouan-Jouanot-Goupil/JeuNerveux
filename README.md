@@ -11,13 +11,13 @@ final boss) and **Endless Survival** (scaling waves, high score), with permanent
 | Language | Java 21 |
 | Graphics / input | Java AWT (Canvas + BufferStrategy), no external library |
 | Build | Gradle 9 (wrapper included) |
-| JDK used here | IntelliJ IDEA's bundled JBR 21 (any JDK 21 works) |
+| JDK | Any JDK 21 or newer (tested: IntelliJ JBR 21, Temurin 24) |
 
 ## How to run
 
 ### Dev
 
-A JDK 21 is required. With IntelliJ IDEA installed (Windows, PowerShell):
+A JDK 21 or newer is required. In IntelliJ: open the project, pick a JDK 21+ as Project SDK and Gradle JVM, then run the Gradle task `application > run`. From a terminal (Windows, PowerShell), for example with IntelliJ's JBR:
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
