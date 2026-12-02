@@ -76,7 +76,7 @@ public class MapDrawerManager implements IListener {
                 if (worldX > gc.tileM.getMaxWorldCol() - 1 || worldX < 0 || worldY > gc.tileM.getMaxWorldRow() - 1 || worldY < 0){
                     return;
                 }
-                gc.tileM.tileMap.setTileNum(tileID, worldX, worldY, layer);
+                gc.tileM.setTile(worldX, worldY, layer, tileID);
             }
 
             if (updateCount <= 0){

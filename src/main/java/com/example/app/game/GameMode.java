@@ -1,0 +1,32 @@
+package com.example.app.game;
+
+import java.awt.Graphics2D;
+
+/** Rules of a world: map, spawns, victory / defeat. */
+public abstract class GameMode {
+
+    protected World w;
+
+    void attach(World world) {
+        this.w = world;
+    }
+
+    /** Load the map and create the starting units. */
+    public abstract void start();
+
+    public void update(double dt) {
+    }
+
+    /** A wild unit was killed by the player's team. */
+    public void onWildKilled(Unit victim, Unit killer) {
+    }
+
+    public void onPlayerDeath() {
+    }
+
+    /** Extra HUD drawn on top of the world. */
+    public void drawHud(Graphics2D g2) {
+    }
+
+    public abstract String name();
+}

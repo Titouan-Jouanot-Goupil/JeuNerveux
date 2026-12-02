@@ -1,7 +1,6 @@
 package com.example.app.ui;
 
 import com.example.app.GameCanvas;
-import com.example.app.entity.LivingEntity;
 import com.example.app.tile.Tile;
 import com.example.app.tile.TileMap;
 import com.example.app.utils.ILinkedList;
@@ -62,20 +61,6 @@ public class UIMap extends UIBox{
 
     public void setEntitiesPositions(ArrayList<Integer[]> entitiesPositions){
         this.entitiesPositions = entitiesPositions;
-    }
-
-    public void setEntitiesPositions(ILinkedList<LivingEntity> entities){
-        ArrayList<Integer[]> arrayList = new ArrayList<>();
-
-        for (int i = 0; i < entities.size(); i++) {
-            LivingEntity entity = entities.getFirstValueNShift();
-            Integer[] integers = new Integer[2];
-            integers[0] = entity.getTileX();
-            integers[1] = entity.getTileY();
-            arrayList.add(integers);
-        }
-
-        setEntitiesPositions(arrayList);
     }
 
     @Override

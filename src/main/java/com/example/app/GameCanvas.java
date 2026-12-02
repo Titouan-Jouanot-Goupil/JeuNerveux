@@ -1,19 +1,24 @@
 package com.example.app;
 
-import com.example.app.entity.EntityManager;
 import com.example.app.event.Event;
 import com.example.app.event.IEvent;
+import com.example.app.game.FreeRoamMode;
+import com.example.app.game.GameMode;
 import com.example.app.handler.KeyHandler;
 import com.example.app.handler.MouseHandler;
 import com.example.app.handler.MouseMotionHandler;
+import com.example.app.screen.PlayScreen;
+import com.example.app.screen.Screen;
+import com.example.app.screen.TitleScreen;
 import com.example.app.tile.LoadMapManager;
 import com.example.app.tile.MapCreateManager;
 import com.example.app.tile.MapDrawerManager;
 import com.example.app.tile.TileManager;
-import com.example.app.ui.UIMainMenuManager;
+import com.example.app.ui.Gui;
 import com.example.app.ui.UIManager;
 
 import java.awt.*;
+import java.awt.event.KeyEvent;
 import java.awt.image.BufferStrategy;
 
 
@@ -29,20 +34,17 @@ public class GameCanvas extends Canvas implements Runnable {
     public final int screenWidth = tileSize * maxScreenCol;
     public final int screenHeight = tileSize * maxScreenRow;
 
-    // FPS
-    private final int FPS = 60;
-    private final double drawInterval = 1.0 / FPS;
-    public double dt;
-    // TEST FPS
-    private int frameCount = 0;
-    private long lastCheck = 0;
+    // TIMING (fixed step: every update simulates exactly 1/60 s)
+    public static final int FPS = 60;
+    public static final double STEP = 1.0 / FPS;
+    public final double dt = STEP;
+    private int fps;
+    private boolean showDebug;
 
-    // EVENT
+    // EVENT (used by the UI framework and the map editor)
     public final IEvent eventUIClick = new Event();
-    public final IEvent eventEntityDead = new Event();
     public final IEvent eventChangeMap = new Event();
     public final IEvent eventCreateMap = new Event();
-    public final IEvent eventGroupDead = new Event();
 
     // HANDLERS
     public final KeyHandler keyH = new KeyHandler();
@@ -52,38 +54,27 @@ public class GameCanvas extends Canvas implements Runnable {
     // MAP
     public final TileManager tileM;
     public final MapDrawerManager mapDrawerM;
-
-    // MAP LOADER
     public final LoadMapManager loadMapM;
-    
-    // MAP CREATER
     public final MapCreateManager mapCreateM;
 
-    // SceneryManager
-    public final SceneryManager sceneryM;
-
-    // UI
+    // UI (retained-mode framework, used by the editor tools)
     public final UIManager uiM;
-    private final UIMainMenuManager uiMainMenuM;
 
     // SOUND
-    Sound music = new Sound();
-    Sound se = new Sound();
+    private final Sound music = new Sound();
 
-    // ENTITIES
-    public final EntityManager entityM;
+    // CAMERA
     public ITrackable tracked;
 
-    // COLLISION CHECKER
-    public final CollisionChecker cChecker;
+    // SCREENS
+    private Screen screen;
+    private Screen nextScreen;
+
+    // DEBUG
+    private final com.example.app.debug.AutoPilot autoPilot;
 
     // THREAD
-    private Thread gameThread;
-
-    // GAME STATE
-    public int gameState;
-    public final static int PLAY_STATE = 1;
-    public final static int PAUSE_STATE = 2;
+    private volatile boolean running;
 
     // UTILS
     public final boolean editorMode = false;
@@ -98,127 +89,184 @@ public class GameCanvas extends Canvas implements Runnable {
         addKeyListener(keyH);
         addMouseListener(mouseH);
         addMouseMotionListener(mouseMH);
+        setFocusTraversalKeysEnabled(false);
 
-        // Event init
-//        TestListener testListener = new TestListener();
-//        eventChangeMap.addListener(testListener);
-//        eventUIClick.addListener(testListener);
-//       eventEntityDead.addListener(testListener);
-//       eventCreateMap.addListener(testListener);
-//        eventGroupDead.addListener(testListener);
-
-        // UI
         uiM = new UIManager(this);
-        uiMainMenuM = new UIMainMenuManager(this);
-
-        // MAP LOADER
-        loadMapM = new LoadMapManager(this);
-        
-        // MAP CREATE
-        mapCreateM = new MapCreateManager(this);
-
-        // MAP INIT
         tileM = new TileManager(this);
-
-        // MAPMAKER
+        loadMapM = new LoadMapManager(this);
+        mapCreateM = new MapCreateManager(this);
         mapDrawerM = new MapDrawerManager(this);
 
-        // COLLISION
-        cChecker = new CollisionChecker(this);
-
-        // ENTITIES
-        entityM = new EntityManager(this);
-
-        // SceneryManager
-        sceneryM = new SceneryManager(this);
-        sceneryM.changeScenery(SceneryManager.TITLE_SCENERY);
-
-        // END
-        uiMainMenuM.setShow(true);
+        screen = new TitleScreen(this);
+        autoPilot = com.example.app.debug.AutoPilot.fromProperties(this);
         setFocusable(true);
     }
 
     public void startGameThread() {
-        gameThread = new Thread(this);
+        running = true;
+        Thread gameThread = new Thread(this, "game-loop");
         gameThread.start();
-
         playMusic(Sound.INTRO_SCENE);
-        gameState = PLAY_STATE;
     }
 
     public void setTracked(ITrackable tracked) {
         this.tracked = tracked;
     }
 
+    // ------------------------------------------------------------------ SCREENS
+
+    /** Screens are switched between two frames, never in the middle of one. */
+    public void setScreen(Screen next) {
+        nextScreen = next;
+    }
+
+    public Screen getScreen() {
+        return screen;
+    }
+
+    public void showTitle() {
+        hideEditors();
+        setScreen(new TitleScreen(this));
+    }
+
+    public void startRun(GameMode mode) {
+        hideEditors();
+        setScreen(new PlayScreen(this, mode));
+    }
+
+    /** Called by the editor once a map is loaded or created. */
+    public void startEditorRoam() {
+        // FreeRoamMode keeps the map the editor just loaded
+        setScreen(new PlayScreen(this, new FreeRoamMode()));
+    }
+
+    private void hideEditors() {
+        mapDrawerM.setShow(false);
+        loadMapM.setShow(false);
+        mapCreateM.setShow(false);
+    }
+
+    public void openMapDrawer() {
+        hideEditors();
+        if (!(screen instanceof PlayScreen)) {
+            startEditorRoam();
+        }
+        mapDrawerM.setShow(true);
+    }
+
+    public void openMapLoader() {
+        hideEditors();
+        loadMapM.setShow(true);
+    }
+
+    public void openMapCreator() {
+        hideEditors();
+        mapCreateM.setShow(true);
+    }
+
+    // ------------------------------------------------------------------ LOOP
+
     @Override
     public void run() {
-
-        // Buffer strategy (how to show images)
-        createBufferStrategy(2);  // triple buffering
+        createBufferStrategy(2);
         BufferStrategy bs = getBufferStrategy();
 
-        // Frame logic
-        long lastTime = System.nanoTime();
-        while (gameThread != null) {
+        long stepNs = 1_000_000_000L / FPS;
+        long next = System.nanoTime();
+        long fpsTimer = System.nanoTime();
+        int frames = 0;
 
-            dt = (System.nanoTime() - lastTime) / 1_000_000_000.0;
-
-            if (dt >= drawInterval) {
-                update();
-                render(bs);
-                lastTime = System.nanoTime();
-
-                // Show FPS
-                frameCount++;
-                if (frameCount == FPS){
-                    double timeElapsed = (System.nanoTime() - lastCheck) / 10.0e8;
-                    lastCheck = System.nanoTime();
-                    System.out.println("FPS: " + (int)(Math.round(FPS / timeElapsed)));
-                    frameCount = 0;
+        while (running) {
+            long now = System.nanoTime();
+            if (now < next) {
+                long wait = next - now;
+                if (wait > 2_000_000) {
+                    try {
+                        Thread.sleep((wait - 1_000_000) / 1_000_000);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                } else {
+                    Thread.onSpinWait();
                 }
+                continue;
+            }
+            next += stepNs;
+            if (now - next > stepNs * 15) {
+                next = now + stepNs; // too far behind (debugger, window drag...): don't try to catch up
+            }
+
+            keyH.beginFrame();
+            mouseH.beginFrame();
+            update();
+            render(bs);
+
+            frames++;
+            if (now - fpsTimer >= 1_000_000_000L) {
+                fps = frames;
+                frames = 0;
+                fpsTimer = now;
             }
         }
     }
 
     private void update() {
-        if (gameState == PLAY_STATE) {
-            entityM.update();
-            mapDrawerM.update();
+        if (nextScreen != null) {
+            screen = nextScreen;
+            nextScreen = null;
+            screen.onEnter();
         }
+        if (keyH.isPressed(KeyEvent.VK_F3)) {
+            showDebug = !showDebug;
+        }
+        if (autoPilot != null) {
+            autoPilot.update(STEP);
+        }
+        screen.update(STEP);
 
+        // Editor tools (only active when shown)
+        mapDrawerM.update();
         uiM.update();
-        uiMainMenuM.update();
-        sceneryM.update();
-
-        // Allow to have a one frame click
-        // UPDATE AFTER EVERY THING !!!!
-        // TO ALLOW ONE FRAME CLICK ...
-        // Only update handler at the end !
-        keyH.update();
-        mouseH.update();
     }
 
     private void render(BufferStrategy bs) {
+        do {
+            do {
+                Graphics2D g2 = (Graphics2D) bs.getDrawGraphics();
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                g2.setColor(Color.BLACK);
+                g2.fillRect(0, 0, screenWidth, screenHeight);
 
-        // Everything that need to be rendered
-        Graphics2D g2 = (Graphics2D) bs.getDrawGraphics();
+                screen.draw(g2);
+                uiM.draw(g2);
 
-        // CLEAR SCREEN
-        g2.setColor(Color.BLACK);
-        g2.fillRect(0, 0, screenWidth, screenHeight);
-
-        // TILES
-        tileM.draw(g2);
-        // ENTITIES
-        entityM.draw(g2);
-        // UI
-        uiM.draw(g2);
-
-        // END
-        g2.dispose();
-        bs.show(); // FLIP BUFFERS (exact paint timing)
-        Toolkit.getDefaultToolkit().sync(); // Optional for Linux
+                if (showDebug) {
+                    Gui.text(g2, "FPS: " + fps, screenWidth - 90, screenHeight - 12, Gui.SMALL_BOLD, Color.WHITE);
+                }
+                g2.dispose();
+            } while (bs.contentsRestored());
+            bs.show();
+        } while (bs.contentsLost());
+        if (autoPilot != null && autoPilot.consumeCaptureRequest()) {
+            java.awt.image.BufferedImage frame = new java.awt.image.BufferedImage(screenWidth, screenHeight, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            Graphics2D fg = frame.createGraphics();
+            fg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            screen.draw(fg);
+            fg.dispose();
+            autoPilot.saveFrame(frame);
+        }
+        Toolkit.getDefaultToolkit().sync();
     }
+
+    public int getFps() {
+        return fps;
+    }
+
+    public boolean isDebug() {
+        return showDebug;
+    }
+
+    // ------------------------------------------------------------------ SOUND
 
     public void playMusic(int i){
         music.setFile(i);
@@ -228,10 +276,5 @@ public class GameCanvas extends Canvas implements Runnable {
 
     public void stopMusic(){
         music.stop();
-    }
-
-    public void playSE(int i){
-        se.setFile(i);
-        se.play();
     }
 }

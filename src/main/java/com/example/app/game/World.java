@@ -1,0 +1,621 @@
+package com.example.app.game;
+
+import com.example.app.GameCanvas;
+
+import java.awt.*;
+import java.awt.event.KeyEvent;
+import java.util.ArrayList;
+
+/**
+ * The simulation: units, AI, movement, combat, captures.
+ * Rules that depend on the game mode (map, spawns, victory) live in {@link GameMode}.
+ */
+public class World {
+
+    public final GameCanvas gc;
+    public final int ts;
+    public final GameMode mode;
+
+    public final ArrayList<Unit> units = new ArrayList<>();
+    private final ArrayList<Unit> toAdd = new ArrayList<>();
+    private final ArrayList<Unit> deaths = new ArrayList<>();
+    private final ArrayList<Unit> drawList = new ArrayList<>();
+    private final ArrayList<Unit> scratch = new ArrayList<>();
+    public final ArrayList<WildPack> packs = new ArrayList<>();
+
+    public final SpatialGrid grid;
+    public final Camera camera;
+    public final Effects effects = new Effects();
+    public final Army army = new Army();
+    public Unit player;
+
+    public double time;
+    public boolean paused;
+    public final double[] tmp = new double[2];
+
+    // Tunables
+    public static final double MINION_ENGAGE_TILES = 5.5;   // minions look for enemies this far
+    public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
+    public static final double AGGRO_TILES = 4.0;           // aggressive animals notice you
+    public static final double CHASE_TILES = 9.0;           // pack keeps chasing this far from its target
+    public static final double REGEN_DELAY = 4.0;           // seconds without combat before regen
+    public static final double REGEN_RATE = 0.04;           // fraction of max hp per second
+
+    public World(GameCanvas gc, GameMode mode) {
+        this.gc = gc;
+        this.ts = gc.tileSize;
+        this.mode = mode;
+        this.grid = new SpatialGrid(ts * 2);
+        this.camera = new Camera(gc);
+        gc.setTracked(camera);
+        mode.attach(this);
+    }
+
+    public void start() {
+        mode.start();
+        flushAdds();
+        if (player != null) {
+            camera.snapTo(player.x, player.y);
+        }
+    }
+
+    // ------------------------------------------------------------------ SPAWNING
+
+    public void addUnit(Unit u) {
+        toAdd.add(u);
+    }
+
+    private void flushAdds() {
+        if (!toAdd.isEmpty()) {
+            units.addAll(toAdd);
+            toAdd.clear();
+        }
+    }
+
+    public Unit spawnPlayer(double x, double y, double maxHp, double dmg) {
+        Unit p = new Unit(null, Unit.TEAM_PLAYER, ts);
+        p.setSize(1.6, ts);
+        p.radius = ts * 0.32;
+        p.maxHp = maxHp;
+        p.hp = maxHp;
+        p.dmg = dmg;
+        p.atkInterval = 0.6;
+        p.speed = 215;
+        p.reach = ts * 1.0;
+        p.setPosition(x, y);
+        player = p;
+        addUnit(p);
+        return p;
+    }
+
+    public WildPack spawnPack(AnimalType type, double x, double y, int count, double leashTiles) {
+        WildPack pack = new WildPack(type, x, y, leashTiles * ts);
+        for (int i = 0; i < count; i++) {
+            Unit u = new Unit(type, Unit.TEAM_WILD, ts);
+            double angle = Math.random() * Math.PI * 2;
+            double r = (i == 0) ? 0 : ts * (0.5 + Math.random() * 0.8);
+            double px = x + Math.cos(angle) * r;
+            double py = y + Math.sin(angle) * r;
+            if (isBlocked(px, py, u)) {
+                px = x;
+                py = y;
+            }
+            u.setPosition(px, py);
+            u.setHome(x, y);
+            u.pack = pack;
+            pack.members.add(u);
+            addUnit(u);
+        }
+        packs.add(pack);
+        return pack;
+    }
+
+    /** World position (feet) at the center-bottom of tile index t. */
+    public void tileToWorld(int tileIndex, double[] out) {
+        int cols = gc.tileM.getMaxWorldCol();
+        int col = tileIndex % cols;
+        int row = tileIndex / cols;
+        out[0] = col * ts + ts / 2.0;
+        out[1] = row * ts + ts * 0.8;
+    }
+
+    /** Random walkable spot inside the tile rectangle, at least minDist pixels away from the shaman. -1 if none found. */
+    public boolean randomSpotIn(int col0, int row0, int col1, int row1, double minDistFromPlayer, double[] out) {
+        for (int attempt = 0; attempt < 40; attempt++) {
+            int col = col0 + (int) (Math.random() * (col1 - col0 + 1));
+            int row = row0 + (int) (Math.random() * (row1 - row0 + 1));
+            if (gc.tileM.isSolidTile(col, row)) {
+                continue;
+            }
+            // Avoid spawning glued to walls (big animals)
+            if (gc.tileM.isSolidTile(col + 1, row) || gc.tileM.isSolidTile(col - 1, row)
+                    || gc.tileM.isSolidTile(col, row - 1)) {
+                continue;
+            }
+            double x = col * ts + ts / 2.0;
+            double y = row * ts + ts * 0.8;
+            if (player != null && player.distanceTo(x, y) < minDistFromPlayer) {
+                continue;
+            }
+            out[0] = x;
+            out[1] = y;
+            return true;
+        }
+        return false;
+    }
+
+    public boolean isOnScreen(double x, double y, double margin) {
+        int camX = camera.getCameraWorldX();
+        int camY = camera.getCameraWorldY();
+        return x > camX - margin && x < camX + gc.screenWidth + margin
+                && y > camY - margin && y < camY + gc.screenHeight + margin;
+    }
+
+    // ------------------------------------------------------------------ UPDATE
+
+    public void update(double dt) {
+        if (paused) {
+            return;
+        }
+        time += dt;
+        flushAdds();
+
+        grid.rebuild(units, gc.tileM.getWorldWidth(), gc.tileM.getWorldHeight());
+
+        if (player != null && !player.dead) {
+            playerInput(dt);
+        }
+
+        // AI
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.dead || u.isPlayer) {
+                continue;
+            }
+            u.thinkTimer -= dt;
+            if (u.team == Unit.TEAM_PLAYER) {
+                followerBehaviour(u, dt);
+            } else {
+                wildBehaviour(u, dt);
+            }
+        }
+
+        // Movement (with soft separation between creatures)
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            u.sepX = 0;
+            u.sepY = 0;
+            if (!u.dead) {
+                grid.separate(u, 0.35);
+            }
+        }
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.dead) {
+                continue;
+            }
+            double sp = u.effectiveSpeed() * dt;
+            double dx = u.moveX * sp + u.sepX;
+            double dy = u.moveY * sp + u.sepY;
+            if (u.moveX < -0.1) {
+                u.facingLeft = true;
+            } else if (u.moveX > 0.1) {
+                u.facingLeft = false;
+            }
+            if (dx != 0 || dy != 0) {
+                moveWithCollisions(u, dx, dy);
+            }
+            if (u.moveX != 0 || u.moveY != 0) {
+                u.animTime += dt;
+            }
+            u.moveSpeedMul = 1;
+        }
+
+        // Combat and timers
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.dead) {
+                continue;
+            }
+            u.atkTimer -= dt;
+            u.flashTimer -= dt;
+            u.attackAnimTimer -= dt;
+            u.combatTimer += dt;
+            if (u.buffTimer > 0) {
+                u.buffTimer -= dt;
+                if (u.buffTimer <= 0) {
+                    u.buffDmgMul = 1;
+                    u.buffSpeedMul = 1;
+                }
+            }
+            if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp) {
+                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REGEN_RATE * dt);
+            }
+            if (!u.isPlayer) {
+                Unit t = u.target;
+                if (t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t)) {
+                    attack(u, t);
+                }
+            }
+        }
+
+        processDeaths();
+        mode.update(dt);
+        flushAdds();
+        effects.update(dt);
+
+        if (player != null) {
+            camera.follow(player.x, player.y, dt);
+        }
+    }
+
+    private void playerInput(double dt) {
+        Unit p = player;
+        double mx = 0, my = 0;
+        if (gc.keyH.upPressed) my -= 1;
+        if (gc.keyH.downPressed) my += 1;
+        if (gc.keyH.leftPressed) mx -= 1;
+        if (gc.keyH.rightPressed) mx += 1;
+        double len = Math.sqrt(mx * mx + my * my);
+        if (len > 0) {
+            p.moveX = mx / len;
+            p.moveY = my / len;
+        } else {
+            p.stop();
+        }
+        if (gc.editorMode && gc.keyH.isDown(KeyEvent.VK_C)) {
+            p.moveSpeedMul = 4;
+        }
+
+        // Auto attack the nearest enemy in reach
+        if (p.atkTimer <= 0) {
+            Unit t = grid.nearest(p.x, p.y, p.reach + ts * 1.2, Unit.TEAM_WILD);
+            if (t != null && p.inReach(t)) {
+                p.facingLeft = t.x < p.x;
+                attack(p, t);
+            }
+        }
+    }
+
+    /** Minions and heroes: fight enemies near the shaman, otherwise keep formation. */
+    private void followerBehaviour(Unit u, double dt) {
+        if (player == null || player.dead) {
+            u.stop();
+            return;
+        }
+        if (u.thinkTimer <= 0) {
+            u.thinkTimer = 0.25;
+            Unit t = u.target;
+            boolean keep = t != null && !t.dead && t.distanceTo(player) < MINION_LEASH_TILES * ts
+                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5;
+            if (!keep) {
+                u.target = grid.nearest(u.x, u.y, MINION_ENGAGE_TILES * ts, Unit.TEAM_WILD,
+                        player.x, player.y, MINION_LEASH_TILES * ts);
+            }
+            // Way too far: teleport next to the shaman
+            if (u.distanceTo(player) > ts * 20) {
+                Army.slotOffset(u.slot, ts, tmp);
+                double nx = player.x + tmp[0];
+                double ny = player.y + tmp[1];
+                if (!isBlocked(nx, ny, u)) {
+                    u.setPosition(nx, ny);
+                } else {
+                    u.setPosition(player.x, player.y);
+                }
+                u.target = null;
+            }
+        }
+
+        Unit t = u.target;
+        if (t != null && !t.dead) {
+            if (u.inReach(t)) {
+                u.stop();
+                u.facingLeft = t.x < u.x;
+            } else {
+                u.moveToward(t.x, t.y);
+                u.moveSpeedMul = 1.1;
+            }
+            return;
+        }
+
+        Army.slotOffset(u.slot, ts, tmp);
+        double gx = player.x + tmp[0];
+        double gy = player.y + tmp[1];
+        double d = u.distanceTo(gx, gy);
+        if (d > ts * 0.4) {
+            u.moveToward(gx, gy);
+            // Catch up with the shaman when lagging behind
+            double catchUp = Math.min(2.2, 0.8 + d / (ts * 3));
+            u.moveSpeedMul = Math.max(catchUp, player.effectiveSpeed() / Math.max(1, u.speed) * (d > ts * 1.5 ? 1.2 : 0.9));
+        } else {
+            u.stop();
+        }
+    }
+
+    /** Wild animals: wander around home, aggro as a pack, return home when dragged too far. */
+    private void wildBehaviour(Unit u, double dt) {
+        WildPack pack = u.pack;
+        double homeDist = pack != null ? u.distanceTo(pack.homeX, pack.homeY) : 0;
+
+        if (u.thinkTimer <= 0) {
+            u.thinkTimer = 0.25;
+            if (pack != null && pack.returning) {
+                u.target = null;
+            } else {
+                Unit t = u.target;
+                if (t != null && (t.dead || u.distanceTo(t) > CHASE_TILES * ts)) {
+                    t = null;
+                }
+                if (t == null) {
+                    boolean alert = (pack != null && pack.aggro) || u.type.aggressive;
+                    if (alert) {
+                        double range = (pack != null && pack.aggro) ? CHASE_TILES * ts * 0.8 : AGGRO_TILES * ts;
+                        if (u.boss) {
+                            range *= 1.3;
+                        }
+                        t = grid.nearest(u.x, u.y, range, Unit.TEAM_PLAYER);
+                    }
+                    if (t != null && pack != null) {
+                        pack.aggro = true;
+                    }
+                }
+                u.target = t;
+                if (pack != null && homeDist > pack.leash) {
+                    // Leash: the whole pack goes home and heals
+                    pack.returning = true;
+                    pack.aggro = false;
+                    for (Unit m : pack.members) {
+                        m.target = null;
+                    }
+                }
+            }
+            if (pack != null && pack.aggro && u.target == null) {
+                // Nobody left to fight nearby
+                boolean anyTarget = false;
+                for (Unit m : pack.members) {
+                    if (m.target != null) {
+                        anyTarget = true;
+                        break;
+                    }
+                }
+                if (!anyTarget) {
+                    pack.aggro = false;
+                }
+            }
+        }
+
+        if (pack != null && pack.returning) {
+            u.moveToward(pack.homeX, pack.homeY);
+            u.moveSpeedMul = 1.2;
+            u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25 * dt);
+            if (homeDist < ts * 1.5) {
+                boolean allHome = true;
+                for (Unit m : pack.members) {
+                    if (m.distanceTo(pack.homeX, pack.homeY) > ts * 2) {
+                        allHome = false;
+                        break;
+                    }
+                }
+                if (allHome) {
+                    pack.returning = false;
+                }
+                u.stop();
+            }
+            return;
+        }
+
+        Unit t = u.target;
+        if (t != null && !t.dead) {
+            if (u.inReach(t)) {
+                u.stop();
+                u.facingLeft = t.x < u.x;
+            } else {
+                u.moveToward(t.x, t.y);
+            }
+            return;
+        }
+
+        // Wander
+        u.wanderTimer -= dt;
+        if (u.wanderTimer <= 0) {
+            u.wanderTimer = 2 + Math.random() * 4;
+            if (Math.random() < 0.35) {
+                u.hasGoal = false;
+            } else {
+                double angle = Math.random() * Math.PI * 2;
+                double r = Math.random() * ts * 3;
+                double hx = pack != null ? pack.homeX : u.homeX;
+                double hy = pack != null ? pack.homeY : u.homeY;
+                u.goalX = hx + Math.cos(angle) * r;
+                u.goalY = hy + Math.sin(angle) * r;
+                u.hasGoal = true;
+            }
+        }
+        if (u.hasGoal && u.distanceTo(u.goalX, u.goalY) > ts * 0.3) {
+            u.moveToward(u.goalX, u.goalY);
+            u.moveSpeedMul = 0.45;
+        } else {
+            u.hasGoal = false;
+            u.stop();
+        }
+    }
+
+    // ------------------------------------------------------------------ COLLISIONS
+
+    private void moveWithCollisions(Unit u, double dx, double dy) {
+        boolean stuck = isBlocked(u.x, u.y, u);
+        if (dx != 0) {
+            double nx = u.x + dx;
+            if (stuck || !isBlocked(nx, u.y, u)) {
+                u.x = nx;
+            }
+        }
+        if (dy != 0) {
+            double ny = u.y + dy;
+            if (stuck || !isBlocked(u.x, ny, u)) {
+                u.y = ny;
+            }
+        }
+        // Keep inside the world
+        u.x = Math.max(1, Math.min(gc.tileM.getWorldWidth() - 1, u.x));
+        u.y = Math.max(1, Math.min(gc.tileM.getWorldHeight() - 1, u.y));
+    }
+
+    /** Foot box (width ~ radius*1.6, height ~ radius*0.8) against blocking tiles. */
+    public boolean isBlocked(double x, double y, Unit u) {
+        double hw = u.radius * 0.8;
+        double top = y - u.radius * 0.8;
+        var tm = gc.tileM;
+        if (tm.isSolidAt(x - hw, top) || tm.isSolidAt(x + hw, top)
+                || tm.isSolidAt(x - hw, y) || tm.isSolidAt(x + hw, y)) {
+            return true;
+        }
+        if (hw * 2 > ts * 0.9) {
+            // Big creatures: also test the middle of the edges
+            return tm.isSolidAt(x, top) || tm.isSolidAt(x, y);
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ COMBAT
+
+    public void attack(Unit attacker, Unit victim) {
+        attacker.atkTimer = attacker.atkInterval;
+        attacker.attackAnimTimer = attacker.isPlayer ? 0.25 : 0.2;
+        damage(victim, attacker.effectiveDamage(), attacker);
+        if (attacker.boss) {
+            // Bosses cleave: hit up to two more enemies around the main target
+            grid.query(victim.x, victim.y, ts * 1.2, victim.team, scratch);
+            int extra = 0;
+            for (Unit o : scratch) {
+                if (o != victim && extra < 2) {
+                    damage(o, attacker.effectiveDamage() * 0.6, attacker);
+                    extra++;
+                }
+            }
+        }
+    }
+
+    public void damage(Unit victim, double amount, Unit attacker) {
+        if (victim.dead) {
+            return;
+        }
+        victim.hp -= amount;
+        victim.flashTimer = 0.1;
+        victim.combatTimer = 0;
+        victim.lastAttacker = attacker;
+        if (attacker != null) {
+            attacker.combatTimer = 0;
+        }
+        if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning) {
+            victim.pack.aggro = true;
+        }
+        if (victim.target == null && attacker != null && !victim.isPlayer) {
+            victim.target = attacker;
+        }
+        if (victim.hp <= 0) {
+            victim.dead = true;
+            victim.killer = attacker;
+            deaths.add(victim);
+        }
+    }
+
+    private void processDeaths() {
+        if (deaths.isEmpty()) {
+            return;
+        }
+        for (Unit v : deaths) {
+            units.remove(v);
+            if (v.pack != null) {
+                v.pack.members.remove(v);
+                if (v.pack.isEmpty()) {
+                    packs.remove(v.pack);
+                }
+            }
+            if (v.team == Unit.TEAM_PLAYER) {
+                if (v.isPlayer) {
+                    mode.onPlayerDeath();
+                } else {
+                    army.remove(v);
+                    army.assignSlots();
+                }
+            } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
+                mode.onWildKilled(v, v.killer);
+            }
+        }
+        deaths.clear();
+        // Clear dangling targets
+        for (Unit u : units) {
+            if (u.target != null && u.target.dead) {
+                u.target = null;
+            }
+        }
+    }
+
+    /** Turn a killed wild animal into a minion if there is room (or if it beats the weakest one). */
+    public Unit tryCapture(Unit victim) {
+        if (victim.boss || victim.type == null) {
+            return null;
+        }
+        Unit m = new Unit(victim.type, Unit.TEAM_PLAYER, ts);
+        m.elite = victim.elite;
+        m.setSize(victim.px / (double) ts, ts);
+        m.maxHp = victim.maxHp;
+        m.hp = m.maxHp;
+        m.dmg = victim.dmg;
+        m.atkInterval = victim.atkInterval;
+        m.speed = victim.speed;
+        m.setPosition(victim.x, victim.y);
+
+        if (army.isFull()) {
+            Unit weakest = army.weakest();
+            if (weakest == null || Army.power(weakest) >= Army.power(m)) {
+                return null;
+            }
+            weakest.dead = true;
+            units.remove(weakest);
+            army.remove(weakest);
+            effects.ring(weakest.x, weakest.y, 4, ts * 0.8, Color.LIGHT_GRAY, 0.4);
+        }
+        army.minions.add(m);
+        army.assignSlots();
+        addUnit(m);
+        effects.ring(m.x, m.y, 4, ts, new Color(120, 255, 140), 0.45);
+        return m;
+    }
+
+    // ------------------------------------------------------------------ DRAW
+
+    public void draw(Graphics2D g2) {
+        int camX = camera.getCameraWorldX();
+        int camY = camera.getCameraWorldY();
+
+        gc.tileM.draw(g2, camX, camY);
+        effects.drawGround(g2, camX, camY);
+
+        // Visible units sorted by feet position (insertion sort: the list is almost sorted every frame)
+        drawList.clear();
+        int margin = ts * 4;
+        for (Unit u : units) {
+            if (!u.dead && isOnScreen(u.x, u.y, margin)) {
+                drawList.add(u);
+            }
+        }
+        for (int i = 1; i < drawList.size(); i++) {
+            Unit key = drawList.get(i);
+            int j = i - 1;
+            while (j >= 0 && drawList.get(j).y > key.y) {
+                drawList.set(j + 1, drawList.get(j));
+                j--;
+            }
+            drawList.set(j + 1, key);
+        }
+        for (Unit u : drawList) {
+            u.draw(g2, camX, camY);
+        }
+        for (Unit u : drawList) {
+            u.drawHealthBar(g2, camX, camY, u.isPlayer || u.boss);
+        }
+        effects.drawTop(g2, camX, camY);
+    }
+}

@@ -1,7 +1,6 @@
 package com.example.app.tile;
 
 import com.example.app.GameCanvas;
-import com.example.app.SceneryManager;
 import com.example.app.event.*;
 import com.example.app.event.component.ComponentUIClick;
 import com.example.app.event.component.IEventComponent;
@@ -99,7 +98,7 @@ public class LoadMapManager implements IListener {
                 gc.tileM.loadMap();
 
                 // Scenery
-                gc.sceneryM.safeChangeScenery(SceneryManager.CLEAN_SCENERY);
+                gc.startEditorRoam();
             }
         }
     }

@@ -1,0 +1,158 @@
+package com.example.app.debug;
+
+import com.example.app.GameCanvas;
+import com.example.app.game.AdventureMode;
+import com.example.app.game.Unit;
+import com.example.app.game.World;
+import com.example.app.screen.PlayScreen;
+
+import javax.imageio.ImageIO;
+import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+
+/**
+ * Debug-only scripted player, enabled with -Djn.autopilot=seconds (and -Djn.shots=folder for frame captures).
+ * It starts an adventure, hunts the nearest weak animals, retreats when hurt, logs stats every 2 seconds,
+ * captures frames and quits at the end. Used to test the game without a human at the keyboard.
+ */
+public class AutoPilot {
+
+    private final GameCanvas gc;
+    private final double duration;
+    private final File shots;
+    private double t;
+    private double nextLog = 2;
+    private double nextShot = 1;
+    private double thinkTimer;
+    private boolean started;
+    private boolean captureRequested;
+    private int shotIndex;
+    private int dx, dy;
+
+    public static AutoPilot fromProperties(GameCanvas gc) {
+        String d = System.getProperty("jn.autopilot");
+        if (d == null) {
+            return null;
+        }
+        String dir = System.getProperty("jn.shots");
+        return new AutoPilot(gc, Double.parseDouble(d), dir == null ? null : new File(dir));
+    }
+
+    private AutoPilot(GameCanvas gc, double duration, File shots) {
+        this.gc = gc;
+        this.duration = duration;
+        this.shots = shots;
+        if (shots != null) {
+            shots.mkdirs();
+        }
+    }
+
+    /** Called every frame, before the screen update. */
+    public void update(double dt) {
+        t += dt;
+        if (!started && t > 0.8) {
+            started = true;
+            gc.startRun(new AdventureMode());
+        }
+        if (t >= nextShot) {
+            nextShot += 6;
+            captureRequested = shots != null;
+        }
+        World w = gc.getScreen() instanceof PlayScreen ps ? ps.world : null;
+        if (w != null && w.player != null && !w.player.dead) {
+            drive(w, dt);
+        }
+        if (t >= nextLog) {
+            nextLog += 2;
+            if (w != null && w.player != null) {
+                System.out.printf("[AP] t=%.0f fps=%d units=%d army=%d/%d hp=%.0f/%.0f dead=%b%n", t, gc.getFps(),
+                        w.units.size(), w.army.size(), w.army.cap, w.player.hp, w.player.maxHp, w.player.dead);
+            }
+        }
+        if (t > duration) {
+            System.out.println("[AP] done");
+            System.exit(0);
+        }
+    }
+
+    private double lastX, lastY, stuckTimer, escapeTimer;
+
+    private void drive(World w, double dt) {
+        thinkTimer -= dt;
+        Unit pl = w.player;
+        if (escapeTimer > 0) {
+            escapeTimer -= dt;
+        } else if (thinkTimer <= 0 && (dx != 0 || dy != 0)) {
+            if (Math.hypot(pl.x - lastX, pl.y - lastY) < w.ts * 0.2) {
+                stuckTimer += 0.3;
+            } else {
+                stuckTimer = 0;
+            }
+            lastX = pl.x;
+            lastY = pl.y;
+            if (stuckTimer > 0.6) {
+                // Walk sideways for a while to get around the obstacle
+                stuckTimer = 0;
+                escapeTimer = 1.2;
+                int ndx = dy != 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
+                int ndy = dx != 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
+                dx = ndx;
+                dy = ndy;
+            }
+        }
+        if (escapeTimer <= 0 && thinkTimer <= 0) {
+            thinkTimer = 0.3;
+            Unit p = w.player;
+            Unit best = null;
+            double bestScore = Double.MAX_VALUE;
+            for (Unit u : w.units) {
+                if (u.team != Unit.TEAM_WILD || u.dead) {
+                    continue;
+                }
+                double d = p.distanceTo(u);
+                // Prefer weak animals unless the army is big
+                double danger = u.maxHp / Math.max(1, 60 + w.army.size() * 40.0);
+                double score = d * (1 + danger);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = u;
+                }
+            }
+            double tx = p.x, ty = p.y;
+            if (p.hpRatio() < 0.35 && best != null) {
+                tx = p.x - (best.x - p.x);
+                ty = p.y - (best.y - p.y);
+            } else if (best != null) {
+                tx = best.x;
+                ty = best.y;
+            }
+            double ddx = tx - p.x, ddy = ty - p.y;
+            dx = Math.abs(ddx) > w.ts * 0.5 ? (int) Math.signum(ddx) : 0;
+            dy = Math.abs(ddy) > w.ts * 0.5 ? (int) Math.signum(ddy) : 0;
+            if (Math.random() < 0.1) {
+                dx = (int) (Math.random() * 3) - 1;
+            }
+        }
+        gc.keyH.inject(KeyEvent.VK_D, dx > 0);
+        gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
+        gc.keyH.inject(KeyEvent.VK_S, dy > 0);
+        gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
+    }
+
+    public boolean consumeCaptureRequest() {
+        boolean r = captureRequested;
+        captureRequested = false;
+        return r;
+    }
+
+    public void saveFrame(BufferedImage frame) {
+        try {
+            File f = new File(shots, String.format("frame_%02d.png", shotIndex++));
+            ImageIO.write(frame, "png", f);
+            System.out.println("[AP] saved " + f.getAbsolutePath());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
