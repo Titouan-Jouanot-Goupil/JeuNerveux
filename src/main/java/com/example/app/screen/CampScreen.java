@@ -2,6 +2,10 @@ package com.example.app.screen;
 
 import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
+import com.example.app.game.Progression;
+import com.example.app.world.WorldBuilder;
+import com.example.app.world.WorldInfo;
+import com.example.app.world.WorldStore;
 import com.example.app.game.SaveData;
 import com.example.app.game.Upgrade;
 import com.example.app.ui.Gui;
@@ -21,6 +25,8 @@ public class CampScreen implements Screen {
     private double time;
     private String flash;
     private double flashTimer;
+    private WorldInfo world;
+    private boolean worldChecked;
 
     public CampScreen(GameCanvas gc) {
         this.gc = gc;
@@ -44,7 +50,7 @@ public class CampScreen implements Screen {
         Gui.text(g2, "Spirit Essence is kept even when you fall. Spend it to grow stronger.", 24, 74, Gui.SMALL, Gui.MUTED);
         Gui.text(g2, "Essence  " + save.essence, 24, 100, Gui.H2, Gui.ESSENCE);
 
-        int y = 108, rowH = 34, x = 20, rw = w - 40;
+        int y = 108, rowH = 31, x = 20, rw = w - 40;
         for (Upgrade u : Upgrade.values()) {
             int rank = save.rank(u);
             boolean maxed = rank >= u.maxRank;
@@ -53,11 +59,11 @@ public class CampScreen implements Screen {
             Gui.text(g2, u.displayName, x + 10, y + 20, Gui.BODY_BOLD, Gui.TEXT);
             Gui.text(g2, u.description, x + 116, y + 20, Gui.SMALL, Gui.MUTED);
 
-            // Rank pips
-            int pipX = x + 420;
+            // Rank pips (narrower for upgrades with many ranks)
+            int pipX = x + 420, step = Math.min(15, 170 / Math.max(1, u.maxRank)), pip = Math.max(3, step - 3);
             for (int i = 0; i < u.maxRank; i++) {
                 g2.setColor(i < rank ? PIP_ON : PIP_OFF);
-                g2.fillRoundRect(pipX + i * 15, y + 9, 11, 11, 3, 3);
+                g2.fillRoundRect(pipX + i * step, y + 8, pip, 11, 3, 3);
             }
 
             int bw = 124, bx = x + rw - bw - 5;
@@ -74,6 +80,8 @@ public class CampScreen implements Screen {
             Gui.textRight(g2, flash, w - 110, 100, Gui.BODY_BOLD, Gui.GOLD);
         }
 
+        drawWaystone(g2, save, w / 2, h - 88);
+
         int bw = 220, bh = 42, by = h - 54;
         if (Gui.button(gc, g2, w / 2 - bw - 10, by, bw, bh, "Back", true)) {
             gc.showTitle();
@@ -81,6 +89,35 @@ public class CampScreen implements Screen {
         if (Gui.button(gc, g2, w / 2 + 10, by, bw, bh, "Start Adventure", true)) {
             gc.startAdventure();
         }
+    }
+
+    /** Waystone picker: the adventure can start at the entrance of any unlocked zone. */
+    private void drawWaystone(Graphics2D g2, SaveData save, int cx, int y) {
+        String[] names = WorldBuilder.BIOME_NAMES;
+        int zones = names.length;
+        if (!worldChecked) {
+            worldChecked = true;
+            try {
+                world = WorldStore.cachedWorld();
+            } catch (Exception ignored) {
+                // world not built yet: default names
+            }
+        }
+        if (world != null) {
+            names = world.names;
+            zones = world.zones;
+        }
+        int furthest = save.furthestZone(zones), z = save.startZone(zones);
+        if (Gui.button(gc, g2, cx - 230, y, 36, 28, "<", z > 0)) {
+            save.waystone = z - 1;
+            save.save();
+        }
+        if (Gui.button(gc, g2, cx + 194, y, 36, 28, ">", z < furthest)) {
+            save.waystone = z + 1;
+            save.save();
+        }
+        String level = z > 0 ? "  (level " + Progression.entryLevel(Progression.tierOf(z, zones)) + ")" : "";
+        Gui.textCentered(g2, "Waystone: " + (z + 1) + ". " + names[Math.min(z, names.length - 1)] + level, cx, y + 20, Gui.BODY_BOLD, furthest > 0 ? Gui.GOLD : Gui.MUTED);
     }
 
     private void drawFire(Graphics2D g2, int cx, int cy) {

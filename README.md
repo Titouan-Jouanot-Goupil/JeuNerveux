@@ -1,8 +1,9 @@
 # JeuNerveux
 
-A top-down action game inspired by Wild Tamer: you play a shaman who tames every animal you defeat, grows an army
-and heroes, and fights through four zones up to the Great Bear. Two modes: **Adventure** (one map, zone bosses,
-final boss) and **Endless Survival** (scaling waves, high score), with permanent upgrades between runs.
+A top-down action game inspired by Wild Tamer: you play a shaman who tames the creatures you defeat, grows an
+army and heroes, and crosses a huge island of 10 zones (93 creatures, 10 bosses) up to the Ember Dragon.
+Two modes: **Adventure** (streamed open world, zone bosses, waystones, final dragon) and **Endless Survival**
+(scaling waves, high score), with permanent upgrades between runs.
 
 ## Technologies
 
@@ -27,7 +28,7 @@ $env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
 .\gradlew.bat run
 ```
 
-Map editor tools on the title screen: `.\gradlew.bat run -Djn.editor=true`
+The first Adventure builds the world from `maps/world.png` (a few seconds, then cached).
 
 ### Prod
 
@@ -36,13 +37,14 @@ Map editor tools on the title screen: `.\gradlew.bat run -Djn.editor=true`
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-2.1.0.jar
+java -jar build\libs\JeuNerveux-3.0.0.jar
 ```
 
-A pre-built `JeuNerveux-2.1.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-3.0.0.jar` is also at the root of the repository.
 
 ### Test
 
-No unit test suite yet. The balance simulator and the scripted autopilot are used as checks (see README-LARGE.md).
+No unit test suite yet. The balance simulator, the scripted autopilot and its road-travel mode are used as checks (see README-LARGE.md).
 
 Full documentation: [README-LARGE.md](README-LARGE.md). Development log: [MILESTONES.md](MILESTONES.md).
+Custom world from an image AI: [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md).

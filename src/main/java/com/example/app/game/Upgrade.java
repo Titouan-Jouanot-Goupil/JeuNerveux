@@ -3,10 +3,10 @@ package com.example.app.game;
 /** Permanent upgrades bought with Spirit Essence in the Shaman Camp. */
 public enum Upgrade {
     //          name           description per rank                       max  base  growth
-    VITALITY   ("Vitality",    "+12% shaman health",                       10,  25,   1.50),
-    STRENGTH   ("Strength",    "+10% shaman damage",                       10,  25,   1.50),
-    LEADERSHIP ("Leadership",  "+1 army size",                             10,  40,   1.60),
-    PACK_BOND  ("Pack Bond",   "+8% army health and damage",               10,  30,   1.50),
+    VITALITY   ("Vitality",    "+12% shaman health",                       25,  25,   1.21),
+    STRENGTH   ("Strength",    "+10% shaman damage",                       25,  25,   1.21),
+    LEADERSHIP ("Leadership",  "+1 army size",                             20,  40,   1.26),
+    PACK_BOND  ("Pack Bond",   "+8% army health and damage",               25,  30,   1.21),
     COMPANIONS ("Companions",  "Start each run with +1 tamed rabbit",       5,  60,   1.70),
     SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   1.60),
     WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   1.70),

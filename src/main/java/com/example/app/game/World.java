@@ -59,13 +59,13 @@ public class World {
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
 
     // Progression tunables
-    public static final double XP_BASE = 25;
-    public static final double XP_EXPONENT = 1.6;
+    // XP curve: kills of the current zone needed per level (3 at level 1, then +2.5 per level, at most 30)
+    public static final double KILLS_FIRST_LEVEL = 3, KILLS_PER_LEVEL_GROWTH = 2.5, KILLS_PER_LEVEL_MAX = 30;
     public static final double HP_PER_LEVEL = 0.07;     // shaman +7% hp per level (compound)
     public static final double DMG_PER_LEVEL = 0.05;    // shaman +5% damage per level (compound)
     public static final double MINION_PER_LEVEL = 0.03; // army +3% hp/damage per level
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
-    public static final int MAX_ARMY = 50;
+    public static final int MAX_ARMY = 60;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
     public static final double ELITE_CHANCE = 0.10;     // share of wild animals that are elite
     public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank, elites x0.6)
@@ -130,8 +130,8 @@ public class World {
         }
     }
 
-    /** Debug: -Djn.god=true keeps the shaman alive. */
-    private static final boolean GOD = Boolean.getBoolean("jn.god");
+    /** Debug: -Djn.god=true (and the road travel test) keeps the shaman alive. */
+    private static final boolean GOD = Boolean.getBoolean("jn.god") || "travel".equals(System.getProperty("jn.autopilot.mode"));
 
     // ------------------------------------------------------------------ SPAWNING
 
@@ -876,8 +876,25 @@ public class World {
         }
         updateArmyCap();
         for (int i = 0; i < s.rank(Upgrade.COMPANIONS); i++) {
-            addStartingMinion(AnimalType.RABBIT);
+            addStartingMinion(companionType());
         }
+    }
+
+    /** Zone whose previous zone gives the starting companions (waystone starts); 0 = rabbits. */
+    public int companionZone;
+
+    /** A creature of the zone before the starting zone (rabbits at the very start). */
+    public AnimalType companionType() {
+        if (companionZone <= 0) {
+            return AnimalType.RABBIT;
+        }
+        java.util.List<AnimalType> pool = new java.util.ArrayList<>();
+        for (AnimalType t : AnimalType.ofZone(companionZone - 1)) {
+            if (!t.role.equals("bomber") && !t.role.equals("swarm")) {
+                pool.add(t);
+            }
+        }
+        return pool.isEmpty() ? AnimalType.RABBIT : pool.get((int) (Math.random() * pool.size()));
     }
 
     /** A tamed animal next to the shaman at the start of a run. */
@@ -909,7 +926,11 @@ public class World {
     }
 
     public static int xpToNext(int level) {
-        return (int) Math.round(XP_BASE * Math.pow(level, XP_EXPONENT));
+        // XP of a typical creature of the zone this level belongs to (continuous between zones)
+        double zone = (level - 1) / (double) Progression.LEVELS_PER_ZONE;
+        double xpPerKill = AnimalType.BASE_XP * Math.pow(AnimalType.TIER_XP, zone);
+        double kills = Math.min(KILLS_PER_LEVEL_MAX, KILLS_FIRST_LEVEL + KILLS_PER_LEVEL_GROWTH * (level - 1));
+        return (int) Math.max(1, Math.round(kills * xpPerKill));
     }
 
     public void gainXp(double amount) {

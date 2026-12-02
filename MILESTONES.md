@@ -362,3 +362,72 @@ Adventure on it: 60 FPS, ~45 regions loaded.
 
 Check: 240 s bot run on a fresh save: 46 kills, army 6/6, 3 heroes, level 3, 60 FPS, worst frame 2-4 ms.
 Dragon + ranged + healer + bomber + splitter test at 60 FPS.
+
+## M15 - Balance for 10 zones, waystones, docs, Gemini prompt v2 (v3.0.0)
+
+- **Fix**: the world builder wrote its picture-class numbers instead of tile ids for gates and roads, so every
+  gate was a plain stone wall (never opened) and roads were bare earth. Gates are real gates again (they open
+  when the zone's boss falls), roads use the road tile, gate positions are saved (builder version 2: cached
+  worlds rebuild by themselves).
+- **Waystones**: an adventure run can start at the entrance of any zone whose previous boss is defeated
+  (picked in the Shaman Camp, moved forward by each boss kill), at the expected level `1 + 4 x zone` and with a
+  band of 3 creatures of the zone before (Companions also give creatures of that zone). Without it, every death
+  in zone 9 meant crossing 8 zones (~20 minutes of road) again.
+- `game/Progression`: expected level and camp tier per zone, shared by the game and the simulator; worlds with
+  more or fewer zones stretch the 10 creature tiers, and the Ember Dragon always guards the last zone.
+- **XP curve**: a level costs `min(30, 3 + 2.5 x (level - 1))` kills of a typical creature of its zone:
+  level 2 after ~3 kills, about 120 kills per zone later (was `25 x level^1.6`, 78 to 269 kills per zone).
+- Army cap 60 (was 50). Camp: Vitality, Strength, Pack Bond up to 25 ranks, Leadership 20, cost growth 1.21 /
+  1.26 per rank (~1.6x per zone's worth of ranks, like essence income). Camp tier k = {2.5k, 2.5k, 2.5k, 2k}.
+- `BalanceSim` covers the 10 zones (waystone starts, every boss at tier z-1 and z, economy table) and has a
+  `tune` mode that searches each boss's strength so tier z wins ~75 %: BOSS_HP {61, 87, 141, 192, 228, 263,
+  377, 465, 616, 776}, BOSS_DMG {5.5, 7.2, 11.3, 14.8, 17, 19.1, 26.6, 32, 41.5, 44.3} (x a skirmisher of the zone).
+- `GEMINI_MAP_PROMPT.md` rewritten for the huge irregular 10-zone island (palette, walls, magenta gates,
+  winding white road, dots, drop-in folder, builder command); README and README-LARGE rewritten for 3.0.0.
+- `JeuNerveux-3.0.0.jar` replaces the 2.1.0 jar.
+- Test bots: the road travel bot no longer stops at a path cell 0.2 tile away (smaller dead zone), its
+  side-step really presses keys, and travel mode is invulnerable (a boss hit bigger than the max health killed it).
+  `-Djn.autopilot.mode=camp` captures the Shaman Camp.
+
+Balance (200 simulated fights each; Lv = expected level at the boss, T = camp tier):
+
+| Boss | Lv | Fails with | Win | Beatable with | Win | Fight |
+|---|---|---|---|---|---|---|
+| Rat King | 5 | T0 | 0 % | T1 | 72 % | 28 s |
+| Alpha Fox | 9 | T1 | 2 % | T2 | 78 % | 37 s |
+| Bog Hydra | 13 | T2 | 0 % | T3 | 73 % | 35 s |
+| Sand Wyrm | 17 | T3 | 7 % | T4 | 81 % | 46 s |
+| Canyon Behemoth | 21 | T4 | 3 % | T5 | 73 % | 52 s |
+| Wolf Alpha | 25 | T5 | 6 % | T6 | 86 % | 74 s |
+| Frost Mammoth | 29 | T6 | 16 % | T7 | 74 % | 75 s |
+| Crystal Queen | 33 | T7 | 20 % | T8 | 79 % | 87 s |
+| Magma Titan | 37 | T8 | 13 % | T9 | 80 % | 82 s |
+| Ember Dragon | 41 | T9 | 42 % | T10 (max) | 74 % | 90 s |
+
+Waystone starts (level, band of 3 + heroes vs a pack of 4 of the zone): won in every zone.
+The simulator ignores behaviors (breath, summons, shots), so the dragon is harder in the game.
+
+| Zone | XP / kill | Kills for its 4 levels | Essence / kill | Camp tier cost | Kills for the tier |
+|---|---|---|---|---|---|
+| 1 | 3.9 | 35 | 1.8 | 384 | 215 |
+| 2 | 7.4 | 70 | 2.8 | 457 | 164 |
+| 3 | 11.6 | 112 | 4.4 | 990 | 228 |
+| 4 | 18.6 | 122 | 7.1 | 1175 | 165 |
+| 5 | 25.4 | 141 | 10.1 | 2551 | 252 |
+| 6 | 50.8 | 111 | 20.4 | 3020 | 148 |
+| 7 | 74.8 | 119 | 30.1 | 6575 | 218 |
+| 8 | 130.2 | 108 | 53.0 | 7763 | 146 |
+| 9 | 199.3 | 112 | 82.5 | 16951 | 206 |
+| 10 | 268.1 | 131 | 112.2 | 19966 | 178 |
+
+Checks: jar run (level 2 after 3 kills, 60 FPS); waystone start in zone 6 (level 21, band, 60 FPS).
+
+Road travel test on the default world (normal speed, gates open, start to dragon): 20 min 21 s.
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Seconds | 130 | 139 | 184 | 133 | 127 | 111 | 98 | 96 | 101 | 101 |
+
+Average 122 s per zone; the spread comes from the road lengths in the picture (the builder report predicts
+them within 10 %). 60-61 FPS the whole way, worst frame 3.3 ms median, 13.8 ms max after the first load
+(54 ms), 35-160 regions loaded (LRU cap), 40 units simulated on average (76 max).

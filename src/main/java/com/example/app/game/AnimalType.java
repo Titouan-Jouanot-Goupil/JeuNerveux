@@ -21,10 +21,10 @@ public final class AnimalType {
 
     /** Stats of a skirmisher of zone 0; every zone multiplies them. */
     public static double BASE_HP = 40, BASE_DMG = 5, BASE_XP = 4, BASE_ESSENCE = 1.5;
-    public static double TIER_HP = 1.6, TIER_DMG = 1.5, TIER_XP = 1.75, TIER_ESSENCE = 1.6;
+    public static double TIER_HP = 1.6, TIER_DMG = 1.5, TIER_XP = 1.58, TIER_ESSENCE = 1.6;
     /** Boss multipliers over a skirmisher of its zone, per zone (tuned with the balance simulator). */
-    public static double[] BOSS_HP = {55, 60, 65, 70, 75, 80, 85, 90, 95, 140};
-    public static double[] BOSS_DMG = {5, 5, 5.2, 5.4, 5.6, 5.8, 6, 6.2, 6.4, 8};
+    public static double[] BOSS_HP = {61, 87, 141, 192, 228, 263, 377, 465, 616, 776};
+    public static double[] BOSS_DMG = {5.5, 7.2, 11.3, 14.8, 17, 19.1, 26.6, 32, 41.5, 44.3};
 
     /** Role profile: hp, damage, seconds between attacks, speed, reach (tiles), xp/essence. */
     private record Role(double hp, double dmg, double atk, double speed, double reach, double reward) {

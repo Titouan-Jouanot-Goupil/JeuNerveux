@@ -2,27 +2,31 @@
 
 ## Description
 
-JeuNerveux is a top-down action game inspired by Wild Tamer. You play a shaman: every wild animal your team
-defeats can join your army. You level up, your army grows, kinds you hunt often give you **heroes**, and the
+JeuNerveux is a top-down action game inspired by Wild Tamer. You play a shaman: every wild creature your team
+defeats may join your army. You level up, your army grows, kinds you hunt often give you **heroes**, and the
 **Spirit Essence** you collect buys permanent upgrades, so every run makes the next one stronger.
 
 Two independent modes:
-- **Adventure**: one map of four zones (meadow, forest, mountains, bear den). Each zone's boss guards the gate
-  to the next one. Beating the Great Bear wins and starts a harder cycle.
-- **Endless Survival**: an arena with waves of hunting animals that get stronger, a boss every 5 waves, and a
-  saved best score.
+- **Adventure**: a huge island of 10 zones (Whisper Meadow, Thornwood Forest, Mirefen Swamp, Sunscorch Dunes,
+  Redrock Canyon, Howling Peaks, Frostveil Tundra, Glimmer Grotto, Ashen Wastes, Dragon's Maw). Following the
+  road across a zone takes about 2 minutes of running. Each zone's boss guards the gate to the next one;
+  beating the Ember Dragon wins and starts a harder cycle. The world is streamed: only the area around the
+  shaman is loaded and simulated.
+- **Endless Survival**: an arena with waves of hunting creatures that walk through the 10 zones' tables, a
+  boss every 5 waves (the Ember Dragon every 50), and a saved best score.
 
 ## Technologies
 
 | Category | Technology |
 |---|---|
-| Language | Java 21 (records, switch patterns) |
+| Language | Java 21 (records, switch expressions) |
 | Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
 | Sound | `javax.sound.sampled` (looping WAV music) |
+| Storage | DEFLATE-compressed world regions, Java `Properties` save file |
 | Build | Gradle 9.0.0 (wrapper), `application` plugin |
 | JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
 
-No external dependency: everything (rendering, UI, sprites, save file) is plain JDK.
+No external dependency: everything (rendering, UI, sprites, world building, save file) is plain JDK.
 
 ## Running
 
@@ -42,6 +46,10 @@ The first Gradle command downloads Gradle 9.0.0 (about 130 MB).
 .\gradlew.bat run
 ```
 
+The first Adventure shows a "Building the world" screen: the island is built from `maps/world.png` in a few
+seconds and cached in `<user home>/.myapp/jeuNerveux/worlds/world/` (rebuilt only when the picture or the
+builder changes).
+
 ### Prod
 
 ```powershell
@@ -49,7 +57,7 @@ The first Gradle command downloads Gradle 9.0.0 (about 130 MB).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-2.1.0.jar
+java -jar build\libs\JeuNerveux-3.0.0.jar
 ```
 
 ### Launch options
@@ -59,11 +67,17 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | Option | Effect |
 |---|---|
 | `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
-| `-Djn.classicArt=true` | Uses the original PNG illustrations instead of the pixel art |
+| `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.save=<file>` | Uses another save file (tests, several profiles) |
+| `-Djn.openGates=true` | Debug: every zone gate starts open |
+| `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
+| `-Djn.god=true` | Debug: the shaman takes no damage |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
+| `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
+| `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
 | `-Djn.shots=<folder>` | Debug: with the autopilot, saves a frame every 6 s |
 | `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
+| `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures |
 
 ## Controls
 
@@ -72,8 +86,8 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | Z Q S D / W A S D / arrows | Move |
 | Space | Dash (short burst, invulnerable) |
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
-| H | Hero panel (deploy / recall heroes, game paused) |
-| M | Minimap on / off |
+| H | Hero panel (one page per zone; deploy / recall heroes, game paused) |
+| M | Cycles minimap / world map (whole island and bosses) / hidden |
 | Esc | Pause menu (resume, abandon run, quit to title) |
 | N | Music on / off |
 | F3 | FPS counter |
@@ -83,44 +97,137 @@ The shaman attacks automatically; the army fights enemies near the shaman and ot
 
 ## Game systems
 
-All numbers live in a few places: `game/AnimalType` (creatures), `game/World` (progression constants),
-`game/Upgrade` (camp), `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`.
+Numbers live in a few places: `resources/creatures.csv` and `game/AnimalType` (creatures and their stat
+formula), `game/World` (progression constants), `game/Progression` (expected level and camp tier per zone),
+`game/Upgrade` (camp), `game/Behaviors`, `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`.
 
 The game is tuned **hardcore**: early runs end fast, and each boss needs both levels and camp upgrades.
 
-- **Taming**: an animal defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank;
+### Creatures
+
+- 93 creatures and 10 bosses, one line each in `creatures.csv`: zones, role, behavior, body plan, size,
+  4 colors, look features, aggressive, pack size, spawn weight, hero kind, summons, tint, optional hp / damage.
+  Every zone has 10 to 14 creature types (neighbouring zones share a few).
+- Stats = **role profile x zone tier**: a zone-1 skirmisher has 40 HP and 5 damage; each zone multiplies HP by
+  1.6, damage by 1.5, XP by 1.58 and essence by 1.6. Roles: swarm, skirmisher, brute, tank, assassin, ranged,
+  flyer, support, bomber, boss.
+- Behaviors (kept when tamed): **ranged** (homing shots, steps back), **flyer** (crosses water, bog and lava),
+  **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
+  wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
+  helpers in fights; tamed summons last 18 s), **venom** (poison over time). Summoned and split creatures give
+  less XP and essence.
+- Bosses: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth, Crystal Queen,
+  Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone that burns, summons whelps). Every boss
+  cleaves, slams, charges or summons depending on its behavior, and **enrages below 30 % health**.
+- Elites: 10 % of creatures (more in later Endless waves) are golden: 1.35x size, 2.5x HP, 1.8x damage,
+  3x rewards; they stay elite once tamed.
+
+### Progression
+
+- **Taming**: a creature defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank;
   elites are 40 % harder to tame) if there is room; when full, it replaces the weakest minion only if it is
   stronger. Bosses cannot be tamed.
-- **Leveling**: XP to next level = `25 x level^1.6`. Per level: shaman +7 % HP and +5 % damage, army
-  +3 % HP/damage, **army size = 3 + level** (+ Leadership, max 50). The shaman starts with 100 HP and 12 damage.
+- **Leveling**: a level costs `min(30, 3 + 2.5 x (level - 1))` kills of a typical creature of the zone that
+  level belongs to (4 levels per zone): level 2 after a handful of kills, ~120 kills per zone later on.
+  Per level: shaman +7 % HP and +5 % damage, army +3 % HP/damage, **army size = 3 + level** (+ Leadership,
+  max 60). The shaman starts with 100 HP and 12 damage.
 - **Heroes**: 8 kills of a kind unlock its hero (2.5x HP, 2x damage, bigger, crowned). It grows with kills of
   its kind (`1 + 0.25 log2(1 + kills/3)`), is outside the army cap, max 5 deployed, respawns 30 s after dying.
   Adventure heroes are permanent; Endless heroes start from zero each run.
-- **Elites**: 10 % of animals (more in later Endless waves) are golden: 1.35x size, 2.5x HP, 1.8x damage,
-  3x rewards; they stay elite once tamed.
-- **Enemies**: meadow rats are aggressive; aggressive animals notice you from 5 tiles and chase up to 11.
+- **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated
+  (chosen in the Shaman Camp; beating a boss moves it forward). The run then starts at the level expected
+  there (`1 + 4 x zone`) with a band of 3 creatures from the zone before.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
   Spirit Bolt (4x shaman damage around you, 16 s). War Cry and Spirit Bolt are bought in the camp. Dash: 4 s.
 - **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 % and nearby army 15 %.
 - **Regeneration**: 1.5 % HP per second after 7 s out of combat.
-- **Spirit Essence**: from every kill, every level (1 x level), wave clears and the final victory. Always kept,
-  even when you die, abandon or close the window. Spent in the **Shaman Camp** on 12 permanent upgrades
-  (Vitality +12 % HP, Strength +10 % damage, Pack Bond +8 % army, Leadership +1 army, Taming +5 %, ...).
-- **Adventure zones**: Whisper Meadow (mouse, rat, rabbit; Rat King), Thornwood Forest (cat, fox, boar;
-  Alpha Fox), Howling Peaks (dog, wolf, deer, snake; Wolf Alpha), Bear Den (bear, wolf; Great Bear).
-  Defeated bosses stay defeated. After a victory, cycle N+1: enemies +50 % per cycle, rewards +25 %.
-- **Endless**: a wave every 35 s (or 4 s after a clear), tiers rise every 4 waves, enemies +12 % per wave,
-  boss every 5 waves. Score = kills x 10 + waves cleared x 100 + bosses x 500.
+- **Spirit Essence**: from every kill, every level, wave clears and the final victory. Always kept, even when
+  you die, abandon or close the window. Spent in the **Shaman Camp** on 12 permanent upgrades: Vitality
+  (+12 % HP, 25 ranks), Strength (+10 % damage, 25), Pack Bond (+8 % army, 25), Leadership (+1 army, 20),
+  Taming, Companions (start with creatures of the zone before your waystone), Swiftness, Wisdom, Fortune,
+  Herbalism, War Cry, Spirit Bolt. Costs grow ~1.6x per zone's worth of ranks, like essence income.
+- **Cycles**: after a victory, cycle N+1: enemies +50 % per cycle, rewards +25 %, bosses and waystones reset.
+- **Endless**: a wave every 35 s (or 4 s after a clear), one zone table every 4 waves, enemies +3 % per wave
+  (+10 % per wave past wave 37), zone bosses in order every 5 waves, the Ember Dragon every 50 waves.
+  Score = kills x 10 + waves cleared x 100 + bosses x 500.
 
-Boss targets, checked with `tools/BalanceSim` (table in `MILESTONES.md`, M11). Upgrade tiers are ranks of
-{Vitality, Strength, Pack Bond, Leadership}: T1 = 3/3/3/2, T2 = 5/5/5/4, T3 = 7/7/7/6, T4 = 10/10/10/10.
+### Balance targets
 
-| Boss | Fails with | Beatable with |
-|---|---|---|
-| Rat King | Lv6, no upgrades | Lv6 + T1 |
-| Alpha Fox | Lv11 + T1 | Lv11 + T2 |
-| Wolf Alpha | Lv16 + T2 | Lv16 + T3 |
-| Great Bear | Lv21 + T3 | Lv21 + T4 |
+Checked with `tools/BalanceSim` (full table in `MILESTONES.md`, M15). Camp tier k = ranks of
+{Vitality, Strength, Pack Bond, Leadership} = {2.5k, 2.5k, 2.5k, 2k}; boss z needs level `5 + 4 x (z-1)` and
+tier z, and fails one tier earlier. Boss strength was tuned zone by zone so that tier z wins about 75 % of the
+simulated fights.
+
+| Boss | Level | Fails with (win %) | Beatable with (win %) |
+|---|---|---|---|
+| Rat King | 5 | T0 (0 %) | T1 (72 %) |
+| Alpha Fox | 9 | T1 (2 %) | T2 (78 %) |
+| Bog Hydra | 13 | T2 (0 %) | T3 (73 %) |
+| Sand Wyrm | 17 | T3 (7 %) | T4 (81 %) |
+| Canyon Behemoth | 21 | T4 (3 %) | T5 (73 %) |
+| Wolf Alpha | 25 | T5 (6 %) | T6 (86 %) |
+| Frost Mammoth | 29 | T6 (16 %) | T7 (74 %) |
+| Crystal Queen | 33 | T7 (20 %) | T8 (79 %) |
+| Magma Titan | 37 | T8 (13 %) | T9 (80 %) |
+| Ember Dragon | 41 | T9 (42 %) | T10 = max ranks (74 %) |
+
+The simulator ignores behaviors (breath, summons, ranged shots), regeneration, potions and abilities, so the
+real bosses, especially the dragon, hit harder than these numbers.
+
+## The world
+
+### Streaming
+
+- The world is split into 64x64-tile **regions**, each a DEFLATE-compressed file (ground, decor, obstacle and
+  zone layers). Regions around the camera load in a background thread (synchronous read on a miss), with an LRU
+  cache of 160 regions (~2.6 MB). Missing region files are open sea.
+- Only a 160x160-tile window around the shaman is simulated (`SpatialGrid` window); units outside are frozen.
+- `OpenWorldSpawner` keeps 12 packs in a 24-42 tile ring around the shaman, from the spawn table of the zone
+  under each spot; calm packs farther than 55 tiles are removed; a boss appears when the shaman is within 45 tiles
+  of its arena and resets past 70.
+- The world map (M) is drawn from a pre-rendered `overview.png`.
+
+### World from a picture
+
+`world/WorldBuilder` turns a flat color-coded picture into the streamed world. The game ships
+`src/main/resources/maps/world.png`; a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` overrides it
+(no rebuild of the game needed). `GEMINI_MAP_PROMPT.md` has a ready-made prompt to get such a picture from Gemini.
+
+| Color | Meaning |
+|---|---|
+| `#2F6FD6` | Sea and lakes |
+| `#000000` | Walls between zones |
+| `#FF00FF` | Gates (where the road crosses a wall) |
+| `#FFFFFF` | Road |
+| `#FFFF00` | Start |
+| `#FF0000` | Boss arenas (the last one is the dragon) |
+| `#7CCB5A` `#1F6B2A` `#5E6B2E` `#E6CF7A` `#C8743A` `#8C8C8C` `#A9D6E5` `#8E44AD` `#4D4D57` `#8B1E1E` | Biomes 1 to 10 |
+
+- **Zones are the land areas between walls**; the color only picks the biome. Their order is the gate chain
+  from the start; the last zone holds the Ember Dragon. Worlds with more or fewer zones (2 to 16) stretch the
+  10 creature tiers over their zones.
+- The map is scaled so that the median zone road is **540 tiles = 2 minutes of running**; the build report gives
+  the time of every zone.
+- Walls are thinned to a continuous band, roads re-drawn 3 tiles wide, gates placed where the road crosses a wall,
+  borders made organic, each biome dressed in its own style (trees, cacti, mesas, ice, crystals, lava...).
+- Safety: holes where two zones touch are sealed, unreachable zones get a carved gated passage, unreachable
+  pockets are filled. `road.txt` (road from start to dragon) and `build_report.txt` are written next to the world.
+
+Check a picture without the game:
+
+```powershell
+& "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.world.WorldBuilder my_world.png build\world-test
+```
+
+`tools.SampleWorldImage <out.png> [seed]` draws the default picture (irregular island, 10 zones along an inward
+spiral, meandering roads, lakes).
+
+### Classic maps
+
+The title screen, the Endless arena and the map editor still use the text map format: one line per row,
+tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tiles`, properties in
+`tile/TileRegistry`: 41 tiles, which ones block and which are liquids). The editor saves maps in
+`<user home>/.myapp/jeuNerveux/maps/`, which take priority over the bundled ones with the same name.
 
 ## Architecture
 
@@ -128,26 +235,32 @@ Boss targets, checked with `tools/BalanceSim` (table in `MILESTONES.md`, M11). U
 src/main/java/com/example/app/
   Main, GameWindow        entry point and window (saves the run on close)
   GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers
-  screen/                 TitleScreen, PlayScreen (HUD, pause), CampScreen, RunEndScreen, HeroPanel
+  screen/                 TitleScreen, WorldBuildScreen, PlayScreen (HUD, pause), CampScreen (upgrades,
+                          waystone), RunEndScreen, HeroPanel
   game/                   simulation and rules
     World                 units, AI, movement, collisions, combat, captures, leveling, abilities, potions
-    Unit                  one class for the shaman and every animal
-    AnimalType            balance table of every creature
+    Behaviors, Projectile creature behaviors, status effects, shots, dragon breath
+    Unit                  one class for the shaman and every creature
+    AnimalType            creature registry loaded from creatures.csv + stat formula
+    Progression           expected level and camp tier per zone (waystones, simulator)
     GameMode              rules of a mode: AdventureMode, EndlessMode, TitleMode, FreeRoamMode (editor)
-    SpatialGrid           neighbour queries (targets, separation) without O(n^2) loops
+    OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
+    SpatialGrid           neighbour queries in the simulated window
     Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats
     SaveData, Upgrade     permanent progression
-    Assets, PixelSprites, SpriteFactory   sprite loading / generation and caches
-    ZoneMap               zones, gates, start and boss arenas of the adventure map (read from side files)
-    AdventureLayout       geometry used by the generator of the default (straight) adventure map
-  tile/                   TileManager (chunk-cached map rendering, collisions), Tile, Tiles ids, map editor managers
-  ui/                     Gui (immediate-mode menus/HUD) and the original retained-mode UI framework (used by the editor)
+    Assets, PixelSprites, SpriteFactory   sprites (12 data-driven body plans) and caches
+  world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
+                          WorldInfo (world.properties), RegionTiles (streamed tile source)
+  tile/                   TileManager (chunk-cached rendering, collisions, classic or streamed maps),
+                          TileRegistry, Tiles, editor managers
+  ui/                     Gui (immediate-mode menus/HUD) and the original retained-mode UI framework (editor)
   handler/                keyboard and mouse (input latched once per frame)
   event/                  small event system (UI clicks, map changes)
   tools/                  dev tools (not used by the game at runtime)
-  debug/AutoPilot         scripted player for automated play tests
+  debug/AutoPilot         scripted player for automated play tests (path finding, travel mode)
 src/main/resources/
-  maps/                   text maps (adventure, arena, TitleScenery and the original maps)
+  creatures.csv           every creature and boss
+  maps/                   world.png (adventure picture), arena, TitleScenery and the editor maps
   tiles/                  16x16 tile images
   entities/               original PNG illustrations (used with -Djn.classicArt=true)
   sounds/                 music
@@ -155,50 +268,14 @@ src/main/resources/
 
 ### Rendering and performance
 
-- The map is drawn from 16x16-tile chunks rendered once into images (LRU cache of 16 chunks).
-- Sprites are generated or loaded once, pre-scaled and tinted once, and shared by all units.
+- The map is drawn from 16x16-tile chunks rendered once into images (LRU cache).
+- Sprites are drawn once per size and frame, outlined, scaled x3 with nearest neighbour, and shared.
 - Units are drawn only when on screen, sorted by their feet position.
 - AI looks for targets 4 times per second per unit (staggered) through the spatial grid, with a tile
   line-of-sight check (nothing sees or attacks through walls).
-- Measured with the autopilot: steady 60 FPS with 180-200 units.
-
-### Map format
-
-One text line per row, tiles separated by spaces, each tile is `layer0:layer1:layer2` (tile ids from
-`tile/Tiles`). The editor saves new maps in `<user home>/.myapp/jeuNerveux/maps/`, which take priority over
-the bundled ones with the same name.
-
-| Id | Tile | Id | Tile |
-|---|---|---|---|
-| 0 | empty | 9 | tree (blocks) |
-| 1 | grass | 10 | forest floor |
-| 2 | wall (blocks) | 11 | rock floor |
-| 3 | earth | 12 | den floor |
-| 4 | sand | 13 | gate (blocks) |
-| 5 | water (blocks) | 14 | flowers |
-| 6, 7, 8 | path cross / horizontal / vertical | 15, 16, 17 | boulder (blocks), pine (blocks), bones |
-| | | 18 | dirt road |
-
-The adventure map comes with two side files, so any layout works (straight, circular, spiral...):
-- `adventure.zones`: one line per row, one character per tile: `0` to `3` = zone (meadow, forest, peaks,
-  den), `.` = no zone (walls, sea). Gate tiles (id 13) carry the digit of the zone whose boss opens them.
-- `adventure.layout`: `start=col,row`, `boss.0=col,row` ... `boss.3=col,row`, optional `name.0=...`.
-  Pack counts scale with the walkable area of each zone.
-
-### Making a map from a picture
-
-`tools.ImageMapConverter` turns a flat color-coded picture (for example from an image AI, see
-`GEMINI_MAP_PROMPT.md`) into `adventure`, `adventure.zones` and `adventure.layout`: zones, walls, gates,
-roads, lakes and optional start/boss dots come from the picture; trees, pines, boulders, rocks, flowers,
-bones and beaches are added in the game's style. It also places missing start/boss points, carves a gated
-passage if a zone cannot be reached, warns about holes in walls and writes two previews next to the picture.
-Run it from the repository root (the preview uses `src/main/resources/tiles`):
-
-```powershell
-& "$env:JAVA_HOME\bin\java" -cp build\classes\java\main com.example.app.tools.ImageMapConverter my_map.png src\main\resources\maps 128
-```
-
-`tools.SampleMapImage out.png` draws an example picture (circular island, spiral road) in the expected palette.
+- Measured by the road travel test on the 1722x1722-tile world (20 minutes, start to dragon): steady 60 FPS,
+  worst frame 3 ms median and under 14 ms after the first load, 35-160 regions loaded (LRU cap), 40-76 units
+  in the simulated window.
 
 ### Legacy UI framework (map editor)
 
@@ -212,44 +289,52 @@ The editor uses the original retained-mode UI (`ui/UIObject`, `ui/frame/UIFrame`
 ## Save file
 
 `<user home>/.myapp/jeuNerveux/save.properties` (plain text, written atomically): essence, upgrade ranks,
-Adventure heroes, defeated bosses, cycle, Endless best score and wave, run statistics.
-To reset all progress, close the game and delete that file.
+Adventure heroes, defeated bosses, waystone, cycle, Endless best score and wave, run statistics.
+To reset all progress, close the game and delete that file. The built world is cached in
+`<user home>/.myapp/jeuNerveux/worlds/` and can be deleted at any time (it is rebuilt on the next Adventure).
 
 ## Dev tools
 
 Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAVA_HOME`:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp build\classes\java\main com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
 |---|---|
-| `tools.MapGenerator <maps dir>` | Re-generates the default `adventure` (+ side files) and `arena` (seeded) |
-| `tools.ImageMapConverter <png> <maps dir> [cols]` | Builds the adventure map from a color-coded picture |
-| `tools.SampleMapImage <out.png>` | Example color-coded picture for the converter |
-| `tools.TileGenerator <tiles dir>` | Re-draws the tiles added for the zones and roads |
-| `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Renders a whole map to a PNG |
-| `tools.SpriteSheet <out.png>` | Contact sheet of every pixel sprite and walk frame |
-| `tools.BalanceSim` | Simulates key fights (checkpoints) and prints a win-rate table |
+| `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
+| `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
+| `tools.BalanceSim [tune]` | Simulates the checkpoints of the 10 zones; `tune` searches the boss strengths |
+| `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
+| `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
+| `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |
+| `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Renders a classic text map to a PNG |
 
 ## Testing
 
-There is no unit test suite. Two automated checks are used instead:
+There is no unit test suite. Three automated checks are used instead:
 
-- **Balance simulator** (`tools.BalanceSim`): 200 simulated brawls per checkpoint (alone in the meadow, each
-  boss with the expected army, each boss one step too early). It ignores regeneration, potions, abilities and
-  camp upgrades, so real fights are a bit easier.
-- **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game, buys upgrades between runs and logs
-  FPS, units, level, army, heroes, kills, zone and bosses. Use `-Djn.save=<file>` so it does not touch your save:
+- **Balance simulator** (`tools.BalanceSim`): 200 simulated brawls per checkpoint (alone in the meadow, a
+  waystone start in every zone, each boss at its expected level one camp tier too early and at the right tier),
+  plus an economy table (kills needed per zone for its levels and its camp tier).
+- **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game (path finding around lakes and cliffs),
+  buys upgrades between runs and logs FPS, worst frame, units, regions, level, army, heroes, kills, zone, bosses
+  and memory. Use `-Djn.save=<file>` so it does not touch your save:
 
 ```powershell
 & "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.save=test_save.properties" "-Djn.shots=shots" -cp "build\classes\java\main;build\resources\main" com.example.app.Main
 ```
 
+- **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole
+  road from the start to the dragon at normal speed and logs the time spent in every zone.
+
 ## Troubleshooting
 
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM (IntelliJ), then reload the Gradle project.
 - **No music**: press N (music may be off), or the system has no audio output.
-- **A map edited in the editor does not change in the game**: the game loads `adventure` / `arena` by name;
+- **"The world could not be built"**: the picture in `maps/world.png` could not be read or has no zones; check it
+  with the `WorldBuilder` command above, or delete the user-folder copy to go back to the bundled one.
+- **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/` to force a rebuild.
+- **A map edited in the editor does not change in the game**: the game loads `arena` / `TitleScenery` by name;
   edited copies are saved with a `-savN` suffix in the user folder.

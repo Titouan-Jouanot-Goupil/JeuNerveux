@@ -24,6 +24,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private WorldInfo info;
     private OpenWorldSpawner spawner;
     private int playerZone = -1;
+    private int startZone;
+    /** Creatures of the previous zone given at a waystone start. */
+    public static final int WAYSTONE_BAND = 3;
     private double bannerTimer;
     private String bannerTitle, bannerSub;
 
@@ -57,15 +60,39 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.enemyMul = 1 + 0.5 * save.cycle;
         w.rewardMul = 1 + 0.25 * save.cycle;
 
+        // Waystones: a run can start at the entrance of any zone whose previous boss is defeated
+        startZone = save.startZone(info.zones);
         double sx = info.startCol * w.ts + w.ts / 2.0;
         double sy = info.startRow * w.ts + w.ts * 0.8;
+        int[] entrance = startZone > 0 ? entrance(startZone) : null;
+        if (entrance != null) {
+            System.out.println("[WAYSTONE] zone " + startZone + " (" + info.names[startZone] + ") gate " + java.util.Arrays.toString(info.gate[startZone - 1]) + " -> tile " + entrance[0] + "," + entrance[1] + " zoneAt=" + w.gc.tileM.zoneAt(entrance[0], entrance[1]));
+            sx = entrance[0] * w.ts + w.ts / 2.0;
+            sy = entrance[1] * w.ts + w.ts * 0.8;
+        }
         w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
+        if (startZone > 0) {
+            // Start at the level expected when entering that zone
+            w.level = Progression.entryLevel(tier(startZone));
+            w.refreshPlayerStats();
+            w.updateArmyCap();
+            w.player.hp = w.player.maxHp;
+        }
 
         // Adventure heroes are permanent
         System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
         System.arraycopy(save.heroDeployed, 0, w.heroes.deployed, 0, save.heroDeployed.length);
+        w.companionZone = startZone;
         w.applyUpgrades(save);
         w.heroes.spawnDeployed();
+        if (startZone > 0) {
+            // A small band of creatures from the zone before, so the first fights are winnable
+            for (int i = 0; i < WAYSTONE_BAND; i++) {
+                w.addStartingMinion(w.companionType());
+            }
+            banner("Waystone", info.names[startZone], 3);
+            playerZone = startZone;
+        }
 
         boolean openAll = Boolean.getBoolean("jn.openGates");
         for (int z = 0; z < info.zones; z++) {
@@ -74,6 +101,45 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         spawner = new OpenWorldSpawner(w, info, this, save.bossDefeated);
+    }
+
+    /** Walkable tile of zone z close to the gate it is entered from (the previous zone's gate). */
+    private int[] entrance(int z) {
+        int[] g = info.gate[z - 1];
+        if (g == null) {
+            return null;
+        }
+        var tm = w.gc.tileM;
+        for (int r = 6; r <= 20; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) {
+                        continue;
+                    }
+                    int c = g[0] + dx, row = g[1] + dy;
+                    if (tm.zoneAt(c, row) == z && !tm.isSolidTile(c, row) && !tm.isSolidTile(c, row - 1)
+                            && !tm.isSolidTile(c + 1, row) && !tm.isSolidTile(c - 1, row)) {
+                        return new int[]{c, row};
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Creature tier (creatures.csv zone 0..9) of a world zone: worlds with more or fewer zones are stretched. */
+    public int tier(int zone) {
+        return Progression.tierOf(zone, info.zones);
+    }
+
+    /** Boss of a world zone: the Ember Dragon always guards the last zone. */
+    public AnimalType bossOf(int zone) {
+        int last = AdventureLayout.BOSSES.length - 1;
+        return zone >= info.zones - 1 ? AdventureLayout.BOSSES[last] : AdventureLayout.BOSSES[Math.min(last - 1, tier(zone))];
+    }
+
+    public int startZone() {
+        return startZone;
     }
 
     // ------------------------------------------------------------------ SPAWN RULES
@@ -85,7 +151,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public AnimalType pickType(int zone) {
-        List<AnimalType> pool = ZONE_POOLS[Math.max(0, Math.min(zone, ZONE_POOLS.length - 1))];
+        List<AnimalType> pool = ZONE_POOLS[tier(zone)];
         int total = 0;
         for (AnimalType t : pool) {
             total += t.weight;
@@ -102,7 +168,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public Unit spawnBoss(int zone, double x, double y) {
-        AnimalType boss = AdventureLayout.BOSSES[Math.min(zone, AdventureLayout.BOSSES.length - 1)];
+        AnimalType boss = bossOf(zone);
         WildPack pack = w.spawnPack(boss, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = zone;
         Unit u = pack.members.getFirst();
@@ -153,6 +219,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (zone < save.bossDefeated.length) {
             save.bossDefeated[zone] = true;
         }
+        // The next run starts at the new waystone (the camp can pick an earlier one)
+        save.waystone = Math.min(info.zones - 1, zone + 1);
         save.save();
         w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
@@ -186,6 +254,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             save.victories++;
             save.cycle++;
             java.util.Arrays.fill(save.bossDefeated, false);
+            save.waystone = 0;
         }
         save.save();
     }

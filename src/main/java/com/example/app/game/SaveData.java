@@ -29,6 +29,7 @@ public final class SaveData {
     public final boolean[] bossDefeated = new boolean[16];
     public int victories;
     public int cycle;               // adventure victories make the next cycle harder
+    public int waystone;            // zone the next adventure starts in (entrance of an unlocked zone)
 
     // Endless
     public int endlessBestScore;
@@ -100,6 +101,7 @@ public final class SaveData {
             }
             d.victories = intOf(props, "victories");
             d.cycle = intOf(props, "cycle");
+            d.waystone = intOf(props, "waystone");
             d.endlessBestScore = intOf(props, "endless.bestScore");
             d.endlessBestWave = intOf(props, "endless.bestWave");
             d.runs = intOf(props, "runs");
@@ -138,6 +140,7 @@ public final class SaveData {
         }
         props.setProperty("victories", String.valueOf(victories));
         props.setProperty("cycle", String.valueOf(cycle));
+        props.setProperty("waystone", String.valueOf(waystone));
         props.setProperty("endless.bestScore", String.valueOf(endlessBestScore));
         props.setProperty("endless.bestWave", String.valueOf(endlessBestWave));
         props.setProperty("runs", String.valueOf(runs));
@@ -154,6 +157,20 @@ public final class SaveData {
         }
     }
 
+    /** Furthest zone reachable: every boss before it is defeated (waystones up to it are open). */
+    public int furthestZone(int zones) {
+        int z = 0;
+        while (z < zones - 1 && z < bossDefeated.length && bossDefeated[z]) {
+            z++;
+        }
+        return z;
+    }
+
+    /** Waystone the next adventure starts at (clamped to the unlocked ones). */
+    public int startZone(int zones) {
+        return Math.max(0, Math.min(waystone, furthestZone(zones)));
+    }
+
     /** Reset everything (used by the "reset progress" button). */
     public void reset() {
         SaveData fresh = new SaveData();
@@ -165,6 +182,7 @@ public final class SaveData {
         java.util.Arrays.fill(bossDefeated, false);
         victories = 0;
         cycle = 0;
+        waystone = 0;
         endlessBestScore = 0;
         endlessBestWave = 0;
         runs = 0;

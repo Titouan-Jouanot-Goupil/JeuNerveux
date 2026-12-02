@@ -29,7 +29,7 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     public static final double TARGET_ROAD_TILES = 540;
     public static final int MAX_TILES = 2800;
     public static final int MAX_ZONES = 16;
@@ -1011,12 +1011,12 @@ public final class WorldBuilder {
                         tzone[i] = (byte) 255;
                     }
                     case GATE -> {
-                        ground[i] = (byte) ROAD;
-                        obstacle[i] = (byte) GATE;
+                        ground[i] = (byte) com.example.app.tile.Tiles.ROAD;
+                        obstacle[i] = (byte) com.example.app.tile.Tiles.GATE;
                     }
                     default -> {
                         if (road[i]) {
-                            ground[i] = (byte) ROAD;
+                            ground[i] = (byte) com.example.app.tile.Tiles.ROAD;
                             continue;
                         }
                         dressLand(c, r, i, b, near[i] <= 2);
@@ -1076,7 +1076,7 @@ public final class WorldBuilder {
 
     private boolean walkable(int i) {
         return !TileRegistry.isSolid(ground[i] & 255) && !TileRegistry.isSolid(decor[i] & 255)
-                && (obstacle[i] == 0 || (obstacle[i] & 255) == GATE);
+                && (obstacle[i] == 0 || (obstacle[i] & 255) == com.example.app.tile.Tiles.GATE);
     }
 
     private boolean walkableClosed(int i) {
@@ -1133,7 +1133,7 @@ public final class WorldBuilder {
         int[] queue = new int[n];
         int head = 0, tail = 0;
         for (int i = 0; i < n; i++) {
-            if ((obstacle[i] & 255) == GATE && (tzone[i] & 255) == zone) {
+            if ((obstacle[i] & 255) == com.example.app.tile.Tiles.GATE && (tzone[i] & 255) == zone) {
                 dist[i] = 0;
                 queue[tail++] = i;
             }
@@ -1219,7 +1219,7 @@ public final class WorldBuilder {
         int[] queue = new int[n];
         int head = 0, tail = 0;
         for (int i = 0; i < n; i++) {
-            if ((obstacle[i] & 255) == GATE && (tzone[i] & 255) == z - 1) {
+            if ((obstacle[i] & 255) == com.example.app.tile.Tiles.GATE && (tzone[i] & 255) == z - 1) {
                 dist[i] = 0;
                 queue[tail++] = i;
             }
@@ -1347,7 +1347,7 @@ public final class WorldBuilder {
                             continue;
                         }
                         int k = idx(c, r);
-                        if ((obstacle[k] & 255) == GATE || tcls[k] == SEA) {
+                        if ((obstacle[k] & 255) == com.example.app.tile.Tiles.GATE || tcls[k] == SEA) {
                             continue;
                         }
                         obstacle[k] = (byte) STYLE[tbiome[k]].wall();
@@ -1408,12 +1408,12 @@ public final class WorldBuilder {
                     if (tcls[j] == WALL || tzone[j] == (byte) 255 && tcls[j] != SEA) {
                         tcls[j] = GATE;
                         tzone[j] = (byte) (z - 1);
-                        ground[j] = (byte) ROAD;
-                        obstacle[j] = (byte) GATE;
-                    } else if ((obstacle[j] & 255) != GATE) {
+                        ground[j] = (byte) com.example.app.tile.Tiles.ROAD;
+                        obstacle[j] = (byte) com.example.app.tile.Tiles.GATE;
+                    } else if ((obstacle[j] & 255) != com.example.app.tile.Tiles.GATE) {
                         obstacle[j] = 0;
                         if (TileRegistry.isSolid(ground[j] & 255)) {
-                            ground[j] = (byte) ROAD;
+                            ground[j] = (byte) com.example.app.tile.Tiles.ROAD;
                         }
                         road[j] = true;
                     }
@@ -1456,7 +1456,7 @@ public final class WorldBuilder {
                 int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
                 for (int j : nb) {
                     if (j >= 0 && prev[j] == -2 && walkable(j)
-                            && (pass == 1 || road[j] || (obstacle[j] & 255) == GATE || Math.hypot(j % cols - info.startCol, j / cols - info.startRow) < 8
+                            && (pass == 1 || road[j] || (obstacle[j] & 255) == com.example.app.tile.Tiles.GATE || Math.hypot(j % cols - info.startCol, j / cols - info.startRow) < 8
                             || Math.hypot(j % cols - last[0], j / cols - last[1]) < 16)) {
                         prev[j] = i;
                         queue[tail++] = j;

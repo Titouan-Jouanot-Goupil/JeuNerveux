@@ -31,6 +31,7 @@ public class AutoPilot {
     private int dx, dy;
     private double endScreenTimer;
     private double campTimer;
+    private double campShotAt = -1;
 
     public static AutoPilot fromProperties(GameCanvas gc) {
         String d = System.getProperty("jn.autopilot");
@@ -55,11 +56,22 @@ public class AutoPilot {
         t += dt;
         if (!started && t > 0.8) {
             started = true;
+            if ("camp".equals(System.getProperty("jn.autopilot.mode"))) {
+                // -Djn.autopilot.mode=camp: capture the Shaman Camp screen
+                gc.setScreen(new com.example.app.screen.CampScreen(gc));
+                campShotAt = t + 0.5;
+                return;
+            }
             if (gc.editorMode) {
                 gc.openMapDrawer();
             } else {
                 gc.startRun(newMode());
             }
+        }
+        if (campShotAt > 0 && t >= campShotAt) {
+            // The camp screen is shown from the next frame on
+            campShotAt = -1;
+            captureRequested = shots != null;
         }
         if (t >= nextShot) {
             nextShot += 6;
@@ -145,6 +157,9 @@ public class AutoPilot {
                         w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
                         zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
                         (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024));
+                if (TRAVEL) {
+                    System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), wpIndex, waypoints == null ? 0 : waypoints.size());
+                }
             }
         }
         if (t > duration) {
@@ -387,20 +402,31 @@ public class AutoPilot {
         }
         lastTx = p.x;
         lastTy = p.y;
-        double ddx = tx - p.x, ddy = ty - p.y;
-        if (travelStuck > 0.5) {
-            travelSide = 0.8;
-            travelStuck = 0;
-            double tmpx = ddx;
-            ddx = -ddy * (Math.random() < 0.5 ? 1 : -1);
-            ddy = tmpx;
-        }
         if (travelSide > 0) {
+            // Keep the side-step keys pressed for a moment
             travelSide -= dt;
             return;
         }
-        dx = Math.abs(ddx) > w.ts * 0.3 ? (int) Math.signum(ddx) : 0;
-        dy = Math.abs(ddy) > w.ts * 0.3 ? (int) Math.signum(ddy) : 0;
+        double ddx = tx - p.x, ddy = ty - p.y;
+        // Small dead zone: the feet must reach the path cell, not just come near it
+        dx = Math.abs(ddx) > w.ts * 0.1 ? (int) Math.signum(ddx) : 0;
+        dy = Math.abs(ddy) > w.ts * 0.1 ? (int) Math.signum(ddy) : 0;
+        if (travelStuck > 0.5) {
+            // Stuck: walk sideways (perpendicular to the wanted direction) for a moment
+            travelSide = 0.6;
+            travelStuck = 0;
+            int s = Math.random() < 0.5 ? 1 : -1;
+            int ndx = dy != 0 ? s : 0, ndy = dx != 0 ? s : 0;
+            if (dx != 0 && dy != 0) {
+                ndx = -dx;
+                ndy = 0;
+            }
+            if (ndx == 0 && ndy == 0) {
+                ndx = s;
+            }
+            dx = ndx;
+            dy = ndy;
+        }
         gc.keyH.inject(KeyEvent.VK_D, dx > 0);
         gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
         gc.keyH.inject(KeyEvent.VK_S, dy > 0);
