@@ -15,7 +15,7 @@ Each milestone is one commit; the version is in the commit message.
 | M6 | v1.8.0 | Elite animals and minimap | Done |
 | M7 | v1.9.0 | Abilities and potions | Done |
 | M8 | v1.10.0 | Endless Survival mode | Done |
-| M9 | v1.11.0 | Art pass | Planned |
+| M9 | v1.11.0 | Art pass | Done |
 | M10 | v2.0.0 | Balance pass and polish | Planned |
 
 ---
@@ -164,3 +164,19 @@ A separate mode (title screen) on the `arena` map (40 x 34):
 - Score = kills x 10 + waves cleared x 100 + bosses x 500; best score and best wave saved (shown on the title).
 - Camp upgrades apply; **heroes start locked every run** (unlocked in-run by the same 3-kill rule) and
   Endless never touches the Adventure heroes.
+
+## M9 - Art pass (v1.11.0)
+
+- New `game/PixelSprites`: every creature and the shaman are drawn as pixel art from parametric shapes
+  (body, head, snout, ears, tail, legs, extras such as antlers, tusks, mane, spots). Drawn without
+  anti-aliasing at 1/3 size, automatically outlined, then scaled x3: the same chunky pixels as the
+  16 px tiles. Sprites are re-drawn at each size, so elites (x1.35) and bosses stay crisp.
+- 2-frame walk cycles for every animal (legs, tail, ears) and the shaman (feet); shaman attack frame.
+- **Original shaman design** (hooded, antler headdress, bone necklace, staff with a spirit orb). The previous
+  shaman sprite closely resembled an existing anime character, which would be a problem for sharing the game.
+- New animals (boar, deer, snake) now use the same style; bosses keep their tint (purple Rat King, red
+  Alpha Fox, dark Wolf Alpha, crimson Great Bear); elites are golden; heroes have a crown and a gold ring.
+- The original PNG illustrations are kept in `resources/entities` and can be used again with
+  `-Djn.classicArt=true`.
+- Mouse and rat are slightly bigger (0.65 / 0.8 tiles) so they stay readable.
+- `tools/SpriteSheet` renders a contact sheet of all sprites.

@@ -201,22 +201,25 @@ public class Unit {
             }
             image = Assets.player(frame, px, flash);
         } else {
-            image = Assets.animal(type, facingLeft, flash ? Assets.V_FLASH : (elite ? Assets.V_ELITE : Assets.V_NORMAL), px);
+            int frame = moving && ((int) (animTime * 7) % 2 == 1) ? 1 : 0;
+            image = Assets.animal(type, facingLeft, flash ? Assets.V_FLASH : (elite ? Assets.V_ELITE : Assets.V_NORMAL), px, frame);
         }
 
         // Small hop while walking (the animal sprites have a single frame)
         int bob = 0;
         if (moving && !isPlayer) {
-            bob = (int) (Math.abs(Math.sin(animTime * 10)) * px * 0.06);
+            bob = (int) (Math.abs(Math.sin(animTime * 10)) * px * 0.03);
         }
         int lunge = 0;
         if (attackAnimTimer > 0 && !isPlayer) {
             lunge = (int) (Math.sin(attackAnimTimer / 0.2 * Math.PI) * px * 0.12) * (facingLeft ? -1 : 1);
         }
-        g2.drawImage(image, sx - px / 2 + lunge, sy - (int) (px * 0.92) - bob, null);
+        int iw = image.getWidth(), ih = image.getHeight();
+        int top = sy - (int) (ih * 0.95) - bob;
+        g2.drawImage(image, sx - iw / 2 + lunge, top, null);
 
         if (hero) {
-            drawCrown(g2, sx, sy - (int) (px * 0.92) - bob);
+            drawCrown(g2, sx, top);
         }
     }
 

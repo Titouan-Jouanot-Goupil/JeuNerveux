@@ -22,6 +22,9 @@ public final class Assets {
 
     public static final Color ELITE_TINT = new Color(255, 200, 40);
 
+    /** -Djn.classicArt=true uses the original PNG illustrations instead of the pixel art. */
+    public static final boolean CLASSIC = Boolean.getBoolean("jn.classicArt");
+
     private static final Map<String, BufferedImage> RAW = new HashMap<>();
     private static final Map<String, BufferedImage> CACHE = new HashMap<>();
 
@@ -45,15 +48,28 @@ public final class Assets {
 
     /** Animal sprite, facing left or right, scaled to px * px. */
     public static BufferedImage animal(AnimalType type, boolean left, int variant, int px) {
-        String key = "a|" + type.name() + "|" + left + "|" + variant + "|" + px;
+        return animal(type, left, variant, px, 0);
+    }
+
+    /** Animal sprite, walk frame 0 or 1 (pixel art, or the original PNGs with -Djn.classicArt=true). */
+    public static BufferedImage animal(AnimalType type, boolean left, int variant, int px, int frame) {
+        if (CLASSIC) {
+            frame = 0;
+        }
+        String key = "a|" + type.name() + "|" + left + "|" + variant + "|" + px + "|" + frame;
         BufferedImage image = CACHE.get(key);
         if (image == null) {
             BufferedImage base;
             if (variant == V_FLASH) {
-                base = flash(animal(type, left, V_NORMAL, px));
+                base = flash(animal(type, left, V_NORMAL, px, frame));
             } else {
-                BufferedImage src = raw("entities/animals", type.sprite + (left ? "_left" : "_right"));
-                base = scaled(src, px, px);
+                if (CLASSIC) {
+                    BufferedImage src = raw("entities/animals", type.sprite + (left ? "_left" : "_right"));
+                    base = scaled(src, px, px);
+                } else {
+                    BufferedImage right = PixelSprites.animal(type, px, frame);
+                    base = left ? flipped(right) : right;
+                }
                 if (type.tint != null) {
                     base = tinted(base, type.tint, 0.45f);
                 }
@@ -72,7 +88,16 @@ public final class Assets {
         String key = "p|" + frame + "|" + px + "|" + flash;
         BufferedImage image = CACHE.get(key);
         if (image == null) {
-            image = flash ? flash(player(frame, px, false)) : scaled(raw("entities/player", "shaman_" + frame), px, px);
+            if (flash) {
+                image = flash(player(frame, px, false));
+            } else if (CLASSIC) {
+                image = scaled(raw("entities/player", "shaman_" + frame), px, px);
+            } else {
+                boolean left = frame.contains("left");
+                String f = frame.startsWith("attack") ? "attack" : (frame.endsWith("2") ? "walk1" : "walk0");
+                BufferedImage right = PixelSprites.shaman(f, px);
+                image = left ? flipped(right) : right;
+            }
             CACHE.put(key, image);
         }
         return image;
@@ -145,7 +170,7 @@ public final class Assets {
     }
 
     public static BufferedImage flipped(BufferedImage src) {
-        BufferedImage out = new BufferedImage(src.getWidth(), src.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        BufferedImage out = createImage(src.getWidth(), src.getHeight(), true);
         Graphics2D g = out.createGraphics();
         g.drawImage(src, new AffineTransform(-1, 0, 0, 1, src.getWidth(), 0), null);
         g.dispose();

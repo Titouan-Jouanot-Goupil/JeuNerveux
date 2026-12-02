@@ -18,8 +18,8 @@ import java.awt.Color;
  */
 public enum AnimalType {
     //            name          sprite    size  hp     dmg  atk  speed reach xp    ess  aggr   zone boss   tint
-    MOUSE       ("Mouse",       "mouse",  0.55, 16,    2,   0.8, 105,  0.4,  2,    1,   false, 0,   false, null),
-    RAT         ("Rat",         "rat",    0.7,  28,    3,   0.8, 115,  0.4,  3,    1,   false, 0,   false, null),
+    MOUSE       ("Mouse",       "mouse",  0.65, 16,    2,   0.8, 105,  0.4,  2,    1,   false, 0,   false, null),
+    RAT         ("Rat",         "rat",    0.8,  28,    3,   0.8, 115,  0.4,  3,    1,   false, 0,   false, null),
     RABBIT      ("Rabbit",      "rabbit", 0.9,  44,    4,   0.9, 135,  0.4,  5,    2,   false, 0,   false, null),
     CAT         ("Cat",         "cat",    1.0,  95,    10,  0.8, 145,  0.5,  11,   3,   true,  1,   false, null),
     FOX         ("Fox",         "fox",    1.0,  125,   13,  0.9, 155,  0.5,  15,   4,   true,  1,   false, null),
