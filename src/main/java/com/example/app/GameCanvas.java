@@ -258,6 +258,14 @@ public class GameCanvas extends Canvas implements Runnable {
         Toolkit.getDefaultToolkit().sync();
     }
 
+    /** Keep the rewards of a run in progress when the window is closed. */
+    public void onWindowClosing() {
+        Screen s = screen;
+        if (s instanceof PlayScreen ps) {
+            ps.world.commitRun();
+        }
+    }
+
     public int getFps() {
         return fps;
     }

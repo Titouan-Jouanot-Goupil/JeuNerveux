@@ -32,10 +32,19 @@ public class TitleScreen implements Screen {
         int cx = gc.screenWidth / 2;
         Gui.textCentered(g2, "JeuNerveux", cx, 120, Gui.TITLE, Gui.GOLD);
         Gui.textCentered(g2, "Tame the wild. Lead the pack.", cx, 158, Gui.BODY, Gui.TEXT);
+        com.example.app.game.SaveData save = com.example.app.game.SaveData.get();
+        Gui.textRight(g2, "Spirit Essence " + save.essence, gc.screenWidth - 16, gc.screenHeight - 16, Gui.BODY_BOLD, Gui.ESSENCE);
+        if (save.runs > 0) {
+            Gui.text(g2, "Runs " + save.runs + "   Victories " + save.victories, 16, gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
+        }
 
         int bw = 280, bh = 48, x = cx - bw / 2, y = 220;
         if (Gui.button(gc, g2, x, y, bw, bh, "Adventure", true)) {
             gc.startRun(new AdventureMode());
+        }
+        y += bh + 14;
+        if (Gui.button(gc, g2, x, y, bw, bh, "Shaman Camp", true)) {
+            gc.setScreen(new CampScreen(gc));
         }
         y += bh + 14;
         if (gc.editorMode) {

@@ -17,6 +17,12 @@ public class AdventureMode extends GameMode {
     public void start() {
         w.gc.tileM.loadMap(MAP);
         w.spawnPlayer(w.ts * 7.5, w.ts * 5.8, 120, 14);
+        SaveData save = SaveData.get();
+        // Adventure heroes are permanent
+        System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
+        System.arraycopy(save.heroDeployed, 0, w.heroes.deployed, 0, save.heroDeployed.length);
+        w.applyUpgrades(save);
+        w.heroes.spawnDeployed();
         for (int i = 0; i < TYPES.length; i++) {
             while (alive[i] < MAX_PACKS[i]) {
                 if (!spawn(i)) {
@@ -67,6 +73,7 @@ public class AdventureMode extends GameMode {
     public void onWildKilled(Unit victim, Unit killer) {
         if (victim.type == AnimalType.BEAR) {
             w.stats.bossesKilled++;
+            w.addEssence(300);
             w.endRun(true, "Victory!");
         }
     }
@@ -74,6 +81,21 @@ public class AdventureMode extends GameMode {
     @Override
     public void onPlayerDeath() {
         w.endRun(false, "You died");
+    }
+
+    @Override
+    public void onRunEnd(boolean victory) {
+        SaveData save = SaveData.get();
+        save.essence += w.stats.essence;
+        save.totalEssence += w.stats.essence;
+        System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
+        System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
+        save.runs++;
+        save.totalKills += w.stats.kills;
+        if (victory) {
+            save.victories++;
+        }
+        save.save();
     }
 
     @Override

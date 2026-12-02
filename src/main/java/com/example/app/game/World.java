@@ -41,7 +41,7 @@ public class World {
 
     // DASH
     public double dashTimer, dashCooldown;
-    public static final double DASH_COOLDOWN = 2.5;
+    public double dashCooldownMax = 2.5;
     public final double[] tmp = new double[2];
 
     // Tunables
@@ -66,6 +66,9 @@ public class World {
     public double xp;
     public double hpUpgradeMul = 1, dmgUpgradeMul = 1, minionUpgradeMul = 1, xpMul = 1;
     public int capBonus;
+    public double essenceMul = 1;
+    public double essenceEarned;
+    private boolean committed;
     public final HeroRoster heroes;
 
     private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
@@ -191,7 +194,7 @@ public class World {
         this.victory = victory;
         this.endTitle = title;
         endTimer = victory ? 3.0 : 2.2;
-        mode.onRunEnd(victory);
+        commitRun();
     }
 
     public boolean isOnScreen(double x, double y, double margin) {
@@ -339,7 +342,7 @@ public class World {
             p.moveSpeedMul *= 3.2;
         } else if (gc.keyH.isPressed(KeyEvent.VK_SPACE) && dashCooldown <= 0) {
             dashTimer = 0.2;
-            dashCooldown = DASH_COOLDOWN;
+            dashCooldown = dashCooldownMax;
             effects.ring(p.x, p.y, 4, ts * 0.9, new Color(200, 230, 255), 0.3);
         }
 
@@ -645,12 +648,67 @@ public class World {
     private void onWildKilled(Unit v) {
         stats.kills++;
         gainXp(v.type.xp * (v.elite ? 3 : 1));
+        addEssence(v.type.essence * (v.elite ? 3 : 1));
         heroes.onKill(v.type.baseType());
         Unit m = tryCapture(v);
         if (m != null) {
             effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
         }
         mode.onWildKilled(v, v.killer);
+    }
+
+    public void addEssence(double amount) {
+        essenceEarned += amount * essenceMul;
+        stats.essence = (int) essenceEarned;
+    }
+
+    /** Apply the permanent upgrades bought in the Shaman Camp. Call after spawnPlayer. */
+    public void applyUpgrades(SaveData s) {
+        hpUpgradeMul = 1 + 0.10 * s.rank(Upgrade.VITALITY);
+        dmgUpgradeMul = 1 + 0.08 * s.rank(Upgrade.STRENGTH);
+        capBonus = s.rank(Upgrade.LEADERSHIP);
+        minionUpgradeMul = 1 + 0.06 * s.rank(Upgrade.PACK_BOND);
+        xpMul = 1 + 0.10 * s.rank(Upgrade.WISDOM);
+        essenceMul = 1 + 0.10 * s.rank(Upgrade.FORTUNE);
+        int swift = s.rank(Upgrade.SWIFTNESS);
+        if (player != null) {
+            player.speed *= 1 + 0.05 * swift;
+            dashCooldownMax = 2.5 * (1 - 0.08 * swift);
+            refreshPlayerStats();
+            player.hp = player.maxHp;
+        }
+        updateArmyCap();
+        for (int i = 0; i < s.rank(Upgrade.COMPANIONS); i++) {
+            addStartingMinion(AnimalType.RABBIT);
+        }
+    }
+
+    /** A tamed animal next to the shaman at the start of a run. */
+    public Unit addStartingMinion(AnimalType type) {
+        if (player == null || army.isFull()) {
+            return null;
+        }
+        Unit m = new Unit(type, Unit.TEAM_PLAYER, ts);
+        m.rescale(minionMul(), minionMul());
+        m.hp = m.maxHp;
+        double angle = Math.random() * Math.PI * 2;
+        m.setPosition(player.x + Math.cos(angle) * ts, player.y + Math.sin(angle) * ts * 0.6);
+        if (isBlocked(m.x, m.y, m)) {
+            m.setPosition(player.x, player.y);
+        }
+        army.minions.add(m);
+        army.assignSlots();
+        addUnit(m);
+        return m;
+    }
+
+    /** Hand the run's rewards to the mode exactly once (end of run, quit, window closed). */
+    public void commitRun() {
+        if (committed) {
+            return;
+        }
+        committed = true;
+        mode.onRunEnd(victory);
     }
 
     public static int xpToNext(int level) {
@@ -670,6 +728,7 @@ public class World {
         }
         if (leveled) {
             stats.level = level;
+            addEssence(level * 2);
             refreshPlayerStats();
             player.hp = player.maxHp;
             updateArmyCap();

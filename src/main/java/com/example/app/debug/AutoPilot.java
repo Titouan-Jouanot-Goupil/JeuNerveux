@@ -30,6 +30,7 @@ public class AutoPilot {
     private int shotIndex;
     private int dx, dy;
     private double endScreenTimer;
+    private double campTimer;
 
     public static AutoPilot fromProperties(GameCanvas gc) {
         String d = System.getProperty("jn.autopilot");
@@ -66,8 +67,36 @@ public class AutoPilot {
                 captureRequested = shots != null;
                 System.out.println("[AP] run ended");
             }
-            if (endScreenTimer > 2) {
+            if (endScreenTimer > 1.5) {
+                gc.setScreen(new com.example.app.screen.CampScreen(gc));
                 endScreenTimer = 0;
+                campTimer = 0.001;
+            }
+        }
+        if (campTimer > 0) {
+            campTimer += dt;
+            if (campTimer > 0.6 && campTimer - dt <= 0.6) {
+                // Buy the cheapest upgrades we can afford
+                var save = com.example.app.game.SaveData.get();
+                boolean bought = true;
+                while (bought) {
+                    bought = false;
+                    com.example.app.game.Upgrade best = null;
+                    for (var u : com.example.app.game.Upgrade.values()) {
+                        if (save.canBuy(u) && (best == null || u.cost(save.rank(u)) < best.cost(save.rank(best)))) {
+                            best = u;
+                        }
+                    }
+                    if (best != null) {
+                        save.buy(best);
+                        System.out.println("[AP] bought " + best + " -> rank " + save.rank(best) + ", essence left " + save.essence);
+                        bought = true;
+                    }
+                }
+                captureRequested = shots != null;
+            }
+            if (campTimer > 1.5) {
+                campTimer = 0;
                 gc.startRun(new AdventureMode());
             }
         }

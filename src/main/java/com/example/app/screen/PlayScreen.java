@@ -67,6 +67,7 @@ public class PlayScreen implements Screen {
                 world.endRun(false, "Run abandoned");
             }
             if (Gui.button(gc, g2, cx - 130, 322, 260, 44, "Quit to title", true)) {
+                world.commitRun();
                 gc.showTitle();
             }
             Gui.textCentered(g2, "Move: ZQSD / WASD / arrows   Dash: Space", cx, 400, Gui.SMALL, Gui.MUTED);

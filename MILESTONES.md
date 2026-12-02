@@ -10,7 +10,7 @@ Each milestone is one commit; the version is in the commit message.
 | M2 | v1.4.0 | Combat AI, HUD, game over, pause | Done |
 | M3 | v1.5.0 | Leveling, army grows with level | Done (with M3b) |
 | M3b | v1.5.5 | Hero animals | Done |
-| M4 | v1.6.0 | Permanent progression (Spirit Essence, Shaman Camp) | Planned |
+| M4 | v1.6.0 | Permanent progression (Spirit Essence, Shaman Camp) | Done |
 | M5 | v1.7.0 | Adventure world: zones and bosses | Planned |
 | M6 | v1.8.0 | Elite animals and minimap | Planned |
 | M7 | v1.9.0 | Abilities and potions | Planned |
@@ -81,3 +81,26 @@ Heroes (`HeroRoster`, panel on key **H**, game paused while open):
 - Not counted in the army cap. Max 5 deployed; new unlocks auto-deploy while a slot is free.
 - A dead hero comes back next to the shaman after 30 s, keeping its power.
 - Persistence (Adventure keeps everything, Endless starts fresh) comes with the save system in M4.
+
+## M4 - Permanent progression (v1.6.0)
+
+"Every step outside should feel rewarding, even if you die soon":
+- **Spirit Essence** is earned during a run and always kept: every animal defeated (`AnimalType.essence`,
+  x3 for elites), every level reached (2 x level), +300 for the final victory.
+  It is banked at the end of the run, on "Quit to title" and when the window is closed.
+- **Shaman Camp** (title screen, end screen): 8 permanent upgrades, cost = base x growth^rank.
+
+| Upgrade | Per rank | Max | First cost |
+|---|---|---|---|
+| Vitality | +10 % shaman HP | 10 | 15 |
+| Strength | +8 % shaman damage | 10 | 15 |
+| Leadership | +1 army size | 10 | 25 |
+| Pack Bond | +6 % army HP and damage | 10 | 20 |
+| Companions | start with +1 tamed rabbit | 5 | 30 |
+| Swiftness | +5 % speed, -8 % dash cooldown | 5 | 20 |
+| Wisdom | +10 % XP | 5 | 25 |
+| Fortune | +10 % essence | 5 | 30 |
+
+- Adventure heroes are permanent: unlocks, kill counts and deployment are saved and restored.
+- Save file: `<user home>/.myapp/jeuNerveux/save.properties` (written atomically).
+  `-Djn.save=<file>` uses another file (the autopilot tests never touch the real save).

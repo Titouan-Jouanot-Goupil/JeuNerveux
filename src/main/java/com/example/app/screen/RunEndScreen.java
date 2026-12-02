@@ -45,7 +45,7 @@ public class RunEndScreen implements Screen {
         Gui.dim(g2, gc.screenWidth, gc.screenHeight, 160);
 
         int cx = gc.screenWidth / 2;
-        int pw = 420, ph = 400, px = cx - pw / 2, py = 70;
+        int pw = 440, ph = 456, px = cx - pw / 2, py = 56;
         Gui.panel(g2, px, py, pw, ph);
         Color titleColor = world.victory ? Gui.GOLD : new Color(235, 90, 80);
         Gui.textCentered(g2, world.endTitle, cx, py + 55, Gui.H1, titleColor);
@@ -58,11 +58,17 @@ public class RunEndScreen implements Screen {
             y += 28;
         }
 
-        int bw = 160, bh = 44, by = py + ph - 70;
-        if (Gui.button(gc, g2, cx - bw - 10, by, bw, bh, "Play again", true)) {
+        Gui.textCentered(g2, "Spirit Essence +" + world.stats.essence, cx, py + ph - 92, Gui.H2, Gui.ESSENCE);
+
+        int bw = 124, bh = 44, by = py + ph - 70, gap = 10;
+        int bx = cx - (bw * 3 + gap * 2) / 2;
+        if (Gui.button(gc, g2, bx, by, bw, bh, "Play again", true)) {
             gc.startRun(world.mode.freshCopy());
         }
-        if (Gui.button(gc, g2, cx + 10, by, bw, bh, "Title", true)) {
+        if (Gui.button(gc, g2, bx + bw + gap, by, bw, bh, "Camp", true)) {
+            gc.setScreen(new CampScreen(gc));
+        }
+        if (Gui.button(gc, g2, bx + (bw + gap) * 2, by, bw, bh, "Title", true)) {
             gc.showTitle();
         }
     }

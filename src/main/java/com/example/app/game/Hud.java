@@ -42,7 +42,7 @@ public final class Hud {
 
         // Dash cooldown (bottom left)
         int dx = 14, dy = w.gc.screenHeight - 30;
-        double ready = 1 - Math.max(0, w.dashCooldown) / World.DASH_COOLDOWN;
+        double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
         Gui.bar(g2, dx, dy, 90, 10, ready, DASH, new Color(30, 40, 60, 200));
         Gui.text(g2, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, Gui.SMALL, ready >= 1 ? Color.WHITE : Gui.MUTED);
         Gui.textRight(g2, "[H] Heroes   [Esc] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 14, Gui.SMALL, Gui.MUTED);
