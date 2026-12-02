@@ -35,6 +35,9 @@ public class TileManager {
     private String mapName;
     public TileMap tileMap;
 
+    // Incremented whenever a tile changes (minimap cache)
+    private int version;
+
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
     private int[] spawnable = new int[0];
@@ -80,6 +83,10 @@ public class TileManager {
 
     public int getWorldHeight() {
         return maxWorldHeight;
+    }
+
+    public int getVersion() {
+        return version;
     }
 
     public int getLayerCount() {
@@ -193,12 +200,14 @@ public class TileManager {
         }
         solid[col + row * maxWorldCol] = blocked;
         chunkCache.remove(chunkKey(col / CHUNK, row / CHUNK));
+        version++;
     }
 
     /** Recompute everything after many direct edits of tileMap. */
     public void refreshAll() {
         computeLookups();
         chunkCache.clear();
+        version++;
     }
 
     // ---------------------------------------------------------------- LOADING

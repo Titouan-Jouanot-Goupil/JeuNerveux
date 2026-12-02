@@ -27,6 +27,7 @@ public class World {
     public final Camera camera;
     public final Effects effects = new Effects();
     public final Army army = new Army();
+    public final Minimap minimap = new Minimap();
     public Unit player;
 
     public final RunStats stats = new RunStats();
@@ -60,6 +61,8 @@ public class World {
     public static final double MINION_PER_LEVEL = 0.04; // army +4% hp/damage per level
     public static final int BASE_ARMY = 6;              // army cap = 6 + level (+ camp bonus)
     public static final int MAX_ARMY = 50;
+    public static final double ELITE_CHANCE = 0.07;     // share of wild animals that are elite
+    public static final double ELITE_HP = 2.5, ELITE_DMG = 1.8, ELITE_SIZE = 1.35;
 
     // Progression state (upgrade multipliers are set by the mode from the save file)
     public int level = 1;
@@ -68,6 +71,7 @@ public class World {
     public int capBonus;
     public double essenceMul = 1;
     public double enemyMul = 1, rewardMul = 1;   // harder cycles / endless waves
+    public double eliteChance = ELITE_CHANCE;
     public double essenceEarned;
     private boolean committed;
     public final HeroRoster heroes;
@@ -137,11 +141,25 @@ public class World {
         return pack;
     }
 
+    /** Golden elite: bigger, much tougher, x3 XP and essence. Stays elite when tamed. */
+    public void makeElite(Unit u) {
+        u.elite = true;
+        u.setSize(u.type.size * ELITE_SIZE, ts);
+        u.baseMaxHp = u.type.hp * ELITE_HP;
+        u.baseDmg = u.type.dmg * ELITE_DMG;
+        u.maxHp = u.baseMaxHp;
+        u.hp = u.maxHp;
+        u.dmg = u.baseDmg;
+    }
+
     /** Add wild animals around the home of an existing pack (boss escorts...). */
     public void addToPack(WildPack pack, AnimalType type, int count) {
         double x = pack.homeX, y = pack.homeY;
         for (int i = 0; i < count; i++) {
             Unit u = new Unit(type, Unit.TEAM_WILD, ts);
+            if (!type.boss && Math.random() < eliteChance) {
+                makeElite(u);
+            }
             u.rescale(enemyMul, enemyMul);
             u.hp = u.maxHp;
             double angle = Math.random() * Math.PI * 2;
