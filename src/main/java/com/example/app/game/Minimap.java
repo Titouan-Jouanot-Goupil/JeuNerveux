@@ -1,17 +1,20 @@
 package com.example.app.game;
 
 import com.example.app.ui.Gui;
+import com.example.app.world.WorldInfo;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
 /**
- * Bottom-right overview of the whole map (toggle with M). The terrain image is rendered once per
- * map change; only the dots are drawn every frame: shaman, army, heroes, elites and bosses.
+ * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden.
+ * The terrain picture is the map overview (re-read when tiles change). On huge streamed worlds the minimap
+ * shows a window around the shaman; the world map shows the whole island with bosses and gates.
  */
 public final class Minimap {
 
-    private static final int MAX_W = 200, MAX_H = 110;
+    private static final int SMALL = 180;
+    private static final int LOCAL_TILES = 320;
     private static final Color ARMY = new Color(90, 255, 120);
     private static final Color HERO = new Color(255, 215, 60);
     private static final Color BOSS = new Color(255, 50, 50);
@@ -20,69 +23,138 @@ public final class Minimap {
 
     private BufferedImage terrain;
     private int version = -1;
-    private int drawW, drawH;
-    private double scale;
+    private int mode;           // 0 minimap, 1 world map, 2 hidden
     public boolean visible = true;
+
+    public void cycle() {
+        mode = (mode + 1) % 3;
+        visible = mode != 2;
+    }
+
+    public boolean isWorldMap() {
+        return mode == 1;
+    }
+
+    private int tilesPerPixel(World w) {
+        if (w.gc.tileM.isStreamed()) {
+            return w.gc.tileM.regions.info.overviewScale;
+        }
+        return 1;
+    }
+
+    private void refresh(World w) {
+        var tm = w.gc.tileM;
+        if (terrain == null || version != tm.getVersion()) {
+            version = tm.getVersion();
+            terrain = tm.renderOverview();
+        }
+    }
 
     public void draw(Graphics2D g2, World w) {
         var tm = w.gc.tileM;
-        if (!visible || tm.getMaxWorldCol() == 0) {
+        if (mode == 2 || tm.getMaxWorldCol() == 0) {
             return;
         }
-        if (terrain == null || version != tm.getVersion()) {
-            version = tm.getVersion();
-            BufferedImage overview = tm.renderOverview();
-            scale = Math.min(MAX_W / (double) overview.getWidth(), MAX_H / (double) overview.getHeight());
-            drawW = (int) (overview.getWidth() * scale);
-            drawH = (int) (overview.getHeight() * scale);
-            terrain = Assets.scaled(overview, drawW, drawH);
-            // Darken a bit so the dots stand out
-            Graphics2D tg = terrain.createGraphics();
-            tg.setColor(new Color(0, 0, 0, 70));
-            tg.fillRect(0, 0, drawW, drawH);
-            tg.dispose();
+        refresh(w);
+        if (mode == 1) {
+            drawWorldMap(g2, w);
+            return;
         }
-        int x0 = w.gc.screenWidth - drawW - 12;
-        int y0 = w.gc.screenHeight - drawH - 34;
+        int tpp = tilesPerPixel(w);
+        boolean local = Math.max(tm.getMaxWorldCol(), tm.getMaxWorldRow()) > LOCAL_TILES;
+
+        // Source rectangle (in tiles) shown in the minimap
+        double srcX = 0, srcY = 0, srcW = tm.getMaxWorldCol(), srcH = tm.getMaxWorldRow();
+        if (local && w.player != null) {
+            srcW = LOCAL_TILES;
+            srcH = LOCAL_TILES;
+            srcX = Math.max(0, Math.min(tm.getMaxWorldCol() - srcW, w.player.x / w.ts - srcW / 2));
+            srcY = Math.max(0, Math.min(tm.getMaxWorldRow() - srcH, w.player.y / w.ts - srcH / 2));
+        }
+        double scale = Math.min(SMALL / srcW, SMALL / srcH);
+        int dw = (int) (srcW * scale), dh = (int) (srcH * scale);
+        int x0 = w.gc.screenWidth - dw - 12;
+        int y0 = w.gc.screenHeight - dh - 34;
         g2.setColor(Gui.PANEL);
-        g2.fillRect(x0 - 4, y0 - 4, drawW + 8, drawH + 8);
-        g2.drawImage(terrain, x0, y0, null);
+        g2.fillRect(x0 - 4, y0 - 4, dw + 8, dh + 8);
+        g2.drawImage(terrain, x0, y0, x0 + dw, y0 + dh,
+                (int) (srcX / tpp), (int) (srcY / tpp), (int) ((srcX + srcW) / tpp), (int) ((srcY + srcH) / tpp), null);
+        g2.setColor(new Color(0, 0, 0, 60));
+        g2.fillRect(x0, y0, dw, dh);
         g2.setColor(Gui.PANEL_BORDER);
         g2.setStroke(new BasicStroke(1.5f));
-        g2.drawRect(x0 - 4, y0 - 4, drawW + 8, drawH + 8);
+        g2.drawRect(x0 - 4, y0 - 4, dw + 8, dh + 8);
 
         double k = scale / w.ts;
+        Shape oldClip = g2.getClip();
+        g2.clipRect(x0, y0, dw, dh);
         for (Unit u : w.units) {
             if (u.dead || u.isPlayer) {
                 continue;
             }
-            int ux = x0 + (int) (u.x * k), uy = y0 + (int) (u.y * k);
+            int ux = x0 + (int) ((u.x / w.ts - srcX) * scale), uy = y0 + (int) ((u.y / w.ts - srcY) * scale);
             if (u.team == Unit.TEAM_PLAYER) {
                 g2.setColor(u.hero ? HERO : ARMY);
                 g2.fillRect(ux - 1, uy - 1, 2, 2);
             } else if (u.boss) {
                 g2.setColor(BOSS);
                 g2.fillOval(ux - 3, uy - 3, 7, 7);
-                g2.setColor(Color.BLACK);
-                g2.drawOval(ux - 3, uy - 3, 7, 7);
             } else if (u.elite) {
                 g2.setColor(ELITE);
                 g2.fillRect(ux - 1, uy - 1, 3, 3);
             }
         }
-
-        // Camera view
         int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY();
         g2.setColor(VIEW);
-        g2.drawRect(x0 + (int) (camX * k), y0 + (int) (camY * k),
+        g2.drawRect(x0 + (int) ((camX / (double) w.ts - srcX) * scale), y0 + (int) ((camY / (double) w.ts - srcY) * scale),
                 (int) (w.gc.screenWidth * k), (int) (w.gc.screenHeight * k));
-
         if (w.player != null && !w.player.dead) {
-            int px = x0 + (int) (w.player.x * k), py = y0 + (int) (w.player.y * k);
+            int px = x0 + (int) ((w.player.x / w.ts - srcX) * scale), py = y0 + (int) ((w.player.y / w.ts - srcY) * scale);
             g2.setColor(Color.WHITE);
             g2.fillOval(px - 3, py - 3, 6, 6);
             g2.setColor(Color.BLACK);
             g2.drawOval(px - 3, py - 3, 6, 6);
+        }
+        g2.setClip(oldClip);
+    }
+
+    private void drawWorldMap(Graphics2D g2, World w) {
+        var tm = w.gc.tileM;
+        int sw = w.gc.screenWidth, sh = w.gc.screenHeight;
+        Gui.dim(g2, sw, sh, 170);
+        int maxW = sw - 60, maxH = sh - 90;
+        double scale = Math.min(maxW / (double) tm.getMaxWorldCol(), maxH / (double) tm.getMaxWorldRow());
+        int dw = (int) (tm.getMaxWorldCol() * scale), dh = (int) (tm.getMaxWorldRow() * scale);
+        int x0 = (sw - dw) / 2, y0 = (sh - dh) / 2 + 10;
+        g2.drawImage(terrain, x0, y0, dw, dh, null);
+        g2.setColor(Gui.PANEL_BORDER);
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawRect(x0, y0, dw, dh);
+        Gui.textCentered(g2, "World map  [M]", sw / 2, y0 - 8, Gui.H2, Gui.GOLD);
+
+        if (tm.isStreamed()) {
+            WorldInfo info = tm.regions.info;
+            SaveData save = SaveData.get();
+            for (int z = 0; z < info.zones; z++) {
+                int[] b = info.boss[z];
+                if (b == null) {
+                    continue;
+                }
+                boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
+                int bx = x0 + (int) (b[0] * scale), by = y0 + (int) (b[1] * scale);
+                g2.setColor(beaten ? Color.GRAY : BOSS);
+                g2.fillOval(bx - 4, by - 4, 9, 9);
+                g2.setColor(Color.BLACK);
+                g2.drawOval(bx - 4, by - 4, 9, 9);
+                Gui.text(g2, (z + 1) + ". " + info.names[z], bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+            }
+        }
+        if (w.player != null && !w.player.dead) {
+            int px = x0 + (int) (w.player.x / w.ts * scale), py = y0 + (int) (w.player.y / w.ts * scale);
+            g2.setColor(Color.WHITE);
+            g2.fillOval(px - 5, py - 5, 10, 10);
+            g2.setColor(Color.BLACK);
+            g2.drawOval(px - 5, py - 5, 10, 10);
         }
     }
 }

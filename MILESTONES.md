@@ -18,6 +18,10 @@ Each milestone is one commit; the version is in the commit message.
 | M9 | v1.11.0 | Art pass | Done |
 | M10 | v2.0.0 | Balance pass and polish | Done |
 | M11 | v2.1.0 | Hardcore balance, data-driven zones, map from a picture | Done |
+| M12 | v2.2.0 | Streaming world engine | Done |
+| M13 | v2.3.0 | World builder: picture -> huge 10-zone world | Planned |
+| M14 | v2.4.0 | ~70 creatures, 8 behaviors, 10 bosses, Ember Dragon | Planned |
+| M15 | v3.0.0 | Balance for 10 zones, docs, Gemini prompt v2 | Planned |
 
 ---
 
@@ -283,3 +287,25 @@ Autopilot with a fresh save: runs 1 and 2 died within about 2 minutes (Lv2), ear
 - `tools/SampleMapImage`: example circular picture (meadow -> forest -> peaks around a central den, spiral road).
   Converted and played with the autopilot: Rat King defeated, gates work, minimap shows the round island.
 - `GEMINI_MAP_PROMPT.md`: the prompt to get such a picture from Gemini, and how to convert it.
+
+## M12 - Streaming world engine (v2.2.0)
+
+Groundwork for a huge island of 10+ zones (several million tiles): nothing is loaded or simulated
+for the whole world anymore.
+- `world/RegionTiles`: the adventure world is split into 64x64-tile regions, each a DEFLATE file
+  (`ground | decor | obstacle | zone` bytes) in `<user home>/.myapp/jeuNerveux/worlds/<name>/`.
+  Regions around the camera load in a background thread (synchronous read on a miss), LRU cache of
+  160 regions (~2.6 MB), per-region solid flags. Missing region files are open sea.
+- `world/WorldFormat`, `WorldInfo` (`world.properties`: size, zones, names, biomes, boss arenas, gate centers,
+  start), `WorldStore`: builds a world once from its source and caches it (rebuilt only when the source changes).
+  For now the source is the 4-zone map; M13 switches to the picture.
+- Gates are gate tiles tagged with their owner zone; opened zones are applied to regions as they load.
+- `TileManager` has two modes: classic in-memory maps (title, Endless arena, map editor) and streamed worlds.
+- `SpatialGrid` covers a 160x160-tile active window around the shaman; units outside are frozen.
+- `OpenWorldSpawner` replaces pre-spawning whole zones: 12 packs kept in a 24-42 tile ring around the shaman,
+  calm packs farther than 55 tiles removed, bosses spawned within 45 tiles of their arena and reset past 70.
+- Minimap: local window on huge worlds; **M cycles minimap / world map (whole island, bosses) / hidden**.
+- Debug: worst frame time per second, loaded regions and heap in the autopilot log; travel mode
+  (`-Djn.autopilot.mode=travel -Djn.openGates=true`) follows the road and logs the time spent per zone.
+
+Check: adventure on the streamed engine at 60 FPS (3 regions loaded, worst frame 2-31 ms); Endless unchanged.

@@ -36,7 +36,7 @@ public class PlayScreen implements Screen {
             heroPanel = !heroPanel;
         }
         if (gc.keyH.isPressed(KeyEvent.VK_M)) {
-            world.minimap.visible = !world.minimap.visible;
+            world.minimap.cycle();
         }
         world.paused = paused || heroPanel;
         world.update(dt);

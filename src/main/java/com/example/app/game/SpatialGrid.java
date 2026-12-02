@@ -13,6 +13,7 @@ public final class SpatialGrid {
 
     private final int cellSize;
     private int cols = 1, rows = 1;
+    private double originX, originY;   // top-left of the active window (world pixels)
     private int[] head = new int[1];
     private Unit[] units = new Unit[0];
 
@@ -20,9 +21,15 @@ public final class SpatialGrid {
         this.cellSize = cellSize;
     }
 
-    public void rebuild(List<Unit> list, int worldWidth, int worldHeight) {
-        int newCols = Math.max(1, worldWidth / cellSize + 1);
-        int newRows = Math.max(1, worldHeight / cellSize + 1);
+    /**
+     * Rebuild for the active window (x, y, width, height in world pixels). Units outside the window are not
+     * inserted and are flagged inactive: they are frozen until the player comes close.
+     */
+    public void rebuild(List<Unit> list, double x, double y, int width, int height) {
+        originX = x;
+        originY = y;
+        int newCols = Math.max(1, width / cellSize + 1);
+        int newRows = Math.max(1, height / cellSize + 1);
         if (newCols != cols || newRows != rows) {
             cols = newCols;
             rows = newRows;
@@ -35,6 +42,12 @@ public final class SpatialGrid {
         for (int i = 0; i < list.size(); i++) {
             Unit u = list.get(i);
             units[i] = u;
+            double lx = u.x - originX, ly = u.y - originY;
+            u.active = lx >= 0 && ly >= 0 && lx < cols * (double) cellSize && ly < rows * (double) cellSize;
+            if (!u.active) {
+                u.gridNext = -1;
+                continue;
+            }
             int cell = cellOf(u.x, u.y);
             u.gridNext = head[cell];
             head[cell] = i;
@@ -42,8 +55,8 @@ public final class SpatialGrid {
     }
 
     private int cellOf(double x, double y) {
-        int c = clamp((int) (x / cellSize), cols);
-        int r = clamp((int) (y / cellSize), rows);
+        int c = clamp((int) ((x - originX) / cellSize), cols);
+        int r = clamp((int) ((y - originY) / cellSize), rows);
         return r * cols + c;
     }
 
@@ -56,10 +69,10 @@ public final class SpatialGrid {
      * leashDist of (lx, ly). Returns null when none.
      */
     public Unit nearest(double x, double y, double maxDist, int team, double lx, double ly, double leashDist) {
-        int c0 = clamp((int) ((x - maxDist) / cellSize), cols);
-        int c1 = clamp((int) ((x + maxDist) / cellSize), cols);
-        int r0 = clamp((int) ((y - maxDist) / cellSize), rows);
-        int r1 = clamp((int) ((y + maxDist) / cellSize), rows);
+        int c0 = clamp((int) ((x - maxDist - originX) / cellSize), cols);
+        int c1 = clamp((int) ((x + maxDist - originX) / cellSize), cols);
+        int r0 = clamp((int) ((y - maxDist - originY) / cellSize), rows);
+        int r1 = clamp((int) ((y + maxDist - originY) / cellSize), rows);
         double best = maxDist * maxDist;
         double leash2 = leashDist * leashDist;
         Unit found = null;
@@ -97,10 +110,10 @@ public final class SpatialGrid {
     /** Fill out with every living unit (any team, or the given team if team >= 0) within radius. */
     public void query(double x, double y, double radius, int team, ArrayList<Unit> out) {
         out.clear();
-        int c0 = clamp((int) ((x - radius) / cellSize), cols);
-        int c1 = clamp((int) ((x + radius) / cellSize), cols);
-        int r0 = clamp((int) ((y - radius) / cellSize), rows);
-        int r1 = clamp((int) ((y + radius) / cellSize), rows);
+        int c0 = clamp((int) ((x - radius - originX) / cellSize), cols);
+        int c1 = clamp((int) ((x + radius - originX) / cellSize), cols);
+        int r0 = clamp((int) ((y - radius - originY) / cellSize), rows);
+        int r1 = clamp((int) ((y + radius - originY) / cellSize), rows);
         double r2 = radius * radius;
         for (int r = r0; r <= r1; r++) {
             for (int c = c0; c <= c1; c++) {
@@ -122,10 +135,10 @@ public final class SpatialGrid {
     /** Push overlapping units apart (soft collision between creatures). */
     public void separate(Unit u, double strength) {
         double range = u.radius * 2 + 4;
-        int c0 = clamp((int) ((u.x - range) / cellSize), cols);
-        int c1 = clamp((int) ((u.x + range) / cellSize), cols);
-        int r0 = clamp((int) ((u.y - range) / cellSize), rows);
-        int r1 = clamp((int) ((u.y + range) / cellSize), rows);
+        int c0 = clamp((int) ((u.x - range - originX) / cellSize), cols);
+        int c1 = clamp((int) ((u.x + range - originX) / cellSize), cols);
+        int r0 = clamp((int) ((u.y - range - originY) / cellSize), rows);
+        int r1 = clamp((int) ((u.y + range - originY) / cellSize), rows);
         for (int r = r0; r <= r1; r++) {
             for (int c = c0; c <= c1; c++) {
                 for (int i = head[r * cols + c]; i != -1; i = units[i].gridNext) {

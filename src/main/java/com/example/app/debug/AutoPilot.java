@@ -106,7 +106,11 @@ public class AutoPilot {
         }
         World w = gc.getScreen() instanceof PlayScreen ps ? ps.world : null;
         if (w != null && w.player != null && !w.player.dead) {
-            drive(w, dt);
+            if (TRAVEL) {
+                travel(w, dt);
+            } else {
+                drive(w, dt);
+            }
         }
         // Open the hero panel once to capture it
         if (t > 60 && t - dt <= 60) {
@@ -136,9 +140,11 @@ public class AutoPilot {
                 if (inside + insideWild > 0) System.out.println("[AP] units in solid tiles: army=" + inside + " wild=" + insideWild);
             }
             if (w != null && w.player != null) {
-                System.out.printf("[AP] t=%.0f fps=%d units=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d zone=%d bosses=%d%n", t, gc.getFps(),
-                        w.units.size(), w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
-                        zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled);
+                System.out.printf("[AP] t=%.0f fps=%d worst=%.1fms units=%d regions=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d zone=%d bosses=%d heapMB=%d%n", t, gc.getFps(),
+                        gc.getWorstFrameMs(), w.units.size(), w.gc.tileM.isStreamed() ? w.gc.tileM.regions.loadedRegions() : 0,
+                        w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
+                        zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
+                        (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024));
             }
         }
         if (t > duration) {
@@ -184,8 +190,8 @@ public class AutoPilot {
             double bestScore = Double.MAX_VALUE;
             int myZone = zoneOf(w, p.x, p.y);
             var zm = zones(w);
-            double[] gate = zm != null && myZone >= 0 ? zm.gateCenter(myZone) : null;
-            boolean gateOpen = gate != null && !w.gc.tileM.isSolidTile((int) gate[0], (int) gate[1]);
+            int[] gate = zm != null && myZone >= 0 && myZone < zm.zones ? zm.gate[myZone] : null;
+            boolean gateOpen = gate != null && !w.gc.tileM.isSolidTile(gate[0], gate[1]);
             boolean strong = w.army.size() >= w.army.cap - 1 && w.level >= 5 + myZone * 5;
             Unit boss = null;
             for (Unit u : w.units) {
@@ -218,7 +224,7 @@ public class AutoPilot {
             double tx = p.x, ty = p.y;
             if (strong && gateOpen && p.hpRatio() >= 0.35) {
                 // Walk through the gate, away from the boss arena
-                int[] b = zm.bossTile[myZone];
+                int[] b = zm.boss[myZone];
                 double dxg = gate[0] - (b != null ? b[0] : gate[0]), dyg = gate[1] - (b != null ? b[1] : gate[1]);
                 double len = Math.max(0.01, Math.hypot(dxg, dyg));
                 tx = (gate[0] + dxg / len * 5) * w.ts;
@@ -252,13 +258,116 @@ public class AutoPilot {
         gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
     }
 
-    private static com.example.app.game.ZoneMap zones(World w) {
-        return w.mode instanceof AdventureMode am ? am.zones() : null;
+    private static com.example.app.world.WorldInfo zones(World w) {
+        return w.mode instanceof AdventureMode am ? am.info() : null;
     }
 
     private static int zoneOf(World w, double x, double y) {
         var zm = zones(w);
-        return zm == null ? 0 : zm.zoneAtWorld(x, y, w.ts);
+        return w.mode instanceof AdventureMode am ? am.zoneAt(x, y) : 0;
+    }
+
+    // ------------------------------------------------------------------ TRAVEL MODE
+
+    /** -Djn.autopilot.mode=travel: invulnerable shaman following the road through every zone. */
+    private static final boolean TRAVEL = "travel".equals(System.getProperty("jn.autopilot.mode"));
+    private java.util.List<int[]> waypoints;
+    private int wpIndex, travelZone = -2;
+    private double zoneEnterTime, travelStuck, travelSide;
+    private double lastTx, lastTy;
+
+    private void travel(World w, double dt) {
+        Unit p = w.player;
+        p.hp = p.maxHp;
+        if (waypoints == null) {
+            waypoints = loadWaypoints(w);
+            System.out.println("[TRAVEL] " + waypoints.size() + " waypoints");
+        }
+        int zone = zoneOf(w, p.x, p.y);
+        if (zone >= 0 && zone != travelZone) {
+            if (travelZone >= 0) {
+                System.out.printf("[TRAVEL] zone %d -> %d after %.0f s%n", travelZone, zone, t - zoneEnterTime);
+            }
+            travelZone = zone;
+            zoneEnterTime = t;
+        }
+        if (wpIndex >= waypoints.size()) {
+            release();
+            return;
+        }
+        int[] wp = waypoints.get(wpIndex);
+        double tx = wp[0] * w.ts + w.ts / 2.0, ty = wp[1] * w.ts + w.ts / 2.0;
+        if (p.distanceTo(tx, ty) < w.ts * 1.5) {
+            wpIndex++;
+            if (wpIndex == waypoints.size()) {
+                System.out.printf("[TRAVEL] end of road at t=%.0f s (zone %d, %.0f s in it)%n", t, zone, t - zoneEnterTime);
+            }
+            return;
+        }
+        // Stuck: side-step for a moment
+        if (Math.hypot(p.x - lastTx, p.y - lastTy) < 1) {
+            travelStuck += dt;
+        } else {
+            travelStuck = 0;
+        }
+        lastTx = p.x;
+        lastTy = p.y;
+        double ddx = tx - p.x, ddy = ty - p.y;
+        if (travelStuck > 0.5) {
+            travelSide = 0.8;
+            travelStuck = 0;
+            double tmpx = ddx;
+            ddx = -ddy * (Math.random() < 0.5 ? 1 : -1);
+            ddy = tmpx;
+        }
+        if (travelSide > 0) {
+            travelSide -= dt;
+            return;
+        }
+        dx = Math.abs(ddx) > w.ts * 0.3 ? (int) Math.signum(ddx) : 0;
+        dy = Math.abs(ddy) > w.ts * 0.3 ? (int) Math.signum(ddy) : 0;
+        gc.keyH.inject(KeyEvent.VK_D, dx > 0);
+        gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
+        gc.keyH.inject(KeyEvent.VK_S, dy > 0);
+        gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
+    }
+
+    private void release() {
+        gc.keyH.inject(KeyEvent.VK_D, false);
+        gc.keyH.inject(KeyEvent.VK_Q, false);
+        gc.keyH.inject(KeyEvent.VK_S, false);
+        gc.keyH.inject(KeyEvent.VK_Z, false);
+    }
+
+    /** road.txt of the world (col,row per line), else gate centers then the last boss. */
+    private java.util.List<int[]> loadWaypoints(World w) {
+        java.util.List<int[]> list = new java.util.ArrayList<>();
+        var info = zones(w);
+        if (info == null) {
+            return list;
+        }
+        java.nio.file.Path road = info.dir.resolve("road.txt");
+        try {
+            if (java.nio.file.Files.exists(road)) {
+                for (String line : java.nio.file.Files.readAllLines(road)) {
+                    String[] p = line.split(",");
+                    if (p.length == 2) {
+                        list.add(new int[]{Integer.parseInt(p[0].trim()), Integer.parseInt(p[1].trim())});
+                    }
+                }
+                return list;
+            }
+        } catch (Exception e) {
+            list.clear();
+        }
+        for (int z = 0; z < info.zones; z++) {
+            if (info.gate[z] != null) {
+                list.add(info.gate[z]);
+            } else if (info.boss[z] != null) {
+                list.add(info.boss[z]);
+            }
+        }
+        return list;
     }
 
     private com.example.app.game.GameMode newMode() {

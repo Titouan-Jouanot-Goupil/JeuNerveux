@@ -39,6 +39,7 @@ public class GameCanvas extends Canvas implements Runnable {
     public static final double STEP = 1.0 / FPS;
     public final double dt = STEP;
     private int fps;
+    private double frameWorst, lastWorstMs;
     private boolean showDebug;
 
     // EVENT (used by the UI framework and the map editor)
@@ -200,12 +201,16 @@ public class GameCanvas extends Canvas implements Runnable {
 
             keyH.beginFrame();
             mouseH.beginFrame();
+            long t0 = System.nanoTime();
             update();
             render(bs);
+            frameWorst = Math.max(frameWorst, (System.nanoTime() - t0) / 1_000_000.0);
 
             frames++;
             if (now - fpsTimer >= 1_000_000_000L) {
                 fps = frames;
+                lastWorstMs = frameWorst;
+                frameWorst = 0;
                 frames = 0;
                 fpsTimer = now;
             }
@@ -275,6 +280,11 @@ public class GameCanvas extends Canvas implements Runnable {
         if (s instanceof PlayScreen ps) {
             ps.world.commitRun();
         }
+    }
+
+    /** Longest frame (update + render) of the last second, in milliseconds. */
+    public double getWorstFrameMs() {
+        return lastWorstMs;
     }
 
     public int getFps() {

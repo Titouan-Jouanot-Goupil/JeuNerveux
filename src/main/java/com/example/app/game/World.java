@@ -260,7 +260,7 @@ public class World {
             }
         }
 
-        grid.rebuild(units, gc.tileM.getWorldWidth(), gc.tileM.getWorldHeight());
+        rebuildActiveWindow();
 
         if (player != null && !player.dead) {
             playerInput(dt);
@@ -269,7 +269,7 @@ public class World {
         // AI
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
-            if (u.dead || u.isPlayer) {
+            if (u.dead || u.isPlayer || !u.active) {
                 continue;
             }
             u.thinkTimer -= dt;
@@ -285,13 +285,13 @@ public class World {
             Unit u = units.get(i);
             u.sepX = 0;
             u.sepY = 0;
-            if (!u.dead) {
+            if (!u.dead && u.active) {
                 grid.separate(u, 0.35);
             }
         }
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
-            if (u.dead) {
+            if (u.dead || !u.active) {
                 continue;
             }
             double sp = u.effectiveSpeed() * dt;
@@ -314,7 +314,7 @@ public class World {
         // Combat and timers
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
-            if (u.dead) {
+            if (u.dead || !u.active) {
                 continue;
             }
             u.atkTimer -= dt;
@@ -350,6 +350,28 @@ public class World {
         if (player != null) {
             camera.follow(player.x, player.y, dt);
         }
+    }
+
+    // Active window: only this square around the player is simulated (huge worlds)
+    public static final int ACTIVE_TILES = 160;
+
+    private void rebuildActiveWindow() {
+        int worldW = gc.tileM.getWorldWidth(), worldH = gc.tileM.getWorldHeight();
+        int win = ACTIVE_TILES * ts;
+        double cx = player != null ? player.x : camera.getWorldX();
+        double cy = player != null ? player.y : camera.getWorldY();
+        double ox = 0, oy = 0;
+        int w = worldW, h = worldH;
+        if (worldW > win) {
+            ox = Math.max(0, Math.min(worldW - win, cx - win / 2.0));
+            w = win;
+        }
+        if (worldH > win) {
+            oy = Math.max(0, Math.min(worldH - win, cy - win / 2.0));
+            h = win;
+        }
+        grid.rebuild(units, ox, oy, w, h);
+        gc.tileM.prefetch((int) (cx / ts), (int) (cy / ts));
     }
 
     private void playerInput(double dt) {
@@ -894,6 +916,17 @@ public class World {
 
     public void updateArmyCap() {
         army.cap = Math.min(MAX_ARMY, BASE_ARMY + level + capBonus);
+    }
+
+    /** Remove a whole wild pack without rewards (despawned far from the shaman). */
+    public void removePack(WildPack pack) {
+        for (Unit m : pack.members) {
+            m.dead = true;
+            units.remove(m);
+            toAdd.remove(m);
+        }
+        pack.members.clear();
+        packs.remove(pack);
     }
 
     /** Remove a living unit without killing it (recalled hero, replaced minion). */

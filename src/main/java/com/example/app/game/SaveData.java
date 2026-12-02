@@ -26,7 +26,7 @@ public final class SaveData {
     public final boolean[] heroDeployed = new boolean[AnimalType.values().length];
 
     // Adventure world progress
-    public final boolean[] bossDefeated = new boolean[4];
+    public final boolean[] bossDefeated = new boolean[16];
     public int victories;
     public int cycle;               // adventure victories make the next cycle harder
 

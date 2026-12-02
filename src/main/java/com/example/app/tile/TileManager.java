@@ -4,6 +4,9 @@ import com.example.app.GameCanvas;
 import com.example.app.event.component.ComponentChangeMap;
 import com.example.app.game.Assets;
 import com.example.app.utils.*;
+import com.example.app.world.RegionTiles;
+import com.example.app.world.WorldFormat;
+import com.example.app.world.WorldInfo;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -34,6 +37,7 @@ public class TileManager {
     public final TileLinkedList tiles = new TileLinkedList();
     private String mapName;
     public TileMap tileMap;
+    public RegionTiles regions;
 
     // Incremented whenever a tile changes (minimap cache)
     private int version;
@@ -133,6 +137,9 @@ public class TileManager {
     // ---------------------------------------------------------------- LOOKUPS
 
     public boolean isSolidTile(int col, int row) {
+        if (regions != null) {
+            return regions.isSolid(col, row);
+        }
         if (col < 0 || row < 0 || col >= maxWorldCol || row >= maxWorldRow) {
             return true;
         }
@@ -192,6 +199,12 @@ public class TileManager {
         if (col < 0 || row < 0 || col >= maxWorldCol || row >= maxWorldRow || layer >= layerCount) {
             return;
         }
+        if (regions != null) {
+            regions.set(col, row, layer, tileId);
+            chunkCache.remove(chunkKey(col / CHUNK, row / CHUNK));
+            version++;
+            return;
+        }
         tileMap.setTileNum(tileId, col, row, layer);
         boolean blocked = false;
         for (int l = 0; l < layerCount; l++) {
@@ -212,6 +225,60 @@ public class TileManager {
     }
 
     // ---------------------------------------------------------------- LOADING
+
+    /** Switch to a streamed world (huge adventure map). */
+    public void loadWorld(WorldInfo info) {
+        closeRegions();
+        boolean[] solidById = new boolean[256];
+        for (int id = 0; id < tiles.size(); id++) {
+            solidById[id] = tiles.getTile(id).isCollision();
+        }
+        regions = new RegionTiles(info, solidById);
+        tileMap = null;
+        mapName = info.dir.getFileName().toString();
+        maxWorldCol = info.cols;
+        maxWorldRow = info.rows;
+        layerCount = 3;
+        maxWorldWidth = maxWorldCol * gc.tileSize;
+        maxWorldHeight = maxWorldRow * gc.tileSize;
+        solid = new boolean[0];
+        spawnable = new int[0];
+        spawnableTiles.clear();
+        chunkCache.clear();
+        version++;
+    }
+
+    private void closeRegions() {
+        if (regions != null) {
+            regions.shutdown();
+            regions = null;
+        }
+    }
+
+    public boolean isStreamed() {
+        return regions != null;
+    }
+
+    /** Zone of a tile in a streamed world (-1 = none or classic map). */
+    public int zoneAt(int col, int row) {
+        return regions != null ? regions.zone(col, row) : -1;
+    }
+
+    /** Load the regions around a tile in the background (call every frame with the camera tile). */
+    public void prefetch(int col, int row) {
+        if (regions != null) {
+            regions.prefetchAround(col, row, 2);
+        }
+    }
+
+    /** Open the gates of a zone of a streamed world. */
+    public void openZoneGates(int zone) {
+        if (regions != null) {
+            regions.openZoneGates(zone);
+            chunkCache.clear();
+            version++;
+        }
+    }
 
     public int[] getMapDimensions(){
         return FileUtils.getMapDimensions(mapName);
@@ -235,6 +302,7 @@ public class TileManager {
     }
 
     public void setTileMap(TileMap map) {
+        closeRegions();
         tileMap = map;
         maxWorldCol = tileMap.getMaxCol();
         maxWorldRow = tileMap.getMaxRow();
@@ -286,7 +354,7 @@ public class TileManager {
                         break;
                     }
                     for (int layer = 0; layer < layerCount; layer++) {
-                        int id = tileMap.getTileNum(col, row, layer);
+                        int id = regions != null ? regions.get(col, row, layer) : tileMap.getTileNum(col, row, layer);
                         if (id != 0 && id < tiles.size()) {
                             g.drawImage(scaledTile(id), c * gc.tileSize, r * gc.tileSize, null);
                         }
@@ -304,7 +372,7 @@ public class TileManager {
     }
 
     public void draw(Graphics2D g2, int camX, int camY) {
-        if (tileMap == null) {
+        if (tileMap == null && regions == null) {
             return;
         }
         int chunkPx = CHUNK * gc.tileSize;
@@ -319,8 +387,12 @@ public class TileManager {
         }
     }
 
-    /** One pixel per tile overview of the map (used by the minimap). */
+    /** Overview of the map for the minimap (streamed worlds: the pre-rendered overview.png). */
     public BufferedImage renderOverview() {
+        if (regions != null) {
+            BufferedImage ov = WorldFormat.readOverview(regions.info.dir);
+            return ov != null ? ov : new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+        }
         BufferedImage image = new BufferedImage(Math.max(1, maxWorldCol), Math.max(1, maxWorldRow), BufferedImage.TYPE_INT_RGB);
         for (int row = 0; row < maxWorldRow; row++) {
             for (int col = 0; col < maxWorldCol; col++) {

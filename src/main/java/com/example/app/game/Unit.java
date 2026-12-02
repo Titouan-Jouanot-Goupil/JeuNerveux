@@ -54,6 +54,7 @@ public class Unit {
 
     // GRID (index of the next unit in the same cell) and separation push accumulated this tick
     int gridNext = -1;
+    public boolean active = true;   // inside the simulated window around the player
     double sepX, sepY;
 
     public Unit(AnimalType type, int team, int tileSize) {

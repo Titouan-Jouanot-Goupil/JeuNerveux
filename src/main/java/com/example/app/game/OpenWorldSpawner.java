@@ -1,0 +1,145 @@
+package com.example.app.game;
+
+import com.example.app.world.WorldInfo;
+
+import java.util.ArrayList;
+
+/**
+ * Keeps a huge world alive only around the shaman: packs spawn in a ring around him (from the spawn table
+ * of the zone under the chosen point) and calm packs far behind are removed. Bosses appear when the shaman
+ * comes near their arena and leave (fully healed) when he goes far away without fighting them.
+ */
+public final class OpenWorldSpawner {
+
+    /** Spawn rules of the mode (which animal lives where, pack sizes, boss creation). */
+    public interface Rules {
+        AnimalType pickType(int zone);
+
+        int packSize(AnimalType type);
+
+        /** Create the boss pack of a zone at (x, y) and return the boss unit. */
+        Unit spawnBoss(int zone, double x, double y);
+    }
+
+    public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
+    public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
+    public static final int TARGET_PACKS = 12;
+    public static final double LEASH_TILES = 10;
+
+    private final World w;
+    private final WorldInfo info;
+    private final Rules rules;
+    public final Unit[] bosses;
+    public final boolean[] defeated;
+    private double timer;
+    private final ArrayList<WildPack> scratch = new ArrayList<>();
+
+    public OpenWorldSpawner(World w, WorldInfo info, Rules rules, boolean[] defeated) {
+        this.w = w;
+        this.info = info;
+        this.rules = rules;
+        this.bosses = new Unit[info.zones];
+        this.defeated = defeated;
+    }
+
+    public void update(double dt) {
+        timer -= dt;
+        Unit p = w.player;
+        if (timer > 0 || p == null || p.dead) {
+            return;
+        }
+        timer = 0.5;
+        int ts = w.ts;
+
+        // Despawn calm packs left far behind
+        scratch.clear();
+        scratch.addAll(w.packs);
+        int near = 0;
+        for (WildPack pack : scratch) {
+            if (pack.type.boss) {
+                continue;
+            }
+            double d = p.distanceTo(pack.homeX, pack.homeY);
+            if (d > DESPAWN_TILES * ts && !pack.aggro && !pack.returning) {
+                boolean allFar = true;
+                for (Unit m : pack.members) {
+                    if (p.distanceTo(m) < DESPAWN_TILES * ts) {
+                        allFar = false;
+                        break;
+                    }
+                }
+                if (allFar) {
+                    w.removePack(pack);
+                    continue;
+                }
+            }
+            if (d < (SPAWN_MAX_TILES + 6) * ts) {
+                near++;
+            }
+        }
+
+        // Spawn new packs in the ring around the shaman
+        for (int attempt = 0; attempt < 8 && near < TARGET_PACKS; attempt++) {
+            double angle = Math.random() * Math.PI * 2;
+            double radius = (SPAWN_MIN_TILES + Math.random() * (SPAWN_MAX_TILES - SPAWN_MIN_TILES)) * ts;
+            int col = (int) ((p.x + Math.cos(angle) * radius) / ts);
+            int row = (int) ((p.y + Math.sin(angle) * radius) / ts);
+            var tm = w.gc.tileM;
+            int zone = tm.zoneAt(col, row);
+            if (zone < 0 || tm.isSolidTile(col, row) || tm.isSolidTile(col + 1, row)
+                    || tm.isSolidTile(col - 1, row) || tm.isSolidTile(col, row - 1)) {
+                continue;
+            }
+            double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;
+            if (w.isOnScreen(x, y, ts * 2) || nearSpecialPlace(col, row)) {
+                continue;
+            }
+            AnimalType type = rules.pickType(zone);
+            WildPack pack = w.spawnPack(type, x, y, rules.packSize(type), LEASH_TILES);
+            pack.zone = zone;
+            near++;
+        }
+
+        // Bosses
+        for (int z = 0; z < info.zones; z++) {
+            int[] b = info.boss[z];
+            if (b == null || (z < defeated.length && defeated[z])) {
+                continue;
+            }
+            double bx = b[0] * ts + ts / 2.0, by = b[1] * ts + ts * 0.8;
+            double d = p.distanceTo(bx, by);
+            Unit boss = bosses[z];
+            if ((boss == null || boss.dead) && d < BOSS_SPAWN_TILES * ts) {
+                bosses[z] = rules.spawnBoss(z, bx, by);
+            } else if (boss != null && !boss.dead && d > BOSS_DESPAWN_TILES * ts
+                    && (boss.pack == null || !boss.pack.aggro)) {
+                if (boss.pack != null) {
+                    w.removePack(boss.pack);
+                }
+                bosses[z] = null;
+            }
+        }
+    }
+
+    private boolean nearSpecialPlace(int col, int row) {
+        if (Math.hypot(col - info.startCol, row - info.startRow) < 8) {
+            return true;
+        }
+        for (int[] b : info.boss) {
+            if (b != null && Math.hypot(col - b[0], row - b[1]) < 9) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Zone of a boss unit, or -1. */
+    public int zoneOfBoss(Unit u) {
+        for (int z = 0; z < bosses.length; z++) {
+            if (bosses[z] == u) {
+                return z;
+            }
+        }
+        return -1;
+    }
+}
