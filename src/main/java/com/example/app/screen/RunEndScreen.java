@@ -29,9 +29,13 @@ public class RunEndScreen implements Screen {
         RunStats s = world.stats;
         List<String[]> lines = new ArrayList<>();
         lines.add(new String[]{"Time", RunStats.formatTime(s.time)});
+        lines.add(new String[]{"Level reached", String.valueOf(s.level)});
         lines.add(new String[]{"Animals defeated", String.valueOf(s.kills)});
         lines.add(new String[]{"Animals tamed", String.valueOf(s.captures)});
         lines.add(new String[]{"Biggest army", String.valueOf(s.maxArmy)});
+        if (s.heroesUnlocked > 0) {
+            lines.add(new String[]{"Heroes unlocked", String.valueOf(s.heroesUnlocked)});
+        }
         return lines;
     }
 

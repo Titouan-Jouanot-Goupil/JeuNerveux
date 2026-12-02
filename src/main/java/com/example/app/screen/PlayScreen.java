@@ -15,6 +15,7 @@ public class PlayScreen implements Screen {
     private final GameCanvas gc;
     public final World world;
     private boolean paused;
+    private boolean heroPanel;
 
     public PlayScreen(GameCanvas gc, GameMode mode) {
         this.gc = gc;
@@ -25,9 +26,16 @@ public class PlayScreen implements Screen {
     @Override
     public void update(double dt) {
         if (gc.keyH.isPressed(KeyEvent.VK_ESCAPE) && !world.ending) {
-            paused = !paused;
+            if (heroPanel) {
+                heroPanel = false;
+            } else {
+                paused = !paused;
+            }
         }
-        world.paused = paused;
+        if (gc.keyH.isPressed(KeyEvent.VK_H) && !paused && !world.ending && world.player != null) {
+            heroPanel = !heroPanel;
+        }
+        world.paused = paused || heroPanel;
         world.update(dt);
     }
 
@@ -41,6 +49,10 @@ public class PlayScreen implements Screen {
         if (world.ending) {
             Gui.textCentered(g2, world.endTitle, cx, gc.screenHeight / 2 - 40, Gui.TITLE,
                     world.victory ? Gui.GOLD : new Color(235, 90, 80));
+        }
+
+        if (heroPanel) {
+            HeroPanel.draw(gc, g2, world);
         }
 
         if (paused) {

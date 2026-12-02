@@ -28,6 +28,7 @@ public class Unit {
 
     // STATS
     public double maxHp, hp, dmg, atkInterval, speed, reach, radius;
+    public double baseMaxHp, baseDmg;     // stats before level / hero scaling
     public int px;                    // sprite size in pixels
     public boolean elite, hero, boss;
 
@@ -62,6 +63,8 @@ public class Unit {
         if (type != null) {
             maxHp = type.hp;
             dmg = type.dmg;
+            baseMaxHp = type.hp;
+            baseDmg = type.dmg;
             atkInterval = type.atk;
             speed = type.speed;
             reach = type.reach * tileSize;
@@ -77,6 +80,14 @@ public class Unit {
     public void setSize(double sizeTiles, int tileSize) {
         px = (int) Math.round(sizeTiles * tileSize);
         radius = px * 0.28;
+    }
+
+    /** Apply multipliers to the base stats, keeping the current health ratio. */
+    public void rescale(double hpMul, double dmgMul) {
+        double ratio = maxHp > 0 ? hp / maxHp : 1;
+        maxHp = baseMaxHp * hpMul;
+        hp = maxHp * ratio;
+        dmg = baseDmg * dmgMul;
     }
 
     public void setPosition(double x, double y) {

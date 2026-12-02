@@ -52,6 +52,24 @@ public class World {
     public static final double REGEN_DELAY = 4.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.04;           // fraction of max hp per second
 
+    // Progression tunables
+    public static final double XP_BASE = 20;
+    public static final double XP_EXPONENT = 1.5;
+    public static final double HP_PER_LEVEL = 0.08;     // shaman +8% hp per level (compound)
+    public static final double DMG_PER_LEVEL = 0.06;    // shaman +6% damage per level (compound)
+    public static final double MINION_PER_LEVEL = 0.04; // army +4% hp/damage per level
+    public static final int BASE_ARMY = 6;              // army cap = 6 + level (+ camp bonus)
+    public static final int MAX_ARMY = 50;
+
+    // Progression state (upgrade multipliers are set by the mode from the save file)
+    public int level = 1;
+    public double xp;
+    public double hpUpgradeMul = 1, dmgUpgradeMul = 1, minionUpgradeMul = 1, xpMul = 1;
+    public int capBonus;
+    public final HeroRoster heroes;
+
+    private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
+    private static final Color LEVEL_TEXT = new Color(255, 225, 90);
     private static final Color DMG_TAKEN = new Color(255, 90, 80);
     private static final Color DMG_DEALT = new Color(255, 245, 210);
 
@@ -61,6 +79,7 @@ public class World {
         this.mode = mode;
         this.grid = new SpatialGrid(ts * 2);
         this.camera = new Camera(gc);
+        this.heroes = new HeroRoster(this);
         gc.setTracked(camera);
         mode.attach(this);
     }
@@ -90,6 +109,8 @@ public class World {
         Unit p = new Unit(null, Unit.TEAM_PLAYER, ts);
         p.setSize(1.6, ts);
         p.radius = ts * 0.32;
+        p.baseMaxHp = maxHp;
+        p.baseDmg = dmg;
         p.maxHp = maxHp;
         p.hp = maxHp;
         p.dmg = dmg;
@@ -99,6 +120,9 @@ public class World {
         p.setPosition(x, y);
         player = p;
         addUnit(p);
+        refreshPlayerStats();
+        p.hp = p.maxHp;
+        updateArmyCap();
         return p;
     }
 
@@ -276,6 +300,7 @@ public class World {
         }
 
         processDeaths();
+        heroes.update(dt);
         mode.update(dt);
         flushAdds();
         effects.update(dt);
@@ -595,12 +620,14 @@ public class World {
                 if (v.isPlayer) {
                     mode.onPlayerDeath();
                 } else {
+                    if (v.hero) {
+                        heroes.onHeroDeath(v);
+                    }
                     army.remove(v);
                     army.assignSlots();
                 }
             } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
-                stats.kills++;
-                mode.onWildKilled(v, v.killer);
+                onWildKilled(v);
             }
         }
         deaths.clear();
@@ -612,6 +639,76 @@ public class World {
         }
     }
 
+    // ------------------------------------------------------------------ PROGRESSION
+
+    /** Rewards common to every mode, then the mode's own rules. */
+    private void onWildKilled(Unit v) {
+        stats.kills++;
+        gainXp(v.type.xp * (v.elite ? 3 : 1));
+        heroes.onKill(v.type.baseType());
+        Unit m = tryCapture(v);
+        if (m != null) {
+            effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
+        }
+        mode.onWildKilled(v, v.killer);
+    }
+
+    public static int xpToNext(int level) {
+        return (int) Math.round(XP_BASE * Math.pow(level, XP_EXPONENT));
+    }
+
+    public void gainXp(double amount) {
+        if (player == null || player.dead) {
+            return;
+        }
+        xp += amount * xpMul;
+        boolean leveled = false;
+        while (xp >= xpToNext(level)) {
+            xp -= xpToNext(level);
+            level++;
+            leveled = true;
+        }
+        if (leveled) {
+            stats.level = level;
+            refreshPlayerStats();
+            player.hp = player.maxHp;
+            updateArmyCap();
+            for (Unit u : army.minions) {
+                u.rescale(minionMul(), minionMul());
+            }
+            heroes.refreshAll();
+            effects.text(player.x, player.y - player.px - 10, "LEVEL " + level + "!", LEVEL_TEXT, Effects.LARGE, 1.8);
+            effects.ring(player.x, player.y, 6, ts * 2.5, LEVEL_TEXT, 0.6);
+        }
+    }
+
+    /** Stat multiplier for minions and heroes (grows with the shaman's level). */
+    public double minionMul() {
+        return (1 + MINION_PER_LEVEL * (level - 1)) * minionUpgradeMul;
+    }
+
+    public void refreshPlayerStats() {
+        if (player == null) {
+            return;
+        }
+        double hpMul = Math.pow(1 + HP_PER_LEVEL, level - 1) * hpUpgradeMul;
+        double dmgMul = Math.pow(1 + DMG_PER_LEVEL, level - 1) * dmgUpgradeMul;
+        player.rescale(hpMul, dmgMul);
+    }
+
+    public void updateArmyCap() {
+        army.cap = Math.min(MAX_ARMY, BASE_ARMY + level + capBonus);
+    }
+
+    /** Remove a living unit without killing it (recalled hero, replaced minion). */
+    public void removeUnit(Unit u) {
+        u.dead = true;
+        units.remove(u);
+        toAdd.remove(u);
+        army.remove(u);
+        army.assignSlots();
+    }
+
     /** Turn a killed wild animal into a minion if there is room (or if it beats the weakest one). */
     public Unit tryCapture(Unit victim) {
         if (victim.boss || victim.type == null) {
@@ -620,9 +717,12 @@ public class World {
         Unit m = new Unit(victim.type, Unit.TEAM_PLAYER, ts);
         m.elite = victim.elite;
         m.setSize(victim.px / (double) ts, ts);
-        m.maxHp = victim.maxHp;
+        m.baseMaxHp = victim.baseMaxHp;
+        m.baseDmg = victim.baseDmg;
+        m.maxHp = 1;
+        m.hp = 1;
+        m.rescale(minionMul(), minionMul());
         m.hp = m.maxHp;
-        m.dmg = victim.dmg;
         m.atkInterval = victim.atkInterval;
         m.speed = victim.speed;
         m.setPosition(victim.x, victim.y);

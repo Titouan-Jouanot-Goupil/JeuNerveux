@@ -75,11 +75,27 @@ public class AutoPilot {
         if (w != null && w.player != null && !w.player.dead) {
             drive(w, dt);
         }
+        // Open the hero panel once to capture it
+        if (t > 60 && t - dt <= 60) {
+            gc.keyH.inject(KeyEvent.VK_H, true);
+        }
+        if (t > 60.2 && t - dt <= 60.2) {
+            gc.keyH.inject(KeyEvent.VK_H, false);
+        }
+        if (t > 60.5 && t - dt <= 60.5) {
+            captureRequested = shots != null;
+        }
+        if (t > 61 && t - dt <= 61) {
+            gc.keyH.inject(KeyEvent.VK_H, true);
+        }
+        if (t > 61.2 && t - dt <= 61.2) {
+            gc.keyH.inject(KeyEvent.VK_H, false);
+        }
         if (t >= nextLog) {
             nextLog += 2;
             if (w != null && w.player != null) {
-                System.out.printf("[AP] t=%.0f fps=%d units=%d army=%d/%d hp=%.0f/%.0f dead=%b%n", t, gc.getFps(),
-                        w.units.size(), w.army.size(), w.army.cap, w.player.hp, w.player.maxHp, w.player.dead);
+                System.out.printf("[AP] t=%.0f fps=%d units=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d%n", t, gc.getFps(),
+                        w.units.size(), w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills);
             }
         }
         if (t > duration) {

@@ -8,8 +8,8 @@ Each milestone is one commit; the version is in the commit message.
 | M0 | v1.2.0 | Setup: JDK (IntelliJ JBR 21), Gradle build, milestone log | Done |
 | M1 | v1.3.0 | Optimized core rewrite + bug fixes | Done |
 | M2 | v1.4.0 | Combat AI, HUD, game over, pause | Done |
-| M3 | v1.5.0 | Leveling, army grows with level | Planned |
-| M3b | v1.5.5 | Hero animals | Planned |
+| M3 | v1.5.0 | Leveling, army grows with level | Done (with M3b) |
+| M3b | v1.5.5 | Hero animals | Done |
 | M4 | v1.6.0 | Permanent progression (Spirit Essence, Shaman Camp) | Planned |
 | M5 | v1.7.0 | Adventure world: zones and bosses | Planned |
 | M6 | v1.8.0 | Elite animals and minimap | Planned |
@@ -61,3 +61,23 @@ The map editor (editorMode) compiles and now starts a free-roam session on the l
   aggroes together and gives up (goes home and heals) when dragged more than 12 tiles away.
 - End of run screen (death, victory, abandon) with a summary; Play again / Title.
 - Pause menu (Esc): Resume, Abandon run, Quit to title.
+
+## M3 + M3b - Leveling and hero animals (v1.5.5)
+
+Both landed in one commit because they share the same progression code in `World`.
+
+Leveling (`World.gainXp`):
+- Every animal defeated by the shaman or the army gives XP (`AnimalType.xp`).
+- XP to next level = `20 * level^1.5` (Lv2: 20, Lv5: 224, Lv10: 632).
+- Per level: shaman +8 % HP and +6 % damage (compounding), full heal.
+- **Army cap = 6 + level** (Lv1: 7, Lv10: 16, Lv20: 26, max 50 with camp bonuses).
+- Minions and heroes get +4 % HP/damage per shaman level, applied to the whole army on level up.
+- When the army is full, a new capture only replaces the weakest minion if it is stronger.
+
+Heroes (`HeroRoster`, panel on key **H**, game paused while open):
+- 3 kills of a kind unlock its hero (bosses count for their base kind, e.g. Rat King -> Rat).
+- Hero = 3x HP, 2.5x damage, 1.3x size, 1.1x speed of a normal one, golden ring and crown.
+- Grows with kills of its kind: `power = 1 + 0.25 * log2(1 + kills/3)` (3 kills: x1.25, 21: x1.75, 93: x2.25).
+- Not counted in the army cap. Max 5 deployed; new unlocks auto-deploy while a slot is free.
+- A dead hero comes back next to the shaman after 30 s, keeping its power.
+- Persistence (Adventure keeps everything, Endless starts fresh) comes with the save system in M4.

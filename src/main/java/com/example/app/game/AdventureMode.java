@@ -1,7 +1,5 @@
 package com.example.app.game;
 
-import java.awt.Color;
-
 /** Adventure: explore the map, grow an army and defeat the bear. */
 public class AdventureMode extends GameMode {
 
@@ -70,10 +68,6 @@ public class AdventureMode extends GameMode {
         if (victim.type == AnimalType.BEAR) {
             w.stats.bossesKilled++;
             w.endRun(true, "Victory!");
-        }
-        Unit m = w.tryCapture(victim);
-        if (m != null) {
-            w.effects.text(m.x, m.y - m.px, "+" + m.displayName(), new Color(140, 255, 150));
         }
     }
 
