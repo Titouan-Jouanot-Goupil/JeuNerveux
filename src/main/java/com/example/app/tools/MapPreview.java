@@ -15,7 +15,7 @@ public final class MapPreview {
 
     private static final String[] TILE_FILES = {"transparent", "grass", "wall", "earth", "sand", "water", "path_cross",
             "path_horizontal", "path_vertical", "tree", "forest_grass", "rock_floor", "den_floor", "gate", "flowers",
-            "boulder", "pine", "bones"};
+            "boulder", "pine", "bones", "road"};
 
     public static void main(String[] args) throws Exception {
         List<String> lines = Files.readAllLines(new File(args[0]).toPath());

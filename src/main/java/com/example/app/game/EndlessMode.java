@@ -32,7 +32,7 @@ public class EndlessMode extends GameMode {
         w.gc.tileM.loadMap(MAP);
         double cx = w.gc.tileM.getMaxWorldCol() / 2 * w.ts + w.ts / 2.0;
         double cy = w.gc.tileM.getMaxWorldRow() / 2 * w.ts + w.ts * 0.8;
-        w.spawnPlayer(cx, cy, 120, 14);
+        w.spawnPlayer(cx, cy, AdventureMode.SHAMAN_HP, AdventureMode.SHAMAN_DMG);
         w.applyUpgrades(save);
         // A few calm meadow animals to tame before the first wave
         for (int i = 0; i < 3; i++) {
@@ -85,13 +85,13 @@ public class EndlessMode extends GameMode {
     private void startWave() {
         wave++;
         w.stats.wave = wave;
-        w.enemyMul = 1 + 0.09 * (wave - 1);
+        w.enemyMul = 1 + 0.12 * (wave - 1);
         w.rewardMul = 1 + 0.05 * (wave - 1);
         w.eliteChance = Math.min(0.30, 0.04 + 0.012 * wave);
         waveTimer = WAVE_TIME;
         clearTimer = -1;
 
-        int budget = (int) (14 + wave * 9 + Math.pow(wave, 1.6) * 2);
+        int budget = (int) (18 + wave * 12 + Math.pow(wave, 1.6) * 2.6);
         int maxZone = Math.min(3, (wave - 1) / 4);
         int minZone = Math.max(0, maxZone - 1);
 

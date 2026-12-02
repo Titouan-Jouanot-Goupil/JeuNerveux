@@ -6,8 +6,8 @@ import java.awt.*;
 public class Pickup {
 
     public static final double LIFETIME = 30;
-    public static final double SELF_HEAL = 0.35;
-    public static final double ARMY_HEAL = 0.20;
+    public static final double SELF_HEAL = 0.25;
+    public static final double ARMY_HEAL = 0.15;
     public static final double ARMY_RADIUS_TILES = 4;
 
     public double x, y;

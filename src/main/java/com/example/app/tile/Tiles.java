@@ -20,6 +20,7 @@ public final class Tiles {
     public static final int BOULDER = 15;
     public static final int PINE = 16;
     public static final int BONES = 17;
+    public static final int ROAD = 18;
 
     private Tiles() {
     }

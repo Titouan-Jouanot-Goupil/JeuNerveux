@@ -127,6 +127,7 @@ public class TileManager {
         addTile("boulder.png", Tile.GRAY, true);              // 15
         addTile("pine.png", Tile.DARK_GREEN, true);           // 16
         addTile("bones.png", Tile.DEN, false);                // 17
+        addTile("road.png", Tile.ORANGE, false);              // 18
     }
 
     // ---------------------------------------------------------------- LOOKUPS

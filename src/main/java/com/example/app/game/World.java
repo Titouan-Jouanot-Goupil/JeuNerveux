@@ -45,28 +45,30 @@ public class World {
 
     // DASH
     public double dashTimer, dashCooldown;
-    public double dashCooldownMax = 2.5;
+    public double dashCooldownMax = DASH_COOLDOWN;
+    public static final double DASH_COOLDOWN = 4.0;
     public final double[] tmp = new double[2];
 
     // Tunables
     public static final double MINION_ENGAGE_TILES = 5.5;   // minions look for enemies this far
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
-    public static final double AGGRO_TILES = 4.0;           // aggressive animals notice you
-    public static final double CHASE_TILES = 9.0;           // pack keeps chasing this far from its target
+    public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
+    public static final double CHASE_TILES = 11.0;          // pack keeps chasing this far from its target
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
-    public static final double REGEN_DELAY = 4.0;           // seconds without combat before regen
-    public static final double REGEN_RATE = 0.04;           // fraction of max hp per second
+    public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
+    public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
 
     // Progression tunables
-    public static final double XP_BASE = 20;
-    public static final double XP_EXPONENT = 1.5;
-    public static final double HP_PER_LEVEL = 0.08;     // shaman +8% hp per level (compound)
-    public static final double DMG_PER_LEVEL = 0.06;    // shaman +6% damage per level (compound)
-    public static final double MINION_PER_LEVEL = 0.04; // army +4% hp/damage per level
-    public static final int BASE_ARMY = 6;              // army cap = 6 + level (+ camp bonus)
+    public static final double XP_BASE = 25;
+    public static final double XP_EXPONENT = 1.6;
+    public static final double HP_PER_LEVEL = 0.07;     // shaman +7% hp per level (compound)
+    public static final double DMG_PER_LEVEL = 0.05;    // shaman +5% damage per level (compound)
+    public static final double MINION_PER_LEVEL = 0.03; // army +3% hp/damage per level
+    public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
     public static final int MAX_ARMY = 50;
-    public static final double POTION_CHANCE = 0.06;    // potion drop chance per wild kill
-    public static final double ELITE_CHANCE = 0.07;     // share of wild animals that are elite
+    public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
+    public static final double ELITE_CHANCE = 0.10;     // share of wild animals that are elite
+    public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank, elites x0.6)
     public static final double ELITE_HP = 2.5, ELITE_DMG = 1.8, ELITE_SIZE = 1.35;
 
     // Progression state (upgrade multipliers are set by the mode from the save file)
@@ -75,6 +77,7 @@ public class World {
     public double hpUpgradeMul = 1, dmgUpgradeMul = 1, minionUpgradeMul = 1, xpMul = 1;
     public int capBonus;
     public double essenceMul = 1;
+    public double captureChance = CAPTURE_CHANCE;
     public double enemyMul = 1, rewardMul = 1;   // harder cycles / endless waves
     public double eliteChance = ELITE_CHANCE;
     public double essenceEarned;
@@ -83,6 +86,7 @@ public class World {
 
     private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
     private static final Color LEVEL_TEXT = new Color(255, 225, 90);
+    private static final Color ESCAPED_TEXT = new Color(170, 170, 180);
     private static final Color POTION_TEXT = new Color(255, 120, 140);
     private static final Color DMG_TAKEN = new Color(255, 90, 80);
     private static final Color DMG_DEALT = new Color(255, 245, 210);
@@ -793,10 +797,11 @@ public class World {
 
     /** Apply the permanent upgrades bought in the Shaman Camp. Call after spawnPlayer. */
     public void applyUpgrades(SaveData s) {
-        hpUpgradeMul = 1 + 0.10 * s.rank(Upgrade.VITALITY);
-        dmgUpgradeMul = 1 + 0.08 * s.rank(Upgrade.STRENGTH);
+        hpUpgradeMul = 1 + 0.12 * s.rank(Upgrade.VITALITY);
+        dmgUpgradeMul = 1 + 0.10 * s.rank(Upgrade.STRENGTH);
+        captureChance = Math.min(1, CAPTURE_CHANCE + 0.05 * s.rank(Upgrade.TAMING));
         capBonus = s.rank(Upgrade.LEADERSHIP);
-        minionUpgradeMul = 1 + 0.06 * s.rank(Upgrade.PACK_BOND);
+        minionUpgradeMul = 1 + 0.08 * s.rank(Upgrade.PACK_BOND);
         xpMul = 1 + 0.10 * s.rank(Upgrade.WISDOM);
         essenceMul = 1 + 0.10 * s.rank(Upgrade.FORTUNE);
         abilities.unlocked[Abilities.WAR_CRY] = s.rank(Upgrade.WAR_CRY) > 0;
@@ -805,7 +810,7 @@ public class World {
         int swift = s.rank(Upgrade.SWIFTNESS);
         if (player != null) {
             player.speed *= 1 + 0.05 * swift;
-            dashCooldownMax = 2.5 * (1 - 0.08 * swift);
+            dashCooldownMax = DASH_COOLDOWN * (1 - 0.08 * swift);
             refreshPlayerStats();
             player.hp = player.maxHp;
         }
@@ -860,7 +865,7 @@ public class World {
         }
         if (leveled) {
             stats.level = level;
-            addEssence(level * 2);
+            addEssence(level);
             refreshPlayerStats();
             player.hp = player.maxHp;
             updateArmyCap();
@@ -903,6 +908,12 @@ public class World {
     /** Turn a killed wild animal into a minion if there is room (or if it beats the weakest one). */
     public Unit tryCapture(Unit victim) {
         if (victim.boss || victim.type == null) {
+            return null;
+        }
+        // Taming is not guaranteed (Taming upgrade raises the chance, elites resist)
+        double chance = captureChance * (victim.elite ? 0.6 : 1);
+        if (Math.random() >= chance) {
+            effects.text(victim.x, victim.y - victim.px * 0.6, "fled", ESCAPED_TEXT);
             return null;
         }
         Unit m = new Unit(victim.type, Unit.TEAM_PLAYER, ts);

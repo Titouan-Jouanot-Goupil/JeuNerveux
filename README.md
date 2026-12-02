@@ -36,10 +36,10 @@ Map editor tools on the title screen: `.\gradlew.bat run -Djn.editor=true`
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-2.0.0.jar
+java -jar build\libs\JeuNerveux-2.1.0.jar
 ```
 
-A pre-built `JeuNerveux-2.0.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-2.1.0.jar` is also at the root of the repository.
 
 ### Test
 

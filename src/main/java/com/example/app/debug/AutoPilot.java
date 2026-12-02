@@ -138,7 +138,7 @@ public class AutoPilot {
             if (w != null && w.player != null) {
                 System.out.printf("[AP] t=%.0f fps=%d units=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d zone=%d bosses=%d%n", t, gc.getFps(),
                         w.units.size(), w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
-                        com.example.app.game.AdventureLayout.zoneOfCol((int) (w.player.x / w.ts)), w.stats.bossesKilled);
+                        zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled);
             }
         }
         if (t > duration) {
@@ -148,10 +148,13 @@ public class AutoPilot {
     }
 
     private double lastX, lastY, stuckTimer, escapeTimer;
+    private Unit ignored, lastBest;
+    private double ignoreTimer;
 
     private void drive(World w, double dt) {
         thinkTimer -= dt;
         Unit pl = w.player;
+        ignoreTimer -= dt;
         if (escapeTimer > 0) {
             escapeTimer -= dt;
         } else if (thinkTimer <= 0 && (dx != 0 || dy != 0)) {
@@ -166,6 +169,8 @@ public class AutoPilot {
                 // Walk sideways for a while to get around the obstacle
                 stuckTimer = 0;
                 escapeTimer = 1.2;
+                ignored = lastBest;
+                ignoreTimer = 10;
                 int ndx = dy != 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
                 int ndy = dx != 0 ? (Math.random() < 0.5 ? 1 : -1) : 0;
                 dx = ndx;
@@ -177,19 +182,24 @@ public class AutoPilot {
             Unit p = w.player;
             Unit best = null;
             double bestScore = Double.MAX_VALUE;
-            int myZone = com.example.app.game.AdventureLayout.zoneOfCol((int) (p.x / w.ts));
-            boolean gateOpen = myZone < 3 && !w.gc.tileM.isSolidTile(com.example.app.game.AdventureLayout.DIVIDER[myZone], com.example.app.game.AdventureLayout.START_ROW);
+            int myZone = zoneOf(w, p.x, p.y);
+            var zm = zones(w);
+            double[] gate = zm != null && myZone >= 0 ? zm.gateCenter(myZone) : null;
+            boolean gateOpen = gate != null && !w.gc.tileM.isSolidTile((int) gate[0], (int) gate[1]);
             boolean strong = w.army.size() >= w.army.cap - 1 && w.level >= 5 + myZone * 5;
             Unit boss = null;
             for (Unit u : w.units) {
                 if (u.team != Unit.TEAM_WILD || u.dead) {
                     continue;
                 }
-                if (com.example.app.game.AdventureLayout.zoneOfCol((int) (u.x / w.ts)) != myZone) {
+                if (zoneOf(w, u.x, u.y) != myZone) {
                     continue;
                 }
                 if (u.boss) {
                     boss = u;
+                    continue;
+                }
+                if (u == ignored && ignoreTimer > 0) {
                     continue;
                 }
                 double d = p.distanceTo(u);
@@ -204,10 +214,15 @@ public class AutoPilot {
             if (strong && boss != null) {
                 best = boss;
             }
+            lastBest = best;
             double tx = p.x, ty = p.y;
             if (strong && gateOpen && p.hpRatio() >= 0.35) {
-                tx = (com.example.app.game.AdventureLayout.DIVIDER[myZone] + 4) * w.ts;
-                ty = com.example.app.game.AdventureLayout.START_ROW * w.ts;
+                // Walk through the gate, away from the boss arena
+                int[] b = zm.bossTile[myZone];
+                double dxg = gate[0] - (b != null ? b[0] : gate[0]), dyg = gate[1] - (b != null ? b[1] : gate[1]);
+                double len = Math.max(0.01, Math.hypot(dxg, dyg));
+                tx = (gate[0] + dxg / len * 5) * w.ts;
+                ty = (gate[1] + dyg / len * 5) * w.ts;
                 best = null;
             } else if (p.hpRatio() < 0.35 && best != null) {
                 tx = p.x - (best.x - p.x);
@@ -235,6 +250,15 @@ public class AutoPilot {
         gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
         gc.keyH.inject(KeyEvent.VK_S, dy > 0);
         gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
+    }
+
+    private static com.example.app.game.ZoneMap zones(World w) {
+        return w.mode instanceof AdventureMode am ? am.zones() : null;
+    }
+
+    private static int zoneOf(World w, double x, double y) {
+        var zm = zones(w);
+        return zm == null ? 0 : zm.zoneAtWorld(x, y, w.ts);
     }
 
     private com.example.app.game.GameMode newMode() {

@@ -1,5 +1,6 @@
 package com.example.app.tools;
 
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.World;
@@ -33,6 +34,10 @@ public final class BalanceSim {
 
     private static final Random RND = new Random(1);
 
+    /** Camp upgrade tiers: {Vitality, Strength, Pack Bond, Leadership} ranks. */
+    private static final int[][] TIERS = {{0, 0, 0, 0}, {3, 3, 3, 2}, {5, 5, 5, 4}, {7, 7, 7, 6}, {10, 10, 10, 10}};
+    private static int tier;
+
     private static U animal(AnimalType t, double mul, boolean hero, double heroPower) {
         U u = new U();
         u.name = (hero ? "Hero " : "") + t.displayName;
@@ -50,15 +55,15 @@ public final class BalanceSim {
     private static U shaman(int level) {
         U u = new U();
         u.name = "Shaman";
-        u.maxHp = u.hp = 120 * Math.pow(1 + World.HP_PER_LEVEL, level - 1);
-        u.dmg = 14 * Math.pow(1 + World.DMG_PER_LEVEL, level - 1);
+        u.maxHp = u.hp = AdventureMode.SHAMAN_HP * Math.pow(1 + World.HP_PER_LEVEL, level - 1) * (1 + 0.12 * TIERS[tier][0]);
+        u.dmg = AdventureMode.SHAMAN_DMG * Math.pow(1 + World.DMG_PER_LEVEL, level - 1) * (1 + 0.10 * TIERS[tier][1]);
         u.atk = 0.6;
         u.slots = 6;
         return u;
     }
 
     private static double minionMul(int level) {
-        return 1 + World.MINION_PER_LEVEL * (level - 1);
+        return (1 + World.MINION_PER_LEVEL * (level - 1)) * (1 + 0.08 * TIERS[tier][2]);
     }
 
     private static double heroPower(int kills) {
@@ -156,8 +161,12 @@ public final class BalanceSim {
         return list;
     }
 
-    private static void run(String label, int level, AnimalType[] kinds, int armySize, AnimalType[] heroes, int heroKills,
+    /** Army size follows the game rule: 3 + level + Leadership (0 = shaman alone). */
+    private static void run(String label, int level, int t, boolean alone, AnimalType[] kinds, AnimalType[] heroes, int heroKills,
                             AnimalType enemy, int n, AnimalType boss) {
+        tier = t;
+        int armySize = alone ? 0 : World.BASE_ARMY + level + TIERS[t][3];
+        label = label + " (T" + t + ", army " + armySize + ")";
         int trials = 200;
         double time = 0, surv = 0, hp = 0, wins = 0;
         for (int i = 0; i < trials; i++) {
@@ -167,7 +176,7 @@ public final class BalanceSim {
             hp += r[2];
             wins += r[3];
         }
-        System.out.printf("| %-34s | %3d%% | %5.1f s | %3.0f%% | %3.0f%% |%n", label,
+        System.out.printf("| %-52s | %3d%% | %5.1f s | %3.0f%% | %3.0f%% |%n", label,
                 Math.round(wins / trials * 100), time / trials, surv / trials * 100, hp / trials * 100);
     }
 
@@ -180,21 +189,24 @@ public final class BalanceSim {
 
         System.out.println("| Checkpoint | Win | Time | Army alive | Shaman HP |");
         System.out.println("|---|---|---|---|---|");
-        run("Lv1 alone vs 4 mice", 1, meadow, 0, none, 0, MOUSE, 4, null);
-        run("Lv1 alone vs 4 rats", 1, meadow, 0, none, 0, RAT, 4, null);
-        run("Lv1 alone vs 3 rabbits", 1, meadow, 0, none, 0, RABBIT, 3, null);
-        run("Lv2 + 4 meadow vs 3 rabbits", 2, meadow, 4, none, 0, RABBIT, 3, null);
-        run("Lv5 + 11 meadow + 3 heroes vs Rat King", 5, meadow, 11, meadow, 9, RAT, 4, RAT_KING);
-        run("Lv4 + 10 meadow vs Rat King (early)", 4, meadow, 10, none, 0, RAT, 4, RAT_KING);
-        run("Lv5 + 11 meadow + 3 heroes vs 3 cats", 5, meadow, 11, meadow, 9, CAT, 3, null);
-        run("Lv5 + 11 meadow + 3 heroes vs 3 boars", 5, meadow, 11, meadow, 9, BOAR, 3, null);
-        run("Lv10 + 16 forest + 5 heroes vs Alpha Fox", 10, forest, 16, new AnimalType[]{RABBIT, RAT, CAT, FOX, BOAR}, 12, FOX, 3, ALPHA_FOX);
-        run("Lv8 + 14 forest + 4 heroes vs Alpha Fox (early)", 8, forest, 14, new AnimalType[]{RABBIT, RAT, CAT, FOX}, 8, FOX, 3, ALPHA_FOX);
-        run("Lv10 + 16 forest + 5 heroes vs 4 wolves", 10, forest, 16, new AnimalType[]{RABBIT, RAT, CAT, FOX, BOAR}, 12, WOLF, 4, null);
-        run("Lv15 + 21 peaks + 5 heroes vs Wolf Alpha", 15, peaks, 21, new AnimalType[]{CAT, FOX, BOAR, DOG, WOLF}, 15, WOLF, 4, WOLF_ALPHA);
-        run("Lv12 + 18 peaks + 5 heroes vs Wolf Alpha (early)", 12, peaks, 18, new AnimalType[]{CAT, FOX, BOAR, DOG, WOLF}, 10, WOLF, 4, WOLF_ALPHA);
-        run("Lv15 + 21 peaks + 5 heroes vs 2 bears", 15, peaks, 21, new AnimalType[]{CAT, FOX, BOAR, DOG, WOLF}, 15, BEAR, 2, null);
-        run("Lv20 + 26 den + 5 heroes vs Great Bear", 20, den, 26, new AnimalType[]{BOAR, DOG, WOLF, DEER, BEAR}, 20, BEAR, 2, GREAT_BEAR);
-        run("Lv17 + 23 den + 5 heroes vs Great Bear", 17, den, 23, new AnimalType[]{BOAR, DOG, WOLF, DEER, BEAR}, 12, BEAR, 2, GREAT_BEAR);
+        AnimalType[] h3 = {MOUSE, RAT, RABBIT};
+        AnimalType[] h5f = {RAT, RABBIT, CAT, FOX, BOAR};
+        AnimalType[] h5p = {FOX, BOAR, DOG, WOLF, SNAKE};
+        AnimalType[] h5d = {BOAR, DOG, WOLF, DEER, BEAR};
+        run("Lv1 alone vs 4 mice", 1, 0, true, meadow, none, 0, MOUSE, 4, null);
+        run("Lv1 alone vs 4 rats", 1, 0, true, meadow, none, 0, RAT, 4, null);
+        run("Lv1 alone vs 3 rabbits", 1, 0, true, meadow, none, 0, RABBIT, 3, null);
+        run("Lv3 + meadow army vs 5 rats", 3, 0, false, meadow, none, 0, RAT, 5, null);
+        run("Rat King, Lv6, no upgrades", 6, 0, false, meadow, h3, 12, RAT, 4, RAT_KING);
+        run("Rat King, Lv6, upgrades T1", 6, 1, false, meadow, h3, 12, RAT, 4, RAT_KING);
+        run("Forest: Lv6 meadow army vs 3 boars", 6, 1, false, meadow, h3, 12, BOAR, 3, null);
+        run("Alpha Fox, Lv11, upgrades T1", 11, 1, false, forest, h5f, 15, FOX, 3, ALPHA_FOX);
+        run("Alpha Fox, Lv11, upgrades T2", 11, 2, false, forest, h5f, 15, FOX, 3, ALPHA_FOX);
+        run("Peaks: Lv11 forest army vs 4 wolves", 11, 2, false, forest, h5f, 15, WOLF, 4, null);
+        run("Wolf Alpha, Lv16, upgrades T2", 16, 2, false, peaks, h5p, 20, WOLF, 4, WOLF_ALPHA);
+        run("Wolf Alpha, Lv16, upgrades T3", 16, 3, false, peaks, h5p, 20, WOLF, 4, WOLF_ALPHA);
+        run("Den: Lv16 peaks army vs 2 bears", 16, 3, false, peaks, h5p, 20, BEAR, 2, null);
+        run("Great Bear, Lv21, upgrades T3", 21, 3, false, den, h5d, 25, BEAR, 2, GREAT_BEAR);
+        run("Great Bear, Lv21, upgrades T4", 21, 4, false, den, h5d, 25, BEAR, 2, GREAT_BEAR);
     }
 }

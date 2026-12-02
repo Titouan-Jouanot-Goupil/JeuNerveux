@@ -11,11 +11,11 @@ import java.awt.Font;
 public class HeroRoster {
 
     public static final int MAX_DEPLOYED = 5;
-    public static final int UNLOCK_KILLS = 3;
+    public static final int UNLOCK_KILLS = 8;
     public static final double RESPAWN = 30;
 
-    public static final double HP_MUL = 3.0;
-    public static final double DMG_MUL = 2.5;
+    public static final double HP_MUL = 2.5;
+    public static final double DMG_MUL = 2.0;
     public static final double SIZE_MUL = 1.3;
     public static final double SPEED_MUL = 1.1;
 

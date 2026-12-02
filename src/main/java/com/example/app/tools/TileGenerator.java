@@ -25,6 +25,7 @@ public final class TileGenerator {
         write(dir, "boulder", boulder());
         write(dir, "pine", pine());
         write(dir, "bones", bones());
+        write(dir, "road", ground(0xC98943, 0xA86E33, 0xDDA05A, 19));
         System.out.println("Tiles written to " + dir.getAbsolutePath());
     }
 

@@ -49,7 +49,7 @@ The first Gradle command downloads Gradle 9.0.0 (about 130 MB).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-2.0.0.jar
+java -jar build\libs\JeuNerveux-2.1.0.jar
 ```
 
 ### Launch options
@@ -86,28 +86,41 @@ The shaman attacks automatically; the army fights enemies near the shaman and ot
 All numbers live in a few places: `game/AnimalType` (creatures), `game/World` (progression constants),
 `game/Upgrade` (camp), `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`.
 
-- **Taming**: an animal defeated by your team joins the army if there is room; when full, it replaces the
-  weakest minion only if it is stronger. Bosses cannot be tamed.
-- **Leveling**: XP to next level = `20 x level^1.5`. Per level: shaman +8 % HP and +6 % damage, army
-  +4 % HP/damage, **army size = 6 + level** (max 50 with upgrades).
-- **Heroes**: 3 kills of a kind unlock its hero (3x HP, 2.5x damage, bigger, crowned). It grows with kills of
+The game is tuned **hardcore**: early runs end fast, and each boss needs both levels and camp upgrades.
+
+- **Taming**: an animal defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank;
+  elites are 40 % harder to tame) if there is room; when full, it replaces the weakest minion only if it is
+  stronger. Bosses cannot be tamed.
+- **Leveling**: XP to next level = `25 x level^1.6`. Per level: shaman +7 % HP and +5 % damage, army
+  +3 % HP/damage, **army size = 3 + level** (+ Leadership, max 50). The shaman starts with 100 HP and 12 damage.
+- **Heroes**: 8 kills of a kind unlock its hero (2.5x HP, 2x damage, bigger, crowned). It grows with kills of
   its kind (`1 + 0.25 log2(1 + kills/3)`), is outside the army cap, max 5 deployed, respawns 30 s after dying.
   Adventure heroes are permanent; Endless heroes start from zero each run.
-- **Elites**: 7 % of animals (more in later Endless waves) are golden: 1.35x size, 2.5x HP, 1.8x damage,
+- **Elites**: 10 % of animals (more in later Endless waves) are golden: 1.35x size, 2.5x HP, 1.8x damage,
   3x rewards; they stay elite once tamed.
-- **Abilities**: Rally (army +35 % HP, 20 s), War Cry (army +50 % damage for 6 s, 30 s), Spirit Bolt
-  (5x shaman damage around you, 12 s). War Cry and Spirit Bolt are bought in the camp.
-- **Potions**: 6 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 35 % and nearby army 20 %.
-- **Regeneration**: everyone regenerates 4 % HP per second after 4 s out of combat.
-- **Spirit Essence**: from every kill, every level, wave clears and the final victory. Always kept, even when
-  you die, abandon or close the window. Spent in the **Shaman Camp** on 11 permanent upgrades.
+- **Enemies**: meadow rats are aggressive; aggressive animals notice you from 5 tiles and chase up to 11.
+- **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
+  Spirit Bolt (4x shaman damage around you, 16 s). War Cry and Spirit Bolt are bought in the camp. Dash: 4 s.
+- **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 % and nearby army 15 %.
+- **Regeneration**: 1.5 % HP per second after 7 s out of combat.
+- **Spirit Essence**: from every kill, every level (1 x level), wave clears and the final victory. Always kept,
+  even when you die, abandon or close the window. Spent in the **Shaman Camp** on 12 permanent upgrades
+  (Vitality +12 % HP, Strength +10 % damage, Pack Bond +8 % army, Leadership +1 army, Taming +5 %, ...).
 - **Adventure zones**: Whisper Meadow (mouse, rat, rabbit; Rat King), Thornwood Forest (cat, fox, boar;
   Alpha Fox), Howling Peaks (dog, wolf, deer, snake; Wolf Alpha), Bear Den (bear, wolf; Great Bear).
   Defeated bosses stay defeated. After a victory, cycle N+1: enemies +50 % per cycle, rewards +25 %.
-- **Endless**: a wave every 35 s (or 4 s after a clear), tiers rise every 4 waves, enemies +9 % per wave,
+- **Endless**: a wave every 35 s (or 4 s after a clear), tiers rise every 4 waves, enemies +12 % per wave,
   boss every 5 waves. Score = kills x 10 + waves cleared x 100 + bosses x 500.
 
-The balance was checked with `tools/BalanceSim` (see Testing); results are in `MILESTONES.md` (M10).
+Boss targets, checked with `tools/BalanceSim` (table in `MILESTONES.md`, M11). Upgrade tiers are ranks of
+{Vitality, Strength, Pack Bond, Leadership}: T1 = 3/3/3/2, T2 = 5/5/5/4, T3 = 7/7/7/6, T4 = 10/10/10/10.
+
+| Boss | Fails with | Beatable with |
+|---|---|---|
+| Rat King | Lv6, no upgrades | Lv6 + T1 |
+| Alpha Fox | Lv11 + T1 | Lv11 + T2 |
+| Wolf Alpha | Lv16 + T2 | Lv16 + T3 |
+| Great Bear | Lv21 + T3 | Lv21 + T4 |
 
 ## Architecture
 
@@ -125,7 +138,8 @@ src/main/java/com/example/app/
     Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats
     SaveData, Upgrade     permanent progression
     Assets, PixelSprites, SpriteFactory   sprite loading / generation and caches
-    AdventureLayout       geometry of the adventure map (zones, gates, boss arenas)
+    ZoneMap               zones, gates, start and boss arenas of the adventure map (read from side files)
+    AdventureLayout       geometry used by the generator of the default (straight) adventure map
   tile/                   TileManager (chunk-cached map rendering, collisions), Tile, Tiles ids, map editor managers
   ui/                     Gui (immediate-mode menus/HUD) and the original retained-mode UI framework (used by the editor)
   handler/                keyboard and mouse (input latched once per frame)
@@ -163,6 +177,28 @@ the bundled ones with the same name.
 | 4 | sand | 13 | gate (blocks) |
 | 5 | water (blocks) | 14 | flowers |
 | 6, 7, 8 | path cross / horizontal / vertical | 15, 16, 17 | boulder (blocks), pine (blocks), bones |
+| | | 18 | dirt road |
+
+The adventure map comes with two side files, so any layout works (straight, circular, spiral...):
+- `adventure.zones`: one line per row, one character per tile: `0` to `3` = zone (meadow, forest, peaks,
+  den), `.` = no zone (walls, sea). Gate tiles (id 13) carry the digit of the zone whose boss opens them.
+- `adventure.layout`: `start=col,row`, `boss.0=col,row` ... `boss.3=col,row`, optional `name.0=...`.
+  Pack counts scale with the walkable area of each zone.
+
+### Making a map from a picture
+
+`tools.ImageMapConverter` turns a flat color-coded picture (for example from an image AI, see
+`GEMINI_MAP_PROMPT.md`) into `adventure`, `adventure.zones` and `adventure.layout`: zones, walls, gates,
+roads, lakes and optional start/boss dots come from the picture; trees, pines, boulders, rocks, flowers,
+bones and beaches are added in the game's style. It also places missing start/boss points, carves a gated
+passage if a zone cannot be reached, warns about holes in walls and writes two previews next to the picture.
+Run it from the repository root (the preview uses `src/main/resources/tiles`):
+
+```powershell
+& "$env:JAVA_HOME\bin\java" -cp build\classes\java\main com.example.app.tools.ImageMapConverter my_map.png src\main\resources\maps 128
+```
+
+`tools.SampleMapImage out.png` draws an example picture (circular island, spiral road) in the expected palette.
 
 ### Legacy UI framework (map editor)
 
@@ -189,8 +225,10 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 
 | Tool | Purpose |
 |---|---|
-| `tools.MapGenerator <maps dir>` | Re-generates `adventure` and `arena` (seeded, always the same result) |
-| `tools.TileGenerator <tiles dir>` | Re-draws the 8 tiles added for the zones |
+| `tools.MapGenerator <maps dir>` | Re-generates the default `adventure` (+ side files) and `arena` (seeded) |
+| `tools.ImageMapConverter <png> <maps dir> [cols]` | Builds the adventure map from a color-coded picture |
+| `tools.SampleMapImage <out.png>` | Example color-coded picture for the converter |
+| `tools.TileGenerator <tiles dir>` | Re-draws the tiles added for the zones and roads |
 | `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Renders a whole map to a PNG |
 | `tools.SpriteSheet <out.png>` | Contact sheet of every pixel sprite and walk frame |
 | `tools.BalanceSim` | Simulates key fights (checkpoints) and prints a win-rate table |

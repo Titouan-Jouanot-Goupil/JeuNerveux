@@ -3,17 +3,18 @@ package com.example.app.game;
 /** Permanent upgrades bought with Spirit Essence in the Shaman Camp. */
 public enum Upgrade {
     //          name           description per rank                       max  base  growth
-    VITALITY   ("Vitality",    "+10% shaman health",                       10,  15,   1.45),
-    STRENGTH   ("Strength",    "+8% shaman damage",                        10,  15,   1.45),
-    LEADERSHIP ("Leadership",  "+1 army size",                             10,  25,   1.50),
-    PACK_BOND  ("Pack Bond",   "+6% army health and damage",               10,  20,   1.45),
-    COMPANIONS ("Companions",  "Start each run with +1 tamed rabbit",       5,  30,   1.60),
-    SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  20,   1.55),
-    WISDOM     ("Wisdom",      "+10% experience",                           5,  25,   1.60),
-    FORTUNE    ("Fortune",     "+10% Spirit Essence",                       5,  30,   1.60),
-    HERBALISM  ("Herbalism",   "+2% potion drop chance",                    5,  30,   1.50),
-    WAR_CRY    ("War Cry",     "Unlock ability 2: army +50% damage for 6 s", 1,  80,   1.00),
-    SPIRIT_BOLT("Spirit Bolt", "Unlock ability 3: spirit blast around you",  1, 160,   1.00);
+    VITALITY   ("Vitality",    "+12% shaman health",                       10,  25,   1.50),
+    STRENGTH   ("Strength",    "+10% shaman damage",                       10,  25,   1.50),
+    LEADERSHIP ("Leadership",  "+1 army size",                             10,  40,   1.60),
+    PACK_BOND  ("Pack Bond",   "+8% army health and damage",               10,  30,   1.50),
+    COMPANIONS ("Companions",  "Start each run with +1 tamed rabbit",       5,  60,   1.70),
+    SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   1.60),
+    WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   1.70),
+    FORTUNE    ("Fortune",     "+10% Spirit Essence",                       5,  50,   1.70),
+    HERBALISM  ("Herbalism",   "+2% potion drop chance",                    5,  40,   1.60),
+    TAMING     ("Taming",      "+5% chance to tame a defeated animal",     10,  30,   1.50),
+    WAR_CRY    ("War Cry",     "Unlock ability 2: army +50% damage for 6 s", 1, 150,   1.00),
+    SPIRIT_BOLT("Spirit Bolt", "Unlock ability 3: spirit blast around you",  1, 300,   1.00);
 
     public final String displayName;
     public final String description;

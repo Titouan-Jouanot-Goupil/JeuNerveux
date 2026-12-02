@@ -17,6 +17,7 @@ Each milestone is one commit; the version is in the commit message.
 | M8 | v1.10.0 | Endless Survival mode | Done |
 | M9 | v1.11.0 | Art pass | Done |
 | M10 | v2.0.0 | Balance pass and polish | Done |
+| M11 | v2.1.0 | Hardcore balance, data-driven zones, map from a picture | Done |
 
 ---
 
@@ -224,3 +225,61 @@ spread over several runs. All 11 camp upgrades cost about 9,500 essence (about 2
 - `gradlew run` forwards `-Djn.*` options; version 2.0.0; `JeuNerveux-2.0.0.jar` at the repository root
   (checked: runs standalone with `java -jar`).
 - README.md rewritten (short: description, technologies, how to run) and README-LARGE.md added (full reference).
+
+## M11 - Hardcore balance, data-driven zones, map from a picture (v2.1.0)
+
+### Hardcore
+
+The game was far too easy. Now each boss needs both levels **and** camp upgrades, and early runs end fast.
+- Animals +30 % HP and +50 % damage; meadow rats are aggressive; aggro 4 -> 5 tiles, chase 9 -> 11 tiles;
+  elites 7 % -> 10 %.
+- Shaman 120 HP / 14 dmg -> 100 / 12; +7 % HP and +5 % damage per level (was 8 / 6); army +3 % per level (was 4).
+- **Army size = 3 + level** (was 6 + level). **Taming is a 50 % chance** (new Taming upgrade: +5 % per rank;
+  elites x0.6); a failed taming shows "fled".
+- Heroes unlock after 8 kills (was 3), 2.5x HP / 2x damage (was 3 / 2.5).
+- Regeneration 1.5 %/s after 7 s (was 4 %/s after 4 s); potions 3.5 % (was 6 %), heal 25 % / 15 %;
+  Rally 25 % / 30 s, War Cry 40 s, Spirit Bolt 4x / 16 s, dash 4 s; XP to next level `25 x level^1.6`;
+  essence per level = level (was 2 x level).
+- Camp: base costs about doubled (Vitality / Strength 25, Pack Bond 30, Leadership 40, War Cry 150,
+  Spirit Bolt 300...), stronger ranks (Vitality +12 %, Strength +10 %, Pack Bond +8 %); new **Taming** upgrade.
+- Endless: enemies +12 % per wave (was 9 %), bigger waves.
+- Bosses re-tuned with the simulator against upgrade tiers ({Vitality, Strength, Pack Bond, Leadership}
+  T1 = 3/3/3/2, T2 = 5/5/5/4, T3 = 7/7/7/6, T4 = 10/10/10/10): Rat King 2400 / 25, Alpha Fox 14000 / 150,
+  Wolf Alpha 46000 / 420, Great Bear 180000 / 1050 (HP / damage). Each boss fails one tier too early:
+
+| Checkpoint | Win | Time | Army alive | Shaman HP |
+|---|---|---|---|---|
+| Lv1 alone vs 4 mice (T0, army 0)                     | 100% |   4.6 s | 100% |  61% |
+| Lv1 alone vs 4 rats (T0, army 0)                     | 100% |   7.2 s | 100% |  16% |
+| Lv1 alone vs 3 rabbits (T0, army 0)                  |   0% |   6.5 s |   0% |   0% |
+| Lv3 + meadow army vs 5 rats (T0, army 6)             | 100% |   3.8 s |  95% | 100% |
+| Rat King, Lv6, no upgrades (T0, army 9)              |   0% |  22.0 s |   2% |   0% |
+| Rat King, Lv6, upgrades T1 (T1, army 11)             |  86% |  24.3 s |  11% |  65% |
+| Forest: Lv6 meadow army vs 3 boars (T1, army 11)     | 100% |   6.2 s |  81% | 100% |
+| Alpha Fox, Lv11, upgrades T1 (T1, army 16)           |   0% |  31.5 s |   1% |   0% |
+| Alpha Fox, Lv11, upgrades T2 (T2, army 18)           |  71% |  32.0 s |  18% |  70% |
+| Peaks: Lv11 forest army vs 4 wolves (T2, army 18)    | 100% |   2.2 s | 100% | 100% |
+| Wolf Alpha, Lv16, upgrades T2 (T2, army 23)          |  10% |  36.7 s |   3% |   9% |
+| Wolf Alpha, Lv16, upgrades T3 (T3, army 25)          |  68% |  36.0 s |  20% |  68% |
+| Den: Lv16 peaks army vs 2 bears (T3, army 25)        | 100% |   2.2 s | 100% | 100% |
+| Great Bear, Lv21, upgrades T3 (T3, army 30)          |   0% |  72.7 s |   1% |   0% |
+| Great Bear, Lv21, upgrades T4 (T4, army 34)          | 100% |  74.7 s |  27% | 100% |
+
+Autopilot with a fresh save: runs 1 and 2 died within about 2 minutes (Lv2), earning 55 essence in total
+(two upgrades); run 3, with those upgrades and the hero progress kept, reached Lv3 with 77 kills.
+
+### Data-driven zones
+
+- `game/ZoneMap` reads `maps/adventure.zones` (zone per tile) and `maps/adventure.layout` (start and boss
+  arenas). Gates are the gate tiles tagged with the zone whose boss opens them. Any layout works.
+- `MapGenerator` writes these files for the default map (the map itself is unchanged); pack counts now
+  scale with each zone's walkable area. New seamless dirt road tile (id 18) for curved roads.
+
+### Map from a picture
+
+- `tools/ImageMapConverter`: color-coded picture -> adventure map in the game's style (zones, walls, gates,
+  roads, lakes, beaches, trees/pines/boulders/rocks/bones), automatic start/boss placement when the dots are
+  missing, gated passage carved if a zone is unreachable, warning when a wall has a hole, two previews.
+- `tools/SampleMapImage`: example circular picture (meadow -> forest -> peaks around a central den, spiral road).
+  Converted and played with the autopilot: Rat King defeated, gates work, minimap shows the round island.
+- `GEMINI_MAP_PROMPT.md`: the prompt to get such a picture from Gemini, and how to convert it.

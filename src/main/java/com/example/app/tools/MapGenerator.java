@@ -38,6 +38,7 @@ public final class MapGenerator {
         MapGenerator adventure = new MapGenerator(AdventureLayout.COLS, AdventureLayout.ROWS, 4242);
         adventure.buildAdventure();
         adventure.write(new File(dir, AdventureLayout.MAP));
+        adventure.writeAdventureZones(dir);
 
         MapGenerator arena = new MapGenerator(40, 34, 777);
         arena.buildArena();
@@ -321,6 +322,28 @@ public final class MapGenerator {
     }
 
     // ------------------------------------------------------------------ OUTPUT
+
+    /** Side files read by the game (game/ZoneMap): zone per tile, start and boss positions. */
+    private void writeAdventureZones(File dir) throws Exception {
+        try (PrintWriter out = new PrintWriter(new File(dir, AdventureLayout.MAP + ".zones"), "UTF-8")) {
+            for (int r = 0; r < rows; r++) {
+                StringBuilder line = new StringBuilder();
+                for (int c = 0; c < cols; c++) {
+                    boolean border = r == 0 || c == 0 || r == rows - 1 || c == cols - 1;
+                    line.append(border ? '.' : (char) ('0' + AdventureLayout.zoneOfCol(c)));
+                }
+                out.println(line);
+            }
+        }
+        try (PrintWriter out = new PrintWriter(new File(dir, AdventureLayout.MAP + ".layout"), "UTF-8")) {
+            out.println("# Start and boss arena centers (col,row) for the adventure map");
+            out.println("start=" + AdventureLayout.START_COL + "," + AdventureLayout.START_ROW);
+            for (int z = 0; z < AdventureLayout.ZONES; z++) {
+                out.println("boss." + z + "=" + AdventureLayout.BOSS_TILE[z][0] + "," + AdventureLayout.BOSS_TILE[z][1]);
+                out.println("name." + z + "=" + AdventureLayout.ZONE_NAMES[z]);
+            }
+        }
+    }
 
     private void write(File file) throws Exception {
         try (PrintWriter out = new PrintWriter(file, "UTF-8")) {

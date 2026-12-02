@@ -23,24 +23,39 @@ public class AdventureMode extends GameMode {
     private static final double LEASH_TILES = 10;
     private static final double BOSS_LEASH_TILES = 7;
     private static final int[] DANGER = {1, 2, 3, 4};
+    // Walkable tiles per pack of animals (zone population scales with the zone size)
+    private static final int[] TILES_PER_PACK = {105, 90, 95, 100};
+    public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
 
-    private final Unit[] bosses = new Unit[AdventureLayout.ZONES];
-    private final int[] packCount = new int[AdventureLayout.ZONES];
+    private final Unit[] bosses = new Unit[ZoneMap.ZONES];
+    private final int[] packCount = new int[ZoneMap.ZONES];
+    private final int[] maxPacks = new int[ZoneMap.ZONES];
+    private ZoneMap zones;
     private double spawnTimer;
     private int playerZone = -1;
     private double bannerTimer;
     private String bannerTitle, bannerSub;
 
+    public ZoneMap zones() {
+        return zones;
+    }
+
     @Override
     public void start() {
         SaveData save = SaveData.get();
         w.gc.tileM.loadMap(AdventureLayout.MAP);
+        zones = ZoneMap.load(AdventureLayout.MAP, w.gc.tileM);
         w.enemyMul = 1 + 0.5 * save.cycle;
         w.rewardMul = 1 + 0.25 * save.cycle;
 
-        double sx = AdventureLayout.START_COL * w.ts + w.ts / 2.0;
-        double sy = AdventureLayout.START_ROW * w.ts + w.ts * 0.8;
-        w.spawnPlayer(sx, sy, 120, 14);
+        // Pack population scales with the walkable area of each zone (any map size)
+        for (int z = 0; z < ZoneMap.ZONES; z++) {
+            maxPacks[z] = Math.max(3, Math.min(MAX_PACKS[z] * 2, zones.walkableTiles(z).length / TILES_PER_PACK[z]));
+        }
+
+        double sx = zones.startCol * w.ts + w.ts / 2.0;
+        double sy = zones.startRow * w.ts + w.ts * 0.8;
+        w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
 
         // Adventure heroes are permanent
         System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
@@ -48,13 +63,13 @@ public class AdventureMode extends GameMode {
         w.applyUpgrades(save);
         w.heroes.spawnDeployed();
 
-        for (int z = 0; z < AdventureLayout.ZONES; z++) {
+        for (int z = 0; z < ZoneMap.ZONES; z++) {
             if (save.bossDefeated[z]) {
                 openGate(z, false);
             } else {
                 spawnBoss(z);
             }
-            for (int i = 0; i < MAX_PACKS[z]; i++) {
+            for (int i = 0; i < maxPacks[z]; i++) {
                 spawnPack(z);
             }
         }
@@ -92,17 +107,28 @@ public class AdventureMode extends GameMode {
     }
 
     private void spawnPack(int zone) {
-        int c0 = AdventureLayout.ZONE_START[zone] + 1;
-        int c1 = AdventureLayout.ZONE_END[zone] - 1;
-        for (int attempt = 0; attempt < 6; attempt++) {
-            if (!w.randomSpotIn(c0, 1, c1, AdventureLayout.ROWS - 2, w.ts * 12, w.tmp)) {
-                return;
+        int[] tiles = zones.walkableTiles(zone);
+        if (tiles.length == 0) {
+            return;
+        }
+        var tm = w.gc.tileM;
+        for (int attempt = 0; attempt < 10; attempt++) {
+            int t = tiles[(int) (Math.random() * tiles.length)];
+            int col = t % zones.cols, row = t / zones.cols;
+            // Avoid spawning glued to walls (big animals)
+            if (tm.isSolidTile(col + 1, row) || tm.isSolidTile(col - 1, row) || tm.isSolidTile(col, row - 1)) {
+                continue;
+            }
+            w.tmp[0] = col * w.ts + w.ts / 2.0;
+            w.tmp[1] = row * w.ts + w.ts * 0.8;
+            if (w.player != null && w.player.distanceTo(w.tmp[0], w.tmp[1]) < w.ts * 12) {
+                continue;
             }
             // Keep the boss arena and the starting clearing free
-            int[] b = AdventureLayout.BOSS_TILE[zone];
-            double bx = b[0] * w.ts, by = b[1] * w.ts;
-            double startX = AdventureLayout.START_COL * w.ts, startY = AdventureLayout.START_ROW * w.ts;
-            if (Math.hypot(w.tmp[0] - bx, w.tmp[1] - by) < w.ts * 9 || Math.hypot(w.tmp[0] - startX, w.tmp[1] - startY) < w.ts * 8) {
+            int[] b = zones.bossTile[zone];
+            double startX = zones.startCol * w.ts, startY = zones.startRow * w.ts;
+            if ((b != null && Math.hypot(w.tmp[0] - b[0] * w.ts, w.tmp[1] - b[1] * w.ts) < w.ts * 9)
+                    || Math.hypot(w.tmp[0] - startX, w.tmp[1] - startY) < w.ts * 8) {
                 continue;
             }
             if (w.isOnScreen(w.tmp[0], w.tmp[1], w.ts * 2)) {
@@ -116,7 +142,10 @@ public class AdventureMode extends GameMode {
     }
 
     private void spawnBoss(int zone) {
-        int[] b = AdventureLayout.BOSS_TILE[zone];
+        int[] b = zones.bossTile[zone];
+        if (b == null) {
+            return;
+        }
         AnimalType boss = AdventureLayout.BOSSES[zone];
         double x = b[0] * w.ts + w.ts / 2.0, y = b[1] * w.ts + w.ts * 0.8;
         WildPack pack = w.spawnPack(boss, x, y, 1, BOSS_LEASH_TILES);
@@ -131,19 +160,15 @@ public class AdventureMode extends GameMode {
         }
     }
 
-    /** Remove the gate east of a zone (boss defeated). */
+    /** Remove the gates of a zone (its boss is defeated). */
     private void openGate(int zone, boolean announce) {
-        if (zone >= AdventureLayout.ZONES - 1) {
-            return;
+        for (int[] g : zones.gateTiles(zone)) {
+            w.gc.tileM.setTile(g[0], g[1], g[2], Tiles.EMPTY);
         }
-        int col = AdventureLayout.DIVIDER[zone];
-        for (int r = AdventureLayout.GATE_ROW0; r <= AdventureLayout.GATE_ROW1; r++) {
-            w.gc.tileM.setTile(col, r, 2, Tiles.EMPTY);
-        }
-        if (announce) {
-            banner("The way is open!", "Onward to " + AdventureLayout.ZONE_NAMES[zone + 1], 4);
-            double gx = col * w.ts, gy = (AdventureLayout.GATE_ROW0 + AdventureLayout.GATE_ROW1) / 2.0 * w.ts;
-            w.effects.ring(gx, gy, 10, w.ts * 4, Gui.GOLD, 1.0);
+        double[] center = zones.gateCenter(zone);
+        if (announce && center != null && zone + 1 < ZoneMap.ZONES) {
+            banner("The way is open!", "Onward to " + zones.names[zone + 1], 4);
+            w.effects.ring(center[0] * w.ts, center[1] * w.ts, 10, w.ts * 4, Gui.GOLD, 1.0);
         }
     }
 
@@ -161,11 +186,11 @@ public class AdventureMode extends GameMode {
 
         // Zone banner when entering a new zone
         if (w.player != null && !w.player.dead) {
-            int zone = AdventureLayout.zoneOfCol((int) (w.player.x / w.ts));
-            if (zone != playerZone) {
+            int zone = zones.zoneAtWorld(w.player.x, w.player.y, w.ts);
+            if (zone >= 0 && zone != playerZone) {
                 playerZone = zone;
                 String stars = "*".repeat(DANGER[zone]);
-                banner(AdventureLayout.ZONE_NAMES[zone], "Danger " + stars, 3);
+                banner(zones.names[zone], "Danger " + stars, 3);
             }
         }
 
@@ -179,8 +204,8 @@ public class AdventureMode extends GameMode {
                     packCount[p.zone]++;
                 }
             }
-            for (int z = 0; z < AdventureLayout.ZONES; z++) {
-                if (packCount[z] < MAX_PACKS[z]) {
+            for (int z = 0; z < ZoneMap.ZONES; z++) {
+                if (packCount[z] < maxPacks[z]) {
                     spawnPack(z);
                     break;
                 }
@@ -200,7 +225,7 @@ public class AdventureMode extends GameMode {
         save.bossDefeated[zone] = true;
         save.save();
         w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
-        if (zone == AdventureLayout.ZONES - 1) {
+        if (zone == ZoneMap.ZONES - 1) {
             w.addEssence(300);
             w.endRun(true, "Victory!");
         } else {

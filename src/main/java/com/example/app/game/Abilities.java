@@ -15,15 +15,15 @@ public final class Abilities {
     public static final int COUNT = 3;
 
     public static final String[] NAMES = {"Rally", "War Cry", "Spirit Bolt"};
-    public static final double[] COOLDOWN = {20, 30, 12};
+    public static final double[] COOLDOWN = {30, 40, 16};
 
-    public static final double RALLY_ARMY_HEAL = 0.35;
+    public static final double RALLY_ARMY_HEAL = 0.25;
     public static final double RALLY_SELF_HEAL = 0.15;
     public static final double WAR_CRY_DMG = 1.5;
     public static final double WAR_CRY_SPEED = 1.2;
     public static final double WAR_CRY_TIME = 6;
     public static final double BOLT_RADIUS_TILES = 3;
-    public static final double BOLT_DAMAGE_MUL = 5;   // x shaman damage
+    public static final double BOLT_DAMAGE_MUL = 4;   // x shaman damage
 
     private static final Color HEAL = new Color(120, 255, 150);
     private static final Color CRY = new Color(255, 120, 60);

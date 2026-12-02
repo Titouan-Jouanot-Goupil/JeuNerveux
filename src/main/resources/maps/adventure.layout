@@ -1,0 +1,10 @@
+# Start and boss arena centers (col,row) for the adventure map
+start=5,31
+boss.0=33,31
+name.0=Whisper Meadow
+boss.1=73,31
+name.1=Thornwood Forest
+boss.2=113,31
+name.2=Howling Peaks
+boss.3=138,31
+name.3=Bear Den
