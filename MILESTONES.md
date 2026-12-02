@@ -14,7 +14,7 @@ Each milestone is one commit; the version is in the commit message.
 | M5 | v1.7.0 | Adventure world: zones and bosses | Done |
 | M6 | v1.8.0 | Elite animals and minimap | Done |
 | M7 | v1.9.0 | Abilities and potions | Done |
-| M8 | v1.10.0 | Endless Survival mode | Planned |
+| M8 | v1.10.0 | Endless Survival mode | Done |
 | M9 | v1.11.0 | Art pass | Planned |
 | M10 | v2.0.0 | Balance pass and polish | Planned |
 
@@ -151,3 +151,16 @@ Potions:
 - Walk over it: shaman +35 % HP, army within 4 tiles +20 % HP. Disappears after 30 s (blinks for the last 5 s).
 
 Shaman Camp now has 11 upgrades (Herbalism, War Cry, Spirit Bolt added) in a compact layout.
+
+## M8 - Endless Survival (v1.10.0)
+
+A separate mode (title screen) on the `arena` map (40 x 34):
+- Starts with a few calm meadow animals to tame, then waves of **hunting** animals from the arena edges
+  (they chase the shaman anywhere and never leash).
+- A wave every 35 s, or 4 s after the previous one is cleared (clear bonus: 3 x wave essence).
+- Wave budget `14 + 9w + 2w^1.6` (sum of animal XP values); animal tiers rise every 4 waves
+  (meadow -> forest -> peaks -> den); enemies +9 % HP/damage per wave, elite chance 4 % + 1.2 %/wave (max 30 %).
+- Boss every 5 waves: Rat King, Alpha Fox, Wolf Alpha, then the Great Bear every 5 waves.
+- Score = kills x 10 + waves cleared x 100 + bosses x 500; best score and best wave saved (shown on the title).
+- Camp upgrades apply; **heroes start locked every run** (unlocked in-run by the same 3-kill rule) and
+  Endless never touches the Adventure heroes.

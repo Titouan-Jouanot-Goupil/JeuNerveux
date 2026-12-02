@@ -28,6 +28,10 @@ public abstract class GameMode {
     public void onRunEnd(boolean victory) {
     }
 
+    /** Extra lines for the end of run summary (label, value). */
+    public void addEndLines(java.util.List<String[]> lines) {
+    }
+
     /** A new instance of this mode, to play again. */
     public abstract GameMode freshCopy();
 

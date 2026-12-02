@@ -44,7 +44,7 @@ public class Tile {
             case GREEN -> Color.GREEN;
             case DARK_GREEN -> new Color(13, 78, 0);
             case GRAY -> Color.GRAY;
-            case BROWN -> new Color(58, 5, 5);
+            case BROWN -> new Color(104, 38, 27);
             case YELLOW -> Color.YELLOW;
             case ORANGE -> Color.ORANGE;
             case BLUE -> Color.BLUE;

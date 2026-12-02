@@ -1,0 +1,232 @@
+package com.example.app.game;
+
+import com.example.app.ui.Gui;
+
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Endless Survival: an arena, waves of hunting animals that grow stronger, a boss every 5 waves.
+ * Camp upgrades apply, but heroes start locked every run. Score = kills x 10 + waves x 100 + bosses x 500.
+ */
+public class EndlessMode extends GameMode {
+
+    public static final String MAP = "arena";
+    public static final double WAVE_TIME = 35;
+    public static final double CLEAR_DELAY = 4;
+    public static final int MAX_WILD = 140;
+
+    private int wave;
+    private double waveTimer = 6;     // first wave comes quickly
+    private double clearTimer = -1;
+    private int waveAlive;
+    private double bannerTimer;
+    private String banner;
+    private int bestBefore;
+
+    @Override
+    public void start() {
+        SaveData save = SaveData.get();
+        bestBefore = save.endlessBestScore;
+        w.gc.tileM.loadMap(MAP);
+        double cx = w.gc.tileM.getMaxWorldCol() / 2 * w.ts + w.ts / 2.0;
+        double cy = w.gc.tileM.getMaxWorldRow() / 2 * w.ts + w.ts * 0.8;
+        w.spawnPlayer(cx, cy, 120, 14);
+        w.applyUpgrades(save);
+        // A few calm meadow animals to tame before the first wave
+        for (int i = 0; i < 3; i++) {
+            if (w.randomSpotIn(3, 3, w.gc.tileM.getMaxWorldCol() - 4, w.gc.tileM.getMaxWorldRow() - 4, w.ts * 5, w.tmp)) {
+                w.spawnPack(i == 0 ? AnimalType.RABBIT : AnimalType.MOUSE, w.tmp[0], w.tmp[1], 3, 6);
+            }
+        }
+        showBanner("Survive!", 2.5);
+    }
+
+    private void showBanner(String text, double seconds) {
+        banner = text;
+        bannerTimer = seconds;
+    }
+
+    public int score() {
+        return w.stats.kills * 10 + Math.max(0, wave - 1) * 100 + w.stats.bossesKilled * 500;
+    }
+
+    // ------------------------------------------------------------------ WAVES
+
+    private static int packSize(AnimalType t) {
+        return switch (t) {
+            case MOUSE, RAT -> 4 + (int) (Math.random() * 3);
+            case RABBIT, CAT, FOX, DOG, WOLF -> 3 + (int) (Math.random() * 2);
+            case BOAR, DEER, SNAKE -> 2 + (int) (Math.random() * 2);
+            case BEAR -> 1 + (int) (Math.random() * 2);
+            default -> 1;
+        };
+    }
+
+    private boolean edgeSpot(double[] out) {
+        int cols = w.gc.tileM.getMaxWorldCol(), rows = w.gc.tileM.getMaxWorldRow();
+        for (int attempt = 0; attempt < 20; attempt++) {
+            int side = (int) (Math.random() * 4);
+            int c0, c1, r0, r1;
+            switch (side) {
+                case 0 -> { c0 = 1; c1 = 3; r0 = 1; r1 = rows - 2; }
+                case 1 -> { c0 = cols - 4; c1 = cols - 2; r0 = 1; r1 = rows - 2; }
+                case 2 -> { c0 = 1; c1 = cols - 2; r0 = 1; r1 = 3; }
+                default -> { c0 = 1; c1 = cols - 2; r0 = rows - 4; r1 = rows - 2; }
+            }
+            if (w.randomSpotIn(c0, r0, c1, r1, w.ts * 6, out)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void startWave() {
+        wave++;
+        w.stats.wave = wave;
+        w.enemyMul = 1 + 0.09 * (wave - 1);
+        w.rewardMul = 1 + 0.05 * (wave - 1);
+        w.eliteChance = Math.min(0.30, 0.04 + 0.012 * wave);
+        waveTimer = WAVE_TIME;
+        clearTimer = -1;
+
+        int budget = (int) (14 + wave * 9 + Math.pow(wave, 1.6) * 2);
+        int maxZone = Math.min(3, (wave - 1) / 4);
+        int minZone = Math.max(0, maxZone - 1);
+
+        if (wave % 5 == 0) {
+            int b = Math.min(3, wave / 5 - 1);
+            AnimalType boss = AdventureLayout.BOSSES[b];
+            if (edgeSpot(w.tmp)) {
+                WildPack p = w.spawnPack(boss, w.tmp[0], w.tmp[1], 1, 999);
+                p.hunting = true;
+                p.aggro = true;
+            }
+            budget /= 2;
+            showBanner("Wave " + wave + " - " + boss.displayName + "!", 3);
+        } else {
+            showBanner("Wave " + wave, 2);
+        }
+
+        List<AnimalType> pool = new ArrayList<>();
+        for (AnimalType t : AnimalType.CAPTURABLE) {
+            if (t.zone >= minZone && t.zone <= maxZone) {
+                pool.add(t);
+            }
+        }
+        int guard = 0;
+        while (budget > 0 && guard++ < 40 && wildCount() < MAX_WILD) {
+            AnimalType t = pool.get((int) (Math.random() * pool.size()));
+            int n = packSize(t);
+            if (!edgeSpot(w.tmp)) {
+                break;
+            }
+            WildPack p = w.spawnPack(t, w.tmp[0], w.tmp[1], n, 999);
+            p.hunting = true;
+            p.aggro = true;
+            budget -= t.xp * n;
+        }
+    }
+
+    private int wildCount() {
+        int n = 0;
+        for (Unit u : w.units) {
+            if (u.team == Unit.TEAM_WILD && !u.dead) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    @Override
+    public void update(double dt) {
+        if (w.ending) {
+            return;
+        }
+        bannerTimer -= dt;
+        waveTimer -= dt;
+        waveAlive = 0;
+        for (WildPack p : w.packs) {
+            if (p.hunting) {
+                waveAlive += p.members.size();
+            }
+        }
+        if (wave > 0 && waveAlive == 0 && clearTimer < 0) {
+            clearTimer = CLEAR_DELAY;
+            double bonus = wave * 3;
+            w.addEssence(bonus);
+            showBanner("Wave " + wave + " cleared!  +" + Math.round(bonus * w.essenceMul) + " essence", 2.5);
+        }
+        if (clearTimer >= 0) {
+            clearTimer -= dt;
+            if (clearTimer < 0) {
+                waveTimer = 0;
+            }
+        }
+        if (waveTimer <= 0) {
+            startWave();
+        }
+    }
+
+    @Override
+    public void onWildKilled(Unit victim, Unit killer) {
+        if (victim.boss) {
+            w.stats.bossesKilled++;
+            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
+        }
+    }
+
+    @Override
+    public void onPlayerDeath() {
+        w.endRun(false, "Fallen at wave " + Math.max(1, wave));
+    }
+
+    @Override
+    public void onRunEnd(boolean victory) {
+        SaveData save = SaveData.get();
+        w.stats.score = score();
+        save.essence += w.stats.essence;
+        save.totalEssence += w.stats.essence;
+        save.runs++;
+        save.totalKills += w.stats.kills;
+        save.endlessBestScore = Math.max(save.endlessBestScore, w.stats.score);
+        save.endlessBestWave = Math.max(save.endlessBestWave, wave);
+        save.save();
+    }
+
+    @Override
+    public void addEndLines(List<String[]> lines) {
+        lines.add(new String[]{"Wave reached", String.valueOf(wave)});
+        boolean record = w.stats.score > bestBefore;
+        lines.add(new String[]{record ? "Score  (new record!)" : "Score", String.valueOf(w.stats.score)});
+        lines.add(new String[]{"Best score", String.valueOf(Math.max(bestBefore, w.stats.score))});
+    }
+
+    @Override
+    public void drawHud(Graphics2D g2) {
+        int x = w.gc.screenWidth - 190, y = 10;
+        Gui.panel(g2, x, y, 180, 74);
+        Gui.text(g2, "Wave " + Math.max(1, wave), x + 12, y + 26, Gui.H2, Gui.GOLD);
+        String next = clearTimer >= 0 ? "Next wave soon" : "Next wave " + (int) Math.ceil(Math.max(0, waveTimer)) + "s";
+        Gui.text(g2, next, x + 12, y + 46, Gui.SMALL, Gui.TEXT);
+        Gui.text(g2, "Enemies " + waveAlive + "   Score " + score(), x + 12, y + 64, Gui.SMALL, Gui.MUTED);
+
+        if (bannerTimer > 0 && banner != null) {
+            Composite old = g2.getComposite();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, bannerTimer)));
+            Gui.textCentered(g2, banner, w.gc.screenWidth / 2, 140, Gui.H1, Gui.GOLD);
+            g2.setComposite(old);
+        }
+    }
+
+    @Override
+    public GameMode freshCopy() {
+        return new EndlessMode();
+    }
+
+    @Override
+    public String name() {
+        return "Endless Survival";
+    }
+}

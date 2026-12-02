@@ -55,7 +55,7 @@ public class AutoPilot {
         t += dt;
         if (!started && t > 0.8) {
             started = true;
-            gc.startRun(new AdventureMode());
+            gc.startRun(newMode());
         }
         if (t >= nextShot) {
             nextShot += 6;
@@ -97,7 +97,7 @@ public class AutoPilot {
             }
             if (campTimer > 1.5) {
                 campTimer = 0;
-                gc.startRun(new AdventureMode());
+                gc.startRun(newMode());
             }
         }
         World w = gc.getScreen() instanceof PlayScreen ps ? ps.world : null;
@@ -231,6 +231,10 @@ public class AutoPilot {
         gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
         gc.keyH.inject(KeyEvent.VK_S, dy > 0);
         gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
+    }
+
+    private com.example.app.game.GameMode newMode() {
+        return "endless".equals(System.getProperty("jn.mode")) ? new com.example.app.game.EndlessMode() : new AdventureMode();
     }
 
     public boolean consumeCaptureRequest() {

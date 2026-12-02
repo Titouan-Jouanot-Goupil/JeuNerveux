@@ -53,6 +53,7 @@ public class World {
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
     public static final double AGGRO_TILES = 4.0;           // aggressive animals notice you
     public static final double CHASE_TILES = 9.0;           // pack keeps chasing this far from its target
+    public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
     public static final double REGEN_DELAY = 4.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.04;           // fraction of max hp per second
 
@@ -466,13 +467,15 @@ public class World {
                 u.target = null;
             } else {
                 Unit t = u.target;
-                if (t != null && (t.dead || u.distanceTo(t) > CHASE_TILES * ts || !hasLineOfSight(u, t))) {
+                double chase = (pack != null && pack.hunting) ? HUNT_TILES * ts : CHASE_TILES * ts;
+                if (t != null && (t.dead || u.distanceTo(t) > chase || !hasLineOfSight(u, t))) {
                     t = null;
                 }
                 if (t == null) {
-                    boolean alert = (pack != null && pack.aggro) || u.type.aggressive;
+                    boolean hunting = pack != null && pack.hunting;
+                    boolean alert = hunting || (pack != null && pack.aggro) || u.type.aggressive;
                     if (alert) {
-                        double range = (pack != null && pack.aggro) ? CHASE_TILES * ts * 0.8 : AGGRO_TILES * ts;
+                        double range = hunting ? HUNT_TILES * ts : ((pack != null && pack.aggro) ? CHASE_TILES * ts * 0.8 : AGGRO_TILES * ts);
                         if (u.boss) {
                             range *= 1.3;
                         }
@@ -483,7 +486,7 @@ public class World {
                     }
                 }
                 u.target = t;
-                if (pack != null && homeDist > pack.leash) {
+                if (pack != null && !pack.hunting && homeDist > pack.leash) {
                     // Leash: the whole pack goes home and heals
                     pack.returning = true;
                     pack.aggro = false;
@@ -535,6 +538,12 @@ public class World {
             } else {
                 u.moveToward(t.x, t.y);
             }
+            return;
+        }
+
+        // Hunters with nobody in sight walk toward the shaman
+        if (pack != null && pack.hunting && player != null && !player.dead) {
+            u.moveToward(player.x, player.y);
             return;
         }
 

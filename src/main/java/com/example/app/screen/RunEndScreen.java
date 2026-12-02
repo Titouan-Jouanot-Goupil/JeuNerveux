@@ -36,6 +36,7 @@ public class RunEndScreen implements Screen {
         if (s.heroesUnlocked > 0) {
             lines.add(new String[]{"Heroes unlocked", String.valueOf(s.heroesUnlocked)});
         }
+        world.mode.addEndLines(lines);
         return lines;
     }
 

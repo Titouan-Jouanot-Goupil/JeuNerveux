@@ -12,6 +12,7 @@ public class WildPack {
     public boolean returning;
     public double leash;
     public int zone = -1;
+    public boolean hunting;   // endless waves: chase the player anywhere, never leash
 
     public WildPack(AnimalType type, double homeX, double homeY, double leash) {
         this.type = type;
