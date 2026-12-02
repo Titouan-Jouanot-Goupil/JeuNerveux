@@ -44,25 +44,25 @@ public class CampScreen implements Screen {
         Gui.text(g2, "Spirit Essence is kept even when you fall. Spend it to grow stronger.", 24, 74, Gui.SMALL, Gui.MUTED);
         Gui.text(g2, "Essence  " + save.essence, 24, 100, Gui.H2, Gui.ESSENCE);
 
-        int y = 116, rowH = 48, x = 20, rw = w - 40;
+        int y = 110, rowH = 36, x = 20, rw = w - 40;
         for (Upgrade u : Upgrade.values()) {
             int rank = save.rank(u);
             boolean maxed = rank >= u.maxRank;
             g2.setColor(ROW);
-            g2.fillRoundRect(x, y, rw, rowH - 6, 10, 10);
-            Gui.text(g2, u.displayName, x + 12, y + 19, Gui.BODY_BOLD, Gui.TEXT);
-            Gui.text(g2, u.description, x + 12, y + 36, Gui.SMALL, Gui.MUTED);
+            g2.fillRoundRect(x, y, rw, rowH - 4, 8, 8);
+            Gui.text(g2, u.displayName, x + 10, y + 21, Gui.BODY_BOLD, Gui.TEXT);
+            Gui.text(g2, u.description, x + 116, y + 21, Gui.SMALL, Gui.MUTED);
 
             // Rank pips
-            int pipX = x + 330;
+            int pipX = x + 420;
             for (int i = 0; i < u.maxRank; i++) {
                 g2.setColor(i < rank ? PIP_ON : PIP_OFF);
-                g2.fillRoundRect(pipX + i * 18, y + 14, 14, 14, 4, 4);
+                g2.fillRoundRect(pipX + i * 15, y + 10, 11, 11, 3, 3);
             }
 
-            int bw = 130, bx = x + rw - bw - 8;
+            int bw = 124, bx = x + rw - bw - 5;
             String label = maxed ? "Max" : (u.cost(rank) + " essence");
-            if (Gui.button(gc, g2, bx, y + 5, bw, rowH - 16, label, !maxed && save.canBuy(u))) {
+            if (Gui.button(gc, g2, bx, y + 3, bw, rowH - 10, label, !maxed && save.canBuy(u))) {
                 save.buy(u);
                 flash = u.displayName + " rank " + save.rank(u) + "!";
                 flashTimer = 1.5;

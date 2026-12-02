@@ -122,6 +122,15 @@ public class AutoPilot {
         }
         if (t >= nextLog) {
             nextLog += 2;
+            if (w != null) {
+                int inside = 0, insideWild = 0;
+                for (Unit u : w.units) {
+                    if (!u.dead && w.gc.tileM.isSolidAt(u.x, u.y - 2)) {
+                        if (u.team == Unit.TEAM_PLAYER) inside++; else insideWild++;
+                    }
+                }
+                if (inside + insideWild > 0) System.out.println("[AP] units in solid tiles: army=" + inside + " wild=" + insideWild);
+            }
             if (w != null && w.player != null) {
                 System.out.printf("[AP] t=%.0f fps=%d units=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d zone=%d bosses=%d%n", t, gc.getFps(),
                         w.units.size(), w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
@@ -211,6 +220,10 @@ public class AutoPilot {
                 dx = (int) (Math.random() * 3) - 1;
             }
         }
+        boolean fighting = pl.combatTimer < 1;
+        gc.keyH.inject(KeyEvent.VK_1, fighting && pl.hpRatio() < 0.6 && thinkTimer > 0.15);
+        gc.keyH.inject(KeyEvent.VK_2, fighting && thinkTimer > 0.15);
+        gc.keyH.inject(KeyEvent.VK_3, fighting && thinkTimer > 0.15);
         if (thinkTimer < 0.25) {
             gc.keyH.inject(KeyEvent.VK_SPACE, false);
         }

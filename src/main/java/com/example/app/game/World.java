@@ -28,6 +28,9 @@ public class World {
     public final Effects effects = new Effects();
     public final Army army = new Army();
     public final Minimap minimap = new Minimap();
+    public final Abilities abilities = new Abilities(this);
+    public final ArrayList<Pickup> pickups = new ArrayList<>();
+    public double potionChance = POTION_CHANCE;
     public Unit player;
 
     public final RunStats stats = new RunStats();
@@ -61,6 +64,7 @@ public class World {
     public static final double MINION_PER_LEVEL = 0.04; // army +4% hp/damage per level
     public static final int BASE_ARMY = 6;              // army cap = 6 + level (+ camp bonus)
     public static final int MAX_ARMY = 50;
+    public static final double POTION_CHANCE = 0.06;    // potion drop chance per wild kill
     public static final double ELITE_CHANCE = 0.07;     // share of wild animals that are elite
     public static final double ELITE_HP = 2.5, ELITE_DMG = 1.8, ELITE_SIZE = 1.35;
 
@@ -78,6 +82,7 @@ public class World {
 
     private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
     private static final Color LEVEL_TEXT = new Color(255, 225, 90);
+    private static final Color POTION_TEXT = new Color(255, 120, 140);
     private static final Color DMG_TAKEN = new Color(255, 90, 80);
     private static final Color DMG_DEALT = new Color(255, 245, 210);
 
@@ -331,6 +336,8 @@ public class World {
 
         processDeaths();
         heroes.update(dt);
+        abilities.update(dt);
+        updatePickups(dt);
         mode.update(dt);
         flushAdds();
         effects.update(dt);
@@ -356,6 +363,17 @@ public class World {
         }
         if (gc.editorMode && gc.keyH.isDown(KeyEvent.VK_C)) {
             p.moveSpeedMul = 4;
+        }
+
+        // Abilities
+        if (gc.keyH.isPressed(KeyEvent.VK_1) || gc.keyH.isPressed(KeyEvent.VK_NUMPAD1)) {
+            abilities.use(Abilities.RALLY);
+        }
+        if (gc.keyH.isPressed(KeyEvent.VK_2) || gc.keyH.isPressed(KeyEvent.VK_NUMPAD2)) {
+            abilities.use(Abilities.WAR_CRY);
+        }
+        if (gc.keyH.isPressed(KeyEvent.VK_3) || gc.keyH.isPressed(KeyEvent.VK_NUMPAD3)) {
+            abilities.use(Abilities.SPIRIT_BOLT);
         }
 
         // Dash (short burst, invulnerable while dashing)
@@ -545,6 +563,27 @@ public class World {
         }
     }
 
+    private void updatePickups(double dt) {
+        for (int i = pickups.size() - 1; i >= 0; i--) {
+            Pickup pk = pickups.get(i);
+            pk.life -= dt;
+            if (player != null && !player.dead && player.distanceTo(pk.x, pk.y) < ts * 0.9) {
+                player.hp = Math.min(player.maxHp, player.hp + player.maxHp * Pickup.SELF_HEAL);
+                grid.query(player.x, player.y, Pickup.ARMY_RADIUS_TILES * ts, Unit.TEAM_PLAYER, scratch);
+                for (Unit u : scratch) {
+                    if (!u.isPlayer) {
+                        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * Pickup.ARMY_HEAL);
+                    }
+                }
+                effects.ring(player.x, player.y, 4, ts * 1.5, POTION_TEXT, 0.4);
+                effects.text(player.x, player.y - player.px, "+" + Math.round(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
+                pickups.remove(i);
+            } else if (pk.life <= 0) {
+                pickups.remove(i);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ LINE OF SIGHT
 
     /** True if no blocking tile lies between the two units (walls, gates, trees, water). */
@@ -731,6 +770,10 @@ public class World {
         if (m != null) {
             effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
         }
+        int drops = v.boss ? 3 : (Math.random() < potionChance ? 1 : 0);
+        for (int i = 0; i < drops; i++) {
+            pickups.add(new Pickup(v.x + (i - drops / 2) * ts * 0.6, v.y));
+        }
         mode.onWildKilled(v, v.killer);
     }
 
@@ -747,6 +790,9 @@ public class World {
         minionUpgradeMul = 1 + 0.06 * s.rank(Upgrade.PACK_BOND);
         xpMul = 1 + 0.10 * s.rank(Upgrade.WISDOM);
         essenceMul = 1 + 0.10 * s.rank(Upgrade.FORTUNE);
+        abilities.unlocked[Abilities.WAR_CRY] = s.rank(Upgrade.WAR_CRY) > 0;
+        abilities.unlocked[Abilities.SPIRIT_BOLT] = s.rank(Upgrade.SPIRIT_BOLT) > 0;
+        potionChance = POTION_CHANCE + 0.02 * s.rank(Upgrade.HERBALISM);
         int swift = s.rank(Upgrade.SWIFTNESS);
         if (player != null) {
             player.speed *= 1 + 0.05 * swift;
@@ -889,6 +935,11 @@ public class World {
 
         gc.tileM.draw(g2, camX, camY);
         effects.drawGround(g2, camX, camY);
+        for (Pickup pk : pickups) {
+            if (isOnScreen(pk.x, pk.y, ts)) {
+                pk.draw(g2, camX, camY, time);
+            }
+        }
 
         // Visible units sorted by feet position (insertion sort: the list is almost sorted every frame)
         drawList.clear();

@@ -14,7 +14,69 @@ public final class Hud {
     private static final Color DASH = new Color(170, 210, 255);
     private static final Color ARMY = new Color(140, 255, 150);
 
+    private static final Color[] ABILITY_COLORS = {new Color(110, 230, 140), new Color(255, 130, 60), new Color(140, 190, 255)};
+    private static final Color SLOT = new Color(25, 30, 42, 220);
+    private static final Color COOLDOWN = new Color(0, 0, 0, 170);
+
     private Hud() {
+    }
+
+    private static void drawAbilities(Graphics2D g2, World w) {
+        int size = 52, gap = 10;
+        int total = Abilities.COUNT * size + (Abilities.COUNT - 1) * gap;
+        int x0 = (w.gc.screenWidth - total) / 2;
+        int y0 = w.gc.screenHeight - size - 14;
+        Abilities a = w.abilities;
+        for (int i = 0; i < Abilities.COUNT; i++) {
+            int x = x0 + i * (size + gap);
+            g2.setColor(SLOT);
+            g2.fillRoundRect(x, y0, size, size, 10, 10);
+            boolean unlocked = a.unlocked[i];
+            Color c = unlocked ? ABILITY_COLORS[i] : new Color(90, 90, 100);
+            drawIcon(g2, i, x + size / 2, y0 + size / 2, c);
+            if (!unlocked) {
+                g2.setColor(new Color(0, 0, 0, 120));
+                g2.fillRoundRect(x, y0, size, size, 10, 10);
+                Gui.textCentered(g2, "Camp", x + size / 2, y0 + size - 6, Gui.SMALL, Gui.MUTED);
+            } else if (a.cooldown[i] > 0) {
+                int hCd = (int) (size * a.cooldown[i] / Abilities.COOLDOWN[i]);
+                g2.setColor(COOLDOWN);
+                g2.fillRect(x, y0, size, hCd);
+                Gui.textCentered(g2, String.valueOf((int) Math.ceil(a.cooldown[i])), x + size / 2, y0 + size / 2 + 6, Gui.BODY_BOLD, Color.WHITE);
+            }
+            g2.setStroke(new BasicStroke(2f));
+            g2.setColor(unlocked && a.cooldown[i] <= 0 ? c : new Color(80, 80, 90));
+            g2.drawRoundRect(x, y0, size, size, 10, 10);
+            Gui.text(g2, String.valueOf(i + 1), x + 4, y0 + 14, Gui.SMALL_BOLD, Color.WHITE);
+        }
+    }
+
+    private static void drawIcon(Graphics2D g2, int ability, int cx, int cy, Color c) {
+        g2.setColor(c);
+        switch (ability) {
+            case Abilities.RALLY -> {
+                g2.fillRoundRect(cx - 5, cy - 15, 10, 30, 4, 4);
+                g2.fillRoundRect(cx - 15, cy - 5, 30, 10, 4, 4);
+            }
+            case Abilities.WAR_CRY -> {
+                g2.setStroke(new BasicStroke(4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                for (int k = 0; k < 3; k++) {
+                    int yy = cy - 12 + k * 9;
+                    g2.drawPolyline(new int[]{cx - 12, cx, cx + 12}, new int[]{yy + 8, yy, yy + 8}, 3);
+                }
+            }
+            default -> {
+                int n = 8;
+                int[] xs = new int[n * 2], ys = new int[n * 2];
+                for (int k = 0; k < n * 2; k++) {
+                    double ang = Math.PI * k / n;
+                    double r = (k % 2 == 0) ? 17 : 7;
+                    xs[k] = cx + (int) (Math.cos(ang) * r);
+                    ys[k] = cy + (int) (Math.sin(ang) * r);
+                }
+                g2.fillPolygon(xs, ys, n * 2);
+            }
+        }
     }
 
     public static void draw(Graphics2D g2, World w) {
@@ -45,6 +107,7 @@ public final class Hud {
         double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
         Gui.bar(g2, dx, dy, 90, 10, ready, DASH, new Color(30, 40, 60, 200));
         Gui.text(g2, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, Gui.SMALL, ready >= 1 ? Color.WHITE : Gui.MUTED);
+        drawAbilities(g2, w);
         w.minimap.draw(g2, w);
         Gui.textRight(g2, "[H] Heroes   [M] Map   [Esc] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 12, Gui.SMALL, Gui.MUTED);
     }

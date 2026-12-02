@@ -13,7 +13,7 @@ Each milestone is one commit; the version is in the commit message.
 | M4 | v1.6.0 | Permanent progression (Spirit Essence, Shaman Camp) | Done |
 | M5 | v1.7.0 | Adventure world: zones and bosses | Done |
 | M6 | v1.8.0 | Elite animals and minimap | Done |
-| M7 | v1.9.0 | Abilities and potions | Planned |
+| M7 | v1.9.0 | Abilities and potions | Done |
 | M8 | v1.10.0 | Endless Survival mode | Planned |
 | M9 | v1.11.0 | Art pass | Planned |
 | M10 | v2.0.0 | Balance pass and polish | Planned |
@@ -135,3 +135,19 @@ Autopilot check: Rat King defeated at Lv5 after ~2.5 min; the gate stays open in
   A tamed elite stays elite (and the "replace the weakest" rule naturally keeps it).
 - **Minimap** (bottom right, toggle with M): whole map rendered once per map change (re-rendered when
   a gate opens), with the shaman, army (green), heroes (gold), elites (orange) and bosses (red), plus the camera view.
+
+## M7 - Abilities and potions (v1.9.0)
+
+Abilities (bottom-center bar, keys 1 / 2 / 3, also numpad):
+
+| Key | Ability | Effect | Cooldown | Unlock |
+|---|---|---|---|---|
+| 1 | Rally | army +35 % HP, shaman +15 % HP | 20 s | from the start |
+| 2 | War Cry | army +50 % damage, +20 % speed for 6 s | 30 s | Camp, 80 essence |
+| 3 | Spirit Bolt | 5x shaman damage to every visible enemy within 3 tiles | 12 s | Camp, 160 essence |
+
+Potions:
+- 6 % of defeated animals drop a potion (+2 % per Herbalism rank, max 5); bosses drop 3.
+- Walk over it: shaman +35 % HP, army within 4 tiles +20 % HP. Disappears after 30 s (blinks for the last 5 s).
+
+Shaman Camp now has 11 upgrades (Herbalism, War Cry, Spirit Bolt added) in a compact layout.
