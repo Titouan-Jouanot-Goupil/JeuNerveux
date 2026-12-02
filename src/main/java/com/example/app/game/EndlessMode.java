@@ -16,6 +16,8 @@ public class EndlessMode extends GameMode {
     public static final double WAVE_TIME = 35;
     public static final double CLEAR_DELAY = 4;
     public static final int MAX_WILD = 140;
+    /** Wave at which the last zone's creatures are reached. */
+    public static final int LAST_ZONE_WAVE = 37;
 
     private int wave;
     private double waveTimer = 6;     // first wave comes quickly
@@ -55,13 +57,7 @@ public class EndlessMode extends GameMode {
     // ------------------------------------------------------------------ WAVES
 
     private static int packSize(AnimalType t) {
-        return switch (t) {
-            case MOUSE, RAT -> 4 + (int) (Math.random() * 3);
-            case RABBIT, CAT, FOX, DOG, WOLF -> 3 + (int) (Math.random() * 2);
-            case BOAR, DEER, SNAKE -> 2 + (int) (Math.random() * 2);
-            case BEAR -> 1 + (int) (Math.random() * 2);
-            default -> 1;
-        };
+        return t.packSize() + (t.packMax > 1 ? 1 : 0);
     }
 
     private boolean edgeSpot(double[] out) {
@@ -85,18 +81,20 @@ public class EndlessMode extends GameMode {
     private void startWave() {
         wave++;
         w.stats.wave = wave;
-        w.enemyMul = 1 + 0.12 * (wave - 1);
+        // The zone tables already grow ~x1.6 per zone (one zone every 4 waves); past the last zone, waves grow fast
+        w.enemyMul = 1 + 0.03 * (wave - 1) + 0.10 * Math.max(0, wave - LAST_ZONE_WAVE);
         w.rewardMul = 1 + 0.05 * (wave - 1);
         w.eliteChance = Math.min(0.30, 0.04 + 0.012 * wave);
         waveTimer = WAVE_TIME;
         clearTimer = -1;
 
         int budget = (int) (18 + wave * 12 + Math.pow(wave, 1.6) * 2.6);
-        int maxZone = Math.min(3, (wave - 1) / 4);
+        int maxZone = Math.min(9, (wave - 1) / 4);
         int minZone = Math.max(0, maxZone - 1);
 
         if (wave % 5 == 0) {
-            int b = Math.min(3, wave / 5 - 1);
+            // Zone bosses in order; the Ember Dragon every 50 waves
+            int b = wave % 50 == 0 ? 9 : Math.min(8, (wave / 5 - 1) % 9);
             AnimalType boss = AdventureLayout.BOSSES[b];
             if (edgeSpot(w.tmp)) {
                 WildPack p = w.spawnPack(boss, w.tmp[0], w.tmp[1], 1, 999);
@@ -125,7 +123,9 @@ public class EndlessMode extends GameMode {
             WildPack p = w.spawnPack(t, w.tmp[0], w.tmp[1], n, 999);
             p.hunting = true;
             p.aggro = true;
-            budget -= t.xp * n;
+            // Cost in "zone-0 skirmishers" (4 points each), whatever the zone
+            double tierXp = AnimalType.BASE_XP * Math.pow(AnimalType.TIER_XP, t.zone);
+            budget -= (int) Math.max(1, Math.round(4 * t.xp / tierXp)) * n;
         }
     }
 

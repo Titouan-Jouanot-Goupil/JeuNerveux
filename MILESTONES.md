@@ -334,3 +334,31 @@ Check: adventure on the streamed engine at 60 FPS (3 regions loaded, worst frame
 Default world: 1722 x 1722 tiles, 10 zones, road start -> dragon 6196 tiles (23 min of running).
 Road per zone: 121, 133, 182, 129, 121, 106, 94, 93, 97, 98 s (the swamp's shortest route is long).
 Adventure on it: 60 FPS, ~45 regions loaded.
+
+## M14 - Creatures: 93 designs, 9 behaviors, 10 bosses, the Ember Dragon (v2.4.0)
+
+- `resources/creatures.csv`: every creature on one line (zones, role, behavior, body plan, size, 4 colors,
+  look features, aggressive, pack size, spawn weight, hero kind, summons, tint, optional hp / damage).
+  `AnimalType` is now a registry loaded from it (save keys unchanged: upper-case ids).
+- 93 creatures + 10 bosses; **each zone has 10 to 14 creature types** (neighbouring zones share a few).
+- Stats from one formula: **role profile x zone tier** (zone tier x1.6 hp, x1.5 damage, x1.75 xp).
+  Roles: swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber, boss.
+- `PixelSprites` is data-driven: 12 body plans (quadruped, bird/bat/penguin, insect, spider, scorpion,
+  serpent/worm/hydra, slime, biped/golem, hopper, wisp, drake, dragon) and ~60 features (horns, antlers, tusks,
+  mane, spikes, shell, crystals, fire, ice, glowing eyes, weapons, hats...), 2 animation frames each.
+- `Behaviors` (both teams, so tamed creatures keep them):
+  ranged (homing projectiles, step back), flyer (crosses water, bog and lava), charger (dash for x1.6 damage),
+  healer (heals the most wounded ally), exploder (fuse then blast; wild ones die in it), splitter (two smaller
+  copies on death), summoner (helpers during fights, temporary when tamed), venom (poison over time).
+  Bosses: slam (melee), dash + shockwave (chargers), summons, 3-headed volleys (hydra), **enrage below 30%**.
+- **Ember Dragon** (Dragon's Maw, 4.6 tiles tall): flies, rears up and breathes a cone of fire (burns),
+  summons whelps, enrages (faster breath). Bosses in order: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm,
+  Canyon Behemoth, Wolf Alpha, Frost Mammoth, Crystal Queen, Magma Titan, Ember Dragon.
+- Summoned and split creatures give less XP / essence (x0.5 / x0.35).
+- Hero panel: one page per zone (tabs Z1-Z10). Endless: one zone table every 4 waves, zone bosses in order
+  every 5 waves, the Ember Dragon every 50 waves.
+- Debug: `-Djn.spawn=ember_dragon,goblin_archer:3` spawns packs next to the shaman, `-Djn.god=true`;
+  the test bot now finds paths (breadth-first search) around lakes and cliffs.
+
+Check: 240 s bot run on a fresh save: 46 kills, army 6/6, 3 heroes, level 3, 60 FPS, worst frame 2-4 ms.
+Dragon + ranged + healer + bomber + splitter test at 60 FPS.

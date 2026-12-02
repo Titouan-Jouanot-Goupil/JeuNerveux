@@ -181,6 +181,10 @@ public final class BalanceSim {
     }
 
     public static void main(String[] args) {
+        // Legacy 4-zone checkpoints (generalized to the 10 zones in M15)
+        AnimalType CAT = byId("wildcat"), DOG = byId("mountain_dog"), DEER = byId("stag"), SNAKE = byId("viper");
+        AnimalType FOX = byId("fox"), BOAR = byId("boar"), RAT_KING = byId("rat_king"), ALPHA_FOX = byId("alpha_fox");
+        AnimalType WOLF_ALPHA = byId("wolf_alpha"), GREAT_BEAR = byId("canyon_behemoth");
         AnimalType[] none = {};
         AnimalType[] meadow = {MOUSE, RAT, RABBIT};
         AnimalType[] forest = {CAT, FOX, BOAR};

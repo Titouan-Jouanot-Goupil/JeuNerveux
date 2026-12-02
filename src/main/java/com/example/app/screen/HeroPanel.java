@@ -6,6 +6,7 @@ import com.example.app.game.Assets;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.World;
 import com.example.app.ui.Gui;
+import com.example.app.world.WorldBuilder;
 
 import java.awt.*;
 
@@ -16,23 +17,45 @@ public final class HeroPanel {
     private static final Color READY = new Color(48, 56, 74);
     private static final Color DEPLOYED = new Color(70, 62, 30);
 
+    /** Page shown: the zone the creatures come from. */
+    private static int page;
+
     private HeroPanel() {
     }
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
         HeroRoster r = w.heroes;
         Gui.dim(g2, gc.screenWidth, gc.screenHeight, 150);
-        int pw = 700, ph = 470, px = (gc.screenWidth - pw) / 2, py = 50;
+        int pw = 700, ph = 520, px = (gc.screenWidth - pw) / 2, py = 50;
         Gui.panel(g2, px, py, pw, ph);
         Gui.textCentered(g2, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
                 gc.screenWidth / 2, py + 38, Gui.H2, Gui.GOLD);
         Gui.textCentered(g2, "Defeat " + HeroRoster.UNLOCK_KILLS + " animals of a kind to unlock its hero. "
                 + "More kills make it stronger. Click to deploy / recall.", gc.screenWidth / 2, py + 60, Gui.SMALL, Gui.MUTED);
 
+        // Zone tabs
+        int tabW = 62, tabGap = 4, tabX = px + (pw - (10 * tabW + 9 * tabGap)) / 2, tabY = py + 72;
+        for (int z = 0; z < 10; z++) {
+            int unlocked = 0;
+            for (AnimalType t : AnimalType.ofZone(z)) {
+                if (t.zone == z && r.isUnlocked(t)) {
+                    unlocked++;
+                }
+            }
+            String label = "Z" + (z + 1) + (unlocked > 0 ? " (" + unlocked + ")" : "");
+            if (Gui.button(gc, g2, tabX + z * (tabW + tabGap), tabY, tabW, 24, label, z != page)) {
+                page = z;
+            }
+        }
+        Gui.textCentered(g2, WorldBuilder.BIOME_NAMES[page], gc.screenWidth / 2, py + 120, Gui.BODY_BOLD, Gui.TEXT);
+
         int cols = 4, cw = 160, ch = 86, gap = 10;
-        int gx = px + (pw - (cols * cw + (cols - 1) * gap)) / 2, gy = py + 78;
+        int gx = px + (pw - (cols * cw + (cols - 1) * gap)) / 2, gy = py + 132;
         int i = 0;
         for (AnimalType t : AnimalType.CAPTURABLE) {
+            if (t.zone != page) {
+                continue;
+            }
             int cx = gx + (i % cols) * (cw + gap);
             int cy = gy + (i / cols) * (ch + gap);
             i++;

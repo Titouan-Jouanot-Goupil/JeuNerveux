@@ -154,6 +154,59 @@ public class AutoPilot {
     }
 
     private double lastX, lastY, stuckTimer, escapeTimer;
+    private double roamTimer, roamX, roamY;
+
+    // Short-range path finding (breadth-first search on tiles around the shaman)
+    private static final int NAV_R = 40, NAV_N = NAV_R * 2 + 1;
+    private final int[] navPrev = new int[NAV_N * NAV_N];
+    private final int[] navQueue = new int[NAV_N * NAV_N];
+
+    /** Next waypoint (world pixels) on a walkable path toward (tx, ty), or the closest reachable point. */
+    private double[] navStep(World w, double tx, double ty) {
+        int ts = w.ts;
+        var tm = w.gc.tileM;
+        int pc = (int) (w.player.x / ts), pr = (int) ((w.player.y - 2) / ts);
+        int gx = Math.max(0, Math.min(NAV_N - 1, (int) (tx / ts) - pc + NAV_R));
+        int gy = Math.max(0, Math.min(NAV_N - 1, (int) ((ty - 2) / ts) - pr + NAV_R));
+        java.util.Arrays.fill(navPrev, -2);
+        int start = NAV_R + NAV_R * NAV_N, goal = gx + gy * NAV_N;
+        navPrev[start] = -1;
+        int head = 0, tail = 0, best = start, bestD = Math.abs(gx - NAV_R) + Math.abs(gy - NAV_R);
+        navQueue[tail++] = start;
+        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
+        while (head < tail) {
+            int cur = navQueue[head++];
+            if (cur == goal) {
+                best = goal;
+                break;
+            }
+            int cx = cur % NAV_N, cy = cur / NAV_N;
+            for (int k = 0; k < 4; k++) {
+                int nx = cx + ddx[k], ny = cy + ddy[k];
+                if (nx < 0 || ny < 0 || nx >= NAV_N || ny >= NAV_N) {
+                    continue;
+                }
+                int idx = nx + ny * NAV_N;
+                if (navPrev[idx] != -2 || tm.isSolidTile(pc + nx - NAV_R, pr + ny - NAV_R)) {
+                    continue;
+                }
+                navPrev[idx] = cur;
+                navQueue[tail++] = idx;
+                int d = Math.abs(nx - gx) + Math.abs(ny - gy);
+                if (d < bestD) {
+                    bestD = d;
+                    best = idx;
+                }
+            }
+        }
+        // Walk back from the end to the cell 3 steps after the start
+        java.util.ArrayList<Integer> path = new java.util.ArrayList<>();
+        for (int c = best; c >= 0; c = navPrev[c]) {
+            path.add(c);
+        }
+        int pick = path.get(Math.max(0, path.size() - 4));
+        return new double[]{(pc + pick % NAV_N - NAV_R + 0.5) * ts, (pr + pick / NAV_N - NAV_R + 0.8) * ts};
+    }
     private Unit ignored, lastBest;
     private double ignoreTimer;
 
@@ -237,6 +290,22 @@ public class AutoPilot {
             } else if (best != null) {
                 tx = best.x;
                 ty = best.y;
+            } else {
+                // Nothing to fight around: roam to a random spot
+                roamTimer -= 0.3;
+                if (roamTimer <= 0) {
+                    roamTimer = 8;
+                    double a = Math.random() * Math.PI * 2;
+                    roamX = p.x + Math.cos(a) * w.ts * 25;
+                    roamY = p.y + Math.sin(a) * w.ts * 25;
+                }
+                tx = roamX;
+                ty = roamY;
+            }
+            if (p.hpRatio() >= 0.35 && Math.hypot(tx - p.x, ty - p.y) > w.ts * 2.5) {
+                double[] step = navStep(w, tx, ty);
+                tx = step[0];
+                ty = step[1];
             }
             double ddx = tx - p.x, ddy = ty - p.y;
             dx = Math.abs(ddx) > w.ts * 0.5 ? (int) Math.signum(ddx) : 0;
@@ -303,6 +372,12 @@ public class AutoPilot {
                 System.out.printf("[TRAVEL] end of road at t=%.0f s (zone %d, %.0f s in it)%n", t, zone, t - zoneEnterTime);
             }
             return;
+        }
+        // Follow a walkable path to the waypoint (roads bend around cliffs and lakes)
+        if (p.distanceTo(tx, ty) > w.ts * 2.5) {
+            double[] step = navStep(w, tx, ty);
+            tx = step[0];
+            ty = step[1];
         }
         // Stuck: side-step for a moment
         if (Math.hypot(p.x - lastTx, p.y - lastTy) < 1) {

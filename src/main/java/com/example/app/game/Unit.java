@@ -52,6 +52,22 @@ public class Unit {
     // BUFFS
     public double buffDmgMul = 1, buffSpeedMul = 1, buffTimer;
 
+    // BEHAVIORS (see Behaviors): kind of creature, cooldowns and status effects
+    public final int kind;
+    public final boolean flying;
+    public double specialTimer, healTimer;   // ability cooldowns
+    public double dashTime;                  // charging toward the target
+    public boolean dashHit;
+    public double poisonTime, poisonDps, poisonTick;
+    public Unit poisonSource;
+    public double fuse = -1;                 // exploder countdown (-1 = none)
+    public double lifeTimer;                 // summoned: vanishes when it reaches 0
+    public Unit summoner;                    // who called or split it
+    public int summons;                      // summons of this unit still alive
+    public boolean splitChild, enraged;
+    public double breathTime = -1, breathAngle, breathFx;   // dragon fire breath
+    public double rewardMul = 1;             // summoned and split creatures give less
+
     // GRID (index of the next unit in the same cell) and separation push accumulated this tick
     int gridNext = -1;
     public boolean active = true;   // inside the simulated window around the player
@@ -61,6 +77,8 @@ public class Unit {
         this.type = type;
         this.isPlayer = type == null;
         this.team = team;
+        this.kind = Behaviors.kindOf(type);
+        this.flying = kind == Behaviors.FLYER || kind == Behaviors.DRAGON;
         if (type != null) {
             maxHp = type.hp;
             dmg = type.dmg;

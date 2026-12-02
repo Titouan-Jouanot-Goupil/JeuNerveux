@@ -138,6 +138,29 @@ public class TileManager {
         return isSolidTile((int) (x / gc.tileSize), (int) (y / gc.tileSize));
     }
 
+    /** Like isSolidAt, but water, bog and lava do not block (flying creatures, projectiles). */
+    public boolean isBlockedForFlyer(double x, double y) {
+        if (x < 0 || y < 0) {
+            return true;
+        }
+        int col = (int) (x / gc.tileSize), row = (int) (y / gc.tileSize);
+        if (col >= maxWorldCol || row >= maxWorldRow) {
+            return true;
+        }
+        if (!isSolidTile(col, row)) {
+            return false;
+        }
+        return !(TileRegistry.isLiquid(layerTile(col, row, 0)) && !TileRegistry.isSolid(layerTile(col, row, 1))
+                && !TileRegistry.isSolid(layerTile(col, row, 2)));
+    }
+
+    private int layerTile(int col, int row, int layer) {
+        if (regions != null) {
+            return regions.get(col, row, layer);
+        }
+        return layer < layerCount ? tileMap.getTileNum(col, row, layer) : 0;
+    }
+
     /** Random walkable tile index (col + row * maxCol), or -1. */
     public int randomSpawnableTile() {
         if (spawnable.length == 0) {

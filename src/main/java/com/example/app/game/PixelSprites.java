@@ -5,120 +5,45 @@ import java.awt.geom.*;
 import java.awt.image.BufferedImage;
 
 /**
- * Pixel-art sprites drawn from parametric shapes.
+ * Pixel-art sprites drawn from parametric shapes, driven by creatures.csv (body plan, colors, features).
  * Each sprite is drawn without anti-aliasing on a small canvas (1/3 of the final size), outlined
  * automatically, then scaled x3 with nearest neighbour: the same chunky pixels as the 16 px tiles,
  * and crisp at any size (elites and bosses are re-drawn bigger, not stretched).
- * Sprites face right; the caller mirrors them. Two frames make the walk cycle.
+ * Sprites face right; the caller mirrors them. Two frames make the walk / flap / wobble cycle.
+ * Body plans: quadruped, bird, insect, spider, scorpion, serpent, slime, biped, hopper, wisp, drake, dragon.
  */
 public final class PixelSprites {
 
     public static final int PIXEL = 3;
+    private static final double GROUND = 0.97;
+    private static final int GOLD = 0xF2C230, BLACK = 0x101010, WHITE = 0xFFFFFF;
 
     private PixelSprites() {
     }
 
-    // ------------------------------------------------------------------ SPECS
-
-    private enum Ears { ROUND, POINTY, LONG, FLOP }
-
-    private enum Tail { THIN, BUSHY, SHORT, PUFF, UP }
-
-    private static final class Spec {
-        int main, light, dark;
-        double bodyX = 0.44, bodyY = 0.62, bodyRX = 0.30, bodyRY = 0.15;
-        double headX = 0.76, headY = 0.46, headR = 0.14;
-        double snout = 0.06;
-        int snoutColor = -1;
-        Ears ears = Ears.POINTY;
-        Tail tail = Tail.SHORT;
-        int tailTip = -1;
-        double legLen = 0.30, legW = 0.06;
-        int legColor = -1;
-        boolean neck = true, antlers, tusks, mane, spots, stripe, sitting;
-
-        Spec colors(int main, int light, int dark) {
-            this.main = main;
-            this.light = light;
-            this.dark = dark;
-            return this;
-        }
-    }
-
-    private static Spec spec(AnimalType t) {
-        Spec s = new Spec();
-        switch (t) {
-            case MOUSE, RAT_KING, RAT -> {
-                boolean rat = t != AnimalType.MOUSE;
-                s.colors(rat ? 0x7D7468 : 0xC9B9A6, rat ? 0xB5AC9E : 0xF2E6D8, rat ? 0x5A5248 : 0x9C8C7A);
-                s.bodyX = 0.40; s.bodyY = 0.74; s.bodyRX = rat ? 0.34 : 0.30; s.bodyRY = 0.20;
-                s.headX = rat ? 0.74 : 0.70; s.headY = 0.68; s.headR = 0.17; s.snout = 0.10;
-                s.snoutColor = 0xE8A0A0;
-                s.ears = Ears.ROUND; s.tail = Tail.THIN; s.legLen = 0.08; s.legW = 0.06; s.neck = false;
-            }
-            case RABBIT -> {
-                s.colors(0xD9C3A5, 0xFFF6E8, 0xA89070);
-                s.bodyX = 0.42; s.bodyY = 0.72; s.bodyRX = 0.25; s.bodyRY = 0.21;
-                s.headX = 0.64; s.headY = 0.50; s.headR = 0.14; s.snout = 0.03; s.snoutColor = 0xE8A0A0;
-                s.ears = Ears.LONG; s.tail = Tail.PUFF; s.tailTip = 0xFFFFFF; s.legLen = 0.10; s.legW = 0.09;
-                s.sitting = true;
-            }
-            case CAT -> {
-                s.colors(0x9A9AA6, 0xE6E6EE, 0x5E5E6A);
-                s.bodyY = 0.60; s.bodyRY = 0.13; s.headY = 0.44; s.headR = 0.14; s.snout = 0.03;
-                s.snoutColor = 0xE8A0A0; s.tail = Tail.UP; s.legLen = 0.27; s.legW = 0.055; s.stripe = true;
-            }
-            case FOX, ALPHA_FOX -> {
-                s.colors(0xE0742A, 0xFFF1E0, 0xA04A18);
-                s.bodyY = 0.60; s.bodyRY = 0.13; s.headY = 0.46; s.headR = 0.13; s.snout = 0.11;
-                s.tail = Tail.BUSHY; s.tailTip = 0xFFF1E0; s.legLen = 0.26; s.legColor = 0x3A2A20;
-            }
-            case BOAR -> {
-                s.colors(0x5C3E2C, 0x8A6A52, 0x3A2618);
-                s.bodyRX = 0.36; s.bodyRY = 0.20; s.bodyY = 0.60;
-                s.headX = 0.77; s.headY = 0.60; s.headR = 0.16; s.snout = 0.09; s.snoutColor = 0xC8908A;
-                s.tail = Tail.SHORT; s.legLen = 0.18; s.legW = 0.07; s.tusks = true; s.mane = true; s.neck = false;
-            }
-            case DOG -> {
-                s.colors(0xB07A44, 0xF0D8B0, 0x7A5028);
-                s.headY = 0.44; s.snout = 0.08; s.snoutColor = 0x2A2018;
-                s.ears = Ears.FLOP; s.tail = Tail.UP; s.legLen = 0.26;
-            }
-            case DEER -> {
-                s.colors(0xB07846, 0xF0DCC0, 0x7A4E28);
-                s.bodyY = 0.52; s.bodyRY = 0.13; s.headX = 0.78; s.headY = 0.24; s.headR = 0.11; s.snout = 0.07;
-                s.tail = Tail.PUFF; s.tailTip = 0xFFFFFF; s.legLen = 0.40; s.legW = 0.045;
-                s.antlers = true; s.spots = true;
-            }
-            case WOLF, WOLF_ALPHA -> {
-                s.colors(0x8C8C96, 0xDCDCE2, 0x55555E);
-                s.bodyRX = 0.32; s.headY = 0.45; s.snout = 0.11; s.snoutColor = 0x2A2A30;
-                s.tail = Tail.BUSHY; s.tailTip = 0xDCDCE2; s.legLen = 0.27; s.stripe = true;
-            }
-            case BEAR, GREAT_BEAR -> {
-                s.colors(0x6B4A30, 0x9A7A58, 0x45301E);
-                s.bodyRX = 0.37; s.bodyRY = 0.24; s.bodyY = 0.58;
-                s.headX = 0.77; s.headY = 0.46; s.headR = 0.16; s.snout = 0.07; s.snoutColor = 0xB89A78;
-                s.ears = Ears.ROUND; s.tail = Tail.SHORT; s.legLen = 0.20; s.legW = 0.10;
-            }
-            default -> s.colors(0xFF00FF, 0xFFFFFF, 0x800080);
-        }
-        return s;
-    }
-
     // ------------------------------------------------------------------ PUBLIC
 
-    /** Final-size image (about px x px) of an animal facing right. frame 0 or 1. */
+    /** Final-size image (about px x px) of a creature facing right. frame 0 or 1. */
     public static BufferedImage animal(AnimalType type, int px, int frame) {
         int c = Math.max(8, Math.round(px / (float) PIXEL));
         BufferedImage small = new BufferedImage(c, c, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = small.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.scale(c, c);
-        if (type == AnimalType.SNAKE) {
-            drawSnake(g, c, frame);
-        } else {
-            drawQuadruped(g, spec(type), c, frame);
+        Look k = new Look(type, c, frame);
+        switch (type.body) {
+            case "bird" -> drawBird(g, k);
+            case "insect" -> drawInsect(g, k);
+            case "spider" -> drawSpider(g, k);
+            case "scorpion" -> drawScorpion(g, k);
+            case "serpent" -> drawSerpent(g, k);
+            case "slime" -> drawSlime(g, k);
+            case "biped" -> drawBiped(g, k);
+            case "hopper" -> drawHopper(g, k);
+            case "wisp" -> drawWisp(g, k);
+            case "drake" -> drawDrake(g, k, false);
+            case "dragon" -> drawDrake(g, k, true);
+            default -> drawQuadruped(g, k);
         }
         g.dispose();
         return finish(small);
@@ -134,6 +59,31 @@ public final class PixelSprites {
         drawShaman(g, c, frame);
         g.dispose();
         return finish(small);
+    }
+
+    /** Everything a drawing needs about the creature. */
+    private static final class Look {
+        final AnimalType t;
+        final int c, frame;
+        final int main, light, dark, accent;
+
+        Look(AnimalType t, int c, int frame) {
+            this.t = t;
+            this.c = c;
+            this.frame = frame;
+            main = t.main;
+            light = t.light;
+            dark = t.dark;
+            accent = t.accent;
+        }
+
+        boolean has(String f) {
+            return t.has(f);
+        }
+
+        boolean f1() {
+            return frame == 1;
+        }
     }
 
     // ------------------------------------------------------------------ HELPERS
@@ -176,10 +126,49 @@ public final class PixelSprites {
         g.draw(new Line2D.Double(x0, y0, x1, y1));
     }
 
+    private static void curve(Graphics2D g, double width, int rgb, int c, double... pts) {
+        Path2D p = new Path2D.Double();
+        p.moveTo(pts[0], pts[1]);
+        for (int i = 2; i + 3 < pts.length + 2 && i + 1 < pts.length; i += 4) {
+            if (i + 3 < pts.length) {
+                p.quadTo(pts[i], pts[i + 1], pts[i + 2], pts[i + 3]);
+            }
+        }
+        g.setColor(col(rgb));
+        g.setStroke(new BasicStroke((float) px1(width, c), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.draw(p);
+    }
+
     private static void dot(Graphics2D g, double x, double y, int rgb, int c) {
         g.setColor(col(rgb));
         int ix = (int) (x * c), iy = (int) (y * c);
         g.fill(new Rectangle2D.Double(ix / (double) c, iy / (double) c, 1.0 / c, 1.0 / c));
+    }
+
+    private static void eye(Graphics2D g, double x, double y, Look k, boolean big) {
+        int eyeColor = k.has("glow_eyes") ? k.accent : BLACK;
+        if (big || k.has("big_eyes")) {
+            ellipse(g, x, y, 0.035, 0.035, k.has("glow_eyes") ? k.accent : 0xF0E060, k.c);
+            dot(g, x, y, BLACK, k.c);
+        } else {
+            dot(g, x, y, eyeColor, k.c);
+            if (k.c >= 24 && !k.has("glow_eyes")) {
+                dot(g, x - 1.0 / k.c, y - 1.0 / k.c, WHITE, k.c);
+            }
+        }
+    }
+
+    private static void crown(Graphics2D g, double cx, double top, double w, Look k) {
+        poly(g, GOLD, cx - w, top, cx - w, top - w * 0.9, cx - w * 0.5, top - w * 0.45, cx, top - w,
+                cx + w * 0.5, top - w * 0.45, cx + w, top - w * 0.9, cx + w, top);
+    }
+
+    private static void flames(Graphics2D g, double cx, double y, double w, Look k) {
+        for (int i = 0; i < 3; i++) {
+            double x = cx - w + i * w;
+            double h = w * (1.4 + ((i + k.frame) % 2) * 0.6);
+            poly(g, i == 1 ? 0xFFD060 : 0xF06020, x - w * 0.45, y, x, y - h, x + w * 0.45, y);
+        }
     }
 
     private static int darken(int rgb, double k) {
@@ -218,125 +207,375 @@ public final class PixelSprites {
 
     // ------------------------------------------------------------------ QUADRUPEDS
 
-    private static void drawQuadruped(Graphics2D g, Spec s, int c, int frame) {
-        double ground = 0.97;
-        double step = frame == 1 ? 0.05 : 0;
-        int legCol = s.legColor >= 0 ? s.legColor : s.main;
-        int farLeg = darken(legCol, 0.75);
-        double legTop = s.bodyY;
-        double bx = s.bodyX;
+    private static void drawQuadruped(Graphics2D g, Look k) {
+        int c = k.c;
+        boolean shortLegs = k.has("short_legs"), longLegs = k.has("long_legs"), sitting = k.has("sitting");
+        double bx = 0.44, by = shortLegs ? 0.74 : (longLegs ? 0.52 : 0.62);
+        double brx = shortLegs ? 0.31 : 0.30, bry = shortLegs ? 0.18 : 0.15;
+        if (k.has("hump") || k.has("fur")) {
+            brx = 0.34;
+            bry = 0.19;
+            by -= 0.02;
+        }
+        if (sitting) {
+            bx = 0.42;
+            by = 0.72;
+            brx = 0.25;
+            bry = 0.21;
+        }
+        double hx = shortLegs ? 0.73 : 0.76, hy = shortLegs ? 0.66 : by - 0.16, hr = shortLegs ? 0.16 : 0.14;
+        if (sitting) {
+            hx = 0.64;
+            hy = 0.50;
+        }
+        if (k.has("neck_long")) {
+            hx = 0.79;
+            hy = by - 0.30;
+            hr = 0.11;
+        }
+        double snout = k.has("snout_long") ? 0.11 : (shortLegs ? 0.08 : 0.05);
+        double legLen = GROUND - by, legW = brx > 0.33 ? 0.08 : 0.06;
+        double step = k.f1() ? 0.05 : 0;
+        int legCol = k.has("socks") ? 0x3A2A20 : k.main;
 
-        // Tail (behind)
-        double tx = bx - s.bodyRX * 0.95, ty = s.bodyY - s.bodyRY * 0.3;
-        switch (s.tail) {
-            case THIN -> {
-                line(g, tx, ty + 0.03, tx - 0.12, ty - 0.02 + step * 0.4, 0.035, darken(s.main, 0.9), c);
-                line(g, tx - 0.12, ty - 0.02 + step * 0.4, tx - 0.22, ty + 0.06, 0.03, darken(s.main, 0.9), c);
-            }
-            case BUSHY -> {
-                ellipse(g, tx - 0.09, ty - 0.03 + step * 0.3, 0.13, 0.07, s.main, c);
-                if (s.tailTip >= 0) {
-                    ellipse(g, tx - 0.18, ty - 0.05 + step * 0.3, 0.05, 0.05, s.tailTip, c);
-                }
-            }
-            case UP -> {
-                line(g, tx + 0.02, ty, tx - 0.06, ty - 0.12, 0.05, s.main, c);
-                line(g, tx - 0.06, ty - 0.12, tx - 0.04, ty - 0.22 + step * 0.3, 0.05, s.main, c);
-            }
-            case PUFF -> ellipse(g, tx, ty, 0.06, 0.06, s.tailTip >= 0 ? s.tailTip : s.light, c);
-            case SHORT -> line(g, tx + 0.02, ty, tx - 0.05, ty - 0.04, 0.04, s.dark, c);
+        // Tail
+        double tx = bx - brx * 0.95, ty = by - bry * 0.3;
+        if (k.has("tail_thin")) {
+            line(g, tx, ty + 0.03, tx - 0.12, ty - 0.02 + step * 0.4, 0.035, darken(k.main, 0.9), c);
+            line(g, tx - 0.12, ty - 0.02 + step * 0.4, tx - 0.22, ty + 0.06, 0.03, darken(k.main, 0.9), c);
+        } else if (k.has("tail_bushy")) {
+            ellipse(g, tx - 0.09, ty - 0.03 + step * 0.3, 0.13, 0.07, k.main, c);
+            ellipse(g, tx - 0.18, ty - 0.05 + step * 0.3, 0.05, 0.05, k.light, c);
+        } else if (k.has("tail_up")) {
+            line(g, tx + 0.02, ty, tx - 0.06, ty - 0.12, 0.05, k.main, c);
+            line(g, tx - 0.06, ty - 0.12, tx - 0.04, ty - 0.22 + step * 0.3, 0.05, k.main, c);
+        } else if (k.has("tail_puff")) {
+            ellipse(g, tx, ty, 0.06, 0.06, WHITE, c);
+        } else if (k.has("tail_long")) {
+            poly(g, k.main, tx + 0.04, ty - 0.04, tx + 0.04, ty + 0.06, tx - 0.26, ty + 0.12 + step * 0.4);
+        } else {
+            line(g, tx + 0.02, ty, tx - 0.05, ty - 0.04, 0.04, k.dark, c);
         }
 
         // Far legs
-        if (!s.sitting) {
-            rect(g, bx - s.bodyRX * 0.45 + step - s.legW / 2, legTop, s.legW, ground - legTop - 0.01, farLeg, c);
-            rect(g, bx + s.bodyRX * 0.45 - step - s.legW / 2, legTop, s.legW, ground - legTop - 0.01, farLeg, c);
+        if (!sitting) {
+            rect(g, bx - brx * 0.45 + step - legW / 2, by, legW, legLen - 0.01, darken(legCol, 0.75), c);
+            rect(g, bx + brx * 0.45 - step - legW / 2, by, legW, legLen - 0.01, darken(legCol, 0.75), c);
         }
 
-        // Body with lighter belly
-        ellipse(g, bx, s.bodyY, s.bodyRX, s.bodyRY, s.main, c);
-        ellipse(g, bx + 0.02, s.bodyY + s.bodyRY * 0.45, s.bodyRX * 0.7, s.bodyRY * 0.45, s.light, c);
-        if (s.stripe) {
-            ellipse(g, bx, s.bodyY - s.bodyRY * 0.6, s.bodyRX * 0.75, s.bodyRY * 0.3, s.dark, c);
+        // Body, belly, back details
+        ellipse(g, bx, by, brx, bry, k.main, c);
+        ellipse(g, bx + 0.02, by + bry * 0.45, brx * 0.7, bry * 0.45, k.light, c);
+        if (k.has("hump")) {
+            ellipse(g, bx - 0.02, by - bry * 0.8, brx * 0.45, bry * 0.55, k.main, c);
         }
-        if (s.spots) {
+        if (k.has("fur")) {
+            for (int i = 0; i < 7; i++) {
+                double fx = bx - brx * 0.8 + i * brx * 0.27;
+                poly(g, k.main, fx - 0.03, by - bry * 0.8, fx, by - bry * 1.15, fx + 0.03, by - bry * 0.8);
+            }
+        }
+        if (k.has("stripe")) {
+            ellipse(g, bx, by - bry * 0.6, brx * 0.75, bry * 0.3, k.dark, c);
+        }
+        if (k.has("spots")) {
             for (int i = 0; i < 4; i++) {
-                dot(g, bx - s.bodyRX * 0.5 + i * s.bodyRX * 0.35, s.bodyY - s.bodyRY * 0.35 + (i % 2) * 0.03, s.light, c);
+                dot(g, bx - brx * 0.5 + i * brx * 0.35, by - bry * 0.35 + (i % 2) * 0.03, k.light == k.main ? k.dark : k.dark, c);
             }
         }
-        if (s.mane) {
-            for (int i = 0; i < 6; i++) {
-                double mx = bx - s.bodyRX * 0.6 + i * s.bodyRX * 0.28;
-                poly(g, s.dark, mx - 0.03, s.bodyY - s.bodyRY * 0.7, mx, s.bodyY - s.bodyRY * 1.25, mx + 0.03, s.bodyY - s.bodyRY * 0.7);
+        if (k.has("scales")) {
+            for (int i = 0; i < 5; i++) {
+                dot(g, bx - brx * 0.6 + i * brx * 0.3, by - bry * 0.2 + (i % 2) * 0.04, k.dark, c);
             }
+        }
+        if (k.has("mane")) {
+            for (int i = 0; i < 6; i++) {
+                double mx = bx - brx * 0.6 + i * brx * 0.28;
+                poly(g, k.dark, mx - 0.03, by - bry * 0.7, mx, by - bry * 1.25, mx + 0.03, by - bry * 0.7);
+            }
+        }
+        if (k.has("spikes")) {
+            for (int i = 0; i < 9; i++) {
+                double sx = bx - brx * 0.85 + i * brx * 0.21;
+                double top = by - bry * (0.9 + 0.35 * Math.sin(i * 0.8 + 1));
+                line(g, sx, by - bry * 0.4, sx - 0.02, top - 0.06, 0.035, k.dark, c);
+            }
+        }
+        if (k.has("fire")) {
+            flames(g, bx, by - bry * 0.8, 0.06, k);
         }
 
         // Near legs (or big hind leg when sitting)
-        if (s.sitting) {
-            ellipse(g, bx - s.bodyRX * 0.35, s.bodyY + s.bodyRY * 0.35, s.bodyRX * 0.55, s.bodyRY * 0.65, darken(s.main, 0.92), c);
-            rect(g, bx - s.bodyRX * 0.7, ground - 0.05, s.bodyRX * 0.9 + step, 0.05, s.light, c);
-            rect(g, bx + s.bodyRX * 0.55 - step, s.bodyY, s.legW, ground - s.bodyY - 0.01, s.main, c);
+        if (sitting) {
+            ellipse(g, bx - brx * 0.35, by + bry * 0.35, brx * 0.55, bry * 0.65, darken(k.main, 0.92), c);
+            rect(g, bx - brx * 0.7, GROUND - 0.05, brx * 0.9 + step, 0.05, k.light, c);
+            rect(g, bx + brx * 0.55 - step, by, legW, legLen - 0.01, k.main, c);
         } else {
-            rect(g, bx - s.bodyRX * 0.65 - step - s.legW / 2, legTop, s.legW, ground - legTop - (frame == 1 ? 0.03 : 0), legCol, c);
-            rect(g, bx + s.bodyRX * 0.65 + step - s.legW / 2, legTop, s.legW, ground - legTop - (frame == 1 ? 0.0 : 0.03), legCol, c);
+            rect(g, bx - brx * 0.65 - step - legW / 2, by, legW, legLen - (k.f1() ? 0.03 : 0), legCol, c);
+            rect(g, bx + brx * 0.65 + step - legW / 2, by, legW, legLen - (k.f1() ? 0.0 : 0.03), legCol, c);
+            if (k.has("claws")) {
+                dot(g, bx - brx * 0.65 - step + legW / 2, GROUND - 0.02, k.light, c);
+                dot(g, bx + brx * 0.65 + step + legW / 2, GROUND - 0.02, k.light, c);
+            }
         }
 
         // Neck
-        if (s.neck) {
-            line(g, bx + s.bodyRX * 0.55, s.bodyY - s.bodyRY * 0.2, s.headX - 0.02, s.headY + 0.02, s.headR * 1.3, s.main, c);
+        if (!shortLegs) {
+            line(g, bx + brx * 0.55, by - bry * 0.2, hx - 0.02, hy + 0.02, hr * 1.3, k.main, c);
         }
 
-        // Ears (behind the head outline)
-        double hx = s.headX, hy = s.headY, hr = s.headR;
-        switch (s.ears) {
-            case POINTY -> {
-                poly(g, s.main, hx - hr * 0.7, hy - hr * 0.4, hx - hr * 0.5, hy - hr * 1.6, hx - hr * 0.05, hy - hr * 0.7);
-                poly(g, s.dark, hx - hr * 0.55, hy - hr * 0.6, hx - hr * 0.48, hy - hr * 1.25, hx - hr * 0.25, hy - hr * 0.7);
-            }
-            case ROUND -> {
-                ellipse(g, hx - hr * 0.45, hy - hr * 0.85, hr * 0.42, hr * 0.42, s.main, c);
-                ellipse(g, hx - hr * 0.45, hy - hr * 0.85, hr * 0.2, hr * 0.2, s.snoutColor >= 0 && s.neck ? s.dark : 0xE8A0A0, c);
-            }
-            case LONG -> {
-                double lift = frame == 1 ? 0.02 : 0;
-                ellipse(g, hx - hr * 0.55, hy - hr * 1.9 - lift, hr * 0.28, hr * 1.1, s.main, c);
-                ellipse(g, hx - hr * 0.55, hy - hr * 1.9 - lift, hr * 0.12, hr * 0.8, 0xE8B0B0, c);
-                ellipse(g, hx - hr * 0.05, hy - hr * 1.8 - lift, hr * 0.26, hr * 1.0, darken(s.main, 0.9), c);
-            }
-            case FLOP -> ellipse(g, hx - hr * 0.55, hy + hr * 0.1, hr * 0.32, hr * 0.75, s.dark, c);
+        // Ears
+        if (k.has("ears_pointy") || k.has("ears_big")) {
+            double big = k.has("ears_big") ? 1.5 : 1.0;
+            poly(g, k.main, hx - hr * 0.7, hy - hr * 0.4, hx - hr * 0.5, hy - hr * 1.6 * big, hx - hr * 0.05, hy - hr * 0.7);
+            poly(g, k.dark, hx - hr * 0.55, hy - hr * 0.6, hx - hr * 0.48, hy - hr * 1.25 * big, hx - hr * 0.25, hy - hr * 0.7);
+        } else if (k.has("ears_round")) {
+            ellipse(g, hx - hr * 0.45, hy - hr * 0.85, hr * 0.42, hr * 0.42, k.main, c);
+            ellipse(g, hx - hr * 0.45, hy - hr * 0.85, hr * 0.2, hr * 0.2, k.accent, c);
+        } else if (k.has("ears_long")) {
+            double lift = k.f1() ? 0.02 : 0;
+            ellipse(g, hx - hr * 0.55, hy - hr * 1.9 - lift, hr * 0.28, hr * 1.1, k.main, c);
+            ellipse(g, hx - hr * 0.55, hy - hr * 1.9 - lift, hr * 0.12, hr * 0.8, k.accent, c);
+            ellipse(g, hx - hr * 0.05, hy - hr * 1.8 - lift, hr * 0.26, hr * 1.0, darken(k.main, 0.9), c);
+        } else if (k.has("ears_flop")) {
+            ellipse(g, hx - hr * 0.55, hy + hr * 0.1, hr * 0.32, hr * 0.75, k.dark, c);
         }
 
-        // Head, snout, eye
-        ellipse(g, hx, hy, hr, hr * 0.92, s.main, c);
-        if (s.snout > 0.04) {
-            ellipse(g, hx + hr * 0.6 + s.snout * 0.5, hy + hr * 0.25, s.snout * 0.75, hr * 0.42, s.main, c);
-            ellipse(g, hx + hr * 0.45 + s.snout * 0.5, hy + hr * 0.45, s.snout * 0.7, hr * 0.25, s.light, c);
+        // Head, snout, eye, mouth details
+        ellipse(g, hx, hy, hr, hr * 0.92, k.main, c);
+        if (k.has("stripe_head")) {
+            line(g, hx - hr * 0.6, hy - hr * 0.5, hx + hr * 0.8, hy - hr * 0.1, 0.03, WHITE, c);
         }
-        if (s.snoutColor >= 0) {
-            dot(g, hx + hr * 0.75 + s.snout, hy + hr * 0.1, s.snoutColor, c);
+        if (snout > 0.04) {
+            ellipse(g, hx + hr * 0.6 + snout * 0.5, hy + hr * 0.25, snout * 0.75, hr * 0.42, k.main, c);
+            ellipse(g, hx + hr * 0.45 + snout * 0.5, hy + hr * 0.45, snout * 0.7, hr * 0.25, k.light, c);
         }
-        dot(g, hx + hr * 0.35, hy - hr * 0.25, 0x101010, c);
-        if (c >= 24) {
-            dot(g, hx + hr * 0.35 - 1.0 / c, hy - hr * 0.25 - 1.0 / c, 0xFFFFFF, c);
+        dot(g, hx + hr * 0.75 + snout, hy + hr * 0.1, k.accent == k.light ? k.dark : k.accent, c);
+        eye(g, hx + hr * 0.35, hy - hr * 0.25, k, false);
+        if (k.has("beard")) {
+            poly(g, k.light, hx + hr * 0.3, hy + hr * 0.6, hx + hr * 0.6, hy + hr * 0.6, hx + hr * 0.45, hy + hr * 1.4);
         }
-
-        if (s.tusks) {
-            poly(g, 0xF4EEDC, hx + hr * 0.7, hy + hr * 0.55, hx + hr * 0.95, hy + hr * 0.15, hx + hr * 1.0, hy + hr * 0.6);
+        if (k.has("tusks")) {
+            poly(g, 0xF4EEDC, hx + hr * 0.7, hy + hr * 0.55, hx + hr * 1.05, hy + hr * 0.15, hx + hr * 1.0, hy + hr * 0.7);
         }
-        if (s.antlers) {
+        if (k.has("trunk")) {
+            curve(g, 0.06, k.main, c, hx + hr * 0.8, hy + hr * 0.2, hx + hr * 1.6, hy + hr * 0.9, hx + hr * 1.1, hy + hr * 2.2 + (k.f1() ? 0.02 : 0));
+        }
+        if (k.has("antlers")) {
             int a = 0x8A6440;
             line(g, hx - hr * 0.2, hy - hr * 0.7, hx - hr * 0.6, hy - hr * 2.4, 0.03, a, c);
             line(g, hx - hr * 0.45, hy - hr * 1.7, hx - hr * 1.3, hy - hr * 2.2, 0.03, a, c);
             line(g, hx + hr * 0.2, hy - hr * 0.7, hx + hr * 0.6, hy - hr * 2.4, 0.03, a, c);
             line(g, hx + hr * 0.45, hy - hr * 1.7, hx + hr * 1.2, hy - hr * 2.1, 0.03, a, c);
         }
+        if (k.has("horns")) {
+            curve(g, 0.045, 0xE8DCC0, c, hx - hr * 0.2, hy - hr * 0.6, hx - hr * 1.2, hy - hr * 1.6, hx - hr * 0.6, hy + hr * 0.2);
+        }
+        if (k.has("crown")) {
+            crown(g, hx, hy - hr * 0.9, hr * 0.6, k);
+        }
     }
 
-    // ------------------------------------------------------------------ SNAKE
+    // ------------------------------------------------------------------ BIRDS (and bats, penguins)
 
-    private static void drawSnake(Graphics2D g, int c, int frame) {
-        int scale = 0x4C9A3C, belly = 0xC8D27A, dark = 0x2E6A24;
-        double phase = frame == 1 ? Math.PI * 0.5 : 0;
+    private static void drawBird(Graphics2D g, Look k) {
+        int c = k.c;
+        if (k.has("penguin")) {
+            double sway = k.f1() ? 0.02 : 0;
+            ellipse(g, 0.5 + sway, 0.62, 0.2, 0.3, k.main, c);
+            ellipse(g, 0.55 + sway, 0.66, 0.13, 0.24, k.light, c);
+            ellipse(g, 0.55 + sway, 0.34, 0.13, 0.12, k.main, c);
+            poly(g, k.accent, 0.66 + sway, 0.33, 0.78 + sway, 0.36, 0.66 + sway, 0.39);
+            eye(g, 0.6 + sway, 0.31, k, false);
+            ellipse(g, 0.36 + sway, 0.6, 0.05, 0.14, k.dark, c);
+            rect(g, 0.42, GROUND - 0.04, 0.08, 0.04, k.accent, c);
+            rect(g, 0.56, GROUND - 0.04, 0.08, 0.04, k.accent, c);
+            return;
+        }
+        boolean up = !k.f1();
+        if (k.has("bat")) {
+            double wy = up ? 0.25 : 0.55;
+            poly(g, k.dark, 0.5, 0.5, 0.08, wy, 0.2, wy + 0.1, 0.3, wy + 0.04, 0.42, wy + 0.12);
+            poly(g, k.dark, 0.5, 0.5, 0.92, wy, 0.8, wy + 0.1, 0.7, wy + 0.04, 0.58, wy + 0.12);
+            ellipse(g, 0.5, 0.52, 0.1, 0.12, k.main, c);
+            poly(g, k.main, 0.43, 0.42, 0.45, 0.3, 0.49, 0.42);
+            poly(g, k.main, 0.51, 0.42, 0.55, 0.3, 0.57, 0.42);
+            dot(g, 0.47, 0.48, k.accent, c);
+            dot(g, 0.53, 0.48, k.accent, c);
+            return;
+        }
+        double by = 0.55;
+        // tail feathers
+        poly(g, k.dark, 0.26, by - 0.02, 0.06, by - 0.08 + (up ? 0 : 0.03), 0.08, by + 0.06, 0.26, by + 0.06);
+        if (k.has("fire")) {
+            flames(g, 0.14, by + 0.04, 0.05, k);
+        }
+        // legs
+        double legLen = k.has("long_legs") ? 0.32 : 0.14;
+        line(g, 0.42, by + 0.12, 0.40, Math.min(GROUND, by + 0.12 + legLen), 0.025, k.accent, c);
+        line(g, 0.5, by + 0.12, 0.52, Math.min(GROUND, by + 0.12 + legLen), 0.025, k.accent, c);
+        // body
+        ellipse(g, 0.45, by, 0.22, 0.15, k.main, c);
+        ellipse(g, 0.48, by + 0.05, 0.15, 0.09, k.light, c);
+        // head
+        double hx = 0.68, hy = by - 0.13, hr = 0.11;
+        int headColor = k.has("white_head") ? WHITE : (k.has("bald") ? 0xE8A0A0 : k.main);
+        ellipse(g, hx, hy, hr, hr, headColor, c);
+        if (k.has("crest")) {
+            poly(g, k.accent, hx - 0.06, hy - hr * 0.7, hx - 0.02, hy - hr * 2.0, hx + 0.03, hy - hr * 0.8);
+        }
+        if (k.has("long_beak")) {
+            poly(g, k.accent, hx + hr * 0.8, hy - 0.02, hx + hr * 3.0, hy + 0.01, hx + hr * 0.8, hy + 0.04);
+        } else if (k.has("hooked_beak")) {
+            poly(g, k.accent, hx + hr * 0.8, hy - 0.03, hx + hr * 1.7, hy, hx + hr * 1.5, hy + 0.05, hx + hr * 0.8, hy + 0.03);
+        } else {
+            poly(g, k.accent, hx + hr * 0.8, hy - 0.02, hx + hr * 1.6, hy + 0.01, hx + hr * 0.8, hy + 0.03);
+        }
+        eye(g, hx + hr * 0.3, hy - hr * 0.2, k, k.has("big_eyes"));
+        // wing (flaps)
+        if (up) {
+            poly(g, k.dark, 0.36, by - 0.04, 0.5, by - 0.04, 0.3, by - 0.38);
+        } else {
+            poly(g, k.dark, 0.34, by - 0.02, 0.56, by - 0.02, 0.36, by + 0.16);
+        }
+    }
+
+    // ------------------------------------------------------------------ INSECTS, SPIDERS, SCORPIONS
+
+    private static void drawInsect(Graphics2D g, Look k) {
+        int c = k.c;
+        boolean flying = k.has("wings_bug");
+        double lift = flying ? (k.f1() ? 0.1 : 0.14) : 0;
+        double by = 0.74 - lift;
+        // legs
+        for (int i = 0; i < 3; i++) {
+            double lx = 0.42 + i * 0.1, off = ((i + k.frame) % 2 == 0) ? 0.03 : -0.03;
+            line(g, lx, by + 0.04, lx + off, Math.min(GROUND, by + 0.18), 0.025, k.dark, c);
+        }
+        if (flying) {
+            double wy = k.f1() ? by - 0.2 : by - 0.12;
+            ellipse(g, 0.42, wy, 0.12, 0.08, 0xE8F4FF, c);
+            ellipse(g, 0.54, wy - 0.02, 0.1, 0.07, 0xD0E8FF, c);
+        }
+        // abdomen, thorax, head
+        ellipse(g, 0.36, by, 0.2, 0.13, k.main, c);
+        if (k.has("stripes")) {
+            for (int i = 0; i < 3; i++) {
+                rect(g, 0.24 + i * 0.08, by - 0.12, 0.03, 0.24, k.dark, c);
+            }
+        }
+        if (k.has("shell")) {
+            ellipse(g, 0.34, by - 0.05, 0.12, 0.04, k.light, c);
+        }
+        if (k.has("stinger")) {
+            poly(g, k.dark, 0.17, by - 0.02, 0.07, by + 0.01, 0.17, by + 0.04);
+        }
+        ellipse(g, 0.56, by - 0.02, 0.09, 0.08, k.dark, c);
+        ellipse(g, 0.67, by - 0.04, 0.07, 0.07, k.dark, c);
+        dot(g, 0.70, by - 0.06, k.accent == k.dark ? WHITE : k.accent, c);
+        if (k.has("horn")) {
+            curve(g, 0.035, k.accent, c, 0.70, by - 0.08, 0.80, by - 0.16, 0.76, by - 0.26);
+        }
+        if (k.has("crystals")) {
+            poly(g, k.light, 0.28, by - 0.1, 0.32, by - 0.3, 0.36, by - 0.1);
+            poly(g, k.accent, 0.38, by - 0.1, 0.42, by - 0.26, 0.46, by - 0.1);
+        }
+        if (k.has("fire")) {
+            flames(g, 0.36, by - 0.1, 0.05, k);
+        }
+    }
+
+    private static void drawSpider(Graphics2D g, Look k) {
+        int c = k.c;
+        double by = 0.66;
+        // legs: 4 visible pairs, bent knees
+        for (int i = 0; i < 4; i++) {
+            double ax = 0.5 + i * 0.04, off = ((i + k.frame) % 2 == 0) ? 0.03 : -0.02;
+            double kneeX = 0.3 + i * 0.16 + off, kneeY = by - 0.2;
+            line(g, ax, by, kneeX, kneeY, 0.035, k.dark, c);
+            line(g, kneeX, kneeY, kneeX + (i < 2 ? -0.06 : 0.06), GROUND - 0.01, 0.03, k.dark, c);
+        }
+        ellipse(g, 0.36, by - 0.04, 0.22, 0.18, k.main, c);
+        if (k.has("venom")) {
+            poly(g, k.accent, 0.34, by - 0.12, 0.40, by - 0.04, 0.34, by + 0.04, 0.28, by - 0.04);
+        }
+        if (k.has("crystals")) {
+            poly(g, k.light, 0.26, by - 0.16, 0.30, by - 0.38, 0.34, by - 0.18);
+            poly(g, k.light, 0.38, by - 0.18, 0.44, by - 0.36, 0.46, by - 0.14);
+        }
+        if (k.has("glow")) {
+            dot(g, 0.3, by, k.accent, c);
+            dot(g, 0.42, by - 0.08, k.accent, c);
+        }
+        ellipse(g, 0.62, by + 0.02, 0.11, 0.09, k.dark, c);
+        dot(g, 0.68, by - 0.01, k.accent, c);
+        dot(g, 0.71, by + 0.01, k.accent, c);
+        line(g, 0.72, by + 0.06, 0.76, by + 0.1, 0.025, k.light, c);
+        if (k.has("crown")) {
+            crown(g, 0.62, by - 0.06, 0.07, k);
+        }
+    }
+
+    private static void drawScorpion(Graphics2D g, Look k) {
+        int c = k.c;
+        double by = 0.8;
+        for (int i = 0; i < 4; i++) {
+            double lx = 0.36 + i * 0.09, off = ((i + k.frame) % 2 == 0) ? 0.03 : -0.03;
+            line(g, lx, by, lx + off - 0.04, GROUND - 0.01, 0.025, k.dark, c);
+        }
+        // tail segments arcing over the back
+        double[][] seg = {{0.30, 0.74}, {0.20, 0.62}, {0.18, 0.48}, {0.26, 0.36}, {0.38, 0.32}};
+        for (int i = 0; i < seg.length; i++) {
+            ellipse(g, seg[i][0], seg[i][1] + (k.f1() ? 0.02 : 0), 0.065 - i * 0.006, 0.06 - i * 0.006, k.main, c);
+        }
+        poly(g, k.accent, 0.42, 0.30, 0.5, 0.34 + (k.f1() ? 0.02 : 0), 0.42, 0.38);
+        ellipse(g, 0.5, by, 0.22, 0.09, k.main, c);
+        ellipse(g, 0.5, by - 0.03, 0.18, 0.04, k.light, c);
+        // pincers
+        line(g, 0.68, by - 0.02, 0.8, by - 0.08, 0.04, k.main, c);
+        ellipse(g, 0.84, by - 0.1, 0.06, 0.05, k.main, c);
+        poly(g, k.dark, 0.86, by - 0.12, 0.95, by - 0.14, 0.88, by - 0.08);
+        eye(g, 0.7, by - 0.05, k, false);
+    }
+
+    // ------------------------------------------------------------------ SERPENTS (snakes, worms, hydra)
+
+    private static void drawSerpent(Graphics2D g, Look k) {
+        int c = k.c;
+        double phase = k.f1() ? Math.PI * 0.5 : 0;
+        if (k.has("worm")) {
+            // thick segmented worm, front raised, round toothed mouth
+            for (int i = 0; i < 7; i++) {
+                double t = i / 6.0;
+                double x = 0.12 + t * 0.6, y = 0.84 - Math.max(0, t - 0.6) * 0.6 + Math.sin(t * Math.PI * 2 + phase) * 0.03;
+                double r = 0.1 + t * 0.03;
+                ellipse(g, x, y, r, r * 0.9, i % 2 == 0 ? k.main : darken(k.main, 0.85), c);
+            }
+            ellipse(g, 0.80, 0.56, 0.12, 0.12, k.main, c);
+            ellipse(g, 0.86, 0.56, 0.06, 0.07, k.dark, c);
+            for (int i = 0; i < 4; i++) {
+                double a = i * Math.PI / 2 + phase;
+                dot(g, 0.86 + Math.cos(a) * 0.05, 0.56 + Math.sin(a) * 0.05, WHITE, c);
+            }
+            if (k.has("horns")) {
+                line(g, 0.74, 0.46, 0.66, 0.32, 0.04, 0xE8DCC0, c);
+                line(g, 0.82, 0.45, 0.86, 0.30, 0.04, 0xE8DCC0, c);
+            }
+            return;
+        }
+        if (k.has("multi")) {
+            // hydra: body and three necks
+            ellipse(g, 0.42, 0.78, 0.26, 0.15, k.main, c);
+            ellipse(g, 0.44, 0.82, 0.18, 0.07, k.light, c);
+            double[][] heads = {{0.58, 0.36}, {0.76, 0.46}, {0.40, 0.30}};
+            for (int i = 0; i < heads.length; i++) {
+                double hx = heads[i][0] + (((i + k.frame) % 2 == 0) ? 0.02 : -0.02), hy = heads[i][1];
+                curve(g, 0.07, k.main, c, 0.48 + i * 0.04, 0.7, hx - 0.05, (hy + 0.7) / 2, hx, hy + 0.04);
+                ellipse(g, hx + 0.03, hy, 0.08, 0.06, k.main, c);
+                dot(g, hx + 0.06, hy - 0.02, k.accent, c);
+            }
+            return;
+        }
         Path2D body = new Path2D.Double();
         for (int i = 0; i <= 20; i++) {
             double t = i / 20.0;
@@ -349,17 +588,302 @@ public final class PixelSprites {
             }
         }
         g.setStroke(new BasicStroke((float) px1(0.11, c), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(col(scale));
+        g.setColor(col(k.main));
         g.draw(body);
         g.setStroke(new BasicStroke((float) px1(0.035, c), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-        g.setColor(col(dark));
+        g.setColor(col(k.dark));
         g.draw(body);
-        // Raised neck and head
-        line(g, 0.74, 0.74, 0.80, 0.58, 0.10, scale, c);
-        ellipse(g, 0.84, 0.54, 0.10, 0.07, scale, c);
-        ellipse(g, 0.85, 0.58, 0.07, 0.03, belly, c);
-        dot(g, 0.87, 0.51, 0xF0E040, c);
-        line(g, 0.94, 0.56, 0.99, 0.56 + (frame == 1 ? 0.02 : 0), 0.02, 0xD03030, c);
+        if (k.has("rattle")) {
+            ellipse(g, 0.06, 0.86, 0.035, 0.03, k.light, c);
+            ellipse(g, 0.02, 0.86, 0.03, 0.025, k.light, c);
+        }
+        line(g, 0.74, 0.74, 0.80, 0.58, 0.10, k.main, c);
+        ellipse(g, 0.84, 0.54, 0.10, 0.07, k.main, c);
+        ellipse(g, 0.85, 0.58, 0.07, 0.03, k.light, c);
+        dot(g, 0.87, 0.51, k.accent, c);
+        line(g, 0.94, 0.56, 0.99, 0.56 + (k.f1() ? 0.02 : 0), 0.02, 0xD03030, c);
+        if (k.has("horns")) {
+            line(g, 0.80, 0.49, 0.76, 0.40, 0.03, 0xE8DCC0, c);
+        }
+    }
+
+    // ------------------------------------------------------------------ SLIMES
+
+    private static void drawSlime(Graphics2D g, Look k) {
+        int c = k.c;
+        double rx = k.f1() ? 0.37 : 0.32, ry = k.f1() ? 0.2 : 0.25;
+        double cy = GROUND - ry;
+        ellipse(g, 0.5, cy, rx, ry, k.main, c);
+        ellipse(g, 0.5, GROUND - 0.03, rx * 0.9, 0.04, k.dark, c);
+        ellipse(g, 0.4, cy - ry * 0.4, rx * 0.25, ry * 0.2, k.light, c);
+        if (k.has("eyes")) {
+            ellipse(g, 0.58, cy - ry * 0.1, 0.04, 0.05, WHITE, c);
+            ellipse(g, 0.70, cy - ry * 0.1, 0.04, 0.05, WHITE, c);
+            dot(g, 0.59, cy - ry * 0.05, BLACK, c);
+            dot(g, 0.71, cy - ry * 0.05, BLACK, c);
+        }
+        if (k.has("crystals")) {
+            poly(g, k.accent, 0.42, cy - ry * 0.8, 0.46, cy - ry * 1.7, 0.5, cy - ry * 0.8);
+            poly(g, k.light, 0.52, cy - ry * 0.8, 0.58, cy - ry * 1.4, 0.62, cy - ry * 0.7);
+        }
+        if (k.has("fire")) {
+            flames(g, 0.5, cy - ry * 0.7, 0.07, k);
+        }
+        if (k.has("mushroom_cap")) {
+            ellipse(g, 0.5, cy - ry * 0.9, rx * 0.8, ry * 0.5, k.accent, c);
+            dot(g, 0.42, cy - ry * 1.0, WHITE, c);
+            dot(g, 0.56, cy - ry * 1.1, WHITE, c);
+        }
+        if (k.has("glow")) {
+            dot(g, 0.36, cy + ry * 0.2, k.accent, c);
+            dot(g, 0.64, cy + ry * 0.3, k.accent, c);
+        }
+    }
+
+    // ------------------------------------------------------------------ BIPEDS
+
+    private static void drawBiped(Graphics2D g, Look k) {
+        int c = k.c;
+        double step = k.f1() ? 0.04 : 0;
+        if (k.has("golem")) {
+            // blocky stone body
+            rect(g, 0.34 + step, 0.78, 0.12, GROUND - 0.78, k.dark, c);
+            rect(g, 0.54 - step, 0.78, 0.12, GROUND - 0.78, k.dark, c);
+            rect(g, 0.28, 0.40, 0.44, 0.40, k.main, c);
+            rect(g, 0.32, 0.44, 0.16, 0.12, k.light, c);
+            rect(g, 0.16, 0.44 + step, 0.12, 0.34, k.main, c);
+            rect(g, 0.72, 0.44 - step, 0.12, 0.34, k.main, c);
+            rect(g, 0.38, 0.24, 0.24, 0.17, k.main, c);
+            dot(g, 0.46, 0.31, k.has("glow_eyes") ? k.accent : BLACK, c);
+            dot(g, 0.56, 0.31, k.has("glow_eyes") ? k.accent : BLACK, c);
+            line(g, 0.40, 0.52, 0.52, 0.66, 0.02, k.has("fire") ? k.accent : k.dark, c);
+            line(g, 0.60, 0.46, 0.54, 0.74, 0.02, k.has("fire") ? k.accent : k.dark, c);
+            if (k.has("crystals")) {
+                poly(g, k.light, 0.30, 0.42, 0.34, 0.18, 0.40, 0.42);
+                poly(g, k.accent, 0.62, 0.42, 0.68, 0.22, 0.72, 0.42);
+            }
+            if (k.has("fire")) {
+                flames(g, 0.5, 0.25, 0.06, k);
+            }
+            return;
+        }
+        boolean big = k.has("fur");
+        double bodyTop = big ? 0.36 : 0.44, bodyW = big ? 0.24 : 0.16;
+        // legs
+        rect(g, 0.42 + step, 0.76, 0.07, GROUND - 0.76, k.dark, c);
+        rect(g, 0.52 - step, 0.76, 0.07, GROUND - 0.76, k.dark, c);
+        if (k.has("tail")) {
+            curve(g, 0.04, k.main, c, 0.38, 0.72, 0.2, 0.78, 0.16 + step, 0.66);
+        }
+        // body
+        if (big) {
+            ellipse(g, 0.5, 0.58, bodyW, 0.24, k.main, c);
+            ellipse(g, 0.54, 0.62, bodyW * 0.6, 0.15, k.light, c);
+        } else {
+            poly(g, k.dark, 0.5 - bodyW, 0.78, 0.5 - bodyW * 0.7, bodyTop, 0.5 + bodyW * 0.7, bodyTop, 0.5 + bodyW, 0.78);
+            rect(g, 0.5 - bodyW * 0.8, 0.64, bodyW * 1.6, 0.04, darken(k.dark, 0.7), c);
+        }
+        if (k.has("scales") || k.has("spikes")) {
+            for (int i = 0; i < 4; i++) {
+                dot(g, 0.44 + (i % 2) * 0.08, 0.5 + i * 0.06, k.has("spikes") ? k.light : k.light, c);
+            }
+        }
+        // arms + weapon
+        double handX = 0.68, handY = big ? 0.68 : 0.62;
+        line(g, 0.56, bodyTop + 0.06, handX, handY - step, big ? 0.08 : 0.05, k.main, c);
+        ellipse(g, handX, handY - step, 0.035, 0.035, k.main, c);
+        if (k.has("club")) {
+            line(g, handX, handY - step, handX + 0.12, handY - 0.22 - step, 0.05, 0x7A5230, c);
+            ellipse(g, handX + 0.13, handY - 0.24 - step, 0.06, 0.06, 0x7A5230, c);
+        } else if (k.has("spear")) {
+            line(g, handX - 0.1, handY + 0.1, handX + 0.16, handY - 0.36, 0.03, 0x7A5230, c);
+            poly(g, k.accent, handX + 0.13, handY - 0.34, handX + 0.2, handY - 0.46, handX + 0.19, handY - 0.32);
+        } else if (k.has("bow")) {
+            curve(g, 0.03, k.accent, c, handX + 0.04, handY - 0.2, handX + 0.16, handY, handX + 0.04, handY + 0.2);
+            line(g, handX + 0.04, handY - 0.2, handX + 0.04, handY + 0.2, 0.012, 0xE8E8E8, c);
+        } else if (k.has("staff")) {
+            line(g, handX + 0.02, GROUND - 0.02, handX + 0.06, 0.22, 0.03, 0x7A5230, c);
+            ellipse(g, handX + 0.06, 0.2, 0.045, 0.045, k.accent, c);
+        } else if (k.has("bomb")) {
+            ellipse(g, handX + 0.04, handY - 0.02, 0.06, 0.06, k.accent, c);
+            line(g, handX + 0.06, handY - 0.08, handX + 0.1, handY - 0.14, 0.02, 0xF0A030, c);
+        }
+        if (k.has("shield")) {
+            rect(g, 0.58, 0.48, 0.1, 0.22, k.accent, c);
+            rect(g, 0.6, 0.5, 0.06, 0.18, darken(k.accent, 0.7), c);
+        }
+        // head
+        double hx = 0.52, hy = bodyTop - (big ? 0.06 : 0.1), hr = big ? 0.1 : 0.11;
+        if (k.has("mushroom_cap")) {
+            ellipse(g, hx, hy + 0.04, hr * 0.7, hr * 0.8, k.light, c);
+            ellipse(g, hx, hy - hr * 0.5, hr * 1.7, hr * 0.9, k.accent, c);
+            dot(g, hx - hr * 0.6, hy - hr * 0.8, WHITE, c);
+            dot(g, hx + hr * 0.5, hy - hr * 0.6, WHITE, c);
+            dot(g, hx + hr * 0.3, hy + 0.04, BLACK, c);
+            return;
+        }
+        ellipse(g, hx, hy, hr, hr, k.main, c);
+        if (k.has("ears_pointy")) {
+            poly(g, k.main, hx - hr * 0.8, hy - hr * 0.1, hx - hr * 1.8, hy - hr * 0.7, hx - hr * 0.6, hy + hr * 0.3);
+        }
+        if (k.has("hood")) {
+            poly(g, k.dark, hx - hr * 1.3, hy + hr * 0.9, hx - hr * 1.1, hy - hr * 1.0, hx + hr * 0.3, hy - hr * 1.5, hx + hr * 0.6, hy - hr * 0.6, hx - hr * 0.3, hy + hr * 0.9);
+        }
+        if (k.has("hat")) {
+            poly(g, k.dark, hx - hr * 1.6, hy - hr * 0.5, hx + hr * 1.6, hy - hr * 0.5, hx - hr * 0.2, hy - hr * 3.0);
+        }
+        if (k.has("horns")) {
+            poly(g, 0xE8DCC0, hx - hr * 0.6, hy - hr * 0.6, hx - hr * 0.9, hy - hr * 1.7, hx - hr * 0.2, hy - hr * 0.9);
+            poly(g, 0xE8DCC0, hx + hr * 0.2, hy - hr * 0.8, hx + hr * 0.4, hy - hr * 1.8, hx + hr * 0.7, hy - hr * 0.6);
+        }
+        if (k.has("flower")) {
+            ellipse(g, hx, hy - hr * 1.1, hr * 0.5, hr * 0.4, k.accent, c);
+            dot(g, hx, hy - hr * 1.1, 0xF0A030, c);
+        }
+        eye(g, hx + hr * 0.45, hy - hr * 0.1, k, false);
+        if (k.has("fire")) {
+            flames(g, hx, hy - hr, 0.04, k);
+        }
+    }
+
+    // ------------------------------------------------------------------ HOPPERS (frogs, toads)
+
+    private static void drawHopper(Graphics2D g, Look k) {
+        int c = k.c;
+        boolean jump = k.f1();
+        double by = jump ? 0.66 : 0.76;
+        // back leg
+        if (jump) {
+            line(g, 0.34, by + 0.04, 0.16, GROUND - 0.02, 0.06, k.dark, c);
+        } else {
+            ellipse(g, 0.32, by + 0.08, 0.12, 0.08, k.dark, c);
+        }
+        ellipse(g, 0.5, by, 0.24, 0.15, k.main, c);
+        ellipse(g, 0.54, by + 0.06, 0.16, 0.07, k.light, c);
+        if (k.has("spots")) {
+            dot(g, 0.42, by - 0.06, k.dark, c);
+            dot(g, 0.5, by - 0.09, k.dark, c);
+            dot(g, 0.36, by - 0.02, k.dark, c);
+        }
+        if (k.has("venom")) {
+            dot(g, 0.46, by - 0.04, k.accent, c);
+        }
+        line(g, 0.62, by + 0.08, 0.66, GROUND - 0.01, 0.04, k.main, c);
+        // bulging eyes
+        ellipse(g, 0.64, by - 0.12, 0.06, 0.06, k.main, c);
+        ellipse(g, 0.65, by - 0.12, 0.03, 0.03, k.accent, c);
+        dot(g, 0.66, by - 0.12, BLACK, c);
+        line(g, 0.66, by + 0.0, 0.74, by + 0.02, 0.02, k.dark, c);
+    }
+
+    // ------------------------------------------------------------------ WISPS (elementals, spirits)
+
+    private static void drawWisp(Graphics2D g, Look k) {
+        int c = k.c;
+        double cy = 0.56 + (k.f1() ? -0.03 : 0.03);
+        // tail
+        poly(g, k.main, 0.36, cy, 0.64, cy, 0.5 + (k.f1() ? 0.06 : -0.06), cy + 0.36);
+        ellipse(g, 0.5, cy, 0.24, 0.24, k.main, c);
+        ellipse(g, 0.5, cy, 0.15, 0.15, k.light, c);
+        if (k.has("fire")) {
+            flames(g, 0.5, cy - 0.16, 0.08, k);
+        }
+        if (k.has("ice")) {
+            poly(g, WHITE, 0.46, cy - 0.2, 0.5, cy - 0.42, 0.54, cy - 0.2);
+            poly(g, k.light, 0.28, cy - 0.06, 0.12, cy - 0.12, 0.28, cy + 0.04);
+            poly(g, k.light, 0.72, cy - 0.06, 0.88, cy - 0.12, 0.72, cy + 0.04);
+        }
+        if (k.has("dust")) {
+            curve(g, 0.03, k.dark, c, 0.3, cy + 0.1, 0.5, cy + 0.3, 0.72, cy + 0.12);
+            curve(g, 0.03, k.dark, c, 0.34, cy - 0.12, 0.5, cy - 0.3, 0.68, cy - 0.1);
+        }
+        if (k.has("glow")) {
+            dot(g, 0.22, cy - 0.2, k.light, c);
+            dot(g, 0.8, cy + 0.1, k.light, c);
+        }
+        dot(g, 0.46, cy - 0.03, BLACK, c);
+        dot(g, 0.56, cy - 0.03, BLACK, c);
+    }
+
+    // ------------------------------------------------------------------ DRAKES AND DRAGONS
+
+    private static void drawDrake(Graphics2D g, Look k, boolean dragon) {
+        int c = k.c;
+        boolean up = !k.f1();
+        double by = dragon ? 0.64 : 0.6, brx = dragon ? 0.27 : 0.24, bry = dragon ? 0.15 : 0.13;
+        // tail
+        poly(g, k.main, 0.26, by - 0.04, 0.26, by + 0.06, 0.02, by + 0.12 + (up ? 0 : 0.03));
+        if (k.has("spikes")) {
+            for (int i = 0; i < 4; i++) {
+                double sx = 0.08 + i * 0.06;
+                poly(g, k.dark, sx, by + 0.09 - i * 0.015, sx + 0.025, by + 0.03 - i * 0.015, sx + 0.05, by + 0.08 - i * 0.015);
+            }
+        }
+        // far wing
+        double wy = up ? 0.08 : 0.5;
+        if (dragon) {
+            dragonWing(g, k, 0.58, by - 0.13, up, k.dark, darken(k.accent, 0.6));
+        } else {
+            poly(g, k.dark, 0.36, by - 0.06, 0.62, by - 0.06, 0.2, wy);
+        }
+        // legs
+        rect(g, 0.32, by + 0.06, 0.06, GROUND - by - 0.06, k.dark, c);
+        rect(g, 0.52, by + 0.06, 0.06, GROUND - by - 0.06, k.dark, c);
+        // body and belly plates
+        ellipse(g, 0.44, by, brx, bry, k.main, c);
+        ellipse(g, 0.46, by + bry * 0.45, brx * 0.7, bry * 0.4, k.light, c);
+        if (dragon) {
+            for (int i = 0; i < 4; i++) {
+                rect(g, 0.34 + i * 0.06, by + bry * 0.25, 0.01, bry * 0.5, darken(k.light, 0.8), c);
+            }
+        }
+        // neck and head
+        double hx = dragon ? 0.8 : 0.78, hy = dragon ? 0.3 : 0.34;
+        line(g, 0.58, by - 0.04, hx - 0.04, hy + 0.04, dragon ? 0.12 : 0.1, k.main, c);
+        ellipse(g, hx, hy, 0.09, 0.07, k.main, c);
+        ellipse(g, hx + 0.08, hy + 0.02, 0.07, 0.04, k.main, c);
+        eye(g, hx + 0.02, hy - 0.02, k, false);
+        if (k.has("horns")) {
+            line(g, hx - 0.04, hy - 0.05, hx - 0.12, hy - 0.16, 0.035, 0xE8DCC0, c);
+            line(g, hx + 0.01, hy - 0.06, hx - 0.03, hy - 0.18, 0.035, 0xE8DCC0, c);
+        }
+        if (k.has("fire") || dragon) {
+            ellipse(g, hx + 0.16, hy + 0.03, 0.04, 0.025, up ? k.accent : 0xFFE080, c);
+        }
+        // near wing (membrane with the accent)
+        if (dragon) {
+            dragonWing(g, k, 0.5, by - 0.08, up, k.main, k.accent);
+        } else {
+            wy = up ? 0.04 : 0.46;
+            poly(g, k.main, 0.4, by - 0.08, 0.66, by - 0.08, 0.3, wy);
+            poly(g, k.accent, 0.44, by - 0.09, 0.6, by - 0.09, 0.36, (wy + by - 0.08) / 2);
+        }
+        if (k.has("spikes")) {
+            for (int i = 0; i < 4; i++) {
+                double sx = 0.32 + i * 0.07;
+                poly(g, k.dark, sx, by - bry * 0.8, sx + 0.03, by - bry * 1.4, sx + 0.06, by - bry * 0.8);
+            }
+        }
+    }
+
+    /** Big bat-like dragon wing with finger bones and a scalloped edge, raised or lowered. */
+    private static void dragonWing(Graphics2D g, Look k, double sx, double sy, boolean up, int skin, int membrane) {
+        int c = k.c;
+        if (up) {
+            poly(g, skin, sx, sy, sx - 0.08, sy - 0.36, sx - 0.44, sy - 0.48, sx - 0.36, sy - 0.27,
+                    sx - 0.28, sy - 0.22, sx - 0.22, sy - 0.09, sx - 0.12, sy - 0.05);
+            poly(g, membrane, sx - 0.05, sy - 0.05, sx - 0.1, sy - 0.3, sx - 0.34, sy - 0.38, sx - 0.2, sy - 0.12);
+            line(g, sx - 0.08, sy - 0.36, sx - 0.36, sy - 0.27, 0.02, k.dark, c);
+            line(g, sx - 0.08, sy - 0.36, sx - 0.22, sy - 0.09, 0.02, k.dark, c);
+            line(g, sx, sy, sx - 0.08, sy - 0.36, 0.035, k.dark, c);
+        } else {
+            poly(g, skin, sx, sy, sx - 0.1, sy - 0.12, sx - 0.46, sy + 0.08, sx - 0.34, sy + 0.16,
+                    sx - 0.26, sy + 0.12, sx - 0.18, sy + 0.16, sx - 0.06, sy + 0.07);
+            poly(g, membrane, sx - 0.06, sy - 0.02, sx - 0.12, sy - 0.08, sx - 0.36, sy + 0.08, sx - 0.16, sy + 0.1);
+            line(g, sx - 0.1, sy - 0.12, sx - 0.34, sy + 0.16, 0.02, k.dark, c);
+            line(g, sx - 0.1, sy - 0.12, sx - 0.18, sy + 0.16, 0.02, k.dark, c);
+            line(g, sx, sy, sx - 0.1, sy - 0.12, 0.035, k.dark, c);
+        }
     }
 
     // ------------------------------------------------------------------ SHAMAN

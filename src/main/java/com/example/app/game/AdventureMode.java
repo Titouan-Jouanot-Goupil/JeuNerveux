@@ -7,8 +7,7 @@ import com.example.app.world.WorldStore;
 import java.awt.*;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-
-import static com.example.app.game.AnimalType.*;
+import java.util.List;
 
 /**
  * Adventure: a streamed world of zones. Each zone's boss guards the gates to the next one.
@@ -17,12 +16,8 @@ import static com.example.app.game.AnimalType.*;
  */
 public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
-    private static final AnimalType[][] ZONE_TYPES = {
-            {MOUSE, RAT, RABBIT},
-            {CAT, FOX, BOAR},
-            {DOG, WOLF, DEER, SNAKE},
-            {BEAR, WOLF}};
-    private static final int[][] ZONE_WEIGHTS = {{4, 3, 3}, {3, 3, 2}, {3, 3, 2, 2}, {2, 1}};
+    /** Spawn table of each zone (creatures.csv, weighted). */
+    private static final List<AnimalType>[] ZONE_POOLS = zonePools();
     private static final double BOSS_LEASH_TILES = 7;
     public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
 
@@ -31,6 +26,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private int playerZone = -1;
     private double bannerTimer;
     private String bannerTitle, bannerSub;
+
+    @SuppressWarnings("unchecked")
+    private static List<AnimalType>[] zonePools() {
+        List<AnimalType>[] pools = new List[10];
+        for (int z = 0; z < pools.length; z++) {
+            pools[z] = AnimalType.ofZone(z);
+        }
+        return pools;
+    }
 
     public WorldInfo info() {
         return info;
@@ -76,34 +80,24 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public int packSize(AnimalType t) {
-        int min, max;
-        switch (t) {
-            case MOUSE, RAT, WOLF -> { min = 3; max = 5; }
-            case RABBIT, CAT, FOX -> { min = 2; max = 4; }
-            case DOG -> { min = 3; max = 4; }
-            case BOAR, DEER -> { min = 2; max = 3; }
-            case SNAKE -> { min = 1; max = 3; }
-            case BEAR -> { min = 1; max = 2; }
-            default -> { min = 1; max = 1; }
-        }
-        return min + (int) (Math.random() * (max - min + 1));
+        return t.packSize();
     }
 
     @Override
     public AnimalType pickType(int zone) {
-        int z = Math.min(zone, ZONE_TYPES.length - 1);
+        List<AnimalType> pool = ZONE_POOLS[Math.max(0, Math.min(zone, ZONE_POOLS.length - 1))];
         int total = 0;
-        for (int wgt : ZONE_WEIGHTS[z]) {
-            total += wgt;
+        for (AnimalType t : pool) {
+            total += t.weight;
         }
         int roll = (int) (Math.random() * total);
-        for (int i = 0; i < ZONE_TYPES[z].length; i++) {
-            roll -= ZONE_WEIGHTS[z][i];
+        for (AnimalType t : pool) {
+            roll -= t.weight;
             if (roll < 0) {
-                return ZONE_TYPES[z][i];
+                return t;
             }
         }
-        return ZONE_TYPES[z][0];
+        return pool.getFirst();
     }
 
     @Override
@@ -112,12 +106,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         WildPack pack = w.spawnPack(boss, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = zone;
         Unit u = pack.members.getFirst();
-        // Escorts (normal animals of the same pack, capturable)
-        switch (zone) {
-            case 0 -> w.addToPack(pack, RAT, 4);
-            case 1 -> w.addToPack(pack, FOX, 3);
-            case 2 -> w.addToPack(pack, WOLF, 4);
-            default -> w.addToPack(pack, BEAR, 2);
+        // Escorts: creatures the boss commands (capturable)
+        AnimalType escort = boss.summonType() != null ? boss.summonType() : boss.baseType();
+        if (escort != null && !escort.boss) {
+            w.addToPack(pack, escort, 3);
         }
         return u;
     }

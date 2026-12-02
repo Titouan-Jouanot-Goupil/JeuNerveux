@@ -83,6 +83,7 @@ public class World {
     public double essenceEarned;
     private boolean committed;
     public final HeroRoster heroes;
+    public final Behaviors behaviors;
 
     private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
     private static final Color LEVEL_TEXT = new Color(255, 225, 90);
@@ -98,17 +99,39 @@ public class World {
         this.grid = new SpatialGrid(ts * 2);
         this.camera = new Camera(gc);
         this.heroes = new HeroRoster(this);
+        this.behaviors = new Behaviors(this);
         gc.setTracked(camera);
         mode.attach(this);
     }
 
     public void start() {
         mode.start();
+        debugSpawn();
         flushAdds();
         if (player != null) {
             camera.snapTo(player.x, player.y);
         }
     }
+
+    /** Debug: -Djn.spawn=ember_dragon or -Djn.spawn=goblin_archer:4,bee:3 spawns packs next to the shaman. */
+    private void debugSpawn() {
+        String spec = System.getProperty("jn.spawn");
+        if (spec == null || player == null) {
+            return;
+        }
+        int i = 0;
+        for (String part : spec.split(",")) {
+            String[] kv = part.trim().split(":");
+            AnimalType t = AnimalType.byId(kv[0]);
+            int n = kv.length > 1 ? Integer.parseInt(kv[1]) : 1;
+            double angle = i++ * 1.3;
+            WildPack p = spawnPack(t, player.x + Math.cos(angle) * ts * 7, player.y + Math.sin(angle) * ts * 7, n, 12);
+            p.aggro = true;
+        }
+    }
+
+    /** Debug: -Djn.god=true keeps the shaman alive. */
+    private static final boolean GOD = Boolean.getBoolean("jn.god");
 
     // ------------------------------------------------------------------ SPAWNING
 
@@ -278,6 +301,7 @@ public class World {
             } else {
                 wildBehaviour(u, dt);
             }
+            behaviors.think(u, dt);
         }
 
         // Movement (with soft separation between creatures)
@@ -339,6 +363,10 @@ public class World {
             }
         }
 
+        behaviors.update(dt);
+        if (GOD && player != null && !player.dead) {
+            player.hp = player.maxHp;
+        }
         processDeaths();
         heroes.update(dt);
         abilities.update(dt);
@@ -696,6 +724,11 @@ public class World {
         double hw = u.radius * 0.8;
         double top = y - u.radius * 0.8;
         var tm = gc.tileM;
+        if (u.flying) {
+            // Flyers cross water, bog and lava
+            return tm.isBlockedForFlyer(x - hw, top) || tm.isBlockedForFlyer(x + hw, top)
+                    || tm.isBlockedForFlyer(x - hw, y) || tm.isBlockedForFlyer(x + hw, y);
+        }
         if (tm.isSolidAt(x - hw, top) || tm.isSolidAt(x + hw, top)
                 || tm.isSolidAt(x - hw, y) || tm.isSolidAt(x + hw, y)) {
             return true;
@@ -712,7 +745,11 @@ public class World {
     public void attack(Unit attacker, Unit victim) {
         attacker.atkTimer = attacker.atkInterval;
         attacker.attackAnimTimer = attacker.isPlayer ? 0.25 : 0.2;
+        if (behaviors.onAttack(attacker, victim)) {
+            return;
+        }
         damage(victim, attacker.effectiveDamage(), attacker);
+        behaviors.onHit(attacker, victim, attacker.effectiveDamage());
         if (attacker.boss) {
             // Bosses cleave: hit up to two more enemies around the main target
             grid.query(victim.x, victim.y, ts * 1.2, victim.team, scratch);
@@ -730,7 +767,7 @@ public class World {
         if (victim.dead) {
             return;
         }
-        if (victim.isPlayer && dashTimer > 0) {
+        if (victim.isPlayer && (dashTimer > 0 || GOD)) {
             return;
         }
         victim.hp -= amount;
@@ -763,6 +800,7 @@ public class World {
             return;
         }
         for (Unit v : deaths) {
+            behaviors.onDeath(v);
             units.remove(v);
             if (v.pack != null) {
                 v.pack.members.remove(v);
@@ -798,8 +836,8 @@ public class World {
     /** Rewards common to every mode, then the mode's own rules. */
     private void onWildKilled(Unit v) {
         stats.kills++;
-        gainXp(v.type.xp * (v.elite ? 3 : 1) * rewardMul);
-        addEssence(v.type.essence * (v.elite ? 3 : 1) * rewardMul);
+        gainXp(v.type.xp * (v.elite ? 3 : 1) * rewardMul * v.rewardMul);
+        addEssence(v.type.essence * (v.elite ? 3 : 1) * rewardMul * v.rewardMul);
         heroes.onKill(v.type.baseType());
         Unit m = tryCapture(v);
         if (m != null) {
@@ -1017,6 +1055,7 @@ public class World {
         for (Unit u : drawList) {
             u.drawHealthBar(g2, camX, camY, u.isPlayer || u.boss);
         }
+        behaviors.draw(g2, camX, camY);
         effects.drawTop(g2, camX, camY);
     }
 }

@@ -32,6 +32,19 @@ public final class Assets {
     }
 
     /** Load "directory/name.png" from the resources (or the user folder). Missing images are generated. */
+    private static final java.util.Map<String, Boolean> HAS_RAW = new java.util.HashMap<>();
+
+    /** True if an original PNG exists (classic art only covers the first animals). */
+    public static boolean hasRaw(String directory, String name) {
+        return HAS_RAW.computeIfAbsent(directory + "/" + name, k -> {
+            try (InputStream is = FileUtils.loadFile(directory, name + ".png")) {
+                return is != null;
+            } catch (Exception e) {
+                return false;
+            }
+        });
+    }
+
     public static BufferedImage raw(String directory, String name) {
         String key = directory + "/" + name;
         BufferedImage image = RAW.get(key);
@@ -63,7 +76,7 @@ public final class Assets {
             if (variant == V_FLASH) {
                 base = flash(animal(type, left, V_NORMAL, px, frame));
             } else {
-                if (CLASSIC) {
+                if (CLASSIC && hasRaw("entities/animals", type.sprite + "_right")) {
                     BufferedImage src = raw("entities/animals", type.sprite + (left ? "_left" : "_right"));
                     base = scaled(src, px, px);
                 } else {
