@@ -26,6 +26,11 @@ public class TitleMode extends GameMode {
     }
 
     @Override
+    public GameMode freshCopy() {
+        return new TitleMode();
+    }
+
+    @Override
     public String name() {
         return "Title";
     }

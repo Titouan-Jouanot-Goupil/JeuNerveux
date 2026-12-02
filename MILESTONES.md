@@ -7,7 +7,7 @@ Each milestone is one commit; the version is in the commit message.
 |---|---------|-----------|--------|
 | M0 | v1.2.0 | Setup: JDK (IntelliJ JBR 21), Gradle build, milestone log | Done |
 | M1 | v1.3.0 | Optimized core rewrite + bug fixes | Done |
-| M2 | v1.4.0 | Combat AI, HUD, game over, pause | Planned |
+| M2 | v1.4.0 | Combat AI, HUD, game over, pause | Done |
 | M3 | v1.5.0 | Leveling, army grows with level | Planned |
 | M3b | v1.5.5 | Hero animals | Planned |
 | M4 | v1.6.0 | Permanent progression (Spirit Essence, Shaman Camp) | Planned |
@@ -47,4 +47,17 @@ The original `TODO: complete refactor for optimization` is done. The old entity 
 - Debug: `-Djn.autopilot=<seconds> -Djn.shots=<folder>` runs a scripted player that logs stats and saves frames.
 
 Measured (autopilot, 175-185 units on map2-sav1): steady 60 FPS, game process ~9 s CPU over 3 min.
-The map editor (editorMode) still works and now starts a free-roam session on the loaded map.
+The map editor (editorMode) compiles and now starts a free-roam session on the loaded map (not play-tested yet).
+
+## M2 - Combat feel, HUD, end of run (v1.4.0)
+
+- HUD: health bar with numbers, army count, run time, kills, dash cooldown.
+- Army units have a green marker under their feet; enemies show a red bar once hurt.
+- Floating damage numbers for hits dealt and taken by the shaman.
+- Dash on Space (0.2 s burst, invulnerable, 2.5 s cooldown) to escape bad fights.
+- Out-of-combat regeneration (4 % max HP per second after 4 s without fighting) for everyone,
+  so a lost fight is not the end of the run.
+- Wild packs: neutral packs only fight back, aggressive ones attack on sight; the whole pack
+  aggroes together and gives up (goes home and heals) when dragged more than 12 tiles away.
+- End of run screen (death, victory, abandon) with a summary; Play again / Title.
+- Pause menu (Esc): Resume, Abandon run, Quit to title.

@@ -2,6 +2,7 @@ package com.example.app.screen;
 
 import com.example.app.GameCanvas;
 import com.example.app.game.GameMode;
+import com.example.app.game.Hud;
 import com.example.app.game.World;
 import com.example.app.ui.Gui;
 
@@ -23,7 +24,7 @@ public class PlayScreen implements Screen {
 
     @Override
     public void update(double dt) {
-        if (gc.keyH.isPressed(KeyEvent.VK_ESCAPE)) {
+        if (gc.keyH.isPressed(KeyEvent.VK_ESCAPE) && !world.ending) {
             paused = !paused;
         }
         world.paused = paused;
@@ -33,19 +34,30 @@ public class PlayScreen implements Screen {
     @Override
     public void draw(Graphics2D g2) {
         world.draw(g2);
+        Hud.draw(g2, world);
         world.mode.drawHud(g2);
+
+        int cx = gc.screenWidth / 2;
+        if (world.ending) {
+            Gui.textCentered(g2, world.endTitle, cx, gc.screenHeight / 2 - 40, Gui.TITLE,
+                    world.victory ? Gui.GOLD : new Color(235, 90, 80));
+        }
 
         if (paused) {
             Gui.dim(g2, gc.screenWidth, gc.screenHeight, 140);
-            int cx = gc.screenWidth / 2;
-            Gui.panel(g2, cx - 170, 150, 340, 230);
-            Gui.textCentered(g2, "Paused", cx, 200, Gui.H1, Gui.GOLD);
-            if (Gui.button(gc, g2, cx - 130, 230, 260, 44, "Resume", true)) {
+            Gui.panel(g2, cx - 170, 130, 340, 300);
+            Gui.textCentered(g2, "Paused", cx, 180, Gui.H1, Gui.GOLD);
+            if (Gui.button(gc, g2, cx - 130, 210, 260, 44, "Resume", true)) {
                 paused = false;
             }
-            if (Gui.button(gc, g2, cx - 130, 290, 260, 44, "Back to title", true)) {
+            if (Gui.button(gc, g2, cx - 130, 266, 260, 44, "Abandon run", world.player != null)) {
+                paused = false;
+                world.endRun(false, "Run abandoned");
+            }
+            if (Gui.button(gc, g2, cx - 130, 322, 260, 44, "Quit to title", true)) {
                 gc.showTitle();
             }
+            Gui.textCentered(g2, "Move: ZQSD / WASD / arrows   Dash: Space", cx, 400, Gui.SMALL, Gui.MUTED);
         }
     }
 }

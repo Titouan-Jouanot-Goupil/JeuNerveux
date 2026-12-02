@@ -157,10 +157,19 @@ public class Unit {
         int sy = (int) y - camY;
         boolean moving = moveX != 0 || moveY != 0;
 
-        // Shadow
-        g2.setColor(SHADOW);
+        // Shadow (allies get a green marker so the army is easy to tell apart)
         int shadowW = (int) (px * 0.55);
-        g2.fillOval(sx - shadowW / 2, sy - px / 14, shadowW, Math.max(4, px / 7));
+        int shadowH = Math.max(4, px / 7);
+        if (team == TEAM_PLAYER && !isPlayer) {
+            g2.setColor(ALLY_SHADOW);
+            g2.fillOval(sx - shadowW / 2, sy - px / 14, shadowW, shadowH);
+            g2.setColor(ALLY_RING);
+            g2.setStroke(THIN);
+            g2.drawOval(sx - shadowW / 2, sy - px / 14, shadowW, shadowH);
+        } else {
+            g2.setColor(SHADOW);
+            g2.fillOval(sx - shadowW / 2, sy - px / 14, shadowW, shadowH);
+        }
 
         // Hero aura
         if (hero) {
@@ -229,6 +238,8 @@ public class Unit {
     }
 
     private static final Color SHADOW = new Color(0, 0, 0, 60);
+    private static final Color ALLY_SHADOW = new Color(40, 200, 70, 70);
+    private static final Color ALLY_RING = new Color(90, 255, 120, 150);
     private static final Color HERO_RING = new Color(255, 215, 60);
     private static final Color BAR_BACK = new Color(20, 20, 20, 200);
     private static final Color BAR_ALLY = new Color(80, 220, 90);

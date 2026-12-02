@@ -24,6 +24,13 @@ public abstract class GameMode {
     public void onPlayerDeath() {
     }
 
+    /** Called once when the run ends (save progress here). */
+    public void onRunEnd(boolean victory) {
+    }
+
+    /** A new instance of this mode, to play again. */
+    public abstract GameMode freshCopy();
+
     /** Extra HUD drawn on top of the world. */
     public void drawHud(Graphics2D g2) {
     }

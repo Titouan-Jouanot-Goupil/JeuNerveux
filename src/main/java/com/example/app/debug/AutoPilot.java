@@ -29,6 +29,7 @@ public class AutoPilot {
     private boolean captureRequested;
     private int shotIndex;
     private int dx, dy;
+    private double endScreenTimer;
 
     public static AutoPilot fromProperties(GameCanvas gc) {
         String d = System.getProperty("jn.autopilot");
@@ -58,6 +59,17 @@ public class AutoPilot {
         if (t >= nextShot) {
             nextShot += 6;
             captureRequested = shots != null;
+        }
+        if (gc.getScreen() instanceof com.example.app.screen.RunEndScreen) {
+            endScreenTimer += dt;
+            if (endScreenTimer > 0.5 && endScreenTimer - dt <= 0.5) {
+                captureRequested = shots != null;
+                System.out.println("[AP] run ended");
+            }
+            if (endScreenTimer > 2) {
+                endScreenTimer = 0;
+                gc.startRun(new AdventureMode());
+            }
         }
         World w = gc.getScreen() instanceof PlayScreen ps ? ps.world : null;
         if (w != null && w.player != null && !w.player.dead) {
@@ -123,6 +135,7 @@ public class AutoPilot {
             if (p.hpRatio() < 0.35 && best != null) {
                 tx = p.x - (best.x - p.x);
                 ty = p.y - (best.y - p.y);
+                gc.keyH.inject(KeyEvent.VK_SPACE, true);
             } else if (best != null) {
                 tx = best.x;
                 ty = best.y;
@@ -133,6 +146,9 @@ public class AutoPilot {
             if (Math.random() < 0.1) {
                 dx = (int) (Math.random() * 3) - 1;
             }
+        }
+        if (thinkTimer < 0.25) {
+            gc.keyH.inject(KeyEvent.VK_SPACE, false);
         }
         gc.keyH.inject(KeyEvent.VK_D, dx > 0);
         gc.keyH.inject(KeyEvent.VK_Q, dx < 0);

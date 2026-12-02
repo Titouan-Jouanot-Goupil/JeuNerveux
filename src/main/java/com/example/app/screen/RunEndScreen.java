@@ -1,0 +1,65 @@
+package com.example.app.screen;
+
+import com.example.app.GameCanvas;
+import com.example.app.game.RunStats;
+import com.example.app.game.World;
+import com.example.app.ui.Gui;
+
+import java.awt.*;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Summary shown when a run ends (death, victory or abandon). */
+public class RunEndScreen implements Screen {
+
+    private final GameCanvas gc;
+    private final World world;
+
+    public RunEndScreen(GameCanvas gc, World world) {
+        this.gc = gc;
+        this.world = world;
+    }
+
+    @Override
+    public void update(double dt) {
+        // The world stays frozen behind the summary
+    }
+
+    protected List<String[]> lines() {
+        RunStats s = world.stats;
+        List<String[]> lines = new ArrayList<>();
+        lines.add(new String[]{"Time", RunStats.formatTime(s.time)});
+        lines.add(new String[]{"Animals defeated", String.valueOf(s.kills)});
+        lines.add(new String[]{"Animals tamed", String.valueOf(s.captures)});
+        lines.add(new String[]{"Biggest army", String.valueOf(s.maxArmy)});
+        return lines;
+    }
+
+    @Override
+    public void draw(Graphics2D g2) {
+        world.draw(g2);
+        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 160);
+
+        int cx = gc.screenWidth / 2;
+        int pw = 420, ph = 400, px = cx - pw / 2, py = 70;
+        Gui.panel(g2, px, py, pw, ph);
+        Color titleColor = world.victory ? Gui.GOLD : new Color(235, 90, 80);
+        Gui.textCentered(g2, world.endTitle, cx, py + 55, Gui.H1, titleColor);
+        Gui.textCentered(g2, world.mode.name(), cx, py + 82, Gui.BODY, Gui.MUTED);
+
+        int y = py + 125;
+        for (String[] line : lines()) {
+            Gui.text(g2, line[0], px + 40, y, Gui.BODY, Gui.TEXT);
+            Gui.textRight(g2, line[1], px + pw - 40, y, Gui.BODY_BOLD, Gui.TEXT);
+            y += 28;
+        }
+
+        int bw = 160, bh = 44, by = py + ph - 70;
+        if (Gui.button(gc, g2, cx - bw - 10, by, bw, bh, "Play again", true)) {
+            gc.startRun(world.mode.freshCopy());
+        }
+        if (Gui.button(gc, g2, cx + 10, by, bw, bh, "Title", true)) {
+            gc.showTitle();
+        }
+    }
+}

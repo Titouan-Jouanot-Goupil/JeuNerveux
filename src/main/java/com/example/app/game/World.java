@@ -29,8 +29,19 @@ public class World {
     public final Army army = new Army();
     public Unit player;
 
+    public final RunStats stats = new RunStats();
     public double time;
     public boolean paused;
+
+    // END OF RUN
+    public boolean ending;
+    public boolean victory;
+    public String endTitle;
+    private double endTimer;
+
+    // DASH
+    public double dashTimer, dashCooldown;
+    public static final double DASH_COOLDOWN = 2.5;
     public final double[] tmp = new double[2];
 
     // Tunables
@@ -40,6 +51,9 @@ public class World {
     public static final double CHASE_TILES = 9.0;           // pack keeps chasing this far from its target
     public static final double REGEN_DELAY = 4.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.04;           // fraction of max hp per second
+
+    private static final Color DMG_TAKEN = new Color(255, 90, 80);
+    private static final Color DMG_DEALT = new Color(255, 245, 210);
 
     public World(GameCanvas gc, GameMode mode) {
         this.gc = gc;
@@ -144,6 +158,18 @@ public class World {
         return false;
     }
 
+    /** Finish the run: the world keeps animating a moment, then the end screen shows. */
+    public void endRun(boolean victory, String title) {
+        if (ending) {
+            return;
+        }
+        ending = true;
+        this.victory = victory;
+        this.endTitle = title;
+        endTimer = victory ? 3.0 : 2.2;
+        mode.onRunEnd(victory);
+    }
+
     public boolean isOnScreen(double x, double y, double margin) {
         int camX = camera.getCameraWorldX();
         int camY = camera.getCameraWorldY();
@@ -159,6 +185,16 @@ public class World {
         }
         time += dt;
         flushAdds();
+        if (!ending) {
+            stats.time += dt;
+            stats.maxArmy = Math.max(stats.maxArmy, army.size());
+        } else {
+            endTimer -= dt;
+            if (endTimer <= 0) {
+                gc.setScreen(new com.example.app.screen.RunEndScreen(gc, this));
+                return;
+            }
+        }
 
         grid.rebuild(units, gc.tileM.getWorldWidth(), gc.tileM.getWorldHeight());
 
@@ -265,6 +301,21 @@ public class World {
         }
         if (gc.editorMode && gc.keyH.isDown(KeyEvent.VK_C)) {
             p.moveSpeedMul = 4;
+        }
+
+        // Dash (short burst, invulnerable while dashing)
+        dashCooldown -= dt;
+        if (dashTimer > 0) {
+            dashTimer -= dt;
+            if (len == 0) {
+                p.moveX = p.facingLeft ? -1 : 1;
+                p.moveY = 0;
+            }
+            p.moveSpeedMul *= 3.2;
+        } else if (gc.keyH.isPressed(KeyEvent.VK_SPACE) && dashCooldown <= 0) {
+            dashTimer = 0.2;
+            dashCooldown = DASH_COOLDOWN;
+            effects.ring(p.x, p.y, 4, ts * 0.9, new Color(200, 230, 255), 0.3);
         }
 
         // Auto attack the nearest enemy in reach
@@ -500,7 +551,15 @@ public class World {
         if (victim.dead) {
             return;
         }
+        if (victim.isPlayer && dashTimer > 0) {
+            return;
+        }
         victim.hp -= amount;
+        if (victim.isPlayer) {
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Math.round(amount), DMG_TAKEN);
+        } else if (attacker != null && attacker.isPlayer) {
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, String.valueOf(Math.round(amount)), DMG_DEALT);
+        }
         victim.flashTimer = 0.1;
         victim.combatTimer = 0;
         victim.lastAttacker = attacker;
@@ -540,6 +599,7 @@ public class World {
                     army.assignSlots();
                 }
             } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
+                stats.kills++;
                 mode.onWildKilled(v, v.killer);
             }
         }
@@ -580,6 +640,7 @@ public class World {
         army.minions.add(m);
         army.assignSlots();
         addUnit(m);
+        stats.captures++;
         effects.ring(m.x, m.y, 4, ts, new Color(120, 255, 140), 0.45);
         return m;
     }

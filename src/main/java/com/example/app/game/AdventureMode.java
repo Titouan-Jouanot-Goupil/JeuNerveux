@@ -1,8 +1,6 @@
 package com.example.app.game;
 
-import com.example.app.ui.Gui;
-
-import java.awt.*;
+import java.awt.Color;
 
 /** Adventure: explore the map, grow an army and defeat the bear. */
 public class AdventureMode extends GameMode {
@@ -16,9 +14,6 @@ public class AdventureMode extends GameMode {
 
     private final int[] alive = new int[TYPES.length];
     private double respawnTimer;
-    private double endTimer = -1;
-    private String endText;
-    private Color endColor;
 
     @Override
     public void start() {
@@ -68,18 +63,13 @@ public class AdventureMode extends GameMode {
             }
         }
 
-        if (endTimer > 0) {
-            endTimer -= dt;
-            if (endTimer <= 0) {
-                w.gc.showTitle();
-            }
-        }
     }
 
     @Override
     public void onWildKilled(Unit victim, Unit killer) {
         if (victim.type == AnimalType.BEAR) {
-            end("Congratulations !!!", Gui.GOLD);
+            w.stats.bossesKilled++;
+            w.endRun(true, "Victory!");
         }
         Unit m = w.tryCapture(victim);
         if (m != null) {
@@ -89,25 +79,12 @@ public class AdventureMode extends GameMode {
 
     @Override
     public void onPlayerDeath() {
-        end("You died", new Color(230, 70, 60));
-    }
-
-    private void end(String text, Color color) {
-        if (endTimer < 0) {
-            endTimer = 3;
-            endText = text;
-            endColor = color;
-        }
+        w.endRun(false, "You died");
     }
 
     @Override
-    public void drawHud(Graphics2D g2) {
-        if (w.player != null) {
-            Gui.text(g2, "Army : " + w.army.size() + "/" + w.army.cap, 16, 28, Gui.H2, Gui.TEXT);
-        }
-        if (endTimer > 0) {
-            Gui.textCentered(g2, endText, w.gc.screenWidth / 2, w.gc.screenHeight / 2, Gui.TITLE, endColor);
-        }
+    public GameMode freshCopy() {
+        return new AdventureMode();
     }
 
     @Override

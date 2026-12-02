@@ -23,6 +23,11 @@ public class FreeRoamMode extends GameMode {
     }
 
     @Override
+    public GameMode freshCopy() {
+        return new FreeRoamMode();
+    }
+
+    @Override
     public String name() {
         return "Free roam";
     }
