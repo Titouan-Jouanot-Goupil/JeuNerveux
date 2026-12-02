@@ -23,7 +23,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             {DOG, WOLF, DEER, SNAKE},
             {BEAR, WOLF}};
     private static final int[][] ZONE_WEIGHTS = {{4, 3, 3}, {3, 3, 2}, {3, 3, 2, 2}, {2, 1}};
-    private static final String[] BIOMES = {"meadow", "forest", "peaks", "den"};
     private static final double BOSS_LEASH_TILES = 7;
     public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
 
@@ -46,7 +45,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void start() {
         SaveData save = SaveData.get();
         try {
-            info = WorldStore.ensureClassic(AdventureLayout.MAP, BIOMES);
+            info = WorldStore.ensureWorld();
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot build the adventure world", e);
         }

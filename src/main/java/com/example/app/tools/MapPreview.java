@@ -13,9 +13,8 @@ import java.util.List;
  */
 public final class MapPreview {
 
-    private static final String[] TILE_FILES = {"transparent", "grass", "wall", "earth", "sand", "water", "path_cross",
-            "path_horizontal", "path_vertical", "tree", "forest_grass", "rock_floor", "den_floor", "gate", "flowers",
-            "boulder", "pine", "bones", "road"};
+    private static final String[] TILE_FILES = java.util.Arrays.stream(com.example.app.tile.TileRegistry.ALL)
+            .map(com.example.app.tile.TileRegistry.Def::file).toArray(String[]::new);
 
     public static void main(String[] args) throws Exception {
         List<String> lines = Files.readAllLines(new File(args[0]).toPath());

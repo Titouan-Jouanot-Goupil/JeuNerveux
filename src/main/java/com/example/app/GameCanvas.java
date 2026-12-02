@@ -132,6 +132,20 @@ public class GameCanvas extends Canvas implements Runnable {
         setScreen(new TitleScreen(this));
     }
 
+    /** Start an adventure: builds the world first when the picture is new (loading screen). */
+    public void startAdventure() {
+        hideEditors();
+        try {
+            if (com.example.app.world.WorldStore.cachedWorld() != null) {
+                setScreen(new PlayScreen(this, new com.example.app.game.AdventureMode()));
+                return;
+            }
+        } catch (java.io.IOException e) {
+            e.printStackTrace();
+        }
+        setScreen(new com.example.app.screen.WorldBuildScreen(this));
+    }
+
     public void startRun(GameMode mode) {
         hideEditors();
         setScreen(new PlayScreen(this, mode));

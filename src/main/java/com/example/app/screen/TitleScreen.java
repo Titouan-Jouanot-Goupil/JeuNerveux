@@ -41,7 +41,7 @@ public class TitleScreen implements Screen {
 
         int bw = 280, bh = 46, x = cx - bw / 2, y = 200;
         if (Gui.button(gc, g2, x, y, bw, bh, "Adventure", true)) {
-            gc.startRun(new AdventureMode());
+            gc.startAdventure();
         }
         y += bh + 14;
         if (Gui.button(gc, g2, x, y, bw, bh, "Endless Survival", true)) {

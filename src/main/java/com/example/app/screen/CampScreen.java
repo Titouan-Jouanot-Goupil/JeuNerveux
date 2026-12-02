@@ -79,7 +79,7 @@ public class CampScreen implements Screen {
             gc.showTitle();
         }
         if (Gui.button(gc, g2, w / 2 + 10, by, bw, bh, "Start Adventure", true)) {
-            gc.startRun(new AdventureMode());
+            gc.startAdventure();
         }
     }
 

@@ -19,7 +19,7 @@ Each milestone is one commit; the version is in the commit message.
 | M10 | v2.0.0 | Balance pass and polish | Done |
 | M11 | v2.1.0 | Hardcore balance, data-driven zones, map from a picture | Done |
 | M12 | v2.2.0 | Streaming world engine | Done |
-| M13 | v2.3.0 | World builder: picture -> huge 10-zone world | Planned |
+| M13 | v2.3.0 | World builder: picture -> huge 10-zone world | Done |
 | M14 | v2.4.0 | ~70 creatures, 8 behaviors, 10 bosses, Ember Dragon | Planned |
 | M15 | v3.0.0 | Balance for 10 zones, docs, Gemini prompt v2 | Planned |
 
@@ -309,3 +309,28 @@ for the whole world anymore.
   (`-Djn.autopilot.mode=travel -Djn.openGates=true`) follows the road and logs the time spent per zone.
 
 Check: adventure on the streamed engine at 60 FPS (3 regions loaded, worst frame 2-31 ms); Endless unchanged.
+
+## M13 - World builder: picture -> huge 10-zone world (v2.3.0)
+
+- `world/WorldBuilder` turns a flat color-coded picture into a streamed world; the game ships
+  `maps/world.png` and builds it on the first adventure behind a "Building the world" screen (a few seconds),
+  then caches it (rebuilt only when the picture or the builder changes). A `maps/world.png` placed in the user
+  folder (`<user home>/.myapp/jeuNerveux/maps/`) overrides the bundled one: changing the map needs no rebuild.
+- Picture colors: sea #2F6FD6, walls #000000, gates #FF00FF, road #FFFFFF, start #FFFF00, bosses #FF0000,
+  10 biome colors. **Zones are the land areas between walls** (color only picks the biome); their order is the
+  gate chain from the start; the last zone is the final one.
+- Scale: the road centerline of each zone (entry gate -> exit gate) is measured and the map is scaled so the
+  median zone road is **540 tiles = 2 minutes of running**; the report gives the time of every zone.
+- Walls are thinned to a continuous ~5 px band (Zhang-Suen + dilation: no holes), roads re-drawn 3 tiles wide
+  along their centerline, gates where the road crosses a wall, organic borders (domain warp), 10 biome styles,
+  lakes per biome (water, bog, frozen ice, lava), beaches, start/boss arenas from the dots (or automatic).
+- Safety: dots touching walls never open them, holes where two zones touch are sealed, unreachable zones get a
+  carved gated passage, unreachable pockets are filled; `road.txt` gives the road from start to dragon.
+- 22 new pixel-art tiles (`TileGenerator` + `BiomeTiles`), one `TileRegistry` for ids / solid / liquid / colors.
+- `tools/SampleWorldImage` draws the default picture: irregular island (peninsulas, bays, islets), 10 zones
+  (warped, area-balanced Voronoi along an inward spiral, consecutive zones touching), one meandering road per
+  zone with a dead-end branch, lakes, gates and dots. Old 4-zone map and its tools removed.
+
+Default world: 1722 x 1722 tiles, 10 zones, road start -> dragon 6196 tiles (23 min of running).
+Road per zone: 121, 133, 182, 129, 121, 106, 94, 93, 97, 98 s (the swamp's shortest route is long).
+Adventure on it: 60 FPS, ~45 regions loaded.

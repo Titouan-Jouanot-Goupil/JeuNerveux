@@ -64,7 +64,11 @@ public class RunEndScreen implements Screen {
         int bw = 124, bh = 44, by = py + ph - 70, gap = 10;
         int bx = cx - (bw * 3 + gap * 2) / 2;
         if (Gui.button(gc, g2, bx, by, bw, bh, "Play again", true)) {
-            gc.startRun(world.mode.freshCopy());
+            if (world.mode instanceof com.example.app.game.AdventureMode) {
+                gc.startAdventure();
+            } else {
+                gc.startRun(world.mode.freshCopy());
+            }
         }
         if (Gui.button(gc, g2, bx + bw + gap, by, bw, bh, "Camp", true)) {
             gc.setScreen(new CampScreen(gc));

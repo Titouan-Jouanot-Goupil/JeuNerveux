@@ -26,7 +26,16 @@ public final class TileGenerator {
         write(dir, "pine", pine());
         write(dir, "bones", bones());
         write(dir, "road", ground(0xC98943, 0xA86E33, 0xDDA05A, 19));
+        BiomeTiles.writeAll(dir);
         System.out.println("Tiles written to " + dir.getAbsolutePath());
+    }
+
+    static void writeTile(File dir, String name, BufferedImage img) throws Exception {
+        write(dir, name, img);
+    }
+
+    static BufferedImage groundTile(int base, int dark, int light, long seed) {
+        return ground(base, dark, light, seed);
     }
 
     private static void write(File dir, String name, BufferedImage img) throws Exception {

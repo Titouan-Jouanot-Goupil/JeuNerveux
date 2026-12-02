@@ -112,26 +112,10 @@ public class TileManager {
     }
 
     private void getTileImage(){
-        // THE FIRST TILE MUST BE TRANSPARENT (SKIPPED WHEN DRAWN)
-        addTile("transparent.png", Tile.TRANSPARENT, false);  // 0
-        addTile("grass.png", Tile.GREEN, false);              // 1
-        addTile("wall.png", Tile.GRAY, true);                 // 2
-        addTile("earth.png", Tile.BROWN, false);              // 3
-        addTile("sand.png", Tile.YELLOW, false);              // 4
-        addTile("water.png", Tile.BLUE, true);                // 5
-        addTile("path_cross.png", Tile.ORANGE, false);        // 6
-        addTile("path_horizontal.png", Tile.ORANGE, false);   // 7
-        addTile("path_vertical.png", Tile.ORANGE, false);     // 8
-        addTile("tree.png", Tile.DARK_GREEN, true);           // 9
-        addTile("forest_grass.png", Tile.FOREST, false);      // 10
-        addTile("rock_floor.png", Tile.ROCK, false);          // 11
-        addTile("den_floor.png", Tile.DEN, false);            // 12
-        addTile("gate.png", Tile.GATE, true);                 // 13
-        addTile("flowers.png", Tile.GREEN, false);            // 14
-        addTile("boulder.png", Tile.GRAY, true);              // 15
-        addTile("pine.png", Tile.DARK_GREEN, true);           // 16
-        addTile("bones.png", Tile.DEN, false);                // 17
-        addTile("road.png", Tile.ORANGE, false);              // 18
+        // THE FIRST TILE MUST BE TRANSPARENT (SKIPPED WHEN DRAWN). Ids and properties: TileRegistry
+        for (TileRegistry.Def def : TileRegistry.ALL) {
+            addTile(def.file() + ".png", def.colorNum(), def.solid());
+        }
     }
 
     // ---------------------------------------------------------------- LOOKUPS
