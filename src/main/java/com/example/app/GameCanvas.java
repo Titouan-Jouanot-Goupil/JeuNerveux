@@ -77,7 +77,9 @@ public class GameCanvas extends Canvas implements Runnable {
     private volatile boolean running;
 
     // UTILS
-    public final boolean editorMode = false;
+    // Map editor tools on the title screen: launch with -Djn.editor=true
+    public final boolean editorMode = Boolean.getBoolean("jn.editor");
+    private boolean musicOn = true;
 
     public GameCanvas() {
         // WINDOW SETTINGS
@@ -219,6 +221,14 @@ public class GameCanvas extends Canvas implements Runnable {
         if (keyH.isPressed(KeyEvent.VK_F3)) {
             showDebug = !showDebug;
         }
+        if (keyH.isPressed(KeyEvent.VK_N)) {
+            musicOn = !musicOn;
+            if (musicOn) {
+                playMusic(Sound.INTRO_SCENE);
+            } else {
+                stopMusic();
+            }
+        }
         if (autoPilot != null) {
             autoPilot.update(STEP);
         }
@@ -252,6 +262,7 @@ public class GameCanvas extends Canvas implements Runnable {
             Graphics2D fg = frame.createGraphics();
             fg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             screen.draw(fg);
+            uiM.draw(fg);
             fg.dispose();
             autoPilot.saveFrame(frame);
         }

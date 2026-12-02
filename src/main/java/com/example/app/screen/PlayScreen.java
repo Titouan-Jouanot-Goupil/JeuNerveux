@@ -45,7 +45,9 @@ public class PlayScreen implements Screen {
     @Override
     public void draw(Graphics2D g2) {
         world.draw(g2);
-        Hud.draw(g2, world);
+        if (world.mode.showHud()) {
+            Hud.draw(g2, world);
+        }
         world.mode.drawHud(g2);
 
         int cx = gc.screenWidth / 2;

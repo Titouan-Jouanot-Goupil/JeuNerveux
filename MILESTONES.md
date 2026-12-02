@@ -16,7 +16,7 @@ Each milestone is one commit; the version is in the commit message.
 | M7 | v1.9.0 | Abilities and potions | Done |
 | M8 | v1.10.0 | Endless Survival mode | Done |
 | M9 | v1.11.0 | Art pass | Done |
-| M10 | v2.0.0 | Balance pass and polish | Planned |
+| M10 | v2.0.0 | Balance pass and polish | Done |
 
 ---
 
@@ -180,3 +180,47 @@ A separate mode (title screen) on the `arena` map (40 x 34):
   `-Djn.classicArt=true`.
 - Mouse and rat are slightly bigger (0.65 / 0.8 tiles) so they stay readable.
 - `tools/SpriteSheet` renders a contact sheet of all sprites.
+
+## M10 - Balance and polish (v2.0.0)
+
+### Balance
+
+`tools/BalanceSim` simulates 200 brawls per checkpoint (melee slots, boss cleave, the shaman stays behind
+the army). It ignores regeneration, potions, abilities and camp upgrades, so the real game is a bit easier.
+Targets: the meadow is safe alone; each boss beats a team one step too early and costs a "ready" team about
+a third to half of its army.
+
+Changes from the sim: Alpha Fox 4200/34 -> 6000/75 (HP/damage), Wolf Alpha 11000/60 -> 19000/220,
+Great Bear 36000/120 -> 65000/480 (they were beaten with 91-95 % of the army alive). Meadow and Rat King unchanged.
+
+| Checkpoint | Win | Time | Army alive | Shaman HP |
+|---|---|---|---|---|
+| Lv1 alone vs 4 mice                | 100% |   4.6 s | 100% |  78% |
+| Lv1 alone vs 4 rats                | 100% |   4.6 s | 100% |  67% |
+| Lv1 alone vs 3 rabbits             | 100% |   7.2 s | 100% |  50% |
+| Lv2 + 4 meadow vs 3 rabbits        | 100% |   3.8 s |  92% | 100% |
+| Lv5 + 11 meadow + 3 heroes vs Rat King | 100% |  16.5 s |  43% | 100% |
+| Lv4 + 10 meadow vs Rat King (early) |   0% |  19.6 s |   0% |   0% |
+| Lv5 + 11 meadow + 3 heroes vs 3 cats | 100% |   3.2 s |  92% | 100% |
+| Lv5 + 11 meadow + 3 heroes vs 3 boars | 100% |   7.5 s |  78% | 100% |
+| Lv10 + 16 forest + 5 heroes vs Alpha Fox | 100% |  23.1 s |  49% | 100% |
+| Lv8 + 14 forest + 4 heroes vs Alpha Fox (early) |  11% |  27.9 s |   3% |  10% |
+| Lv10 + 16 forest + 5 heroes vs 4 wolves | 100% |   3.3 s | 100% | 100% |
+| Lv15 + 21 peaks + 5 heroes vs Wolf Alpha |  86% |  30.8 s |  26% |  85% |
+| Lv12 + 18 peaks + 5 heroes vs Wolf Alpha (early) |   3% |  33.0 s |   2% |   3% |
+| Lv15 + 21 peaks + 5 heroes vs 2 bears | 100% |   3.5 s | 100% | 100% |
+| Lv20 + 26 den + 5 heroes vs Great Bear | 100% |  59.1 s |  37% | 100% |
+| Lv17 + 23 den + 5 heroes vs Great Bear |  89% |  52.6 s |  32% |  89% |
+
+Pacing estimate (XP curve and zone XP): Lv5 after ~110 meadow kills (~2.5 min, confirmed by the autopilot),
+Lv10 after the forest, Lv15 after the peaks, Lv20 in the den: a full Adventure is roughly 25-30 minutes,
+spread over several runs. All 11 camp upgrades cost about 9,500 essence (about 20 runs to max out).
+
+### Polish
+
+- Map editor is now a launch option (`-Djn.editor=true`) instead of a constant; checked with the autopilot
+  (title buttons, free roam on the loaded map, draw panel; the run HUD is hidden in editor free roam).
+- Music on/off with N; controls reminder on the title screen.
+- `gradlew run` forwards `-Djn.*` options; version 2.0.0; `JeuNerveux-2.0.0.jar` at the repository root
+  (checked: runs standalone with `java -jar`).
+- README.md rewritten (short: description, technologies, how to run) and README-LARGE.md added (full reference).

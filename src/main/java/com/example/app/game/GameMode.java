@@ -35,6 +35,11 @@ public abstract class GameMode {
     /** A new instance of this mode, to play again. */
     public abstract GameMode freshCopy();
 
+    /** False for modes without the run HUD (map editor free roam). */
+    public boolean showHud() {
+        return true;
+    }
+
     /** Extra HUD drawn on top of the world. */
     public void drawHud(Graphics2D g2) {
     }

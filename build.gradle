@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.example.app'
-version = '1.0.0-b'
+version = '2.0.0'
 
 java {
     toolchain {
@@ -15,6 +15,11 @@ java {
 application {
     mainClass = 'com.example.app.Main' // CHANGE to your real main class
     applicationDefaultJvmArgs = ["-da"] // disable assertion
+}
+
+// Forward -Djn.* options to the game: gradlew run -Djn.editor=true
+run {
+    systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
 }
 
 repositories {

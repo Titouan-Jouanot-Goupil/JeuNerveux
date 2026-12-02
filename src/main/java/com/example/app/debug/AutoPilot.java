@@ -23,7 +23,7 @@ public class AutoPilot {
     private final File shots;
     private double t;
     private double nextLog = 2;
-    private double nextShot = 1;
+    private double nextShot = 0.5;
     private double thinkTimer;
     private boolean started;
     private boolean captureRequested;
@@ -55,7 +55,11 @@ public class AutoPilot {
         t += dt;
         if (!started && t > 0.8) {
             started = true;
-            gc.startRun(newMode());
+            if (gc.editorMode) {
+                gc.openMapDrawer();
+            } else {
+                gc.startRun(newMode());
+            }
         }
         if (t >= nextShot) {
             nextShot += 6;

@@ -32,9 +32,9 @@ public enum AnimalType {
 
     // BOSSES (one per zone, not capturable; their kills count for the hero of their base type)
     RAT_KING    ("Rat King",    "rat",    1.9,  1300,  14,  0.9, 115,  0.7,  90,   40,  true,  0,   true,  new Color(150, 60, 200)),
-    ALPHA_FOX   ("Alpha Fox",   "fox",    2.1,  4200,  34,  0.9, 160,  0.8,  280,  100, true,  1,   true,  new Color(230, 60, 30)),
-    WOLF_ALPHA  ("Wolf Alpha",  "wolf",   2.3,  11000, 60,  0.9, 170,  0.9,  650,  220, true,  2,   true,  new Color(40, 40, 80)),
-    GREAT_BEAR  ("Great Bear",  "bear",   3.2,  36000, 120, 1.4, 130,  1.1,  2000, 600, true,  3,   true,  new Color(120, 20, 20));
+    ALPHA_FOX   ("Alpha Fox",   "fox",    2.1,  6000,  75,  0.9, 160,  0.8,  280,  100, true,  1,   true,  new Color(230, 60, 30)),
+    WOLF_ALPHA  ("Wolf Alpha",  "wolf",   2.3,  19000, 220,  0.9, 170,  0.9,  650,  220, true,  2,   true,  new Color(40, 40, 80)),
+    GREAT_BEAR  ("Great Bear",  "bear",   3.2,  65000, 480, 1.4, 130,  1.1,  2000, 600, true,  3,   true,  new Color(120, 20, 20));
 
     public final String displayName;
     public final String sprite;

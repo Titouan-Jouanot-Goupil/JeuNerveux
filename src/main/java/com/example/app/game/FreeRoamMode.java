@@ -23,6 +23,11 @@ public class FreeRoamMode extends GameMode {
     }
 
     @Override
+    public boolean showHud() {
+        return false;
+    }
+
+    @Override
     public GameMode freshCopy() {
         return new FreeRoamMode();
     }
