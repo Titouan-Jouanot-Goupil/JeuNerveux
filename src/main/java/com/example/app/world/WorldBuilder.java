@@ -29,10 +29,10 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
     /**
      * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
-     * gates while it stays the same (4 only added the merchant roosts, so it is still 3).
+     * gates while it stays the same (4 only added the merchant roosts and 5 cleared the islets, so it is still 3).
      */
     public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
@@ -1482,6 +1482,14 @@ public final class WorldBuilder {
                             ground[i] = (byte) com.example.app.tile.Tiles.ROAD;
                             continue;
                         }
+                        if (tzone[i] == (byte) 255) {
+                            // Islets: open ground of their biome (the party lands there with Wind Feathers, the phoenix perches)
+                            dressLand(c, r, i, b, true);
+                            if (rnd.nextDouble() < 0.025 && b.obst1() != 0) {
+                                obstacle[i] = (byte) b.obst1();
+                            }
+                            continue;
+                        }
                         dressLand(c, r, i, b, near[i] <= 2);
                     }
                 }
@@ -1971,10 +1979,55 @@ public final class WorldBuilder {
             if (radius < 10) {
                 continue;
             }
+            clearIslet((int) Math.round(cx[c] / size[c] * scale), (int) Math.round(cy[c] / size[c] * scale), radius);
             int[] at = nearestWalkable(cx[c] / size[c] * scale, cy[c] / size[c] * scale, -1, false);
             info.islands.add(new int[]{at[0], at[1], radius});
         }
         report.add(info.islands.size() + " islands big enough for a fight");
+    }
+
+    /**
+     * An islet is open ground of its biome: its land and the border the picture drew around it (walls) lose their
+     * forests and rocks, but for a few trees (the party lands there with Wind Feathers, the phoenix perches there).
+     */
+    private void clearIslet(int col, int row, int radius) {
+        int max = (int) (radius * 1.6) + 3;
+        int n = cols * rows;
+        boolean[] seen = new boolean[n];
+        java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+        int start = idx(Math.max(1, Math.min(cols - 2, col)), Math.max(1, Math.min(rows - 2, row)));
+        if (tcls[start] == SEA || tzone[start] != (byte) 255) {
+            return;
+        }
+        queue.add(start);
+        seen[start] = true;
+        int cleared = 0;
+        while (!queue.isEmpty()) {
+            int i = queue.poll();
+            int c = i % cols, r = i / cols;
+            Biome b = STYLE[tbiome[i]];
+            if (tcls[i] == WALL || obstacle[i] != 0) {
+                cleared++;
+            }
+            tcls[i] = LAND;
+            obstacle[i] = 0;
+            road[i] = false;
+            if (TileRegistry.isSolid(ground[i] & 255)) {
+                ground[i] = (byte) b.ground();
+            }
+            if (rnd.nextDouble() < 0.025 && b.obst1() != 0) {
+                obstacle[i] = (byte) b.obst1();
+            }
+            int[] nb = {c > 1 ? i - 1 : -1, c < cols - 2 ? i + 1 : -1, r > 1 ? i - cols : -1, r < rows - 2 ? i + cols : -1};
+            for (int j : nb) {
+                if (j >= 0 && !seen[j] && tcls[j] != SEA && tzone[j] == (byte) 255
+                        && Math.hypot(j % cols - col, j / cols - row) <= max) {
+                    seen[j] = true;
+                    queue.add(j);
+                }
+            }
+        }
+        report.add("Islet at " + col + "," + row + ": " + cleared + " tiles of forest or rock cleared");
     }
 
     /** A walkable tile of zone a about 12 tiles (walking) from the gate tiles of a gate. */

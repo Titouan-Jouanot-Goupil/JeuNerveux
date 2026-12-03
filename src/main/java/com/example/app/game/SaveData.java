@@ -94,6 +94,9 @@ public final class SaveData {
         public final double[] respawn = new double[16];
         /** Seconds before each side gate's mini boss comes back (index = gate id). */
         public final double[] guardRespawn = new double[64];
+        /** Seconds before the Ashborn Phoenix comes back (0 = alive) and the islet it was last on. */
+        public double phoenixRespawn;
+        public int phoenixIslet = -1;
         public final List<Minion> minions = new ArrayList<>();
     }
 
@@ -445,6 +448,8 @@ public final class SaveData {
             for (int g = 0; g < r.guardRespawn.length; g++) {
                 r.guardRespawn[g] = doubleOf(props, "run.guard." + g);
             }
+            r.phoenixRespawn = doubleOf(props, "run.phoenix");
+            r.phoenixIslet = Integer.parseInt(props.getProperty("run.phoenixIslet", "-1"));
             int n = intOf(props, "run.minions");
             for (int i = 0; i < n; i++) {
                 String[] f = props.getProperty("run.minion." + i, "").split(";");
@@ -589,6 +594,10 @@ public final class SaveData {
                     props.setProperty("run.guard." + g, String.valueOf(Math.round(r.guardRespawn[g])));
                 }
             }
+            if (r.phoenixRespawn > 0) {
+                props.setProperty("run.phoenix", String.valueOf(Math.round(r.phoenixRespawn)));
+            }
+            props.setProperty("run.phoenixIslet", String.valueOf(r.phoenixIslet));
             props.setProperty("run.minions", String.valueOf(r.minions.size()));
             for (int i = 0; i < r.minions.size(); i++) {
                 Minion m = r.minions.get(i);

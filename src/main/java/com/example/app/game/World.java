@@ -110,6 +110,13 @@ public class World {
     public final int[] gear = new int[Item.values().length];
     /** Party speed (Swift Sandals) and night light (Spirit Lantern) multipliers. */
     public double partySpeedMul = 1, lanternMul = 1;
+    /** Wind Feathers: the shaman, the army and the heroes cross water (and the sea wind carries them). */
+    public boolean partyFlight;
+    /** The sea wind (Adventure), null elsewhere. */
+    public Mistral mistral;
+    private double windLogTimer;
+    /** Height of a flying party over water, in pixels. */
+    public static final double HOVER_TILES = 0.35;
     /** Taming Bell: creatures still sure to join; Calming Incense: seconds left. */
     public int sureTames;
     public double calmTimer;
@@ -364,6 +371,9 @@ public class World {
             if (dx != 0 || dy != 0) {
                 moveWithCollisions(u, dx, dy);
             }
+            if (u.team == Unit.TEAM_PLAYER) {
+                flight(u, dt);
+            }
             if (u.moveX != 0 || u.moveY != 0) {
                 u.animTime += dt;
             }
@@ -399,6 +409,9 @@ public class World {
             }
         }
 
+        if (mistral != null) {
+            mistral.update(dt);
+        }
         behaviors.update(dt);
         calmTimer = Math.max(0, calmTimer - dt);
         if (GOD && player != null && !player.dead) {
@@ -878,11 +891,17 @@ public class World {
 
     /** True if no blocking tile lies between the two units (walls, gates, trees, water). */
     public boolean hasLineOfSight(Unit a, Unit b) {
-        return clearLine(a.x, a.y, b.x, b.y);
+        boolean overWater = (partyFlight && (a.team == Unit.TEAM_PLAYER || b.team == Unit.TEAM_PLAYER));
+        return clearLine(a.x, a.y, b.x, b.y, overWater);
     }
 
     /** True if no blocking tile lies on the straight line between two points (feet positions). */
     public boolean clearLine(double ax, double ay, double bx, double by) {
+        return clearLine(ax, ay, bx, by, false);
+    }
+
+    /** Like clearLine; overWater: water, bog and lava do not hide (a flying party sees over the sea). */
+    public boolean clearLine(double ax, double ay, double bx, double by, boolean overWater) {
         double x0 = ax, y0 = ay - ts * 0.2;
         double x1 = bx, y1 = by - ts * 0.2;
         double dist = Math.hypot(x1 - x0, y1 - y0);
@@ -897,11 +916,36 @@ public class World {
             }
             lastCol = col;
             lastRow = row;
-            if (gc.tileM.isSolidTile(col, row)) {
+            if (gc.tileM.isSolidTile(col, row) && !(overWater && gc.tileM.isWaterTile(col, row))) {
                 return false;
             }
         }
         return true;
+    }
+
+    /**
+     * Party flight (Wind Feathers): over water the party hovers (a bob and a ground shadow, see Unit.hover) and the
+     * sea wind carries it over the open sea.
+     */
+    private void flight(Unit u, double dt) {
+        boolean over = partyFlight && gc.tileM.isWaterTile((int) (u.x / ts), (int) ((u.y - 2) / ts));
+        double target = over ? HOVER_TILES * ts : 0;
+        u.hover += (target - u.hover) * Math.min(1, dt * 5);
+        if (u.hover < 0.5 && !over) {
+            u.hover = 0;
+        }
+        if (!over || mistral == null) {
+            return;
+        }
+        double[] v = mistral.at(u.x, u.y);
+        if (v != null) {
+            moveWithCollisions(u, v[0] * dt, v[1] * dt);
+            if (u.isPlayer && (windLogTimer -= dt) <= 0) {
+                windLogTimer = 5;
+                System.out.printf(java.util.Locale.ROOT, "[WIND] drift %.2f,%.2f tiles/s (gust x%.2f) at tile %d,%d%n",
+                        v[0] / ts, v[1] / ts, mistral.gust(), (int) (u.x / ts), (int) (u.y / ts));
+            }
+        }
     }
 
     private Unit losRefUnit;
@@ -995,8 +1039,8 @@ public class World {
         double hw = u.radius * 0.8;
         double top = y - u.radius * 0.8;
         var tm = gc.tileM;
-        if (u.flying) {
-            // Flyers cross water, bog and lava
+        if (u.flying || (partyFlight && u.team == Unit.TEAM_PLAYER)) {
+            // Flyers (and a party with Wind Feathers) cross water, bog and lava
             return tm.isBlockedForFlyer(x - hw, top) || tm.isBlockedForFlyer(x + hw, top)
                     || tm.isBlockedForFlyer(x - hw, y) || tm.isBlockedForFlyer(x + hw, y);
         }
@@ -1061,6 +1105,17 @@ public class World {
         }
         if (victim.target == null && attacker != null && !victim.isPlayer) {
             victim.target = attacker;
+        }
+        if (victim.hp <= 0 && !victim.reborn && victim.team == Unit.TEAM_WILD && victim.type != null && victim.type.isLegend()) {
+            // The Ashborn Phoenix rises from its ashes once per fight, at half health, in a burst of flames
+            victim.reborn = true;
+            victim.hp = victim.maxHp * Phoenix.REBIRTH_HP;
+            victim.poisonTime = 0;
+            effects.text(victim.x, victim.y - victim.px, "Reborn from its ashes!", new Color(255, 170, 60), Effects.LARGE, 2.5);
+            effects.ring(victim.x, victim.y, 12, ts * 4, new Color(255, 120, 30), 1.0);
+            behaviors.flameNova(victim);
+            System.out.printf("[PHOENIX] rebirth at %.0f health (t=%.0f s)%n", victim.hp, stats.time);
+            return;
         }
         if (victim.hp <= 0) {
             victim.dead = true;
@@ -1215,6 +1270,11 @@ public class World {
         }
     }
 
+    /** Marks a species as known (seen without being defeated, like the Ashborn Phoenix). */
+    public void discoverType(AnimalType t) {
+        discover(t);
+    }
+
     /** A tamed creature of a saved run, next to the shaman. */
     public Unit restoreMinion(SaveData.Minion s) {
         if (player == null || army.isFull()) {
@@ -1333,6 +1393,7 @@ public class World {
         }
         partySpeedMul = 1 + 0.06 * gear[Item.SWIFT_SANDALS.ordinal()];
         lanternMul = gear[Item.SPIRIT_LANTERN.ordinal()] > 0 ? 2 : 1;
+        partyFlight = gear[Item.WIND_FEATHERS.ordinal()] > 0;
         refreshPlayerStats();
         for (Unit m : army.minions) {
             if (!m.dead) {
@@ -1341,8 +1402,8 @@ public class World {
         }
         heroes.refreshAll();
         if (player != null) {
-            System.out.printf(java.util.Locale.ROOT, "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f, speed x%.2f, night light x%.0f%n",
-                    minionHpMul(), minionDmgMul(), player.maxHp, partySpeedMul, lanternMul);
+            System.out.printf(java.util.Locale.ROOT, "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f, speed x%.2f, night light x%.0f, flight %s%n",
+                    minionHpMul(), minionDmgMul(), player.maxHp, partySpeedMul, lanternMul, partyFlight);
         }
     }
 

@@ -43,6 +43,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private double unsavedPlayTime;
     private int fogCellX = Integer.MIN_VALUE, fogCellY;
     private Merchants merchants;
+    private Phoenix phoenix;
+    /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
+    private static final boolean FEATHERS = Boolean.getBoolean("jn.feathers");
+    /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
+    private static final String PHOENIX_DEBUG = System.getProperty("jn.phoenix", "");
+    private int debugIslet = -1;
+    /** Islet the autopilot flies to (-Djn.feathers). */
+    public int flyIslet = -1;
     private final Weather weather = new Weather();
     private long seasonShown = -1;
 
@@ -76,6 +84,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         road = RoadProgress.load(info);
         merchants = new Merchants(w, info);
         merchants.update(0, save.calendar);      // the flocks start at their roosts
+        phoenix = new Phoenix(w, info);
+        w.mistral = new Mistral(w, info.cols / 2.0, info.rows / 2.0);
         seasonShown = Weather.seasonIndex(save.calendar);
         int debugGold = Integer.getInteger("jn.gold", 0);
         if (save.gold < debugGold) {
@@ -111,6 +121,19 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
 
         w.applyGear(save.items);
+        if (FEATHERS) {
+            int[] ranks = save.items.clone();
+            ranks[Item.WIND_FEATHERS.ordinal()] = 1;
+            w.applyGear(ranks);
+        }
+        if (resumed) {
+            phoenix.start(save.run.phoenixRespawn, save.run.phoenixIslet);
+        } else {
+            phoenix.start(0, debugIslet);
+            if (PHOENIX_DEBUG.equals("fly") && debugIslet >= 0) {
+                phoenix.perchNow(debugIslet, 6);
+            }
+        }
 
         boolean openAll = Boolean.getBoolean("jn.openGates");
         for (int z = 0; z < info.zones; z++) {
@@ -200,6 +223,25 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 System.out.printf("[MERCHANT] debug start near the %s (zone %d, roost %d,%d)%n", Merchants.NAMES[debugRoost], r[0] + 1, r[2], r[3]);
             }
         }
+        if ((FEATHERS || !PHOENIX_DEBUG.isEmpty()) && !info.islands.isEmpty()) {
+            // Debug: the islet closest to the start; on it (phoenix near) or on the coast facing it
+            int best = 0;
+            for (int i = 1; i < info.islands.size(); i++) {
+                int[] a = info.islands.get(i), b = info.islands.get(best);
+                if (Math.hypot(a[0] - sx / w.ts, a[1] - sy / w.ts) < Math.hypot(b[0] - sx / w.ts, b[1] - sy / w.ts)) {
+                    best = i;
+                }
+            }
+            debugIslet = best;
+            flyIslet = best;
+            int[] s = info.islands.get(best);
+            int[] t = PHOENIX_DEBUG.equals("near") ? walkableNear(s[0], s[1], -1, 5) : coastFacing(s);
+            if (t != null) {
+                sx = t[0] * w.ts + w.ts / 2.0;
+                sy = t[1] * w.ts + w.ts * 0.8;
+                System.out.printf("[DEBUG] start at tile %d,%d by islet %d (%d,%d r %d)%n", t[0], t[1], best, s[0], s[1], s[2]);
+            }
+        }
         runStartX = sx;
         runStartY = sy;
         w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
@@ -286,6 +328,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return merchants;
     }
 
+    public Phoenix phoenix() {
+        return phoenix;
+    }
+
     @Override
     public void addEndLines(List<String[]> lines) {
         lines.add(new String[]{"Gold earned", String.valueOf((int) w.stats.gold)});
@@ -294,6 +340,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void drawGround(Graphics2D g2, int camX, int camY) {
         merchants.drawGround(g2, camX, camY);
+        phoenix.drawGround(g2, camX, camY);
     }
 
     @Override
@@ -303,8 +350,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public void drawSky(Graphics2D g2, int camX, int camY) {
+        w.mistral.draw(g2, camX, camY, w.darkness());
         weather.drawOver(g2, w.darkness());
         merchants.drawSky(g2, camX, camY);
+        phoenix.drawSky(g2, camX, camY);
     }
 
     /** Season of the calendar (0 spring .. 3 winter). */
@@ -347,6 +396,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 r.guardRespawn[id] = spawner.guardRespawnLeft(k);
             }
         }
+        r.phoenixRespawn = phoenix.respawnLeft();
+        r.phoenixIslet = phoenix.islet();
         save.run = r;
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
@@ -375,6 +426,20 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                         return new int[]{c, rr};
                     }
                 }
+            }
+        }
+        return null;
+    }
+
+    /** The first walkable tile of a zone going from an islet towards the island's centre (a few tiles inland). */
+    private int[] coastFacing(int[] islet) {
+        var tm = w.gc.tileM;
+        double dx = info.cols / 2.0 - islet[0], dy = info.rows / 2.0 - islet[1], d = Math.hypot(dx, dy);
+        for (int k = islet[2]; k < d; k++) {
+            int c = (int) Math.round(islet[0] + dx / d * k), r = (int) Math.round(islet[1] + dy / d * k);
+            if (tm.zoneAt(c, r) >= 0 && !tm.isSolidTile(c, r)) {
+                int[] t = walkableNear((int) Math.round(islet[0] + dx / d * (k + 3)), (int) Math.round(islet[1] + dy / d * (k + 3)), tm.zoneAt(c, r), 0);
+                return t != null ? t : new int[]{c, r};
             }
         }
         return null;
@@ -567,6 +632,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         spawner.update(dt);
+        phoenix.update(dt);
         merchants.update(dt, SaveData.get().calendar);
         weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.gc.screenWidth, w.gc.screenHeight);
     }
@@ -586,6 +652,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public void onWildKilled(Unit victim, Unit killer) {
+        if (phoenix.isUnit(victim)) {
+            phoenix.onKilled(victim);
+            w.stats.bossesKilled++;
+            banner("The Ashborn Phoenix falls", "It will rise again on another islet", 4);
+            return;
+        }
         if (!victim.boss) {
             return;
         }
@@ -695,8 +767,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         int cx = w.gc.screenWidth / 2;
 
         // Boss health bar when a boss or a side gate's mini boss is close or fighting
-        Unit[] big = java.util.Arrays.copyOf(spawner.bosses, spawner.bosses.length + spawner.guards.length);
+        Unit[] big = java.util.Arrays.copyOf(spawner.bosses, spawner.bosses.length + spawner.guards.length + 1);
         System.arraycopy(spawner.guards, 0, big, spawner.bosses.length, spawner.guards.length);
+        big[big.length - 1] = phoenix.unit();
         for (Unit b : big) {
             if (b != null && !b.dead && w.player != null
                     && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.aggro))) {

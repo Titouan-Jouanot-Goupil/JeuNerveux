@@ -23,6 +23,7 @@ public final class HeroPanel {
     private static final Color ELITE = new Color(255, 200, 60);
     private static final Color MINI_BOSS = new Color(255, 150, 70);
     private static final Color BOSS = new Color(255, 100, 90);
+    private static final Color LEGEND = new Color(255, 140, 220);
 
     /** Page shown: the zone the creatures come from. */
     private static int page;
@@ -36,6 +37,7 @@ public final class HeroPanel {
             case ELITE -> ELITE;
             case MINIBOSS -> MINI_BOSS;
             case BOSS -> BOSS;
+            case LEGEND -> LEGEND;
             default -> null;
         };
     }

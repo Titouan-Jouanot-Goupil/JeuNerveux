@@ -144,12 +144,13 @@ public final class BestiaryPanel {
                     + "   attack every " + String.format(java.util.Locale.ROOT, "%.1f s", t.atk) + ", reach " + String.format(java.util.Locale.ROOT, "%.1f", t.reach)
                     + " tiles, speed " + String.format(java.util.Locale.ROOT, "%.1f", t.speed), px + 16, dy, Gui.SMALL, Gui.TEXT);
             int lx = px + 16, ly = dy + 18;
-            lx = state(g2, lx, ly, t.boss ? "Wild (gate guard)" : "Wild", t.hp, t.dmg, WILD_TEXT);
+            lx = state(g2, lx, ly, t.isLegend() ? "Wild" : t.boss ? "Wild (gate guard)" : "Wild", t.hp, t.dmg, WILD_TEXT);
             lx = state(g2, lx, ly, t.boss ? "Army copy" : "In your army", t.tamedHp, t.tamedDmg, ARMY_TEXT);
             double hp = w.heroes.power(t);
             state(g2, lx, ly, w.heroes.isUnlocked(t) ? "Hero" : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",
                     t.tamedHp * hp, t.tamedDmg * hp, Gui.GOLD);
-            String where = t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed when defeated" : "Guards a side gate of zone " + zones + ", always tamed when defeated")
+            String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight, always tamed when defeated"
+                    : t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed when defeated" : "Guards a side gate of zone " + zones + ", always tamed when defeated")
                     : (t.isElite() ? "Rare (twice as common at night), anywhere in zone " : "Lives in zone ") + zones;
             Gui.text(g2, where + "   Level " + w.levelOf(t) + "   XP " + Gui.num(t.xp) + (w.levelOf(t) < w.level ? " (x" + String.format(java.util.Locale.ROOT, "%.2f", World.xpLevelMul(w.levelOf(t), w.level)) + ": below your level)" : ""), px + 16, dy + 36, Gui.SMALL, Gui.MUTED);
         } else {

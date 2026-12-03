@@ -32,6 +32,7 @@ Each milestone is one commit; the version is in the commit message.
 | M23 | v3.5.1 | Species fight each other, 1.5x packs, hero health in the HUD | Done |
 | M24 | v3.6.0 | Gemini world v2, side gates guarded by mini bosses, islets | Done |
 | M25 | v3.7.0 | Gold, seasons, three merchant flocks, items and gear | Done |
+| M26 | v3.8.0 | Wind Feathers, the sea wind, open islets and the Ashborn Phoenix | Done |
 
 ---
 
@@ -842,3 +843,53 @@ captured at night. Five minutes of the regular autopilot on a new save: 125 gold
 save resumes in place with its 11596 explored cells; a copy of the real slot 2 (made before 3.6.0) goes on from its
 waystone as before. Four minutes of the road travel test on the rebuilt world: zone 1 crossed in 124 s, no jump,
 60 fps throughout (up to 474 units). Captures in `build/shots/3.7.0`.
+
+## M26 - Wind Feathers, the sea wind and the Ashborn Phoenix (v3.8.0)
+
+- **Wind Feathers** (`Item.WIND_FEATHERS`): travel gear of the Storm Albatrosses, 1 rank, 8390 gold (40 minutes of
+  zone 6 income). The shaman, the army and the heroes cross water, bog and lava (`World.partyFlight` in
+  `World.isBlocked`) and see over it (`World.hasLineOfSight`); no gate restriction, they can land anywhere. Over
+  water they hover with a slow bob above their ground shadow (`Unit.hover`) and the shaman gets pale spectral wings.
+- **Mistral** (`game/Mistral`): a wind over the open sea only (water with no zone, `TileManager.isSea`), clockwise
+  around the island's centre at 2.6 tiles a second, gusts from x0.6 to x1.4 every 15 to 25 s. Added to the flying
+  party's movement over the sea (`[WIND]` log); white curling streaks over the sea on screen.
+- **Islets**: the world builder (`VERSION` 5, layout unchanged so saves keep their map and side gates) makes them
+  open ground of their biome: their forests, rocks and the border the picture drew around them are cleared but for a
+  few trees. No spawns, shown on the world map once explored.
+- **Ashborn Phoenix** (`game/Phoenix`, creatures.csv `ashborn_phoenix`, new kind `LEGEND`, new body `phoenix`, new
+  behavior `phoenix`):
+  - outside every zone list, rung, spawn pool and `bossOfZone`; `boss` for the boss behaviours (weakest first,
+    leash, enrage, always tamed);
+  - always simulated outside the world's units: perched on an islet 90 to 180 s, then flying to another (far ones
+    preferred) along a curve at 11 tiles a second with flap and glide phases, drawn in the sky layer with a glow, a
+    flame tail and a ground shadow, seen from the main island when it passes the coast;
+  - a wild unit only while perched with the shaman within 45 tiles; it does not take off within 10 s of a hit and
+    heals in flight;
+  - fire breath (the dragon's), a flame nova (`Behaviors.flameNova`: the 4 nearest enemies, half its damage and a
+    burn, every 8 s, 6 when enraged), one rebirth per fight (`World.damage`: at 0 health a burst of flames and back
+    at 50%);
+  - health x1.3 and damage x1.2 of the Ember Dragon (wild power x1.56), twice its XP, essence and gold; its copy
+    always joins, its hero after 3 defeats; boss health bar, "The Ashborn Phoenix falls" banner;
+  - back 5 minutes after its death on another islet, never stronger; timer and islet kept in the run
+    (`run.phoenix`, `run.phoenixIslet`);
+  - art: `PixelSprites` phoenix body (standing, wings half open, three tail plumes, flame crest) and `SkyArt.phoenix`
+    (a 12-frame wing cycle that folds on the upstroke, a glide pose);
+  - flame dot on the minimap within 40 tiles; listed in the bestiary and hero panel (zone 10, "Legend") once seen.
+- `tools.BalanceSim phoenix`: the phoenix's nova and rebirth in the sim, against the army that beats the Ember
+  Dragon, that army with the dragon's 3 copies and hero, the same with War Paint and Bark Hide 5, and a late-game
+  army with 5 zone 10 heroes. `-Dsim.scan=true` scans phoenix strengths, `-Dsim.phoenixMul`, `-Dsim.trace`.
+- Debug: `-Djn.feathers`, `-Djn.phoenix=near|fly`, `-Djn.weakPhoenix`, `-Djn.phoenixRespawn=<s>`, autopilot modes
+  `fly` and `phoenix`.
+- 152 species. `docs/maps/world_v4_world.png` rebuilt (open islets). README, README-LARGE, MECHANICS.
+
+Checks: `-Djn.feathers -Djn.autopilot.mode=fly`: the shaman leaves the coast at tile 635,1659, the log shows the
+wind carrying him west-north-west at 1.5 to 2.4 tiles a second as the gusts change, and he lands on islet 7 after
+26 s (zone -1, open meadow). Before the builder change he stopped against the islet's forest border: fixed.
+`-Djn.phoenix=near -Djn.weakPhoenix -Djn.phoenixRespawn=25`, autopilot `phoenix`: one rebirth at half health, its
+death, the army copy joining, the "falls" banner, back 25 s later on islet 4; the saved run keeps islet 4 and a
+resume perches it there. `-Djn.phoenix=fly`: it takes off from islet 7 for islet 2 (1833 tiles, 167 s) and four
+frames show it passing over zone 1 with its glow, flame tail and shadow, flapping then gliding. The Storm
+Albatrosses' shop lists Wind Feathers at 8390 gold. BalanceSim phoenix: the army that beats the dragon 92% (level
+41, 56 Obsidian Knights) wins 0% against the phoenix (target at most 35%); so do the three stronger setups at full
+phoenix strength (a geared army with the dragon's copies and hero starts winning at x0.75 of it). Captures in
+`build/fly`, `build/phx`, `build/phf`, `build/shop`.

@@ -43,6 +43,7 @@ public final class PixelSprites {
             case "wisp" -> drawWisp(g, k);
             case "drake" -> drawDrake(g, k, false);
             case "dragon" -> drawDrake(g, k, true);
+            case "phoenix" -> drawPhoenix(g, k);
             default -> drawQuadruped(g, k);
         }
         g.dispose();
@@ -864,6 +865,50 @@ public final class PixelSprites {
                 poly(g, k.dark, sx, by - bry * 0.8, sx + 0.03, by - bry * 1.4, sx + 0.06, by - bry * 0.8);
             }
         }
+    }
+
+    /** The Ashborn Phoenix standing: a great fire bird, wings half open (raised or lowered), three tail plumes, a flame crest. */
+    private static void drawPhoenix(Graphics2D g, Look k) {
+        int c = k.c;
+        boolean up = !k.f1();
+        double by = 0.56;
+        // tail plumes sweeping down to the left, each ending in an eye of light
+        double wave = up ? 0.0 : 0.03;
+        curve(g, 0.07, k.dark, c, 0.30, by + 0.02, 0.14, by + 0.10, 0.04, by + 0.30 + wave);
+        curve(g, 0.06, k.main, c, 0.30, by, 0.16, by + 0.04, 0.03, by + 0.18 - wave);
+        curve(g, 0.05, k.light, c, 0.31, by - 0.02, 0.18, by - 0.04, 0.06, by + 0.06 + wave);
+        ellipse(g, 0.04, by + 0.30 + wave, 0.035, 0.03, k.accent, c);
+        ellipse(g, 0.03, by + 0.18 - wave, 0.03, 0.025, k.light, c);
+        ellipse(g, 0.06, by + 0.06 + wave, 0.03, 0.025, k.accent, c);
+        // far wing
+        double wy = up ? 0.05 : 0.30;
+        poly(g, k.dark, 0.40, by - 0.06, 0.62, by - 0.08, 0.26, wy, 0.20, wy + 0.08);
+        // legs
+        line(g, 0.44, by + 0.12, 0.42, GROUND, 0.03, 0xF2C230, c);
+        line(g, 0.52, by + 0.12, 0.54, GROUND, 0.03, 0xF2C230, c);
+        // body and breast
+        ellipse(g, 0.47, by, 0.20, 0.15, k.main, c);
+        ellipse(g, 0.52, by + 0.04, 0.13, 0.10, k.light, c);
+        // neck and head
+        double hx = 0.70, hy = by - 0.22;
+        line(g, 0.58, by - 0.06, hx - 0.02, hy + 0.05, 0.10, k.main, c);
+        ellipse(g, hx, hy, 0.085, 0.08, k.main, c);
+        // flame crest
+        poly(g, k.accent, hx - 0.07, hy - 0.04, hx - 0.14, hy - 0.20 - wave, hx - 0.02, hy - 0.07);
+        poly(g, k.light, hx - 0.03, hy - 0.06, hx - 0.06, hy - 0.24 + wave, hx + 0.03, hy - 0.07);
+        poly(g, 0xFFE080, hx + 0.01, hy - 0.07, hx + 0.03, hy - 0.18 - wave, hx + 0.06, hy - 0.06);
+        // hooked beak and a bright eye
+        poly(g, 0xF2C230, hx + 0.07, hy - 0.03, hx + 0.16, hy + 0.0, hx + 0.13, hy + 0.05, hx + 0.07, hy + 0.03);
+        eye(g, hx + 0.02, hy - 0.02, k, false);
+        // near wing: a fan of flame feathers
+        wy = up ? 0.02 : 0.34;
+        poly(g, k.main, 0.40, by - 0.04, 0.66, by - 0.06, 0.30, wy, 0.22, wy + 0.10);
+        poly(g, k.light, 0.44, by - 0.05, 0.62, by - 0.06, 0.34, (wy + by) / 2 - 0.02);
+        for (int i = 0; i < 3; i++) {
+            double fx = 0.22 + i * 0.05, fy = wy + 0.10 - i * 0.03;
+            poly(g, k.accent, fx, fy, fx - 0.05, fy + (up ? -0.06 : 0.07), fx + 0.03, fy + 0.01);
+        }
+        flames(g, 0.47, by - 0.12, 0.04, k);
     }
 
     /** Big bat-like dragon wing with finger bones and a scalloped edge, raised or lowered. */

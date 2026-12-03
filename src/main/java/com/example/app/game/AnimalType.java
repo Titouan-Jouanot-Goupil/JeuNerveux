@@ -33,6 +33,8 @@ public final class AnimalType {
     public static final double BOSS_REWARD_PACKS = 8, MINI_REWARD_PACKS = 4, ELITE_REWARD_PACKS = 2;
     /** A mini boss has this share of its zone boss's multipliers (then its own fix_wild, tuned). */
     public static final double MINI_SHARE = 0.6;
+    /** A legend has these multipliers over its zone boss (the Ember Dragon), then its own fix_wild (tuned), and twice its rewards. */
+    public static final double LEGEND_HP = 1.3, LEGEND_DMG = 1.2, LEGEND_REWARD = 2;
     /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
     public static final double BOSS_TAMED_SIZE = 0.55;
     /** Boss multipliers over a skirmisher on the rung of its zone's strongest species (tuned with the balance simulator). */
@@ -62,8 +64,9 @@ public final class AnimalType {
      * Kind of species: regular species sit on the ladder and make the zone's packs; elites are rare strong species
      * (1 pack in 25, anywhere in their zone); a zone boss guards the gate to the next zone; mini bosses guard the
      * other gates. Elites, mini bosses and bosses are heroes after 3 kills; bosses and mini bosses are always tamed.
+     * A legend (the Ashborn Phoenix) belongs to no zone list, rung or spawn pool: it lives on its own (see Phoenix).
      */
-    public enum Kind { REGULAR, ELITE, MINIBOSS, BOSS }
+    public enum Kind { REGULAR, ELITE, MINIBOSS, BOSS, LEGEND }
 
     // ------------------------------------------------------------------ REGISTRY
 
@@ -148,7 +151,7 @@ public final class AnimalType {
         fixTamed = parseOr(opt(f, 19), 1);
         String k = opt(f, 20);
         kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
-        boss = kind == Kind.BOSS || kind == Kind.MINIBOSS;
+        boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;
 
         Role r = ROLES.getOrDefault(role, ROLES.get("skirmisher"));
         // Same power for every role: only the split between health and damage changes
@@ -168,6 +171,10 @@ public final class AnimalType {
         double share = kind == Kind.MINIBOSS ? MINI_SHARE : 1;
         double hpMul = boss ? BOSS_HP[bz] * share : hpShape;
         double dmgMul = boss ? BOSS_DMG[bz] * share : dmgShape;
+        if (kind == Kind.LEGEND) {
+            hpMul *= LEGEND_HP;
+            dmgMul *= LEGEND_DMG;
+        }
         hp = BASE_HP * mul * hpMul * fixWild;
         dmg = BASE_DMG * mul * dmgMul * fixWild;
         tamedHp = BASE_HP * mul * hpMul * fixTamed;
@@ -175,6 +182,7 @@ public final class AnimalType {
         // A whole pack gives the rewards of its rung: big packs give less per creature
         double packs = switch (kind) {
             case BOSS -> BOSS_REWARD_PACKS;
+            case LEGEND -> BOSS_REWARD_PACKS * LEGEND_REWARD;
             case MINIBOSS -> MINI_REWARD_PACKS;
             case ELITE -> ELITE_REWARD_PACKS;
             default -> 1;
@@ -286,12 +294,17 @@ public final class AnimalType {
         return kind == Kind.BOSS;
     }
 
+    public boolean isLegend() {
+        return kind == Kind.LEGEND;
+    }
+
     /** Short label of the kind for menus ("" for regular species). */
     public String kindLabel() {
         return switch (kind) {
             case ELITE -> "Elite";
             case MINIBOSS -> "Mini boss";
             case BOSS -> "Boss";
+            case LEGEND -> "Legend";
             default -> "";
         };
     }

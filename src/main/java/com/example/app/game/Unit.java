@@ -55,6 +55,8 @@ public class Unit {
     // BEHAVIORS (see Behaviors): kind of creature, cooldowns and status effects
     public final int kind;
     public final boolean flying;
+    /** Height over the ground in pixels (a party flying over water with Wind Feathers, see World.flight). */
+    public double hover;
     public double specialTimer, healTimer;   // ability cooldowns
     public double dashTime;                  // charging toward the target
     public boolean dashHit;
@@ -66,6 +68,9 @@ public class Unit {
     public int summons;                      // summons of this unit still alive
     public boolean splitChild, enraged;
     public double breathTime = -1, breathAngle, breathFx;   // dragon fire breath
+    /** Phoenix: seconds before its next flame nova; whether it already rose from its ashes in this fight. */
+    public double novaTimer = 3;
+    public boolean reborn;
     public double rewardMul = 1;             // summoned and split creatures give less
 
     // GRID (index of the next unit in the same cell) and separation push accumulated this tick
@@ -78,7 +83,7 @@ public class Unit {
         this.isPlayer = type == null;
         this.team = team;
         this.kind = Behaviors.kindOf(type);
-        this.flying = kind == Behaviors.FLYER || kind == Behaviors.DRAGON;
+        this.flying = kind == Behaviors.FLYER || kind == Behaviors.DRAGON || kind == Behaviors.PHOENIX;
         if (type != null) {
             // Tamed creatures (army, heroes) have their own strength correction, see AnimalType.fixTamed
             boolean tamed = team == TEAM_PLAYER;
@@ -201,7 +206,7 @@ public class Unit {
         boolean moving = moveX != 0 || moveY != 0;
 
         // Shadow (allies get a green marker so the army is easy to tell apart)
-        int shadowW = (int) (dpx * 0.55);
+        int shadowW = (int) (dpx * 0.55 * (hover > 0 ? 0.8 : 1));
         int shadowH = Math.max(4, dpx / 7);
         if (team == TEAM_PLAYER && !isPlayer) {
             g2.setColor(ALLY_SHADOW);
@@ -247,12 +252,49 @@ public class Unit {
             lunge = (int) (Math.sin(attackAnimTimer / 0.2 * Math.PI) * dpx * 0.12) * (facingLeft ? -1 : 1);
         }
         int iw = image.getWidth(), ih = image.getHeight();
-        int top = sy - (int) (ih * 0.95) - bob;
+        int lift = 0;
+        if (hover > 0) {
+            // Flying over water: hovering with a slow bob over its shadow
+            lift = (int) (hover + Math.sin(flightClock() * 3 + x * 0.01) * hover * 0.18);
+            if (isPlayer) {
+                drawSpiritWings(g2, sx, sy - lift - (int) (ih * 0.5));
+            }
+        }
+        int top = sy - (int) (ih * 0.95) - bob - lift;
         g2.drawImage(image, sx - iw / 2 + lunge, top, null);
 
         if (hero || (boss && team == TEAM_PLAYER)) {
             drawCrown(g2, sx, top);     // heroes gold, tamed bosses silver
         }
+    }
+
+    private static double flightClock() {
+        return System.nanoTime() / 1e9;
+    }
+
+    /** Spectral wings of a flying shaman: two pale cyan wings that beat slowly. */
+    private void drawSpiritWings(Graphics2D g2, int cx, int cy) {
+        double t = flightClock();
+        double beat = Math.sin(t * 5);
+        int span = (int) (drawPx() * 0.75), lift = (int) (beat * drawPx() * 0.22);
+        java.awt.Composite old = g2.getComposite();
+        float alpha = (float) Math.min(1, hover / (World.HOVER_TILES * 48)) * 0.75f;
+        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
+        for (int side = -1; side <= 1; side += 2) {
+            int[] xs = {cx + side * 4, cx + side * span, cx + side * (int) (span * 0.8), cx + side * (int) (span * 0.45), cx + side * 4};
+            int[] ys = {cy, cy - span / 2 - lift, cy - lift / 3, cy + span / 5, cy + 6};
+            g2.setColor(SPIRIT_WING);
+            g2.fillPolygon(xs, ys, xs.length);
+            g2.setColor(SPIRIT_EDGE);
+            g2.setStroke(THIN);
+            g2.drawPolygon(xs, ys, xs.length);
+            // Feather lines
+            for (int f = 1; f <= 3; f++) {
+                double k = f / 4.0;
+                g2.drawLine(cx + side * 4, cy + 2, cx + side * (int) (span * (0.35 + 0.6 * k)), cy - (int) ((span / 2.0 + lift) * (1 - k)) + (int) (span * 0.15 * k));
+            }
+        }
+        g2.setComposite(old);
     }
 
     private void drawCrown(Graphics2D g2, int cx, int top) {
@@ -290,6 +332,7 @@ public class Unit {
     private static final Color ALLY_RING = new Color(90, 255, 120, 150);
     private static final Color HERO_RING = new Color(255, 215, 60);
     private static final Color SILVER = new Color(215, 220, 230);
+    private static final Color SPIRIT_WING = new Color(170, 240, 255, 150), SPIRIT_EDGE = new Color(230, 255, 255, 220);
     private static final Color BAR_BACK = new Color(20, 20, 20, 200);
     private static final Color BAR_ALLY = new Color(80, 220, 90);
     private static final Color BAR_ENEMY = new Color(230, 60, 50);

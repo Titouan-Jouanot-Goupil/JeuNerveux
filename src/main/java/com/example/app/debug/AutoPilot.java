@@ -185,6 +185,10 @@ public class AutoPilot {
         if (w != null && w.player != null && !w.player.dead) {
             if (TRAVEL) {
                 travel(w, dt);
+            } else if (FLY) {
+                fly(w);
+            } else if (PHOENIX_HUNT) {
+                huntPhoenix(w, dt);
             } else if (MERCHANT) {
                 toMerchant(w);
             } else if (!IDLE) {
@@ -469,6 +473,77 @@ public class AutoPilot {
     private static final boolean IDLE = "idle".equals(System.getProperty("jn.autopilot.mode"));
     /** -Djn.autopilot.mode=merchant: walk to the flock -Djn.startRoost=<flock> and stop within trade reach. */
     private static final boolean MERCHANT = "merchant".equals(System.getProperty("jn.autopilot.mode"));
+
+    /** -Djn.autopilot.mode=fly: fly straight to the islet chosen by -Djn.feathers, then stand there. */
+    private static final boolean FLY = "fly".equals(System.getProperty("jn.autopilot.mode"));
+    /** -Djn.autopilot.mode=phoenix: walk to the Ashborn Phoenix and fight it (drive mode once close). */
+    private static final boolean PHOENIX_HUNT = "phoenix".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean landed;
+
+    private void fly(World w) {
+        if (!(w.mode instanceof com.example.app.game.AdventureMode adv) || adv.flyIslet < 0) {
+            return;
+        }
+        int[] s = adv.info().islands.get(adv.flyIslet);
+        steer(w, s[0] * w.ts + w.ts / 2.0, s[1] * w.ts + w.ts / 2.0, landed);
+        boolean onLand = !w.gc.tileM.isWaterTile((int) (w.player.x / w.ts), (int) ((w.player.y - 2) / w.ts));
+        if (!landed && onLand && Math.hypot(w.player.x / w.ts - s[0], w.player.y / w.ts - s[1]) < Math.max(3, s[2] * 0.5)) {
+            landed = true;
+            System.out.printf("[FLY] landed on islet %d at tile %d,%d (t=%.0f s), zone %d%n", adv.flyIslet, (int) (w.player.x / w.ts),
+                    (int) (w.player.y / w.ts), t, adv.zoneAt(w.player.x, w.player.y));
+        }
+    }
+
+    private void huntPhoenix(World w, double dt) {
+        if (!(w.mode instanceof com.example.app.game.AdventureMode adv)) {
+            return;
+        }
+        var ph = adv.phoenix();
+        if (ph.state() == com.example.app.game.Phoenix.State.FLYING && "fly".equals(System.getProperty("jn.phoenix"))) {
+            watchFlight(w, adv, ph);
+            return;
+        }
+        // Walk right up to it (the shaman attacks what is in reach); stand still while it flies or is gone
+        Unit u = ph.unit();
+        boolean close = u != null && w.player.distanceTo(u) < u.radius + w.ts * 0.6;
+        steer(w, ph.x(), ph.y(), close || ph.state() != com.example.app.game.Phoenix.State.PERCHED);
+    }
+
+    private boolean flightJump;
+    private int flightShots;
+    private double flightShotTimer;
+
+    /** -Djn.phoenix=fly: wait on the main island under the phoenix's path, and capture it as it passes over. */
+    private void watchFlight(World w, com.example.app.game.AdventureMode adv, com.example.app.game.Phoenix ph) {
+        steer(w, 0, 0, true);
+        if (!flightJump) {
+            for (double s = 8; s < 60 && !flightJump; s += 1) {
+                double[] q = ph.pointAhead(s);
+                int c = (int) (q[0] / w.ts), r = (int) (q[1] / w.ts);
+                if (adv.zoneAt(q[0], q[1]) >= 0 && !w.gc.tileM.isSolidTile(c, r) && !w.gc.tileM.isSolidTile(c, r - 1)) {
+                    w.player.setPosition(q[0], q[1] + w.ts * 2);
+                    flightJump = true;
+                    System.out.printf("[AP] waiting under the phoenix's path at tile %d,%d, zone %d (it passes in about %.0f s)%n", c, r, adv.zoneAt(q[0], q[1]), s);
+                }
+            }
+            return;
+        }
+        flightShotTimer -= 1.0 / 60;
+        double sx = ph.x() - w.camera.getCameraWorldX(), sy = ph.y() - ph.altitude() - w.camera.getCameraWorldY();
+        if (flightShots < 4 && flightShotTimer <= 0 && sx > 40 && sx < w.gc.screenWidth - 40 && sy > 40 && sy < w.gc.screenHeight - 40) {
+            captureRequested = shots != null;
+            flightShots++;
+            flightShotTimer = 0.35;
+        }
+    }
+
+    private void steer(World w, double x, double y, boolean stop) {
+        double ddx = x - w.player.x, ddy = y - w.player.y;
+        gc.keyH.inject(KeyEvent.VK_D, !stop && ddx > w.ts * 0.3);
+        gc.keyH.inject(KeyEvent.VK_Q, !stop && ddx < -w.ts * 0.3);
+        gc.keyH.inject(KeyEvent.VK_S, !stop && ddy > w.ts * 0.3);
+        gc.keyH.inject(KeyEvent.VK_Z, !stop && ddy < -w.ts * 0.3);
+    }
 
     private void toMerchant(World w) {
         if (!(w.mode instanceof com.example.app.game.AdventureMode adv)) {

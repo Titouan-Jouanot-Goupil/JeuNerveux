@@ -22,7 +22,7 @@ import java.util.ArrayList;
 public final class Behaviors {
 
     public static final int MELEE = 0, RANGED = 1, FLYER = 2, CHARGER = 3, HEALER = 4, EXPLODER = 5,
-            SPLITTER = 6, SUMMONER = 7, DRAGON = 8;
+            SPLITTER = 6, SUMMONER = 7, DRAGON = 8, PHOENIX = 9;
 
     // Tuning
     static final double KITE_SHARE = 0.45;          // ranged step back when the enemy is closer than reach x this
@@ -40,8 +40,11 @@ public final class Behaviors {
     static final double SUMMON_REWARD = 0.5, WILD_SUMMON_LIFE = 30, TAMED_SUMMON_LIFE = 18;
     static final double SLAM_COOLDOWN = 7, SLAM_TILES = 2.4, SLAM_DMG = 1.3;
     static final double BREATH_COOLDOWN = 6, BREATH_ENRAGED = 4, BREATH_WARN = 0.9, BREATH_TILES = 5, BREATH_HALF_ANGLE = 0.62;
-    static final double BREATH_DMG = 1.4, BURN_TIME = 3, BURN_SHARE = 0.15;
+    public static final double BREATH_DMG = 1.4, BURN_TIME = 3, BURN_SHARE = 0.15;
     static final double ENRAGE_AT = 0.30;
+    /** Phoenix: a flame nova around it (burns), every NOVA_COOLDOWN s (less when enraged). */
+    public static final double NOVA_TILES = 2.6, NOVA_DMG = 0.5, NOVA_COOLDOWN = 8, NOVA_ENRAGED = 6;
+    public static final int NOVA_TARGETS = 4;
 
     private static final Color HEAL_COLOR = new Color(120, 255, 140);
     private static final Color VENOM_COLOR = new Color(150, 230, 60);
@@ -73,6 +76,7 @@ public final class Behaviors {
             case "splitter" -> SPLITTER;
             case "summoner" -> SUMMONER;
             case "dragon" -> DRAGON;
+            case "phoenix" -> PHOENIX;
             default -> MELEE;
         };
     }
@@ -133,7 +137,14 @@ public final class Behaviors {
                     summon(u, u.boss ? BOSS_SUMMON_COOLDOWN : SUMMON_COOLDOWN, u.boss ? 2 + (u.enraged ? 1 : 0) : 2, u.boss ? 6 : 4);
                 }
             }
-            case DRAGON -> dragon(u, t, hasTarget, dt);
+            case DRAGON -> dragon(u, t, hasTarget, dt, true);
+            case PHOENIX -> {
+                u.novaTimer -= dt;
+                if (hasTarget && u.novaTimer <= 0 && u.breathTime < 0 && u.distanceTo(t) < ts * NOVA_TILES + u.radius) {
+                    flameNova(u);
+                }
+                dragon(u, t, hasTarget, dt, false);
+            }
             case MELEE -> {
                 if (u.boss && hasTarget && u.specialTimer <= 0 && u.distanceTo(t) < ts * 2.5) {
                     slam(u);
@@ -200,7 +211,7 @@ public final class Behaviors {
         w.effects.ring(u.x, u.y, 8, ts * SLAM_TILES, new Color(200, 160, 110), 0.5);
     }
 
-    private void dragon(Unit u, Unit t, boolean hasTarget, double dt) {
+    private void dragon(Unit u, Unit t, boolean hasTarget, double dt, boolean summons) {
         u.breathFx -= dt;
         if (u.breathTime >= 0) {
             // Rearing up: stand still, then breathe
@@ -219,9 +230,23 @@ public final class Behaviors {
             u.stop();
             return;
         }
-        if (hasTarget && u.combatTimer < 8) {
+        if (summons && hasTarget && u.combatTimer < 8) {
             summon(u, DRAGON_SUMMON_COOLDOWN, u.enraged ? 3 : 2, 5);
         }
+    }
+
+    /** Phoenix: a ring of fire around it, burning the nearest enemies. Public for the rebirth burst. */
+    public void flameNova(Unit u) {
+        u.novaTimer = u.enraged ? NOVA_ENRAGED : NOVA_COOLDOWN;
+        u.attackAnimTimer = 0.35;
+        double r = ts * NOVA_TILES + u.radius;
+        for (Unit v : blastAround(u, u.x, u.y, r, u.effectiveDamage() * NOVA_DMG, null, NOVA_TARGETS)) {
+            if (!v.dead) {
+                poison(v, u, u.effectiveDamage() * BURN_SHARE, BURN_TIME);
+            }
+        }
+        w.effects.ring(u.x, u.y, 8, r, FIRE_COLOR, 0.55);
+        w.effects.ring(u.x, u.y, 4, r * 0.6, new Color(255, 230, 120), 0.4);
     }
 
     private void breathe(Unit u) {
@@ -315,7 +340,7 @@ public final class Behaviors {
     }
 
     /** Damages the `max` nearest enemies of src within radius of (x, y) (rival wild species too, see World.isRival). */
-    private void blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip, int max) {
+    private ArrayList<Unit> blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip, int max) {
         w.grid.query(x, y, radius, enemyTeam(src), scratch);
         ArrayList<Unit> hit = new ArrayList<>(scratch);
         if (src.team == Unit.TEAM_WILD) {
@@ -337,6 +362,7 @@ public final class Behaviors {
                 onHit(src, v, dmg);
             }
         }
+        return hit;
     }
 
     // ------------------------------------------------------------------ SUMMONS AND SPLITS
@@ -520,7 +546,7 @@ public final class Behaviors {
             }
         }
         for (Unit u : w.units) {
-            if (u.dead || u.kind != DRAGON || !w.isOnScreen(u.x, u.y, ts * 8)) {
+            if (u.dead || (u.kind != DRAGON && u.kind != PHOENIX) || !w.isOnScreen(u.x, u.y, ts * 8)) {
                 continue;
             }
             if (u.breathTime >= 0 || u.breathFx > 0) {

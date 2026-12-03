@@ -156,6 +156,15 @@ run is saved.
 that run ends (death, abandon, or "End run" in the pause menu) the next cycle starts: enemies +50% health and
 damage per cycle, rewards +25%, bosses and waystone reset.
 
+**Ashborn Phoenix (legend, 3.8.0)**: belongs to no zone list, rung or spawn pool. It flies between the islets of
+the sea (reached with Wind Feathers) and is fought on the islet where it perches. Health x1.3 and damage x1.2 of
+the Ember Dragon (wild power x1.56), plus fire breath, a flame nova (the 4 nearest enemies, half its damage and a
+burn, every 8 s) and **one rebirth per fight** at half health (x2.34 the dragon's power counting it). Twice the
+dragon's XP, essence and gold; its army copy always joins and its hero comes after 3 defeats. It comes back 5
+minutes after its death on another islet, **never stronger**. `tools.BalanceSim phoenix`: the army that beats the
+dragon 92% of the time wins 0% (target: at most 35%), and so does that army with the dragon's 3 copies and hero,
+with War Paint and Bark Hide 5 on top, or with 5 heroes of zone 10 at 30 kills.
+
 ---
 
 ## Shaman
@@ -345,6 +354,7 @@ bonus: **no creature, boss or mini boss is made stronger for it**, and the balan
 | **Shaman's Mantle** | Shaman **+10% health** (with levels and Vitality) | 3 (x1.30) | `World.refreshPlayerStats` |
 | **Swift Sandals** | Shaman, army and heroes **+6% speed** | 3 (x1.18) | `World.partySpeedMul` |
 | **Spirit Lantern** | Night light around the shaman twice as wide | 1 | `World.lanternMul` |
+| **Wind Feathers** | The shaman, the army and the heroes fly over water; over the open sea the mistral (2.6 tiles a second, gusts x0.6 to x1.4) carries them | 1 | `World.partyFlight`, `game/Mistral` |
 
 | Consumable | Effect | Where |
 |---|---|---|

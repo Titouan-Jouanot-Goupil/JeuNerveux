@@ -22,6 +22,9 @@ Two independent modes:
   merchant birds (Hearth Finches, Saffron Cranes, Storm Albatrosses) each spend a season at a hidden roost of one
   zone and sell consumables, army gear and travel gear. Seasons last 48 minutes of play; when one ends, the flocks
   fly to their next roosts.
+  **The sea**: Wind Feathers (from the Storm Albatrosses) let the shaman, the army and the heroes fly over water;
+  over the open sea the mistral, a wind turning clockwise around the island, carries them. The islets of the sea
+  are open ground, and the **Ashborn Phoenix**, a legend stronger than the Ember Dragon, flies from one to another.
 - **Endless Survival**: an arena with waves of hunting creatures that climb the species ladder (each wave ~1.4x
   stronger), a boss every 10 waves and a mini boss in between (the Ember Dragon every 50). Always a fresh
   start: no save, no camp upgrades, only the best score and wave are kept.
@@ -93,6 +96,13 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.startRoost=<flock>` | Debug: a new run starts a few tiles from that merchant flock's roost of this season (0 Hearth Finches, 1 Saffron Cranes, 2 Storm Albatrosses) |
 | `-Djn.autopilot.mode=idle` | Debug: the shaman stands still (clicks and key presses only) |
 | `-Djn.autopilot.mode=merchant` | Debug: the autopilot walks to the flock of `-Djn.startRoost` and stops within trade reach |
+| `-Djn.feathers=true` | Debug: Wind Feathers for this run, and a new run starts on the coast facing the islet closest to the start |
+| `-Djn.autopilot.mode=fly` | Debug: with `-Djn.feathers`, the autopilot flies straight to that islet and logs its landing |
+| `-Djn.phoenix=near` | Debug: a new run starts on the islet closest to the start, next to the Ashborn Phoenix |
+| `-Djn.phoenix=fly` | Debug: the phoenix perches on that islet for 6 s and takes off; with `-Djn.autopilot.mode=phoenix` the shaman waits under its path on the main island and frames are saved as it passes |
+| `-Djn.autopilot.mode=phoenix` | Debug: the autopilot walks up to the phoenix and fights it |
+| `-Djn.weakPhoenix=true` | Debug: the phoenix has 300 health and 1 % of its damage (to test its rebirth, death and return) |
+| `-Djn.phoenixRespawn=<seconds>` | Debug: seconds before the phoenix comes back after its death (default 300) |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
@@ -141,7 +151,7 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
 
 ### Creatures
 
-- 151 species, one line each in `creatures.csv`: zones, role, behavior, body plan, size, 4 colors, look features,
+- 152 species, one line each in `creatures.csv`: zones, role, behavior, body plan, size, 4 colors, look features,
   aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`) and
   **kind**:
   - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (each one twice as strong
@@ -154,6 +164,7 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
     Endless waves;
   - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
     Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
+  - **1 legend**: the **Ashborn Phoenix**, which lives on the islets of the sea (see below).
 - A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
   creature's size with a silver crown), its **hero** (after 3 defeats, starts with the copy's stats and grows with
   every defeat) and the **wild** guard, which the hero alone never beats.
@@ -252,7 +263,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   |---|---|---|
   | Hearth Finches | Healing Draught, Taming Bell, Calming Incense, Roost Chart | 1, 3, 2, 4 |
   | Saffron Cranes | War Paint, Bark Hide, Shaman's Mantle | 3, 5, 6, 4 |
-  | Storm Albatrosses | Spirit Lantern, Swift Sandals (Wind Feathers in 3.8.0) | 6, 8, 7, 5 |
+  | Storm Albatrosses | Spirit Lantern, Swift Sandals, Wind Feathers | 6, 8, 7, 5 |
 
   Each zone has 3 hidden roosts chosen by the world builder (25 tiles or more from roads, gates, bosses and the
   start); a flock uses roost (year + flock) % 3 of its zone. No pack spawns or roams within 10 tiles of a roost.
@@ -272,10 +283,34 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   | Shaman's Mantle | Shaman +10% health per rank | 3 ranks | 380, 980, 2520 |
   | Spirit Lantern | Night light around the shaman twice as wide | 1 | 2520 |
   | Swift Sandals | Shaman, army and heroes +6% speed per rank | 3 ranks | 2520, 6440, 16490 |
+  | Wind Feathers | The shaman, the army and the heroes fly over water; the sea wind carries them | 1 | 8390 |
 
   Prices are minutes of play at 4 packs a minute (`tools.BalanceSim gold`): consumables 2 minutes of zone 1
-  income, gear rank r 12 minutes of zone 2r income (the Storm Albatrosses' gear 2 ranks up). Gear is a pure bonus
+  income, gear rank r 12 minutes of zone 2r income (the Storm Albatrosses' gear 2 ranks up), Wind Feathers 40 minutes
+  of zone 6 income. Gear is a pure bonus
   for players who struggle: no creature or boss is made stronger for it.
+
+### The sea, Wind Feathers and the Ashborn Phoenix (Adventure, 3.8.0)
+
+- **Party flight** (Wind Feathers): `World.isBlocked` lets the shaman, the army and the heroes cross water, bog and
+  lava (like flying creatures), and they see over it (`World.hasLineOfSight`). Over water they hover with a slow
+  bob above a ground shadow (`Unit.hover`); the shaman gets spectral wings. They can land anywhere.
+- **Mistral** (`game/Mistral`): over the open sea only (water with no zone), clockwise around the island's centre
+  at 2.6 tiles a second, with gusts from x0.6 to x1.4 every 15 to 25 s. It is added to the flying party's movement
+  and drawn as white streaks.
+- **Islets**: open ground of their biome (the world builder clears their forests and rocks but for a few trees),
+  with no spawns; the world map shows them once explored.
+- **Ashborn Phoenix** (`game/Phoenix`, creatures.csv `ashborn_phoenix`, kind `legend`): no zone list, rung, spawn
+  pool or gate. Always simulated outside the world's units: perched on an islet for 90 to 180 s, then flying to
+  another (far ones preferred) along a curve at 11 tiles a second, flapping and gliding, high in the sky layer
+  with a glow, a tail of flames and a ground shadow; it can be seen from the main island when it passes the coast.
+  Perched with the shaman within 45 tiles it is a wild unit: it never takes off while fighting (10 s after its last
+  hit) and heals in flight. Fire breath (the dragon's), a flame nova (the 4 nearest enemies, half its damage and a
+  burn, every 8 s), and one rebirth per fight: at 0 health it bursts into flames and comes back at half health. It
+  comes back 5 minutes after its death on another islet, never stronger. Health x1.3 and damage x1.2 of the Ember
+  Dragon (wild power x1.56, x2.34 counting the rebirth), twice its rewards; its army copy always joins, its hero
+  comes after 3 defeats. Boss health bar, a flame dot on the minimap when near, listed in the bestiary (Legend)
+  once seen. Its timer and islet are kept in the run (`run.phoenix`, `run.phoenixIslet`).
 
 ### Balance targets
 
@@ -337,7 +372,7 @@ summons, so real fights are easier than these numbers.
 - **Zones are the land areas between walls**; the color only picks the biome. Their order is the chain of
   magenta route gates from the start (cyan side gates do not count); the last zone holds the Ember Dragon. Each
   side gate gets a mini boss spot about 12 tiles inside its lower zone. Land that no gate reaches and that is
-  smaller than a quarter of a zone is an **islet**: no zone, no spawns, dressed in its own color (big ones are
+  smaller than a quarter of a zone is an **islet**: no zone, no spawns, open ground of its own biome (big ones are
   listed as islands in `world.properties`). Gate tiles carry 64 + their gate id in the region zone layer. Worlds with more or fewer zones (2 to 16) stretch the
   10 creature tiers over their zones.
 - The map is scaled so that the median zone road is **540 tiles = 2 minutes of running**; the build report gives
@@ -447,7 +482,7 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
   essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats). Since
   3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary). Since 3.7.0: `gold`,
   `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`) and the roosts found
-  this season (`roosts.season`, `roosts.seen`).
+  this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.
 - `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world layout it was explored on
   (`layoutHash`): a new world picture starts a new fog, a builder change that keeps the layout does not.
 - `records.properties`: Endless best score and wave, last slot played.
@@ -470,7 +505,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes) |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

@@ -138,6 +138,20 @@ public class TileManager {
         return isSolidTile((int) (x / gc.tileSize), (int) (y / gc.tileSize));
     }
 
+    /** Water, bog or lava a flyer can cross (not a bridge, not a wall over the water). */
+    public boolean isWaterTile(int col, int row) {
+        if (col < 0 || row < 0 || col >= maxWorldCol || row >= maxWorldRow || !isSolidTile(col, row)) {
+            return false;
+        }
+        return TileRegistry.isLiquid(layerTile(col, row, 0)) && !TileRegistry.isSolid(layerTile(col, row, 1))
+                && !TileRegistry.isSolid(layerTile(col, row, 2));
+    }
+
+    /** Open sea: water with no zone (around the island and its islets). */
+    public boolean isSea(int col, int row) {
+        return regions != null && zoneAt(col, row) < 0 && isWaterTile(col, row);
+    }
+
     /** Like isSolidAt, but water, bog and lava do not block (flying creatures, projectiles). */
     public boolean isBlockedForFlyer(double x, double y) {
         if (x < 0 || y < 0) {

@@ -70,6 +70,106 @@ public final class SkyArt {
         return img;
     }
 
+    // ------------------------------------------------------------------ ASHBORN PHOENIX
+
+    /** Phoenix flap frames in a cycle; frame PHOENIX_GLIDE is its glide pose. */
+    public static final int PHOENIX_FRAMES = 12, PHOENIX_GLIDE = 12;
+    /** Main, light, dark, accent (feather tips, crest), flame yellow. */
+    private static final int[] PHX = {0xE04818, 0xFFA030, 0x801808, 0xFFF0A0, 0xFFD040};
+    private static final int PHOENIX_CANVAS = 40;
+
+    /** Flight frame (0-11 flap, 12 glide) of the Ashborn Phoenix, about 120 px wide. */
+    public static BufferedImage phoenix(int frame, boolean left) {
+        String key = "p|" + frame + "|" + left;
+        BufferedImage img = CACHE.get(key);
+        if (img == null) {
+            if (left) {
+                img = Assets.flipped(phoenix(frame, false));
+            } else {
+                int c = PHOENIX_CANVAS;
+                BufferedImage small = new BufferedImage(c, c, BufferedImage.TYPE_INT_ARGB);
+                Graphics2D g = small.createGraphics();
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
+                g.scale(c, c);
+                drawPhoenix(g, frame);
+                g.dispose();
+                img = PixelSprites.finish(small);
+            }
+            CACHE.put(key, img);
+        }
+        return img;
+    }
+
+    private static void drawPhoenix(Graphics2D g, int frame) {
+        boolean glide = frame == PHOENIX_GLIDE;
+        double phase = frame * 2 * Math.PI / PHOENIX_FRAMES;
+        double a = glide ? 0.08 : Math.cos(phase);
+        // the downstroke spreads the wing, the upstroke folds it a little
+        boolean down = !glide && Math.sin(phase) > 0;
+        double len = glide ? 0.46 : 0.44 * (down ? 1.0 : 0.80);
+        double cy = 0.50, wave = glide ? 0 : Math.sin(phase) * 0.03;
+        // far wing, darker
+        featherWing(g, 0.52, cy - 0.02, len * 0.85, a * 0.9, col(PHX[2]), col(0xB03010), col(PHX[0]));
+        // three long tail plumes, rippling
+        int[] plume = {PHX[2], PHX[0], PHX[1]};
+        for (int i = 0; i < 3; i++) {
+            g.setColor(col(plume[i]));
+            g.setStroke(new BasicStroke(0.045f - i * 0.006f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            double ey = cy - 0.08 + i * 0.08 + wave * (i - 1);
+            Path2D p = new Path2D.Double();
+            p.moveTo(0.34, cy + 0.01);
+            p.quadTo(0.18, cy + (i - 1) * 0.03 - wave, 0.03, ey);
+            g.draw(p);
+            g.setColor(col(i == 1 ? PHX[4] : PHX[3]));
+            g.fill(new Ellipse2D.Double(0.015, ey - 0.025, 0.05, 0.05));
+        }
+        // body and breast
+        g.setColor(col(PHX[0]));
+        g.fill(new Ellipse2D.Double(0.30, cy - 0.075, 0.38, 0.16));
+        g.setColor(col(PHX[1]));
+        g.fill(new Ellipse2D.Double(0.38, cy - 0.005, 0.28, 0.075));
+        // head, crest and beak
+        double hx = 0.72, hy = cy - 0.06, hr = 0.065;
+        g.setColor(col(PHX[0]));
+        g.fill(new Ellipse2D.Double(hx - hr, hy - hr, hr * 2, hr * 2));
+        g.setColor(col(PHX[4]));
+        Path2D crest = new Path2D.Double();
+        crest.moveTo(hx - 0.02, hy - hr * 0.6);
+        crest.lineTo(hx - 0.16, hy - 0.10 - wave);
+        crest.lineTo(hx - 0.06, hy - 0.02);
+        crest.lineTo(hx - 0.18, hy - 0.02 + wave);
+        crest.lineTo(hx - 0.04, hy + 0.02);
+        crest.closePath();
+        g.fill(crest);
+        g.setColor(col(0xF2C230));
+        Path2D beak = new Path2D.Double();
+        beak.moveTo(hx + hr * 0.6, hy - 0.025);
+        beak.lineTo(hx + hr + 0.08, hy + 0.0);
+        beak.lineTo(hx + hr + 0.05, hy + 0.035);
+        beak.lineTo(hx + hr * 0.6, hy + 0.025);
+        beak.closePath();
+        g.fill(beak);
+        g.setColor(Color.WHITE);
+        dot(g, hx + hr * 0.25, hy - hr * 0.35);
+        // near wing
+        featherWing(g, 0.50, cy, len, a, col(PHX[0]), col(PHX[1]), col(PHX[3]));
+    }
+
+    /** A long phoenix wing: the base, lighter coverts and a fringe of pale feather tips along the trailing edge. */
+    private static void featherWing(Graphics2D g, double sx, double sy, double len, double a, Color base, Color mid, Color tips) {
+        wing(g, sx, sy, len, 0.17, a, base);
+        wing(g, sx, sy, len * 0.62, 0.11, a, mid);
+        double tipX = sx - len * 0.30, tipY = sy - a * len * 0.95;
+        g.setColor(tips);
+        g.setStroke(new BasicStroke(0.025f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 1; i <= 4; i++) {
+            double k = i / 5.0;
+            double ex = sx - 0.12 + (tipX - sx + 0.12) * k, ey = sy + 0.03 + (tipY - sy - 0.03) * k;
+            double fl = 0.06 + 0.02 * i;
+            g.draw(new Line2D.Double(ex, ey, ex - fl * 0.8, ey + Math.signum(-a + 1e-9) * fl * 0.3 + fl * 0.2));
+        }
+    }
+
     private static Color col(int rgb) {
         return new Color(rgb);
     }

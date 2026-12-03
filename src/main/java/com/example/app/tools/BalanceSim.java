@@ -54,6 +54,9 @@ public final class BalanceSim {
         double hp, maxHp, dmg, atk, cd, healCd;
         int slots, busy;
         boolean boss, shaman, hero, wild, ranged, bomber, healer, splitter, charger, venom, child, charged, enraged;
+        /** The Ashborn Phoenix: a flame nova every few seconds and one rebirth at half health. */
+        boolean legend, reborn;
+        double novaCd = 3;
         U target;
 
         boolean alive() {
@@ -122,6 +125,7 @@ public final class BalanceSim {
         u.dmg = (wild ? t.dmg : t.tamedDmg) * m;
         u.atk = t.atk;
         u.boss = t.boss;
+        u.legend = t.isLegend() && wild;
         u.ranged = t.reach >= 2;
         u.bomber = t.behavior.equals("exploder");
         u.healer = t.behavior.equals("healer");
@@ -159,9 +163,21 @@ public final class BalanceSim {
             t += dt;
             step(player, enemy, dt);
             step(enemy, player, dt);
+            for (U u : enemy) {
+                if (u.legend && !u.reborn && !u.alive()) {
+                    u.reborn = true;
+                    u.hp = u.maxHp * com.example.app.game.Phoenix.REBIRTH_HP;
+                    u.enraged = false;
+                }
+            }
             if (!shaman.alive() || enemy.stream().noneMatch(U::alive)) {
                 break;
             }
+        }
+        if (Boolean.getBoolean("sim.trace") && enemy.stream().anyMatch(u -> u.boss)) {
+            U b = enemy.stream().filter(u -> u.boss).findFirst().get();
+            System.out.printf(Locale.ROOT, "  %s: %.0f s, boss hp %.0f%%, army alive %d/%d, shaman %s%n", b.name, t, 100 * Math.max(0, b.hp) / b.maxHp,
+                    player.stream().filter(U::alive).count(), player.size(), shaman.alive());
         }
         long alive = player.stream().filter(U::alive).count();
         boolean won = shaman.alive() && enemy.stream().noneMatch(U::alive);
@@ -188,6 +204,18 @@ public final class BalanceSim {
             }
             u.cd -= dt;
             u.healCd -= dt;
+            if (u.legend) {
+                u.novaCd -= dt;
+                if (u.novaCd <= 0) {
+                    // Flame nova: the nearest creatures (random here) take its damage and the burn that follows
+                    u.novaCd = u.enraged ? Behaviors.NOVA_ENRAGED : Behaviors.NOVA_COOLDOWN;
+                    List<U> near = others(foes, null);
+                    double nova = u.dmg * Behaviors.NOVA_DMG * (1 + Behaviors.BURN_SHARE * Behaviors.BURN_TIME);
+                    for (int k = 0; k < Behaviors.NOVA_TARGETS && !near.isEmpty(); k++) {
+                        hit(near.remove(RND.nextInt(near.size())), nova, foes);
+                    }
+                }
+            }
             if (u.healer && u.healCd <= 0) {
                 U hurt = null;
                 for (U a : side) {
@@ -656,6 +684,10 @@ public final class BalanceSim {
             solo();
             return;
         }
+        if (args.length > 0 && args[0].equals("phoenix")) {
+            phoenix();
+            return;
+        }
         if (args.length > 0 && args[0].equals("cost")) {
             cost();
             return;
@@ -736,6 +768,111 @@ public final class BalanceSim {
                 System.out.println(row);
             }
         }
+    }
+
+    /**
+     * The Ashborn Phoenix against the Ember Dragon: the army of the dragon's zone (its level, the strongest species)
+     * whose size beats the dragon and its escort about BOSS_TARGET of the time, against the phoenix (no escort, its
+     * nova and its rebirth). The phoenix should stay at most about PHOENIX_MAX.
+     */
+    private static void phoenix() {
+        AnimalType dragon = AnimalType.bossOfZone(Progression.ZONES - 1), phx = AnimalType.byId(com.example.app.game.Phoenix.ID);
+        int[] e = bossFight(dragon.zone);
+        AnimalType top = AnimalType.strongestOf(dragon.zone);
+        int best = -1;
+        double bestRate = 0;
+        for (int n = 1; n <= 200; n++) {
+            double r = vsBoss(e, top, n, dragon, TRIALS);
+            if (r >= BOSS_TARGET) {
+                best = n;
+                bestRate = r;
+                break;
+            }
+        }
+        if (best < 0) {
+            System.out.println("No army of " + top.displayName + " up to 200 beats the dragon " + pct(BOSS_TARGET));
+            return;
+        }
+        double pm = Double.parseDouble(System.getProperty("sim.phoenixMul", "1"));
+        double rp = vsBoss(e, top, best, phx, pm, TRIALS);
+        double more = 0;
+        for (int i = 0; i < TRIALS; i++) {
+            more += fight(army(e[0], e[2], top, best, dragon, COPIES, true, -1), pack(null, 0, 0, phx, pm))[3] / TRIALS;
+        }
+        // Late game without gear: the dragon's 3 copies and its hero after 30 defeats, and 5 heroes of zone 10 (30 kills each)
+        double late = 0;
+        for (int i = 0; i < TRIALS; i++) {
+            List<U> a = army(e[0], e[2], top, best, null, 0, false, -1);
+            for (int k = 0; k < COPIES; k++) {
+                a.add(animal(dragon, false, 1, false, 1));
+            }
+            a.add(animal(dragon, false, 1, true, HeroRoster.growth(dragon, LATE_KILLS)));
+            List<AnimalType> natives = AnimalType.natives(dragon.zone);
+            for (int k = 0; k < 5 && k < natives.size(); k++) {
+                AnimalType h = natives.get(natives.size() - 1 - k);
+                a.add(animal(h, false, 1, true, HeroRoster.growth(h, LATE_KILLS)));
+            }
+            late += fight(a, pack(null, 0, 0, phx, pm))[3] / TRIALS;
+        }
+        // Late game: the same, with War Paint and Bark Hide at their last rank (gear is a pure bonus)
+        double geared = 0;
+        double gearHp = 1 + 0.08 * com.example.app.game.Item.BARK_HIDE.max, gearDmg = 1 + 0.08 * com.example.app.game.Item.WAR_PAINT.max;
+        for (int i = 0; i < TRIALS; i++) {
+            List<U> a = army(e[0], e[2], top, best, dragon, COPIES, true, -1);
+            for (U u : a) {
+                if (!u.shaman) {
+                    u.maxHp *= gearHp;
+                    u.hp = u.maxHp;
+                    u.dmg *= gearDmg;
+                }
+            }
+            geared += fight(a, pack(null, 0, 0, phx, pm))[3] / TRIALS;
+        }
+        System.out.println("| Wild power vs the dragon | Army (level, " + top.displayName + ") | vs Ember Dragon | vs Ashborn Phoenix | Same army with the dragon's 3 copies and hero vs the phoenix | The same with War Paint and Bark Hide 5 | Late game, no gear: the dragon's copies, its hero and 5 zone 10 heroes after " + LATE_KILLS + " kills |");
+        System.out.println("|---|---|---|---|---|---|---|");
+        System.out.printf(Locale.ROOT, "| x%.2f (x%.2f with its rebirth) | %d, %d | %s | %s (target at most %s) | %s | %s | %s |%n",
+                power(phx, "wild", 0) / power(dragon, "wild", 0), power(phx, "wild", 0) * (1 + com.example.app.game.Phoenix.REBIRTH_HP) / power(dragon, "wild", 0),
+                e[0], best, pct(bestRate), pct(rp), pct(PHOENIX_MAX), pct(more), pct(geared), pct(late));
+        if (Boolean.getBoolean("sim.scan")) {
+            for (double m = 1; m > 0.2; m -= 0.05) {
+                double h = 0;
+                for (int i = 0; i < 80; i++) {
+                    h += fight(army(e[0], e[2], top, best, dragon, COPIES, true, -1), pack(null, 0, 0, phx, m))[3] / 80;
+                }
+                double gq = 0;
+                for (int i = 0; i < 80; i++) {
+                    List<U> a = army(e[0], e[2], top, best, dragon, COPIES, true, -1);
+                    for (U u : a) {
+                        if (!u.shaman) {
+                            u.maxHp *= gearHp;
+                            u.hp = u.maxHp;
+                            u.dmg *= gearDmg;
+                        }
+                    }
+                    gq += fight(a, pack(null, 0, 0, phx, m))[3] / 80;
+                }
+                System.out.printf(Locale.ROOT, "x%.2f: army %d %s, with the dragon's copies and hero %s, and gear %s%n", m, best, pct(vsBoss(e, top, best, phx, m, 80)), pct(h), pct(gq));
+            }
+        }
+    }
+
+    /** Kills of each hero in the late-game setup of the phoenix check. */
+    private static final int LATE_KILLS = 30;
+
+    /** Most the army that beats the Ember Dragon BOSS_TARGET of the time may win against the Ashborn Phoenix. */
+    private static final double PHOENIX_MAX = 0.35;
+
+    private static double vsBoss(int[] e, AnimalType top, int n, AnimalType boss, int trials) {
+        return vsBoss(e, top, n, boss, 1, trials);
+    }
+
+    private static double vsBoss(int[] e, AnimalType top, int n, AnimalType boss, double mul, int trials) {
+        double wins = 0;
+        for (int i = 0; i < trials; i++) {
+            AnimalType esc = boss.isLegend() ? null : escort(boss);
+            wins += fight(army(e[0], e[2], top, n, null, 0, false, -1), pack(esc, 3, 3, boss, mul))[3];
+        }
+        return wins / trials;
     }
 
     /** Win ratio of the shaman and the hero of `boss` after `kills` kills, alone, against the wild boss (x bossMul). */

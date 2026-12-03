@@ -15,7 +15,8 @@ public enum Item {
     BARK_HIDE       ("Bark Hide",       "Army and heroes +8% health per rank",                     1, Kind.GEAR,       5, -1),
     SHAMANS_MANTLE  ("Shaman's Mantle", "Shaman +10% health per rank",                             1, Kind.GEAR,       3, -1),
     SPIRIT_LANTERN  ("Spirit Lantern",  "The night light around the shaman twice as wide",         2, Kind.GEAR,       1, -1),
-    SWIFT_SANDALS   ("Swift Sandals",   "Shaman, army and heroes +6% speed per rank",              2, Kind.GEAR,       3, -1);
+    SWIFT_SANDALS   ("Swift Sandals",   "Shaman, army and heroes +6% speed per rank",              2, Kind.GEAR,       3, -1),
+    WIND_FEATHERS   ("Wind Feathers",   "The party flies over water; the sea wind carries it",      2, Kind.GEAR,       1, -1);
 
     public enum Kind { CONSUMABLE, INSTANT, GEAR }
 
@@ -25,6 +26,9 @@ public enum Item {
     public static final double PACK_GOLD = 5, ZONE_GOLD = 1.6;
     /** Consumables cost this many minutes of income in zone 1, gear rank r this many in zone 2r (+ the flock's offset). */
     public static final double CONSUMABLE_MINUTES = 2, CHART_MINUTES = 3, GEAR_MINUTES = 12;
+    /** Wind Feathers cost this many minutes of zone 6 income (the Storm Albatrosses fly over zones 5 to 8). */
+    public static final double FEATHER_MINUTES = 40;
+    public static final int FEATHER_ZONE = 5;
     /** Consumable key slots (4, 5, 6). */
     public static final int SLOTS = 3;
     private static final Item[] BY_SLOT = new Item[SLOTS];
@@ -73,6 +77,9 @@ public enum Item {
             case CONSUMABLE -> CONSUMABLE_MINUTES * goldPerMinute(0);
             case INSTANT -> CHART_MINUTES * goldPerMinute(0);
             case GEAR -> {
+                if (this == WIND_FEATHERS) {
+                    yield FEATHER_MINUTES * goldPerMinute(FEATHER_ZONE);
+                }
                 int r = rank + 1 + (flock == 2 ? 2 : 0);
                 yield GEAR_MINUTES * goldPerMinute(Math.min(9, 2 * r - 1));
             }

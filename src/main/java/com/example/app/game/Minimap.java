@@ -198,6 +198,15 @@ public final class Minimap {
                 int fx = x0 + (int) ((m.x(f) / w.ts - srcX) * scale), fy = y0 + (int) ((m.y(f) / w.ts - srcY) * scale);
                 drawBirdMark(g2, fx, fy, Merchants.COLORS[f], 4);
             }
+            // The Ashborn Phoenix close by: a flame dot
+            Phoenix ph = adv.phoenix();
+            if (ph != null && ph.nearShaman(NEAR_FLOCK_TILES * w.ts)) {
+                int fx = x0 + (int) ((ph.x() / w.ts - srcX) * scale), fy = y0 + (int) ((ph.y() / w.ts - srcY) * scale);
+                g2.setColor(new Color(255, 120, 30));
+                g2.fillOval(fx - 4, fy - 4, 9, 9);
+                g2.setColor(new Color(255, 230, 120));
+                g2.fillOval(fx - 2, fy - 2, 4, 4);
+            }
         }
         int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY();
         g2.setColor(VIEW);
