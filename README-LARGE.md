@@ -18,6 +18,10 @@ Two independent modes:
   heroes, bosses, waystones and run in progress ("Save and quit" continues exactly where you were).
   **Fog of war**: the map shows only what the shaman has seen, zone and boss names stay "???" until you have
   been there, and a species appears in the hero panel only once you have defeated one.
+  **Gold, seasons and merchants**: kills give gold, kept in the save even when you fall. Three peaceful flocks of
+  merchant birds (Hearth Finches, Saffron Cranes, Storm Albatrosses) each spend a season at a hidden roost of one
+  zone and sell consumables, army gear and travel gear. Seasons last 48 minutes of play; when one ends, the flocks
+  fly to their next roosts.
 - **Endless Survival**: an arena with waves of hunting creatures that climb the species ladder (each wave ~1.4x
   stronger), a boss every 10 waves and a mini boss in between (the Ember Dragon every 50). Always a fresh
   start: no save, no camp upgrades, only the best score and wave are kept.
@@ -84,6 +88,11 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.infight=false` | Debug: wild species no longer fight each other |
 | `-Djn.startGuard=<gate id>` | Debug: a new run starts a few tiles from that side gate's mini boss (ids in `world.properties`) |
 | `-Djn.weakGuards=true` | Debug: side gate mini bosses have 2 % of their health and damage |
+| `-Djn.gold=<n>` | Debug: the save's gold is raised to n at the start of an Adventure run |
+| `-Djn.season=<seconds>` | Debug: length of a season (default 2880 = 2 days) |
+| `-Djn.startRoost=<flock>` | Debug: a new run starts a few tiles from that merchant flock's roost of this season (0 Hearth Finches, 1 Saffron Cranes, 2 Storm Albatrosses) |
+| `-Djn.autopilot.mode=idle` | Debug: the shaman stands still (clicks and key presses only) |
+| `-Djn.autopilot.mode=merchant` | Debug: the autopilot walks to the flock of `-Djn.startRoost` and stops within trade reach |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
@@ -107,6 +116,8 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | Z Q S D / W A S D / arrows | Move |
 | Space | Dash (short burst, invulnerable) |
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
+| 4, 5, 6 (or numpad) | Healing Draught, Taming Bell, Calming Incense (Adventure, bought from the Hearth Finches) |
+| E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
@@ -226,6 +237,46 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   known species, a boss's health bar and the Endless boss banner say "???" until it has been beaten once, and the
   first kill of a species shows "New species".
 
+### Gold, seasons and merchants (Adventure)
+
+- **Gold**: worked out like Spirit Essence (`Item.PACK_GOLD` 5 a pack in zone 1, x1.6 a zone, times the reward
+  packs of elites, mini bosses and bosses and the cycle's reward bonus), for kills by the shaman's side. It goes
+  straight to the save (`gold`), so it is kept when the shaman falls. HUD panel, camp and run end screen.
+- **Seasons** (`game/Weather`): the save's `calendar` counts the seconds of Adventure play across runs. A season is
+  2 in-game days (48 minutes): Spring, Summer, Autumn, Winter, then the next year. The day clock still starts at
+  8:00 every run. Each season has a banner, a light screen tint and its particles (petals; pollen by day and
+  fireflies at night; falling leaves; snow), at most 60 at a time.
+- **Merchant flocks** (`game/Merchants`, art in `game/SkyArt`):
+
+  | Flock | Wares | Zones (spring, summer, autumn, winter) |
+  |---|---|---|
+  | Hearth Finches | Healing Draught, Taming Bell, Calming Incense, Roost Chart | 1, 3, 2, 4 |
+  | Saffron Cranes | War Paint, Bark Hide, Shaman's Mantle | 3, 5, 6, 4 |
+  | Storm Albatrosses | Spirit Lantern, Swift Sandals (Wind Feathers in 3.8.0) | 6, 8, 7, 5 |
+
+  Each zone has 3 hidden roosts chosen by the world builder (25 tiles or more from roads, gates, bosses and the
+  start); a flock uses roost (year + flock) % 3 of its zone. No pack spawns or roams within 10 tiles of a roost.
+  When a season ends the flocks fly to their next roost in V formation (8 tiles a second, drawn above the night
+  with shadows on the ground); a flock in flight does not trade. The minimap shows a flock within 40 tiles, the
+  world map the roosts found this season (or all three after a Roost Chart).
+- **Items** (`game/Item`, shop `screen/ShopPanel`):
+
+  | Item | Effect | Most | Price (gold) |
+  |---|---|---|---|
+  | Healing Draught | Shaman +60% health, army and heroes +30% (key 4) | 5 carried | 40 |
+  | Taming Bell | The next 3 creatures defeated join for sure, bosses aside (key 5) | 3 carried | 40 |
+  | Calming Incense | Wild packs ignore the party for 30 s; bosses and packs you hit still fight (key 6) | 3 carried | 40 |
+  | Roost Chart | This season's three roosts on the world map | once a season | 60 |
+  | War Paint | Army and heroes +8% damage per rank | 5 ranks | 380, 980, 2520, 6440, 16490 |
+  | Bark Hide | Army and heroes +8% health per rank | 5 ranks | same |
+  | Shaman's Mantle | Shaman +10% health per rank | 3 ranks | 380, 980, 2520 |
+  | Spirit Lantern | Night light around the shaman twice as wide | 1 | 2520 |
+  | Swift Sandals | Shaman, army and heroes +6% speed per rank | 3 ranks | 2520, 6440, 16490 |
+
+  Prices are minutes of play at 4 packs a minute (`tools.BalanceSim gold`): consumables 2 minutes of zone 1
+  income, gear rank r 12 minutes of zone 2r income (the Storm Albatrosses' gear 2 ranks up). Gear is a pure bonus
+  for players who struggle: no creature or boss is made stronger for it.
+
 ### Balance targets
 
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
@@ -298,6 +349,11 @@ summons, so real fights are easier than these numbers.
   touching without a black line are split by a wall, and a road crossing a wall without a gate gets one there.
 - Safety: holes where two zones touch are sealed, unreachable zones get a carved gated passage, unreachable
   pockets are filled. `road.txt` (road from start to dragon) and `build_report.txt` are written next to the world.
+- Merchant roosts: 3 per zone (`zone.<z>.roost.<k>`), walkable clearings 25 tiles or more from the roads, gates,
+  bosses, mini bosses and the start (less when a zone has no room), 40 tiles apart, cleared to a radius of 4.
+- A built world has two ids: `sourceHash` (picture and `WorldBuilder.VERSION`: the cache is rebuilt when it
+  changes) and `layoutHash` (picture and `WorldBuilder.LAYOUT_VERSION`, bumped only when tiles, zones or gates
+  change): a save's explored map and opened side gates follow the layout id.
 
 Check a picture without the game:
 
@@ -308,7 +364,10 @@ Check a picture without the game:
 `java tools/AdaptMap.java` (run from the project root, no build needed) remakes the shipped `world.png` from Gemini's
 picture `docs/maps/gemini_world_v2.jpg`: palette snap, labels erased, regions merged and recoloured in route order,
 clean walls, route and side gates, roads redrawn from hand-picked waypoints (about 300 px per zone), start and boss
-dots. The picture before 3.6.0 is kept as `docs/maps/world_v3.png`.
+dots. The picture before 3.6.0 is kept as `docs/maps/world_v3.png`, a copy of the current one as
+`docs/maps/world_v4.png` and the world built from it (the overview, 1 pixel = 3 tiles) as
+`docs/maps/world_v4_world.png`. `docs/maps/world_v2_legacy_world.png` is the world built from the same picture
+with its side gates as walls (what a builder from before 3.6.0 makes of it).
 
 `tools.SampleWorldImage <out.png> [seed]` draws the default picture (irregular island, 10 zones along an inward
 spiral, meandering roads, lakes).
@@ -386,9 +445,11 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
   bosses, waystone, cycle, discovered species, zones entered, statistics, the run in progress (`run.*`:
   position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
   essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats). Since
-  3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary).
-- `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world it was explored on:
-  a new world picture starts a new fog.
+  3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary). Since 3.7.0: `gold`,
+  `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`) and the roosts found
+  this season (`roosts.season`, `roosts.seen`).
+- `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world layout it was explored on
+  (`layoutHash`): a new world picture starts a new fog, a builder change that keeps the layout does not.
 - `records.properties`: Endless best score and wave, last slot played.
 - `keys.properties`: the key mapping (Java key codes, up to 3 per action).
 
@@ -409,7 +470,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

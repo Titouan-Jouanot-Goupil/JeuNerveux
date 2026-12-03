@@ -36,6 +36,8 @@ public final class OpenWorldSpawner {
     /** Wild creatures kept around the shaman at most (late zones have big packs). */
     public static final int TARGET_UNITS = TARGET_PACKS * 25 / 2;
     public static final double LEASH_TILES = 10;
+    /** No pack spawns or roams this close to a merchant roost. */
+    public static final double ROOST_CLEAR_TILES = 10;
     /** Seconds before a defeated boss comes back (-Djn.respawn=<seconds> to test). */
     public static final double BOSS_RESPAWN = Double.parseDouble(System.getProperty("jn.respawn", "300"));
 
@@ -220,6 +222,14 @@ public final class OpenWorldSpawner {
         for (WorldInfo.Gate g : sideGates) {
             if (g.guard != null && Math.hypot(col - g.guard[0], row - g.guard[1]) < 9) {
                 return true;
+            }
+        }
+        // Merchant roosts: no pack within ROOST_CLEAR_TILES
+        for (int[][] zoneRoosts : info.roosts) {
+            for (int[] r : zoneRoosts == null ? new int[0][] : zoneRoosts) {
+                if (Math.hypot(col - r[0], row - r[1]) < ROOST_CLEAR_TILES) {
+                    return true;
+                }
             }
         }
         return false;

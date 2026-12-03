@@ -43,6 +43,17 @@ public final class SaveData {
     public int totalEssence;
     public final int[] upgrades = new int[Upgrade.values().length];
 
+    // Merchants (3.7.0): gold (kept when the shaman falls), consumables carried, gear ranks
+    public double gold;
+    public double totalGold;
+    /** Consumables carried, or the gear rank bought (index = Item.ordinal). */
+    public final int[] items = new int[Item.values().length];
+    /** Seconds of Adventure play on the season calendar (across runs). */
+    public double calendar;
+    /** Roosts seen (bit = flock) during the season {@link #roostSeason} (absolute season number). */
+    public int roostSeen;
+    public long roostSeason = -1;
+
     // Heroes (permanent in Adventure)
     public final int[] heroKills = new int[AnimalType.count()];
     /** Creatures of each species tamed in this save (bestiary). */
@@ -252,6 +263,37 @@ public final class SaveData {
         return true;
     }
 
+    // ------------------------------------------------------------------ MERCHANTS
+
+    /** Consumables carried, or gear rank. */
+    public int count(Item it) {
+        return items[it.ordinal()];
+    }
+
+    /** Price of the next one of an item. */
+    public int price(Item it) {
+        return it.price(it.isGear() ? count(it) : 0);
+    }
+
+    /** True if the item can be bought now (room left, enough gold; a Roost Chart once a season). */
+    public boolean canBuy(Item it) {
+        boolean room = it.kind == Item.Kind.INSTANT ? roostSeen != 7 : count(it) < it.max;
+        return room && gold >= price(it);
+    }
+
+    /** Pay for an item: a consumable or a gear rank is added (an instant item is applied by the caller). */
+    public boolean buy(Item it) {
+        if (!canBuy(it)) {
+            return false;
+        }
+        gold -= price(it);
+        if (it.kind != Item.Kind.INSTANT) {
+            items[it.ordinal()]++;
+        }
+        save();
+        return true;
+    }
+
     /** Furthest zone reachable: every boss before it is defeated (waystones up to it are open). */
     public int furthestZone(int zones) {
         int z = 0;
@@ -290,20 +332,20 @@ public final class SaveData {
 
     /** Explored map of this save on `world` (loaded once; a different world starts a new fog). */
     public FogMap fog(WorldInfo world) {
-        if (fog != null && fog.worldId.equals(world.sourceHash)) {
+        if (fog != null && fog.worldId.equals(world.layoutHash)) {
             return fog;
         }
         fog = null;
         try {
             Path p = file(slot, ".fog");
             if (Files.exists(p)) {
-                fog = FogMap.decode(Files.readAllBytes(p), world.cols, world.rows, world.sourceHash);
+                fog = FogMap.decode(Files.readAllBytes(p), world.cols, world.rows, world.layoutHash);
             }
         } catch (IOException e) {
             System.err.println("Could not read the explored map: " + e);
         }
         if (fog == null) {
-            fog = new FogMap(world.cols, world.rows, world.sourceHash);
+            fog = new FogMap(world.cols, world.rows, world.layoutHash);
         }
         return fog;
     }
@@ -369,6 +411,14 @@ public final class SaveData {
             d.sideGateOpen[i] = "true".equals(props.getProperty("gate." + i));
         }
         d.gatesWorld = props.getProperty("gates.world", "");
+        d.gold = doubleOf(props, "gold");
+        d.totalGold = doubleOf(props, "totalGold");
+        d.calendar = doubleOf(props, "calendar");
+        d.roostSeen = intOf(props, "roosts.seen");
+        d.roostSeason = props.getProperty("roosts.season") == null ? -1 : longOf(props, "roosts.season");
+        for (Item it : Item.values()) {
+            d.items[it.ordinal()] = Math.max(0, Math.min(it.max, intOf(props, (it.isGear() ? "item." : "inv.") + it.name())));
+        }
         d.victories = intOf(props, "victories");
         d.cycle = intOf(props, "cycle");
         d.waystone = intOf(props, "waystone");
@@ -495,6 +545,16 @@ public final class SaveData {
         }
         if (!gatesWorld.isEmpty()) {
             props.setProperty("gates.world", gatesWorld);
+        }
+        props.setProperty("gold", String.valueOf(Math.floor(gold)));
+        props.setProperty("totalGold", String.valueOf(Math.round(totalGold)));
+        props.setProperty("calendar", String.valueOf(Math.round(calendar)));
+        props.setProperty("roosts.seen", String.valueOf(roostSeen));
+        props.setProperty("roosts.season", String.valueOf(roostSeason));
+        for (Item it : Item.values()) {
+            if (items[it.ordinal()] > 0) {
+                props.setProperty((it.isGear() ? "item." : "inv.") + it.name(), String.valueOf(items[it.ordinal()]));
+            }
         }
         props.setProperty("victories", String.valueOf(victories));
         props.setProperty("cycle", String.valueOf(cycle));

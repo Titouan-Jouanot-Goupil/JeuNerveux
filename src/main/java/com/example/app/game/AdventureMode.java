@@ -42,6 +42,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private double autosaveTimer = AUTOSAVE;
     private double unsavedPlayTime;
     private int fogCellX = Integer.MIN_VALUE, fogCellY;
+    private Merchants merchants;
+    private final Weather weather = new Weather();
+    private long seasonShown = -1;
 
     @SuppressWarnings("unchecked")
     private static List<AnimalType>[] zonePools() {
@@ -71,6 +74,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         w.gc.tileM.loadWorld(info);
         road = RoadProgress.load(info);
+        merchants = new Merchants(w, info);
+        merchants.update(0, save.calendar);      // the flocks start at their roosts
+        seasonShown = Weather.seasonIndex(save.calendar);
+        int debugGold = Integer.getInteger("jn.gold", 0);
+        if (save.gold < debugGold) {
+            save.gold = debugGold;     // debug: -Djn.gold=<n> fills the wallet up to n
+        }
         w.enemyMul = 1 + 0.5 * save.cycle;
         w.rewardMul = 1 + 0.25 * save.cycle;
         // Fog of war of this save: known species and explored map
@@ -80,10 +90,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.lastPlayed = System.currentTimeMillis();
 
         // Side gates belong to one world: a new world picture closes them (and moves a saved run to its waystone)
-        boolean worldChanged = !info.sourceHash.equals(save.gatesWorld);
+        boolean worldChanged = !info.layoutHash.equals(save.gatesWorld);
         if (worldChanged) {
             java.util.Arrays.fill(save.sideGateOpen, false);
-            save.gatesWorld = info.sourceHash;
+            save.gatesWorld = info.layoutHash;
             if (save.run != null) {
                 double[] spot = waystoneSpot(save.startZone(info.zones));
                 save.run.x = spot[0];
@@ -99,6 +109,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         } else {
             startFresh(save);
         }
+
+        w.applyGear(save.items);
 
         boolean openAll = Boolean.getBoolean("jn.openGates");
         for (int z = 0; z < info.zones; z++) {
@@ -177,6 +189,17 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 sy = t[1] * w.ts + w.ts * 0.8;
             }
         }
+        int debugRoost = Integer.getInteger("jn.startRoost", -1);
+        if (debugRoost >= 0 && debugRoost < Merchants.FLOCKS) {
+            // Debug: -Djn.startRoost=<flock> starts the run a few tiles from that flock's roost of this season
+            int[] r = merchants.roostOf(debugRoost, Weather.seasonIndex(save.calendar));
+            int[] t = r == null ? null : walkableNear(r[2], r[3], r[0], 5);
+            if (t != null) {
+                sx = t[0] * w.ts + w.ts / 2.0;
+                sy = t[1] * w.ts + w.ts * 0.8;
+                System.out.printf("[MERCHANT] debug start near the %s (zone %d, roost %d,%d)%n", Merchants.NAMES[debugRoost], r[0] + 1, r[2], r[3]);
+            }
+        }
         runStartX = sx;
         runStartY = sy;
         w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
@@ -244,6 +267,49 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public boolean announcesDiscoveries() {
         return true;
+    }
+
+    @Override
+    public boolean hasEconomy() {
+        return true;
+    }
+
+    /** Gold goes straight to the save's wallet (kept when the shaman falls; written by the autosave). */
+    @Override
+    public void onGold(double amount) {
+        SaveData save = SaveData.get();
+        save.gold += amount;
+        save.totalGold += amount;
+    }
+
+    public Merchants merchants() {
+        return merchants;
+    }
+
+    @Override
+    public void addEndLines(List<String[]> lines) {
+        lines.add(new String[]{"Gold earned", String.valueOf((int) w.stats.gold)});
+    }
+
+    @Override
+    public void drawGround(Graphics2D g2, int camX, int camY) {
+        merchants.drawGround(g2, camX, camY);
+    }
+
+    @Override
+    public void drawWeather(Graphics2D g2, int camX, int camY) {
+        weather.drawUnder(g2, w.gc.screenWidth, w.gc.screenHeight);
+    }
+
+    @Override
+    public void drawSky(Graphics2D g2, int camX, int camY) {
+        weather.drawOver(g2, w.darkness());
+        merchants.drawSky(g2, camX, camY);
+    }
+
+    /** Season of the calendar (0 spring .. 3 winter). */
+    public int season() {
+        return Weather.seasonOf(SaveData.get().calendar);
     }
 
     /** Keep the run in progress in the save slot ("Save and quit", autosave, window closed). */
@@ -456,8 +522,19 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public boolean isSafeArea(double x, double y) {
         double r = SAFE_TILES * w.ts;
-        return Math.hypot(x - (info.startCol * w.ts + w.ts / 2.0), y - (info.startRow * w.ts + w.ts * 0.8)) < r
-                || (runStartX != 0 && Math.hypot(x - runStartX, y - runStartY) < r);
+        if (Math.hypot(x - (info.startCol * w.ts + w.ts / 2.0), y - (info.startRow * w.ts + w.ts * 0.8)) < r
+                || (runStartX != 0 && Math.hypot(x - runStartX, y - runStartY) < r)) {
+            return true;
+        }
+        double col = x / w.ts, row = y / w.ts;
+        for (int[][] zoneRoosts : info.roosts) {
+            for (int[] k : zoneRoosts == null ? new int[0][] : zoneRoosts) {
+                if (Math.hypot(col - k[0], row - k[1]) < OpenWorldSpawner.ROOST_CLEAR_TILES) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private void banner(String title, String sub, double seconds) {
@@ -479,6 +556,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 banner(info.names[zone], "Danger " + "*".repeat(Math.min(10, zone + 1)), 3);
             }
             revealAround();
+            if (!w.ending) {
+                updateSeason(dt);
+            }
             unsavedPlayTime += dt;
             autosaveTimer -= dt;
             if (autosaveTimer <= 0 && !w.ending) {
@@ -487,6 +567,21 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         spawner.update(dt);
+        merchants.update(dt, SaveData.get().calendar);
+        weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.gc.screenWidth, w.gc.screenHeight);
+    }
+
+    /** The season calendar runs with Adventure play (across runs); a new season sends the flocks on their way. */
+    private void updateSeason(double dt) {
+        SaveData save = SaveData.get();
+        save.calendar += dt;
+        long s = Weather.seasonIndex(save.calendar);
+        if (s != seasonShown) {
+            seasonShown = s;
+            int season = (int) (s % 4);
+            System.out.printf("[SEASON] %s of year %d (calendar %.0f s)%n", Weather.NAMES[season], Weather.yearOf(save.calendar), save.calendar);
+            banner(Weather.NAMES[season], "The merchant birds are migrating", 5);
+        }
     }
 
     @Override
@@ -620,6 +715,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             Gui.textCentered(g2, bannerTitle, cx, 130, Gui.H1, Gui.GOLD);
             Gui.textCentered(g2, bannerSub, cx, 158, Gui.BODY_BOLD, Gui.TEXT);
             g2.setComposite(old);
+        }
+
+        // Merchants: the trade prompt
+        int flock = merchants.tradeable();
+        if (flock >= 0 && !w.ending && !w.minimap.isWorldMap()) {
+            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
+            Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
+            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, Merchants.COLORS[flock]);
         }
 
         SaveData save = SaveData.get();

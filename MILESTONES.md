@@ -31,6 +31,7 @@ Each milestone is one commit; the version is in the commit message.
 | M22 | v3.5.0 | Day and night, roaming packs, clearer bestiary, species-gated leveling | Done |
 | M23 | v3.5.1 | Species fight each other, 1.5x packs, hero health in the HUD | Done |
 | M24 | v3.6.0 | Gemini world v2, side gates guarded by mini bosses, islets | Done |
+| M25 | v3.7.0 | Gold, seasons, three merchant flocks, items and gear | Done |
 
 ---
 
@@ -776,3 +777,68 @@ got caught 3 times where the road enters a gate (1-2 tile slots), which led to t
 31 s, the gate opens in the game and `gate.16=true` is saved, its copy joins the army. Save migration on a copy of
 a real slot with a run on the old world: the run goes on from its waystone (meadow start), saved at once; the next
 launch resumes in place. Captures in `build/shots/v360a` and `build/shots/v360t`.
+
+## M25 - Gold, seasons, merchant flocks and items (v3.7.0)
+
+- **Gold** (Adventure): every kill by the shaman's side gives gold, worked out like Spirit Essence (5 a pack in
+  zone 1, x1.6 a zone, times the reward packs of elites, mini bosses and bosses, and the cycle's reward bonus). It
+  goes straight to the save's wallet, so it is kept when the shaman falls. Shown in the HUD, the camp and the run
+  end screen ("Gold earned"). Spirit Essence still buys the camp upgrades.
+- **Seasons** (`game/Weather`): a calendar of Adventure play kept in the save, 4 seasons of 2 days (48 minutes)
+  each: Spring, Summer, Autumn, Winter, then a new year. The HUD panel has a season line; a banner announces each
+  new season ("The merchant birds are migrating"). Each season has a light screen tint and its particles: petals,
+  pollen by day and fireflies at night, falling leaves, snow (at most 60, drawn over the night, dimmed).
+- **Three merchant flocks** (`game/Merchants`), peaceful birds that each spend a season at a hidden roost of one
+  zone:
+  | Flock | Wares | Zones (spring, summer, autumn, winter) |
+  |---|---|---|
+  | Hearth Finches | consumables | 1, 3, 2, 4 |
+  | Saffron Cranes | army gear | 3, 5, 6, 4 |
+  | Storm Albatrosses | travel gear | 6, 8, 7, 5 |
+  - The world builder picks 3 roosts per zone (`zone.<z>.roost.<k>` in `world.properties`): clearings 25 tiles or
+    more from the roads, gates, bosses, mini bosses and the start, 40 tiles apart, cleared to a radius of 4 with a
+    nest. A flock uses roost (year + flock) % 3, so its spot changes every year. No pack spawns or roams within 10
+    tiles of a roost.
+  - At the roost, 5 birds stand, peck, hop and flap. "The Saffron Cranes!" shows the first time you see them in a
+    season; within 3 tiles, "[E] Trade with the Saffron Cranes".
+  - When the season changes, each flock flies to its next roost in V formation at 8 tiles a second, simulated
+    wherever the shaman is and drawn in a sky layer above the night, with shadows on the ground. A flock in flight
+    does not trade. On start or resume the flocks are at their roosts.
+  - `game/SkyArt`: procedural pixel art of the three birds, an 8-frame flap cycle and a glide pose in flight,
+    standing, pecking, hopping and flapping on the ground.
+  - Minimap: a flock within 40 tiles. World map: the roosts found this season.
+- **Shop** (`screen/ShopPanel`, E or F near a roost, the game paused) and **items** (`game/Item`):
+  - Consumables, carried in the save and used with 4, 5 and 6 (HUD slots left of the abilities): Healing Draught
+    (shaman +60% health, army and heroes +30%, 5 at most), Taming Bell (the next 3 creatures defeated join for sure,
+    bosses aside, 3 at most), Calming Incense (wild packs ignore the party for 30 s, bosses and packs hit since
+    aside, 3 at most). Roost Chart: this season's three roosts on the world map at once.
+  - Army gear (permanent ranks): War Paint +8% army and hero damage a rank (5), Bark Hide +8% army and hero health
+    a rank (5), Shaman's Mantle +10% shaman health a rank (3). `World.minionMul()` is now `minionHpMul()` and
+    `minionDmgMul()`; a purchase rescales the shaman, the army and the heroes at once.
+  - Travel gear: Spirit Lantern (night light twice as wide), Swift Sandals (+6% speed a rank for the shaman, the
+    army and the heroes, 3 ranks). Wind Feathers come in 3.8.0.
+  - Prices in minutes of play at 4 packs a minute (the autopilot defeats 4 to 5.5 in zone 1): consumables 40 gold
+    (2 minutes in zone 1), the Roost Chart 60, gear rank r 12 minutes of zone 2r income (380, 980, 2520, 6440,
+    16490); the Storm Albatrosses' gear, found late, is priced 2 ranks up. Gear is a pure bonus: no creature, boss
+    or BalanceSim target changed.
+- **Keys**: Trade (E, F), items 4, 5, 6 (also numpad). The controls screen fits the longer list.
+- **Saves**: `gold`, `totalGold`, `calendar`, `inv.<item>`, `item.<gear>`, `roosts.season`, `roosts.seen`.
+- **World builder** `VERSION` 4 (worlds are rebuilt for the roosts). Worlds now also carry a layout id
+  (`layoutHash`, from `WorldBuilder.LAYOUT_VERSION` 3): explored maps and side gates follow it, so a save made on
+  3.6.0 keeps both through this rebuild.
+- `tools.BalanceSim gold`: gold per pack and per minute in each zone, every item's prices in minutes of income.
+- Debug: `-Djn.gold=<n>`, `-Djn.season=<seconds>`, `-Djn.startRoost=<flock>`, autopilot modes `idle` and
+  `merchant`. The current map is kept as `docs/maps/world_v4.png` (picture) and `docs/maps/world_v4_world.png` (the
+  built world), next to `docs/maps/world_v2_legacy_world.png` (the same picture built with its side gates as walls).
+- README, README-LARGE, MECHANICS (gold and gear).
+
+Checks: builder report: 3 roosts in every zone, 26 to 262 tiles from the road. Shop (`-Djn.startRoost=0
+-Djn.gold=5000`, merchant autopilot, scripted clicks): two Healing Draughts, a Taming Bell, a Calming Incense and
+the Roost Chart bought; keys 4, 5, 6 use them; the world map shows the three roosts. Gear at the Cranes and the
+Albatrosses: War Paint x2, Bark Hide, Shaman's Mantle, Spirit Lantern, Swift Sandals x2; the log shows army damage
+x1.16, health x1.08, shaman 110 health, speed x1.12, night light x2; the next run starts with that gear. Fast seasons (`-Djn.season=12`):
+five season banners, every flock flies off at each change (27 to 166 s flights), petals, fireflies, leaves and snow
+captured at night. Five minutes of the regular autopilot on a new save: 125 gold. A copy of the final 3.6.0 travel
+save resumes in place with its 11596 explored cells; a copy of the real slot 2 (made before 3.6.0) goes on from its
+waystone as before. Four minutes of the road travel test on the rebuilt world: zone 1 crossed in 124 s, no jump,
+60 fps throughout (up to 474 units). Captures in `build/shots/3.7.0`.

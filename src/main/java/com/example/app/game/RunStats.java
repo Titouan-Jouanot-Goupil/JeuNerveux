@@ -12,6 +12,8 @@ public class RunStats {
     public int wave;
     public int score;
     public int heroesUnlocked;
+    /** Gold earned this run (Adventure). */
+    public double gold;
 
     public static String formatTime(double seconds) {
         int s = (int) seconds;

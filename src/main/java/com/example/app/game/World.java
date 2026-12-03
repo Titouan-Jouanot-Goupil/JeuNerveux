@@ -106,6 +106,13 @@ public class World {
     public double enemyMul = 1, rewardMul = 1;   // harder cycles / endless waves
     public double essenceEarned;
     private boolean committed;
+    /** Gear ranks (index = Item.ordinal, consumables 0), set by {@link #applyGear}. */
+    public final int[] gear = new int[Item.values().length];
+    /** Party speed (Swift Sandals) and night light (Spirit Lantern) multipliers. */
+    public double partySpeedMul = 1, lanternMul = 1;
+    /** Taming Bell: creatures still sure to join; Calming Incense: seconds left. */
+    public int sureTames;
+    public double calmTimer;
 
     // Fog of war: species known by this run (Adventure shares the save's array), explored map (Adventure only)
     public boolean[] discovered = new boolean[AnimalType.count()];
@@ -346,7 +353,7 @@ public class World {
             if (u.dead || !u.active) {
                 continue;
             }
-            double sp = u.effectiveSpeed() * dt;
+            double sp = u.effectiveSpeed() * dt * (u.team == Unit.TEAM_PLAYER ? partySpeedMul : 1);
             double dx = u.moveX * sp + u.sepX;
             double dy = u.moveY * sp + u.sepY;
             if (u.moveX < -0.1) {
@@ -393,6 +400,7 @@ public class World {
         }
 
         behaviors.update(dt);
+        calmTimer = Math.max(0, calmTimer - dt);
         if (GOD && player != null && !player.dead) {
             player.hp = player.maxHp;
         }
@@ -458,6 +466,14 @@ public class World {
         }
         if (gc.keyH.isPressed(Keybinds.Action.SPIRIT_BOLT)) {
             abilities.use(Abilities.SPIRIT_BOLT);
+        }
+        if (mode.hasEconomy()) {
+            Keybinds.Action[] items = {Keybinds.Action.ITEM_1, Keybinds.Action.ITEM_2, Keybinds.Action.ITEM_3};
+            for (int i = 0; i < items.length; i++) {
+                if (gc.keyH.isPressed(items[i])) {
+                    useItem(i);
+                }
+            }
         }
 
         // Dash (short burst, invulnerable while dashing)
@@ -566,7 +582,7 @@ public class World {
                     // A pack angry at another species only (not at the shaman's side) keeps its usual alertness
                     boolean angry = pack != null && pack.aggro && pack.angryAtPlayer;
                     boolean alert = hunting || angry || u.type.aggressive;
-                    if (alert) {
+                    if (alert && !calmed(u)) {
                         double range = hunting ? HUNT_TILES * ts
                                 : angry ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts : AGGRO_TILES * ts;
                         if (u.boss) {
@@ -832,7 +848,7 @@ public class World {
         Paint old = g2.getPaint();
         if (player != null && !player.dead) {
             float cx = (float) (player.x - camX), cy = (float) (player.y - camY - ts * 0.3);
-            g2.setPaint(new RadialGradientPaint(cx, cy, (float) (ts * 4.2), new float[]{0f, 0.5f, 1f}, new Color[]{
+            g2.setPaint(new RadialGradientPaint(cx, cy, (float) (ts * 4.2 * lanternMul), new float[]{0f, 0.5f, 1f}, new Color[]{
                     new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), 0),
                     new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a * 2 / 5), full}));
         } else {
@@ -1102,6 +1118,7 @@ public class World {
         discover(v.type);
         gainXp(v.type.xp * rewardMul * v.rewardMul * (mode.quickLeveling() ? 1 : xpLevelMul(levelOf(v.type), level)));
         addEssence(v.type.essence * rewardMul * v.rewardMul);
+        addGold(v.type.gold * rewardMul * v.rewardMul);
         heroes.onKill(v.type);
         Unit m = tryCapture(v);
         if (m != null) {
@@ -1163,7 +1180,7 @@ public class World {
             return null;
         }
         Unit m = new Unit(type, Unit.TEAM_PLAYER, ts);
-        m.rescale(minionMul(), minionMul());
+        m.rescale(minionHpMul(), minionDmgMul());
         m.hp = m.maxHp;
         double angle = Math.random() * Math.PI * 2;
         m.setPosition(player.x + Math.cos(angle) * ts, player.y + Math.sin(angle) * ts * 0.6);
@@ -1209,7 +1226,7 @@ public class World {
         m.baseDmg = s.baseDmg();
         m.maxHp = 1;
         m.hp = 1;
-        m.rescale(minionMul(), minionMul());
+        m.rescale(minionHpMul(), minionDmgMul());
         m.hp = Math.max(1, m.maxHp * s.hpRatio());
         m.atkInterval = s.atkInterval();
         m.speed = s.speed();
@@ -1285,11 +1302,16 @@ public class World {
     }
 
     /**
-     * Stat multiplier of minions and heroes: always 1. Levels never make the army stronger; only items will
-     * (heroes also grow with their kills, see {@link HeroRoster#power}).
+     * Health multiplier of minions and heroes: levels never make the army stronger, only gear does (Bark Hide; heroes
+     * also grow with their kills, see {@link HeroRoster#power}).
      */
-    public double minionMul() {
-        return 1;
+    public double minionHpMul() {
+        return 1 + 0.08 * gear[Item.BARK_HIDE.ordinal()];
+    }
+
+    /** Damage multiplier of minions and heroes: 1, +8% per War Paint rank. */
+    public double minionDmgMul() {
+        return 1 + 0.08 * gear[Item.WAR_PAINT.ordinal()];
     }
 
     /** Levels raise the shaman's health only (it follows the creatures' damage); his damage never grows. */
@@ -1297,7 +1319,101 @@ public class World {
         if (player == null) {
             return;
         }
-        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul, 1);
+        double mantle = 1 + 0.10 * gear[Item.SHAMANS_MANTLE.ordinal()];
+        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * mantle, 1);
+    }
+
+    /**
+     * Gear ranks bought from the merchants (Adventure; all zero elsewhere). Rescales the shaman, the army and the
+     * heroes (keeping their health ratio). Gear is a pure bonus: nothing wild changes.
+     */
+    public void applyGear(int[] ranks) {
+        for (Item it : Item.values()) {
+            gear[it.ordinal()] = it.isGear() ? ranks[it.ordinal()] : 0;
+        }
+        partySpeedMul = 1 + 0.06 * gear[Item.SWIFT_SANDALS.ordinal()];
+        lanternMul = gear[Item.SPIRIT_LANTERN.ordinal()] > 0 ? 2 : 1;
+        refreshPlayerStats();
+        for (Unit m : army.minions) {
+            if (!m.dead) {
+                m.rescale(minionHpMul(), minionDmgMul());
+            }
+        }
+        heroes.refreshAll();
+        if (player != null) {
+            System.out.printf(java.util.Locale.ROOT, "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f, speed x%.2f, night light x%.0f%n",
+                    minionHpMul(), minionDmgMul(), player.maxHp, partySpeedMul, lanternMul);
+        }
+    }
+
+    /** Gold for a kill (modes with an economy). */
+    public void addGold(double amount) {
+        if (amount <= 0 || !mode.hasEconomy()) {
+            return;
+        }
+        stats.gold += amount;
+        mode.onGold(amount);
+    }
+
+    // ------------------------------------------------------------------ ITEMS
+
+    private static final Color DRAUGHT = new Color(255, 120, 140), BELL = new Color(255, 215, 120), INCENSE = new Color(200, 170, 255);
+
+    /** Use the consumable of a key slot (4, 5, 6): false when none is carried or it would do nothing. */
+    public boolean useItem(int slot) {
+        Item it = Item.ofSlot(slot);
+        if (it == null || !mode.hasEconomy() || player == null || player.dead) {
+            return false;
+        }
+        SaveData save = SaveData.get();
+        if (save.count(it) <= 0) {
+            effects.text(player.x, player.y - player.px - 20, "No " + it.displayName, Gui.MUTED);
+            return false;
+        }
+        switch (it) {
+            case HEALING_DRAUGHT -> {
+                player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.6);
+                for (java.util.List<Unit> side : java.util.List.of(army.minions, army.heroes)) {
+                    for (Unit m : side) {
+                        if (!m.dead) {
+                            m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.3);
+                        }
+                    }
+                }
+                effects.ring(player.x, player.y, 6, ts * 3, DRAUGHT, 0.6);
+            }
+            case TAMING_BELL -> {
+                sureTames = 3;
+                effects.ring(player.x, player.y, 6, ts * 3, BELL, 0.6);
+            }
+            case CALMING_INCENSE -> {
+                calmTimer = 30;
+                for (WildPack pack : packs) {
+                    if (pack.roams && !pack.type.boss && pack.aggro) {
+                        pack.aggro = false;
+                        pack.angryAtPlayer = false;
+                        for (Unit m : pack.members) {
+                            if (m.target != null && m.target.team == Unit.TEAM_PLAYER) {
+                                m.target = null;
+                            }
+                        }
+                    }
+                }
+                effects.ring(player.x, player.y, 6, ts * 5, INCENSE, 0.9);
+            }
+            default -> {
+                return false;
+            }
+        }
+        save.items[it.ordinal()]--;
+        effects.text(player.x, player.y - player.px - 20, it.displayName + "!", Gui.GOLD, Effects.MEDIUM, 1.6);
+        System.out.printf("[ITEM] %s used (%d left)%n", it.name(), save.count(it));
+        return true;
+    }
+
+    /** True while Calming Incense keeps this wild creature from noticing the party (not bosses, not packs hit since). */
+    private boolean calmed(Unit u) {
+        return calmTimer > 0 && !u.boss && (u.pack == null || !u.pack.angryAtPlayer);
     }
 
     public void updateArmyCap() {
@@ -1331,7 +1447,10 @@ public class World {
         }
         // Taming is not guaranteed (the Taming upgrade raises the chance); bosses and mini bosses always join
         boolean bossKind = victim.type.boss;
-        if (!bossKind && Math.random() >= captureChance) {
+        boolean bell = !bossKind && sureTames > 0;
+        if (bell) {
+            sureTames--;     // Taming Bell: this one joins for sure
+        } else if (!bossKind && Math.random() >= captureChance) {
             effects.text(victim.x, victim.y - victim.px * 0.6, "fled", ESCAPED_TEXT);
             return null;
         }
@@ -1344,7 +1463,7 @@ public class World {
         m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
         m.maxHp = 1;
         m.hp = 1;
-        m.rescale(minionMul(), minionMul());
+        m.rescale(minionHpMul(), minionDmgMul());
         m.hp = m.maxHp;
         if (!bossKind) {
             m.atkInterval = victim.atkInterval;
@@ -1401,6 +1520,7 @@ public class World {
                 pk.draw(g2, camX, camY, time);
             }
         }
+        mode.drawGround(g2, camX, camY);
 
         // Visible units sorted by feet position (insertion sort: the list is almost sorted every frame)
         drawList.clear();
@@ -1424,7 +1544,9 @@ public class World {
             u.drawScale = drawScale(u, tier);
             u.draw(g2, camX, camY);
         }
+        mode.drawWeather(g2, camX, camY);
         drawNight(g2, camX, camY);
+        mode.drawSky(g2, camX, camY);
         for (Unit u : drawList) {
             u.drawHealthBar(g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
         }

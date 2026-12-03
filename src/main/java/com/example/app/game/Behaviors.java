@@ -385,8 +385,8 @@ public final class Behaviors {
         u.baseDmg = baseDmg;
         u.maxHp = 1;
         u.hp = 1;
-        double mul = owner.team == Unit.TEAM_WILD ? w.enemyMul : w.minionMul();
-        u.rescale(mul, mul);
+        boolean wild = owner.team == Unit.TEAM_WILD;
+        u.rescale(wild ? w.enemyMul : w.minionHpMul(), wild ? w.enemyMul : w.minionDmgMul());
         u.hp = u.maxHp;
         double angle = Math.random() * Math.PI * 2, r = owner.radius + ts * (0.4 + Math.random() * 0.6);
         double x = owner.x + Math.cos(angle) * r, y = owner.y + Math.sin(angle) * r;

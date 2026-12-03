@@ -177,8 +177,8 @@ public class HeroRoster {
 
     /** Recompute a hero's stats from its kills (the shaman's level does not count). */
     public void applyStats(Unit h, AnimalType t) {
-        double mul = w.minionMul() * power(t);
-        h.rescale(mul, mul);
+        double mul = power(t);
+        h.rescale(w.minionHpMul() * mul, w.minionDmgMul() * mul);
     }
 
     public void refreshAll() {

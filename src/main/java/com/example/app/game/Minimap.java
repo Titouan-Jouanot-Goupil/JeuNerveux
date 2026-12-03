@@ -109,6 +109,19 @@ public final class Minimap {
         }
     }
 
+    /** A merchant flock shows on the minimap within this many tiles of the shaman. */
+    private static final double NEAR_FLOCK_TILES = 40;
+
+    /** A small bird (a "v" over a dot) for the merchant flocks. */
+    private static void drawBirdMark(Graphics2D g2, int x, int y, Color c, int s) {
+        g2.setColor(Color.BLACK);
+        g2.fillOval(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
+        g2.setColor(c);
+        g2.fillOval(x - s / 2, y - s / 2, s, s);
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawPolyline(new int[]{x - s, x - s / 3, x, x + s / 3, x + s}, new int[]{y - s, y - s - 2, y - s / 2 - 2, y - s - 2, y - s}, 5);
+    }
+
     /** Wild creatures show on the map only while the shaman can see them. */
     private static boolean inSight(World w, Unit u) {
         if (w.fog == null || w.player == null) {
@@ -175,6 +188,17 @@ public final class Minimap {
                 g2.fillRect(ux - 1, uy - 1, 3, 3);
             }
         }
+        if (w.mode instanceof AdventureMode adv && w.player != null) {
+            // Merchant flocks close by (roosting or flying over)
+            Merchants m = adv.merchants();
+            for (int f = 0; f < Merchants.FLOCKS; f++) {
+                if (!m.isPlaced(f) || w.player.distanceTo(m.x(f), m.y(f)) > NEAR_FLOCK_TILES * w.ts) {
+                    continue;
+                }
+                int fx = x0 + (int) ((m.x(f) / w.ts - srcX) * scale), fy = y0 + (int) ((m.y(f) / w.ts - srcY) * scale);
+                drawBirdMark(g2, fx, fy, Merchants.COLORS[f], 4);
+            }
+        }
         int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY();
         g2.setColor(VIEW);
         g2.drawRect(x0 + (int) ((camX / (double) w.ts - srcX) * scale), y0 + (int) ((camY / (double) w.ts - srcY) * scale),
@@ -239,6 +263,23 @@ public final class Minimap {
                 g2.setColor(Color.BLACK);
                 g2.drawOval(bx - 4, by - 4, 9, 9);
                 Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+            }
+            if (w.mode instanceof AdventureMode adv) {
+                // Merchant roosts found this season (or shown by a Roost Chart)
+                Merchants m = adv.merchants();
+                long season = Weather.seasonIndex(save.calendar);
+                for (int f = 0; f < Merchants.FLOCKS; f++) {
+                    if (save.roostSeason != season || (save.roostSeen & (1 << f)) == 0) {
+                        continue;
+                    }
+                    int[] r = m.roostOf(f, season);
+                    if (r == null) {
+                        continue;
+                    }
+                    int rx = x0 + (int) (r[2] * scale), ry = y0 + (int) (r[3] * scale);
+                    drawBirdMark(g2, rx, ry, Merchants.COLORS[f], 6);
+                    Gui.text(g2, Merchants.NAMES[f] + (m.isFlying(f) ? " (on the way)" : ""), rx + 9, ry + 4, Gui.SMALL, Merchants.COLORS[f]);
+                }
             }
         }
         if (w.player != null && !w.player.dead) {

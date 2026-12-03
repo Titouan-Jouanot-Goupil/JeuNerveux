@@ -92,6 +92,27 @@ public abstract class GameMode {
         }
     }
 
+    /** True when kills give gold, kept in a save (Adventure: merchants, items, seasons). */
+    public boolean hasEconomy() {
+        return false;
+    }
+
+    /** Gold earned by a kill (only when {@link #hasEconomy()}). */
+    public void onGold(double amount) {
+    }
+
+    /** Drawn on the ground, under the creatures (camera offsets in pixels). */
+    public void drawGround(Graphics2D g2, int camX, int camY) {
+    }
+
+    /** Drawn over the creatures, under the night (season tint and particles). */
+    public void drawWeather(Graphics2D g2, int camX, int camY) {
+    }
+
+    /** Sky layer, over the night (flocks in flight). */
+    public void drawSky(Graphics2D g2, int camX, int camY) {
+    }
+
     /** False for modes without the run HUD (map editor free roam). */
     public boolean showHud() {
         return true;

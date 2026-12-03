@@ -29,7 +29,12 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
+    /**
+     * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
+     * gates while it stays the same (4 only added the merchant roosts, so it is still 3).
+     */
+    public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
     public static final int MAX_TILES = 2800;
     public static final int MAX_ZONES = 16;
@@ -108,9 +113,18 @@ public final class WorldBuilder {
     // ================================================================== ENTRY POINTS
 
     public static WorldInfo build(BufferedImage picture, Path dir, String sourceHash, Progress progress, List<String> report) throws IOException {
+        return build(picture, dir, sourceHash, sourceHash, progress, report);
+    }
+
+    /** Build a world; layoutHash identifies its layout for the saves (see {@link #LAYOUT_VERSION}). */
+    public static WorldInfo build(BufferedImage picture, Path dir, String sourceHash, String layoutHash, Progress progress,
+                                  List<String> report) throws IOException {
         WorldBuilder b = new WorldBuilder(progress, report);
+        b.layoutHash = layoutHash;
         return b.run(picture, dir, sourceHash);
     }
+
+    private String layoutHash;
 
     /** Dev command: build a world from a picture into a folder, with a preview and a report. */
     public static void main(String[] args) throws Exception {
@@ -184,9 +198,11 @@ public final class WorldBuilder {
         ensureConnected(info);
         progress.step("Writing the world", 0.88);
         info.sourceHash = sourceHash;
+        info.layoutHash = layoutHash == null ? sourceHash : layoutHash;
         info.cols = cols;
         info.rows = rows;
         finishGates(info);
+        placeRoosts(info);
         writeRoadWaypoints(info);
         WorldStore.save(info, ground, decor, obstacle, tzone);
         progress.step("Done", 1.0);
@@ -1991,6 +2007,124 @@ public final class WorldBuilder {
             }
         }
         return fallback < 0 ? null : new int[]{fallback % cols, fallback / cols};
+    }
+
+
+    // ================================================================== 10b. MERCHANT ROOSTS
+
+    /** Roosts per zone, how far (tiles) from the road, gates, bosses and the start, and from each other. */
+    public static final int ROOSTS = 3, ROOST_AWAY = 25, ROOST_APART = 40;
+
+    /**
+     * Hidden roosts of the merchant flocks: 3 walkable clearings per zone, far from the road, the gates, the bosses
+     * and the start (25 tiles or more when the zone has room), cleared to a radius of 4.
+     */
+    private void placeRoosts(WorldInfo info) {
+        int n = cols * rows;
+        int[] dist = new int[n];
+        Arrays.fill(dist, -1);
+        int[] queue = new int[n];
+        int head = 0, tail = 0;
+        for (int i = 0; i < n; i++) {
+            if (road[i] || (obstacle[i] & 255) == com.example.app.tile.Tiles.GATE) {
+                dist[i] = 0;
+                queue[tail++] = i;
+            }
+        }
+        List<int[]> spots = new ArrayList<>();
+        spots.add(new int[]{info.startCol, info.startRow});
+        for (int[] b : info.boss) {
+            if (b != null) {
+                spots.add(b);
+            }
+        }
+        for (WorldInfo.Gate g : info.gates) {
+            if (g.guard != null) {
+                spots.add(g.guard);
+            }
+        }
+        for (int[] s : spots) {
+            int i = idx(Math.max(0, Math.min(cols - 1, s[0])), Math.max(0, Math.min(rows - 1, s[1])));
+            if (dist[i] < 0) {
+                dist[i] = 0;
+                queue[tail++] = i;
+            }
+        }
+        while (head < tail) {
+            int i = queue[head++];
+            int c = i % cols, r = i / cols;
+            int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
+            for (int j : nb) {
+                if (j >= 0 && dist[j] < 0) {
+                    dist[j] = dist[i] + 1;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        info.roosts = new int[zones][][];
+        Random pick = new Random(sourceHashSeed(info.layoutHash));
+        for (int z = 0; z < zones; z++) {
+            List<Integer> cand = new ArrayList<>();
+            int need = ROOST_AWAY;
+            while (true) {
+                cand.clear();
+                for (int i = 0; i < n; i++) {
+                    if ((tzone[i] & 255) == z && tcls[i] == LAND && dist[i] >= need && roostable(i)) {
+                        cand.add(i);
+                    }
+                }
+                if (cand.size() >= 60 || need <= 8) {
+                    break;
+                }
+                need -= 4;
+            }
+            Collections.shuffle(cand, pick);
+            List<int[]> chosen = new ArrayList<>();
+            for (int apart = ROOST_APART; apart >= 0 && chosen.size() < ROOSTS; apart -= 10) {
+                for (int i : cand) {
+                    if (chosen.size() >= ROOSTS) {
+                        break;
+                    }
+                    int c = i % cols, r = i / cols;
+                    boolean ok = true;
+                    for (int[] o : chosen) {
+                        if (Math.hypot(o[0] - c, o[1] - r) < Math.max(1, apart)) {
+                            ok = false;
+                            break;
+                        }
+                    }
+                    if (ok) {
+                        chosen.add(new int[]{c, r});
+                    }
+                }
+            }
+            info.roosts[z] = chosen.toArray(new int[0][]);
+            for (int[] s : chosen) {
+                clearCircle(s[0], s[1], 4);
+                report.add(String.format("Roost zone %d: %d,%d (%d tiles from the road)", z + 1, s[0], s[1], dist[idx(s[0], s[1])]));
+            }
+        }
+    }
+
+    /** A clearing spot: the tile and its 8 neighbours are walkable with no obstacle. */
+    private boolean roostable(int i) {
+        int c = i % cols, r = i / cols;
+        if (c < 2 || r < 2 || c >= cols - 2 || r >= rows - 2) {
+            return false;
+        }
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int j = idx(c + dx, r + dy);
+                if (!walkableClosed(j) || tcls[j] != LAND || (tzone[j] & 255) != (tzone[i] & 255)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static long sourceHashSeed(String hash) {
+        return hash == null ? 7 : hash.hashCode() * 31L + 7;
     }
 
     // ================================================================== 11. ROAD WAYPOINTS

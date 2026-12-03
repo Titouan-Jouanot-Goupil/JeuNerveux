@@ -64,7 +64,7 @@ public final class ControlsPanel {
         }
 
         Action[] actions = Action.values();
-        int rowH = 28, slotW = 120, labelW = 250;
+        int rowH = Math.min(28, (gc.screenHeight - 20 - 156) / actions.length), slotW = 120, labelW = 250;
         int pw = labelW + Keybinds.SLOTS * (slotW + 8) + 40, ph = 76 + actions.length * rowH + 80;
         int px = (gc.screenWidth - pw) / 2, py = Math.max(10, (gc.screenHeight - ph) / 2);
         Gui.dim(g2, gc.screenWidth, gc.screenHeight, 120);
@@ -75,7 +75,7 @@ public final class ControlsPanel {
 
         int y = py + 74;
         for (Action a : actions) {
-            Gui.text(g2, a.label, px + 24, y + 19, Gui.BODY, Gui.TEXT);
+            Gui.text(g2, a.label, px + 24, y + rowH - 9, rowH < 26 ? Gui.SMALL : Gui.BODY, Gui.TEXT);
             for (int s = 0; s < Keybinds.SLOTS; s++) {
                 int bx = px + 24 + labelW + s * (slotW + 8);
                 boolean waiting = a == waitingAction && s == waitingSlot;
@@ -85,7 +85,7 @@ public final class ControlsPanel {
                     g2.fillRoundRect(bx, y + 2, slotW, rowH - 6, 10, 10);
                     g2.setColor(Gui.GOLD);
                     g2.drawRoundRect(bx, y + 2, slotW, rowH - 6, 10, 10);
-                    Gui.textCentered(g2, label, bx + slotW / 2, y + 18, Gui.SMALL_BOLD, Gui.GOLD);
+                    Gui.textCentered(g2, label, bx + slotW / 2, y + rowH - 10, Gui.SMALL_BOLD, Gui.GOLD);
                 } else if (Gui.button(gc, g2, bx, y + 2, slotW, rowH - 6, label, true)) {
                     waitingAction = a;
                     waitingSlot = s;

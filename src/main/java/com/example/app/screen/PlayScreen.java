@@ -20,6 +20,8 @@ public class PlayScreen implements Screen {
     private boolean paused;
     private boolean heroPanel;
     private boolean bestiary;
+    /** Merchant flock whose shop is open, or -1. */
+    private int shop = -1;
     private final ControlsPanel controls = new ControlsPanel();
 
     public PlayScreen(GameCanvas gc, GameMode mode) {
@@ -33,9 +35,10 @@ public class PlayScreen implements Screen {
         if (!controls.isOpen()) {
             // Escape or the Pause keys: close the open panel, else pause / resume
             if (gc.keyH.backPressed() && !world.ending) {
-                if (heroPanel || bestiary) {
+                if (heroPanel || bestiary || shop >= 0) {
                     heroPanel = false;
                     bestiary = false;
+                    shop = -1;
                 } else {
                     paused = !paused;
                 }
@@ -49,11 +52,22 @@ public class PlayScreen implements Screen {
                 bestiary = !bestiary;
                 heroPanel = false;
             }
+            if (gc.keyH.isPressed(Action.INTERACT)) {
+                if (shop >= 0) {
+                    shop = -1;
+                } else if (canOpen && !heroPanel && !bestiary && world.mode instanceof AdventureMode adv
+                        && adv.merchants().tradeable() >= 0) {
+                    shop = adv.merchants().tradeable();
+                }
+            }
+            if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
+                shop = -1;
+            }
             if (gc.keyH.isPressed(Action.MAP)) {
                 world.minimap.cycle();
             }
         }
-        world.paused = paused || heroPanel || bestiary;
+        world.paused = paused || heroPanel || bestiary || shop >= 0;
         world.update(dt);
     }
 
@@ -76,6 +90,9 @@ public class PlayScreen implements Screen {
         }
         if (bestiary) {
             BestiaryPanel.draw(gc, g2, world);
+        }
+        if (shop >= 0) {
+            ShopPanel.draw(gc, g2, world, shop);
         }
 
         if (paused && controls.isOpen()) {

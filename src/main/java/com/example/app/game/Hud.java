@@ -29,12 +29,17 @@ public final class Hud {
     }
 
     /** Top of the HUD panel, its height, and the height of one hero row under it. */
-    private static final int PANEL_Y = 10, PANEL_H = 124, HERO_ROW = 22;
+    private static final int PANEL_Y = 10, PANEL_H = 124, ECONOMY_ROW = 18, HERO_ROW = 22;
+
+    /** Height of the HUD panel: one more row (season and gold) in modes with an economy. */
+    private static int panelH(World w) {
+        return PANEL_H + (w.mode.hasEconomy() ? ECONOMY_ROW : 0);
+    }
 
     /** First free y on the left under the HUD panel and the deployed heroes (for the mode's own lines). */
     public static int belowPanel(World w) {
         int n = w.heroes.deployedCount();
-        return PANEL_Y + PANEL_H + (n > 0 ? 6 + n * HERO_ROW + 8 : 0);
+        return PANEL_Y + panelH(w) + (n > 0 ? 6 + n * HERO_ROW + 8 : 0);
     }
 
     /** Deployed heroes under the panel: portrait, name and health, or the seconds before they come back. */
@@ -44,7 +49,7 @@ public final class Hud {
         if (n == 0) {
             return;
         }
-        int y = PANEL_Y + PANEL_H + 6;
+        int y = PANEL_Y + panelH(w) + 6;
         Gui.panel(g2, x, y, width, n * HERO_ROW + 8);
         int ry = y + 4;
         int bx = x + 112, bw = width - 122;
@@ -95,6 +100,60 @@ public final class Hud {
             g2.setColor(unlocked && a.cooldown[i] <= 0 ? c : new Color(80, 80, 90));
             g2.drawRoundRect(x, y0, size, size, 10, 10);
             Gui.text(g2, String.valueOf(i + 1), x + 4, y0 + 14, Gui.SMALL_BOLD, Color.WHITE);
+        }
+    }
+
+    private static final Color GOLD_DARK = new Color(150, 110, 20);
+    private static final Color[] ITEM_COLORS = {new Color(255, 110, 140), new Color(255, 210, 110), new Color(190, 160, 255)};
+
+    /** Consumable slots (keys 4, 5, 6) left of the abilities: count carried, and what is running. */
+    private static void drawItems(Graphics2D g2, World w, SaveData save) {
+        int size = 40, gap = 6;
+        int abilitiesLeft = (w.gc.screenWidth - (Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10)) / 2;
+        int x0 = abilitiesLeft - 16 - Item.SLOTS * size - (Item.SLOTS - 1) * gap;
+        int y0 = w.gc.screenHeight - size - 14;
+        Keybinds.Action[] keys = {Keybinds.Action.ITEM_1, Keybinds.Action.ITEM_2, Keybinds.Action.ITEM_3};
+        for (int i = 0; i < Item.SLOTS; i++) {
+            Item it = Item.ofSlot(i);
+            int x = x0 + i * (size + gap), n = save.count(it);
+            g2.setColor(SLOT);
+            g2.fillRoundRect(x, y0, size, size, 8, 8);
+            Color c = n > 0 ? ITEM_COLORS[i] : new Color(85, 85, 95);
+            drawItemIcon(g2, i, x + size / 2, y0 + size / 2 + 1, c);
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.setColor(n > 0 ? c : new Color(70, 70, 80));
+            g2.drawRoundRect(x, y0, size, size, 8, 8);
+            Gui.text(g2, Keybinds.first(keys[i]), x + 3, y0 + 12, Gui.SMALL_BOLD, Color.WHITE);
+            Gui.textRight(g2, String.valueOf(n), x + size - 3, y0 + size - 3, Gui.SMALL_BOLD, n > 0 ? Color.WHITE : Gui.MUTED);
+            String running = i == 1 && w.sureTames > 0 ? "x" + w.sureTames : i == 2 && w.calmTimer > 0 ? (int) Math.ceil(w.calmTimer) + "s" : null;
+            if (running != null) {
+                Gui.textCentered(g2, running, x + size / 2, y0 - 4, Gui.SMALL_BOLD, ITEM_COLORS[i]);
+            }
+        }
+    }
+
+    /** Healing Draught (a flask), Taming Bell, Calming Incense (a smoking bowl). */
+    private static void drawItemIcon(Graphics2D g2, int slot, int cx, int cy, Color c) {
+        g2.setColor(c);
+        switch (slot) {
+            case 0 -> {
+                g2.fillOval(cx - 8, cy - 4, 16, 14);
+                g2.fillRect(cx - 3, cy - 11, 6, 8);
+                g2.setColor(new Color(255, 255, 255, 150));
+                g2.fillOval(cx - 5, cy - 1, 4, 4);
+            }
+            case 1 -> {
+                g2.fillArc(cx - 9, cy - 10, 18, 22, 0, 180);
+                g2.fillRect(cx - 9, cy, 18, 5);
+                g2.fillOval(cx - 3, cy + 4, 6, 6);
+            }
+            default -> {
+                g2.fillArc(cx - 9, cy - 4, 18, 14, 180, 180);
+                g2.setStroke(new BasicStroke(2f));
+                for (int k = -1; k <= 1; k++) {
+                    g2.drawArc(cx + k * 5 - 2, cy - 12, 5, 9, 90, 180);
+                }
+            }
         }
     }
 
@@ -151,7 +210,7 @@ public final class Hud {
             return;
         }
         int x = 10, y = PANEL_Y, width = 240;
-        Gui.panel(g2, x, y, width, PANEL_H);
+        Gui.panel(g2, x, y, width, panelH(w));
 
         // Health
         Gui.bar(g2, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
@@ -175,6 +234,21 @@ public final class Hud {
             drawSky(g2, x + 18, y + 108, night);
             Gui.text(g2, String.format(java.util.Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.textRight(g2, night ? "Night: elites x2" : "Day", x + width - 10, y + 113, Gui.SMALL, night ? NIGHT_TEXT : Gui.MUTED);
+        }
+
+        // Season and gold (Adventure)
+        if (w.mode.hasEconomy()) {
+            SaveData save = SaveData.get();
+            int season = Weather.seasonOf(save.calendar);
+            Gui.text(g2, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, Gui.SMALL_BOLD, Weather.TEXT[season]);
+            String gold = "Gold " + (int) save.gold;
+            int coinX = x + width - 10 - g2.getFontMetrics(Gui.SMALL_BOLD).stringWidth(gold) - 15;
+            g2.setColor(Gui.GOLD);
+            g2.fillOval(coinX, y + 121, 10, 10);
+            g2.setColor(GOLD_DARK);
+            g2.drawOval(coinX, y + 121, 10, 10);
+            Gui.textRight(g2, gold, x + width - 10, y + 131, Gui.SMALL_BOLD, Gui.GOLD);
+            drawItems(g2, w, save);
         }
 
         drawHeroes(g2, w, x, width);

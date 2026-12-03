@@ -648,6 +648,10 @@ public final class BalanceSim {
             probe(args[1]);
             return;
         }
+        if (args.length > 0 && args[0].equals("gold")) {
+            gold();
+            return;
+        }
         if (args.length > 0 && args[0].equals("solo")) {
             solo();
             return;
@@ -1050,6 +1054,39 @@ public final class BalanceSim {
                 row.append(String.format(Locale.ROOT, " %.0f |", World.xpToNext(level) / perPack));
             }
             System.out.println(row);
+        }
+        gold();
+    }
+
+    /**
+     * Gold (3.7.0): gold per pack of each zone's species and per minute at Item.INCOME_PACKS_PER_MINUTE, then every
+     * item's price per rank in minutes of zone 1 income (consumables) or of the zone the price is set on (gear).
+     */
+    private static void gold() {
+        System.out.println();
+        System.out.printf(Locale.ROOT, "| Zone | Gold / pack (species average) | Gold / minute (%.0f packs) |%n", com.example.app.game.Item.INCOME_PACKS_PER_MINUTE);
+        System.out.println("|---|---|---|");
+        for (int z = 0; z < Progression.ZONES; z++) {
+            double gold = 0;
+            for (AnimalType t : AnimalType.natives(z)) {
+                gold += t.gold * t.averagePack();
+            }
+            gold /= Math.max(1, AnimalType.natives(z).size());
+            System.out.printf(Locale.ROOT, "| %d | %.1f | %.0f |%n", z + 1, gold, gold * com.example.app.game.Item.INCOME_PACKS_PER_MINUTE);
+        }
+        System.out.println();
+        System.out.println("| Item | Flock | Price per rank (gold) | Minutes of income |");
+        System.out.println("|---|---|---|---|");
+        for (com.example.app.game.Item it : com.example.app.game.Item.values()) {
+            StringBuilder prices = new StringBuilder(), minutes = new StringBuilder();
+            int ranks = it.isGear() ? it.max : 1;
+            for (int r = 0; r < ranks; r++) {
+                int price = it.price(r);
+                int zone = it.isGear() ? Math.min(9, 2 * (r + 1 + (it.flock == 2 ? 2 : 0)) - 1) : 0;
+                prices.append(r == 0 ? "" : ", ").append(price);
+                minutes.append(r == 0 ? "" : ", ").append(String.format(Locale.ROOT, "%.1f in zone %d", price / com.example.app.game.Item.goldPerMinute(zone), zone + 1));
+            }
+            System.out.printf(Locale.ROOT, "| %s | %s | %s | %s |%n", it.displayName, com.example.app.game.Merchants.NAMES[it.flock], prices, minutes);
         }
     }
 }

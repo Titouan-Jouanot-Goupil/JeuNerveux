@@ -1,7 +1,7 @@
 # JeuNerveux - Strength and health mechanics
 
 Everything that makes the **shaman**, the **army** or the **heroes** stronger, tougher or bigger, with the exact
-numbers used by the game (version 3.6.0). The source of each rule is given in `code` (package
+numbers used by the game (version 3.7.0). The source of each rule is given in `code` (package
 `com.example.app.game` unless noted).
 
 ## The rule behind everything: the species ladder
@@ -234,7 +234,8 @@ army size = **3 + level + Leadership rank**, at most **60** (`World.updateArmyCa
 ### Strength: the species you tame
 
 A tamed creature has the **tamed stats of its species** (same rung, its own correction). Levels never change it
-(`World.minionMul` is always 1). So the army gets stronger only by taming stronger species:
+(`World.minionHpMul` and `minionDmgMul` are 1 without gear). So the army gets stronger by taming stronger species,
+and by the merchants' gear (see Gear below):
 
 | Mechanic | Effect | Where |
 |---|---|---|
@@ -331,13 +332,36 @@ mice and rats (level 1); before 3.5.0 the same play was level 4 after 4 minutes.
 
 ---
 
+## Gear and items (merchants, Adventure)
+
+Bought with **gold** from the three merchant flocks (`Item`, `ShopPanel`). Gear ranks are permanent and apply at
+once (`World.applyGear` rescales the shaman, the army and the heroes, keeping their health ratio). Gear is a pure
+bonus: **no creature, boss or mini boss is made stronger for it**, and the balance tables above do not count it.
+
+| Gear | Effect per rank | Ranks | Where |
+|---|---|---|---|
+| **War Paint** | Army and heroes **+8% damage** | 5 (x1.40) | `World.minionDmgMul` |
+| **Bark Hide** | Army and heroes **+8% health** | 5 (x1.40) | `World.minionHpMul` |
+| **Shaman's Mantle** | Shaman **+10% health** (with levels and Vitality) | 3 (x1.30) | `World.refreshPlayerStats` |
+| **Swift Sandals** | Shaman, army and heroes **+6% speed** | 3 (x1.18) | `World.partySpeedMul` |
+| **Spirit Lantern** | Night light around the shaman twice as wide | 1 | `World.lanternMul` |
+
+| Consumable | Effect | Where |
+|---|---|---|
+| **Healing Draught** (key 4) | Shaman +60% of max health, army and heroes +30% | `World.useItem` |
+| **Taming Bell** (key 5) | The next 3 creatures defeated join for sure (not bosses; a full army still keeps its strongest) | `World.tryCapture` |
+| **Calming Incense** (key 6) | 30 s: wild packs do not go for the party and calm down; bosses, mini bosses and packs you hit still fight | `World.calmed` |
+
+Gold per kill is worked out like Spirit Essence: **5 a pack in zone 1, x1.6 a zone** (`AnimalType.gold`), times the
+reward packs (elites 2, mini bosses 4, bosses 8) and the cycle's reward bonus. Prices: `tools.BalanceSim gold`.
+
 ## What does *not* make you stronger
 
 - **Levels** never raise the shaman's damage nor the army's or heroes' strength: only the shaman's health and
   the army size.
 - **The camp** has no upgrade for army strength or shaman damage (Strength and Pack Bond were removed in
   3.2.0 and their essence refunded).
-- Items (a future shop) are the planned way to make the army itself stronger.
+- **Seasons** change the look and where the merchants are, nothing else.
 
 ## The other side: what makes enemies stronger
 

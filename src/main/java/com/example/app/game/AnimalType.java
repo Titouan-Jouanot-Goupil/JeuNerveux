@@ -95,6 +95,8 @@ public final class AnimalType {
     private final double hpShape, dmgShape;
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
+    /** Gold of one creature (Adventure): like essence, PACK_GOLD a pack in zone 1, x ZONE_GOLD per zone. */
+    public double gold;
     /**
      * Fighting strength corrections (CSV columns fix_wild, fix_tamed; measured by tools/BalanceSim tune): behaviors
      * make some species stronger or weaker than their stats (exploders die in their blast, healers and splitters
@@ -179,6 +181,7 @@ public final class AnimalType {
         };
         xp = PACK_XP * mul * packs / averagePack();
         essence = PACK_ESSENCE * Math.pow(ZONE_ESSENCE, Progression.zoneFloat(rung)) * packs / averagePack();
+        gold = Item.PACK_GOLD * Math.pow(Item.ZONE_GOLD, Progression.zoneFloat(rung)) * packs / averagePack();
     }
 
     private static double parseOr(String s, double def) {

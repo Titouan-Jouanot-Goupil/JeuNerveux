@@ -46,7 +46,7 @@ public final class WorldStore {
             return null;
         }
         WorldInfo info = WorldInfo.read(dir);
-        if (info.version != WorldFormat.VERSION || !info.sourceHash.equals(sourceHash)) {
+        if (info.version != WorldFormat.VERSION || !info.sourceHash.equals(sourceHash) || info.layoutHash.isEmpty()) {
             return null;
         }
         return info;
@@ -66,6 +66,11 @@ public final class WorldStore {
         return hash(bytes, String.valueOf(WorldBuilder.VERSION).getBytes());
     }
 
+    /** Layout id: the picture and the last builder version that changed the layout (the world id of older saves). */
+    private static String layoutHash(byte[] bytes) {
+        return hash(bytes, String.valueOf(WorldBuilder.LAYOUT_VERSION).getBytes());
+    }
+
     /** The adventure world if it is already built from the current picture, else null. */
     public static WorldInfo cachedWorld() throws IOException {
         return cached(WORLD, pictureHash(pictureBytes()));
@@ -75,7 +80,7 @@ public final class WorldStore {
     public static WorldInfo buildWorld(WorldBuilder.Progress progress, java.util.List<String> report) throws IOException {
         byte[] bytes = pictureBytes();
         java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
-        WorldInfo info = WorldBuilder.build(img, WorldFormat.worldDir(WORLD), pictureHash(bytes), progress, report);
+        WorldInfo info = WorldBuilder.build(img, WorldFormat.worldDir(WORLD), pictureHash(bytes), layoutHash(bytes), progress, report);
         Files.write(info.dir.resolve("build_report.txt"), report);
         return info;
     }

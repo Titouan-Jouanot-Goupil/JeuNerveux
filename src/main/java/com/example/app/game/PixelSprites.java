@@ -177,7 +177,7 @@ public final class PixelSprites {
     }
 
     /** Outline (darker shade of the neighbour) then scale x3. */
-    private static BufferedImage finish(BufferedImage small) {
+    static BufferedImage finish(BufferedImage small) {
         int w = small.getWidth(), h = small.getHeight();
         BufferedImage outlined = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         int[][] dirs = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};

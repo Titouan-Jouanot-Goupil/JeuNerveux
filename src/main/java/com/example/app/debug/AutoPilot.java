@@ -185,7 +185,9 @@ public class AutoPilot {
         if (w != null && w.player != null && !w.player.dead) {
             if (TRAVEL) {
                 travel(w, dt);
-            } else {
+            } else if (MERCHANT) {
+                toMerchant(w);
+            } else if (!IDLE) {
                 drive(w, dt);
             }
         }
@@ -463,6 +465,24 @@ public class AutoPilot {
     /** -Djn.autopilot.mode=travel: invulnerable shaman following the road through every zone. */
     private static final boolean TRAVEL = "travel".equals(System.getProperty("jn.autopilot.mode"));
     private static final boolean BOSS_MODE = "boss".equals(System.getProperty("jn.autopilot.mode"));
+    /** -Djn.autopilot.mode=idle: the shaman stands still (clicks and key presses only). */
+    private static final boolean IDLE = "idle".equals(System.getProperty("jn.autopilot.mode"));
+    /** -Djn.autopilot.mode=merchant: walk to the flock -Djn.startRoost=<flock> and stop within trade reach. */
+    private static final boolean MERCHANT = "merchant".equals(System.getProperty("jn.autopilot.mode"));
+
+    private void toMerchant(World w) {
+        if (!(w.mode instanceof com.example.app.game.AdventureMode adv)) {
+            return;
+        }
+        var m = adv.merchants();
+        int f = Integer.getInteger("jn.startRoost", 0);
+        boolean there = m.tradeable() >= 0 || !m.isPlaced(f);
+        double ddx = m.x(f) - w.player.x, ddy = m.y(f) - w.player.y;
+        gc.keyH.inject(KeyEvent.VK_D, !there && ddx > w.ts * 0.3);
+        gc.keyH.inject(KeyEvent.VK_Q, !there && ddx < -w.ts * 0.3);
+        gc.keyH.inject(KeyEvent.VK_S, !there && ddy > w.ts * 0.3);
+        gc.keyH.inject(KeyEvent.VK_Z, !there && ddy < -w.ts * 0.3);
+    }
     private java.util.List<int[]> waypoints;
     private int wpIndex, travelZone = -2;
     private double zoneEnterTime, travelStuck, travelSide;

@@ -13,6 +13,8 @@ public final class WorldInfo {
     public final Path dir;
     public int version = WorldFormat.VERSION;
     public String sourceHash = "";
+    /** Id of the layout (tiles, zones, gates): the explored map and the side gates of a save belong to it. */
+    public String layoutHash = "";
     public int cols, rows;
     public int zones;
     public int startCol, startRow;
@@ -26,6 +28,8 @@ public final class WorldInfo {
     public final java.util.List<Gate> gates = new java.util.ArrayList<>();
     /** Islets with no zone: col, row, radius (tiles). */
     public final java.util.List<int[]> islands = new java.util.ArrayList<>();
+    /** Hidden merchant roosts per zone: roosts[zone][k] = {col, row} (up to 3 per zone). */
+    public int[][][] roosts = new int[0][][];
     /** Tiles per pixel of overview.png. */
     public int overviewScale = 1;
 
@@ -96,6 +100,7 @@ public final class WorldInfo {
         WorldInfo w = new WorldInfo(dir);
         w.version = Integer.parseInt(p.getProperty("version", "0"));
         w.sourceHash = p.getProperty("sourceHash", "");
+        w.layoutHash = p.getProperty("layoutHash", "");     // worlds built before 3.7.0 have none: rebuilt
         w.cols = Integer.parseInt(p.getProperty("cols"));
         w.rows = Integer.parseInt(p.getProperty("rows"));
         w.overviewScale = Integer.parseInt(p.getProperty("overviewScale", "1"));
@@ -123,6 +128,18 @@ public final class WorldInfo {
             String[] s = p.getProperty("island." + k).split(",");
             w.islands.add(new int[]{Integer.parseInt(s[0].trim()), Integer.parseInt(s[1].trim()), Integer.parseInt(s[2].trim())});
         }
+        w.roosts = new int[w.zones][][];
+        for (int z = 0; z < w.zones; z++) {
+            java.util.List<int[]> list = new java.util.ArrayList<>();
+            for (int k = 0; ; k++) {
+                int[] r = pair(p.getProperty("zone." + z + ".roost." + k));
+                if (r == null) {
+                    break;
+                }
+                list.add(r);
+            }
+            w.roosts[z] = list.toArray(new int[0][]);
+        }
         return w;
     }
 
@@ -130,6 +147,7 @@ public final class WorldInfo {
         Properties p = new Properties();
         p.setProperty("version", String.valueOf(version));
         p.setProperty("sourceHash", sourceHash);
+        p.setProperty("layoutHash", layoutHash == null || layoutHash.isEmpty() ? sourceHash : layoutHash);
         p.setProperty("cols", String.valueOf(cols));
         p.setProperty("rows", String.valueOf(rows));
         p.setProperty("overviewScale", String.valueOf(overviewScale));
@@ -156,6 +174,11 @@ public final class WorldInfo {
         for (int k = 0; k < islands.size(); k++) {
             int[] s = islands.get(k);
             p.setProperty("island." + k, s[0] + "," + s[1] + "," + s[2]);
+        }
+        for (int z = 0; z < roosts.length; z++) {
+            for (int k = 0; roosts[z] != null && k < roosts[z].length; k++) {
+                p.setProperty("zone." + z + ".roost." + k, pair(roosts[z][k]));
+            }
         }
         Files.createDirectories(dir);
         try (OutputStream out = Files.newOutputStream(dir.resolve("world.properties"))) {
