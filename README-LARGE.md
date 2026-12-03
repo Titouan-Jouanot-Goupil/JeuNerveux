@@ -64,7 +64,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.4.0.jar
+java -jar build\libs\JeuNerveux-3.4.1.jar
 ```
 
 ### Launch options
@@ -138,8 +138,8 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
     Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
 - A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
-  creature's size with a silver crown), its **hero** (the copy x2.5 health x2 damage, after 3 defeats) and the
-  **wild** guard, much stronger than its hero.
+  creature's size with a silver crown), its **hero** (after 3 defeats, starts with the copy's stats and grows with
+  every defeat) and the **wild** guard, which the hero alone never beats.
 - Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.41 each per rung;
   the role (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves strength between
   health and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
@@ -162,10 +162,11 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   that level. Experience needed doubles about every level while a zone's creatures give a fixed amount, so
   farming one zone slows down fast; the next zone's creatures give much more. Levels only give the shaman health
   and the army size (**3 + level** + Leadership, max 60), never army strength.
-- **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero (2.5x HP, 2x
-  damage, bigger, crowned). It grows with kills of its species (`1 + 0.25 log2(1 + kills/3)`), is outside the army
-  cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless heroes start
-  from zero each run.
+- **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
+  with the tamed stats of its species (bigger, crowned) and grows with every kill of that species (health and
+  damage x `p(kills) / p(unlock)`, p(k) = `1 + 0.25 log2(1 + k/3)`: x1.8 after 100 boss defeats). It is outside
+  the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
+  heroes start from zero each run.
 - **Bosses**: the first defeat opens the zone's gates for good and moves the waystone; the boss comes back
   **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
@@ -205,18 +206,20 @@ per zone):
 
 | Fight | Army | Target | Result |
 |---|---|---|---|
-| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 35-67% |
-| Same | Two species below | 10% or less | 0-6% |
-| A zone's weakest species | The zone before's strongest | Lost without the boss's hero | 0-4% |
-| Same | + the zone before's boss hero and 3 copies | ~65% | 62-68% |
-| Zone boss, first defeat | The zone's strongest (no heroes) | 35-65% | 26-50% |
-| Mini boss, first defeat | Same | 50-80% | 33-61% |
-| Boss or mini boss again | + its hero and 3 copies | Capped at 85% / 92% while the first defeat stays above 35% / 50% | 91-100% |
+| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 33-71% |
+| Same | Two species below | 10% or less | 0-5% |
+| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-9% |
+| Same | + the zone before's boss hero and 3 copies | ~65% | 59-78% |
+| Zone boss, first defeat | The zone's strongest (no heroes) | 35-65% | 24-53% |
+| Mini boss, first defeat | Same | 50-80% | 31-79% |
+| Boss or mini boss again | + its hero and 3 copies | Capped at 85% / 92% while the first defeat stays above 35% / 50% | 79-98% |
+| Boss or mini boss | The shaman and its hero alone, even after 3000 defeats | Never | 0% |
 
 Boss fights of big armies flip from lost to won within about x1.2 of boss strength, so the cap with the boss hero
-gives way to keeping the first defeat possible. The wild guard stays far stronger than its own hero (16 to 284
-times the power of its army copy; the hero is 7.8 times). The simulator ignores regular heroes, abilities,
-potions and summons, so real fights are easier than these numbers.
+gives way to keeping the first defeat possible. A boss copy fights like 3 creatures of the zone's strongest species
+(mini bosses 2), its hero starts with the copy's stats, and the wild guard keeps at least 10 times the power of
+that species (mini bosses 6; x13 to x404 in practice) and never grows after a defeat. The simulator ignores
+regular heroes, abilities, potions and summons, so real fights are easier than these numbers.
 
 ## The world
 
@@ -365,7 +368,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

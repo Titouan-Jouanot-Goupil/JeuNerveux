@@ -26,6 +26,7 @@ Each milestone is one commit; the version is in the commit message.
 | M17 | v3.2.0 | Species ladder rebalance | Done |
 | M18 | v3.3.0 | Key mapping, bestiary, strength by size, mechanics doc, AI picture import | Done |
 | M19 | v3.4.0 | Elites, mini bosses and bosses as species, boss respawn, 3-defeat heroes | Done |
+| M20 | v3.4.1 | Heroes start at tamed stats, boss copies 3x, a lone hero never beats its wild boss | Done |
 
 ---
 
@@ -597,3 +598,35 @@ x1.2 edge of big fights: both targets cannot hold); zone entrances 0-4% without 
   Knight packs around its lair; the simulator leaves out its fire breath, its whelps and nearby packs, so the
   final fight is much harder in the game than in the tables. To look at separately.
 
+
+---
+
+## M20 - Heroes start at tamed stats, boss copies 3x (v3.4.1)
+
+- **Heroes** (all species) start with **the tamed stats of their species** when unlocked (no more x2.5 health x2
+  damage) and grow with every kill of that species: health and damage x p(kills) / p(unlock kills), p(k) =
+  1 + 0.25 x log2(1 + k / 3) (`HeroRoster.growth`): a boss hero is x1.82 after 100 defeats, x2.79 after 3000; a
+  regular hero x1.55 after 100 kills. The hero panel's "Power" and the bestiary's hero stats follow.
+- **Boss army copies** fight like **3 creatures of the zone's strongest species** (`BOSS_COPY_RUNGS` = log2(3);
+  mini boss copies 2, unchanged).
+- **Wild bosses** keep at least **10 times** the power of the zone's strongest species (mini bosses 6) and the
+  shaman with the boss's hero alone must win at most 2% even after 3000 defeats (`BOSS_WILD_MIN`, `SOLO_MAX`,
+  both checked inside `BalanceSim.tuneGuard`). They never come back stronger after a defeat.
+- Retuned with `BalanceSim tune`: wild bosses within 2% of 3.4.0 (the first-defeat floor still sets them), new
+  copies, mini bosses and zone entrance packs (`creatures.csv`, `BOSS_HP` / `BOSS_DMG`).
+- `BalanceSim solo`: the shaman and a boss hero alone against the wild boss after 3, 30, 300 and 3000 defeats;
+  the report gains "Wild vs strongest", "Copy vs strongest" and "Lone hero" columns.
+- Saves: `BALANCE = 4`, so saved armies get the new copy stats. Log `[HERO]` with a hero's stats when it spawns.
+
+Checks: `BalanceSim solo` before the change: a lone Rat King hero won about half of its fights after 30
+defeats, and lone heroes of zones 1-3 won by 3000 defeats; after: 0% for every boss and mini boss at 3, 30,
+300 and 3000 defeats. Report: first defeats 24-53% (mini bosses 31-79%), 79-98% with the hero and 3 copies
+(91-100% before), wild x13 to x404 the strongest species' power, zone entrances 0-9% without the previous boss's
+hero and 59-78% with it, ladder 33-71% and two below 0-5%, economy unchanged. In the game (autopilot boss mode,
+test saves in `build/`):
+- level 9 save with 22 creatures and the Rat King hero (5 defeats): `[HERO] rat_king x1.08` with health 4457 for
+  a copy's 4115; 6 rematches won in 150 s, each one tamed;
+- the shaman and a Rat King hero after 3000 defeats alone (x2.79): at level 5 (expected there) the Rat King was
+  not beaten in 300 s (the shaman has to run, the boss goes home and heals); at level 9 the shaman (159K health)
+  keeps the boss busy without being hurt and the hero beats it in about 2 minutes. Out-levelled shamans are the
+  one way around the rule.

@@ -1,7 +1,7 @@
 # JeuNerveux - Strength and health mechanics
 
 Everything that makes the **shaman**, the **army** or the **heroes** stronger, tougher or bigger, with the exact
-numbers used by the game (version 3.4.0). The source of each rule is given in `code` (package
+numbers used by the game (version 3.4.1). The source of each rule is given in `code` (package
 `com.example.app.game` unless noted).
 
 ## The rule behind everything: the species ladder
@@ -63,68 +63,74 @@ Besides its regular species, each zone has special species of its own (`AnimalTy
 A boss or mini boss species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
 
 1. **Army copy**: the creature you get every time you defeat it (taming is certain; a full army swaps out its
-   weakest creature for it). It fights like a species 1.5 rungs above the zone's strongest (mini bosses 1
-   rung). Drawn at 55% of the wild size with a **silver crown**. It keeps the boss behaviors (cleave, slam,
-   charge, enrage below 30% health).
-2. **Hero**: after **3 defeats**, the copy x2.5 health x2 damage, x1.3 size, gold crown, growing with kills like
-   every hero.
-3. **Wild** guard: far stronger than its hero (16 to 284 times the copy's power, the hero 7.8 times): the hero
-   alone never beats it. The first defeat is a real fight; with its hero and copies in a full army it is a sure
-   win in the simulator (see below).
+   weakest creature for it). A boss copy fights like **3 creatures of the zone's strongest species** (it is
+   measured against them, 1.58 rungs above), a mini boss copy like 2 (1 rung). Its health x damage is only x0.6 to
+   x1.7 theirs: its boss behaviors (cleave, slam, charge, enrage below 30% health) make up the rest. Drawn at 55%
+   of the wild size with a **silver crown**.
+2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (x1.3 size, gold crown) and grows with every
+   further defeat like every hero (x1.82 health and damage after 100 defeats, x2.79 after 3000).
+3. **Wild** guard: at least **10 times** the power of the zone's strongest species (mini bosses 6 times), and in
+   practice much more (x13 to x404), because it is tuned against a whole army. **The shaman and its hero alone
+   never beat it**: 0% in the simulator in every zone, even with a hero after 3000 defeats.
 
 Balance (`tools.BalanceSim`, 160 simulated fights each): the expected level and army at the end of the zone, an
 army of the zone's strongest species **without heroes** for the first defeat, then the same army with the boss's
-hero (3 defeats) and its 3 copies. **Power** = health x damage per second of one creature, the army copy = 1.
+hero (just unlocked) and its 3 copies, then the shaman and the boss's hero alone. **Power** = health x damage per
+second of one creature.
 
-| Zone | Guard | Level | Army | First defeat: army of the zone's strongest | With its hero and 3 copies | Power wild : hero : copy |
-|---|---|---|---|---|---|---|
-| 1 | Old Grey Badger (mini) | 5 | 8 | Mole 52% | 100% | 17 : 7.8 : 1 |
-| 1 | Hive Mother (mini) | 5 | 8 | Mole 49% | 100% | 20 : 7.8 : 1 |
-| 1 | Rat King | 5 | 8 | Mole 32% | 100% | 16 : 7.8 : 1 |
-| 2 | Elder Stag (mini) | 9 | 14 | Stag 54% | 100% | 33 : 7.8 : 1 |
-| 2 | Goblin Chief (mini) | 9 | 14 | Stag 48% | 100% | 35 : 7.8 : 1 |
-| 2 | Alpha Fox | 9 | 14 | Stag 36% | 100% | 28 : 7.8 : 1 |
-| 3 | Mire Ogre (mini) | 13 | 20 | Crocodile 48% | 99% | 54 : 7.8 : 1 |
-| 3 | Leech Mother (mini) | 13 | 20 | Crocodile 50% | 100% | 60 : 7.8 : 1 |
-| 3 | Bog Hydra | 13 | 20 | Crocodile 30% | 100% | 50 : 7.8 : 1 |
-| 4 | Bandit King (mini) | 17 | 26 | Sandworm 33% | 96% | 65 : 7.8 : 1 |
-| 4 | Sandstorm Scorpion (mini) | 17 | 26 | Sandworm 48% | 99% | 72 : 7.8 : 1 |
-| 4 | Sand Wyrm | 17 | 26 | Sandworm 39% | 99% | 72 : 7.8 : 1 |
-| 5 | Goblin Warlord (mini) | 21 | 32 | Rock Golem 49% | 99% | 86 : 7.8 : 1 |
-| 5 | Stone Ram (mini) | 21 | 32 | Rock Golem 54% | 96% | 97 : 7.8 : 1 |
-| 5 | Canyon Behemoth | 21 | 32 | Rock Golem 35% | 100% | 89 : 7.8 : 1 |
-| 6 | Harpy Queen (mini) | 25 | 38 | Troll 53% | 100% | 107 : 7.8 : 1 |
-| 6 | Avalanche Troll (mini) | 25 | 38 | Troll 61% | 100% | 133 : 7.8 : 1 |
-| 6 | Wolf Alpha | 25 | 38 | Troll 33% | 100% | 96 : 7.8 : 1 |
-| 7 | Ice Wyrm (mini) | 29 | 44 | Mammoth 44% | 99% | 154 : 7.8 : 1 |
-| 7 | Yeti Chieftain (mini) | 29 | 44 | Mammoth 46% | 99% | 132 : 7.8 : 1 |
-| 7 | Frost Mammoth | 29 | 44 | Mammoth 26% | 98% | 139 : 7.8 : 1 |
-| 8 | Myconid Elder (mini) | 33 | 50 | Crystal Golem 39% | 91% | 146 : 7.8 : 1 |
-| 8 | Deep Worm (mini) | 33 | 50 | Crystal Golem 53% | 99% | 196 : 7.8 : 1 |
-| 8 | Crystal Queen | 33 | 50 | Crystal Golem 50% | 98% | 149 : 7.8 : 1 |
-| 9 | Hellhound Alpha (mini) | 37 | 56 | Magma Golem 56% | 98% | 183 : 7.8 : 1 |
-| 9 | Fire Giant (mini) | 37 | 56 | Magma Golem 60% | 99% | 195 : 7.8 : 1 |
-| 9 | Magma Titan | 37 | 56 | Magma Golem 40% | 98% | 188 : 7.8 : 1 |
-| 10 | Ember Dragon | 41 | 60 | Obsidian Knight 33% | 96% | 284 : 7.8 : 1 |
+| Zone | Guard | Level | Army | First defeat: army of the zone's strongest | With its hero and 3 copies | Wild vs the strongest species (power) | Copy vs the strongest species (power) | Shaman and hero alone (3000 defeats) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Old Grey Badger (mini) | 5 | 8 | Mole 45% | 93% | x17 | x1.0 | 0% |
+| 1 | Hive Mother (mini) | 5 | 8 | Mole 51% | 97% | x13 | x0.6 | 0% |
+| 1 | Rat King | 5 | 8 | Mole 28% | 98% | x23 | x1.5 | 0% |
+| 2 | Elder Stag (mini) | 9 | 14 | Stag 64% | 97% | x38 | x1.1 | 0% |
+| 2 | Goblin Chief (mini) | 9 | 14 | Stag 59% | 94% | x41 | x1.2 | 0% |
+| 2 | Alpha Fox | 9 | 14 | Stag 29% | 96% | x45 | x1.7 | 0% |
+| 3 | Mire Ogre (mini) | 13 | 20 | Crocodile 63% | 95% | x62 | x1.2 | 0% |
+| 3 | Leech Mother (mini) | 13 | 20 | Crocodile 79% | 96% | x43 | x0.8 | 0% |
+| 3 | Bog Hydra | 13 | 20 | Crocodile 40% | 94% | x56 | x1.2 | 0% |
+| 4 | Bandit King (mini) | 17 | 26 | Sandworm 70% | 92% | x77 | x1.2 | 0% |
+| 4 | Sandstorm Scorpion (mini) | 17 | 26 | Sandworm 78% | 94% | x54 | x0.8 | 0% |
+| 4 | Sand Wyrm | 17 | 26 | Sandworm 36% | 86% | x114 | x1.7 | 0% |
+| 5 | Goblin Warlord (mini) | 21 | 32 | Rock Golem 55% | 91% | x90 | x1.1 | 0% |
+| 5 | Stone Ram (mini) | 21 | 32 | Rock Golem 70% | 92% | x97 | x1.1 | 0% |
+| 5 | Canyon Behemoth | 21 | 32 | Rock Golem 53% | 88% | x126 | x1.6 | 0% |
+| 6 | Harpy Queen (mini) | 25 | 38 | Troll 55% | 96% | x111 | x1.1 | 0% |
+| 6 | Avalanche Troll (mini) | 25 | 38 | Troll 31% | 79% | x141 | x1.0 | 0% |
+| 6 | Wolf Alpha | 25 | 38 | Troll 24% | 91% | x144 | x1.6 | 0% |
+| 7 | Ice Wyrm (mini) | 29 | 44 | Mammoth 54% | 92% | x164 | x1.1 | 0% |
+| 7 | Yeti Chieftain (mini) | 29 | 44 | Mammoth 52% | 94% | x145 | x1.1 | 0% |
+| 7 | Frost Mammoth | 29 | 44 | Mammoth 26% | 84% | x208 | x1.6 | 0% |
+| 8 | Myconid Elder (mini) | 33 | 50 | Crystal Golem 52% | 93% | x145 | x1.0 | 0% |
+| 8 | Deep Worm (mini) | 33 | 50 | Crystal Golem 65% | 90% | x196 | x1.0 | 0% |
+| 8 | Crystal Queen | 33 | 50 | Crystal Golem 46% | 83% | x144 | x1.1 | 0% |
+| 9 | Hellhound Alpha (mini) | 37 | 56 | Magma Golem 64% | 95% | x180 | x1.0 | 0% |
+| 9 | Fire Giant (mini) | 37 | 56 | Magma Golem 61% | 94% | x199 | x1.1 | 0% |
+| 9 | Magma Titan | 37 | 56 | Magma Golem 43% | 91% | x271 | x1.6 | 0% |
+| 10 | Ember Dragon | 41 | 60 | Obsidian Knight 41% | 80% | x404 | x1.6 | 0% |
 
 Boss fights of big armies flip from lost to won within about x1.2 of boss strength, so the first defeat (35-65%
-targeted) and the fights with the boss hero cannot both be close: the tuning keeps the first defeat possible,
-and the wild guard stays **far** stronger than its hero (16 to 284 times the copy's power, the hero 7.8 times).
-Regular heroes, abilities and potions are not in these numbers.
+targeted, never below 35%) and the fights with the boss hero cannot both be close: first defeats 24-53% (mini
+bosses 31-79%), then 79-98% with the hero and 3 copies. The wild guard never grows: it comes back as strong as
+before after every defeat. Regular heroes, abilities and potions are not in these numbers.
+
+In the game, a shaman several levels above the zone (for example level 9, the end of zone 2, back at the Rat
+King) has enough health to keep the boss busy without being hurt; the boss then never heals and a lone hero can
+wear it down. At the expected level the shaman has to run, the boss goes home and heals, and the hero alone loses.
 
 **Zone entrance**: an army of the zone before's strongest species against a pack of the next zone's weakest:
 
 | Zone | Next zone's weakest | Army of the zone's strongest alone | + 3 boss copies | + 3 copies and the boss hero |
 |---|---|---|---|---|
-| 1 | Fox | 0% | 0% | 64% |
-| 2 | Leech | 0% | 7% | 68% |
-| 3 | Fire Ant Swarm | 0% | 13% | 64% |
-| 4 | Coyote | 0% | 18% | 68% |
-| 5 | Wolf | 0% | 0% | 64% |
-| 6 | Snow Owl | 0% | 4% | 63% |
-| 7 | Spore Shooter | 0% | 11% | 64% |
-| 8 | Fire Imp | 0% | 1% | 62% |
-| 9 | Dragon Whelp | 4% | 16% | 63% |
+| 1 | Fox | 0% | 11% | 78% |
+| 2 | Leech | 0% | 36% | 69% |
+| 3 | Fire Ant Swarm | 9% | 41% | 71% |
+| 4 | Coyote | 0% | 25% | 60% |
+| 5 | Wolf | 6% | 38% | 73% |
+| 6 | Snow Owl | 3% | 33% | 70% |
+| 7 | Spore Shooter | 1% | 29% | 71% |
+| 8 | Fire Imp | 9% | 34% | 60% |
+| 9 | Dragon Whelp | 8% | 29% | 59% |
 
 **Respawn**: a defeated boss comes back **5 minutes** of run time later (`OpenWorldSpawner.BOSS_RESPAWN`), and 5
 minutes into every new run once beaten, so it can be fought again for its copies and its hero. Only the
@@ -221,24 +227,27 @@ The army does **not** regenerate out of combat and potions do not heal it.
 
 ## Heroes
 
-A hero is a stronger, permanent copy of a species (`HeroRoster`).
+A hero is a permanent copy of a species that grows with every kill of its species (`HeroRoster`).
 
 | Rule | Value |
 |---|---|
 | Unlock | Kill **8** creatures of a regular species, **3** of an elite, mini boss or boss (any run, kept in the save). Each species counts its own kills |
-| Base stats | The species' tamed stats **x2.5 health, x2.0 damage**, x1.3 size, x1.1 speed (power x5) |
-| Growth | **Power from kills** (health and damage each): 1 + 0.25 x log2(1 + kills / 3) |
+| Base stats | **The species' tamed stats** when unlocked (since 3.4.1), x1.3 size, x1.1 speed, gold crown, outside the army cap |
+| Growth | Health and damage each x **p(kills) / p(unlock kills)**, with p(k) = 1 + 0.25 x log2(1 + k / 3) (`HeroRoster.growth`) |
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Death | Comes back after **30 s** |
 | Levels | Do not count (the shaman's level never changes a hero) |
 | Boosts | War Cry, Rally and tamed healers apply to heroes too |
 
-Hero growth with kills of its species:
+Hero growth with kills of its species (health and damage each; total power = health x damage in brackets):
 
-| Kills | 3 | 8 | 20 | 50 | 100 | 200 |
-|---|---|---|---|---|---|---|
-| Health and damage | x1.25 | x1.47 | x1.73 | x2.04 | x2.28 | x2.52 |
-| Total vs a tamed creature (health x damage) | x7.8 | x10.8 | x15.0 | x20.8 | x26.0 | x31.8 |
+| Kills | Unlock | 20 | 50 | 100 | 300 | 1000 | 3000 |
+|---|---|---|---|---|---|---|---|
+| Regular species (unlock at 8) | x1.00 | x1.18 (x1.4) | x1.39 (x1.9) | x1.55 (x2.4) | x1.81 (x3.3) | x2.11 (x4.4) | x2.38 (x5.7) |
+| Elite, mini boss, boss (unlock at 3) | x1.00 | x1.39 (x1.9) | x1.63 (x2.7) | x1.82 (x3.3) | x2.13 (x4.5) | x2.48 (x6.1) | x2.79 (x7.8) |
+
+A boss hero is never stronger than its wild boss: the shaman and the hero alone lose against it in every zone,
+even after 3000 defeats (see [Bosses](#elites-mini-bosses-and-bosses)).
 
 ---
 
@@ -289,9 +298,9 @@ creature always gives the same XP. Farming one zone gets slow fast; the next zon
 | Source | Effect |
 |---|---|
 | Rung | Every species further along a zone's road is stronger: spawns go from the zone's weakest species at its entrance to its strongest near the boss (`RoadProgress`) |
-| Zone entrance | A zone's weakest species is one rung above the zone before's strongest: an army of that species loses without the boss's hero and copies (0% in the simulator) and wins about 65% with them |
+| Zone entrance | A zone's weakest species is one rung above the zone before's strongest: an army of that species loses without the boss's hero and copies (0-9% in the simulator) and wins about 60-78% with them |
 | Elites | 1 pack in 25 is an elite species of the zone (packs of 1-2, near the top of the zone) |
-| Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) wins the first defeat about 35-65% of the time (mini bosses 50-80%) |
+| Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) wins the first defeat about 35-65% of the time (mini bosses 50-80%); at least 10 times the power of that species (mini bosses 6), never beaten by the shaman and the boss hero alone, never stronger after a defeat |
 | Adventure cycles | After beating the Ember Dragon, each new cycle gives enemies **+50%** health and damage (and rewards +25%) |
 | Endless waves | Half a rung per wave (power x1.41 per wave); past the strongest species, wild stats keep growing x1.41 per rung. A boss every 10 waves, a mini boss on the other multiples of 5 |
 

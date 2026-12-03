@@ -5,8 +5,8 @@ import java.awt.Font;
 
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
- * and bosses) unlocks its hero: a much stronger version (the tamed stats x2.5 health, x2 damage)
- * that does not count in the army cap and grows with every further kill of that type.
+ * and bosses) unlocks its hero: it starts with the tamed stats of its species, does not count in the army cap and
+ * grows with every further kill of that type (see {@link #growth}).
  * At most MAX_DEPLOYED heroes fight at the same time; a dead hero comes back after RESPAWN seconds.
  */
 public class HeroRoster {
@@ -17,8 +17,6 @@ public class HeroRoster {
     public static final int SPECIAL_UNLOCK_KILLS = 3;
     public static final double RESPAWN = 30;
 
-    public static final double HP_MUL = 2.5;
-    public static final double DMG_MUL = 2.0;
     public static final double SIZE_MUL = 1.3;
     public static final double SPEED_MUL = 1.1;
 
@@ -48,12 +46,20 @@ public class HeroRoster {
         return canBeHero(t) && kills[t.ordinal()] >= killsToUnlock(t);
     }
 
-    /** Strength multiplier from kills (diminishing returns). */
+    /** Health and damage multiplier of this hero over its tamed stats (1 when just unlocked). */
     public double power(AnimalType t) {
-        return powerAt(kills[t.ordinal()]);
+        return growth(t, kills[t.ordinal()]);
     }
 
-    /** Hero health and damage multiplier after this many kills of its species: 1 + 0.25 x log2(1 + kills / 3). */
+    /**
+     * Health and damage of a hero of t over the tamed stats of its species after this many kills: 1 when just unlocked,
+     * then powerAt(kills) / powerAt(unlock) (each doubling of the kills adds about a fifth of the tamed health and damage).
+     */
+    public static double growth(AnimalType t, int kills) {
+        return powerAt(Math.max(kills, killsToUnlock(t))) / powerAt(killsToUnlock(t));
+    }
+
+    /** Growth curve of heroes: 1 + 0.25 x log2(1 + kills / 3) (see {@link #growth}). */
     public static double powerAt(int kills) {
         return 1 + 0.25 * (Math.log(1 + kills / 3.0) / Math.log(2));
     }
@@ -148,13 +154,15 @@ public class HeroRoster {
         Unit h = new Unit(t, Unit.TEAM_PLAYER, w.ts);
         h.hero = true;
         h.setSize(t.tamedSize() * SIZE_MUL, w.ts);
-        h.baseMaxHp = t.tamedHp * HP_MUL;
-        h.baseDmg = t.tamedDmg * DMG_MUL;
+        h.baseMaxHp = t.tamedHp;
+        h.baseDmg = t.tamedDmg;
         h.speed = t.speed * SPEED_MUL;
         h.maxHp = 1;
         h.hp = 1;
         applyStats(h, t);
         h.hp = h.maxHp;
+        System.out.printf(java.util.Locale.ROOT, "[HERO] %s x%.2f (%d kills): health %.0f, damage %.1f (tamed %.0f, %.1f)%n", t.id,
+                power(t), kills[t.ordinal()], h.maxHp, h.dmg, t.tamedHp, t.tamedDmg);
         double angle = Math.random() * Math.PI * 2;
         h.setPosition(w.player.x + Math.cos(angle) * w.ts, w.player.y + Math.sin(angle) * w.ts * 0.6);
         if (w.isBlocked(h.x, h.y, h)) {

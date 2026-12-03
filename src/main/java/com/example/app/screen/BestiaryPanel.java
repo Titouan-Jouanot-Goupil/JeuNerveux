@@ -130,7 +130,7 @@ public final class BestiaryPanel {
                     + " tiles, speed " + String.format(java.util.Locale.ROOT, "%.1f", t.speed), px + 16, dy, Gui.SMALL, Gui.TEXT);
             double hp = w.heroes.power(t);
             String hero = (w.heroes.isUnlocked(t) ? "Hero unlocked" : "Hero after " + HeroRoster.killsToUnlock(t) + " kills")
-                    + ": health " + Gui.num(t.tamedHp * HeroRoster.HP_MUL * hp) + ", damage " + Gui.num(t.tamedDmg * HeroRoster.DMG_MUL * hp);
+                    + ": health " + Gui.num(t.tamedHp * hp) + ", damage " + Gui.num(t.tamedDmg * hp);
             String where = t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed" : "Guards a side gate of zone " + zones + ", always tamed")
                     : (t.isElite() ? "Rare, anywhere in zone " : "Lives in zone ") + zones;
             Gui.text(g2, where + "   XP " + Gui.num(t.xp) + "   " + hero, px + 16, dy + 16, Gui.SMALL, Gui.MUTED);
