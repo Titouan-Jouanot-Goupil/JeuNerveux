@@ -125,6 +125,6 @@ public final class HeroPanel {
                 }
             }
         }
-        Gui.textCentered(g2, "[H] or [Esc] to close", gc.screenWidth / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
+        Gui.textCentered(g2, "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] or [Esc] to close", gc.screenWidth / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.handler.Keybinds;
 import com.example.app.ui.Gui;
 
 import java.awt.*;
@@ -109,6 +110,6 @@ public final class Hud {
         Gui.text(g2, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, Gui.SMALL, ready >= 1 ? Color.WHITE : Gui.MUTED);
         drawAbilities(g2, w);
         w.minimap.draw(g2, w);
-        Gui.textRight(g2, "[H] Heroes   [M] Map   [Esc] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 12, Gui.SMALL, Gui.MUTED);
+        Gui.textRight(g2, "[" + Keybinds.first(Keybinds.Action.HEROES) + "] Heroes   [" + Keybinds.first(Keybinds.Action.BESTIARY) + "] Bestiary   [" + Keybinds.first(Keybinds.Action.MAP) + "] Map   [" + Keybinds.first(Keybinds.Action.PAUSE) + "] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 12, Gui.SMALL, Gui.MUTED);
     }
 }

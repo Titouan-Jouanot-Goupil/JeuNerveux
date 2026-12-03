@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.handler.Keybinds;
 import com.example.app.GameCanvas;
 import com.example.app.ui.Gui;
 
@@ -84,6 +85,8 @@ public class World {
 
     // Fog of war: species known by this run (Adventure shares the save's array), explored map (Adventure only)
     public boolean[] discovered = new boolean[AnimalType.count()];
+    /** Creatures of each species tamed (the save's counts in Adventure, this run's in Endless). */
+    public int[] tamed = new int[AnimalType.count()];
     public FogMap fog;
     public final HeroRoster heroes;
     public final Behaviors behaviors;
@@ -427,13 +430,13 @@ public class World {
         }
 
         // Abilities
-        if (gc.keyH.isPressed(KeyEvent.VK_1) || gc.keyH.isPressed(KeyEvent.VK_NUMPAD1)) {
+        if (gc.keyH.isPressed(Keybinds.Action.RALLY)) {
             abilities.use(Abilities.RALLY);
         }
-        if (gc.keyH.isPressed(KeyEvent.VK_2) || gc.keyH.isPressed(KeyEvent.VK_NUMPAD2)) {
+        if (gc.keyH.isPressed(Keybinds.Action.WAR_CRY)) {
             abilities.use(Abilities.WAR_CRY);
         }
-        if (gc.keyH.isPressed(KeyEvent.VK_3) || gc.keyH.isPressed(KeyEvent.VK_NUMPAD3)) {
+        if (gc.keyH.isPressed(Keybinds.Action.SPIRIT_BOLT)) {
             abilities.use(Abilities.SPIRIT_BOLT);
         }
 
@@ -446,7 +449,7 @@ public class World {
                 p.moveY = 0;
             }
             p.moveSpeedMul *= 3.2;
-        } else if (gc.keyH.isPressed(KeyEvent.VK_SPACE) && dashCooldown <= 0) {
+        } else if (gc.keyH.isPressed(Keybinds.Action.DASH) && dashCooldown <= 0) {
             dashTimer = 0.2;
             dashCooldown = dashCooldownMax;
             effects.ring(p.x, p.y, 4, ts * 0.9, new Color(200, 230, 255), 0.3);
@@ -1083,11 +1086,25 @@ public class World {
         army.assignSlots();
         addUnit(m);
         stats.captures++;
+        tamed[m.type.ordinal()]++;
         effects.ring(m.x, m.y, 4, ts, new Color(120, 255, 140), 0.45);
         return m;
     }
 
     // ------------------------------------------------------------------ DRAW
+
+    /** Size of strength on screen: 0.8 for the weakest species of the tier, 1.2 for its strongest (0.7 - 1.35 beyond). */
+    public static final double SCALE_WEAKEST = 0.8, SCALE_STRONGEST = 1.2, SCALE_MIN = 0.7, SCALE_MAX = 1.35;
+
+    /** Drawing scale of a creature: where its species sits on the ladder of the tier the shaman is in. */
+    public static double drawScale(Unit u, int tier) {
+        if (tier < 0 || u.isPlayer || u.boss || u.type == null) {
+            return 1;
+        }
+        double base = Progression.baseRung(tier), span = Math.max(1, Progression.topRung(tier) - base);
+        double rel = (u.type.rung - base) / span;
+        return Math.max(SCALE_MIN, Math.min(SCALE_MAX, SCALE_WEAKEST + (SCALE_STRONGEST - SCALE_WEAKEST) * rel));
+    }
 
     public void draw(Graphics2D g2) {
         int camX = camera.getCameraWorldX();
@@ -1118,7 +1135,9 @@ public class World {
             }
             drawList.set(j + 1, key);
         }
+        int tier = mode.creatureTier();
         for (Unit u : drawList) {
+            u.drawScale = drawScale(u, tier);
             u.draw(g2, camX, camY);
         }
         for (Unit u : drawList) {

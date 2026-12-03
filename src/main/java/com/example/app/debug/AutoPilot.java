@@ -32,15 +32,28 @@ public class AutoPilot {
     private double endScreenTimer;
     private double campTimer;
     private double campShotAt = -1;
-    // -Djn.autopilot.clicks=t:x,y;t:x,y  clicks at given times (seconds), each followed by a capture
+    // -Djn.autopilot.clicks=t:x,y;t:key=B  clicks (or key presses) at given times (seconds), each followed by a capture
     private final double[][] clicks = parseClicks(System.getProperty("jn.autopilot.clicks", ""));
     private int nextClick;
 
     private static double[][] parseClicks(String spec) {
+        try {
+            return parseClicksOrFail(spec);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalArgumentException("jn.autopilot.clicks: unknown key in " + spec, e);
+        }
+    }
+
+    private static double[][] parseClicksOrFail(String spec) throws ReflectiveOperationException {
         java.util.List<double[]> out = new java.util.ArrayList<>();
         for (String part : spec.split(";")) {
             String[] tp = part.trim().split(":");
             if (tp.length != 2) {
+                continue;
+            }
+            if (tp[1].startsWith("key=")) {
+                int code = java.awt.event.KeyEvent.class.getField("VK_" + tp[1].substring(4).toUpperCase()).getInt(null);
+                out.add(new double[]{Double.parseDouble(tp[0]), -1, code});
                 continue;
             }
             String[] xy = tp[1].split(",");
@@ -50,13 +63,26 @@ public class AutoPilot {
     }
 
     private double clickShotAt = -1;
+    private int releaseKey = -1;
+    private double releaseAt;
 
     private void clicks() {
+        if (releaseKey >= 0 && t >= releaseAt) {
+            gc.keyH.inject(releaseKey, false);
+            releaseKey = -1;
+        }
         if (nextClick < clicks.length && t >= clicks[nextClick][0]) {
             double[] c = clicks[nextClick++];
-            gc.mouseMH.injectPosition((int) c[1], (int) c[2]);
-            gc.mouseH.injectClick();
-            System.out.printf("[AP] click %d,%d at t=%.1f%n", (int) c[1], (int) c[2], t);
+            if (c[1] < 0) {
+                releaseKey = (int) c[2];
+                gc.keyH.inject(releaseKey, true);
+                releaseAt = t + 0.1;
+                System.out.printf("[AP] key %s at t=%.1f%n", java.awt.event.KeyEvent.getKeyText(releaseKey), t);
+            } else {
+                gc.mouseMH.injectPosition((int) c[1], (int) c[2]);
+                gc.mouseH.injectClick();
+                System.out.printf("[AP] click %d,%d at t=%.1f%n", (int) c[1], (int) c[2], t);
+            }
             clickShotAt = t + 0.4;
         }
         if (clickShotAt > 0 && t >= clickShotAt) {
@@ -95,6 +121,9 @@ public class AutoPilot {
                         : new com.example.app.screen.SaveSlotsScreen(gc));
                 campShotAt = t + 0.5;
                 return;
+            }
+            if (screenMode.equals("title")) {
+                return;     // -Djn.autopilot.mode=title: stay on the title screen (clicks, captures)
             }
             if (gc.editorMode) {
                 gc.openMapDrawer();

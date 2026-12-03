@@ -98,6 +98,14 @@ public class Unit {
         atkTimer = Math.random() * 0.5;
     }
 
+    /** Drawing scale: species strong for the zone the shaman is in look bigger (set by the world each frame). */
+    public double drawScale = 1;
+
+    /** Sprite size on screen (px times the drawing scale). */
+    public int drawPx() {
+        return (int) Math.round(px * drawScale);
+    }
+
     public void setSize(double sizeTiles, int tileSize) {
         px = (int) Math.round(sizeTiles * tileSize);
         radius = px * 0.28;
@@ -185,29 +193,30 @@ public class Unit {
     // DRAW
 
     public void draw(Graphics2D g2, int camX, int camY) {
+        int dpx = drawPx();
         int sx = (int) x - camX;
         int sy = (int) y - camY;
         boolean moving = moveX != 0 || moveY != 0;
 
         // Shadow (allies get a green marker so the army is easy to tell apart)
-        int shadowW = (int) (px * 0.55);
-        int shadowH = Math.max(4, px / 7);
+        int shadowW = (int) (dpx * 0.55);
+        int shadowH = Math.max(4, dpx / 7);
         if (team == TEAM_PLAYER && !isPlayer) {
             g2.setColor(ALLY_SHADOW);
-            g2.fillOval(sx - shadowW / 2, sy - px / 14, shadowW, shadowH);
+            g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
             g2.setColor(ALLY_RING);
             g2.setStroke(THIN);
-            g2.drawOval(sx - shadowW / 2, sy - px / 14, shadowW, shadowH);
+            g2.drawOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
         } else {
             g2.setColor(SHADOW);
-            g2.fillOval(sx - shadowW / 2, sy - px / 14, shadowW, shadowH);
+            g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
         }
 
         // Hero aura
         if (hero) {
             g2.setColor(HERO_RING);
             g2.setStroke(HERO_STROKE);
-            g2.drawOval(sx - shadowW / 2 - 3, sy - px / 14 - 2, shadowW + 6, Math.max(4, px / 7) + 4);
+            g2.drawOval(sx - shadowW / 2 - 3, sy - dpx / 14 - 2, shadowW + 6, Math.max(4, dpx / 7) + 4);
         }
 
         boolean flash = flashTimer > 0;
@@ -220,20 +229,20 @@ public class Unit {
                 int n = moving && ((int) (animTime * 6) % 2 == 1) ? 2 : 1;
                 frame = (facingLeft ? "left" : "right") + n;
             }
-            image = Assets.player(frame, px, flash);
+            image = Assets.player(frame, dpx, flash);
         } else {
             int frame = moving && ((int) (animTime * 7) % 2 == 1) ? 1 : 0;
-            image = Assets.animal(type, facingLeft, flash ? Assets.V_FLASH : (elite ? Assets.V_ELITE : Assets.V_NORMAL), px, frame);
+            image = Assets.animal(type, facingLeft, flash ? Assets.V_FLASH : (elite ? Assets.V_ELITE : Assets.V_NORMAL), dpx, frame);
         }
 
         // Small hop while walking (the animal sprites have a single frame)
         int bob = 0;
         if (moving && !isPlayer) {
-            bob = (int) (Math.abs(Math.sin(animTime * 10)) * px * 0.03);
+            bob = (int) (Math.abs(Math.sin(animTime * 10)) * dpx * 0.03);
         }
         int lunge = 0;
         if (attackAnimTimer > 0 && !isPlayer) {
-            lunge = (int) (Math.sin(attackAnimTimer / 0.2 * Math.PI) * px * 0.12) * (facingLeft ? -1 : 1);
+            lunge = (int) (Math.sin(attackAnimTimer / 0.2 * Math.PI) * dpx * 0.12) * (facingLeft ? -1 : 1);
         }
         int iw = image.getWidth(), ih = image.getHeight();
         int top = sy - (int) (ih * 0.95) - bob;
@@ -245,10 +254,11 @@ public class Unit {
     }
 
     private void drawCrown(Graphics2D g2, int cx, int top) {
-        int w = Math.max(10, px / 4);
+        int dpx = drawPx();
+        int w = Math.max(10, dpx / 4);
         int h = w / 2 + 2;
         int x0 = cx - w / 2;
-        int y0 = top + px / 8;
+        int y0 = top + dpx / 8;
         int[] xs = {x0, x0, x0 + w / 4, x0 + w / 2, x0 + 3 * w / 4, x0 + w, x0 + w};
         int[] ys = {y0 + h, y0, y0 + h / 2, y0, y0 + h / 2, y0, y0 + h};
         g2.setColor(HERO_RING);
@@ -259,13 +269,14 @@ public class Unit {
     }
 
     public void drawHealthBar(Graphics2D g2, int camX, int camY, boolean always) {
+        int dpx = drawPx();
         if (!always && hp >= maxHp) {
             return;
         }
-        int w = Math.max(24, (int) (px * 0.6));
+        int w = Math.max(24, (int) (dpx * 0.6));
         int h = boss ? 6 : 4;
         int sx = (int) x - camX - w / 2;
-        int sy = (int) y - camY - (int) (px * 0.95) - 8;
+        int sy = (int) y - camY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
         g2.setColor(team == TEAM_PLAYER ? (hero ? HERO_RING : BAR_ALLY) : (elite ? Assets.ELITE_TINT : BAR_ENEMY));

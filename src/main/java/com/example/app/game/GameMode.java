@@ -54,6 +54,14 @@ public abstract class GameMode {
         return false;
     }
 
+    /**
+     * Creature tier (0-9) of the place the shaman is in, or -1: species are drawn bigger the stronger they are
+     * for that tier (see {@link World#drawScale}).
+     */
+    public int creatureTier() {
+        return -1;
+    }
+
     /** False for modes without the run HUD (map editor free roam). */
     public boolean showHud() {
         return true;

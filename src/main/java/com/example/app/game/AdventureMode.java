@@ -68,6 +68,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.rewardMul = 1 + 0.25 * save.cycle;
         // Fog of war of this save: known species and explored map
         w.discovered = save.discovered;
+        w.tamed = save.tamed;
         w.fog = save.fog(info);
         save.lastPlayed = System.currentTimeMillis();
 
@@ -253,6 +254,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /** Creature tier (creatures.csv zone 0..9) of a world zone: worlds with more or fewer zones are stretched. */
+    @Override
+    public int creatureTier() {
+        return playerZone >= 0 ? tier(playerZone) : 0;
+    }
+
     public int tier(int zone) {
         return Progression.tierOf(zone, info.zones);
     }

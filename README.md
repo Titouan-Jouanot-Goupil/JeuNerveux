@@ -37,14 +37,16 @@ The first Adventure builds the world from `maps/world.png` (a few seconds, then 
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.2.0.jar
+java -jar build\libs\JeuNerveux-3.3.0.jar
 ```
 
-A pre-built `JeuNerveux-3.2.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-3.3.0.jar` is also at the root of the repository.
 
 ### Test
 
 No unit test suite yet. The balance simulator, the scripted autopilot and its road-travel mode are used as checks (see README-LARGE.md).
 
 Full documentation: [README-LARGE.md](README-LARGE.md). Development log: [MILESTONES.md](MILESTONES.md).
+How the shaman, the army and the heroes get stronger: [MECHANICS.md](MECHANICS.md). Keys can be remapped in
+**Controls** (title screen or pause menu); P or Esc pauses.
 Custom world from an image AI: [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md).

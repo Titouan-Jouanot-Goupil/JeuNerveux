@@ -6,12 +6,15 @@ import com.example.app.game.TitleMode;
 import com.example.app.game.World;
 import com.example.app.ui.Gui;
 
+import com.example.app.handler.Keybinds;
+
 import java.awt.*;
 
 public class TitleScreen implements Screen {
 
     private final GameCanvas gc;
     private final World world;
+    private final ControlsPanel controls = new ControlsPanel();
 
     public TitleScreen(GameCanvas gc) {
         this.gc = gc;
@@ -32,12 +35,16 @@ public class TitleScreen implements Screen {
         int cx = gc.screenWidth / 2;
         Gui.textCentered(g2, "JeuNerveux", cx, 120, Gui.TITLE, Gui.GOLD);
         Gui.textCentered(g2, "Tame the wild. Lead the pack.", cx, 158, Gui.BODY, Gui.TEXT);
-        if (!gc.editorMode) Gui.textCentered(g2, "Move ZQSD / WASD   Dash Space   Abilities 1-3   Heroes H   Map M   Music N", cx, gc.screenHeight - 44, Gui.SMALL, Gui.MUTED);
+        if (!gc.editorMode) Gui.textCentered(g2, "Move " + Keybinds.first(Keybinds.Action.UP) + Keybinds.first(Keybinds.Action.LEFT) + Keybinds.first(Keybinds.Action.DOWN) + Keybinds.first(Keybinds.Action.RIGHT) + "   Dash " + Keybinds.first(Keybinds.Action.DASH) + "   Abilities " + Keybinds.first(Keybinds.Action.RALLY) + "-" + Keybinds.first(Keybinds.Action.SPIRIT_BOLT) + "   Heroes " + Keybinds.first(Keybinds.Action.HEROES) + "   Bestiary " + Keybinds.first(Keybinds.Action.BESTIARY) + "   Map " + Keybinds.first(Keybinds.Action.MAP) + "   Music " + Keybinds.first(Keybinds.Action.MUSIC), cx, gc.screenHeight - 44, Gui.SMALL, Gui.MUTED);
         com.example.app.game.Records records = com.example.app.game.Records.get();
         if (records.endlessRuns > 0 || records.endlessBestScore > 0) {
             Gui.text(g2, "Endless best " + records.endlessBestScore + " (wave " + records.endlessBestWave + ")", 16, gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
         }
 
+        if (controls.isOpen()) {
+            controls.draw(gc, g2);
+            return;
+        }
         int bw = 280, bh = 46, x = cx - bw / 2, y = 200;
         if (Gui.button(gc, g2, x, y, bw, bh, "Adventure", true)) {
             gc.setScreen(new SaveSlotsScreen(gc));
@@ -61,6 +68,10 @@ public class TitleScreen implements Screen {
             }
             y += 50;
         }
+        if (Gui.button(gc, g2, x, y, bw, bh, "Controls", true)) {
+            controls.open();
+        }
+        y += bh + 14;
         if (Gui.button(gc, g2, x, y, bw, bh, "Quit", true)) {
             System.exit(0);
         }

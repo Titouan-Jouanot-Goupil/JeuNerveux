@@ -123,6 +123,10 @@ public final class WorldBuilder {
     private WorldInfo run(BufferedImage img, Path dir, String sourceHash) throws IOException {
         progress.step("Reading the map", 0.02);
         classify(img);
+        progress.step("Closing the walls", 0.05);
+        removeSpecks();
+        colorBorders();
+        closeWallGaps();
         progress.step("Finding the zones", 0.08);
         findZones();
         progress.step("Tracing the roads", 0.15);
@@ -134,6 +138,28 @@ public final class WorldBuilder {
                 dbg.setRGB(i % pw, i / pw, pskel[i] ? 0xFF0000 : colors[pcls[i]]);
             }
             ImageIO.write(dbg, "png", dir.resolveSibling("debug_skeleton.png").toFile());
+            // Zones in color, and the road drawn in each one (whatever the gate order)
+            BufferedImage zimg = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_RGB);
+            double[] roadLen = new double[zones], cx = new double[zones], cy = new double[zones];
+            int[] area = new int[zones];
+            for (int i = 0; i < pw * ph; i++) {
+                int z = pcomp[i] >= 0 ? zoneOfComp[pcomp[i]] : -1;
+                int rgb = pcls[i] == SEA ? 0x2F6FD6 : z < 0 ? 0x000000 : BIOME_RGB[(z * 3) % BIOME_RGB.length] ^ (z >= BIOME_RGB.length ? 0x303030 : 0);
+                zimg.setRGB(i % pw, i / pw, pskel[i] ? 0xFFFFFF : rgb);
+                if (z >= 0) {
+                    area[z]++;
+                    cx[z] += i % pw;
+                    cy[z] += i / pw;
+                    if (pskel[i]) {
+                        roadLen[z] += 1.1;     // centerline pixels, diagonal steps included
+                    }
+                }
+            }
+            ImageIO.write(zimg, "png", dir.resolveSibling("debug_zones.png").toFile());
+            for (int z = 0; z < zones; z++) {
+                report.add(String.format("  debug zone %d: center %.0f,%.0f, area %d px, road drawn %.0f px",
+                        z + 1, cx[z] / Math.max(1, area[z]), cy[z] / Math.max(1, area[z]), area[z], roadLen[z]));
+            }
         }
         computeScale();
         progress.step("Shaping the walls", 0.22);
@@ -305,6 +331,324 @@ public final class WorldBuilder {
         report.add(String.format("Picture %dx%d: sea %d%%, walls %d%%, gates %d px, road %d px, land %d%%; start dot %s, %d boss dots",
                 pw, ph, hist[SEA] * 100 / n, hist[WALL] * 100 / n, hist[GATE], hist[ROAD], hist[LAND] * 100 / n,
                 startDot == null ? "missing" : "found", bossDots.size()));
+    }
+
+    /**
+     * Pictures drawn by an AI often carry black text (zone names, color codes): small wall blobs that touch no
+     * gate become land of the biome around them.
+     */
+    private void removeSpecks() {
+        int n = pw * ph;
+        int minWall = Math.max(60, (int) (400L * n / (1024 * 1024)));
+        List<Integer> wall = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            if (pcls[i] == WALL) {
+                wall.add(i);
+            }
+        }
+        int removed = 0, blobs = 0;
+        for (List<Integer> blob : blobs(wall)) {
+            if (blob.size() >= minWall || touches(blob, GATE) || touches(blob, SEA)) {
+                continue;
+            }
+            blobs++;
+            for (int i : blob) {
+                pcls[i] = LAND;
+                pbiome[i] = (byte) nearbyBiome(i);
+                removed++;
+            }
+        }
+        if (blobs > 0) {
+            report.add("Removed " + blobs + " specks (" + removed + " px of text or dots on the land)");
+        }
+    }
+
+    /**
+     * Two big areas of different biome colors touching without a black line between them (AI pictures) are two
+     * zones: their border becomes a wall, and a gate where a road crosses it. Small color patches (anti-aliasing,
+     * shading) take the color around them first.
+     */
+    private void colorBorders() {
+        int n = pw * ph;
+        int minArea = Math.max(200, n / 400);
+        // Biome areas (4-connected land of one color)
+        int[] area = new int[n];
+        Arrays.fill(area, -1);
+        List<Integer> areaSize = new ArrayList<>();
+        int[] queue = new int[n];
+        for (int s = 0; s < n; s++) {
+            if (area[s] >= 0 || pcls[s] != LAND) {
+                continue;
+            }
+            int id = areaSize.size(), head = 0, tail = 0;
+            queue[tail++] = s;
+            area[s] = id;
+            while (head < tail) {
+                int i = queue[head++];
+                int x = i % pw, y = i / pw;
+                int[] nb = {x > 0 ? i - 1 : -1, x < pw - 1 ? i + 1 : -1, y > 0 ? i - pw : -1, y < ph - 1 ? i + pw : -1};
+                for (int j : nb) {
+                    if (j >= 0 && area[j] < 0 && pcls[j] == LAND && pbiome[j] == pbiome[s]) {
+                        area[j] = id;
+                        queue[tail++] = j;
+                    }
+                }
+            }
+            areaSize.add(tail);
+        }
+        // Every land or road pixel takes the color of the nearest big area
+        byte[] color = new byte[n];
+        Arrays.fill(color, (byte) -1);
+        int head = 0, tail = 0;
+        for (int i = 0; i < n; i++) {
+            if (pcls[i] == LAND && areaSize.get(area[i]) >= minArea) {
+                color[i] = pbiome[i];
+                queue[tail++] = i;
+            }
+        }
+        while (head < tail) {
+            int i = queue[head++];
+            int x = i % pw, y = i / pw;
+            int[] nb = {x > 0 ? i - 1 : -1, x < pw - 1 ? i + 1 : -1, y > 0 ? i - pw : -1, y < ph - 1 ? i + pw : -1};
+            for (int j : nb) {
+                if (j >= 0 && color[j] < 0 && (pcls[j] == LAND || pcls[j] == ROAD)) {
+                    color[j] = color[i];
+                    queue[tail++] = j;
+                }
+            }
+        }
+        int walls = 0, gates = 0;
+        byte[] next = pcls.clone();
+        for (int y = 0; y < ph; y++) {
+            for (int x = 0; x < pw; x++) {
+                int i = pidx(x, y);
+                if (pcls[i] == LAND) {
+                    pbiome[i] = color[i] >= 0 ? color[i] : pbiome[i];
+                }
+                if (color[i] < 0) {
+                    continue;
+                }
+                int[] nb = {x < pw - 1 ? i + 1 : -1, y < ph - 1 ? i + pw : -1};
+                for (int j : nb) {
+                    if (j < 0 || color[j] < 0 || color[j] == color[i]) {
+                        continue;
+                    }
+                    for (int k : new int[]{i, j}) {
+                        if (pcls[k] == ROAD && next[k] != GATE) {
+                            next[k] = GATE;
+                            gates++;
+                        } else if (pcls[k] == LAND && next[k] != WALL) {
+                            next[k] = WALL;
+                            walls++;
+                        }
+                    }
+                }
+            }
+        }
+        System.arraycopy(next, 0, pcls, 0, n);
+        if (walls + gates > 0) {
+            report.add("Color borders: " + walls + " wall px, " + gates + " gate px (zones touching without a black line)");
+        }
+    }
+
+    private boolean touches(List<Integer> blob, byte cls) {
+        for (int i : blob) {
+            int x = i % pw, y = i / pw;
+            for (int dy = -1; dy <= 1; dy++) {
+                for (int dx = -1; dx <= 1; dx++) {
+                    int xx = x + dx, yy = y + dy;
+                    if (xx >= 0 && yy >= 0 && xx < pw && yy < ph && pcls[pidx(xx, yy)] == cls) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private int nearbyBiome(int i) {
+        int x0 = i % pw, y0 = i / pw;
+        int[] count = new int[BIOMES.length];
+        for (int dy = -6; dy <= 6; dy++) {
+            for (int dx = -6; dx <= 6; dx++) {
+                int x = x0 + dx, y = y0 + dy;
+                if (x >= 0 && y >= 0 && x < pw && y < ph && pcls[pidx(x, y)] == LAND) {
+                    count[pbiome[pidx(x, y)]]++;
+                }
+            }
+        }
+        int best = pbiome[i];
+        for (int b = 0; b < count.length; b++) {
+            if (count[b] > count[best]) {
+                best = b;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Walls that stop just short of the coast or of another wall (common in AI pictures) would merge two zones:
+     * every loose wall end is extended straight ahead to the nearest sea or other wall within a short distance.
+     * Where the extension crosses a road it becomes a gate.
+     */
+    private void closeWallGaps() {
+        int n = pw * ph;
+        boolean[] mask = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            mask[i] = pcls[i] == WALL || pcls[i] == GATE;
+        }
+        boolean[] skel = zhangSuen(mask);
+        int reach = Math.max(20, (int) Math.round(0.045 * Math.max(pw, ph)));
+        int minBranch = 12;
+        int closed = 0;
+        int[] depth = new int[n];
+        Arrays.fill(depth, -1);
+        List<Integer> touched = new ArrayList<>();
+        for (int y = 1; y < ph - 1; y++) {
+            for (int x = 1; x < pw - 1; x++) {
+                int e = pidx(x, y);
+                if (!skel[e] || skelNeighbours(skel, e) != 1 || nearClass(e, SEA, 3)) {
+                    continue;
+                }
+                // A real wall end has wall only behind it: fewer wall pixels around it than in the middle of a
+                // wall, and their centroid sits behind. Thinning spurs on the side of a wall are surrounded by wall.
+                double sx = 0, sy = 0;
+                int around = 0, full = 0;
+                for (int oy = -minBranch; oy <= minBranch; oy++) {
+                    for (int ox = -minBranch; ox <= minBranch; ox++) {
+                        int xx = x + ox, yy = y + oy;
+                        if (ox * ox + oy * oy > minBranch * minBranch || xx < 0 || yy < 0 || xx >= pw || yy >= ph) {
+                            continue;
+                        }
+                        full++;
+                        if (mask[pidx(xx, yy)]) {
+                            sx += ox;
+                            sy += oy;
+                            around++;
+                        }
+                    }
+                }
+                if (around == 0) {
+                    continue;
+                }
+                double dx = -sx / around, dy = -sy / around;
+                double len = Math.hypot(dx, dy);
+                if (len < minBranch * 0.4 || around > full * 0.33) {
+                    continue;
+                }
+                dx /= len;
+                dy /= len;
+                // Wall pixels close to this end along the wall itself are not a target
+                for (int t : touched) {
+                    depth[t] = -1;
+                }
+                touched.clear();
+                ArrayDeque<Integer> q = new ArrayDeque<>();
+                q.add(e);
+                depth[e] = 0;
+                touched.add(e);
+                while (!q.isEmpty()) {
+                    int i = q.poll();
+                    if (depth[i] >= reach * 3) {
+                        continue;
+                    }
+                    for (int j : neighbours8(i)) {
+                        if (mask[j] && depth[j] < 0) {
+                            depth[j] = depth[i] + 1;
+                            touched.add(j);
+                            q.add(j);
+                        }
+                    }
+                }
+                int target = -1;
+                double bestD = Double.MAX_VALUE;
+                for (int ty = Math.max(0, y - reach); ty <= Math.min(ph - 1, y + reach); ty++) {
+                    for (int tx = Math.max(0, x - reach); tx <= Math.min(pw - 1, x + reach); tx++) {
+                        int t = pidx(tx, ty);
+                        boolean ok = pcls[t] == SEA || (mask[t] && depth[t] < 0);
+                        if (!ok) {
+                            continue;
+                        }
+                        double vx = tx - x, vy = ty - y, d = Math.hypot(vx, vy);
+                        if (d > reach || d < 1 || (vx * dx + vy * dy) / d < 0.5) {
+                            continue;
+                        }
+                        if (d < bestD) {
+                            bestD = d;
+                            target = t;
+                        }
+                    }
+                }
+                if (target < 0) {
+                    continue;
+                }
+                drawWallLine(x, y, target % pw, target / pw);
+                closed++;
+            }
+        }
+        if (closed > 0) {
+            report.add("Closed " + closed + " wall gaps (walls stopping short of the coast or of another wall)");
+        }
+    }
+
+    private void drawWallLine(int x0, int y0, int x1, int y1) {
+        int steps = (int) Math.ceil(Math.hypot(x1 - x0, y1 - y0)) + 1;
+        for (int s = 0; s <= steps; s++) {
+            double t = s / (double) steps;
+            int cx = (int) Math.round(x0 + (x1 - x0) * t), cy = (int) Math.round(y0 + (y1 - y0) * t);
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    int x = cx + dx, y = cy + dy;
+                    if (dx * dx + dy * dy > 5 || x < 0 || y < 0 || x >= pw || y >= ph) {
+                        continue;
+                    }
+                    int i = pidx(x, y);
+                    if (pcls[i] == LAND) {
+                        pcls[i] = WALL;
+                    } else if (pcls[i] == ROAD) {
+                        pcls[i] = GATE;
+                    }
+                }
+            }
+        }
+    }
+
+    private int skelNeighbours(boolean[] skel, int i) {
+        int c = 0;
+        for (int j : neighbours8(i)) {
+            if (skel[j]) {
+                c++;
+            }
+        }
+        return c;
+    }
+
+    private boolean nearClass(int i, byte cls, int r) {
+        int x0 = i % pw, y0 = i / pw;
+        for (int dy = -r; dy <= r; dy++) {
+            for (int dx = -r; dx <= r; dx++) {
+                int x = x0 + dx, y = y0 + dy;
+                if (x >= 0 && y >= 0 && x < pw && y < ph && pcls[pidx(x, y)] == cls) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private int[] neighbours8(int i) {
+        int x = i % pw, y = i / pw;
+        int[] out = new int[8];
+        int k = 0;
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                int xx = x + dx, yy = y + dy;
+                if ((dx != 0 || dy != 0) && xx >= 0 && yy >= 0 && xx < pw && yy < ph) {
+                    out[k++] = pidx(xx, yy);
+                }
+            }
+        }
+        return Arrays.copyOf(out, k);
     }
 
     private List<List<Integer>> blobs(List<Integer> pixels) {

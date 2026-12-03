@@ -63,7 +63,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.2.0.jar
+java -jar build\libs\JeuNerveux-3.3.0.jar
 ```
 
 ### Launch options
@@ -82,13 +82,18 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
 | `-Djn.autopilot.mode=slots` | Debug: opens the adventure saves screen and saves one frame |
-| `-Djn.autopilot.clicks=t:x,y;...` | Debug: clicks at screen point x,y after t seconds (each click is followed by a frame) |
+| `-Djn.autopilot.clicks=t:x,y;t:key=B;...` | Debug: clicks at screen point x,y (or presses a key) after t seconds; each is followed by a frame |
+| `-Djn.autopilot.mode=title` | Debug: the autopilot stays on the title screen (to script clicks there) |
 | `-Djn.autopilot.close=<seconds>` | Debug: closes the window after that time, like the player would (tests the save on close) |
 | `-Djn.shots=<folder>` | Debug: with the autopilot, saves a frame every 6 s |
 | `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
-| `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures |
+| `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures (`debug_skeleton.png`, `debug_zones.png`) and the road drawn in every zone |
 
 ## Controls
+
+Default keys; every action except Esc and F3 can be remapped in **Controls** (title screen or pause menu):
+click a key slot, press the new key (Esc cancels, Backspace removes). Each action has up to 3 keys, a key belongs
+to one action only, and the mapping is saved in `keys.properties` in the saves folder.
 
 | Key | Action |
 |---|---|
@@ -96,13 +101,17 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | Space | Dash (short burst, invulnerable) |
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes, game paused) |
+| B | Bestiary: health, damage (wild and tamed), strength in the zone, pack size, kills and tamed count of every species found (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
-| Esc | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), abandon run |
+| Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
 | N | Music on / off |
 | F3 | FPS counter |
 | Mouse | Menus |
 
 The shaman attacks automatically; the army fights enemies near the shaman and otherwise follows in formation.
+Creatures are drawn bigger the stronger their species is for the zone you are in (the zone's weakest x0.8, its
+strongest x1.2). Every mechanic that makes the shaman, the army or the heroes stronger is in
+[MECHANICS.md](MECHANICS.md).
 
 ## Game systems
 
@@ -231,6 +240,9 @@ real bosses, especially the dragon, hit harder than these numbers.
   the time of every zone.
 - Walls are thinned to a continuous band, roads re-drawn 3 tiles wide, gates placed where the road crosses a wall,
   borders made organic, each biome dressed in its own style (trees, cacti, mesas, ice, crystals, lava...).
+- Pictures drawn by an AI are cleaned first: small black specks (zone names, color codes) become land, walls that
+  stop just short of the coast or of another wall are extended to it, two big areas of different biome colors
+  touching without a black line are split by a wall, and a road crossing a wall without a gate gets one there.
 - Safety: holes where two zones touch are sealed, unreachable zones get a carved gated passage, unreachable
   pockets are filled. `road.txt` (road from start to dragon) and `build_report.txt` are written next to the world.
 
@@ -315,10 +327,12 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
 - `slotN.properties` (N = 1 to 6, plain text): name, dates, play time, essence, upgrade ranks, heroes, defeated
   bosses, waystone, cycle, discovered species, zones entered, statistics, the run in progress (`run.*`:
   position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
-  essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats).
+  essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats). Since
+  3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary).
 - `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world it was explored on:
   a new world picture starts a new fog.
 - `records.properties`: Endless best score and wave, last slot played.
+- `keys.properties`: the key mapping (Java key codes, up to 3 per action).
 
 Delete a save from the saves screen (Adventure > Delete). A save from before 3.1 (`save.properties`) becomes
 slot 1 on the first launch (its killed kinds and beaten bosses count as discovered) and is kept as

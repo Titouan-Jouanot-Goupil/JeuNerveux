@@ -249,10 +249,10 @@ public class GameCanvas extends Canvas implements Runnable {
             nextScreen = null;
             screen.onEnter();
         }
-        if (keyH.isPressed(KeyEvent.VK_F3)) {
+        if (keyH.isPressed(KeyEvent.VK_F3) && !keyH.capturing) {
             showDebug = !showDebug;
         }
-        if (keyH.isPressed(KeyEvent.VK_N)) {
+        if (keyH.isPressed(com.example.app.handler.Keybinds.Action.MUSIC)) {
             musicOn = !musicOn;
             if (musicOn) {
                 playMusic(Sound.INTRO_SCENE);

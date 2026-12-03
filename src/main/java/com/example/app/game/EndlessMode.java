@@ -135,6 +135,11 @@ public class EndlessMode extends GameMode {
         }
     }
 
+    @Override
+    public int creatureTier() {
+        return Progression.zoneOfRung(rungOf(Math.max(1, wave)));
+    }
+
     /** Ladder rung of a wave's creatures. */
     public static double rungOf(int wave) {
         return (wave - 1) * RUNGS_PER_WAVE;

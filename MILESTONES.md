@@ -24,6 +24,7 @@ Each milestone is one commit; the version is in the commit message.
 | M15 | v3.0.0 | Balance for 10 zones, docs, Gemini prompt v2 | Done |
 | M16 | v3.1.0 | Adventure save slots and fog of war | Done |
 | M17 | v3.2.0 | Species ladder rebalance | Done |
+| M18 | v3.3.0 | Key mapping, bestiary, strength by size, mechanics doc, AI picture import | Done |
 
 ---
 
@@ -502,3 +503,36 @@ waves 5, 2, 1, 5 -> 5, 7 in 5 minutes.
 
 Checks: late-zone autopilot run in Glimmer Grotto with the capped blasts: the army stayed full (46/46), 23 kills,
 60 FPS with about 300 units. The tuning runs before it were done in a session whose log is not available here.
+
+---
+
+## M18 - Controls, bestiary, strength you can see, AI pictures (v3.3.0)
+
+- **Key mapping** (`handler/Keybinds`, `screen/ControlsPanel`): "Controls" on the title screen and in the pause
+  menu. 13 actions, up to 3 keys each; click a slot and press a key (Esc cancels, Backspace removes); a key moves
+  from the action that had it; "Default keys" resets. Saved in `keys.properties` (saves folder). Key names are
+  short English names (Java names them in the system language). Help texts (title, HUD, panels) show the mapped
+  keys. While a slot waits for a key, no action fires (music, F3...).
+- **P pauses** like Esc (P is the default Pause key; Esc always works, whatever the mapping). Both also close the
+  hero panel and the bestiary.
+- **Bestiary** (B, `screen/BestiaryPanel`): one page per zone with the species found: strength compared with the
+  zone's weakest (x1, x2, x4...), wild and tamed health and damage, pack size, kills, tamed count. Hovering a
+  row shows role, behavior, attack speed, reach, speed, zones, XP and hero status. The game pauses.
+  Tamed counts per species are new in the save (`tamed.*`).
+- **Strength you can see** (`World.drawScale`): creatures are drawn bigger the stronger their species is for the
+  zone the shaman is in: x0.8 for the zone's weakest, x1.2 for its strongest, x0.7 to x1.35 beyond (earlier or
+  later zones, so an army from earlier zones looks small). Drawing only: hitboxes and balance unchanged.
+- **MECHANICS.md**: every mechanic that makes the shaman, the army or the heroes stronger or tougher, with the
+  exact numbers (ladder, levels, camp upgrades, abilities, taming, elites, heroes, healing, enemy scaling).
+- **World builder and AI pictures**: small black specks (text) become land, walls stopping short of the coast or
+  another wall are extended, borders between two big areas of different biome colors become walls, and a road
+  crossing a wall gets a gate. `-Djn.debugWorld=true` also writes `debug_zones.png` and the road drawn per zone.
+  The bundled `world.png` builds as before (same zones, gates, roads and times; 7 stray pixels).
+- **Gemini picture** saved in `docs/maps/gemini_world.jpg` with its measurement (`gemini_world_report.md`):
+  11 zones, branching road, 0:38 to 2:55 of road per zone. Not used by the game yet.
+- Autopilot: `-Djn.autopilot.clicks` also takes `t:key=B`, and `-Djn.autopilot.mode=title` stays on the title.
+
+Checks: title screen and Controls captured; Pause rebound to P + K by clicks and a key press, `keys.properties`
+written with it; Adventure autopilot run: B opens and closes the bestiary, P pauses and resumes, 60 FPS;
+spawned mice, moles and stags drawn small, medium and big in the meadow; bestiary after kills (mouse x1.0, rat
+x2.0, kills and tamed counts); the bundled world rebuilt with the same report.

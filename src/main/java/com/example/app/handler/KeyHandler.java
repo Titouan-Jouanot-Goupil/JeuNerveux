@@ -25,6 +25,10 @@ public class KeyHandler implements KeyListener {
     private final boolean[] down = new boolean[KEY_COUNT];
     private final boolean[] pressed = new boolean[KEY_COUNT];
     private int typedThisFrame = -1;
+    private int firstPressed = -1;
+
+    /** Set while the Controls screen waits for a key: actions do not fire. */
+    public boolean capturing;
 
     // Legacy fields kept for the map editor tools
     public boolean upPressed, leftPressed, downPressed, rightPressed;
@@ -39,10 +43,36 @@ public class KeyHandler implements KeyListener {
         typedThisFrame = typedLatch;
         typedLatch = -1;
 
-        upPressed = isDown(KeyEvent.VK_Z) || isDown(KeyEvent.VK_W) || isDown(KeyEvent.VK_UP);
-        downPressed = isDown(KeyEvent.VK_S) || isDown(KeyEvent.VK_DOWN);
-        leftPressed = isDown(KeyEvent.VK_Q) || isDown(KeyEvent.VK_A) || isDown(KeyEvent.VK_LEFT);
-        rightPressed = isDown(KeyEvent.VK_D) || isDown(KeyEvent.VK_RIGHT);
+        firstPressed = -1;
+        for (int i = 0; i < KEY_COUNT && firstPressed < 0; i++) {
+            if (pressed[i]) {
+                firstPressed = i;
+            }
+        }
+        upPressed = isDown(Keybinds.Action.UP);
+        downPressed = isDown(Keybinds.Action.DOWN);
+        leftPressed = isDown(Keybinds.Action.LEFT);
+        rightPressed = isDown(Keybinds.Action.RIGHT);
+    }
+
+    /** True while one of the keys of the action is held. */
+    public boolean isDown(Keybinds.Action a) {
+        return Keybinds.anyDown(this, a);
+    }
+
+    /** True only during the frame where one of the keys of the action went down. */
+    public boolean isPressed(Keybinds.Action a) {
+        return Keybinds.anyPressed(this, a);
+    }
+
+    /** Pause / back: Escape (always) or the keys of the Pause action. */
+    public boolean backPressed() {
+        return !capturing && (isPressed(KeyEvent.VK_ESCAPE) || isPressed(Keybinds.Action.PAUSE));
+    }
+
+    /** Code of a key that went down this frame (the Controls screen waits for one), or -1. */
+    public int firstPressed() {
+        return firstPressed;
     }
 
     /** True while the key is held. */

@@ -41,6 +41,8 @@ public final class SaveData {
 
     // Heroes (permanent in Adventure)
     public final int[] heroKills = new int[AnimalType.count()];
+    /** Creatures of each species tamed in this save (bestiary). */
+    public final int[] tamed = new int[AnimalType.count()];
     public final boolean[] heroDeployed = new boolean[AnimalType.count()];
 
     // Fog of war: species known once killed, zones known once entered, the map once seen (fog file)
@@ -329,6 +331,7 @@ public final class SaveData {
         for (AnimalType t : AnimalType.values()) {
             byName.put(t.name(), t);
             d.heroKills[t.ordinal()] = intOf(props, "hero.kills." + t.name());
+            d.tamed[t.ordinal()] = intOf(props, "tamed." + t.name());
             d.heroDeployed[t.ordinal()] = "true".equals(props.getProperty("hero.deployed." + t.name()));
         }
         for (String id : props.getProperty("discovered", "").split(",")) {
@@ -440,6 +443,9 @@ public final class SaveData {
         for (AnimalType t : AnimalType.values()) {
             if (heroKills[t.ordinal()] > 0) {
                 props.setProperty("hero.kills." + t.name(), String.valueOf(heroKills[t.ordinal()]));
+            }
+            if (tamed[t.ordinal()] > 0) {
+                props.setProperty("tamed." + t.name(), String.valueOf(tamed[t.ordinal()]));
             }
             if (heroDeployed[t.ordinal()]) {
                 props.setProperty("hero.deployed." + t.name(), "true");

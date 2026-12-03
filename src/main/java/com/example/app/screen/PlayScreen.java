@@ -4,18 +4,21 @@ import com.example.app.GameCanvas;
 import com.example.app.game.GameMode;
 import com.example.app.game.Hud;
 import com.example.app.game.World;
+import com.example.app.handler.Keybinds;
+import com.example.app.handler.Keybinds.Action;
 import com.example.app.ui.Gui;
 
 import java.awt.*;
-import java.awt.event.KeyEvent;
 
-/** A run in progress: the world, its HUD and the pause menu. */
+/** A run in progress: the world, its HUD, the hero panel, the bestiary and the pause menu. */
 public class PlayScreen implements Screen {
 
     private final GameCanvas gc;
     public final World world;
     private boolean paused;
     private boolean heroPanel;
+    private boolean bestiary;
+    private final ControlsPanel controls = new ControlsPanel();
 
     public PlayScreen(GameCanvas gc, GameMode mode) {
         this.gc = gc;
@@ -25,20 +28,30 @@ public class PlayScreen implements Screen {
 
     @Override
     public void update(double dt) {
-        if (gc.keyH.isPressed(KeyEvent.VK_ESCAPE) && !world.ending) {
-            if (heroPanel) {
+        if (!controls.isOpen()) {
+            // Escape or the Pause keys: close the open panel, else pause / resume
+            if (gc.keyH.backPressed() && !world.ending) {
+                if (heroPanel || bestiary) {
+                    heroPanel = false;
+                    bestiary = false;
+                } else {
+                    paused = !paused;
+                }
+            }
+            boolean canOpen = !paused && !world.ending && world.player != null;
+            if (gc.keyH.isPressed(Action.HEROES) && (canOpen || heroPanel)) {
+                heroPanel = !heroPanel;
+                bestiary = false;
+            }
+            if (gc.keyH.isPressed(Action.BESTIARY) && (canOpen || bestiary)) {
+                bestiary = !bestiary;
                 heroPanel = false;
-            } else {
-                paused = !paused;
+            }
+            if (gc.keyH.isPressed(Action.MAP)) {
+                world.minimap.cycle();
             }
         }
-        if (gc.keyH.isPressed(KeyEvent.VK_H) && !paused && !world.ending && world.player != null) {
-            heroPanel = !heroPanel;
-        }
-        if (gc.keyH.isPressed(KeyEvent.VK_M)) {
-            world.minimap.cycle();
-        }
-        world.paused = paused || heroPanel;
+        world.paused = paused || heroPanel || bestiary;
         world.update(dt);
     }
 
@@ -59,30 +72,39 @@ public class PlayScreen implements Screen {
         if (heroPanel) {
             HeroPanel.draw(gc, g2, world);
         }
+        if (bestiary) {
+            BestiaryPanel.draw(gc, g2, world);
+        }
 
-        if (paused) {
+        if (paused && controls.isOpen()) {
+            controls.draw(gc, g2);
+        } else if (paused) {
             Gui.dim(g2, gc.screenWidth, gc.screenHeight, 140);
-            Gui.panel(g2, cx - 170, 130, 340, 300);
-            Gui.textCentered(g2, "Paused", cx, 180, Gui.H1, Gui.GOLD);
-            if (Gui.button(gc, g2, cx - 130, 210, 260, 44, "Resume", true)) {
+            Gui.panel(g2, cx - 170, 110, 340, 356);
+            Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
+            if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
                 paused = false;
             }
             boolean canSave = world.mode.canSaveRun() && world.player != null && !world.player.dead;
             if (canSave) {
                 // Adventure: the run is kept in the save slot and continues from here next time
-                if (Gui.button(gc, g2, cx - 130, 266, 260, 44, "Save and quit", true)) {
+                if (Gui.button(gc, g2, cx - 130, 246, 260, 44, "Save and quit", true)) {
                     world.mode.saveRun();
                     gc.setScreen(new SaveSlotsScreen(gc));
                 }
-            } else if (Gui.button(gc, g2, cx - 130, 266, 260, 44, "Quit to title", true)) {
+            } else if (Gui.button(gc, g2, cx - 130, 246, 260, 44, "Quit to title", true)) {
                 world.commitRun();
                 gc.showTitle();
             }
-            if (Gui.button(gc, g2, cx - 130, 322, 260, 44, "Abandon run", world.player != null)) {
+            if (Gui.button(gc, g2, cx - 130, 302, 260, 44, "Controls", true)) {
+                controls.open();
+            }
+            if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "Abandon run", world.player != null)) {
                 paused = false;
                 world.endRun(false, "Run abandoned");
             }
-            Gui.textCentered(g2, "Move: ZQSD / WASD / arrows   Dash: Space", cx, 400, Gui.SMALL, Gui.MUTED);
+            Gui.textCentered(g2, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
+                    cx, 438, Gui.SMALL, Gui.MUTED);
         }
     }
 }
