@@ -17,14 +17,15 @@ public class EndlessMode extends GameMode {
     public static final double WAVE_TIME = 35;
     public static final double CLEAR_DELAY = 4;
     public static final int MAX_WILD = 140;
-    /** Wave at which the last zone's creatures are reached. */
-    public static final int LAST_ZONE_WAVE = 37;
+    /** Ladder rungs climbed per wave: each wave is ~x1.4 stronger (x2 every two waves). */
+    public static final double RUNGS_PER_WAVE = 0.5;
+    public static final int MAX_PACKS = 6;
 
     private int wave;
     private double waveTimer = FIRST_WAVE;
     /** Seconds before the first wave (time to tame the calm animals around). */
     public static final double FIRST_WAVE = 10;
-    /** Meadow creatures tamed at the start (Endless has no camp upgrades). */
+    /** Creatures of the weakest species tamed at the start (Endless has no camp upgrades). */
     public static final int START_BAND = 3;
     private double clearTimer = -1;
     private int waveAlive;
@@ -42,14 +43,15 @@ public class EndlessMode extends GameMode {
         w.applyUpgrades(new int[Upgrade.values().length]);
         w.abilities.unlocked[Abilities.WAR_CRY] = true;
         w.abilities.unlocked[Abilities.SPIRIT_BOLT] = true;
-        w.companionZone = 1;      // creatures of the first zone
+        w.companionZone = 0;      // the weakest species
         for (int i = 0; i < START_BAND; i++) {
             w.addStartingMinion(w.companionType());
         }
-        // A few calm meadow animals to tame before the first wave
+        // A few calm packs of the two weakest species to tame before the first wave
+        List<AnimalType> ladder = AnimalType.ladder();
         for (int i = 0; i < 3; i++) {
             if (w.randomSpotIn(3, 3, w.gc.tileM.getMaxWorldCol() - 4, w.gc.tileM.getMaxWorldRow() - 4, w.ts * 5, w.tmp)) {
-                w.spawnPack(i == 0 ? AnimalType.RABBIT : AnimalType.MOUSE, w.tmp[0], w.tmp[1], 3, 6);
+                w.spawnPack(ladder.get(i == 0 ? 1 : 0), w.tmp[0], w.tmp[1], 3, 6);
             }
         }
         showBanner("Survive!", 2.5);
@@ -65,10 +67,6 @@ public class EndlessMode extends GameMode {
     }
 
     // ------------------------------------------------------------------ WAVES
-
-    private static int packSize(AnimalType t) {
-        return t.packSize() + (t.packMax > 1 ? 1 : 0);
-    }
 
     private boolean edgeSpot(double[] out) {
         int cols = w.gc.tileM.getMaxWorldCol(), rows = w.gc.tileM.getMaxWorldRow();
@@ -91,52 +89,55 @@ public class EndlessMode extends GameMode {
     private void startWave() {
         wave++;
         w.stats.wave = wave;
-        // The zone tables already grow ~x1.6 per zone (one zone every 4 waves); past the last zone, waves grow fast
-        w.enemyMul = 1 + 0.03 * (wave - 1) + 0.10 * Math.max(0, wave - LAST_ZONE_WAVE);
-        w.rewardMul = 1 + 0.05 * (wave - 1);
+        // Waves climb the species ladder; past its strongest species they keep growing x2 per rung
+        double rung = rungOf(wave);
+        double top = AnimalType.ladder().getLast().rung;
+        w.enemyMul = Progression.rungMul(Math.max(0, rung - top));
         w.eliteChance = Math.min(0.30, 0.04 + 0.012 * wave);
         waveTimer = WAVE_TIME;
         clearTimer = -1;
-
-        int budget = (int) (18 + wave * 12 + Math.pow(wave, 1.6) * 2.6);
-        int maxZone = Math.min(9, (wave - 1) / 4);
-        int minZone = Math.max(0, maxZone - 1);
+        // Packs are tuned for the Adventure army (with Leadership): scale them to this run's army
+        double armyShare = Math.min(1, w.army.cap / (double) Progression.expectedArmy(
+                (int) Math.round(Progression.levelAtRung(rung)), Progression.zoneOfRung(rung)));
+        int packs = Math.min(MAX_PACKS, 2 + wave / 6);
 
         if (wave % 5 == 0) {
-            // Zone bosses in order; the Ember Dragon every 50 waves
-            int b = wave % 50 == 0 ? 9 : Math.min(8, (wave / 5 - 1) % 9);
+            // The boss of the zone this wave is in (the Ember Dragon every 50 waves), brought to the wave's rung:
+            // like a zone boss against an army of its zone's strongest species
+            int b = wave % 50 == 0 ? 9 : Math.min(8, Progression.zoneOfRung(rung));
             AnimalType boss = AdventureLayout.BOSSES[b];
             if (edgeSpot(w.tmp)) {
                 WildPack p = w.spawnPack(boss, w.tmp[0], w.tmp[1], 1, 999);
                 p.hunting = true;
                 p.aggro = true;
+                double mul = w.enemyMul * Progression.rungMul(rung - 1 - boss.rung) * armyShare;
+                for (Unit u : p.members) {
+                    u.rescale(mul, mul);
+                    u.hp = u.maxHp;
+                }
             }
-            budget /= 2;
+            packs = Math.max(1, packs / 2);
             showBanner("Wave " + wave + " - " + w.nameOf(boss) + "!", 3);
         } else {
             showBanner("Wave " + wave, 2);
         }
 
-        List<AnimalType> pool = new ArrayList<>();
-        for (AnimalType t : AnimalType.CAPTURABLE) {
-            if (t.zone >= minZone && t.zone <= maxZone) {
-                pool.add(t);
-            }
-        }
-        int guard = 0;
-        while (budget > 0 && guard++ < 40 && wildCount() < MAX_WILD) {
-            AnimalType t = pool.get((int) (Math.random() * pool.size()));
-            int n = packSize(t);
+        List<AnimalType> pool = AnimalType.CAPTURABLE;
+        for (int i = 0; i < packs && wildCount() < MAX_WILD; i++) {
+            AnimalType t = AnimalType.pickNear(pool, rung, 1.5, 0.6);
+            int n = Math.max(1, (int) Math.round(t.packSize() * armyShare));
             if (!edgeSpot(w.tmp)) {
                 break;
             }
             WildPack p = w.spawnPack(t, w.tmp[0], w.tmp[1], n, 999);
             p.hunting = true;
             p.aggro = true;
-            // Cost in "zone-0 skirmishers" (4 points each), whatever the zone
-            double tierXp = AnimalType.BASE_XP * Math.pow(AnimalType.TIER_XP, t.zone);
-            budget -= (int) Math.max(1, Math.round(4 * t.xp / tierXp)) * n;
         }
+    }
+
+    /** Ladder rung of a wave's creatures. */
+    public static double rungOf(int wave) {
+        return (wave - 1) * RUNGS_PER_WAVE;
     }
 
     private int wildCount() {

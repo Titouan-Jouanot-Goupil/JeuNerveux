@@ -80,10 +80,12 @@ public class Unit {
         this.kind = Behaviors.kindOf(type);
         this.flying = kind == Behaviors.FLYER || kind == Behaviors.DRAGON;
         if (type != null) {
-            maxHp = type.hp;
-            dmg = type.dmg;
-            baseMaxHp = type.hp;
-            baseDmg = type.dmg;
+            // Tamed creatures (army, heroes) have their own strength correction, see AnimalType.fixTamed
+            boolean tamed = team == TEAM_PLAYER;
+            maxHp = tamed ? type.tamedHp : type.hp;
+            dmg = tamed ? type.tamedDmg : type.dmg;
+            baseMaxHp = maxHp;
+            baseDmg = dmg;
             atkInterval = type.atk;
             speed = type.speed;
             reach = type.reach * tileSize;

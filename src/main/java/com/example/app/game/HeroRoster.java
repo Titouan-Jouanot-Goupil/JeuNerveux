@@ -134,8 +134,8 @@ public class HeroRoster {
         Unit h = new Unit(t, Unit.TEAM_PLAYER, w.ts);
         h.hero = true;
         h.setSize(t.size * SIZE_MUL, w.ts);
-        h.baseMaxHp = t.hp * HP_MUL;
-        h.baseDmg = t.dmg * DMG_MUL;
+        h.baseMaxHp = t.tamedHp * HP_MUL;
+        h.baseDmg = t.tamedDmg * DMG_MUL;
         h.speed = t.speed * SPEED_MUL;
         h.maxHp = 1;
         h.hp = 1;
@@ -153,7 +153,7 @@ public class HeroRoster {
         w.effects.ring(h.x, h.y, 4, w.ts * 1.3, GOLD, 0.5);
     }
 
-    /** Recompute a hero's stats from its kills and the shaman's level. */
+    /** Recompute a hero's stats from its kills (the shaman's level does not count). */
     public void applyStats(Unit h, AnimalType t) {
         double mul = w.minionMul() * power(t);
         h.rescale(mul, mul);

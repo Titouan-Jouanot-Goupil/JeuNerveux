@@ -63,6 +63,29 @@ public final class Gui {
         g.drawRoundRect(x, y, w, h, 14, 14);
     }
 
+    private static final String[] NUM_SUFFIX = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc"};
+
+    /** Compact number for health and damage, which grow x2 per creature rung: 950, 12.3K, 4.56M, 7.8T... */
+    public static String num(double v) {
+        if (Double.isNaN(v)) {
+            return "0";
+        }
+        String sign = v < 0 ? "-" : "";
+        double a = Math.abs(v);
+        if (a < 10_000) {
+            return sign + Math.round(a);
+        }
+        int k = 0;
+        while (a >= 1000 && k < NUM_SUFFIX.length - 1) {
+            a /= 1000;
+            k++;
+        }
+        String digits = a >= 100 ? String.valueOf((long) a)
+                : a >= 10 ? String.format(java.util.Locale.ROOT, "%.1f", Math.floor(a * 10) / 10)
+                : String.format(java.util.Locale.ROOT, "%.2f", Math.floor(a * 100) / 100);
+        return sign + digits + NUM_SUFFIX[k];
+    }
+
     public static void text(Graphics2D g, String text, int x, int y, Font font, Color color) {
         g.setFont(font);
         g.setColor(new Color(0, 0, 0, 170));

@@ -23,7 +23,9 @@ public final class Abilities {
     public static final double WAR_CRY_SPEED = 1.2;
     public static final double WAR_CRY_TIME = 6;
     public static final double BOLT_RADIUS_TILES = 3;
-    public static final double BOLT_DAMAGE_MUL = 4;   // x shaman damage
+    public static final double BOLT_DAMAGE_MUL = 4;   // x shaman damage...
+    public static final double BOLT_HP_SHARE = 0.08;  // ...+ 8% of each creature's max health (the shaman stays weak)
+    public static final double BOLT_BOSS_SHARE = 0.02;
 
     private static final Color HEAL = new Color(120, 255, 150);
     private static final Color CRY = new Color(255, 120, 60);
@@ -78,7 +80,7 @@ public final class Abilities {
                 w.grid.query(p.x, p.y, radius, Unit.TEAM_WILD, scratch);
                 for (Unit u : scratch) {
                     if (w.hasLineOfSight(p, u)) {
-                        w.damage(u, dmg, p);
+                        w.damage(u, dmg + u.maxHp * (u.boss ? BOLT_BOSS_SHARE : BOLT_HP_SHARE), p);
                     }
                 }
                 w.effects.ring(p.x, p.y, 6, radius, BOLT, 0.45);

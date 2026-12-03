@@ -89,11 +89,11 @@ public final class Hud {
 
         // Health
         Gui.bar(g2, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
-        Gui.textCentered(g2, Math.max(0, Math.round(p.hp)) + " / " + Math.round(p.maxHp), x + width / 2, y + 23, Gui.SMALL_BOLD, Color.WHITE);
+        Gui.textCentered(g2, Gui.num(Math.max(0, p.hp)) + " / " + Gui.num(p.maxHp), x + width / 2, y + 23, Gui.SMALL_BOLD, Color.WHITE);
 
         // Level and experience
         Gui.text(g2, "Lv " + w.level, x + 10, y + 46, Gui.BODY_BOLD, Gui.GOLD);
-        int need = World.xpToNext(w.level);
+        double need = World.xpToNext(w.level);
         Gui.bar(g2, x + 62, y + 35, width - 72, 12, w.xp / need, XP, XP_BACK);
 
         // Army, heroes and time

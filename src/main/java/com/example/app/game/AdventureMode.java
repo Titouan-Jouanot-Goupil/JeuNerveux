@@ -25,8 +25,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private OpenWorldSpawner spawner;
     private int playerZone = -1;
     private int startZone;
-    /** Creatures of the previous zone given at a waystone start. */
-    public static final int WAYSTONE_BAND = 3;
+    /** Spawn choice: species within this many rungs of the road target, gaussian weight of this spread. */
+    public static final double SPAWN_RUNG_RANGE = 2.5, SPAWN_RUNG_SPREAD = 0.7;
+    private RoadProgress road;
     private double bannerTimer;
     private String bannerTitle, bannerSub;
     /** Seconds between automatic saves of the run in progress (a crash or a closed window keeps it). */
@@ -62,6 +63,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             throw new UncheckedIOException("Cannot build the adventure world", e);
         }
         w.gc.tileM.loadWorld(info);
+        road = RoadProgress.load(info);
         w.enemyMul = 1 + 0.5 * save.cycle;
         w.rewardMul = 1 + 0.25 * save.cycle;
         // Fog of war of this save: known species and explored map
@@ -142,12 +144,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         // Adventure heroes are permanent
         System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
         System.arraycopy(save.heroDeployed, 0, w.heroes.deployed, 0, save.heroDeployed.length);
-        w.companionZone = startZone;
+        w.companionZone = startZone > 0 ? tier(startZone) : 0;
         w.applyUpgrades(save);
         w.heroes.spawnDeployed();
         if (startZone > 0) {
-            // A small band of creatures from the zone before, so the first fights are winnable
-            for (int i = 0; i < WAYSTONE_BAND; i++) {
+            // The army expected at that zone's entrance: full, with the strongest species of the zone before
+            for (int i = 0; i < World.MAX_ARMY && !w.army.isFull(); i++) {
                 w.addStartingMinion(w.companionType());
             }
             banner("Waystone", info.names[startZone], 3);
@@ -272,21 +274,17 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return t.packSize();
     }
 
+    /**
+     * Species of a new pack: the zone gets harder along its road. The target rung goes from the zone's weakest
+     * species (where the road enters) to its strongest (at the boss); species near that rung are picked with a
+     * gaussian weight (times their spawn weight), so neighbouring rungs show up too.
+     */
     @Override
-    public AnimalType pickType(int zone) {
-        List<AnimalType> pool = ZONE_POOLS[tier(zone)];
-        int total = 0;
-        for (AnimalType t : pool) {
-            total += t.weight;
-        }
-        int roll = (int) (Math.random() * total);
-        for (AnimalType t : pool) {
-            roll -= t.weight;
-            if (roll < 0) {
-                return t;
-            }
-        }
-        return pool.getFirst();
+    public AnimalType pickType(int zone, int col, int row) {
+        int t = tier(zone);
+        double p = road != null ? road.progress(zone, col, row) : 0.5;
+        double target = Progression.baseRung(t) + p * (Progression.zoneSize(t) - 1);
+        return AnimalType.pickNear(ZONE_POOLS[t], target, SPAWN_RUNG_RANGE, SPAWN_RUNG_SPREAD);
     }
 
     @Override

@@ -20,8 +20,10 @@ Each milestone is one commit; the version is in the commit message.
 | M11 | v2.1.0 | Hardcore balance, data-driven zones, map from a picture | Done |
 | M12 | v2.2.0 | Streaming world engine | Done |
 | M13 | v2.3.0 | World builder: picture -> huge 10-zone world | Done |
-| M14 | v2.4.0 | ~70 creatures, 8 behaviors, 10 bosses, Ember Dragon | Planned |
-| M15 | v3.0.0 | Balance for 10 zones, docs, Gemini prompt v2 | Planned |
+| M14 | v2.4.0 | ~70 creatures, 8 behaviors, 10 bosses, Ember Dragon | Done |
+| M15 | v3.0.0 | Balance for 10 zones, docs, Gemini prompt v2 | Done |
+| M16 | v3.1.0 | Adventure save slots and fog of war | Done |
+| M17 | v3.2.0 | Species ladder rebalance | Done |
 
 ---
 
@@ -468,3 +470,35 @@ files untouched (md5) and writes only its records; the legacy save of this machi
 folder); hero panel and world map captured with the fog; jar run. Closing the window at 20 s (before any
 autosave) kept the run (level 2, 6 kills, 3 creatures). Endless bot before / after the start changes:
 waves 5, 2, 1, 5 -> 5, 7 in 5 minutes.
+
+---
+
+## M17 - Species ladder (v3.2.0)
+
+- **Species ladder** (`Progression`, `AnimalType`, `creatures.csv`): every species sits on a rung; inside a zone
+  each species is twice as strong as the one before it (hp and damage x1.41 each). The weakest species of a zone
+  sits half a rung below the strongest of the zone before. To beat a species you need an army of the species
+  just below it.
+- **Levels** raise only the shaman's health (it follows the damage of the creatures of his level) and the army
+  size. The army never gets stronger from levels; heroes still grow with their kills.
+- **Camp**: Strength and Pack Bond are removed. Saves from before 3.2.0 (`balance` < 2) get their essence back,
+  and their saved army takes the new species stats.
+- **Spawns follow the road** (`RoadProgress`): a pack's species goes from the zone's weakest (road entrance) to
+  its strongest (at the boss), with a gaussian spread over neighbouring rungs. At most 150 wild creatures are
+  kept around the shaman.
+- **Waystone start**: a full army of the strongest species of the zone before (was 3 creatures).
+- **Endless** climbs the ladder: half a rung per wave (~x1.4 per wave), up to 6 packs scaled to the run's army;
+  bosses are brought to the wave's rung.
+- Tamed creatures have their own strength correction (`tamedHp`, `tamedDmg`), measured by the simulator.
+- Healers heal less (cap 12% of max health), the army no longer regenerates out of combat (Rally heals it),
+  potions heal the shaman only. Exploders, boss slams and boss charges hit only the nearest 4 / 6 / 3 enemies.
+- Spirit Bolt adds 8% of each creature's max health (2% on bosses), so the shaman stays useful.
+- XP: a few packs of the expected rung per level (2.5 at level 1, +0.25 per level, at most 8).
+- Big numbers are shown compactly (12.3K, 4.56M, 7.8T...).
+- `BalanceSim` rewritten: 160 brawls per species (army of the species below, and the one below that) and per
+  boss, the shaman's health against the creatures of his level, the economy table; `tune` measures the tamed
+  corrections, writes pack sizes to `creatures.csv` and prints the boss multipliers; `probe <id>` shows win rates.
+- Autopilot: the bot avoids packs much stronger than its army.
+
+Checks: late-zone autopilot run in Glimmer Grotto with the capped blasts: the army stayed full (46/46), 23 kills,
+60 FPS with about 300 units. The tuning runs before it were done in a session whose log is not available here.

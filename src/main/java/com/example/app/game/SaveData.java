@@ -25,6 +25,8 @@ import java.util.Properties;
 public final class SaveData {
 
     public static final int SLOTS = 6;
+    /** Balance version: 2 = species ladder (3.2.0). Older saves get their removed upgrades refunded. */
+    public static final int BALANCE = 2;
     private static SaveData current;
     private static boolean migrated;
 
@@ -72,6 +74,11 @@ public final class SaveData {
     /** A tamed creature of a saved run. */
     public record Minion(AnimalType type, boolean elite, double size, double baseHp, double baseDmg,
                          double atkInterval, double speed, double hpRatio) {
+        /** A creature with the current stats of its species (saves made before the species ladder). */
+        static Minion of(AnimalType t, boolean elite, double hpRatio) {
+            return new Minion(t, elite, t.size * (elite ? World.ELITE_SIZE : 1), t.tamedHp * (elite ? World.ELITE_HP : 1),
+                    t.tamedDmg * (elite ? World.ELITE_DMG : 1), t.atk, t.speed, hpRatio);
+        }
     }
 
     private SaveData(int slot) {
@@ -309,6 +316,15 @@ public final class SaveData {
         for (Upgrade u : Upgrade.values()) {
             d.upgrades[u.ordinal()] = Math.min(u.maxRank, intOf(props, "upgrade." + u.name()));
         }
+        boolean oldBalance = intOf(props, "balance") < BALANCE;
+        if (oldBalance) {
+            // 3.2.0: the Strength and Pack Bond upgrades are gone, their Spirit Essence comes back
+            int refund = refund(intOf(props, "upgrade.STRENGTH"), 25, 1.21) + refund(intOf(props, "upgrade.PACK_BOND"), 30, 1.21);
+            d.essence += refund;
+            if (refund > 0) {
+                System.out.println("[SAVE] slot " + slot + ": Strength and Pack Bond refunded, +" + refund + " essence");
+            }
+        }
         Map<String, AnimalType> byName = new HashMap<>();
         for (AnimalType t : AnimalType.values()) {
             byName.put(t.name(), t);
@@ -361,8 +377,11 @@ public final class SaveData {
                     continue;
                 }
                 try {
-                    r.minions.add(new Minion(t, "1".equals(f[1]), Double.parseDouble(f[2]), Double.parseDouble(f[3]),
-                            Double.parseDouble(f[4]), Double.parseDouble(f[5]), Double.parseDouble(f[6]), Double.parseDouble(f[7])));
+                    boolean elite = "1".equals(f[1]);
+                    double hpRatio = Double.parseDouble(f[7]);
+                    r.minions.add(oldBalance ? Minion.of(t, elite, hpRatio)
+                            : new Minion(t, elite, Double.parseDouble(f[2]), Double.parseDouble(f[3]),
+                            Double.parseDouble(f[4]), Double.parseDouble(f[5]), Double.parseDouble(f[6]), hpRatio));
                 } catch (NumberFormatException ignored) {
                     // damaged line: that creature is lost
                 }
@@ -370,6 +389,15 @@ public final class SaveData {
             d.run = r;
         }
         return d;
+    }
+
+    /** Spirit Essence spent on `rank` ranks of a removed upgrade (cost = base x growth^rank). */
+    private static int refund(int rank, int base, double growth) {
+        int sum = 0;
+        for (int r = 0; r < rank; r++) {
+            sum += (int) Math.round(base * Math.pow(growth, r));
+        }
+        return sum;
     }
 
     private static int intOf(Properties props, String key) {
@@ -402,6 +430,7 @@ public final class SaveData {
         props.setProperty("created", String.valueOf(created));
         props.setProperty("lastPlayed", String.valueOf(lastPlayed));
         props.setProperty("playTime", String.valueOf(Math.round(playTime)));
+        props.setProperty("balance", String.valueOf(BALANCE));
         props.setProperty("essence", String.valueOf(essence));
         props.setProperty("totalEssence", String.valueOf(totalEssence));
         for (Upgrade u : Upgrade.values()) {

@@ -48,7 +48,7 @@ public class CampScreen implements Screen {
 
         Gui.text(g2, "Shaman Camp", 24, 50, Gui.H1, Gui.GOLD);
         Gui.text(g2, save.name, 230, 48, Gui.BODY_BOLD, Gui.MUTED);
-        Gui.text(g2, "Spirit Essence is kept even when you fall. Spend it to grow stronger.", 24, 74, Gui.SMALL, Gui.MUTED);
+        Gui.text(g2, "Spirit Essence is kept even when you fall. Spend it on the shaman, a bigger army and abilities.", 24, 74, Gui.SMALL, Gui.MUTED);
         Gui.text(g2, "Essence  " + save.essence, 24, 100, Gui.H2, Gui.ESSENCE);
 
         int y = 108, rowH = 31, x = 20, rw = w - 40;

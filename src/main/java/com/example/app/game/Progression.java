@@ -1,16 +1,106 @@
 package com.example.app.game;
 
 /**
- * The expected progression through the 10 zones, shared by the game (waystone starts) and the balance
- * simulator: the shaman enters zone z around level {@link #entryLevel(int)} and needs camp upgrade tier z+1
- * (see {@link #tierRanks(int)}) to beat its boss.
+ * The species ladder and the expected progression through the 10 zones, shared by the game and the balance
+ * simulator.
+ * <ul>
+ *   <li>Every species sits on a <b>rung</b>: inside a zone each species is twice as strong (hp x damage) as the
+ *   one before it, so hp and damage both grow by {@link #RUNG_STAT} per rung.</li>
+ *   <li>The weakest species of a zone sits half a rung below the strongest of the previous zone: stronger than
+ *   its second strongest, weaker than its strongest ({@link #ZONE_OVERLAP}).</li>
+ *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
+ *   the rung he is expected to fight) and the army size.</li>
+ * </ul>
  */
 public final class Progression {
 
     public static final int LEVELS_PER_ZONE = 4;
     public static final int ZONES = 10;
+    /** Hp and damage gained per rung: the power (damage per second x hp) doubles. */
+    public static final double RUNG_STAT = Math.sqrt(2);
+    /** The next zone starts this many rungs early: its weakest species is half a rung below the strongest of the zone. */
+    public static final double ZONE_OVERLAP = 1.5;
+
+    /** First rung of each zone; BASE[ZONES] is where an eleventh zone would start. */
+    private static final double[] BASE = new double[ZONES + 1];
+    private static final int[] SIZE = new int[ZONES];
+
+    static {
+        int[] defaults = new int[ZONES];
+        java.util.Arrays.fill(defaults, 10);
+        setZoneSizes(defaults);
+    }
 
     private Progression() {
+    }
+
+    /** Called by {@link AnimalType} with the number of species native to each zone (first zone in creatures.csv). */
+    static void setZoneSizes(int[] natives) {
+        double b = 0;
+        for (int z = 0; z < ZONES; z++) {
+            SIZE[z] = Math.max(1, z < natives.length ? natives[z] : 1);
+            BASE[z] = b;
+            b += SIZE[z] - ZONE_OVERLAP;
+        }
+        BASE[ZONES] = b;
+    }
+
+    private static int clampZone(int z) {
+        return Math.max(0, Math.min(ZONES - 1, z));
+    }
+
+    /** Rung of the weakest species of zone z. */
+    public static double baseRung(int z) {
+        return BASE[clampZone(z)];
+    }
+
+    /** Rung of the strongest species of zone z. */
+    public static double topRung(int z) {
+        z = clampZone(z);
+        return BASE[z] + SIZE[z] - 1;
+    }
+
+    public static int zoneSize(int z) {
+        return SIZE[clampZone(z)];
+    }
+
+    /** Hp (or damage) multiplier of a rung over rung 0. */
+    public static double rungMul(double rung) {
+        return Math.pow(RUNG_STAT, rung);
+    }
+
+    /** Zone whose level range covers rung v (zone z covers [base(z), base(z+1))). */
+    public static int zoneOfRung(double v) {
+        for (int z = ZONES - 1; z > 0; z--) {
+            if (v >= BASE[z]) {
+                return z;
+            }
+        }
+        return 0;
+    }
+
+    /** Zone as a real number: 2.5 = halfway through zone 3 (ladder position of a rung). */
+    public static double zoneFloat(double v) {
+        int z = zoneOfRung(v);
+        double span = BASE[z + 1] - BASE[z];
+        return z + Math.max(0, (v - BASE[z]) / span);
+    }
+
+    /** Expected shaman level when fighting the species of rung v (zone z spans 4 levels). */
+    public static double levelAtRung(double v) {
+        return 1 + LEVELS_PER_ZONE * zoneFloat(v);
+    }
+
+    /** Rung of the species the shaman is expected to fight at this level (continuous, keeps growing past zone 10). */
+    public static double rungAtLevel(double level) {
+        double zf = Math.max(0, (level - 1) / LEVELS_PER_ZONE);
+        int z = Math.min(ZONES - 1, (int) Math.floor(zf));
+        return BASE[z] + (zf - z) * (BASE[z + 1] - BASE[z]);
+    }
+
+    /** Shaman health multiplier of a level: it follows the creatures' damage, so a level is ~x2 health. */
+    public static double shamanHpMul(int level) {
+        return rungMul(rungAtLevel(level));
     }
 
     /** Level of a run started at the entrance of zone z (waystone), and the expected level when entering it. */
@@ -27,9 +117,13 @@ public final class Progression {
         return Math.max(0, Math.min(last, (int) Math.round(zone * (double) last / (zones - 1))));
     }
 
-    /** Camp upgrade tier k (0..10): ranks of {Vitality, Strength, Pack Bond, Leadership}. Boss z needs tier z+1. */
+    /** Camp upgrade tier k (0..10) expected in zone k: ranks of {Vitality, Leadership}. */
     public static int[] tierRanks(int k) {
-        int main = (int) Math.round(2.5 * k);
-        return new int[]{main, main, main, 2 * k};
+        return new int[]{(int) Math.round(2.5 * k), 2 * k};
+    }
+
+    /** Army size expected at a level in zone z: 3 + level + Leadership of the zone's camp tier. */
+    public static int expectedArmy(int level, int zone) {
+        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + tierRanks(zone)[1]);
     }
 }

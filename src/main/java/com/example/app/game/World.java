@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.GameCanvas;
+import com.example.app.ui.Gui;
 
 import java.awt.*;
 import java.awt.event.KeyEvent;
@@ -59,11 +60,9 @@ public class World {
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
 
     // Progression tunables
-    // XP curve: kills of the current zone needed per level (3 at level 1, then +2.5 per level, at most 30)
-    public static final double KILLS_FIRST_LEVEL = 3, KILLS_PER_LEVEL_GROWTH = 2.5, KILLS_PER_LEVEL_MAX = 30;
-    public static final double HP_PER_LEVEL = 0.07;     // shaman +7% hp per level (compound)
-    public static final double DMG_PER_LEVEL = 0.05;    // shaman +5% damage per level (compound)
-    public static final double MINION_PER_LEVEL = 0.03; // army +3% hp/damage per level
+    // XP curve: packs of the expected rung needed per level (2.5 at level 1, then +0.25 per level, at most 8).
+    // Levels only raise the shaman's health (Progression.shamanHpMul) and the army size, never the army's strength.
+    public static final double PACKS_FIRST_LEVEL = 2.5, PACKS_PER_LEVEL_GROWTH = 0.25, PACKS_PER_LEVEL_MAX = 8;
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
     public static final int MAX_ARMY = 60;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
@@ -74,7 +73,7 @@ public class World {
     // Progression state (upgrade multipliers are set by the mode from the save file)
     public int level = 1;
     public double xp;
-    public double hpUpgradeMul = 1, dmgUpgradeMul = 1, minionUpgradeMul = 1, xpMul = 1;
+    public double hpUpgradeMul = 1, xpMul = 1;
     public int capBonus;
     public double essenceMul = 1;
     public double captureChance = CAPTURE_CHANCE;
@@ -183,8 +182,9 @@ public class World {
     public void makeElite(Unit u) {
         u.elite = true;
         u.setSize(u.type.size * ELITE_SIZE, ts);
-        u.baseMaxHp = u.type.hp * ELITE_HP;
-        u.baseDmg = u.type.dmg * ELITE_DMG;
+        boolean tamed = u.team == Unit.TEAM_PLAYER;
+        u.baseMaxHp = (tamed ? u.type.tamedHp : u.type.hp) * ELITE_HP;
+        u.baseDmg = (tamed ? u.type.tamedDmg : u.type.dmg) * ELITE_DMG;
         u.maxHp = u.baseMaxHp;
         u.hp = u.maxHp;
         u.dmg = u.baseDmg;
@@ -357,7 +357,8 @@ public class World {
                     u.buffSpeedMul = 1;
                 }
             }
-            if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp) {
+            // The shaman and wild creatures heal out of combat; the army only heals with Rally (and tamed healers)
+            if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REGEN_RATE * dt);
             }
             if (!u.isPlayer) {
@@ -636,15 +637,10 @@ public class World {
             Pickup pk = pickups.get(i);
             pk.life -= dt;
             if (player != null && !player.dead && player.distanceTo(pk.x, pk.y) < ts * 0.9) {
+                // Potions heal the shaman only (the army heals with Rally)
                 player.hp = Math.min(player.maxHp, player.hp + player.maxHp * Pickup.SELF_HEAL);
-                grid.query(player.x, player.y, Pickup.ARMY_RADIUS_TILES * ts, Unit.TEAM_PLAYER, scratch);
-                for (Unit u : scratch) {
-                    if (!u.isPlayer) {
-                        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * Pickup.ARMY_HEAL);
-                    }
-                }
                 effects.ring(player.x, player.y, 4, ts * 1.5, POTION_TEXT, 0.4);
-                effects.text(player.x, player.y - player.px, "+" + Math.round(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
+                effects.text(player.x, player.y - player.px, "+" + Gui.num(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
                 pickups.remove(i);
             } else if (pk.life <= 0) {
                 pickups.remove(i);
@@ -777,9 +773,9 @@ public class World {
         }
         victim.hp -= amount;
         if (victim.isPlayer) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Math.round(amount), DMG_TAKEN);
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Gui.num(amount), DMG_TAKEN);
         } else if (attacker != null && attacker.isPlayer) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, String.valueOf(Math.round(amount)), DMG_DEALT);
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Gui.num(amount), DMG_DEALT);
         }
         victim.flashTimer = 0.1;
         victim.combatTimer = 0;
@@ -870,10 +866,8 @@ public class World {
     public void applyUpgrades(int[] ranks) {
         java.util.function.ToIntFunction<Upgrade> s = u -> ranks[u.ordinal()];
         hpUpgradeMul = 1 + 0.12 * s.applyAsInt(Upgrade.VITALITY);
-        dmgUpgradeMul = 1 + 0.10 * s.applyAsInt(Upgrade.STRENGTH);
         captureChance = Math.min(1, CAPTURE_CHANCE + 0.05 * s.applyAsInt(Upgrade.TAMING));
         capBonus = s.applyAsInt(Upgrade.LEADERSHIP);
-        minionUpgradeMul = 1 + 0.08 * s.applyAsInt(Upgrade.PACK_BOND);
         xpMul = 1 + 0.10 * s.applyAsInt(Upgrade.WISDOM);
         essenceMul = 1 + 0.10 * s.applyAsInt(Upgrade.FORTUNE);
         abilities.unlocked[Abilities.WAR_CRY] = s.applyAsInt(Upgrade.WAR_CRY) > 0;
@@ -892,21 +886,13 @@ public class World {
         }
     }
 
-    /** Zone whose previous zone gives the starting companions (waystone starts); 0 = rabbits. */
+    /** Zone whose previous zone gives the starting companions (waystone starts); 0 = the weakest species. */
     public int companionZone;
 
-    /** A creature of the zone before the starting zone (rabbits at the very start). */
+    /** Starting companions: the weakest species at the very start, else the strongest species of the zone before. */
     public AnimalType companionType() {
-        if (companionZone <= 0) {
-            return AnimalType.RABBIT;
-        }
-        java.util.List<AnimalType> pool = new java.util.ArrayList<>();
-        for (AnimalType t : AnimalType.ofZone(companionZone - 1)) {
-            if (!t.role.equals("bomber") && !t.role.equals("swarm")) {
-                pool.add(t);
-            }
-        }
-        return pool.isEmpty() ? AnimalType.RABBIT : pool.get((int) (Math.random() * pool.size()));
+        AnimalType t = companionZone <= 0 ? AnimalType.weakestOf(0) : AnimalType.strongestOf(companionZone - 1);
+        return t != null ? t : AnimalType.MOUSE;
     }
 
     /** A tamed animal next to the shaman at the start of a run. */
@@ -990,12 +976,10 @@ public class World {
         mode.onRunEnd(victory);
     }
 
-    public static int xpToNext(int level) {
-        // XP of a typical creature of the zone this level belongs to (continuous between zones)
-        double zone = (level - 1) / (double) Progression.LEVELS_PER_ZONE;
-        double xpPerKill = AnimalType.BASE_XP * Math.pow(AnimalType.TIER_XP, zone);
-        double kills = Math.min(KILLS_PER_LEVEL_MAX, KILLS_FIRST_LEVEL + KILLS_PER_LEVEL_GROWTH * (level - 1));
-        return (int) Math.max(1, Math.round(kills * xpPerKill));
+    /** Experience needed to go from `level` to the next one: a few packs of the rung expected at that level. */
+    public static double xpToNext(int level) {
+        double packs = Math.min(PACKS_PER_LEVEL_MAX, PACKS_FIRST_LEVEL + PACKS_PER_LEVEL_GROWTH * (level - 1));
+        return packs * AnimalType.PACK_XP * Progression.rungMul(Progression.rungAtLevel(level));
     }
 
     public void gainXp(double amount) {
@@ -1015,27 +999,25 @@ public class World {
             refreshPlayerStats();
             player.hp = player.maxHp;
             updateArmyCap();
-            for (Unit u : army.minions) {
-                u.rescale(minionMul(), minionMul());
-            }
-            heroes.refreshAll();
             effects.text(player.x, player.y - player.px - 10, "LEVEL " + level + "!", LEVEL_TEXT, Effects.LARGE, 1.8);
             effects.ring(player.x, player.y, 6, ts * 2.5, LEVEL_TEXT, 0.6);
         }
     }
 
-    /** Stat multiplier for minions and heroes (grows with the shaman's level). */
+    /**
+     * Stat multiplier of minions and heroes: always 1. Levels never make the army stronger; only items will
+     * (heroes also grow with their kills, see {@link HeroRoster#power}).
+     */
     public double minionMul() {
-        return (1 + MINION_PER_LEVEL * (level - 1)) * minionUpgradeMul;
+        return 1;
     }
 
+    /** Levels raise the shaman's health only (it follows the creatures' damage); his damage never grows. */
     public void refreshPlayerStats() {
         if (player == null) {
             return;
         }
-        double hpMul = Math.pow(1 + HP_PER_LEVEL, level - 1) * hpUpgradeMul;
-        double dmgMul = Math.pow(1 + DMG_PER_LEVEL, level - 1) * dmgUpgradeMul;
-        player.rescale(hpMul, dmgMul);
+        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul, 1);
     }
 
     public void updateArmyCap() {
@@ -1076,8 +1058,9 @@ public class World {
         Unit m = new Unit(victim.type, Unit.TEAM_PLAYER, ts);
         m.elite = victim.elite;
         m.setSize(victim.px / (double) ts, ts);
-        m.baseMaxHp = victim.baseMaxHp;
-        m.baseDmg = victim.baseDmg;
+        // Keeps the elite / split share of the wild creature, with the tamed strength correction
+        m.baseMaxHp = victim.baseMaxHp * victim.type.tamedHp / victim.type.hp;
+        m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
         m.maxHp = 1;
         m.hp = 1;
         m.rescale(minionMul(), minionMul());

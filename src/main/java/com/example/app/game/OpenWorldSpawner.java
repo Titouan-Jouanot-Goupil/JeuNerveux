@@ -13,7 +13,8 @@ public final class OpenWorldSpawner {
 
     /** Spawn rules of the mode (which animal lives where, pack sizes, boss creation). */
     public interface Rules {
-        AnimalType pickType(int zone);
+        /** Species of a new pack spawned on tile (col, row) of a zone. */
+        AnimalType pickType(int zone, int col, int row);
 
         int packSize(AnimalType type);
 
@@ -24,6 +25,8 @@ public final class OpenWorldSpawner {
     public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
     public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
     public static final int TARGET_PACKS = 12;
+    /** Wild creatures kept around the shaman at most (late zones have big packs). */
+    public static final int TARGET_UNITS = 150;
     public static final double LEASH_TILES = 10;
 
     private final World w;
@@ -54,7 +57,7 @@ public final class OpenWorldSpawner {
         // Despawn calm packs left far behind
         scratch.clear();
         scratch.addAll(w.packs);
-        int near = 0;
+        int near = 0, nearUnits = 0;
         for (WildPack pack : scratch) {
             if (pack.type.boss) {
                 continue;
@@ -75,11 +78,12 @@ public final class OpenWorldSpawner {
             }
             if (d < (SPAWN_MAX_TILES + 6) * ts) {
                 near++;
+                nearUnits += pack.members.size();
             }
         }
 
         // Spawn new packs in the ring around the shaman
-        for (int attempt = 0; attempt < 8 && near < TARGET_PACKS; attempt++) {
+        for (int attempt = 0; attempt < 8 && near < TARGET_PACKS && nearUnits < TARGET_UNITS; attempt++) {
             double angle = Math.random() * Math.PI * 2;
             double radius = (SPAWN_MIN_TILES + Math.random() * (SPAWN_MAX_TILES - SPAWN_MIN_TILES)) * ts;
             int col = (int) ((p.x + Math.cos(angle) * radius) / ts);
@@ -94,10 +98,11 @@ public final class OpenWorldSpawner {
             if (w.isOnScreen(x, y, ts * 2) || nearSpecialPlace(col, row)) {
                 continue;
             }
-            AnimalType type = rules.pickType(zone);
+            AnimalType type = rules.pickType(zone, col, row);
             WildPack pack = w.spawnPack(type, x, y, rules.packSize(type), LEASH_TILES);
             pack.zone = zone;
             near++;
+            nearUnits += pack.members.size();
         }
 
         // Bosses

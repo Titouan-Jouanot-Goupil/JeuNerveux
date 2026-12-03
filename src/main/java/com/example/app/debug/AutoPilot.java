@@ -319,6 +319,17 @@ public class AutoPilot {
             boolean gateOpen = gate != null && !w.gc.tileM.isSolidTile(gate[0], gate[1]);
             boolean strong = w.army.size() >= w.army.cap - 1 && w.level >= 5 + myZone * 5;
             Unit boss = null;
+            // Strength of the army (total health x total damage), to stay away from packs that would wipe it
+            double armyHp = p.maxHp * 0.25, armyDmg = p.dmg;      // the shaman stays behind his army
+            for (Unit m : w.army.minions) {
+                armyHp += m.maxHp;
+                armyDmg += m.dmg;
+            }
+            for (Unit h : w.army.heroes) {
+                armyHp += h.maxHp;
+                armyDmg += h.dmg;
+            }
+            double armyPower = armyHp * armyDmg;
             for (Unit u : w.units) {
                 if (u.team != Unit.TEAM_WILD || u.dead) {
                     continue;
@@ -334,8 +345,10 @@ public class AutoPilot {
                     continue;
                 }
                 double d = p.distanceTo(u);
-                // Prefer weak animals unless the army is big
-                double danger = u.maxHp / Math.max(1, 60 + w.army.size() * 40.0);
+                // Prefer packs much weaker than the army (a pack of the next species is a coin flip)
+                int n = u.pack != null ? Math.max(1, u.pack.members.size()) : 1;
+                double packPower = u.maxHp * u.dmg * n * n;
+                double danger = 4 * packPower / Math.max(1, armyPower);
                 double score = d * (1 + danger);
                 if (score < bestScore) {
                     bestScore = score;

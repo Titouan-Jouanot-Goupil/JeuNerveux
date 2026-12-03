@@ -7,12 +7,12 @@ import java.util.ArrayList;
 /**
  * Creature behaviors (creatures.csv "behavior" column). They work for both teams, so tamed creatures keep them:
  * <ul>
- *   <li>melee: plain hits (bosses also slam the ground around them);</li>
+ *   <li>melee: plain hits (bosses also slam the 6 nearest enemies around them);</li>
  *   <li>ranged: shoots homing projectiles and steps back when enemies come close;</li>
  *   <li>flyer: flies over water, bog and lava;</li>
  *   <li>charger: dashes at targets a few tiles away for a heavy hit;</li>
  *   <li>healer: heals the most wounded ally in range, shoots weak sparks otherwise;</li>
- *   <li>exploder: lights a fuse when close, then blasts everything around (wild ones die in the blast);</li>
+ *   <li>exploder: lights a fuse when close, then blasts the 4 nearest enemies (wild ones die in the blast);</li>
  *   <li>splitter: splits into two smaller copies when killed;</li>
  *   <li>summoner: calls helpers during fights (tamed summons are temporary);</li>
  *   <li>dragon: flies, breathes a cone of fire, summons whelps, enrages at low health.</li>
@@ -27,12 +27,15 @@ public final class Behaviors {
     // Tuning
     static final double KITE_SHARE = 0.45;          // ranged step back when the enemy is closer than reach x this
     static final double PROJECTILE_SPEED = 7.5;     // tiles per second
-    static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_TIME = 0.5, DASH_SPEED = 3.2, DASH_DMG = 1.6;
+    public static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_TIME = 0.5, DASH_SPEED = 3.2, DASH_DMG = 1.6;
     static final double DASH_COOLDOWN = 5, BOSS_DASH_COOLDOWN = 4;
     static final double POISON_TIME = 4, POISON_SHARE = 0.125;     // dps = hit damage x share
-    static final double HEAL_COOLDOWN = 2.4, HEAL_MAX_SHARE = 0.10, HEAL_DMG_MUL = 2.0;
-    static final double FUSE = 0.7, BLAST_TILES = 1.8, TAMED_BLAST_COOLDOWN = 6;
-    static final double SPLIT_HP = 0.35, SPLIT_DMG = 0.6, SPLIT_SIZE = 0.62, SPLIT_REWARD = 0.35;
+    // Healers: a light heal (the army only really heals with Rally); public for the balance simulator
+    public static final double HEAL_COOLDOWN = 2.4, HEAL_MAX_SHARE = 0.05, HEAL_DMG_MUL = 0.5, HEAL_CAP = 0.12;
+    public static final double FUSE = 0.7, BLAST_TILES = 1.8, TAMED_BLAST_COOLDOWN = 6;
+    /** Creatures hit by one blast, slam or boss charge (the nearest ones); the balance simulator uses the same. */
+    public static final int BLAST_TARGETS = 4, SLAM_TARGETS = 6, BOSS_CHARGE_TARGETS = 3;
+    public static final double SPLIT_HP = 0.35, SPLIT_DMG = 0.6, SPLIT_SIZE = 0.62, SPLIT_REWARD = 0.35;
     static final double SUMMON_COOLDOWN = 10, BOSS_SUMMON_COOLDOWN = 9, DRAGON_SUMMON_COOLDOWN = 14;
     static final double SUMMON_REWARD = 0.5, WILD_SUMMON_LIFE = 30, TAMED_SUMMON_LIFE = 18;
     static final double SLAM_COOLDOWN = 7, SLAM_TILES = 2.4, SLAM_DMG = 1.3;
@@ -156,7 +159,7 @@ public final class Behaviors {
                 w.damage(t, dmg, u);
                 onHit(u, t, dmg);
                 if (u.boss) {
-                    blastAround(u, t.x, t.y, ts * 1.5, dmg * 0.6, t);
+                    blastAround(u, t.x, t.y, ts * 1.5, dmg * 0.6, t, BOSS_CHARGE_TARGETS);
                 }
                 w.effects.ring(t.x, t.y, 4, ts * 1.2, Color.WHITE, 0.3);
             }
@@ -185,7 +188,7 @@ public final class Behaviors {
             u.healTimer = HEAL_COOLDOWN;
             u.attackAnimTimer = 0.2;
             u.facingLeft = best.x < u.x;
-            double amount = Math.min(best.maxHp * HEAL_MAX_SHARE + u.effectiveDamage() * HEAL_DMG_MUL, best.maxHp * 0.25);
+            double amount = Math.min(best.maxHp * HEAL_MAX_SHARE + u.effectiveDamage() * HEAL_DMG_MUL, best.maxHp * HEAL_CAP);
             projectiles.add(new Projectile(u, best, amount, ts * PROJECTILE_SPEED, HEAL_COLOR, ts * 0.12, false, true));
         }
     }
@@ -193,7 +196,7 @@ public final class Behaviors {
     private void slam(Unit u) {
         u.specialTimer = SLAM_COOLDOWN;
         u.attackAnimTimer = 0.3;
-        blastAround(u, u.x, u.y, ts * SLAM_TILES, u.effectiveDamage() * SLAM_DMG, null);
+        blastAround(u, u.x, u.y, ts * SLAM_TILES, u.effectiveDamage() * SLAM_DMG, null, SLAM_TARGETS);
         w.effects.ring(u.x, u.y, 8, ts * SLAM_TILES, new Color(200, 160, 110), 0.5);
     }
 
@@ -301,7 +304,7 @@ public final class Behaviors {
     private void explode(Unit u) {
         u.fuse = -1;
         double r = ts * BLAST_TILES + u.radius;
-        blastAround(u, u.x, u.y, r, u.effectiveDamage(), null);
+        blastAround(u, u.x, u.y, r, u.effectiveDamage(), null, BLAST_TARGETS);
         w.effects.ring(u.x, u.y, 6, r, BLAST_COLOR, 0.5);
         w.effects.ring(u.x, u.y, 2, r * 0.6, Color.WHITE, 0.3);
         if (u.team == Unit.TEAM_WILD) {
@@ -311,10 +314,17 @@ public final class Behaviors {
         }
     }
 
-    private void blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip) {
+    /** Damages the `max` nearest enemies of src within radius of (x, y). */
+    private void blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip, int max) {
         w.grid.query(x, y, radius, enemyTeam(src), scratch);
-        for (Unit v : new ArrayList<>(scratch)) {
-            if (v != skip && !v.dead) {
+        ArrayList<Unit> hit = new ArrayList<>(scratch);
+        hit.removeIf(v -> v == skip || v.dead);
+        if (hit.size() > max) {
+            hit.sort(java.util.Comparator.comparingDouble(v -> (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y)));
+            hit.subList(max, hit.size()).clear();
+        }
+        for (Unit v : hit) {
+            if (!v.dead) {
                 w.damage(v, dmg, src);
                 onHit(src, v, dmg);
             }
@@ -336,7 +346,8 @@ public final class Behaviors {
         int n = Math.min(count, maxAlive - u.summons);
         boolean wild = u.team == Unit.TEAM_WILD;
         for (int i = 0; i < n; i++) {
-            spawnHelper(u, type, type.size, type.hp, type.dmg, wild ? WILD_SUMMON_LIFE : TAMED_SUMMON_LIFE, SUMMON_REWARD);
+            spawnHelper(u, type, type.size, wild ? type.hp : type.tamedHp, wild ? type.dmg : type.tamedDmg,
+                    wild ? WILD_SUMMON_LIFE : TAMED_SUMMON_LIFE, SUMMON_REWARD);
         }
         w.effects.ring(u.x, u.y, 4, ts * 1.6, new Color(190, 140, 255), 0.5);
     }

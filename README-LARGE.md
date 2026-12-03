@@ -3,8 +3,10 @@
 ## Description
 
 JeuNerveux is a top-down action game inspired by Wild Tamer. You play a shaman: every wild creature your team
-defeats may join your army. You level up, your army grows, kinds you hunt often give you **heroes**, and the
-**Spirit Essence** you collect buys permanent upgrades, so every run makes the next one stronger.
+defeats may join your army. Every species is **twice as strong** as the one before it: to beat a species you need
+an army of the species just below it, so you climb the ladder one capture at a time. Levels give the shaman health
+and a bigger army (never a stronger one), kinds you hunt often give you **heroes**, and the **Spirit Essence** you
+collect buys permanent upgrades for the shaman and the army size.
 
 Two independent modes:
 - **Adventure**: a huge island of 10 zones (Whisper Meadow, Thornwood Forest, Mirefen Swamp, Sunscorch Dunes,
@@ -15,9 +17,9 @@ Two independent modes:
   waystones and run in progress ("Save and quit" continues exactly where you were).
   **Fog of war**: the map shows only what the shaman has seen, zone and boss names stay "???" until you have
   been there, and a species appears in the hero panel only once you have defeated one.
-- **Endless Survival**: an arena with waves of hunting creatures that walk through the 10 zones' tables, a
-  boss every 5 waves (the Ember Dragon every 50). Always a fresh start: no save, no camp upgrades, only the
-  best score and wave are kept.
+- **Endless Survival**: an arena with waves of hunting creatures that climb the species ladder (each wave ~1.4x
+  stronger), a boss every 5 waves (the Ember Dragon every 50). Always a fresh start: no save, no camp upgrades,
+  only the best score and wave are kept.
 
 ## Technologies
 
@@ -61,7 +63,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.1.0.jar
+java -jar build\libs\JeuNerveux-3.2.0.jar
 ```
 
 ### Launch options
@@ -260,10 +262,11 @@ src/main/java/com/example/app/
     World                 units, AI, movement, collisions, combat, captures, leveling, abilities, potions
     Behaviors, Projectile creature behaviors, status effects, shots, dragon breath
     Unit                  one class for the shaman and every creature
-    AnimalType            creature registry loaded from creatures.csv + stat formula
-    Progression           expected level and camp tier per zone (waystones, simulator)
+    AnimalType            creature registry loaded from creatures.csv + species ladder stats
+    Progression           species ladder (rungs), expected level, army size and camp tier (game and simulator)
     GameMode              rules of a mode: AdventureMode, EndlessMode, TitleMode, FreeRoamMode (editor)
     OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
+    RoadProgress          how far along its zone's road a place is (stronger species toward the boss)
     SpatialGrid           neighbour queries in the simulated window
     Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats
     SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
@@ -310,8 +313,9 @@ The editor uses the original retained-mode UI (`ui/UIObject`, `ui/frame/UIFrame`
 
 In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
 - `slotN.properties` (N = 1 to 6, plain text): name, dates, play time, essence, upgrade ranks, heroes, defeated
-  bosses, waystone, cycle, discovered species, zones entered, statistics and the run in progress (`run.*`:
-  position, level, XP, army, run rewards).
+  bosses, waystone, cycle, discovered species, zones entered, statistics, the run in progress (`run.*`:
+  position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
+  essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats).
 - `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world it was explored on:
   a new world picture starts a new fog.
 - `records.properties`: Endless best score and wave, last slot played.
@@ -333,7 +337,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]` | Simulates the checkpoints of the 10 zones; `tune` searches the boss strengths |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>` | Checks the species ladder and the bosses; `tune` measures the strength corrections, tunes pack sizes (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |
@@ -343,9 +347,10 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 
 There is no unit test suite. Three automated checks are used instead:
 
-- **Balance simulator** (`tools.BalanceSim`): 200 simulated brawls per checkpoint (alone in the meadow, a
-  waystone start in every zone, each boss at its expected level one camp tier too early and at the right tier),
-  plus an economy table (kills needed per zone for its levels and its camp tier).
+- **Balance simulator** (`tools.BalanceSim`, run from the project folder): 160 simulated brawls per species
+  (army of the species just below, and of the one below that) and per boss (army of the zone's strongest and
+  second strongest species), the shaman's health against the creatures of his level, and an economy table (packs
+  needed per zone for its levels and its camp tier). `tune` takes about 10 minutes.
 - **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game (path finding around lakes and cliffs),
   buys upgrades between runs and logs FPS, worst frame, units, regions, level, army, heroes, kills, zone, bosses
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
