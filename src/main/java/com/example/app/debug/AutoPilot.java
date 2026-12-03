@@ -345,8 +345,9 @@ public class AutoPilot {
             int myZone = zoneOf(w, p.x, p.y);
             var zm = zones(w);
             int[] gate = zm != null && myZone >= 0 && myZone < zm.zones ? zm.gate[myZone] : null;
-            boolean gateOpen = gate != null && !w.gc.tileM.isSolidTile(gate[0], gate[1]);
-            boolean strong = w.army.size() >= w.army.cap - 1 && w.level >= 5 + myZone * 5;
+            // -Djn.autopilot.mode=boss: stay at the zone boss's lair and fight it every time it comes back
+            boolean gateOpen = !BOSS_MODE && gate != null && !w.gc.tileM.isSolidTile(gate[0], gate[1]);
+            boolean strong = BOSS_MODE || w.army.size() >= w.army.cap - 1 && w.level >= 5 + myZone * 5;
             Unit boss = null;
             // Strength of the army (total health x total damage), to stay away from packs that would wipe it
             double armyHp = p.maxHp * 0.25, armyDmg = p.dmg;      // the shaman stays behind his army
@@ -386,6 +387,13 @@ public class AutoPilot {
             }
             if (strong && boss != null) {
                 best = boss;
+            }
+            int[] lair = zm != null && myZone >= 0 && myZone < zm.zones ? zm.boss[myZone] : null;
+            if (BOSS_MODE && boss == null && lair != null && Math.hypot(lair[0] * w.ts - p.x, lair[1] * w.ts - p.y) > w.ts * 6) {
+                best = null;        // wait at the lair (the boss appears when its timer is over)
+                roamX = lair[0] * w.ts + w.ts / 2.0;
+                roamY = lair[1] * w.ts + w.ts / 2.0;
+                roamTimer = 1;
             }
             lastBest = best;
             double tx = p.x, ty = p.y;
@@ -454,6 +462,7 @@ public class AutoPilot {
 
     /** -Djn.autopilot.mode=travel: invulnerable shaman following the road through every zone. */
     private static final boolean TRAVEL = "travel".equals(System.getProperty("jn.autopilot.mode"));
+    private static final boolean BOSS_MODE = "boss".equals(System.getProperty("jn.autopilot.mode"));
     private java.util.List<int[]> waypoints;
     private int wpIndex, travelZone = -2;
     private double zoneEnterTime, travelStuck, travelSide;

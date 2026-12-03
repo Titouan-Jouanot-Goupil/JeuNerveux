@@ -12,7 +12,9 @@ import java.util.List;
 /**
  * Adventure: a streamed world of zones. Each zone's boss guards the gates to the next one.
  * Only the area around the shaman is alive (see {@link OpenWorldSpawner}).
- * Defeated bosses stay defeated between runs; beating the last boss wins and starts a harder cycle.
+ * A boss's first defeat opens its gates for good (and its waystone); the boss itself comes back 5 minutes after each
+ * defeat, so it can be fought again for its hero. Beating the Ember Dragon wins the cycle: the run goes on, and the
+ * next (harder) cycle starts when the run ends.
  */
 public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
@@ -72,7 +74,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.fog = save.fog(info);
         save.lastPlayed = System.currentTimeMillis();
 
-        if (save.run != null) {
+        boolean resumed = save.run != null;
+        if (resumed) {
             resume(save, save.run);
         } else {
             startFresh(save);
@@ -84,7 +87,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 w.gc.tileM.openZoneGates(z);
             }
         }
-        spawner = new OpenWorldSpawner(w, info, this, save.bossDefeated);
+        spawner = new OpenWorldSpawner(w, info, this);
+        // Defeated bosses come back 5 minutes into a new run (or when the saved run's timer ends)
+        for (int z = 0; z < info.zones; z++) {
+            boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
+            double left = resumed ? (z < save.run.respawn.length ? save.run.respawn[z] : 0)
+                    : (beaten ? OpenWorldSpawner.BOSS_RESPAWN : 0);
+            spawner.respawnAt[z] = w.stats.time + left;
+        }
         revealAround();
     }
 
@@ -212,9 +222,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         r.heroesUnlocked = w.stats.heroesUnlocked;
         for (Unit m : w.army.minions) {
             if (!m.dead && m.type != null) {
-                r.minions.add(new SaveData.Minion(m.type, m.elite, m.px / (double) w.ts, m.baseMaxHp, m.baseDmg,
+                r.minions.add(new SaveData.Minion(m.type, false, m.px / (double) w.ts, m.baseMaxHp, m.baseDmg,
                         m.atkInterval, m.speed, m.hp / m.maxHp));
             }
+        }
+        for (int z = 0; z < info.zones && z < r.respawn.length; z++) {
+            r.respawn[z] = spawner.respawnLeft(z);
         }
         save.run = r;
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
@@ -288,6 +301,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public AnimalType pickType(int zone, int col, int row) {
         int t = tier(zone);
+        // Elites: about 1 pack in 25, anywhere in the zone
+        if (Math.random() < World.ELITE_PACK_CHANCE) {
+            AnimalType elite = AnimalType.pickWeighted(AnimalType.elitesOf(t));
+            if (elite != null) {
+                System.out.printf("[ELITE] zone %d: a pack of %s at tile %d,%d%n", zone, elite.id, col, row);
+                return elite;
+            }
+        }
         double p = road != null ? road.progress(zone, col, row) : 0.5;
         double target = Progression.baseRung(t) + p * (Progression.zoneSize(t) - 1);
         return AnimalType.pickNear(ZONE_POOLS[t], target, SPAWN_RUNG_RANGE, SPAWN_RUNG_SPREAD);
@@ -343,24 +364,28 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         int zone = spawner.zoneOfBoss(victim);
         if (zone < 0) {
-            zone = victim.pack != null ? victim.pack.zone : -1;
-        }
-        if (zone < 0) {
-            return;
+            return;      // not a guard of this world (should not happen)
         }
         w.stats.bossesKilled++;
-        spawner.bosses[zone] = null;
+        spawner.onBossKilled(zone);
         SaveData save = SaveData.get();
-        if (zone < save.bossDefeated.length) {
-            save.bossDefeated[zone] = true;
+        boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
+        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, victim.type.id,
+                first ? "first time" : "again", OpenWorldSpawner.BOSS_RESPAWN, w.heroes.kills[victim.type.ordinal()]);
+        if (!first) {
+            // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
+            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Gui.GOLD, Effects.LARGE, 3);
+            return;
         }
+        save.bossDefeated[zone] = true;
         // The next run starts at the new waystone (the camp can pick an earlier one)
         save.waystone = Math.min(info.zones - 1, zone + 1);
-        save.save();
         w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
+            // The cycle is won; the run goes on and the next cycle starts when it ends
             w.addEssence(300);
-            w.endRun(true, "Victory!");
+            save.cycleWon = true;
+            banner("Victory!", "Cycle " + (save.cycle + 2) + " starts when this run ends (pause menu)", 6);
         } else {
             w.gc.tileM.openZoneGates(zone);
             banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
@@ -369,6 +394,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 w.effects.ring(g[0] * w.ts, g[1] * w.ts, 10, w.ts * 4, Gui.GOLD, 1.0);
             }
         }
+        save.save();
+    }
+
+    /** After a victory over the Ember Dragon: end this run now (the next cycle starts). */
+    public boolean canEndCycle() {
+        return SaveData.get().cycleWon && !w.ending;
+    }
+
+    public void endCycleRun() {
+        w.endRun(true, "Victory!");
     }
 
     @Override
@@ -387,7 +422,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
         save.runs++;
         save.totalKills += w.stats.kills;
-        if (victory) {
+        if (save.cycleWon) {
+            // The Ember Dragon fell during this run: the next cycle is harder and starts from the meadow
+            save.cycleWon = false;
             save.victories++;
             save.cycle++;
             java.util.Arrays.fill(save.bossDefeated, false);
@@ -424,6 +461,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
 
         SaveData save = SaveData.get();
+        if (save.cycleWon) {
+            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, 152, Gui.SMALL_BOLD, Gui.GOLD);
+        }
         if (save.cycle > 0) {
             Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, 134, Gui.SMALL_BOLD, new Color(255, 120, 90));
         }

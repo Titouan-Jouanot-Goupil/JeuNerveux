@@ -15,8 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Overlay (key B): the stats of every species defeated at least once, one page per zone. Strength is the power
- * (health x damage) compared with the weakest species of the zone: it doubles from one species to the next.
+ * Overlay (key B): the stats of every species defeated at least once, one page per zone (regular species, then
+ * elites, mini bosses and the boss). Strength is the power (health x damage) compared with the weakest species of
+ * the zone: it doubles from one species to the next. Bosses and mini bosses show their wild state (the guard) and
+ * their army copy (always tamed when defeated); the hovered line gives the hero's stats.
  */
 public final class BestiaryPanel {
 
@@ -33,7 +35,7 @@ public final class BestiaryPanel {
         Gui.panel(g2, px, py, pw, ph);
 
         int[] known = new int[Progression.ZONES], total = new int[Progression.ZONES];
-        for (AnimalType t : AnimalType.CAPTURABLE) {
+        for (AnimalType t : AnimalType.BY_ZONE) {
             if (t.zone >= 0 && t.zone < known.length) {
                 total[t.zone]++;
                 if (w.isDiscovered(t)) {
@@ -81,7 +83,7 @@ public final class BestiaryPanel {
         }
 
         List<AnimalType> list = new ArrayList<>();
-        for (AnimalType t : AnimalType.CAPTURABLE) {
+        for (AnimalType t : AnimalType.BY_ZONE) {
             if (t.zone == page && w.isDiscovered(t)) {
                 list.add(t);
             }
@@ -100,17 +102,17 @@ public final class BestiaryPanel {
             int icon = rowH - 4;
             g2.drawImage(Assets.animal(t, false, Assets.V_NORMAL, icon), col[0], y, null);
             int ty = y + rowH / 2 + 4;
-            Gui.text(g2, t.displayName, col[1], ty, Gui.SMALL_BOLD, Gui.TEXT);
-            // Power doubles per rung: x1 for the zone's weakest, x2, x4...
-            double strength = Math.pow(2, t.rung - base);
-            Gui.text(g2, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Gui.num(strength)), col[2], ty, Gui.SMALL_BOLD, strengthColor(t.rung - base, Progression.zoneSize(page)));
+            Color kind = HeroPanel.kindColor(t);
+            Gui.text(g2, Gui.fit(g2, t.displayName, Gui.SMALL_BOLD, col[2] - col[1] - 8), col[1], ty, Gui.SMALL_BOLD, kind != null ? kind : Gui.TEXT);
+            double strength = strength(t, base);
+            Gui.text(g2, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Gui.num(strength)), col[2], ty, Gui.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), Progression.zoneSize(page)));
             Gui.text(g2, Gui.num(t.hp), col[3], ty, Gui.SMALL, Gui.TEXT);
             Gui.text(g2, Gui.num(t.dmg), col[4], ty, Gui.SMALL, Gui.TEXT);
             Gui.text(g2, Gui.num(t.tamedHp), col[5], ty, Gui.SMALL, Gui.TEXT);
             Gui.text(g2, Gui.num(t.tamedDmg), col[6], ty, Gui.SMALL, Gui.TEXT);
             Gui.text(g2, t.packMin == t.packMax ? String.valueOf(t.packMin) : t.packMin + "-" + t.packMax, col[7], ty, Gui.SMALL, Gui.TEXT);
             int kills = w.heroes.kills[t.ordinal()];
-            Gui.text(g2, String.valueOf(kills), col[8], ty, Gui.SMALL, kills >= HeroRoster.UNLOCK_KILLS && HeroRoster.canBeHero(t) ? Gui.GOLD : Gui.TEXT);
+            Gui.text(g2, String.valueOf(kills), col[8], ty, Gui.SMALL, w.heroes.isUnlocked(t) ? Gui.GOLD : Gui.TEXT);
             Gui.text(g2, String.valueOf(w.tamed[t.ordinal()]), col[9], ty, Gui.SMALL, Gui.TEXT);
             y += rowH;
         }
@@ -123,19 +125,40 @@ public final class BestiaryPanel {
             for (int z : t.zones) {
                 zones.append(zones.isEmpty() ? "" : ", ").append(z + 1);
             }
-            Gui.text(g2, t.displayName + ": " + t.role + ", " + t.behavior + (t.has("venom") ? " (venom)" : "")
+            Gui.text(g2, t.displayName + (t.isRegular() ? "" : " (" + t.kindLabel().toLowerCase(java.util.Locale.ROOT) + ")") + ": " + (t.boss ? "" : t.role + ", ") + t.behavior + (t.has("venom") ? " (venom)" : "")
                     + "   attack every " + String.format(java.util.Locale.ROOT, "%.1f s", t.atk) + ", reach " + String.format(java.util.Locale.ROOT, "%.1f", t.reach)
                     + " tiles, speed " + String.format(java.util.Locale.ROOT, "%.1f", t.speed), px + 16, dy, Gui.SMALL, Gui.TEXT);
-            String hero = !HeroRoster.canBeHero(t) ? "cannot be a hero"
-                    : w.heroes.isUnlocked(t) ? String.format(java.util.Locale.ROOT, "hero unlocked, power x%.2f", w.heroes.power(t))
-                    : "hero after " + HeroRoster.UNLOCK_KILLS + " kills";
-            Gui.text(g2, "Lives in zone " + zones + "   XP " + Gui.num(t.xp) + " per kill   " + hero,
-                    px + 16, dy + 16, Gui.SMALL, Gui.MUTED);
+            double hp = w.heroes.power(t);
+            String hero = (w.heroes.isUnlocked(t) ? "Hero unlocked" : "Hero after " + HeroRoster.killsToUnlock(t) + " kills")
+                    + ": health " + Gui.num(t.tamedHp * HeroRoster.HP_MUL * hp) + ", damage " + Gui.num(t.tamedDmg * HeroRoster.DMG_MUL * hp);
+            String where = t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed" : "Guards a side gate of zone " + zones + ", always tamed")
+                    : (t.isElite() ? "Rare, anywhere in zone " : "Lives in zone ") + zones;
+            Gui.text(g2, where + "   XP " + Gui.num(t.xp) + "   " + hero, px + 16, dy + 16, Gui.SMALL, Gui.MUTED);
         } else {
-            Gui.text(g2, "Strength: power (health x damage) compared with the zone's weakest species. Elites: x"
-                    + World.ELITE_HP + " health, x" + World.ELITE_DMG + " damage.", px + 16, dy + 8, Gui.SMALL, Gui.MUTED);
+            Gui.text(g2, "Strength: power (health x damage) vs the zone's weakest species. Names: ", px + 16, dy + 8, Gui.SMALL, Gui.MUTED);
+            int lx = px + 16 + g2.getFontMetrics(Gui.SMALL).stringWidth("Strength: power (health x damage) vs the zone's weakest species. Names: ");
+            for (AnimalType.Kind k : new AnimalType.Kind[]{AnimalType.Kind.ELITE, AnimalType.Kind.MINIBOSS, AnimalType.Kind.BOSS}) {
+                String label = k == AnimalType.Kind.ELITE ? "elite" : k == AnimalType.Kind.MINIBOSS ? "mini boss" : "boss";
+                Color c = k == AnimalType.Kind.ELITE ? HeroPanel.kindColor(AnimalType.elites().getFirst())
+                        : k == AnimalType.Kind.MINIBOSS ? HeroPanel.kindColor(AnimalType.miniBossesOf(0).getFirst()) : HeroPanel.kindColor(AnimalType.bossOfZone(0));
+                Gui.text(g2, label, lx, dy + 8, Gui.SMALL_BOLD, c);
+                lx += g2.getFontMetrics(Gui.SMALL_BOLD).stringWidth(label + "  ");
+            }
         }
         footer(gc, g2, py + ph);
+    }
+
+    /**
+     * Power (health x damage per second) of the wild species compared with the zone's weakest one: doubles per rung for
+     * regular species and elites (every role has the same power on a rung); bosses from their actual stats.
+     */
+    private static double strength(AnimalType t, double base) {
+        if (!t.boss) {
+            return Math.pow(2, t.rung - base);
+        }
+        double m = Progression.rungMul(base);
+        double ref = AnimalType.BASE_HP * m * AnimalType.BASE_DMG * m / 0.9;     // a skirmisher on the base rung
+        return t.hp * t.dmg / t.atk / ref;
     }
 
     private static Color strengthColor(double rel, int zoneSize) {

@@ -4,7 +4,8 @@ import java.awt.Color;
 import java.awt.Font;
 
 /**
- * Hero animals. Killing UNLOCK_KILLS animals of a type unlocks its hero: a much stronger version
+ * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
+ * and bosses) unlocks its hero: a much stronger version (the tamed stats x2.5 health, x2 damage)
  * that does not count in the army cap and grows with every further kill of that type.
  * At most MAX_DEPLOYED heroes fight at the same time; a dead hero comes back after RESPAWN seconds.
  */
@@ -12,6 +13,8 @@ public class HeroRoster {
 
     public static final int MAX_DEPLOYED = 5;
     public static final int UNLOCK_KILLS = 8;
+    /** Elites, mini bosses and bosses: hero after 3 kills. */
+    public static final int SPECIAL_UNLOCK_KILLS = 3;
     public static final double RESPAWN = 30;
 
     public static final double HP_MUL = 2.5;
@@ -31,17 +34,28 @@ public class HeroRoster {
         this.w = w;
     }
 
+    /** Every species can become a hero (bosses and mini bosses too, since 3.4.0). */
     public static boolean canBeHero(AnimalType t) {
-        return !t.boss;
+        return t != null;
+    }
+
+    /** Kills of a species needed for its hero: 8 for regular species, 3 for elites, mini bosses and bosses. */
+    public static int killsToUnlock(AnimalType t) {
+        return t.isRegular() ? UNLOCK_KILLS : SPECIAL_UNLOCK_KILLS;
     }
 
     public boolean isUnlocked(AnimalType t) {
-        return canBeHero(t) && kills[t.ordinal()] >= UNLOCK_KILLS;
+        return canBeHero(t) && kills[t.ordinal()] >= killsToUnlock(t);
     }
 
     /** Strength multiplier from kills (diminishing returns). */
     public double power(AnimalType t) {
-        return 1 + 0.25 * (Math.log(1 + kills[t.ordinal()] / 3.0) / Math.log(2));
+        return powerAt(kills[t.ordinal()]);
+    }
+
+    /** Hero health and damage multiplier after this many kills of its species: 1 + 0.25 x log2(1 + kills / 3). */
+    public static double powerAt(int kills) {
+        return 1 + 0.25 * (Math.log(1 + kills / 3.0) / Math.log(2));
     }
 
     public int deployedCount() {
@@ -72,14 +86,14 @@ public class HeroRoster {
         return respawn[t.ordinal()];
     }
 
-    /** A wild animal of this (base) type was killed by the player's team. */
+    /** A wild animal of this species was killed by the player's team. */
     public void onKill(AnimalType t) {
         if (!canBeHero(t)) {
             return;
         }
         int i = t.ordinal();
         kills[i]++;
-        if (kills[i] == UNLOCK_KILLS) {
+        if (kills[i] == killsToUnlock(t)) {
             w.stats.heroesUnlocked++;
             if (w.player != null) {
                 w.effects.text(w.player.x, w.player.y - w.ts * 2.2, "Hero " + t.displayName + " unlocked!", GOLD,
@@ -133,7 +147,7 @@ public class HeroRoster {
         }
         Unit h = new Unit(t, Unit.TEAM_PLAYER, w.ts);
         h.hero = true;
-        h.setSize(t.size * SIZE_MUL, w.ts);
+        h.setSize(t.tamedSize() * SIZE_MUL, w.ts);
         h.baseMaxHp = t.tamedHp * HP_MUL;
         h.baseDmg = t.tamedDmg * DMG_MUL;
         h.speed = t.speed * SPEED_MUL;

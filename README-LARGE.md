@@ -11,15 +11,16 @@ collect buys permanent upgrades for the shaman and the army size.
 Two independent modes:
 - **Adventure**: a huge island of 10 zones (Whisper Meadow, Thornwood Forest, Mirefen Swamp, Sunscorch Dunes,
   Redrock Canyon, Howling Peaks, Frostveil Tundra, Glimmer Grotto, Ashen Wastes, Dragon's Maw). Following the
-  road across a zone takes about 2 minutes of running. Each zone's boss guards the gate to the next one;
-  beating the Ember Dragon wins and starts a harder cycle. The world is streamed: only the area around the
-  shaman is loaded and simulated. Up to **6 adventure saves**, each with its own camp, heroes, bosses,
-  waystones and run in progress ("Save and quit" continues exactly where you were).
+  road across a zone takes about 2 minutes of running. Each zone's boss guards the gate to the next one and comes
+  back 5 minutes after each defeat (bosses are always tamed when defeated, and their hero needs 3 defeats);
+  beating the Ember Dragon wins the cycle, and a harder cycle starts when that run ends. The world is streamed:
+  only the area around the shaman is loaded and simulated. Up to **6 adventure saves**, each with its own camp,
+  heroes, bosses, waystones and run in progress ("Save and quit" continues exactly where you were).
   **Fog of war**: the map shows only what the shaman has seen, zone and boss names stay "???" until you have
   been there, and a species appears in the hero panel only once you have defeated one.
 - **Endless Survival**: an arena with waves of hunting creatures that climb the species ladder (each wave ~1.4x
-  stronger), a boss every 5 waves (the Ember Dragon every 50). Always a fresh start: no save, no camp upgrades,
-  only the best score and wave are kept.
+  stronger), a boss every 10 waves and a mini boss in between (the Ember Dragon every 50). Always a fresh
+  start: no save, no camp upgrades, only the best score and wave are kept.
 
 ## Technologies
 
@@ -63,7 +64,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.3.0.jar
+java -jar build\libs\JeuNerveux-3.4.0.jar
 ```
 
 ### Launch options
@@ -78,12 +79,14 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.openGates=true` | Debug: every zone gate starts open |
 | `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
 | `-Djn.god=true` | Debug: the shaman takes no damage |
+| `-Djn.respawn=<seconds>` | Debug: seconds before a defeated boss comes back (default 300) |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
 | `-Djn.autopilot.mode=slots` | Debug: opens the adventure saves screen and saves one frame |
 | `-Djn.autopilot.clicks=t:x,y;t:key=B;...` | Debug: clicks at screen point x,y (or presses a key) after t seconds; each is followed by a frame |
 | `-Djn.autopilot.mode=title` | Debug: the autopilot stays on the title screen (to script clicks there) |
+| `-Djn.autopilot.mode=boss` | Debug: the autopilot stays at its zone boss's lair and fights it every time it comes back (use with `-Djn.respawn`) |
 | `-Djn.autopilot.close=<seconds>` | Debug: closes the window after that time, like the player would (tests the save on close) |
 | `-Djn.shots=<folder>` | Debug: with the autopilot, saves a frame every 6 s |
 | `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
@@ -123,86 +126,97 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
 
 ### Creatures
 
-- 93 creatures and 10 bosses, one line each in `creatures.csv`: zones, role, behavior, body plan, size,
-  4 colors, look features, aggressive, pack size, spawn weight, hero kind, summons, tint, optional hp / damage.
-  Every zone has 10 to 14 creature types (neighbouring zones share a few).
-- Stats = **role profile x zone tier**: a zone-1 skirmisher has 40 HP and 5 damage; each zone multiplies HP by
-  1.6, damage by 1.5, XP by 1.58 and essence by 1.6. Roles: swarm, skirmisher, brute, tank, assassin, ranged,
-  flyer, support, bomber, boss.
+- 151 species, one line each in `creatures.csv`: zones, role, behavior, body plan, size, 4 colors, look features,
+  aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`) and
+  **kind**:
+  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (each one twice as strong
+    as the one before; a zone's weakest species sits one rung above the strongest of the zone before);
+  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, packs of 1-2, anywhere in their zone) between
+    the zone's strongest regular species; tameable like the others, worth 2 packs of rewards;
+  - **18 mini bosses** (2 per zone, zones 1-9): weaker than their zone boss, they will guard the gates that do not
+    lead to the next zone (3.5.0; for now they appear in Endless only);
+  - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
+    Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
+- A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
+  creature's size with a silver crown), its **hero** (the copy x2.5 health x2 damage, after 3 defeats) and the
+  **wild** guard, much stronger than its hero.
+- Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.41 each per rung;
+  the role (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves strength between
+  health and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
+  correction). The corrections are measured by `tools.BalanceSim tune`.
 - Behaviors (kept when tamed): **ranged** (homing shots, steps back), **flyer** (crosses water, bog and lava),
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
   wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
-  helpers in fights; tamed summons last 18 s), **venom** (poison over time). Summoned and split creatures give
-  less XP and essence.
-- Bosses: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth, Crystal Queen,
-  Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone that burns, summons whelps). Every boss
-  cleaves, slams, charges or summons depending on its behavior, and **enrages below 30 % health**.
-- Elites: 10 % of creatures (more in later Endless waves) are golden: 1.35x size, 2.5x HP, 1.8x damage,
-  3x rewards; they stay elite once tamed.
+  helpers in fights; tamed summons last 18 s), **venom** (poison over time). Bosses and mini bosses also cleave,
+  slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too). Summoned and split
+  creatures give less XP and essence.
 
 ### Progression
 
-- **Taming**: a creature defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank;
-  elites are 40 % harder to tame) if there is room; when full, it replaces the weakest minion only if it is
-  stronger. Bosses cannot be tamed.
-- **Leveling**: a level costs `min(30, 3 + 2.5 x (level - 1))` kills of a typical creature of the zone that
-  level belongs to (4 levels per zone): level 2 after a handful of kills, ~120 kills per zone later on.
-  Per level: shaman +7 % HP and +5 % damage, army +3 % HP/damage, **army size = 3 + level** (+ Leadership,
-  max 60). The shaman starts with 100 HP and 12 damage.
-- **Heroes**: 8 kills of a kind unlock its hero (2.5x HP, 2x damage, bigger, crowned). It grows with kills of
-  its kind (`1 + 0.25 log2(1 + kills/3)`), is outside the army cap, max 5 deployed, respawns 30 s after dying.
-  Adventure heroes are permanent (per save); Endless heroes start from zero each run.
-- **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated
-  (chosen in the Shaman Camp; beating a boss moves it forward). The run then starts at the level expected
-  there (`1 + 4 x zone`) with a band of 3 creatures from the zone before.
+Every number is in [MECHANICS.md](MECHANICS.md); in short:
+
+- **Taming**: a creature defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank);
+  bosses and mini bosses **always** join. When the army is full, a new creature replaces the weakest one only if it
+  is stronger.
+- **Leveling**: a level costs a few packs (2.5 at level 1, +0.25 per level, at most 8) of the species expected at
+  that level. Experience needed doubles about every level while a zone's creatures give a fixed amount, so
+  farming one zone slows down fast; the next zone's creatures give much more. Levels only give the shaman health
+  and the army size (**3 + level** + Leadership, max 60), never army strength.
+- **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero (2.5x HP, 2x
+  damage, bigger, crowned). It grows with kills of its species (`1 + 0.25 log2(1 + kills/3)`), is outside the army
+  cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless heroes start
+  from zero each run.
+- **Bosses**: the first defeat opens the zone's gates for good and moves the waystone; the boss comes back
+  **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
+- **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
+  in the Shaman Camp), at the level expected there with a full army of the zone before's strongest species.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
-  Spirit Bolt (4x shaman damage around you, 16 s). War Cry and Spirit Bolt are bought in the camp
-  (always unlocked in Endless). Dash: 4 s.
-- **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 % and nearby army 15 %.
-- **Regeneration**: 1.5 % HP per second after 7 s out of combat.
-- **Spirit Essence** (Adventure): from every kill, every level and the final victory. Kept by the save even
-  when you die or abandon. Spent in the **Shaman Camp** on 12 permanent upgrades: Vitality
-  (+12 % HP, 25 ranks), Strength (+10 % damage, 25), Pack Bond (+8 % army, 25), Leadership (+1 army, 20),
-  Taming, Companions (start with creatures of the zone before your waystone), Swiftness, Wisdom, Fortune,
-  Herbalism, War Cry, Spirit Bolt. Costs grow ~1.6x per zone's worth of ranks, like essence income.
-- **Cycles**: after a victory, cycle N+1: enemies +50 % per cycle, rewards +25 %, bosses and waystones reset.
+  Spirit Bolt (4x shaman damage + 8 % of max health around you, 16 s). War Cry and Spirit Bolt are bought in the
+  camp (always unlocked in Endless). Dash: 4 s.
+- **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 %.
+- **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not).
+- **Spirit Essence** (Adventure): from every kill, every level and the victory. Kept by the save even when you
+  die or abandon. Spent in the **Shaman Camp** on 10 permanent upgrades: Vitality, Leadership, Companions,
+  Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt.
+- **Cycles**: defeating the Ember Dragon wins the cycle (+300 essence) but the run goes on; when that run ends
+  (death, abandon, or "End run" in the pause menu) cycle N+1 starts: enemies +50 % per cycle, rewards +25 %,
+  bosses and waystones reset.
 - **Endless**: a fresh shaman every run (no camp upgrades, both abilities unlocked, 3 meadow creatures tamed,
-  first wave after 10 s); - **Endless**: a wave every 35 s (or 4 s after a clear), one zone table every 4 waves, enemies +3 % per wave
-  (+10 % per wave past wave 37), zone bosses in order every 5 waves, the Ember Dragon every 50 waves.
-  Score = kills x 10 + waves cleared x 100 + bosses x 500.
+  first wave after 10 s); a wave every 35 s (or 4 s after a clear) climbing the ladder (half a rung per wave),
+  elite packs now and then, a zone boss every 10 waves, a mini boss on the other multiples of 5, the Ember Dragon
+  every 50 waves. Score = kills x 10 + waves cleared x 100 + bosses x 500.
 - **Saves** (Adventure): 6 slots (title, Adventure). A slot keeps the camp, essence, heroes, defeated bosses,
   waystone, cycle, discovered species, zones entered and the explored map. "Save and quit" (pause menu) or
-  closing the window keeps the run in progress (position, level, army, run rewards) and "Continue" resumes it;
-  the run is also saved every 60 s. Dying, abandoning or winning ends the run. Delete asks for a confirmation.
+  closing the window keeps the run in progress (position, level, army, run rewards, boss timers) and "Continue"
+  resumes it; the run is also saved every 60 s. Dying, abandoning or ending the run after a victory ends it.
+  Delete asks for a confirmation.
 - **Fog of war** (Adventure, per save): the minimap and the world map show only the land seen (18 tiles around
-  the shaman, kept in 4x4-tile cells); wild creatures appear on the minimap only within sight; a boss marker
-  appears once its lair has been seen; zone names stay "???" until entered (map, camp waystone, saves screen).
-  A species is known once one is defeated: the hero panel lists only known species (a zone tab stays "?" until
-  its first one), a boss's health bar and the Endless boss banner say "???" until it has been beaten once, and
-  the first kill of a species shows "New species".
+  the shaman, kept in 4x4-tile cells); wild creatures appear on the minimap only within sight (elites as gold
+  dots); a boss marker appears once its lair has been seen; zone names stay "???" until entered (map, camp
+  waystone, saves screen). A species is known once one is defeated: the hero panel and the bestiary list only
+  known species, a boss's health bar and the Endless boss banner say "???" until it has been beaten once, and the
+  first kill of a species shows "New species".
 
 ### Balance targets
 
-Checked with `tools/BalanceSim` (full table in `MILESTONES.md`, M15). Camp tier k = ranks of
-{Vitality, Strength, Pack Bond, Leadership} = {2.5k, 2.5k, 2.5k, 2k}; boss z needs level `5 + 4 x (z-1)` and
-tier z, and fails one tier earlier. Boss strength was tuned zone by zone so that tier z wins about 75 % of the
-simulated fights.
+Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
+level expected there, with the army size of the camp tier of the zone (Vitality 2.5 ranks and Leadership 2 ranks
+per zone):
 
-| Boss | Level | Fails with (win %) | Beatable with (win %) |
+| Fight | Army | Target | Result |
 |---|---|---|---|
-| Rat King | 5 | T0 (0 %) | T1 (72 %) |
-| Alpha Fox | 9 | T1 (2 %) | T2 (78 %) |
-| Bog Hydra | 13 | T2 (0 %) | T3 (73 %) |
-| Sand Wyrm | 17 | T3 (7 %) | T4 (81 %) |
-| Canyon Behemoth | 21 | T4 (3 %) | T5 (73 %) |
-| Wolf Alpha | 25 | T5 (6 %) | T6 (86 %) |
-| Frost Mammoth | 29 | T6 (16 %) | T7 (74 %) |
-| Crystal Queen | 33 | T7 (20 %) | T8 (79 %) |
-| Magma Titan | 37 | T8 (13 %) | T9 (80 %) |
-| Ember Dragon | 41 | T9 (42 %) | T10 = max ranks (74 %) |
+| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 35-67% |
+| Same | Two species below | 10% or less | 0-6% |
+| A zone's weakest species | The zone before's strongest | Lost without the boss's hero | 0-4% |
+| Same | + the zone before's boss hero and 3 copies | ~65% | 62-68% |
+| Zone boss, first defeat | The zone's strongest (no heroes) | 35-65% | 26-50% |
+| Mini boss, first defeat | Same | 50-80% | 33-61% |
+| Boss or mini boss again | + its hero and 3 copies | Capped at 85% / 92% while the first defeat stays above 35% / 50% | 91-100% |
 
-The simulator ignores behaviors (breath, summons, ranged shots), regeneration, potions and abilities, so the
-real bosses, especially the dragon, hit harder than these numbers.
+Boss fights of big armies flip from lost to won within about x1.2 of boss strength, so the cap with the boss hero
+gives way to keeping the first defeat possible. The wild guard stays far stronger than its own hero (16 to 284
+times the power of its army copy; the hero is 7.8 times). The simulator ignores regular heroes, abilities,
+potions and summons, so real fights are easier than these numbers.
 
 ## The world
 
@@ -351,7 +365,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>` | Checks the species ladder and the bosses; `tune` measures the strength corrections, tunes pack sizes (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |
@@ -362,9 +376,11 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 There is no unit test suite. Three automated checks are used instead:
 
 - **Balance simulator** (`tools.BalanceSim`, run from the project folder): 160 simulated brawls per species
-  (army of the species just below, and of the one below that) and per boss (army of the zone's strongest and
-  second strongest species), the shaman's health against the creatures of his level, and an economy table (packs
-  needed per zone for its levels and its camp tier). `tune` takes about 10 minutes.
+  (army of the species just below, and of the one below that), per zone entrance (with and without the previous
+  boss's hero and copies) and per boss or mini boss (army of the zone's strongest species alone and with the
+  boss's hero, second strongest species), the shaman's health against the creatures of his level, and economy
+  tables (packs needed per zone for its levels and its camp tier, packs per level when farming). `tune` takes
+  about 5 minutes.
 - **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game (path finding around lakes and cliffs),
   buys upgrades between runs and logs FPS, worst frame, units, regions, level, army, heroes, kills, zone, bosses
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:

@@ -7,7 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Endless Survival: an arena, waves of hunting animals that grow stronger, a boss every 5 waves.
+ * Endless Survival: an arena, waves of hunting animals that grow stronger: a zone boss every 10 waves (the Ember
+ * Dragon every 50), a mini boss on the other multiples of 5, elite packs now and then (1 pack in 25).
  * Always a fresh start: no save, no camp upgrades (both abilities are unlocked), heroes and discovered species
  * start empty every run. Only the records are kept. Score = kills x 10 + waves x 100 + bosses x 500.
  */
@@ -93,7 +94,6 @@ public class EndlessMode extends GameMode {
         double rung = rungOf(wave);
         double top = AnimalType.ladder().getLast().rung;
         w.enemyMul = Progression.rungMul(Math.max(0, rung - top));
-        w.eliteChance = Math.min(0.30, 0.04 + 0.012 * wave);
         waveTimer = WAVE_TIME;
         clearTimer = -1;
         // Packs are tuned for the Adventure army (with Leadership): scale them to this run's army
@@ -102,10 +102,15 @@ public class EndlessMode extends GameMode {
         int packs = Math.min(MAX_PACKS, 2 + wave / 6);
 
         if (wave % 5 == 0) {
-            // The boss of the zone this wave is in (the Ember Dragon every 50 waves), brought to the wave's rung:
-            // like a zone boss against an army of its zone's strongest species
+            // The boss of the zone this wave is in (the Ember Dragon every 50 waves, a mini boss of that zone on the
+            // waves that are not multiples of 10), brought to the wave's rung: like a zone boss against an army of its
+            // zone's strongest species
             int b = wave % 50 == 0 ? 9 : Math.min(8, Progression.zoneOfRung(rung));
             AnimalType boss = AdventureLayout.BOSSES[b];
+            List<AnimalType> minis = AnimalType.miniBossesOf(b);
+            if (wave % 10 != 0 && !minis.isEmpty()) {
+                boss = minis.get((wave / 10) % minis.size());
+            }
             if (edgeSpot(w.tmp)) {
                 WildPack p = w.spawnPack(boss, w.tmp[0], w.tmp[1], 1, 999);
                 p.hunting = true;
@@ -122,9 +127,12 @@ public class EndlessMode extends GameMode {
             showBanner("Wave " + wave, 2);
         }
 
-        List<AnimalType> pool = AnimalType.CAPTURABLE;
+        List<AnimalType> pool = AnimalType.ladder();
+        List<AnimalType> elites = AnimalType.elites();
         for (int i = 0; i < packs && wildCount() < MAX_WILD; i++) {
-            AnimalType t = AnimalType.pickNear(pool, rung, 1.5, 0.6);
+            AnimalType t = Math.random() < World.ELITE_PACK_CHANCE
+                    ? AnimalType.pickNear(elites, rung, 3, 1.5)
+                    : AnimalType.pickNear(pool, rung, 1.5, 0.6);
             int n = Math.max(1, (int) Math.round(t.packSize() * armyShare));
             if (!edgeSpot(w.tmp)) {
                 break;

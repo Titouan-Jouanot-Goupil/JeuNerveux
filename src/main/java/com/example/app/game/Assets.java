@@ -17,9 +17,9 @@ import java.util.Map;
 public final class Assets {
 
     public static final int V_NORMAL = 0;
-    public static final int V_ELITE = 1;
     public static final int V_FLASH = 2;
 
+    /** Health bar of a wild elite species. */
     public static final Color ELITE_TINT = new Color(255, 200, 40);
 
     /** -Djn.classicArt=true uses the original PNG illustrations instead of the pixel art. */
@@ -85,9 +85,6 @@ public final class Assets {
                 }
                 if (type.tint != null) {
                     base = tinted(base, type.tint, 0.45f);
-                }
-                if (variant == V_ELITE) {
-                    base = tinted(base, ELITE_TINT, 0.40f);
                 }
             }
             image = base;

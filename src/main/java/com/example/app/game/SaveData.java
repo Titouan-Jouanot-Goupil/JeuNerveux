@@ -25,8 +25,11 @@ import java.util.Properties;
 public final class SaveData {
 
     public static final int SLOTS = 6;
-    /** Balance version: 2 = species ladder (3.2.0). Older saves get their removed upgrades refunded. */
-    public static final int BALANCE = 2;
+    /**
+     * Balance version: 2 = species ladder (3.2.0), 3 = elite species and one-rung zone gap (3.4.0: the golden elites
+     * are gone). Older saves get their removed upgrades refunded and their tamed creatures the current species stats.
+     */
+    public static final int BALANCE = 3;
     private static SaveData current;
     private static boolean migrated;
 
@@ -55,6 +58,8 @@ public final class SaveData {
     public int victories;
     public int cycle;               // adventure victories make the next cycle harder
     public int waystone;            // zone the next adventure starts in (entrance of an unlocked zone)
+    /** The Ember Dragon fell in the run in progress: the next cycle starts when that run ends. */
+    public boolean cycleWon;
 
     // Stats
     public int runs;
@@ -70,6 +75,8 @@ public final class SaveData {
         public double xp, essence;
         public double time;
         public int kills, captures, maxArmy, bossesKilled, heroesUnlocked;
+        /** Seconds before each zone's defeated boss comes back (0 = there). */
+        public final double[] respawn = new double[16];
         public final List<Minion> minions = new ArrayList<>();
     }
 
@@ -77,9 +84,8 @@ public final class SaveData {
     public record Minion(AnimalType type, boolean elite, double size, double baseHp, double baseDmg,
                          double atkInterval, double speed, double hpRatio) {
         /** A creature with the current stats of its species (saves made before the species ladder). */
-        static Minion of(AnimalType t, boolean elite, double hpRatio) {
-            return new Minion(t, elite, t.size * (elite ? World.ELITE_SIZE : 1), t.tamedHp * (elite ? World.ELITE_HP : 1),
-                    t.tamedDmg * (elite ? World.ELITE_DMG : 1), t.atk, t.speed, hpRatio);
+        static Minion of(AnimalType t, double hpRatio) {
+            return new Minion(t, false, t.tamedSize(), t.tamedHp, t.tamedDmg, t.atk, t.speed, hpRatio);
         }
     }
 
@@ -356,6 +362,7 @@ public final class SaveData {
         d.victories = intOf(props, "victories");
         d.cycle = intOf(props, "cycle");
         d.waystone = intOf(props, "waystone");
+        d.cycleWon = "true".equals(props.getProperty("cycleWon"));
         d.runs = intOf(props, "runs");
         d.totalKills = intOf(props, "totalKills");
         if ("true".equals(props.getProperty("run"))) {
@@ -372,6 +379,9 @@ public final class SaveData {
             r.maxArmy = intOf(props, "run.maxArmy");
             r.bossesKilled = intOf(props, "run.bossesKilled");
             r.heroesUnlocked = intOf(props, "run.heroesUnlocked");
+            for (int z = 0; z < r.respawn.length; z++) {
+                r.respawn[z] = doubleOf(props, "run.respawn." + z);
+            }
             int n = intOf(props, "run.minions");
             for (int i = 0; i < n; i++) {
                 String[] f = props.getProperty("run.minion." + i, "").split(";");
@@ -382,7 +392,7 @@ public final class SaveData {
                 try {
                     boolean elite = "1".equals(f[1]);
                     double hpRatio = Double.parseDouble(f[7]);
-                    r.minions.add(oldBalance ? Minion.of(t, elite, hpRatio)
+                    r.minions.add(oldBalance ? Minion.of(t, hpRatio)
                             : new Minion(t, elite, Double.parseDouble(f[2]), Double.parseDouble(f[3]),
                             Double.parseDouble(f[4]), Double.parseDouble(f[5]), Double.parseDouble(f[6]), hpRatio));
                 } catch (NumberFormatException ignored) {
@@ -468,6 +478,9 @@ public final class SaveData {
         props.setProperty("victories", String.valueOf(victories));
         props.setProperty("cycle", String.valueOf(cycle));
         props.setProperty("waystone", String.valueOf(waystone));
+        if (cycleWon) {
+            props.setProperty("cycleWon", "true");
+        }
         props.setProperty("runs", String.valueOf(runs));
         props.setProperty("totalKills", String.valueOf(totalKills));
         if (run != null) {
@@ -485,6 +498,11 @@ public final class SaveData {
             props.setProperty("run.maxArmy", String.valueOf(r.maxArmy));
             props.setProperty("run.bossesKilled", String.valueOf(r.bossesKilled));
             props.setProperty("run.heroesUnlocked", String.valueOf(r.heroesUnlocked));
+            for (int z = 0; z < r.respawn.length; z++) {
+                if (r.respawn[z] > 0) {
+                    props.setProperty("run.respawn." + z, String.valueOf(Math.round(r.respawn[z])));
+                }
+            }
             props.setProperty("run.minions", String.valueOf(r.minions.size()));
             for (int i = 0; i < r.minions.size(); i++) {
                 Minion m = r.minions.get(i);

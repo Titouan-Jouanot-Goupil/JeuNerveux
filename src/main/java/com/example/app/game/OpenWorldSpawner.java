@@ -7,7 +7,8 @@ import java.util.ArrayList;
 /**
  * Keeps a huge world alive only around the shaman: packs spawn in a ring around him (from the spawn table
  * of the zone under the chosen point) and calm packs far behind are removed. Bosses appear when the shaman
- * comes near their arena and leave (fully healed) when he goes far away without fighting them.
+ * comes near their arena and leave (fully healed) when he goes far away without fighting them. A defeated boss
+ * comes back {@link #BOSS_RESPAWN} seconds (run time) after its death, so it can be fought again for its hero.
  */
 public final class OpenWorldSpawner {
 
@@ -28,21 +29,44 @@ public final class OpenWorldSpawner {
     /** Wild creatures kept around the shaman at most (late zones have big packs). */
     public static final int TARGET_UNITS = 150;
     public static final double LEASH_TILES = 10;
+    /** Seconds before a defeated boss comes back (-Djn.respawn=<seconds> to test). */
+    public static final double BOSS_RESPAWN = Double.parseDouble(System.getProperty("jn.respawn", "300"));
 
     private final World w;
     private final WorldInfo info;
     private final Rules rules;
     public final Unit[] bosses;
-    public final boolean[] defeated;
+    /** Run time (World.stats.time) from which each zone's boss may appear again. */
+    public final double[] respawnAt;
     private double timer;
     private final ArrayList<WildPack> scratch = new ArrayList<>();
 
-    public OpenWorldSpawner(World w, WorldInfo info, Rules rules, boolean[] defeated) {
+    public OpenWorldSpawner(World w, WorldInfo info, Rules rules) {
         this.w = w;
         this.info = info;
         this.rules = rules;
         this.bosses = new Unit[info.zones];
-        this.defeated = defeated;
+        this.respawnAt = new double[info.zones];
+    }
+
+    /** A boss of zone z died: it comes back after BOSS_RESPAWN seconds. */
+    public void onBossKilled(int z) {
+        bosses[z] = null;
+        respawnAt[z] = w.stats.time + BOSS_RESPAWN;
+    }
+
+    /** Seconds before the boss of zone z may appear again (0 = it can). */
+    public double respawnLeft(int z) {
+        return Math.max(0, respawnAt[z] - w.stats.time);
+    }
+
+    private static boolean hasLivingBoss(WildPack pack) {
+        for (Unit m : pack.members) {
+            if (m.boss && !m.dead) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public void update(double dt) {
@@ -59,8 +83,8 @@ public final class OpenWorldSpawner {
         scratch.addAll(w.packs);
         int near = 0, nearUnits = 0;
         for (WildPack pack : scratch) {
-            if (pack.type.boss) {
-                continue;
+            if (pack.type.boss && hasLivingBoss(pack)) {
+                continue;     // the boss's pack is handled below; once it is dead its escorts leave like any pack
             }
             double d = p.distanceTo(pack.homeX, pack.homeY);
             if (d > DESPAWN_TILES * ts && !pack.aggro && !pack.returning) {
@@ -108,14 +132,15 @@ public final class OpenWorldSpawner {
         // Bosses
         for (int z = 0; z < info.zones; z++) {
             int[] b = info.boss[z];
-            if (b == null || (z < defeated.length && defeated[z])) {
+            if (b == null) {
                 continue;
             }
             double bx = b[0] * ts + ts / 2.0, by = b[1] * ts + ts * 0.8;
             double d = p.distanceTo(bx, by);
             Unit boss = bosses[z];
-            if ((boss == null || boss.dead) && d < BOSS_SPAWN_TILES * ts) {
+            if ((boss == null || boss.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= respawnAt[z]) {
                 bosses[z] = rules.spawnBoss(z, bx, by);
+                System.out.printf("[BOSS] zone %d: %s appears (t=%.0f s)%n", z, bosses[z].type.id, w.stats.time);
             } else if (boss != null && !boss.dead && d > BOSS_DESPAWN_TILES * ts
                     && (boss.pack == null || !boss.pack.aggro)) {
                 if (boss.pack != null) {

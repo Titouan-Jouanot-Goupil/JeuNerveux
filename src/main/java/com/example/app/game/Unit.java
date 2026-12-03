@@ -90,7 +90,9 @@ public class Unit {
             speed = type.speed;
             reach = type.reach * tileSize;
             boss = type.boss;
-            setSize(type.size, tileSize);
+            elite = type.isElite();
+            // A tamed boss or mini boss shrinks to a creature's size (its army copy and its hero)
+            setSize(tamed ? type.tamedSize() : type.size, tileSize);
         }
         hp = maxHp;
         thinkTimer = Math.random() * 0.3;
@@ -187,7 +189,7 @@ public class Unit {
         if (hero) {
             return "Hero " + type.displayName;
         }
-        return (elite ? "Elite " : "") + type.displayName;
+        return type.displayName;
     }
 
     // DRAW
@@ -232,7 +234,7 @@ public class Unit {
             image = Assets.player(frame, dpx, flash);
         } else {
             int frame = moving && ((int) (animTime * 7) % 2 == 1) ? 1 : 0;
-            image = Assets.animal(type, facingLeft, flash ? Assets.V_FLASH : (elite ? Assets.V_ELITE : Assets.V_NORMAL), dpx, frame);
+            image = Assets.animal(type, facingLeft, flash ? Assets.V_FLASH : Assets.V_NORMAL, dpx, frame);
         }
 
         // Small hop while walking (the animal sprites have a single frame)
@@ -248,8 +250,8 @@ public class Unit {
         int top = sy - (int) (ih * 0.95) - bob;
         g2.drawImage(image, sx - iw / 2 + lunge, top, null);
 
-        if (hero) {
-            drawCrown(g2, sx, top);
+        if (hero || (boss && team == TEAM_PLAYER)) {
+            drawCrown(g2, sx, top);     // heroes gold, tamed bosses silver
         }
     }
 
@@ -261,9 +263,9 @@ public class Unit {
         int y0 = top + dpx / 8;
         int[] xs = {x0, x0, x0 + w / 4, x0 + w / 2, x0 + 3 * w / 4, x0 + w, x0 + w};
         int[] ys = {y0 + h, y0, y0 + h / 2, y0, y0 + h / 2, y0, y0 + h};
-        g2.setColor(HERO_RING);
+        g2.setColor(hero ? HERO_RING : SILVER);
         g2.fillPolygon(xs, ys, xs.length);
-        g2.setColor(new Color(120, 80, 0));
+        g2.setColor(hero ? new Color(120, 80, 0) : new Color(70, 70, 80));
         g2.setStroke(THIN);
         g2.drawPolygon(xs, ys, xs.length);
     }
@@ -287,6 +289,7 @@ public class Unit {
     private static final Color ALLY_SHADOW = new Color(40, 200, 70, 70);
     private static final Color ALLY_RING = new Color(90, 255, 120, 150);
     private static final Color HERO_RING = new Color(255, 215, 60);
+    private static final Color SILVER = new Color(215, 220, 230);
     private static final Color BAR_BACK = new Color(20, 20, 20, 200);
     private static final Color BAR_ALLY = new Color(80, 220, 90);
     private static final Color BAR_ENEMY = new Color(230, 60, 50);

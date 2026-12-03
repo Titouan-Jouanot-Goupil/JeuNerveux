@@ -94,6 +94,19 @@ public final class Gui {
         g.drawString(text, x, y);
     }
 
+    /** The text, cut with "..." so that it fits in maxWidth pixels. */
+    public static String fit(Graphics2D g, String text, Font font, int maxWidth) {
+        FontMetrics fm = g.getFontMetrics(font);
+        if (fm.stringWidth(text) <= maxWidth) {
+            return text;
+        }
+        String s = text;
+        while (s.length() > 1 && fm.stringWidth(s + "...") > maxWidth) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s.strip() + "...";
+    }
+
     public static void textCentered(Graphics2D g, String text, int cx, int y, Font font, Color color) {
         g.setFont(font);
         int w = g.getFontMetrics().stringWidth(text);

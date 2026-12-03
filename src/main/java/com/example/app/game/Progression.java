@@ -6,8 +6,8 @@ package com.example.app.game;
  * <ul>
  *   <li>Every species sits on a <b>rung</b>: inside a zone each species is twice as strong (hp x damage) as the
  *   one before it, so hp and damage both grow by {@link #RUNG_STAT} per rung.</li>
- *   <li>The weakest species of a zone sits half a rung below the strongest of the previous zone: stronger than
- *   its second strongest, weaker than its strongest ({@link #ZONE_OVERLAP}).</li>
+ *   <li>The weakest species of a zone sits one rung above the strongest of the previous zone ({@link #ZONE_OVERLAP}
+ *   = 0): an army of the previous zone's strongest species needs the zone boss's hero to beat it.</li>
  *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
  *   the rung he is expected to fight) and the army size.</li>
  * </ul>
@@ -18,8 +18,8 @@ public final class Progression {
     public static final int ZONES = 10;
     /** Hp and damage gained per rung: the power (damage per second x hp) doubles. */
     public static final double RUNG_STAT = Math.sqrt(2);
-    /** The next zone starts this many rungs early: its weakest species is half a rung below the strongest of the zone. */
-    public static final double ZONE_OVERLAP = 1.5;
+    /** The next zone starts this many rungs early (0: its weakest species is one rung above the zone's strongest). */
+    public static final double ZONE_OVERLAP = 0;
 
     /** First rung of each zone; BASE[ZONES] is where an eleventh zone would start. */
     private static final double[] BASE = new double[ZONES + 1];

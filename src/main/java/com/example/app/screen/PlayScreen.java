@@ -1,8 +1,10 @@
 package com.example.app.screen;
 
 import com.example.app.GameCanvas;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
 import com.example.app.game.Hud;
+import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 import com.example.app.handler.Keybinds.Action;
@@ -99,7 +101,14 @@ public class PlayScreen implements Screen {
             if (Gui.button(gc, g2, cx - 130, 302, 260, 44, "Controls", true)) {
                 controls.open();
             }
-            if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "Abandon run", world.player != null)) {
+            if (world.mode instanceof AdventureMode adv && adv.canEndCycle()) {
+                // The Ember Dragon fell during this run: ending it starts the next cycle
+                int next = SaveData.get().cycle + 2;
+                if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "End run (start cycle " + next + ")", world.player != null)) {
+                    paused = false;
+                    adv.endCycleRun();
+                }
+            } else if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "Abandon run", world.player != null)) {
                 paused = false;
                 world.endRun(false, "Run abandoned");
             }

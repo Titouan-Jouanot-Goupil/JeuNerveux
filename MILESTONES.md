@@ -25,6 +25,7 @@ Each milestone is one commit; the version is in the commit message.
 | M16 | v3.1.0 | Adventure save slots and fog of war | Done |
 | M17 | v3.2.0 | Species ladder rebalance | Done |
 | M18 | v3.3.0 | Key mapping, bestiary, strength by size, mechanics doc, AI picture import | Done |
+| M19 | v3.4.0 | Elites, mini bosses and bosses as species, boss respawn, 3-defeat heroes | Done |
 
 ---
 
@@ -536,3 +537,63 @@ Checks: title screen and Controls captured; Pause rebound to P + K by clicks and
 written with it; Adventure autopilot run: B opens and closes the bestiary, P pauses and resumes, 60 FPS;
 spawned mice, moles and stags drawn small, medium and big in the meadow; bestiary after kills (mouse x1.0, rat
 x2.0, kills and tamed counts); the bundled world rebuilt with the same report.
+
+---
+
+## M19 - Elites, mini bosses and bosses as species (v3.4.0)
+
+- **Species kinds** (`AnimalType.Kind`, new `kind` column in `creatures.csv`): 151 species. Each zone has its
+  regular species (93, on the ladder), **3 elites** (30 new species), **2 mini bosses** (18 new species, zones
+  1-9) and its **zone boss**, each with its own name and look (existing body plans, new colours and features).
+  The golden "elite" variant of any creature is gone (`World.makeElite`, `Assets.V_ELITE`).
+- **Ladder gap**: `Progression.ZONE_OVERLAP` 1.5 -> 0. A zone's weakest species is one rung above the strongest of
+  the zone before (rungs 0-9, 10-18, 19-28 ... 86-92).
+- **Elites**: about 1 pack in 25 (`World.ELITE_PACK_CHANCE`), packs of 1-2, anywhere in their zone, on rungs
+  top - 2.5, top - 1.5 and top - 0.5. Tamed like regular species; worth 2 packs of XP and essence.
+- **Bosses and mini bosses have three states**: the **army copy** (always tamed on every defeat, even into a full
+  army; drawn at 55% of the wild size with a silver crown, keeps the boss behaviors), the **hero** (after 3
+  defeats, the copy x2.5 health x2 damage) and the **wild** guard, far stronger than its hero (power 25 to 300
+  times the copy, the hero is 7.8 times).
+- **Boss respawn**: a defeated boss comes back 5 minutes (run time) later and 5 minutes into a new run
+  (`OpenWorldSpawner.respawnAt`, `-Djn.respawn=<s>`); repeat defeats give their full rewards, a copy and a hero
+  kill, without the first-defeat effects (gates, waystone, banner). Timers are kept by Save and quit
+  (`run.respawn.*`).
+- **Ember Dragon**: the first defeat wins the cycle (+300 essence, banner) and the run goes on; the pause menu
+  shows "End run (start cycle N)"; the next cycle starts when that run ends (`save.cycleWon`).
+- **Heroes**: 8 kills for a regular species, 3 for an elite, mini boss or boss; each species counts its own kills
+  (bosses no longer credit their base species). Hero panel: 5 columns of small cards, kind labels (Elite, Mini
+  boss, Boss), up to 16 species per zone. Bestiary: every kind with its colour, where it lives or guards, and
+  its hero stats.
+- **Endless**: elite packs at the same 1-in-25 chance; a zone boss every 10 waves, a mini boss on the other
+  multiples of 5.
+- **Saves**: `BALANCE = 3`. Older saves load their army as the normal species (golden elites become plain).
+- **BalanceSim** tunes the new rules: boss copies fight like a species 1.5 rungs above the zone's strongest (mini
+  bosses 1 rung); wild bosses are made as strong as needed for an army of the zone's strongest species (no
+  heroes) to win at most 65% alone and 85% with the boss's hero and 3 copies, but never below 35% alone (mini
+  bosses 80% / 92% / 50%); a zone's weakest species is tuned so that army wins ~65% with the previous boss's
+  hero and copies and 25% or less without. Boss fights of big armies flip from lost to won within about x1.2 of
+  boss strength, so the floor wins everywhere: first defeats 26-50% (mini bosses 33-61%), fights with the boss
+  hero 91-100%.
+  `REGULAR_HEROES` (0) can add deployed regular heroes to those fights. Penguins and spore imps (exploders) move
+  from first to third place in their zone: as entrance species they needed packs of ~90, and second, a tank army
+  of the zone before beat them every time.
+- **Leveling** stays exponential (checked): XP per level about x2.2 per level, a zone's creatures give fixed XP.
+- Logs: `[ELITE]`, `[BOSS] ... appears / defeated`, `[TAME]`; autopilot `-Djn.autopilot.mode=boss` stays at the
+  zone boss's lair.
+
+Checks: `BalanceSim tune` (about 3 minutes) then the report: boss copies x1.0 to x1.6 the power of their zone's
+strongest species (they always get into a full army), wild bosses 16 to 284 times their copy's power; first
+defeats 26-50% (mini bosses 33-61%) for an army without heroes, 91-100% with the boss's hero and 3 copies (the
+x1.2 edge of big fights: both targets cannot hold); zone entrances 0-4% without the previous boss's hero,
+62-68% with it; leveling still about x2.2 per level. In the game (autopilot, test saves in `build/`):
+- next to the Rat King with `-Djn.autopilot.mode=boss -Djn.respawn=15`: 6 defeats in 170 s, each one tamed into
+  the full army (22/22), "first time" then "again", hero unlocked at the 3rd defeat and deployed; captures of
+  the hero panel (Rat King card, Boss tag) and the bestiary (wild 16.1K health, army copy 3995), copies drawn
+  small with silver crowns;
+- a fresh Adventure run: 2 elite packs in 150 s (Hornet Queen, Thornback Hare);
+- a save with the cycle won: the pause menu shows "End run (start cycle 2)", the run ends with "Victory!", the
+  save gets cycle 1, victories 1, bosses and waystone reset;
+- the Ember Dragon itself: 60 Obsidian Knights and 5 heroes (even with huge kill counts) lost to it and the
+  Knight packs around its lair; the simulator leaves out its fire breath, its whelps and nearby packs, so the
+  final fight is much harder in the game than in the tables. To look at separately.
+

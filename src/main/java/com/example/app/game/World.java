@@ -67,9 +67,9 @@ public class World {
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
     public static final int MAX_ARMY = 60;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
-    public static final double ELITE_CHANCE = 0.10;     // share of wild animals that are elite
-    public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank, elites x0.6)
-    public static final double ELITE_HP = 2.5, ELITE_DMG = 1.8, ELITE_SIZE = 1.35;
+    public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); bosses and mini bosses: always
+    /** Share of new packs that are an elite species (1 in 25). */
+    public static final double ELITE_PACK_CHANCE = 0.04;
 
     // Progression state (upgrade multipliers are set by the mode from the save file)
     public int level = 1;
@@ -79,7 +79,6 @@ public class World {
     public double essenceMul = 1;
     public double captureChance = CAPTURE_CHANCE;
     public double enemyMul = 1, rewardMul = 1;   // harder cycles / endless waves
-    public double eliteChance = ELITE_CHANCE;
     public double essenceEarned;
     private boolean committed;
 
@@ -181,26 +180,11 @@ public class World {
         return pack;
     }
 
-    /** Golden elite: bigger, much tougher, x3 XP and essence. Stays elite when tamed. */
-    public void makeElite(Unit u) {
-        u.elite = true;
-        u.setSize(u.type.size * ELITE_SIZE, ts);
-        boolean tamed = u.team == Unit.TEAM_PLAYER;
-        u.baseMaxHp = (tamed ? u.type.tamedHp : u.type.hp) * ELITE_HP;
-        u.baseDmg = (tamed ? u.type.tamedDmg : u.type.dmg) * ELITE_DMG;
-        u.maxHp = u.baseMaxHp;
-        u.hp = u.maxHp;
-        u.dmg = u.baseDmg;
-    }
-
     /** Add wild animals around the home of an existing pack (boss escorts...). */
     public void addToPack(WildPack pack, AnimalType type, int count) {
         double x = pack.homeX, y = pack.homeY;
         for (int i = 0; i < count; i++) {
             Unit u = new Unit(type, Unit.TEAM_WILD, ts);
-            if (!type.boss && Math.random() < eliteChance) {
-                makeElite(u);
-            }
             u.rescale(enemyMul, enemyMul);
             u.hp = u.maxHp;
             double angle = Math.random() * Math.PI * 2;
@@ -841,9 +825,9 @@ public class World {
     private void onWildKilled(Unit v) {
         stats.kills++;
         discover(v.type);
-        gainXp(v.type.xp * (v.elite ? 3 : 1) * rewardMul * v.rewardMul);
-        addEssence(v.type.essence * (v.elite ? 3 : 1) * rewardMul * v.rewardMul);
-        heroes.onKill(v.type.baseType());
+        gainXp(v.type.xp * rewardMul * v.rewardMul);
+        addEssence(v.type.essence * rewardMul * v.rewardMul);
+        heroes.onKill(v.type);
         Unit m = tryCapture(v);
         if (m != null) {
             effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
@@ -931,10 +915,6 @@ public class World {
         if (t == null) {
             return;
         }
-        AnimalType base = t.baseType();
-        if (base != null && base != t) {
-            discover(base);
-        }
         if (!discovered[t.ordinal()]) {
             discovered[t.ordinal()] = true;
             if (player != null && mode.announcesDiscoveries()) {
@@ -949,7 +929,6 @@ public class World {
             return null;
         }
         Unit m = new Unit(s.type(), Unit.TEAM_PLAYER, ts);
-        m.elite = s.elite();
         m.setSize(s.size(), ts);
         m.baseMaxHp = s.baseHp();
         m.baseDmg = s.baseDmg();
@@ -1049,32 +1028,36 @@ public class World {
 
     /** Turn a killed wild animal into a minion if there is room (or if it beats the weakest one). */
     public Unit tryCapture(Unit victim) {
-        if (victim.boss || victim.type == null) {
+        if (victim.type == null) {
             return null;
         }
-        // Taming is not guaranteed (Taming upgrade raises the chance, elites resist)
-        double chance = captureChance * (victim.elite ? 0.6 : 1);
-        if (Math.random() >= chance) {
+        // Taming is not guaranteed (the Taming upgrade raises the chance); bosses and mini bosses always join
+        boolean bossKind = victim.type.boss;
+        if (!bossKind && Math.random() >= captureChance) {
             effects.text(victim.x, victim.y - victim.px * 0.6, "fled", ESCAPED_TEXT);
             return null;
         }
         Unit m = new Unit(victim.type, Unit.TEAM_PLAYER, ts);
-        m.elite = victim.elite;
-        m.setSize(victim.px / (double) ts, ts);
-        // Keeps the elite / split share of the wild creature, with the tamed strength correction
+        if (!bossKind) {
+            m.setSize(victim.px / (double) ts, ts);     // split copies stay small (a tamed boss shrinks, see Unit)
+        }
+        // Keeps the split share of the wild creature, with the tamed strength correction (a boss: its army copy)
         m.baseMaxHp = victim.baseMaxHp * victim.type.tamedHp / victim.type.hp;
         m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
         m.maxHp = 1;
         m.hp = 1;
         m.rescale(minionMul(), minionMul());
         m.hp = m.maxHp;
-        m.atkInterval = victim.atkInterval;
-        m.speed = victim.speed;
+        if (!bossKind) {
+            m.atkInterval = victim.atkInterval;
+            m.speed = victim.speed;       // (an enraged boss's speed is not kept)
+        }
         m.setPosition(victim.x, victim.y);
 
         if (army.isFull()) {
+            // A full army swaps out its weakest creature for a stronger one; a boss's army copy always gets in
             Unit weakest = army.weakest();
-            if (weakest == null || Army.power(weakest) >= Army.power(m)) {
+            if (weakest == null || (!bossKind && Army.power(weakest) >= Army.power(m))) {
                 return null;
             }
             weakest.dead = true;
@@ -1085,6 +1068,9 @@ public class World {
         army.minions.add(m);
         army.assignSlots();
         addUnit(m);
+        if (bossKind) {
+            System.out.printf("[TAME] %s army copy joined (army %d/%d)%n", m.type.id, army.size(), army.cap);
+        }
         stats.captures++;
         tamed[m.type.ordinal()]++;
         effects.ring(m.x, m.y, 4, ts, new Color(120, 255, 140), 0.45);
@@ -1141,7 +1127,7 @@ public class World {
             u.draw(g2, camX, camY);
         }
         for (Unit u : drawList) {
-            u.drawHealthBar(g2, camX, camY, u.isPlayer || u.boss);
+            u.drawHealthBar(g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
         }
         behaviors.draw(g2, camX, camY);
         effects.drawTop(g2, camX, camY);
