@@ -30,6 +30,7 @@ Each milestone is one commit; the version is in the commit message.
 | M21 | v3.4.2 | Bosses and mini bosses kill the weakest first, every win costs most of the zone's strongest species | Done |
 | M22 | v3.5.0 | Day and night, roaming packs, clearer bestiary, species-gated leveling | Done |
 | M23 | v3.5.1 | Species fight each other, 1.5x packs, hero health in the HUD | Done |
+| M24 | v3.6.0 | Gemini world v2, side gates guarded by mini bosses, islets | Done |
 
 ---
 
@@ -730,3 +731,48 @@ creatures killed by other species, 72 by the shaman's side. Deaths of the shaman
 The extra packs make the level 1 start much harder, the fights barely change it; kills per second by the shaman's
 side stay as in 3.5.0 (0.31 vs 0.32: the fights take the extra packs). Captures: hero rows with two heroes
 (`build/shots/v351`).
+
+## M24 - Gemini world v2, side gates guarded by mini bosses, islets (v3.6.0)
+
+- **New world picture** from Gemini's second map (`docs/maps/gemini_world_v2.jpg`), adapted by a reproducible tool,
+  `tools/AdaptMap.java` (`java tools/AdaptMap.java`):
+  - palette snap, the label boxes and small black specks erased, Gemini's gates and dots removed;
+  - regions found from seeds; the swamp's south lobe joins the swamp, the sand arc joins Howling Peaks, the forest
+    strip along the lagoon joins the forest; specks of coast cut off by the outline join their zone;
+  - recoloured in route order (meadow, forest, swamp, dunes, canyon, peaks, tundra, grotto, ash, lair);
+  - every wall redrawn 3 px wide where two zones touch (the coast outline goes);
+  - 9 magenta route gates and 8 cyan side gates on the shared walls (Gemini's spots where they fit; forest-dunes
+    skipped, too close to forest-canyon; none into the lair); each gate also covers 2 px of land on both sides of
+    its wall, so its opening stays wide once scaled (15-42 open tiles per side instead of 3-20);
+  - roads redrawn through hand-picked waypoints (shortest path kept off the walls, then smoothed), a branch to
+    each side gate and 5 dead-end spurs; start, boss and dragon dots.
+  The old picture is kept as `docs/maps/world_v3.png`.
+- **World builder** (`WorldBuilder.VERSION` 3, `WorldFormat.VERSION` 2: worlds are rebuilt):
+  - cyan `#00FFFF` side gates; the zone order follows the magenta gates only;
+  - every gate has an id (route gate = its zone, side gates after) kept from the picture to the tiles; gate tiles
+    store 64 + id in the zone layer (`RegionTiles.zone` maps them back to the lower zone);
+  - `world.properties` lists the gates (zones, route flag, center, mini boss spot about 12 tiles inside the lower
+    zone) and the islands;
+  - islets (land no gate reaches, under a quarter of a zone) keep their own biome with no zone, no spawns, and are
+    no longer filled with obstacles; the road waypoints and the scale use route gates only.
+- **Mini bosses guard the side gates** (`OpenWorldSpawner` guards, `AdventureMode.spawnGuard`): the lower zone's
+  mini bosses in turn, 2 escorts, appear within 45 tiles and leave beyond 70; the first defeat opens the gate for
+  good ("A side gate opens!", cyan ring); they come back 5 minutes after each defeat, never stronger. Usual mini
+  boss rewards, tamed copy and hero after 3 defeats; their health bar shows like a boss's.
+- **Save**: opened side gates `gate.<id>` with `gates.world=<world hash>` (cleared when the world changes, and on a
+  new cycle); mini boss timers `run.guard.<id>`. A run saved on another world goes on from its waystone.
+- **World map**: gates once seen (route gold, side cyan, grey once open), side gate mini bosses in orange.
+- Debug: `-Djn.startGuard=<gate id>`, `-Djn.weakGuards=true`. The road travel test (`-Djn.autopilot.mode=travel`) jumps to its
+  next waypoint after 15 s caught on an obstacle and logs the spot.
+
+- README, README-LARGE (picture colours, side gates, islets, AdaptMap, debug flags), MECHANICS (mini bosses),
+  GEMINI_MAP_PROMPT (cyan gates are read).
+
+Checks: builder report: 10 zones, 9 route and 8 side gates, each side gate with its mini boss spot, 8 islands;
+zones 101-127 s of running (scale 1.83, 1877x1877 tiles). Road travel test (gates open, invulnerable shaman): start
+to the dragon in 1228 s, zones 106-132 s, 0 jumps, 60 fps throughout (up to 2346 units). The run before the gate fix
+got caught 3 times where the road enters a gate (1-2 tile slots), which led to the wider gates. Mini boss
+(`-Djn.startGuard=16 -Djn.weakGuards=true`, boss autopilot): the meadow-swamp gate's Old Badger appears, falls at
+31 s, the gate opens in the game and `gate.16=true` is saved, its copy joins the army. Save migration on a copy of
+a real slot with a run on the old world: the run goes on from its waystone (meadow start), saved at once; the next
+launch resumes in place. Captures in `build/shots/v360a` and `build/shots/v360t`.

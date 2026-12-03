@@ -79,6 +79,20 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.fog = save.fog(info);
         save.lastPlayed = System.currentTimeMillis();
 
+        // Side gates belong to one world: a new world picture closes them (and moves a saved run to its waystone)
+        boolean worldChanged = !info.sourceHash.equals(save.gatesWorld);
+        if (worldChanged) {
+            java.util.Arrays.fill(save.sideGateOpen, false);
+            save.gatesWorld = info.sourceHash;
+            if (save.run != null) {
+                double[] spot = waystoneSpot(save.startZone(info.zones));
+                save.run.x = spot[0];
+                save.run.y = spot[1];
+                java.util.Arrays.fill(save.run.guardRespawn, 0);
+                System.out.println("[RESUME] the world changed: the run goes on from its waystone");
+            }
+            save.save();
+        }
         boolean resumed = save.run != null;
         if (resumed) {
             resume(save, save.run);
@@ -92,6 +106,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 w.gc.tileM.openZoneGates(z);
             }
         }
+        for (WorldInfo.Gate g : info.sideGates()) {
+            if (openAll || (g.id < save.sideGateOpen.length && save.sideGateOpen[g.id])) {
+                w.gc.tileM.openGate(g.id);
+            }
+        }
         spawner = new OpenWorldSpawner(w, info, this);
         // Defeated bosses come back 5 minutes into a new run (or when the saved run's timer ends)
         for (int z = 0; z < info.zones; z++) {
@@ -99,6 +118,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             double left = resumed ? (z < save.run.respawn.length ? save.run.respawn[z] : 0)
                     : (beaten ? OpenWorldSpawner.BOSS_RESPAWN : 0);
             spawner.respawnAt[z] = w.stats.time + left;
+        }
+        for (int k = 0; k < spawner.sideGates.size(); k++) {
+            int id = spawner.sideGates.get(k).id;
+            boolean open = id < save.sideGateOpen.length && save.sideGateOpen[id];
+            double left = resumed ? (id < save.run.guardRespawn.length ? save.run.guardRespawn[id] : 0)
+                    : (open ? OpenWorldSpawner.BOSS_RESPAWN : 0);
+            spawner.guardRespawnAt[k] = w.stats.time + left;
         }
         revealAround();
     }
@@ -140,13 +166,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private void startFresh(SaveData save) {
         // Waystones: a run can start at the entrance of any zone whose previous boss is defeated
         startZone = save.startZone(info.zones);
-        double sx = info.startCol * w.ts + w.ts / 2.0;
-        double sy = info.startRow * w.ts + w.ts * 0.8;
-        int[] entrance = startZone > 0 ? entrance(startZone) : null;
-        if (entrance != null) {
-            System.out.println("[WAYSTONE] zone " + startZone + " (" + info.names[startZone] + ") gate " + java.util.Arrays.toString(info.gate[startZone - 1]) + " -> tile " + entrance[0] + "," + entrance[1] + " zoneAt=" + w.gc.tileM.zoneAt(entrance[0], entrance[1]));
-            sx = entrance[0] * w.ts + w.ts / 2.0;
-            sy = entrance[1] * w.ts + w.ts * 0.8;
+        double[] spot = waystoneSpot(startZone);
+        double sx = spot[0], sy = spot[1];
+        WorldInfo.Gate debugGate = info.gateById(Integer.getInteger("jn.startGuard", -1));
+        if (debugGate != null && debugGate.guard != null) {
+            // Debug: -Djn.startGuard=<gate id> starts the run a few tiles from that side gate's mini boss
+            int[] t = walkableNear(debugGate.guard[0], debugGate.guard[1], debugGate.a, 6);
+            if (t != null) {
+                sx = t[0] * w.ts + w.ts / 2.0;
+                sy = t[1] * w.ts + w.ts * 0.8;
+            }
         }
         runStartX = sx;
         runStartY = sy;
@@ -174,6 +203,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             playerZone = startZone;
             save.zoneSeen[startZone] = true;
         }
+    }
+
+    /** Where a run starts at the waystone of zone z (the world's start for zone 0). */
+    private double[] waystoneSpot(int z) {
+        int[] entrance = z > 0 ? entrance(z) : null;
+        if (entrance != null) {
+            System.out.println("[WAYSTONE] zone " + z + " (" + info.names[z] + ") gate " + java.util.Arrays.toString(info.gate[z - 1]) + " -> tile " + entrance[0] + "," + entrance[1] + " zoneAt=" + w.gc.tileM.zoneAt(entrance[0], entrance[1]));
+            return new double[]{entrance[0] * w.ts + w.ts / 2.0, entrance[1] * w.ts + w.ts * 0.8};
+        }
+        return new double[]{info.startCol * w.ts + w.ts / 2.0, info.startRow * w.ts + w.ts * 0.8};
     }
 
     /** Fog of war: the map around the shaman becomes known. */
@@ -236,6 +275,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         for (int z = 0; z < info.zones && z < r.respawn.length; z++) {
             r.respawn[z] = spawner.respawnLeft(z);
         }
+        for (int k = 0; k < spawner.sideGates.size(); k++) {
+            int id = spawner.sideGates.get(k).id;
+            if (id < r.guardRespawn.length) {
+                r.guardRespawn[id] = spawner.guardRespawnLeft(k);
+            }
+        }
         save.run = r;
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
@@ -247,6 +292,26 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.playTime += unsavedPlayTime;
         unsavedPlayTime = 0;
         save.lastPlayed = System.currentTimeMillis();
+    }
+
+    /** A walkable tile of zone z at least minR tiles from (col, row), the closest found, or null. */
+    private int[] walkableNear(int col, int row, int z, int minR) {
+        var tm = w.gc.tileM;
+        for (int r = minR; r <= minR + 20; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) {
+                        continue;
+                    }
+                    int c = col + dx, rr = row + dy;
+                    if (tm.zoneAt(c, rr) == z && !tm.isSolidTile(c, rr) && !tm.isSolidTile(c, rr - 1)
+                            && !tm.isSolidTile(c + 1, rr) && !tm.isSolidTile(c - 1, rr)) {
+                        return new int[]{c, rr};
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     /** Walkable tile of zone z close to the gate it is entered from (the previous zone's gate). */
@@ -335,6 +400,40 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return u;
     }
 
+    /**
+     * Mini boss of a side gate: a mini boss of the gate's lower zone (each side gate of a zone gets the next one of
+     * that zone's list), with 2 escorts.
+     */
+    @Override
+    public Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
+        List<AnimalType> minis = AnimalType.miniBossesOf(tier(gate.a));
+        if (minis.isEmpty()) {
+            return null;
+        }
+        int nth = 0;
+        for (WorldInfo.Gate g : info.sideGates()) {
+            if (g == gate) {
+                break;
+            }
+            if (g.a == gate.a) {
+                nth++;
+            }
+        }
+        AnimalType mini = minis.get(nth % minis.size());
+        WildPack pack = w.spawnPack(mini, x, y, 1, BOSS_LEASH_TILES);
+        pack.zone = gate.a;
+        Unit u = pack.members.getFirst();
+        if (WEAK_GUARDS) {
+            u.rescale(0.02, 0.02);     // debug: -Djn.weakGuards makes side gate mini bosses easy to beat
+            u.hp = u.maxHp;
+        }
+        AnimalType escort = mini.summonType() != null ? mini.summonType() : mini.baseType();
+        if (escort != null && !escort.boss) {
+            w.addToPack(pack, escort, 2);
+        }
+        return u;
+    }
+
     @Override
     public void onNightChange(boolean night) {
         if (night) {
@@ -344,6 +443,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
+    private static final boolean WEAK_GUARDS = Boolean.getBoolean("jn.weakGuards");
     private static final boolean INFIGHTING = !"false".equals(System.getProperty("jn.infight"));
 
     /** Wild species fight each other's roaming packs (-Djn.infight=false to test without). */
@@ -394,6 +494,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (!victim.boss) {
             return;
         }
+        int guard = spawner.guardIndexOf(victim);
+        if (guard >= 0) {
+            onGuardKilled(victim, guard);
+            return;
+        }
         int zone = spawner.zoneOfBoss(victim);
         if (zone < 0) {
             return;      // not a guard of this world (should not happen)
@@ -429,6 +534,28 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.save();
     }
 
+    /** A side gate's mini boss fell: the first defeat opens that gate for good; it comes back after 5 minutes. */
+    private void onGuardKilled(Unit victim, int k) {
+        WorldInfo.Gate gate = spawner.sideGates.get(k);
+        spawner.onGuardKilled(k);
+        SaveData save = SaveData.get();
+        boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
+        System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
+                first ? "first time" : "again", OpenWorldSpawner.BOSS_RESPAWN);
+        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (first ? " defeated!" : " defeated again!"), Gui.GOLD, Effects.LARGE, 3);
+        if (!first) {
+            return;
+        }
+        save.sideGateOpen[gate.id] = true;
+        w.gc.tileM.openGate(gate.id);
+        int other = playerZone == gate.b ? gate.a : gate.b;
+        banner("A side gate opens!", "Way to " + info.names[other], 4);
+        if (gate.center != null) {
+            w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, new Color(80, 230, 255), 1.0);
+        }
+        save.save();
+    }
+
     /** After a victory over the Ember Dragon: end this run now (the next cycle starts). */
     public boolean canEndCycle() {
         return SaveData.get().cycleWon && !w.ending;
@@ -460,6 +587,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             save.victories++;
             save.cycle++;
             java.util.Arrays.fill(save.bossDefeated, false);
+            java.util.Arrays.fill(save.sideGateOpen, false);
             save.waystone = 0;
         }
         save.save();
@@ -471,8 +599,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void drawHud(Graphics2D g2) {
         int cx = w.gc.screenWidth / 2;
 
-        // Boss health bar when a boss is close or fighting
-        for (Unit b : spawner.bosses) {
+        // Boss health bar when a boss or a side gate's mini boss is close or fighting
+        Unit[] big = java.util.Arrays.copyOf(spawner.bosses, spawner.bosses.length + spawner.guards.length);
+        System.arraycopy(spawner.guards, 0, big, spawner.bosses.length, spawner.guards.length);
+        for (Unit b : big) {
             if (b != null && !b.dead && w.player != null
                     && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.aggro))) {
                 int bx = 274, bw = w.gc.screenWidth - bx - 22, by = 18;

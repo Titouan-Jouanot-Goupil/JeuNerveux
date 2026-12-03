@@ -21,6 +21,8 @@ public final class Minimap {
     private static final Color BOSS = new Color(255, 50, 50);
     private static final Color ELITE = new Color(255, 190, 40);
     private static final Color VIEW = new Color(255, 255, 255, 140);
+    private static final Color SIDE_GATE = new Color(80, 230, 255);
+    private static final Color MINI_BOSS = new Color(255, 150, 70);
 
     private BufferedImage terrain;
     private int version = -1;
@@ -204,6 +206,23 @@ public final class Minimap {
         if (tm.isStreamed()) {
             WorldInfo info = tm.regions.info;
             SaveData save = SaveData.get();
+            // Gates once seen: route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens
+            for (WorldInfo.Gate g : info.gates) {
+                if (g.center == null || (w.fog != null && !w.fog.isExploredTile(g.center[0], g.center[1]))) {
+                    continue;
+                }
+                boolean open = tm.isGateOpen(g.id);
+                int gx = x0 + (int) (g.center[0] * scale), gy = y0 + (int) (g.center[1] * scale);
+                g2.setColor(open ? Color.GRAY : g.route ? Gui.GOLD : SIDE_GATE);
+                g2.fillRect(gx - 3, gy - 3, 7, 7);
+                g2.setColor(Color.BLACK);
+                g2.drawRect(gx - 3, gy - 3, 7, 7);
+                if (!g.route && !open && g.guard != null && (w.fog == null || w.fog.isExploredTile(g.guard[0], g.guard[1]))) {
+                    int mx = x0 + (int) (g.guard[0] * scale), my = y0 + (int) (g.guard[1] * scale);
+                    g2.setColor(MINI_BOSS);
+                    g2.fillOval(mx - 3, my - 3, 6, 6);
+                }
+            }
             for (int z = 0; z < info.zones; z++) {
                 int[] b = info.boss[z];
                 if (b == null) {

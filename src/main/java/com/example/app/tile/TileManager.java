@@ -287,6 +287,25 @@ public class TileManager {
         }
     }
 
+    /** Open one gate (route gate id = its zone, side gates after) of a streamed world. */
+    public void openGate(int id) {
+        if (regions != null) {
+            regions.openGate(id);
+            chunkCache.clear();
+            version++;
+        }
+    }
+
+    /** Whether a gate of a streamed world is open. */
+    public boolean isGateOpen(int id) {
+        return regions != null && regions.isGateOpen(id);
+    }
+
+    /** Gate id of a tile of a streamed world, -1 if none. */
+    public int gateAt(int col, int row) {
+        return regions != null ? regions.gateAt(col, row) : -1;
+    }
+
     public int[] getMapDimensions(){
         return FileUtils.getMapDimensions(mapName);
     }

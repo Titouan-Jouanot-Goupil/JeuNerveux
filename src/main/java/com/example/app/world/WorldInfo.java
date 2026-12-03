@@ -22,8 +22,47 @@ public final class WorldInfo {
     public int[][] boss = new int[0][];
     /** Center of the gates a zone's boss opens (null = no gate, e.g. the last zone). */
     public int[][] gate = new int[0][];
+    /** Every gate: route gates have the id of the zone whose boss opens them (0..zones-2), side gates come after. */
+    public final java.util.List<Gate> gates = new java.util.ArrayList<>();
+    /** Islets with no zone: col, row, radius (tiles). */
+    public final java.util.List<int[]> islands = new java.util.ArrayList<>();
     /** Tiles per pixel of overview.png. */
     public int overviewScale = 1;
+
+    /** Zone byte of a gate tile: GATE_BASE + gate id. */
+    public static final int GATE_BASE = 64;
+
+    /**
+     * A gate between zones a &lt; b. Route gates follow the zone order (opened by zone a's boss); side gates join two
+     * zones that touch out of order and open when their mini boss (standing on {@code guard}, in zone a) falls.
+     */
+    public static final class Gate {
+        public final int id, a, b;
+        public final boolean route;
+        public int[] center, guard;
+
+        public Gate(int id, int a, int b, boolean route) {
+            this.id = id;
+            this.a = a;
+            this.b = b;
+            this.route = route;
+        }
+    }
+
+    /** Gate by id, or null. */
+    public Gate gateById(int id) {
+        for (Gate g : gates) {
+            if (g.id == id) {
+                return g;
+            }
+        }
+        return null;
+    }
+
+    /** Side gates only. */
+    public java.util.List<Gate> sideGates() {
+        return gates.stream().filter(g -> !g.route).toList();
+    }
 
     public WorldInfo(Path dir) {
         this.dir = dir;
@@ -70,6 +109,20 @@ public final class WorldInfo {
             w.boss[z] = pair(p.getProperty("zone." + z + ".boss"));
             w.gate[z] = pair(p.getProperty("zone." + z + ".gate"));
         }
+        int ng = Integer.parseInt(p.getProperty("gates", "0"));
+        for (int k = 0; k < ng; k++) {
+            String g = "gate." + k + ".";
+            Gate gate = new Gate(Integer.parseInt(p.getProperty(g + "id")), Integer.parseInt(p.getProperty(g + "a")),
+                    Integer.parseInt(p.getProperty(g + "b")), Boolean.parseBoolean(p.getProperty(g + "route")));
+            gate.center = pair(p.getProperty(g + "center"));
+            gate.guard = pair(p.getProperty(g + "guard"));
+            w.gates.add(gate);
+        }
+        int ni = Integer.parseInt(p.getProperty("islands", "0"));
+        for (int k = 0; k < ni; k++) {
+            String[] s = p.getProperty("island." + k).split(",");
+            w.islands.add(new int[]{Integer.parseInt(s[0].trim()), Integer.parseInt(s[1].trim()), Integer.parseInt(s[2].trim())});
+        }
         return w;
     }
 
@@ -87,6 +140,22 @@ public final class WorldInfo {
             p.setProperty("zone." + z + ".biome", biomes[z] == null ? "meadow" : biomes[z]);
             p.setProperty("zone." + z + ".boss", pair(boss[z]));
             p.setProperty("zone." + z + ".gate", pair(gate[z]));
+        }
+        p.setProperty("gates", String.valueOf(gates.size()));
+        for (int k = 0; k < gates.size(); k++) {
+            Gate gate = gates.get(k);
+            String g = "gate." + k + ".";
+            p.setProperty(g + "id", String.valueOf(gate.id));
+            p.setProperty(g + "a", String.valueOf(gate.a));
+            p.setProperty(g + "b", String.valueOf(gate.b));
+            p.setProperty(g + "route", String.valueOf(gate.route));
+            p.setProperty(g + "center", pair(gate.center));
+            p.setProperty(g + "guard", pair(gate.guard));
+        }
+        p.setProperty("islands", String.valueOf(islands.size()));
+        for (int k = 0; k < islands.size(); k++) {
+            int[] s = islands.get(k);
+            p.setProperty("island." + k, s[0] + "," + s[1] + "," + s[2]);
         }
         Files.createDirectories(dir);
         try (OutputStream out = Files.newOutputStream(dir.resolve("world.properties"))) {

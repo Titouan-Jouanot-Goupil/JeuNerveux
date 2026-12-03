@@ -9,6 +9,7 @@ import java.util.ArrayList;
  * of the zone under the chosen point) and calm packs far behind are removed. Bosses appear when the shaman
  * comes near their arena and leave (fully healed) when he goes far away without fighting them. A defeated boss
  * comes back {@link #BOSS_RESPAWN} seconds (run time) after its death, so it can be fought again for its hero.
+ * Side gates are guarded the same way by a mini boss standing a few tiles inside the gate's lower zone.
  */
 public final class OpenWorldSpawner {
 
@@ -21,6 +22,11 @@ public final class OpenWorldSpawner {
 
         /** Create the boss pack of a zone at (x, y) and return the boss unit. */
         Unit spawnBoss(int zone, double x, double y);
+
+        /** Create the mini boss pack guarding a side gate at (x, y) and return the mini boss (null = no guard). */
+        default Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
+            return null;
+        }
     }
 
     public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
@@ -39,6 +45,10 @@ public final class OpenWorldSpawner {
     public final Unit[] bosses;
     /** Run time (World.stats.time) from which each zone's boss may appear again. */
     public final double[] respawnAt;
+    /** Side gates of the world, their mini boss (null = not there) and when it may appear again (run time). */
+    public final java.util.List<WorldInfo.Gate> sideGates;
+    public final Unit[] guards;
+    public final double[] guardRespawnAt;
     private double timer;
     private final ArrayList<WildPack> scratch = new ArrayList<>();
 
@@ -48,12 +58,36 @@ public final class OpenWorldSpawner {
         this.rules = rules;
         this.bosses = new Unit[info.zones];
         this.respawnAt = new double[info.zones];
+        this.sideGates = info.sideGates();
+        this.guards = new Unit[sideGates.size()];
+        this.guardRespawnAt = new double[sideGates.size()];
     }
 
     /** A boss of zone z died: it comes back after BOSS_RESPAWN seconds. */
     public void onBossKilled(int z) {
         bosses[z] = null;
         respawnAt[z] = w.stats.time + BOSS_RESPAWN;
+    }
+
+    /** The mini boss of side gate k (index in {@link #sideGates}) died: it comes back after BOSS_RESPAWN seconds. */
+    public void onGuardKilled(int k) {
+        guards[k] = null;
+        guardRespawnAt[k] = w.stats.time + BOSS_RESPAWN;
+    }
+
+    /** Seconds before the mini boss of side gate k may appear again. */
+    public double guardRespawnLeft(int k) {
+        return Math.max(0, guardRespawnAt[k] - w.stats.time);
+    }
+
+    /** Index in {@link #sideGates} of a mini boss unit guarding a side gate, or -1. */
+    public int guardIndexOf(Unit u) {
+        for (int k = 0; k < guards.length; k++) {
+            if (guards[k] == u) {
+                return k;
+            }
+        }
+        return -1;
     }
 
     /** Seconds before the boss of zone z may appear again (0 = it can). */
@@ -150,6 +184,28 @@ public final class OpenWorldSpawner {
                 bosses[z] = null;
             }
         }
+        // Mini bosses of the side gates
+        for (int k = 0; k < sideGates.size(); k++) {
+            int[] g = sideGates.get(k).guard;
+            if (g == null) {
+                continue;
+            }
+            double gx = g[0] * ts + ts / 2.0, gy = g[1] * ts + ts * 0.8;
+            double d = p.distanceTo(gx, gy);
+            Unit guard = guards[k];
+            if ((guard == null || guard.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= guardRespawnAt[k]) {
+                guards[k] = rules.spawnGuard(sideGates.get(k), gx, gy);
+                if (guards[k] != null) {
+                    System.out.printf("[GUARD] gate %d (zones %d-%d): %s appears (t=%.0f s)%n", sideGates.get(k).id, sideGates.get(k).a,
+                            sideGates.get(k).b, guards[k].type.id, w.stats.time);
+                }
+            } else if (guard != null && !guard.dead && d > BOSS_DESPAWN_TILES * ts && (guard.pack == null || !guard.pack.aggro)) {
+                if (guard.pack != null) {
+                    w.removePack(guard.pack);
+                }
+                guards[k] = null;
+            }
+        }
     }
 
     private boolean nearSpecialPlace(int col, int row) {
@@ -158,6 +214,11 @@ public final class OpenWorldSpawner {
         }
         for (int[] b : info.boss) {
             if (b != null && Math.hypot(col - b[0], row - b[1]) < 9) {
+                return true;
+            }
+        }
+        for (WorldInfo.Gate g : sideGates) {
+            if (g.guard != null && Math.hypot(col - g.guard[0], row - g.guard[1]) < 9) {
                 return true;
             }
         }

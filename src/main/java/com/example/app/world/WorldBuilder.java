@@ -16,7 +16,7 @@ import static com.example.app.tile.Tiles.*;
  * Turns a flat color-coded picture into a huge streamed world (used by the game on first launch and by
  * the dev command {@code main}). Colors of the picture:
  * <pre>
- *   sea / lakes #2F6FD6   walls #000000   gates #FF00FF   road #FFFFFF   start #FFFF00   bosses #FF0000
+ *   sea / lakes #2F6FD6   walls #000000   gates #FF00FF   side gates #00FFFF   road #FFFFFF   start #FFFF00   bosses #FF0000
  *   biomes: meadow #7CCB5A, forest #1F6B2A, swamp #5E6B2E, dunes #E6CF7A, canyon #C8743A, peaks #8C8C8C,
  *           tundra #A9D6E5, grotto #8E44AD, ash #4D4D57, dragon lair #8B1E1E
  * </pre>
@@ -29,7 +29,7 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
     public static final int MAX_TILES = 2800;
     public static final int MAX_ZONES = 16;
@@ -42,6 +42,7 @@ public final class WorldBuilder {
     // Picture classes
     private static final byte SEA = 0, WALL = 1, GATE = 2, ROAD = 3, START = 4, BOSS = 5, LAND = 6;
     private static final int[] SPECIAL_RGB = {0x2F6FD6, 0x000000, 0xFF00FF, 0xFFFFFF, 0xFFFF00, 0xFF0000};
+    private static final int SIDE_RGB = 0x00FFFF;
 
     public static final String[] BIOMES = {"meadow", "forest", "swamp", "dunes", "canyon", "peaks", "tundra", "grotto", "ash", "lair"};
     public static final int[] BIOME_RGB = {0x7CCB5A, 0x1F6B2A, 0x5E6B2E, 0xE6CF7A, 0xC8743A, 0x8C8C8C, 0xA9D6E5, 0x8E44AD, 0x4D4D57, 0x8B1E1E};
@@ -84,6 +85,12 @@ public final class WorldBuilder {
     private int zones;
     private int[] zoneBiome;
     private int[] gateOwner;      // per gate component
+    private boolean[] pside;      // picture pixel drawn in the side gate color (cyan)
+    private boolean[] gateSide;   // per gate component: a side gate
+    private int[] gateId;         // per gate component: id of the gate in the world (route = owner zone)
+    private final List<int[]> sidePairs = new ArrayList<>();   // per side gate id - (zones - 1): {a, b}
+    private int[] isletBiome;     // per land component: biome of an islet (no zone), -1 otherwise
+    private int[] tgate;          // per tile: gate id, -1 none
     private final List<double[]> bossDots = new ArrayList<>();
     private double[] startDot;
 
@@ -179,7 +186,7 @@ public final class WorldBuilder {
         info.sourceHash = sourceHash;
         info.cols = cols;
         info.rows = rows;
-        info.gate = WorldStore.gateCenters(cols, rows, obstacle, tzone, zones);
+        finishGates(info);
         writeRoadWaypoints(info);
         WorldStore.save(info, ground, decor, obstacle, tzone);
         progress.step("Done", 1.0);
@@ -209,6 +216,7 @@ public final class WorldBuilder {
         pcls = new byte[n];
         pbiome = new byte[n];
         byte[] raw = new byte[n];
+        pside = new boolean[n];
         for (int y = 0; y < ph; y++) {
             for (int x = 0; x < pw; x++) {
                 int rgb = img.getRGB(x, y) & 0xFFFFFF;
@@ -230,6 +238,10 @@ public final class WorldBuilder {
                     }
                 }
                 int i = pidx(x, y);
+                if (dist2(rgb, SIDE_RGB) < best) {
+                    cls = GATE;     // side gate: a gate, flagged below
+                    pside[i] = true;
+                }
                 raw[i] = (byte) cls;
                 pbiome[i] = (byte) biome;
             }
@@ -777,6 +789,20 @@ public final class WorldBuilder {
             sorted.sort((a, b) -> b.getValue() - a.getValue());
             gateTouches.add(new int[]{sorted.size() > 0 ? sorted.get(0).getKey() : -1, sorted.size() > 1 ? sorted.get(1).getKey() : -1});
         }
+        // Side gates: gate components drawn mostly in cyan
+        gateSide = new boolean[gates];
+        int[] sideCount = new int[gates], allCount = new int[gates];
+        for (int i = 0; i < n; i++) {
+            if (pgate[i] >= 0) {
+                allCount[pgate[i]]++;
+                if (pside[i]) {
+                    sideCount[pgate[i]]++;
+                }
+            }
+        }
+        for (int g = 0; g < gates; g++) {
+            gateSide[g] = sideCount[g] * 2 > allCount[g];
+        }
 
         // Order zones: from the start component through the gates (breadth first)
         int startComp = -1;
@@ -801,7 +827,11 @@ public final class WorldBuilder {
         while (!bfs.isEmpty()) {
             int c = bfs.poll();
             order.add(c);
-            for (int[] g : gateTouches) {
+            for (int gi = 0; gi < gateTouches.size(); gi++) {
+                int[] g = gateTouches.get(gi);
+                if (gateSide[gi]) {
+                    continue;     // the zone order follows the route gates only
+                }
                 int other = g[0] == c ? g[1] : (g[1] == c ? g[0] : -1);
                 if (other >= 0 && zoneOfComp[other] < 0) {
                     zoneOfComp[other] = 0;
@@ -809,11 +839,29 @@ public final class WorldBuilder {
                 }
             }
         }
-        // Big components without any gate: appended (a passage is carved later)
+        // Big components without any gate: appended (a passage is carved later). Smaller ones that no gate touches
+        // are islets: land with no zone (no spawns, no obstacles filling them), kept in their own color.
+        List<Integer> sizesInOrder = new ArrayList<>();
+        for (int c : order) {
+            sizesInOrder.add(compSize.get(c));
+        }
+        Collections.sort(sizesInOrder);
+        int isletMax = sizesInOrder.isEmpty() ? 0 : sizesInOrder.get(sizesInOrder.size() / 2) / 4;
+        Set<Integer> gated = new HashSet<>();
+        for (int[] g : gateTouches) {
+            gated.add(g[0]);
+            gated.add(g[1]);
+        }
         List<Integer> orphans = new ArrayList<>();
+        List<Integer> islets = new ArrayList<>();
         for (int c = 0; c < compSize.size(); c++) {
-            if (zoneOfComp[c] < 0 && compSize.get(c) >= minSize) {
+            if (zoneOfComp[c] >= 0) {
+                continue;
+            }
+            if (compSize.get(c) >= minSize && (gated.contains(c) || compSize.get(c) > isletMax)) {
                 orphans.add(c);
+            } else {
+                islets.add(c);
             }
         }
         orphans.sort((a, b) -> compSize.get(b) - compSize.get(a));
@@ -835,7 +883,54 @@ public final class WorldBuilder {
             int a = gateTouches.get(g)[0], b = gateTouches.get(g)[1];
             int za = a >= 0 ? zoneOfComp[a] : -1, zb = b >= 0 ? zoneOfComp[b] : -1;
             gateOwner[g] = (za >= 0 && zb >= 0) ? Math.min(za, zb) : Math.max(za, zb);
-            report.add("  gate " + g + " joins zones " + (za + 1) + " and " + (zb + 1) + " -> opened by boss " + (gateOwner[g] + 1));
+            report.add("  gate " + g + " joins zones " + (za + 1) + " and " + (zb + 1) + (gateSide[g] ? " (side gate)" : " -> opened by boss " + (gateOwner[g] + 1)));
+        }
+        // Gate ids in the world: a route gate takes its owner zone's id; each pair of zones joined by side gates
+        // gets one id after the route ones (zones - 1, zones, ...)
+        gateId = new int[gates];
+        for (int g = 0; g < gates; g++) {
+            int a = gateTouches.get(g)[0], b = gateTouches.get(g)[1];
+            int za = a >= 0 ? zoneOfComp[a] : -1, zb = b >= 0 ? zoneOfComp[b] : -1;
+            if (!gateSide[g] || za < 0 || zb < 0 || za == zb) {
+                gateSide[g] = false;
+                gateId[g] = Math.max(0, Math.min(zones - 2, gateOwner[g]));
+                continue;
+            }
+            int lo = Math.min(za, zb), hi = Math.max(za, zb), id = -1;
+            for (int k = 0; k < sidePairs.size(); k++) {
+                if (sidePairs.get(k)[0] == lo && sidePairs.get(k)[1] == hi) {
+                    id = zones - 1 + k;
+                }
+            }
+            if (id < 0) {
+                sidePairs.add(new int[]{lo, hi});
+                id = zones - 1 + sidePairs.size() - 1;
+            }
+            gateId[g] = id;
+        }
+        // Islets keep the biome of their color
+        isletBiome = new int[compSize.size()];
+        Arrays.fill(isletBiome, -1);
+        int[][] ihist = new int[compSize.size()][];
+        for (int c : islets) {
+            ihist[c] = new int[BIOMES.length];
+        }
+        for (int i = 0; i < n; i++) {
+            if (pcomp[i] >= 0 && ihist[pcomp[i]] != null && pcls[i] == LAND) {
+                ihist[pcomp[i]][pbiome[i]]++;
+            }
+        }
+        for (int c : islets) {
+            int best = 0;
+            for (int b = 1; b < BIOMES.length; b++) {
+                if (ihist[c][b] > ihist[c][best]) {
+                    best = b;
+                }
+            }
+            isletBiome[c] = best;
+        }
+        if (!islets.isEmpty()) {
+            report.add(islets.size() + " islets (land with no zone), " + sidePairs.size() + " side gates");
         }
 
         // Biome of each zone (most frequent color), nearest component of every pixel
@@ -998,7 +1093,7 @@ public final class WorldBuilder {
         double sx = 0, sy = 0;
         int count = 0;
         for (int i = 0; i < pw * ph; i++) {
-            if (pgate[i] >= 0 && gateOwner[pgate[i]] == owner) {
+            if (pgate[i] >= 0 && gateOwner[pgate[i]] == owner && !gateSide[pgate[i]]) {
                 sx += i % pw;
                 sy += i / pw;
                 count++;
@@ -1197,6 +1292,8 @@ public final class WorldBuilder {
         ground = new byte[n];
         decor = new byte[n];
         obstacle = new byte[n];
+        tgate = new int[n];
+        Arrays.fill(tgate, -1);
         road = new boolean[n];
         double warp = 0.45;
         for (int r = 0; r < rows; r++) {
@@ -1213,13 +1310,18 @@ public final class WorldBuilder {
                 int z = zoneOfPixel(pi);
                 if (cls == GATE && pgate[pi] >= 0) {
                     z = gateOwner[pgate[pi]];
+                    tgate[i] = gateId[pgate[pi]];
                 }
                 if (cls == SEA && pocean[pi]) {
                     z = -1;
                 }
+                int islet = pcomp[pi] >= 0 ? isletBiome[pcomp[pi]] : -1;
+                if (islet >= 0) {
+                    z = -1;
+                }
                 tcls[i] = cls;
                 tzone[i] = (byte) (z < 0 ? 255 : z);
-                tbiome[i] = (byte) (z < 0 ? 0 : zoneBiome[z]);
+                tbiome[i] = (byte) (islet >= 0 ? islet : z < 0 ? 0 : zoneBiome[z]);
             }
         }
     }
@@ -1272,6 +1374,7 @@ public final class WorldBuilder {
                         if (gate >= 0) {
                             tcls[i] = GATE;
                             tzone[i] = (byte) gateOwner[gate];
+                            tgate[i] = gateId[gate];
                         } else {
                             continue;
                         }
@@ -1423,6 +1526,11 @@ public final class WorldBuilder {
                 && (obstacle[i] == 0 || (obstacle[i] & 255) == com.example.app.tile.Tiles.GATE);
     }
 
+    /** A gate tile of the route gate owned by a zone (side gates excluded). */
+    private boolean isRouteGate(int i, int zone) {
+        return (obstacle[i] & 255) == com.example.app.tile.Tiles.GATE && (tzone[i] & 255) == zone && tgate[i] < zones - 1;
+    }
+
     private boolean walkableClosed(int i) {
         return !TileRegistry.isSolid(ground[i] & 255) && !TileRegistry.isSolid(decor[i] & 255) && obstacle[i] == 0;
     }
@@ -1477,7 +1585,7 @@ public final class WorldBuilder {
         int[] queue = new int[n];
         int head = 0, tail = 0;
         for (int i = 0; i < n; i++) {
-            if ((obstacle[i] & 255) == com.example.app.tile.Tiles.GATE && (tzone[i] & 255) == zone) {
+            if (isRouteGate(i, zone)) {
                 dist[i] = 0;
                 queue[tail++] = i;
             }
@@ -1563,7 +1671,7 @@ public final class WorldBuilder {
         int[] queue = new int[n];
         int head = 0, tail = 0;
         for (int i = 0; i < n; i++) {
-            if ((obstacle[i] & 255) == com.example.app.tile.Tiles.GATE && (tzone[i] & 255) == z - 1) {
+            if (isRouteGate(i, z - 1)) {
                 dist[i] = 0;
                 queue[tail++] = i;
             }
@@ -1650,7 +1758,7 @@ public final class WorldBuilder {
         int[] dist = reach(start, true);
         int filled = 0;
         for (int i = 0; i < dist.length; i++) {
-            if (dist[i] < 0 && walkable(i) && tcls[i] != SEA) {
+            if (dist[i] < 0 && walkable(i) && tcls[i] != SEA && tzone[i] != (byte) 255) {
                 obstacle[i] = (byte) STYLE[tbiome[i]].obst1();
                 filled++;
             }
@@ -1752,6 +1860,7 @@ public final class WorldBuilder {
                     if (tcls[j] == WALL || tzone[j] == (byte) 255 && tcls[j] != SEA) {
                         tcls[j] = GATE;
                         tzone[j] = (byte) (z - 1);
+                        tgate[j] = z - 1;
                         ground[j] = (byte) com.example.app.tile.Tiles.ROAD;
                         obstacle[j] = (byte) com.example.app.tile.Tiles.GATE;
                     } else if ((obstacle[j] & 255) != com.example.app.tile.Tiles.GATE) {
@@ -1768,7 +1877,123 @@ public final class WorldBuilder {
         report.add("Carved a gated passage of " + carved + " tiles into zone " + (z + 1));
     }
 
-    // ================================================================== 10. ROAD WAYPOINTS
+    // ================================================================== 10. GATES AND ISLANDS
+
+    /**
+     * Gate list of the world: centers, the mini boss spot of each side gate (in its lower zone, about 12 tiles in),
+     * and the zone byte of every gate tile set to {@link WorldInfo#GATE_BASE} + gate id. Islets big enough for a
+     * fight are listed as islands.
+     */
+    private void finishGates(WorldInfo info) {
+        int n = cols * rows;
+        int total = zones - 1 + sidePairs.size();
+        long[] sx = new long[total], sy = new long[total], cnt = new long[total];
+        for (int i = 0; i < n; i++) {
+            if ((obstacle[i] & 255) != com.example.app.tile.Tiles.GATE) {
+                continue;
+            }
+            if (tgate[i] < 0) {
+                int z = tzone[i] & 255;
+                if (z >= zones || zones < 2) {
+                    continue;
+                }
+                tgate[i] = Math.max(0, Math.min(zones - 2, z));
+            }
+            int id = tgate[i];
+            if (id >= total) {
+                continue;
+            }
+            sx[id] += i % cols;
+            sy[id] += i / cols;
+            cnt[id]++;
+        }
+        info.gates.clear();
+        for (int id = 0; id < total; id++) {
+            if (cnt[id] == 0) {
+                continue;
+            }
+            boolean route = id < zones - 1;
+            int a = route ? id : sidePairs.get(id - (zones - 1))[0];
+            int b = route ? id + 1 : sidePairs.get(id - (zones - 1))[1];
+            WorldInfo.Gate g = new WorldInfo.Gate(id, a, b, route);
+            g.center = new int[]{(int) (sx[id] / cnt[id]), (int) (sy[id] / cnt[id])};
+            if (route) {
+                info.gate[id] = g.center;
+            } else {
+                g.guard = guardSpot(id, a);
+                if (g.guard != null) {
+                    clearCircle(g.guard[0], g.guard[1], 5);
+                }
+                report.add(String.format("Side gate %d: zones %d-%d at %d,%d, mini boss at %s", id, a + 1, b + 1, g.center[0], g.center[1],
+                        g.guard == null ? "none" : g.guard[0] + "," + g.guard[1]));
+            }
+            info.gates.add(g);
+        }
+        for (int i = 0; i < n; i++) {
+            if ((obstacle[i] & 255) == com.example.app.tile.Tiles.GATE && tgate[i] >= 0 && tgate[i] < total) {
+                tzone[i] = (byte) (WorldInfo.GATE_BASE + tgate[i]);
+            }
+        }
+        // Islands
+        int nc = isletBiome.length;
+        double[] cx = new double[nc], cy = new double[nc];
+        int[] size = new int[nc];
+        for (int i = 0; i < pw * ph; i++) {
+            int c = pcomp[i];
+            if (c >= 0 && isletBiome[c] >= 0) {
+                cx[c] += i % pw;
+                cy[c] += i / pw;
+                size[c]++;
+            }
+        }
+        info.islands.clear();
+        for (int c = 0; c < nc; c++) {
+            if (size[c] == 0) {
+                continue;
+            }
+            int radius = (int) Math.round(Math.sqrt(size[c] / Math.PI) * scale);
+            if (radius < 10) {
+                continue;
+            }
+            int[] at = nearestWalkable(cx[c] / size[c] * scale, cy[c] / size[c] * scale, -1, false);
+            info.islands.add(new int[]{at[0], at[1], radius});
+        }
+        report.add(info.islands.size() + " islands big enough for a fight");
+    }
+
+    /** A walkable tile of zone a about 12 tiles (walking) from the gate tiles of a gate. */
+    private int[] guardSpot(int id, int a) {
+        int n = cols * rows;
+        int[] dist = new int[n];
+        Arrays.fill(dist, -1);
+        int[] queue = new int[n];
+        int head = 0, tail = 0;
+        for (int i = 0; i < n; i++) {
+            if (tgate[i] == id && (obstacle[i] & 255) == com.example.app.tile.Tiles.GATE) {
+                dist[i] = 0;
+                queue[tail++] = i;
+            }
+        }
+        int fallback = -1;
+        while (head < tail) {
+            int i = queue[head++];
+            if (dist[i] >= 12 && walkableClosed(i)) {
+                return new int[]{i % cols, i / cols};
+            }
+            int c = i % cols, r = i / cols;
+            int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
+            for (int j : nb) {
+                if (j >= 0 && dist[j] < 0 && walkable(j) && (tzone[j] & 255) == a && tgate[j] < 0) {
+                    dist[j] = dist[i] + 1;
+                    queue[tail++] = j;
+                    fallback = j;
+                }
+            }
+        }
+        return fallback < 0 ? null : new int[]{fallback % cols, fallback / cols};
+    }
+
+    // ================================================================== 11. ROAD WAYPOINTS
 
     /** Path along the road (gates passable) from the start to the final boss, every 8 tiles. */
     private void writeRoadWaypoints(WorldInfo info) throws IOException {
@@ -1799,7 +2024,7 @@ public final class WorldBuilder {
                 int c = i % cols, r = i / cols;
                 int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
                 for (int j : nb) {
-                    if (j >= 0 && prev[j] == -2 && walkable(j)
+                    if (j >= 0 && prev[j] == -2 && walkable(j) && tgate[j] < zones - 1
                             && (pass == 1 || road[j] || (obstacle[j] & 255) == com.example.app.tile.Tiles.GATE || Math.hypot(j % cols - info.startCol, j / cols - info.startRow) < 8
                             || Math.hypot(j % cols - last[0], j / cols - last[1]) < 16)) {
                         prev[j] = i;

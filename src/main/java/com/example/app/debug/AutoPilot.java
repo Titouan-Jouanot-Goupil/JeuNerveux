@@ -466,6 +466,8 @@ public class AutoPilot {
     private java.util.List<int[]> waypoints;
     private int wpIndex, travelZone = -2;
     private double zoneEnterTime, travelStuck, travelSide;
+    private double wpSince;      // seconds spent heading for the current waypoint
+    private int wpWatched = -1, travelJumps;
     private double lastTx, lastTy;
 
     private void travel(World w, double dt) {
@@ -489,10 +491,24 @@ public class AutoPilot {
         }
         int[] wp = waypoints.get(wpIndex);
         double tx = wp[0] * w.ts + w.ts / 2.0, ty = wp[1] * w.ts + w.ts / 2.0;
+        // Caught on an obstacle for 15 s (the steering below is simple): log the spot and jump to the waypoint
+        if (wpIndex != wpWatched) {
+            wpWatched = wpIndex;
+            wpSince = 0;
+        }
+        wpSince += dt;
+        if (wpSince > 15) {
+            travelJumps++;
+            System.out.printf("[TRAVEL] stuck 15 s at tile %d,%d before waypoint %d (%d,%d): jump %d%n", (int) (p.x / w.ts), (int) (p.y / w.ts),
+                    wpIndex, wp[0], wp[1], travelJumps);
+            p.setPosition(tx, wp[1] * w.ts + w.ts * 0.8);
+            wpSince = 0;
+            return;
+        }
         if (p.distanceTo(tx, ty) < w.ts * 1.5) {
             wpIndex++;
             if (wpIndex == waypoints.size()) {
-                System.out.printf("[TRAVEL] end of road at t=%.0f s (zone %d, %.0f s in it)%n", t, zone, t - zoneEnterTime);
+                System.out.printf("[TRAVEL] end of road at t=%.0f s (zone %d, %.0f s in it), %d jumps%n", t, zone, t - zoneEnterTime, travelJumps);
             }
             return;
         }

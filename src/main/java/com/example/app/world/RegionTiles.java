@@ -17,7 +17,7 @@ public final class RegionTiles {
 
     public final WorldInfo info;
     private final boolean[] solidById;
-    private final Set<Integer> openedZones = new HashSet<>();
+    private final Set<Integer> openedGates = new HashSet<>();
 
     private final LinkedHashMap<Long, Region> cache = new LinkedHashMap<>(256, 0.75f, true) {
         @Override
@@ -88,9 +88,9 @@ public final class RegionTiles {
     }
 
     private void install(long k, Region r) {
-        // Opened gates of defeated bosses
+        // Opened gates (defeated bosses and mini bosses)
         for (int i = 0; i < R * R; i++) {
-            if ((r.obstacle[i] & 255) == Tiles.GATE && openedZones.contains(r.zone[i] & 255)) {
+            if ((r.obstacle[i] & 255) == Tiles.GATE && openedGates.contains(gateIdOf(r.zone[i] & 255))) {
                 r.obstacle[i] = 0;
             }
         }
@@ -121,13 +121,31 @@ public final class RegionTiles {
         };
     }
 
-    /** Zone of a tile, -1 for none (sea, walls). */
+    /** Gate id of a zone byte, -1 if it is not a gate tile. */
+    private static int gateIdOf(int zoneByte) {
+        return zoneByte >= WorldInfo.GATE_BASE && zoneByte != 255 ? zoneByte - WorldInfo.GATE_BASE : -1;
+    }
+
+    /** Zone of a tile, -1 for none (sea, walls, islets). A gate tile belongs to the lower of its two zones. */
     public int zone(int col, int row) {
         if (!inside(col, row)) {
             return -1;
         }
         int z = region(col, row).zone[(col % R) + (row % R) * R] & 255;
-        return z == 255 ? -1 : z;
+        if (z == 255) {
+            return -1;
+        }
+        int g = gateIdOf(z);
+        if (g < 0) {
+            return z;
+        }
+        WorldInfo.Gate gate = info.gateById(g);
+        return gate == null ? -1 : gate.a;
+    }
+
+    /** Gate id of a tile (open or closed), -1 if none. */
+    public int gateAt(int col, int row) {
+        return inside(col, row) ? gateIdOf(region(col, row).zone[(col % R) + (row % R) * R] & 255) : -1;
     }
 
     public boolean isSolid(int col, int row) {
@@ -191,15 +209,24 @@ public final class RegionTiles {
 
     // ------------------------------------------------------------------ GATES
 
-    /** Open the gates owned by a zone (its boss is defeated), now and in regions loaded later. */
+    /** Open the route gate owned by a zone (its boss is defeated), now and in regions loaded later. */
     public void openZoneGates(int zone) {
-        if (!openedZones.add(zone)) {
+        openGate(zone);
+    }
+
+    public boolean isGateOpen(int id) {
+        return openedGates.contains(id);
+    }
+
+    /** Open one gate (route id = its zone, side gates after), now and in regions loaded later. */
+    public void openGate(int id) {
+        if (!openedGates.add(id)) {
             return;
         }
         for (Region r : cache.values()) {
             boolean changed = false;
             for (int i = 0; i < R * R; i++) {
-                if ((r.obstacle[i] & 255) == Tiles.GATE && (r.zone[i] & 255) == zone) {
+                if ((r.obstacle[i] & 255) == Tiles.GATE && gateIdOf(r.zone[i] & 255) == id) {
                     r.obstacle[i] = 0;
                     changed = true;
                 }

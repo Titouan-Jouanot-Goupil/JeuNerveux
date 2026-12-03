@@ -64,7 +64,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.5.1.jar
+java -jar build\libs\JeuNerveux-3.6.0.jar
 ```
 
 ### Launch options
@@ -82,6 +82,8 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.respawn=<seconds>` | Debug: seconds before a defeated boss comes back (default 300) |
 | `-Djn.packs=<n>` | Debug: packs kept around the shaman (default 18) |
 | `-Djn.infight=false` | Debug: wild species no longer fight each other |
+| `-Djn.startGuard=<gate id>` | Debug: a new run starts a few tiles from that side gate's mini boss (ids in `world.properties`) |
+| `-Djn.weakGuards=true` | Debug: side gate mini bosses have 2 % of their health and damage |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
@@ -136,8 +138,9 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, packs of 1-2,
     anywhere in their zone but near its entrance) between the zone's strongest regular species; tameable like the others, worth 2 packs
     of rewards;
-  - **18 mini bosses** (2 per zone, zones 1-9): weaker than their zone boss, they will guard the gates that do not
-    lead to the next zone (3.6.0; for now they appear in Endless only);
+  - **18 mini bosses** (2 per zone, zones 1-9): weaker than their zone boss, they guard the **side gates** (the
+    gates between two neighbouring zones that do not follow each other) from the weaker zone, and appear in
+    Endless waves;
   - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
     Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
 - A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
@@ -187,8 +190,13 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health (or
   the seconds before they come back).
-- **Bosses**: the first defeat opens the zone's gates for good and moves the waystone; the boss comes back
+- **Bosses**: the first defeat opens the zone's route gate for good and moves the waystone; the boss comes back
   **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
+- **Side gates** (Adventure, 3.6.0): 8 cyan-marked gates join neighbouring zones out of order (meadow-swamp,
+  forest-canyon, forest-peaks, swamp-ash, dunes-peaks, dunes-grotto, dunes-ash, peaks-grotto). A mini boss of the
+  weaker zone stands about 12 tiles in front of each one with 2 escorts; its first defeat opens that gate for good
+  ("A side gate opens!"), then it comes back every 5 minutes like a boss (tamed copy, hero after 3 defeats).
+  The world map shows the gates once seen (route gold, side cyan, grey once open) and the mini boss in orange.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
   in the Shaman Camp), at the level expected there with a full army of the zone before's strongest species.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
@@ -201,7 +209,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt.
 - **Cycles**: defeating the Ember Dragon wins the cycle (+300 essence) but the run goes on; when that run ends
   (death, abandon, or "End run" in the pause menu) cycle N+1 starts: enemies +50 % per cycle, rewards +25 %,
-  bosses and waystones reset.
+  bosses, side gates and waystones reset.
 - **Endless**: a fresh shaman every run (no camp upgrades, both abilities unlocked, 3 meadow creatures tamed,
   first wave after 10 s); a wave every 35 s (or 4 s after a clear) climbing the ladder (half a rung per wave),
   elite packs now and then, a zone boss every 10 waves, a mini boss on the other multiples of 5, the Ember Dragon
@@ -253,9 +261,9 @@ summons, so real fights are easier than these numbers.
   zone layers). Regions around the camera load in a background thread (synchronous read on a miss), with an LRU
   cache of 160 regions (~2.6 MB). Missing region files are open sea.
 - Only a 160x160-tile window around the shaman is simulated (`SpatialGrid` window); units outside are frozen.
-- `OpenWorldSpawner` keeps 18 packs (225 creatures at most) in a 24-42 tile ring around the shaman, from the spawn table of the zone
-  under each spot; calm packs farther than 55 tiles are removed; a boss appears when the shaman is within 45 tiles
-  of its arena and resets past 70.
+- `OpenWorldSpawner` keeps 18 packs (225 creatures at most) in a 24-42 tile ring around the shaman, from the
+  spawn table of the zone under each spot; calm packs farther than 55 tiles are removed; a boss appears when the
+  shaman is within 45 tiles of its arena and resets past 70; side gate mini bosses do the same around their spot.
 - The world map (M) is drawn from a pre-rendered `overview.png`.
 
 ### World from a picture
@@ -268,14 +276,18 @@ summons, so real fights are easier than these numbers.
 |---|---|
 | `#2F6FD6` | Sea and lakes |
 | `#000000` | Walls between zones |
-| `#FF00FF` | Gates (where the road crosses a wall) |
+| `#FF00FF` | Route gates (zone N to N+1, opened by zone N's boss) |
+| `#00FFFF` | Side gates (two other zones that touch, opened by a mini boss) |
 | `#FFFFFF` | Road |
 | `#FFFF00` | Start |
 | `#FF0000` | Boss arenas (the last one is the dragon) |
 | `#7CCB5A` `#1F6B2A` `#5E6B2E` `#E6CF7A` `#C8743A` `#8C8C8C` `#A9D6E5` `#8E44AD` `#4D4D57` `#8B1E1E` | Biomes 1 to 10 |
 
-- **Zones are the land areas between walls**; the color only picks the biome. Their order is the gate chain
-  from the start; the last zone holds the Ember Dragon. Worlds with more or fewer zones (2 to 16) stretch the
+- **Zones are the land areas between walls**; the color only picks the biome. Their order is the chain of
+  magenta route gates from the start (cyan side gates do not count); the last zone holds the Ember Dragon. Each
+  side gate gets a mini boss spot about 12 tiles inside its lower zone. Land that no gate reaches and that is
+  smaller than a quarter of a zone is an **islet**: no zone, no spawns, dressed in its own color (big ones are
+  listed as islands in `world.properties`). Gate tiles carry 64 + their gate id in the region zone layer. Worlds with more or fewer zones (2 to 16) stretch the
   10 creature tiers over their zones.
 - The map is scaled so that the median zone road is **540 tiles = 2 minutes of running**; the build report gives
   the time of every zone.
@@ -292,6 +304,11 @@ Check a picture without the game:
 ```powershell
 & "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
+
+`java tools/AdaptMap.java` (run from the project root, no build needed) remakes the shipped `world.png` from Gemini's
+picture `docs/maps/gemini_world_v2.jpg`: palette snap, labels erased, regions merged and recoloured in route order,
+clean walls, route and side gates, roads redrawn from hand-picked waypoints (about 300 px per zone), start and boss
+dots. The picture before 3.6.0 is kept as `docs/maps/world_v3.png`.
 
 `tools.SampleWorldImage <out.png> [seed]` draws the default picture (irregular island, 10 zones along an inward
 spiral, meandering roads, lakes).

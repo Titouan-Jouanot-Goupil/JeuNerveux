@@ -56,6 +56,9 @@ public final class SaveData {
 
     // Adventure world progress
     public final boolean[] bossDefeated = new boolean[16];
+    /** Side gates opened for good (index = gate id), on the world {@link #gatesWorld} (cleared when the world changes). */
+    public final boolean[] sideGateOpen = new boolean[64];
+    public String gatesWorld = "";
     public int victories;
     public int cycle;               // adventure victories make the next cycle harder
     public int waystone;            // zone the next adventure starts in (entrance of an unlocked zone)
@@ -78,6 +81,8 @@ public final class SaveData {
         public int kills, captures, maxArmy, bossesKilled, heroesUnlocked;
         /** Seconds before each zone's defeated boss comes back (0 = there). */
         public final double[] respawn = new double[16];
+        /** Seconds before each side gate's mini boss comes back (index = gate id). */
+        public final double[] guardRespawn = new double[64];
         public final List<Minion> minions = new ArrayList<>();
     }
 
@@ -360,6 +365,10 @@ public final class SaveData {
         for (int i = 0; i < d.bossDefeated.length; i++) {
             d.bossDefeated[i] = "true".equals(props.getProperty("boss." + i));
         }
+        for (int i = 0; i < d.sideGateOpen.length; i++) {
+            d.sideGateOpen[i] = "true".equals(props.getProperty("gate." + i));
+        }
+        d.gatesWorld = props.getProperty("gates.world", "");
         d.victories = intOf(props, "victories");
         d.cycle = intOf(props, "cycle");
         d.waystone = intOf(props, "waystone");
@@ -382,6 +391,9 @@ public final class SaveData {
             r.heroesUnlocked = intOf(props, "run.heroesUnlocked");
             for (int z = 0; z < r.respawn.length; z++) {
                 r.respawn[z] = doubleOf(props, "run.respawn." + z);
+            }
+            for (int g = 0; g < r.guardRespawn.length; g++) {
+                r.guardRespawn[g] = doubleOf(props, "run.guard." + g);
             }
             int n = intOf(props, "run.minions");
             for (int i = 0; i < n; i++) {
@@ -476,6 +488,14 @@ public final class SaveData {
         for (int i = 0; i < bossDefeated.length; i++) {
             props.setProperty("boss." + i, String.valueOf(bossDefeated[i]));
         }
+        for (int i = 0; i < sideGateOpen.length; i++) {
+            if (sideGateOpen[i]) {
+                props.setProperty("gate." + i, "true");
+            }
+        }
+        if (!gatesWorld.isEmpty()) {
+            props.setProperty("gates.world", gatesWorld);
+        }
         props.setProperty("victories", String.valueOf(victories));
         props.setProperty("cycle", String.valueOf(cycle));
         props.setProperty("waystone", String.valueOf(waystone));
@@ -502,6 +522,11 @@ public final class SaveData {
             for (int z = 0; z < r.respawn.length; z++) {
                 if (r.respawn[z] > 0) {
                     props.setProperty("run.respawn." + z, String.valueOf(Math.round(r.respawn[z])));
+                }
+            }
+            for (int g = 0; g < r.guardRespawn.length; g++) {
+                if (r.guardRespawn[g] > 0) {
+                    props.setProperty("run.guard." + g, String.valueOf(Math.round(r.guardRespawn[g])));
                 }
             }
             props.setProperty("run.minions", String.valueOf(r.minions.size()));

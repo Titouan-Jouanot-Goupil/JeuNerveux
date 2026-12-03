@@ -17,14 +17,14 @@ import java.util.zip.InflaterInputStream;
  * <ul>
  *   <li>{@code world.properties}: size, zones (names, biomes, boss arenas, gate centers), start, source hash;</li>
  *   <li>{@code r_<rx>_<ry>.bin}: one 64x64 region, DEFLATE of 4 x 4096 bytes (ground, decor, obstacle, zone
- *       with 255 = no zone). A missing region is open sea;</li>
+ *       with 255 = no zone and 64 + gate id on gate tiles). A missing region is open sea;</li>
  *   <li>{@code overview.png}: one pixel per few tiles, for the minimap and the world map.</li>
  * </ul>
  */
 public final class WorldFormat {
 
     public static final int REGION = 64;
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     private WorldFormat() {
     }

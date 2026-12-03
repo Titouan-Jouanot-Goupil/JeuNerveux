@@ -1,7 +1,7 @@
 # JeuNerveux - Strength and health mechanics
 
 Everything that makes the **shaman**, the **army** or the **heroes** stronger, tougher or bigger, with the exact
-numbers used by the game (version 3.5.1). The source of each rule is given in `code` (package
+numbers used by the game (version 3.6.0). The source of each rule is given in `code` (package
 `com.example.app.game` unless noted).
 
 ## The rule behind everything: the species ladder
@@ -57,7 +57,7 @@ Besides its regular species, each zone has special species of its own (`AnimalTy
 |---|---|---|---|---|---|
 | **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | 50% (+5% per Taming rank) | 8 kills |
 | **Elite** | 3 | **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), packs of 1-2, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | Rungs top - 2.5, top - 1.5, top - 0.5 (between the zone's strongest species) | 50% (+5% per Taming rank) | 3 kills |
-| **Mini boss** | 2 (zones 1-9) | Will guard the side gates (3.6.0); for now in Endless only | 60% of its zone boss's multipliers, then its own correction | **Always** | 3 kills |
+| **Mini boss** | 2 (zones 1-9) | Guard the **side gates** (Adventure): the weaker zone's mini boss stands about 12 tiles in front of each one, its first defeat opens the gate for good, back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | 60% of its zone boss's multipliers, then its own correction | **Always** | 3 kills |
 | **Zone boss** | 1 | Near the gate to the next zone | The strongest of the zone | **Always** | 3 kills |
 
 A boss or mini boss species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
