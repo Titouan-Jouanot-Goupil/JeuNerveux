@@ -25,9 +25,10 @@ public final class OpenWorldSpawner {
 
     public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
     public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
-    public static final int TARGET_PACKS = 12;
+    /** Packs kept around the shaman (18 since 3.5.1: you meet packs 1.5x as often as before; -Djn.packs=<n> to test). */
+    public static final int TARGET_PACKS = Integer.getInteger("jn.packs", 18);
     /** Wild creatures kept around the shaman at most (late zones have big packs). */
-    public static final int TARGET_UNITS = 150;
+    public static final int TARGET_UNITS = TARGET_PACKS * 25 / 2;
     public static final double LEASH_TILES = 10;
     /** Seconds before a defeated boss comes back (-Djn.respawn=<seconds> to test). */
     public static final double BOSS_RESPAWN = Double.parseDouble(System.getProperty("jn.respawn", "300"));

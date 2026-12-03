@@ -29,6 +29,7 @@ Each milestone is one commit; the version is in the commit message.
 | M20 | v3.4.1 | Heroes start at tamed stats, boss copies 3x, a lone hero never beats its wild boss | Done |
 | M21 | v3.4.2 | Bosses and mini bosses kill the weakest first, every win costs most of the zone's strongest species | Done |
 | M22 | v3.5.0 | Day and night, roaming packs, clearer bestiary, species-gated leveling | Done |
+| M23 | v3.5.1 | Species fight each other, 1.5x packs, hero health in the HUD | Done |
 
 ---
 
@@ -704,3 +705,28 @@ A 60-health shaman was tried and dropped (4-5 deaths in 8 minutes, killed by spa
 level 5 at 100 s, alive at 150 s.
 Captures (`-Djn.clock=19`): overlay and light circle from 19:00, HUD clock with the moon and "Night: elites x2";
 bestiary groups, level colours and the hover line.
+
+## M23 - Species fight each other, more packs, hero health in the HUD (v3.5.1)
+
+- **Species fight each other** (Adventure, `GameMode.wildInfighting`): an aggressive creature attacks another
+  species' roaming pack within 5 tiles (`World.RIVAL_TILES`), its whole pack joins in (8 tiles once angry; passive
+  species only fight back) and the winners roam on, so a strong species dragged into a weaker zone clears it.
+  `World.isRival`: another species, another roaming pack; bosses, mini bosses, their escorts and Endless hunters
+  stay out. Slams and blasts hit rivals too (`Behaviors.blastAround`). Kills between species give no XP, essence,
+  taming or hero kills. A pack angry only at another species keeps its usual alertness to the shaman
+  (`WildPack.angryAtPlayer`).
+- **More packs**: `OpenWorldSpawner` keeps 18 packs (225 creatures at most) around the shaman instead of 12 (150):
+  you meet packs 1.5x as often.
+- **Hero health in the HUD**: each deployed hero has a row under the main panel (portrait, name, health bar
+  green / orange / red, or "back in N s" while it is dead; `Hud.drawHeroes`). The cycle lines of Adventure move
+  below it (`Hud.belowPanel`).
+- Debug: `-Djn.packs=<n>`, `-Djn.infight=false`; the autopilot log counts kills between species (`rivalKills`).
+- MECHANICS.md (species fights, packs around you, hero HUD row), README-LARGE (species fights, heroes, spawner,
+  debug flags).
+
+Checks: autopilot, fresh save, 8 minutes each, 60 fps throughout (up to 324 units). Last run of 3.5.1 (232 s): 158
+creatures killed by other species, 72 by the shaman's side. Deaths of the shaman (most at level 1, 25 to 100 s in):
+3.5.0 (12 packs, no fights) 1; 12 packs with fights 2; 18 packs without fights 3; 3.5.1 (18 packs with fights) 4.
+The extra packs make the level 1 start much harder, the fights barely change it; kills per second by the shaman's
+side stay as in 3.5.0 (0.31 vs 0.32: the fights take the extra packs). Captures: hero rows with two heroes
+(`build/shots/v351`).

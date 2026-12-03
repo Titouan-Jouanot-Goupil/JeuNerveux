@@ -229,10 +229,10 @@ public class AutoPilot {
                 if (inside + insideWild > 0) System.out.println("[AP] units in solid tiles: army=" + inside + " wild=" + insideWild);
             }
             if (w != null && w.player != null) {
-                System.out.printf("[AP] t=%.0f fps=%d worst=%.1fms units=%d regions=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d zone=%d bosses=%d heapMB=%d%n", t, gc.getFps(),
+                System.out.printf("[AP] t=%.0f fps=%d worst=%.1fms units=%d regions=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d rivalKills=%d zone=%d bosses=%d heapMB=%d%n", t, gc.getFps(),
                         gc.getWorstFrameMs(), w.units.size(), w.gc.tileM.isStreamed() ? w.gc.tileM.regions.loadedRegions() : 0,
                         w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
-                        zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
+                        w.rivalKills, zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
                         (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024));
                 if (TRAVEL) {
                     System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), wpIndex, waypoints == null ? 0 : waypoints.size());

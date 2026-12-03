@@ -63,6 +63,11 @@ public class World {
     public static final double SIGHT_TILES = 12.0, SEARCH_SECONDS = 4.0;
     /** Roaming packs walk to a spot this far away every so often, at this share of their speed. */
     public static final double ROAM_MIN_TILES = 6, ROAM_MAX_TILES = 14, ROAM_SPEED = 0.45;
+    /**
+     * Wild species fight each other (Adventure): an aggressive creature attacks another species' roaming pack this
+     * close; a pack already fighting looks for more of them a bit farther (passive species only fight back).
+     */
+    public static final double RIVAL_TILES = 5.0, RIVAL_ANGRY_TILES = 8.0;
 
     // Day and night
     /** A full day lasts 24 minutes of run time (1 game minute per second); a run starts at START_HOUR (-Djn.clock). */
@@ -153,6 +158,7 @@ public class World {
             double angle = i++ * 1.3;
             WildPack p = spawnPack(t, player.x + Math.cos(angle) * ts * 7, player.y + Math.sin(angle) * ts * 7, n, 12);
             p.aggro = true;
+            p.angryAtPlayer = true;
         }
     }
 
@@ -536,7 +542,8 @@ public class World {
     /**
      * Wild animals. Roaming packs walk around behind their leader (see {@link #roamPack}), chase what they can see
      * up to SIGHT_TILES away with no leash (into other zones too), look for a lost target where they last saw it,
-     * then roam on from there. A boss and its escort wander around their home and go back to it (healing) when
+     * then roam on from there. In Adventure, aggressive species also attack other species' roaming packs they meet
+     * (see {@link #isRival}). A boss and its escort wander around their home and go back to it (healing) when
      * dragged past their leash.
      */
     private void wildBehaviour(Unit u, double dt) {
@@ -556,17 +563,26 @@ public class World {
                 }
                 if (t == null) {
                     boolean hunting = pack != null && pack.hunting;
-                    boolean alert = hunting || (pack != null && pack.aggro) || u.type.aggressive;
+                    // A pack angry at another species only (not at the shaman's side) keeps its usual alertness
+                    boolean angry = pack != null && pack.aggro && pack.angryAtPlayer;
+                    boolean alert = hunting || angry || u.type.aggressive;
                     if (alert) {
                         double range = hunting ? HUNT_TILES * ts
-                                : (pack != null && pack.aggro) ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts : AGGRO_TILES * ts;
+                                : angry ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts : AGGRO_TILES * ts;
                         if (u.boss) {
                             range *= 1.3;
                         }
                         t = nearestVisible(u, range, Unit.TEAM_PLAYER, null, 0);
                     }
+                    if (t == null && roams && mode.wildInfighting() && (u.type.aggressive || pack.aggro)) {
+                        // Another species' pack nearby: fight it (passive species only once their pack is angry)
+                        t = nearestRival(u, (pack.aggro ? RIVAL_ANGRY_TILES : RIVAL_TILES) * ts);
+                    }
                     if (t != null && pack != null) {
                         pack.aggro = true;
+                        if (t.team == Unit.TEAM_PLAYER) {
+                            pack.angryAtPlayer = true;
+                        }
                     }
                 }
                 if (u.boss && t != null) {
@@ -582,6 +598,7 @@ public class World {
                     // Leash (bosses and their escort): the whole pack goes home and heals
                     pack.returning = true;
                     pack.aggro = false;
+                    pack.angryAtPlayer = false;
                     for (Unit m : pack.members) {
                         m.target = null;
                     }
@@ -598,6 +615,7 @@ public class World {
                 }
                 if (!anyTarget && !(roams && pack.searchTimer > 0)) {
                     pack.aggro = false;
+                    pack.angryAtPlayer = false;
                 }
             }
         }
@@ -886,6 +904,33 @@ public class World {
         return best;
     }
 
+    /**
+     * Wild species fight each other (when the mode allows it): a creature of another species from another roaming
+     * pack. Bosses, mini bosses and their escorts (they keep their leash) and Endless hunters stay out of it.
+     */
+    public boolean isRival(Unit a, Unit b) {
+        return a.team == Unit.TEAM_WILD && b.team == Unit.TEAM_WILD && a.type != b.type
+                && a.pack != null && b.pack != null && a.pack != b.pack
+                && a.pack.roams && b.pack.roams && !a.pack.hunting && !b.pack.hunting && mode.wildInfighting();
+    }
+
+    /** Nearest rival (see {@link #isRival}) within range that can be seen. */
+    private Unit nearestRival(Unit from, double range) {
+        grid.query(from.x, from.y, range, Unit.TEAM_WILD, scratch);
+        Unit best = null;
+        double bestD = Double.MAX_VALUE;
+        for (Unit c : scratch) {
+            if (!c.dead && isRival(from, c)) {
+                double d = from.distanceTo(c);
+                if (d < bestD && hasLineOfSight(from, c)) {
+                    best = c;
+                    bestD = d;
+                }
+            }
+        }
+        return best;
+    }
+
     /** Nearest unit of a team within range that can be seen (optionally within leash of an anchor unit). */
     public Unit nearestVisible(Unit from, double range, int team, Unit anchor, double leash) {
         Unit best = grid.nearest(from.x, from.y, range, team,
@@ -994,6 +1039,9 @@ public class World {
         }
         if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning) {
             victim.pack.aggro = true;
+            if (attacker != null && attacker.team == Unit.TEAM_PLAYER) {
+                victim.pack.angryAtPlayer = true;
+            }
         }
         if (victim.target == null && attacker != null && !victim.isPlayer) {
             victim.target = attacker;
@@ -1004,6 +1052,9 @@ public class World {
             deaths.add(victim);
         }
     }
+
+    /** Wild creatures killed by another species this run (debug log). */
+    public int rivalKills;
 
     private void processDeaths() {
         if (deaths.isEmpty()) {
@@ -1030,6 +1081,8 @@ public class World {
                 }
             } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
                 onWildKilled(v);
+            } else if (v.killer != null && v.killer.team == Unit.TEAM_WILD) {
+                rivalKills++;
             }
         }
         deaths.clear();

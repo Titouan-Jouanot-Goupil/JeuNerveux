@@ -314,10 +314,18 @@ public final class Behaviors {
         }
     }
 
-    /** Damages the `max` nearest enemies of src within radius of (x, y). */
+    /** Damages the `max` nearest enemies of src within radius of (x, y) (rival wild species too, see World.isRival). */
     private void blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip, int max) {
         w.grid.query(x, y, radius, enemyTeam(src), scratch);
         ArrayList<Unit> hit = new ArrayList<>(scratch);
+        if (src.team == Unit.TEAM_WILD) {
+            w.grid.query(x, y, radius, Unit.TEAM_WILD, scratch);
+            for (Unit o : scratch) {
+                if (w.isRival(src, o)) {
+                    hit.add(o);
+                }
+            }
+        }
         hit.removeIf(v -> v == skip || v.dead);
         if (hit.size() > max) {
             hit.sort(java.util.Comparator.comparingDouble(v -> (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y)));

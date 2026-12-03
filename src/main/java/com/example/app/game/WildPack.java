@@ -13,6 +13,8 @@ public class WildPack {
     public final ArrayList<Unit> members = new ArrayList<>();
     public double homeX, homeY;
     public boolean aggro;
+    /** The pack is angry at the shaman's side (not only fighting another species): it looks for him farther. */
+    public boolean angryAtPlayer;
     public boolean returning;
     public double leash;
     public int zone = -1;

@@ -1,7 +1,7 @@
 # JeuNerveux - Strength and health mechanics
 
 Everything that makes the **shaman**, the **army** or the **heroes** stronger, tougher or bigger, with the exact
-numbers used by the game (version 3.5.0). The source of each rule is given in `code` (package
+numbers used by the game (version 3.5.1). The source of each rule is given in `code` (package
 `com.example.app.game` unless noted).
 
 ## The rule behind everything: the species ladder
@@ -57,7 +57,7 @@ Besides its regular species, each zone has special species of its own (`AnimalTy
 |---|---|---|---|---|---|
 | **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | 50% (+5% per Taming rank) | 8 kills |
 | **Elite** | 3 | **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), packs of 1-2, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | Rungs top - 2.5, top - 1.5, top - 0.5 (between the zone's strongest species) | 50% (+5% per Taming rank) | 3 kills |
-| **Mini boss** | 2 (zones 1-9) | Will guard the side gates (3.5.0); for now in Endless only | 60% of its zone boss's multipliers, then its own correction | **Always** | 3 kills |
+| **Mini boss** | 2 (zones 1-9) | Will guard the side gates (3.6.0); for now in Endless only | 60% of its zone boss's multipliers, then its own correction | **Always** | 3 kills |
 | **Zone boss** | 1 | Near the gate to the next zone | The strongest of the zone | **Always** | 3 kills |
 
 A boss or mini boss species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
@@ -274,6 +274,7 @@ A hero is a permanent copy of a species that grows with every kill of its specie
 | Growth | Health and damage each x **p(kills) / p(unlock kills)**, with p(k) = 1 + 0.25 x log2(1 + k / 3) (`HeroRoster.growth`) |
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Death | Comes back after **30 s** |
+| HUD | Each deployed hero has a row under the main panel: its health, or the seconds before it comes back (`Hud.drawHeroes`) |
 | Levels | Do not count (the shaman's level never changes a hero) |
 | Boosts | War Cry, Rally and tamed healers apply to heroes too |
 
@@ -347,6 +348,8 @@ mice and rats (level 1); before 3.5.0 the same play was level 4 after 4 minutes.
 | Elites | 1 pack in 25 is an elite species of the zone (packs of 1-2, near the top of the zone), **twice as many at night** |
 | Night | A day lasts 24 minutes of run time (`World.DAY_SECONDS`; 8:00 when a run starts). From 19:30 to 6:30 the screen darkens outside a light around the shaman and elite packs are twice as common |
 | Roaming packs | Every pack but a boss's walks around on its own (`World.roamPack`) and, once angry, chases whatever it can see up to 12 tiles away with no leash, into other zones too; it then looks 4 s where it lost you and roams on from there. Strong species can follow you into a weaker zone, and the other way round. Packs never walk into the 12 tiles around the start and the run's waystone (`AdventureMode.SAFE_TILES`). Bosses and their escort keep a 10-tile leash and go home to heal |
+| Species fights | In Adventure, an aggressive creature attacks another species' roaming pack within **5 tiles** (`World.RIVAL_TILES`), its whole pack joins in (8 tiles once angry; passive species only fight back), and a pack only angry at another species does not look for you farther than usual. A strong species dragged into a weaker zone clears it; creatures killed by another species give no XP, essence or taming. Bosses, mini bosses, their escorts and Endless waves stay out of it (`World.isRival`) |
+| Packs around you | **18 packs** (225 creatures at most) in a 24-42 tile ring around the shaman, refilled as they die or fall behind (`OpenWorldSpawner.TARGET_PACKS`): you meet packs 1.5x as often as in 3.5.0 (12 packs) |
 | Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) wins the first defeat about 35-65% of the time (mini bosses 50-80%); at least 10 times the power of that species (mini bosses 6), never beaten by the shaman and the boss hero alone, never stronger after a defeat. They go for the weakest creature within 4 tiles first, so a win kills most of the zone's strongest species in the army |
 | Adventure cycles | After beating the Ember Dragon, each new cycle gives enemies **+50%** health and damage (and rewards +25%) |
 | Endless waves | Half a rung per wave (power x1.41 per wave); past the strongest species, wild stats keep growing x1.41 per rung. A boss every 10 waves, a mini boss on the other multiples of 5 |

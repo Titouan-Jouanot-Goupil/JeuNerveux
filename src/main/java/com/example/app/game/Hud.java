@@ -18,12 +18,54 @@ public final class Hud {
     private static final Color SUN = new Color(255, 210, 80);
     private static final Color MOON = new Color(215, 225, 255);
     private static final Color MOON_SHADOW = new Color(26, 30, 40);
+    private static final Color HERO_OK = new Color(90, 190, 90);
+    private static final Color HERO_HURT = new Color(230, 160, 50);
 
     private static final Color[] ABILITY_COLORS = {new Color(110, 230, 140), new Color(255, 130, 60), new Color(140, 190, 255)};
     private static final Color SLOT = new Color(25, 30, 42, 220);
     private static final Color COOLDOWN = new Color(0, 0, 0, 170);
 
     private Hud() {
+    }
+
+    /** Top of the HUD panel, its height, and the height of one hero row under it. */
+    private static final int PANEL_Y = 10, PANEL_H = 124, HERO_ROW = 22;
+
+    /** First free y on the left under the HUD panel and the deployed heroes (for the mode's own lines). */
+    public static int belowPanel(World w) {
+        int n = w.heroes.deployedCount();
+        return PANEL_Y + PANEL_H + (n > 0 ? 6 + n * HERO_ROW + 8 : 0);
+    }
+
+    /** Deployed heroes under the panel: portrait, name and health, or the seconds before they come back. */
+    private static void drawHeroes(Graphics2D g2, World w, int x, int width) {
+        HeroRoster roster = w.heroes;
+        int n = roster.deployedCount();
+        if (n == 0) {
+            return;
+        }
+        int y = PANEL_Y + PANEL_H + 6;
+        Gui.panel(g2, x, y, width, n * HERO_ROW + 8);
+        int ry = y + 4;
+        int bx = x + 112, bw = width - 122;
+        for (AnimalType t : AnimalType.values()) {
+            if (!roster.deployed[t.ordinal()]) {
+                continue;
+            }
+            Unit u = roster.unitOf(t);
+            boolean alive = u != null && !u.dead;
+            g2.drawImage(Assets.animal(t, false, Assets.V_NORMAL, HERO_ROW - 4), x + 8, ry + 2, null);
+            Gui.text(g2, Gui.fit(g2, t.displayName, Gui.SMALL_BOLD, bx - x - 36), x + 32, ry + 16, Gui.SMALL_BOLD, alive ? Gui.GOLD : Gui.MUTED);
+            if (alive) {
+                double r = u.hpRatio();
+                Gui.bar(g2, bx, ry + 4, bw, 14, r, r > 0.5 ? HERO_OK : r > 0.25 ? HERO_HURT : HP, HP_BACK);
+                Gui.textCentered(g2, Gui.num(Math.max(0, u.hp)) + " / " + Gui.num(u.maxHp), bx + bw / 2, ry + 16, Gui.SMALL, Color.WHITE);
+            } else {
+                double left = roster.respawnLeft(t);
+                Gui.text(g2, left > 0 ? "back in " + (int) Math.ceil(left) + " s" : "-", bx, ry + 16, Gui.SMALL, Gui.MUTED);
+            }
+            ry += HERO_ROW;
+        }
     }
 
     private static void drawAbilities(Graphics2D g2, World w) {
@@ -108,8 +150,8 @@ public final class Hud {
         if (p == null) {
             return;
         }
-        int x = 10, y = 10, width = 240;
-        Gui.panel(g2, x, y, width, 124);
+        int x = 10, y = PANEL_Y, width = 240;
+        Gui.panel(g2, x, y, width, PANEL_H);
 
         // Health
         Gui.bar(g2, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
@@ -134,6 +176,8 @@ public final class Hud {
             Gui.text(g2, String.format(java.util.Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.textRight(g2, night ? "Night: elites x2" : "Day", x + width - 10, y + 113, Gui.SMALL, night ? NIGHT_TEXT : Gui.MUTED);
         }
+
+        drawHeroes(g2, w, x, width);
 
         // Dash cooldown (bottom left)
         int dx = 14, dy = w.gc.screenHeight - 30;

@@ -64,7 +64,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.5.0.jar
+java -jar build\libs\JeuNerveux-3.5.1.jar
 ```
 
 ### Launch options
@@ -80,6 +80,8 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
 | `-Djn.god=true` | Debug: the shaman takes no damage |
 | `-Djn.respawn=<seconds>` | Debug: seconds before a defeated boss comes back (default 300) |
+| `-Djn.packs=<n>` | Debug: packs kept around the shaman (default 18) |
+| `-Djn.infight=false` | Debug: wild species no longer fight each other |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
@@ -156,6 +158,11 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   other zones too, and look a few seconds where they lost sight of you before roaming on from there. They never
   walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
   home and heal when dragged too far.
+- **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within
+  5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on. A strong species
+  you drag into a weaker zone clears it. Creatures killed by another species give no XP, essence or taming.
+  Bosses, mini bosses and their escorts stay out of it. You meet packs **1.5x as often** as in 3.5.0 (18 packs
+  around the shaman instead of 12).
 - **Day and night**: a day lasts **24 minutes** (one game minute per second; a run starts at 8:00, the clock
   follows the run time, so it is kept in the run save). Night (19:30 to 6:30, with an hour of dusk and dawn)
   darkens the screen except around the shaman, and **elite packs are twice as common**. The HUD shows the day and
@@ -178,7 +185,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   with the tamed stats of its species (bigger, crowned) and grows with every kill of that species (health and
   damage x `p(kills) / p(unlock)`, p(k) = `1 + 0.25 log2(1 + k/3)`: x1.8 after 100 boss defeats). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
-  heroes start from zero each run.
+  heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health (or
+  the seconds before they come back).
 - **Bosses**: the first defeat opens the zone's gates for good and moves the waystone; the boss comes back
   **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
@@ -245,7 +253,7 @@ summons, so real fights are easier than these numbers.
   zone layers). Regions around the camera load in a background thread (synchronous read on a miss), with an LRU
   cache of 160 regions (~2.6 MB). Missing region files are open sea.
 - Only a 160x160-tile window around the shaman is simulated (`SpatialGrid` window); units outside are frozen.
-- `OpenWorldSpawner` keeps 12 packs in a 24-42 tile ring around the shaman, from the spawn table of the zone
+- `OpenWorldSpawner` keeps 18 packs (225 creatures at most) in a 24-42 tile ring around the shaman, from the spawn table of the zone
   under each spot; calm packs farther than 55 tiles are removed; a boss appears when the shaman is within 45 tiles
   of its arena and resets past 70.
 - The world map (M) is drawn from a pre-rendered `overview.png`.

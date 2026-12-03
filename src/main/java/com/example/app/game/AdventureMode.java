@@ -344,6 +344,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
+    private static final boolean INFIGHTING = !"false".equals(System.getProperty("jn.infight"));
+
+    /** Wild species fight each other's roaming packs (-Djn.infight=false to test without). */
+    @Override
+    public boolean wildInfighting() {
+        return INFIGHTING;
+    }
+
     /** Roaming packs do not walk into the area around the world's start and the run's waystone. */
     @Override
     public boolean isSafeArea(double x, double y) {
@@ -485,11 +493,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
 
         SaveData save = SaveData.get();
+        int ly = Hud.belowPanel(w);
         if (save.cycleWon) {
-            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, 172, Gui.SMALL_BOLD, Gui.GOLD);
+            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, ly + 38, Gui.SMALL_BOLD, Gui.GOLD);
         }
         if (save.cycle > 0) {
-            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, 154, Gui.SMALL_BOLD, new Color(255, 120, 90));
+            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, ly + 20, Gui.SMALL_BOLD, new Color(255, 120, 90));
         }
     }
 

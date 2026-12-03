@@ -74,6 +74,11 @@ public abstract class GameMode {
         return false;
     }
 
+    /** True when wild species fight each other's roaming packs (see {@link World#isRival}). */
+    public boolean wildInfighting() {
+        return false;
+    }
+
     /** True when the run has days and nights (see {@link World#darkness}). */
     public boolean hasDayNight() {
         return true;
