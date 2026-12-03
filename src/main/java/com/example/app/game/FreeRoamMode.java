@@ -28,6 +28,11 @@ public class FreeRoamMode extends GameMode {
     }
 
     @Override
+    public boolean hasDayNight() {
+        return false;
+    }
+
+    @Override
     public GameMode freshCopy() {
         return new FreeRoamMode();
     }

@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.ui.Gui;
+
 import java.awt.Graphics2D;
 
 /** Rules of a world: map, spawns, victory / defeat. */
@@ -60,6 +62,29 @@ public abstract class GameMode {
      */
     public int creatureTier() {
         return -1;
+    }
+
+    /** Roaming packs do not pick a spot here (the area around the start). */
+    public boolean isSafeArea(double x, double y) {
+        return false;
+    }
+
+    /** True when waves set the pace (Endless): the quick XP curve, no XP cut for creatures below the level. */
+    public boolean quickLeveling() {
+        return false;
+    }
+
+    /** True when the run has days and nights (see {@link World#darkness}). */
+    public boolean hasDayNight() {
+        return true;
+    }
+
+    /** Night fell (true) or day broke (false). */
+    public void onNightChange(boolean night) {
+        if (w.player != null && !w.player.dead) {
+            w.effects.text(w.player.x, w.player.y - w.ts * 2.2, night ? "Night falls: more elites" : "Day breaks",
+                    night ? new java.awt.Color(150, 170, 255) : Gui.GOLD, Effects.LARGE, 2.5);
+        }
     }
 
     /** False for modes without the run HUD (map editor free roam). */

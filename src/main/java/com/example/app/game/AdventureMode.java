@@ -22,6 +22,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private static final List<AnimalType>[] ZONE_POOLS = zonePools();
     private static final double BOSS_LEASH_TILES = 7;
     public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
+    /** No elite pack in the first quarter of a zone's road (its entrance), where the shaman arrives. */
+    public static final double ELITE_MIN_PROGRESS = 0.25;
+    /** Roaming packs keep out of this radius around the start and the run's waystone. */
+    public static final double SAFE_TILES = 12;
+    private double runStartX, runStartY;
 
     private WorldInfo info;
     private OpenWorldSpawner spawner;
@@ -143,6 +148,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             sx = entrance[0] * w.ts + w.ts / 2.0;
             sy = entrance[1] * w.ts + w.ts * 0.8;
         }
+        runStartX = sx;
+        runStartY = sy;
         w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
         if (startZone > 0) {
             // Start at the level expected when entering that zone
@@ -301,15 +308,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public AnimalType pickType(int zone, int col, int row) {
         int t = tier(zone);
-        // Elites: about 1 pack in 25, anywhere in the zone
-        if (Math.random() < World.ELITE_PACK_CHANCE) {
+        // Elites: about 1 pack in 25 by day, 1 in 12.5 at night, anywhere in the zone but near its entrance
+        double p = road != null ? road.progress(zone, col, row) : 0.5;
+        if (p >= ELITE_MIN_PROGRESS && Math.random() < w.eliteChance()) {
             AnimalType elite = AnimalType.pickWeighted(AnimalType.elitesOf(t));
             if (elite != null) {
                 System.out.printf("[ELITE] zone %d: a pack of %s at tile %d,%d%n", zone, elite.id, col, row);
                 return elite;
             }
         }
-        double p = road != null ? road.progress(zone, col, row) : 0.5;
         double target = Progression.baseRung(t) + p * (Progression.zoneSize(t) - 1);
         return AnimalType.pickNear(ZONE_POOLS[t], target, SPAWN_RUNG_RANGE, SPAWN_RUNG_SPREAD);
     }
@@ -326,6 +333,23 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             w.addToPack(pack, escort, 3);
         }
         return u;
+    }
+
+    @Override
+    public void onNightChange(boolean night) {
+        if (night) {
+            banner("Night falls", "Elites roam twice as often until dawn", 4);
+        } else {
+            banner("Day breaks", "Elites back to 1 pack in 25", 3);
+        }
+    }
+
+    /** Roaming packs do not walk into the area around the world's start and the run's waystone. */
+    @Override
+    public boolean isSafeArea(double x, double y) {
+        double r = SAFE_TILES * w.ts;
+        return Math.hypot(x - (info.startCol * w.ts + w.ts / 2.0), y - (info.startRow * w.ts + w.ts * 0.8)) < r
+                || (runStartX != 0 && Math.hypot(x - runStartX, y - runStartY) < r);
     }
 
     private void banner(String title, String sub, double seconds) {
@@ -462,10 +486,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
         SaveData save = SaveData.get();
         if (save.cycleWon) {
-            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, 152, Gui.SMALL_BOLD, Gui.GOLD);
+            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, 172, Gui.SMALL_BOLD, Gui.GOLD);
         }
         if (save.cycle > 0) {
-            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, 134, Gui.SMALL_BOLD, new Color(255, 120, 90));
+            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, 154, Gui.SMALL_BOLD, new Color(255, 120, 90));
         }
     }
 

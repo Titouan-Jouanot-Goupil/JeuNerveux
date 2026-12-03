@@ -64,7 +64,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.4.2.jar
+java -jar build\libs\JeuNerveux-3.5.0.jar
 ```
 
 ### Launch options
@@ -104,7 +104,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | Space | Dash (short burst, invulnerable) |
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes, game paused) |
-| B | Bestiary: health, damage (wild and tamed), strength in the zone, pack size, kills and tamed count of every species found (game paused) |
+| B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
 | Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
 | N | Music on / off |
@@ -131,10 +131,11 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   **kind**:
   - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (each one twice as strong
     as the one before; a zone's weakest species sits one rung above the strongest of the zone before);
-  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, packs of 1-2, anywhere in their zone) between
-    the zone's strongest regular species; tameable like the others, worth 2 packs of rewards;
+  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, packs of 1-2,
+    anywhere in their zone but near its entrance) between the zone's strongest regular species; tameable like the others, worth 2 packs
+    of rewards;
   - **18 mini bosses** (2 per zone, zones 1-9): weaker than their zone boss, they will guard the gates that do not
-    lead to the next zone (3.5.0; for now they appear in Endless only);
+    lead to the next zone (3.6.0; for now they appear in Endless only);
   - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
     Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
 - A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
@@ -150,6 +151,15 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   helpers in fights; tamed summons last 18 s), **venom** (poison over time). Bosses and mini bosses also cleave,
   slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too); wild ones go for the
   weakest creature in reach first. Summoned and split creatures give less XP and essence.
+- **Roaming packs**: wild packs walk around on their own (their leader heads to a new spot 6-14 tiles away every
+  so often, the others follow). Angry packs chase whatever they can see up to 12 tiles away, with no leash, into
+  other zones too, and look a few seconds where they lost sight of you before roaming on from there. They never
+  walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
+  home and heal when dragged too far.
+- **Day and night**: a day lasts **24 minutes** (one game minute per second; a run starts at 8:00, the clock
+  follows the run time, so it is kept in the run save). Night (19:30 to 6:30, with an hour of dusk and dawn)
+  darkens the screen except around the shaman, and **elite packs are twice as common**. The HUD shows the day and
+  the time.
 
 ### Progression
 
@@ -158,10 +168,12 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 - **Taming**: a creature defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank);
   bosses and mini bosses **always** join. When the army is full, a new creature replaces the weakest one only if it
   is stronger.
-- **Leveling**: a level costs a few packs (2.5 at level 1, +0.25 per level, at most 8) of the species expected at
-  that level. Experience needed doubles about every level while a zone's creatures give a fixed amount, so
-  farming one zone slows down fast; the next zone's creatures give much more. Levels only give the shaman health
-  and the army size (**3 + level** + Leadership, max 60), never army strength.
+- **Leveling follows your species**: every species has a level (bestiary), the shaman level it matches (4 levels
+  per zone). A level costs packs of that level's species (5 at level 1, +12.5 per level, at most 75) and a species
+  below your level gives **half the XP per level** of difference: one level above your best species takes about 5
+  minutes of farming, two levels a long grind, so you level up by taming stronger species. The species of your
+  level need 8 to 25 hits to kill the shaman, the next level's 2 to 11. Endless keeps the quick 3.4 curve. Levels
+  only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   with the tamed stats of its species (bigger, crowned) and grows with every kill of that species (health and
   damage x `p(kills) / p(unlock)`, p(k) = `1 + 0.25 log2(1 + k/3)`: x1.8 after 100 boss defeats). It is outside

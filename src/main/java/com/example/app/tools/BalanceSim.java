@@ -979,22 +979,37 @@ public final class BalanceSim {
         return Math.round(w * 100) + "%";
     }
 
-    /** Shaman health against the creatures he meets: hits of the expected species he survives. */
+    /** Shaman health against the creatures he meets: hits of the species of his level and of the level above. */
     private static void shamanTable() {
         System.out.println();
-        System.out.println("| Level | Shaman HP | Expected species | Its damage | Hits to kill the shaman |");
-        System.out.println("|---|---|---|---|---|");
-        for (int level = 1; level <= 45; level += 4) {
+        System.out.println("| Level | Shaman HP | Species of that level | Hits they need | Species one level above | Hits they need |");
+        System.out.println("|---|---|---|---|---|---|");
+        for (int level = 1; level <= 41; level += level < 8 ? 1 : 4) {
             double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level);
-            AnimalType t = AnimalType.nearestRung(Progression.rungAtLevel(level));
-            System.out.printf(Locale.ROOT, "| %d | %s | %s | %s | %.0f |%n", level, com.example.app.ui.Gui.num(hp), t.displayName,
-                    com.example.app.ui.Gui.num(t.dmg), hp / t.dmg);
+            System.out.printf(Locale.ROOT, "| %d | %s | %s | %s |%n", level, com.example.app.ui.Gui.num(hp), hitsOf(level, hp), hitsOf(level + 1, hp));
         }
+    }
+
+    /** "Weakest - Strongest | hits from the weakest to the strongest" for the regular species of a level. */
+    private static String hitsOf(int level, double hp) {
+        AnimalType lo = null, hi = null;
+        for (AnimalType t : AnimalType.ladder()) {
+            if (t.level() == level) {
+                lo = lo == null ? t : lo;
+                hi = t;
+            }
+        }
+        if (lo == null) {
+            return "- | -";
+        }
+        double most = hp / Math.max(lo.dmg, 1e-9), least = hp / Math.max(hi.dmg, 1e-9);
+        return lo.displayName + (lo == hi ? "" : " - " + hi.displayName) + " | " + String.format(Locale.ROOT, "%.0f to %.0f", Math.max(most, least), Math.min(most, least));
     }
 
     /**
      * Packs needed per zone for its 4 levels and for its camp tier (Vitality + Leadership), then the leveling curve:
-     * packs per level when farming a zone's strongest species versus the next zone's weakest (exponential).
+     * packs per level when farming a zone's strongest species versus the next zone's weakest (species below the
+     * shaman's level give XP_BELOW_LEVEL per level of difference, so levels past them are a long grind).
      */
     private static void economy() {
         System.out.println();
@@ -1024,13 +1039,15 @@ public final class BalanceSim {
         }
 
         System.out.println();
-        System.out.println("| Level | Packs of zone 1's strongest | Packs of zone 2's weakest | Packs of zone 2's strongest | Packs of zone 3's weakest |");
+        System.out.printf(Locale.ROOT, "| Level | Packs of zone 1's strongest (level %d) | Packs of zone 2's weakest (level %d) | Packs of zone 2's strongest (level %d) | Packs of zone 3's weakest (level %d) |%n",
+                AnimalType.strongestOf(0).level(), AnimalType.weakestOf(1).level(), AnimalType.strongestOf(1).level(), AnimalType.weakestOf(2).level());
         System.out.println("|---|---|---|---|---|");
         AnimalType[] farm = {AnimalType.strongestOf(0), AnimalType.weakestOf(1), AnimalType.strongestOf(1), AnimalType.weakestOf(2)};
-        for (int level = 3; level <= 14; level++) {
+        for (int level = 1; level <= 12; level++) {
             StringBuilder row = new StringBuilder("| " + level + " |");
             for (AnimalType t : farm) {
-                row.append(String.format(Locale.ROOT, " %.1f |", World.xpToNext(level) / (t.xp * t.averagePack())));
+                double perPack = t.xp * t.averagePack() * World.xpLevelMul(t.level(), level);
+                row.append(String.format(Locale.ROOT, " %.0f |", World.xpToNext(level) / perPack));
             }
             System.out.println(row);
         }

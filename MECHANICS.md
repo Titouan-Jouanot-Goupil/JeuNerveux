@@ -1,7 +1,7 @@
 # JeuNerveux - Strength and health mechanics
 
 Everything that makes the **shaman**, the **army** or the **heroes** stronger, tougher or bigger, with the exact
-numbers used by the game (version 3.4.2). The source of each rule is given in `code` (package
+numbers used by the game (version 3.5.0). The source of each rule is given in `code` (package
 `com.example.app.game` unless noted).
 
 ## The rule behind everything: the species ladder
@@ -56,7 +56,7 @@ Besides its regular species, each zone has special species of its own (`AnimalTy
 | Kind | Per zone | Where | Strength | Taming | Hero after |
 |---|---|---|---|---|---|
 | **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | 50% (+5% per Taming rank) | 8 kills |
-| **Elite** | 3 | **1 pack in 25** (`World.ELITE_PACK_CHANCE`), packs of 1-2, anywhere in the zone | Rungs top - 2.5, top - 1.5, top - 0.5 (between the zone's strongest species) | 50% (+5% per Taming rank) | 3 kills |
+| **Elite** | 3 | **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), packs of 1-2, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | Rungs top - 2.5, top - 1.5, top - 0.5 (between the zone's strongest species) | 50% (+5% per Taming rank) | 3 kills |
 | **Mini boss** | 2 (zones 1-9) | Will guard the side gates (3.5.0); for now in Endless only | 60% of its zone boss's multipliers, then its own correction | **Always** | 3 kills |
 | **Zone boss** | 1 | Near the gate to the next zone | The strongest of the zone | **Always** | 3 kills |
 
@@ -167,9 +167,32 @@ Base (`AdventureMode.SHAMAN_HP`, `SHAMAN_DMG`, `World.spawnPlayer`): **100 healt
 
 | Source | Effect | Where |
 |---|---|---|
-| **Level** | Health follows the damage of the creatures of your level: x1.41 per rung, about **x2.2 per level** (a zone spans 4 levels and 7 to 10 rungs: x1.8 to x2.4). Level 5 = x32 (3 200 hp), level 9 = x724 (72 400 hp) | `Progression.shamanHpMul`, `World.refreshPlayerStats` |
+| **Level** | Health follows the damage of the creatures of your level: x1.41 per rung, about **x2.2 per level** (a zone spans 4 levels and 7 to 10 rungs: x1.8 to x2.4). Level 5 = x32 (3 200 hp), level 9 = x724 (72 400 hp). The species of your level need 8 to 25 hits to kill you, the species one level above 2 to 11 (table below) | `Progression.shamanHpMul`, `World.refreshPlayerStats` |
 | **Vitality** (camp, 25 ranks) | **+12% health per rank** (rank 25 = x4) | `World.applyUpgrades` |
 | Level up | Fully heals the shaman | `World.gainXp` |
+
+Levels match the species: every species has a **level** (the bestiary's Lv column, `AnimalType.level`), the
+shaman level at which it is the expected foe (`Progression.levelAtRung`: a zone spans 4 levels, so 2 or 3 species
+share a level; bosses from their power). Hits one creature needs to kill a shaman of that level (no Vitality,
+`tools.BalanceSim`): the species of his level take many hits, the next level's few, and they come in packs.
+
+| Level | Shaman HP | Species of that level | Hits they need | Species one level above | Hits they need |
+|---|---|---|---|---|---|
+| 1 | 100 | Mouse - Sparrow | 19 to 9 | Frog - Bee Swarm | 7 to 6 |
+| 2 | 238 | Frog - Bee Swarm | 17 to 13 | Rabbit - Hedgehog | 8 to 6 |
+| 3 | 566 | Rabbit - Hedgehog | 20 to 15 | Beetle - Mole | 10 to 5 |
+| 4 | 1345 | Beetle - Mole | 25 to 11 | Fox - Forest Sprite | 8 to 5 |
+| 5 | 3200 | Fox - Forest Sprite | 20 to 11 | Goblin Archer - Wildcat | 4 to 4 |
+| 6 | 6979 | Goblin Archer - Wildcat | 10 to 8 | Badger - Boar | 11 to 5 |
+| 7 | 15.2K | Badger - Boar | 25 to 12 | Forest Spider - Stag | 7 to 6 |
+| 8 | 33.1K | Forest Spider - Stag | 16 to 13 | Leech - Toad | 10 to 5 |
+| 12 | 974K | Marsh Viper - Crocodile | 15 to 12 | Fire Ant Swarm - Cactling | 9 to 3 |
+| 16 | 31.1M | Scorpion - Sandworm | 15 to 12 | Coyote - Bat | 8 to 4 |
+| 20 | 997M | Ram - Rock Golem | 18 to 16 | Wolf - Harpy | 8 to 4 |
+| 24 | 18.9B | Eagle - Troll | 21 to 18 | Snow Owl - Penguin | 9 to 2 |
+| 28 | 510B | Polar Bear - Mammoth | 18 to 17 | Spore Shooter - Spore Imp | 5 to 2 |
+| 32 | 12.6T | Cave Troll - Crystal Golem | 19 to 18 | Fire Imp - Ash Wolf | 6 to 5 |
+| 36 | 369T | Drake - Magma Golem | 17 to 15 | Dragon Whelp - Kobold Spearman | 7 to 6 |
 
 ### Healing
 
@@ -270,32 +293,39 @@ even after 3000 defeats (see [Bosses](#elites-mini-bosses-and-bosses)).
 
 | Source | Effect | Where |
 |---|---|---|
-| XP per level | A few packs of the rung expected at that level: 2.5 packs at level 1, +0.25 per level, at most 8 | `World.xpToNext` |
+| XP per level | Packs of the weakest species of that level: **5 packs at level 1, +12.5 per level, at most 75** | `World.xpToNext` |
+| **Species below your level** | Give **half the XP per level** of difference (a level-4 species gives 50% at level 5, 25% at level 6) | `World.xpLevelMul` |
+| Endless | Waves set the pace: the quick curve of 3.4 (2.5 packs at level 1, +0.25 per level, at most 8) and no cut | `World.xpForNext` |
 | XP per kill | A whole pack of a rung gives 10 x 1.41^rung XP, split between its members (big packs give less per creature). An elite pack is worth 2 packs, a mini boss 4, a zone boss 8 (of its zone's strongest species), at every defeat | `AnimalType.place` |
 | **Wisdom** (camp, 5 ranks) | +10% XP per rank | `World.applyUpgrades` |
 | Spirit Essence | 4 per pack in zone 1, x1.6 per zone; elites, mini bosses and bosses as for XP; +level reached at each level up | `AnimalType.place`, `World.gainXp` |
 | **Fortune** (camp, 5 ranks) | +10% Spirit Essence per rank | `World.applyUpgrades` |
 
-### Leveling is exponential
+### Leveling follows your species
 
-The XP a level needs follows the rung expected at that level (x1.41 per rung, **about x2.2 per level**), while a
-creature always gives the same XP. Farming one zone gets slow fast; the next zone's creatures give much more
-(x1.41 per rung). Packs needed per level (`tools.BalanceSim`, economy table):
+The XP a level needs follows the species of that level (x1.41 per rung, **about x2.2 per level**), and a species
+below your level gives half its XP per level of difference. So the shaman quickly reaches the level of the species
+he can beat, one level above them takes several minutes of farming (25 to 55 packs, about 5 minutes), and two
+levels above is a long grind (150 to 800 packs): to level up, tame a stronger species. Packs needed per level
+(`tools.BalanceSim`, economy table):
 
-| Level | Packs of zone 1's strongest | Packs of zone 2's weakest | Packs of zone 2's strongest | Packs of zone 3's weakest |
+| Level | Packs of zone 1's strongest (level 4) | Packs of zone 2's weakest (level 5) | Packs of zone 2's strongest (level 8) | Packs of zone 3's weakest (level 9) |
 |---|---|---|---|---|
-| 3 | 0.7 | 0.5 | 0.0 | 0.0 |
-| 4 | 1.9 | 1.4 | 0.1 | 0.1 |
-| 5 | 4.9 | 3.5 | 0.2 | 0.2 |
-| 6 | 11.6 | 8.2 | 0.5 | 0.4 |
-| 7 | 26.9 | 19.0 | 1.2 | 0.8 |
-| 8 | 62.4 | 44.1 | 2.8 | 1.9 |
-| 9 | 144.0 | 101.8 | 6.4 | 4.5 |
-| 10 | 361.5 | 255.6 | 16.0 | 11.3 |
-| 11 | 905.1 | 640.0 | 40.0 | 28.3 |
-| 12 | 2260.3 | 1598.3 | 99.9 | 70.6 |
-| 13 | 5632.0 | 3982.4 | 248.9 | 176.0 |
-| 14 | 14004.1 | 9902.4 | 618.9 | 437.6 |
+| 1 | 0 | 0 | 0 | 0 |
+| 2 | 2 | 1 | 0 | 0 |
+| 3 | 7 | 5 | 0 | 0 |
+| 4 | 25 | 18 | 1 | 1 |
+| 5 | 156 | 55 | 3 | 2 |
+| 6 | 833 | 294 | 9 | 7 |
+| 7 | 4036 | 1427 | 22 | 16 |
+| 8 | 17606 | 6225 | 49 | 34 |
+| 9 | 76800 | 27153 | 212 | 75 |
+| 10 | 365324 | 129162 | 1009 | 357 |
+| 11 | 1737786 | 614400 | 4800 | 1697 |
+| 12 | 8266348 | 2922595 | 22833 | 8073 |
+
+In the game (autopilot, fresh save, 8 minutes): the shaman reached level 2 in 30 s, then stayed there farming
+mice and rats (level 1); before 3.5.0 the same play was level 4 after 4 minutes.
 
 
 ---
@@ -314,7 +344,9 @@ creature always gives the same XP. Farming one zone gets slow fast; the next zon
 |---|---|
 | Rung | Every species further along a zone's road is stronger: spawns go from the zone's weakest species at its entrance to its strongest near the boss (`RoadProgress`) |
 | Zone entrance | A zone's weakest species is one rung above the zone before's strongest: an army of that species loses without the boss's hero and copies (0-18% in the simulator) and wins about 59-74% with them |
-| Elites | 1 pack in 25 is an elite species of the zone (packs of 1-2, near the top of the zone) |
+| Elites | 1 pack in 25 is an elite species of the zone (packs of 1-2, near the top of the zone), **twice as many at night** |
+| Night | A day lasts 24 minutes of run time (`World.DAY_SECONDS`; 8:00 when a run starts). From 19:30 to 6:30 the screen darkens outside a light around the shaman and elite packs are twice as common |
+| Roaming packs | Every pack but a boss's walks around on its own (`World.roamPack`) and, once angry, chases whatever it can see up to 12 tiles away with no leash, into other zones too; it then looks 4 s where it lost you and roams on from there. Strong species can follow you into a weaker zone, and the other way round. Packs never walk into the 12 tiles around the start and the run's waystone (`AdventureMode.SAFE_TILES`). Bosses and their escort keep a 10-tile leash and go home to heal |
 | Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) wins the first defeat about 35-65% of the time (mini bosses 50-80%); at least 10 times the power of that species (mini bosses 6), never beaten by the shaman and the boss hero alone, never stronger after a defeat. They go for the weakest creature within 4 tiles first, so a win kills most of the zone's strongest species in the army |
 | Adventure cycles | After beating the Ember Dragon, each new cycle gives enemies **+50%** health and damage (and rewards +25%) |
 | Endless waves | Half a rung per wave (power x1.41 per wave); past the strongest species, wild stats keep growing x1.41 per rung. A boss every 10 waves, a mini boss on the other multiples of 5 |

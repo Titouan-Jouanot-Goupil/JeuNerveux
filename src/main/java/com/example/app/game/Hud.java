@@ -14,6 +14,10 @@ public final class Hud {
     private static final Color XP_BACK = new Color(20, 30, 60, 220);
     private static final Color DASH = new Color(170, 210, 255);
     private static final Color ARMY = new Color(140, 255, 150);
+    private static final Color NIGHT_TEXT = new Color(150, 170, 255);
+    private static final Color SUN = new Color(255, 210, 80);
+    private static final Color MOON = new Color(215, 225, 255);
+    private static final Color MOON_SHADOW = new Color(26, 30, 40);
 
     private static final Color[] ABILITY_COLORS = {new Color(110, 230, 140), new Color(255, 130, 60), new Color(140, 190, 255)};
     private static final Color SLOT = new Color(25, 30, 42, 220);
@@ -52,6 +56,25 @@ public final class Hud {
         }
     }
 
+    /** A sun by day, a crescent moon at night. */
+    private static void drawSky(Graphics2D g2, int cx, int cy, boolean night) {
+        if (night) {
+            g2.setColor(MOON);
+            g2.fillOval(cx - 6, cy - 6, 12, 12);
+            g2.setColor(MOON_SHADOW);
+            g2.fillOval(cx - 2, cy - 8, 12, 12);
+        } else {
+            g2.setColor(SUN);
+            g2.fillOval(cx - 4, cy - 4, 9, 9);
+            g2.setStroke(new BasicStroke(1.5f));
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4;
+                g2.drawLine(cx + (int) Math.round(Math.cos(a) * 6), cy + (int) Math.round(Math.sin(a) * 6),
+                        cx + (int) Math.round(Math.cos(a) * 8), cy + (int) Math.round(Math.sin(a) * 8));
+            }
+        }
+    }
+
     private static void drawIcon(Graphics2D g2, int ability, int cx, int cy, Color c) {
         g2.setColor(c);
         switch (ability) {
@@ -86,7 +109,7 @@ public final class Hud {
             return;
         }
         int x = 10, y = 10, width = 240;
-        Gui.panel(g2, x, y, width, 104);
+        Gui.panel(g2, x, y, width, 124);
 
         // Health
         Gui.bar(g2, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
@@ -94,7 +117,7 @@ public final class Hud {
 
         // Level and experience
         Gui.text(g2, "Lv " + w.level, x + 10, y + 46, Gui.BODY_BOLD, Gui.GOLD);
-        double need = World.xpToNext(w.level);
+        double need = w.xpForNext();
         Gui.bar(g2, x + 62, y + 35, width - 72, 12, w.xp / need, XP, XP_BACK);
 
         // Army, heroes and time
@@ -102,6 +125,15 @@ public final class Hud {
         Gui.text(g2, "Heroes " + w.heroes.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED, x + 120, y + 70, Gui.BODY_BOLD, Gui.GOLD);
         Gui.text(g2, "Kills " + w.stats.kills, x + 10, y + 92, Gui.SMALL, Gui.MUTED);
         Gui.textRight(g2, RunStats.formatTime(w.stats.time), x + width - 10, y + 92, Gui.SMALL_BOLD, Gui.TEXT);
+
+        // Time of day (a day lasts 24 minutes; elites are twice as common at night)
+        if (w.mode.hasDayNight()) {
+            double h = w.clockHours();
+            boolean night = w.isNight();
+            drawSky(g2, x + 18, y + 108, night);
+            Gui.text(g2, String.format(java.util.Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113, Gui.SMALL_BOLD, Gui.TEXT);
+            Gui.textRight(g2, night ? "Night: elites x2" : "Day", x + width - 10, y + 113, Gui.SMALL, night ? NIGHT_TEXT : Gui.MUTED);
+        }
 
         // Dash cooldown (bottom left)
         int dx = 14, dy = w.gc.screenHeight - 30;

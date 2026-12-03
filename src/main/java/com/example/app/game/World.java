@@ -59,13 +59,31 @@ public class World {
     /** Wild bosses and mini bosses go for the weakest creature (lowest max health) this close first. */
     public static final double BOSS_PICK_TILES = 4.0;
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
+    /** Roaming packs chase what they can see this far (no leash) and look for it this long once it is out of sight. */
+    public static final double SIGHT_TILES = 12.0, SEARCH_SECONDS = 4.0;
+    /** Roaming packs walk to a spot this far away every so often, at this share of their speed. */
+    public static final double ROAM_MIN_TILES = 6, ROAM_MAX_TILES = 14, ROAM_SPEED = 0.45;
+
+    // Day and night
+    /** A full day lasts 24 minutes of run time (1 game minute per second); a run starts at START_HOUR (-Djn.clock). */
+    public static final double DAY_SECONDS = 24 * 60;
+    public static final double START_HOUR = Double.parseDouble(System.getProperty("jn.clock", "8"));
+    /** Elite packs are this many times more common at night. */
+    public static final double NIGHT_ELITE_MUL = 2;
+    private static final int NIGHT_ALPHA = 195;
+    private static final Color NIGHT = new Color(10, 14, 40);
+    private int nightState = -1;
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
 
     // Progression tunables
-    // XP curve: packs of the expected rung needed per level (2.5 at level 1, then +0.25 per level, at most 8).
+    // XP curve: packs of the level's weakest species needed per level (5 at level 1, +12.5 per level, at most 75).
+    // A species below the shaman's level gives half the XP per level of difference, so the shaman stays near the
+    // level of the species he can beat: one level above them takes minutes, two levels above is a long grind.
     // Levels only raise the shaman's health (Progression.shamanHpMul) and the army size, never the army's strength.
-    public static final double PACKS_FIRST_LEVEL = 2.5, PACKS_PER_LEVEL_GROWTH = 0.25, PACKS_PER_LEVEL_MAX = 8;
+    public static final double PACKS_FIRST_LEVEL = 5, PACKS_PER_LEVEL_GROWTH = 12.5, PACKS_PER_LEVEL_MAX = 75;
+    /** XP of a species below the shaman's level: times this for each level of difference. */
+    public static final double XP_BELOW_LEVEL = 0.5;
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
     public static final int MAX_ARMY = 60;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
@@ -269,6 +287,13 @@ public class World {
         if (!ending) {
             stats.time += dt;
             stats.maxArmy = Math.max(stats.maxArmy, army.size());
+            int n = isNight() ? 1 : 0;
+            if (n != nightState) {
+                if (nightState >= 0) {
+                    mode.onNightChange(n == 1);
+                }
+                nightState = n;
+            }
         } else {
             endTimer -= dt;
             if (endTimer <= 0) {
@@ -296,6 +321,9 @@ public class World {
                 wildBehaviour(u, dt);
             }
             behaviors.think(u, dt);
+        }
+        for (int i = 0; i < packs.size(); i++) {
+            roamPack(packs.get(i), dt);
         }
 
         // Movement (with soft separation between creatures)
@@ -505,9 +533,15 @@ public class World {
         }
     }
 
-    /** Wild animals: wander around home, aggro as a pack, return home when dragged too far. */
+    /**
+     * Wild animals. Roaming packs walk around behind their leader (see {@link #roamPack}), chase what they can see
+     * up to SIGHT_TILES away with no leash (into other zones too), look for a lost target where they last saw it,
+     * then roam on from there. A boss and its escort wander around their home and go back to it (healing) when
+     * dragged past their leash.
+     */
     private void wildBehaviour(Unit u, double dt) {
         WildPack pack = u.pack;
+        boolean roams = pack != null && pack.roams && !pack.hunting;
         double homeDist = pack != null ? u.distanceTo(pack.homeX, pack.homeY) : 0;
 
         if (u.thinkTimer <= 0) {
@@ -516,7 +550,7 @@ public class World {
                 u.target = null;
             } else {
                 Unit t = u.target;
-                double chase = (pack != null && pack.hunting) ? HUNT_TILES * ts : CHASE_TILES * ts;
+                double chase = (pack != null && pack.hunting) ? HUNT_TILES * ts : (roams ? SIGHT_TILES : CHASE_TILES) * ts;
                 if (t != null && (t.dead || u.distanceTo(t) > chase || !hasLineOfSight(u, t))) {
                     t = null;
                 }
@@ -524,7 +558,8 @@ public class World {
                     boolean hunting = pack != null && pack.hunting;
                     boolean alert = hunting || (pack != null && pack.aggro) || u.type.aggressive;
                     if (alert) {
-                        double range = hunting ? HUNT_TILES * ts : ((pack != null && pack.aggro) ? CHASE_TILES * ts * 0.8 : AGGRO_TILES * ts);
+                        double range = hunting ? HUNT_TILES * ts
+                                : (pack != null && pack.aggro) ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts : AGGRO_TILES * ts;
                         if (u.boss) {
                             range *= 1.3;
                         }
@@ -543,8 +578,8 @@ public class World {
                     }
                 }
                 u.target = t;
-                if (pack != null && !pack.hunting && homeDist > pack.leash) {
-                    // Leash: the whole pack goes home and heals
+                if (pack != null && !pack.hunting && !roams && homeDist > pack.leash) {
+                    // Leash (bosses and their escort): the whole pack goes home and heals
                     pack.returning = true;
                     pack.aggro = false;
                     for (Unit m : pack.members) {
@@ -553,7 +588,7 @@ public class World {
                 }
             }
             if (pack != null && pack.aggro && u.target == null) {
-                // Nobody left to fight nearby
+                // Nobody left to fight nearby (a roaming pack first looks where it last saw its target)
                 boolean anyTarget = false;
                 for (Unit m : pack.members) {
                     if (m.target != null) {
@@ -561,7 +596,7 @@ public class World {
                         break;
                     }
                 }
-                if (!anyTarget) {
+                if (!anyTarget && !(roams && pack.searchTimer > 0)) {
                     pack.aggro = false;
                 }
             }
@@ -604,7 +639,34 @@ public class World {
             return;
         }
 
-        // Wander
+        if (roams) {
+            if (pack.aggro) {
+                // Lost sight of the target: go where it was last seen
+                if (u.distanceTo(pack.lastSeenX, pack.lastSeenY) > ts * 0.8) {
+                    u.moveToward(pack.lastSeenX, pack.lastSeenY);
+                } else {
+                    u.stop();
+                }
+                return;
+            }
+            if (u == pack.leader()) {
+                if (pack.hasRoamGoal) {
+                    u.moveToward(pack.roamX, pack.roamY);
+                    u.moveSpeedMul = ROAM_SPEED;
+                } else {
+                    u.stop();
+                }
+                return;
+            }
+            if (homeDist > ts * 3.5) {
+                // Keep up with the leader
+                u.moveToward(pack.homeX, pack.homeY);
+                u.moveSpeedMul = pack.hasRoamGoal ? ROAM_SPEED * 1.6 : 0.7;
+                return;
+            }
+        }
+
+        // Wander around home (a roaming pack's home is its leader)
         u.wanderTimer -= dt;
         if (u.wanderTimer <= 0) {
             u.wanderTimer = 2 + Math.random() * 4;
@@ -629,6 +691,139 @@ public class World {
         }
     }
 
+    /**
+     * Roaming packs: the home follows the leader, who walks to a new spot ROAM_MIN_TILES to ROAM_MAX_TILES away (in a
+     * straight line it can walk) and rests a few seconds in between; an angry pack remembers where it last saw its
+     * target and looks for it SEARCH_SECONDS.
+     */
+    private void roamPack(WildPack pack, double dt) {
+        if (!pack.roams || pack.hunting) {
+            return;
+        }
+        Unit leader = pack.leader();
+        if (leader == null || !leader.active) {
+            return;
+        }
+        if (pack.aggro) {
+            boolean seen = false;
+            for (Unit m : pack.members) {
+                if (!m.dead && m.target != null && !m.target.dead) {
+                    pack.lastSeenX = m.target.x;
+                    pack.lastSeenY = m.target.y;
+                    seen = true;
+                    break;
+                }
+            }
+            pack.searchTimer = seen ? SEARCH_SECONDS : pack.searchTimer - dt;
+            pack.hasRoamGoal = false;
+            pack.roamTimer = 1 + Math.random() * 2;
+            return;
+        }
+        pack.homeX = leader.x;
+        pack.homeY = leader.y;
+        pack.roamTimer -= dt;
+        if (pack.hasRoamGoal) {
+            pack.stuckTimer += dt;
+            if (pack.stuckTimer >= 2.5) {
+                if (leader.distanceTo(pack.stuckX, pack.stuckY) < ts * 0.5) {
+                    pack.roamTimer = 0;      // blocked: pick another spot
+                }
+                pack.stuckX = leader.x;
+                pack.stuckY = leader.y;
+                pack.stuckTimer = 0;
+            }
+            if (leader.distanceTo(pack.roamX, pack.roamY) < ts * 0.7) {
+                pack.hasRoamGoal = false;
+                pack.roamTimer = 2 + Math.random() * 6;      // rest a moment
+            }
+        }
+        if (pack.roamTimer <= 0) {
+            pack.hasRoamGoal = pickRoamGoal(pack, leader);
+            pack.roamTimer = pack.hasRoamGoal ? 25 : 1.5;
+            pack.stuckX = leader.x;
+            pack.stuckY = leader.y;
+            pack.stuckTimer = 0;
+        }
+    }
+
+    private boolean pickRoamGoal(WildPack pack, Unit leader) {
+        for (int attempt = 0; attempt < 6; attempt++) {
+            double a = Math.random() * Math.PI * 2;
+            double r = (ROAM_MIN_TILES + Math.random() * (ROAM_MAX_TILES - ROAM_MIN_TILES)) * ts;
+            double gx = leader.x + Math.cos(a) * r, gy = leader.y + Math.sin(a) * r;
+            int col = (int) Math.floor(gx / ts), row = (int) Math.floor(gy / ts);
+            if (gc.tileM.isSolidTile(col, row) || gc.tileM.isSolidTile(col, row - 1) || mode.isSafeArea(gx, gy) || !clearLine(leader.x, leader.y, gx, gy)) {
+                continue;
+            }
+            pack.roamX = gx;
+            pack.roamY = gy;
+            return true;
+        }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ DAY AND NIGHT
+
+    /** Time of day in hours (0 to 24): START_HOUR when the run starts, one game minute per second of run time. */
+    public double clockHours() {
+        double s = START_HOUR / 24 * DAY_SECONDS + stats.time;
+        return (s % DAY_SECONDS) / DAY_SECONDS * 24;
+    }
+
+    /** Day of the run (1 for the first one). */
+    public int day() {
+        return 1 + (int) ((START_HOUR / 24 * DAY_SECONDS + stats.time) / DAY_SECONDS);
+    }
+
+    /** 0 by day, 1 at night: dusk from 19:00 to 20:00, dawn from 6:00 to 7:00 (always day without the cycle). */
+    public double darkness() {
+        if (mode == null || !mode.hasDayNight()) {
+            return 0;
+        }
+        double h = clockHours();
+        if (h >= 7 && h < 19) {
+            return 0;
+        }
+        if (h >= 19 && h < 20) {
+            return h - 19;
+        }
+        if (h >= 6 && h < 7) {
+            return 7 - h;
+        }
+        return 1;
+    }
+
+    /** Night: from 19:30 to 6:30 (10 minutes of every 24). */
+    public boolean isNight() {
+        return darkness() >= 0.5;
+    }
+
+    /** Share of new packs that are an elite species: 1 in 25 by day, twice that at night. */
+    public double eliteChance() {
+        return ELITE_PACK_CHANCE * (isNight() ? NIGHT_ELITE_MUL : 1);
+    }
+
+    /** Night: the screen darkens, except for a light around the shaman. */
+    private void drawNight(Graphics2D g2, int camX, int camY) {
+        double dark = darkness();
+        if (dark <= 0.01) {
+            return;
+        }
+        int a = (int) Math.round(NIGHT_ALPHA * dark);
+        Color full = new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a);
+        Paint old = g2.getPaint();
+        if (player != null && !player.dead) {
+            float cx = (float) (player.x - camX), cy = (float) (player.y - camY - ts * 0.3);
+            g2.setPaint(new RadialGradientPaint(cx, cy, (float) (ts * 4.2), new float[]{0f, 0.5f, 1f}, new Color[]{
+                    new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), 0),
+                    new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a * 2 / 5), full}));
+        } else {
+            g2.setColor(full);
+        }
+        g2.fillRect(0, 0, gc.screenWidth, gc.screenHeight);
+        g2.setPaint(old);
+    }
+
     private void updatePickups(double dt) {
         for (int i = pickups.size() - 1; i >= 0; i--) {
             Pickup pk = pickups.get(i);
@@ -649,8 +844,13 @@ public class World {
 
     /** True if no blocking tile lies between the two units (walls, gates, trees, water). */
     public boolean hasLineOfSight(Unit a, Unit b) {
-        double x0 = a.x, y0 = a.y - ts * 0.2;
-        double x1 = b.x, y1 = b.y - ts * 0.2;
+        return clearLine(a.x, a.y, b.x, b.y);
+    }
+
+    /** True if no blocking tile lies on the straight line between two points (feet positions). */
+    public boolean clearLine(double ax, double ay, double bx, double by) {
+        double x0 = ax, y0 = ay - ts * 0.2;
+        double x1 = bx, y1 = by - ts * 0.2;
         double dist = Math.hypot(x1 - x0, y1 - y0);
         int steps = (int) (dist / (ts * 0.33));
         int lastCol = -1, lastRow = -1;
@@ -847,7 +1047,7 @@ public class World {
     private void onWildKilled(Unit v) {
         stats.kills++;
         discover(v.type);
-        gainXp(v.type.xp * rewardMul * v.rewardMul);
+        gainXp(v.type.xp * rewardMul * v.rewardMul * (mode.quickLeveling() ? 1 : xpLevelMul(levelOf(v.type), level)));
         addEssence(v.type.essence * rewardMul * v.rewardMul);
         heroes.onKill(v.type);
         Unit m = tryCapture(v);
@@ -980,10 +1180,33 @@ public class World {
         mode.onRunEnd(victory);
     }
 
-    /** Experience needed to go from `level` to the next one: a few packs of the rung expected at that level. */
+    /** XP share of a kill of a creature of this level at the shaman's level: 1 when it is at least his, XP_BELOW_LEVEL per level below. */
+    public static double xpLevelMul(int creatureLevel, int level) {
+        return Math.pow(XP_BELOW_LEVEL, Math.max(0, level - creatureLevel));
+    }
+
+    /** Level of a wild creature of species t in this run: its species level, higher when enemies are stronger (cycles, Endless). */
+    public int levelOf(AnimalType t) {
+        double shift = enemyMul > 1 ? Math.log(enemyMul) / Math.log(Progression.RUNG_STAT) : 0;
+        return (int) Math.floor(Progression.levelAtRung(t.wildRung() + shift) + 1e-6);
+    }
+
+    /** Experience needed to go from `level` to the next one: packs of the weakest species of that level. */
     public static double xpToNext(int level) {
         double packs = Math.min(PACKS_PER_LEVEL_MAX, PACKS_FIRST_LEVEL + PACKS_PER_LEVEL_GROWTH * (level - 1));
         return packs * AnimalType.PACK_XP * Progression.rungMul(Progression.rungAtLevel(level));
+    }
+
+    /**
+     * Experience this run needs for the next level: xpToNext, or in modes whose waves set the pace (Endless) the
+     * quick curve (2.5 packs at level 1, +0.25 per level, at most 8) with no cut for creatures below the level.
+     */
+    public double xpForNext() {
+        if (mode.quickLeveling()) {
+            double packs = Math.min(8, 2.5 + 0.25 * (level - 1));
+            return packs * AnimalType.PACK_XP * Progression.rungMul(Progression.rungAtLevel(level));
+        }
+        return xpToNext(level);
     }
 
     public void gainXp(double amount) {
@@ -992,8 +1215,8 @@ public class World {
         }
         xp += amount * xpMul;
         boolean leveled = false;
-        while (xp >= xpToNext(level)) {
-            xp -= xpToNext(level);
+        while (xp >= xpForNext()) {
+            xp -= xpForNext();
             level++;
             leveled = true;
         }
@@ -1148,6 +1371,7 @@ public class World {
             u.drawScale = drawScale(u, tier);
             u.draw(g2, camX, camY);
         }
+        drawNight(g2, camX, camY);
         for (Unit u : drawList) {
             u.drawHealthBar(g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
         }

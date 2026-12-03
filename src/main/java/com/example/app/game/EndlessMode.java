@@ -130,7 +130,7 @@ public class EndlessMode extends GameMode {
         List<AnimalType> pool = AnimalType.ladder();
         List<AnimalType> elites = AnimalType.elites();
         for (int i = 0; i < packs && wildCount() < MAX_WILD; i++) {
-            AnimalType t = Math.random() < World.ELITE_PACK_CHANCE
+            AnimalType t = Math.random() < w.eliteChance()
                     ? AnimalType.pickNear(elites, rung, 3, 1.5)
                     : AnimalType.pickNear(pool, rung, 1.5, 0.6);
             int n = Math.max(1, (int) Math.round(t.packSize() * armyShare));
@@ -250,6 +250,11 @@ public class EndlessMode extends GameMode {
     @Override
     public GameMode freshCopy() {
         return new EndlessMode();
+    }
+
+    @Override
+    public boolean quickLeveling() {
+        return true;
     }
 
     @Override

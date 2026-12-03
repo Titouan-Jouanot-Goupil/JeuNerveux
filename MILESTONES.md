@@ -28,6 +28,7 @@ Each milestone is one commit; the version is in the commit message.
 | M19 | v3.4.0 | Elites, mini bosses and bosses as species, boss respawn, 3-defeat heroes | Done |
 | M20 | v3.4.1 | Heroes start at tamed stats, boss copies 3x, a lone hero never beats its wild boss | Done |
 | M21 | v3.4.2 | Bosses and mini bosses kill the weakest first, every win costs most of the zone's strongest species | Done |
+| M22 | v3.5.0 | Day and night, roaming packs, clearer bestiary, species-gated leveling | Done |
 
 ---
 
@@ -665,3 +666,41 @@ defeats), ladder and economy unchanged. `probe bog_hydra`: 93% won at x0.994, 56
 - level 9 shaman (159K health) and a 3000-defeat Rat King hero alone: the boss now kills the hero first (it never
   died before), but the shaman keeps the boss fighting, the hero comes back 30 s later and the boss falls after
   about 2 minutes. Out-levelled shamans stay the one way around the rule.
+
+## M22 - Day and night, roaming packs, species-gated leveling (v3.5.0)
+
+- **Day and night**: a day lasts 24 minutes of run time (`World.DAY_SECONDS`), runs start at 8:00 (test flag
+  `-Djn.clock=<hour>`). Dusk 19-20h and dawn 6-7h fade a dark blue overlay in and out, with a light circle around
+  the shaman (`World.drawNight`). Night (19:30-6:30) doubles the elite pack chance (1 in 25 -> 2 in 25,
+  `NIGHT_ELITE_MUL`); a banner says when night falls and day breaks. The HUD shows the day, the hour, a sun or moon
+  and "Night: elites x2". Adventure and Endless only (`GameMode.hasDayNight`).
+- **Roaming packs**: regular and elite packs walk on their own: the leader picks a spot 6 to 14 tiles away it can
+  see, walks there at about half speed, the others follow, the pack's home moves with them (`World.roamPack`).
+  Angry packs chase what they see up to 12 tiles away (`SIGHT_TILES`) with no leash, into other zones too, and
+  search the spot where they lost sight of you for 4 s. Packs never roam into the 12 tiles around the world start
+  and the run's waystone (`GameMode.isSafeArea`). Bosses, mini bosses and their escorts keep their 10-tile leash.
+- **No elites near zone entrances**: elites spawn from a quarter of the zone's road on (`ELITE_MIN_PROGRESS`), so
+  a level 1 shaman does not meet a Meadow Lynx at the start.
+- **Bestiary**: the health and damage columns are in two coloured groups, "WILD - the one you fight" (red) and
+  "IN YOUR ARMY - once tamed" (green); new Lv column coloured against the shaman's level (green below, white
+  same, orange one above, red further). Hovering a species shows its three states (wild, in your army or army copy,
+  hero) and its XP at your level.
+- **Leveling follows the species**: every species has a level (`AnimalType.level()`, 4 levels per zone, 2-3
+  species per level) and the shaman's health follows the damage of the species of his level. A level costs packs
+  of that level's species: 5 at level 1, +12.5 per level, at most 75 (`World.xpToNext`), and a species below the
+  shaman's level gives half its XP per level of difference (`xpLevelMul`). One level above your best species takes
+  about 5 minutes, two levels a long grind: to level up, tame a stronger species. Endless keeps the 3.4 curve
+  (`GameMode.quickLeveling`). Shaman health per level unchanged (100 at level 1).
+- `BalanceSim` report: shaman table (hits the species of his level and of the next level need to kill him) and
+  economy table in packs per level with each species' level and the below-level cut.
+- MECHANICS.md (leveling, hits table, night, roaming), README-LARGE (bestiary, elites, roaming, day and night,
+  leveling). The per-gate world planned as 3.5.0 moves to 3.6.0.
+
+Checks: report: the species of the shaman's level need 8 to 25 hits to kill him, the next level's 2 to 11
+(levels 1-40); packs per level: a level 4 shaman needs 25 packs of level-4 species for level 5, then 156 more
+(or 55 of level-5 species) for level 6. In the game (autopilot, fresh save, 8 minutes): before, level 4 after 4
+minutes with an army of rats; now level 2 at 30 s, still level 2 after 8 minutes of mice and rats, 1 death.
+A 60-health shaman was tried and dropped (4-5 deaths in 8 minutes, killed by sparrow packs at level 1). Endless:
+level 5 at 100 s, alive at 150 s.
+Captures (`-Djn.clock=19`): overlay and light circle from 19:00, HUD clock with the moon and "Night: elites x2";
+bestiary groups, level colours and the hover line.

@@ -476,6 +476,28 @@ public final class AnimalType {
         return (dmg / atk) * hp;
     }
 
+    /**
+     * Ladder position of the wild creature: its rung for regular species and elites; for bosses and mini bosses the
+     * rung a regular species as strong (health x damage per second) would sit on.
+     */
+    public double wildRung() {
+        if (!boss) {
+            return rung;
+        }
+        double ref = BASE_HP * BASE_DMG / 0.9;      // a plain skirmisher on rung 0
+        return Math.log(power() / ref) / Math.log(2);
+    }
+
+    /** Level of the wild creature, as a real number: the shaman's level it matches (see Progression.levelAtRung). */
+    public double levelValue() {
+        return Progression.levelAtRung(wildRung());
+    }
+
+    /** Level of the wild creature shown to the player (levelValue rounded down). */
+    public int level() {
+        return (int) Math.floor(levelValue() + 1e-6);
+    }
+
     @Override
     public String toString() {
         return id;
