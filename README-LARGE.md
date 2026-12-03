@@ -64,7 +64,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.4.1.jar
+java -jar build\libs\JeuNerveux-3.4.2.jar
 ```
 
 ### Launch options
@@ -148,8 +148,8 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
   wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
   helpers in fights; tamed summons last 18 s), **venom** (poison over time). Bosses and mini bosses also cleave,
-  slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too). Summoned and split
-  creatures give less XP and essence.
+  slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too); wild ones go for the
+  weakest creature in reach first. Summoned and split creatures give less XP and essence.
 
 ### Progression
 
@@ -208,18 +208,22 @@ per zone):
 |---|---|---|---|
 | A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 33-71% |
 | Same | Two species below | 10% or less | 0-5% |
-| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-9% |
-| Same | + the zone before's boss hero and 3 copies | ~65% | 59-78% |
-| Zone boss, first defeat | The zone's strongest (no heroes) | 35-65% | 24-53% |
-| Mini boss, first defeat | Same | 50-80% | 31-79% |
-| Boss or mini boss again | + its hero and 3 copies | Capped at 85% / 92% while the first defeat stays above 35% / 50% | 79-98% |
+| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-18% |
+| Same | + the zone before's boss hero and 3 copies | ~65% | 59-74% |
+| Zone boss, first defeat | The zone's strongest (no heroes) | ~50% (35-65%) | 33-56% |
+| Mini boss, first defeat | Same | ~65% (50-80%) | 51-88% |
+| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 35% / 50% | 28-76% |
+| Boss or mini boss again | + its hero and 3 copies | 85% / 92% or less while the defeats before stay above 35% / 50% | 31-100% |
+| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 61-100% from zone 3, 47-100% in zones 1-2 |
 | Boss or mini boss | The shaman and its hero alone, even after 3000 defeats | Never | 0% |
 
-Boss fights of big armies flip from lost to won within about x1.2 of boss strength, so the cap with the boss hero
-gives way to keeping the first defeat possible. A boss copy fights like 3 creatures of the zone's strongest species
-(mini bosses 2), its hero starts with the copy's stats, and the wild guard keeps at least 10 times the power of
-that species (mini bosses 6; x13 to x404 in practice) and never grows after a defeat. The simulator ignores
-regular heroes, abilities, potions and summons, so real fights are easier than these numbers.
+Boss fights flip from lost to won within a few percent of boss strength, so the cap with the boss hero and the
+losses give way to keeping the defeats before the hero possible. Bosses and mini bosses go for the weakest
+creature in reach first, so a win costs most of the zone's strongest species: farm them back before the next
+fight. A boss copy fights like 3 creatures of the zone's strongest species (mini bosses 2), its hero starts with
+the copy's stats, and the wild guard keeps at least 10 times the power of that species (mini bosses 6; x12 to
+x403 in practice) and never grows after a defeat. The simulator ignores regular heroes, abilities, potions and
+summons, so real fights are easier than these numbers.
 
 ## The world
 
@@ -368,7 +372,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

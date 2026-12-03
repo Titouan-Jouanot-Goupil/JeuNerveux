@@ -56,6 +56,8 @@ public class World {
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
     public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
     public static final double CHASE_TILES = 11.0;          // pack keeps chasing this far from its target
+    /** Wild bosses and mini bosses go for the weakest creature (lowest max health) this close first. */
+    public static final double BOSS_PICK_TILES = 4.0;
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
@@ -532,6 +534,14 @@ public class World {
                         pack.aggro = true;
                     }
                 }
+                if (u.boss && t != null) {
+                    // Bosses and mini bosses cut through the army's weakest creatures first (its regular species):
+                    // army copies and heroes last, so beating one costs most of the creatures that came with them
+                    Unit weak = weakestNear(u, BOSS_PICK_TILES * ts);
+                    if (weak != null && weak.maxHp < t.maxHp * 0.99) {
+                        t = weak;
+                    }
+                }
                 u.target = t;
                 if (pack != null && !pack.hunting && homeDist > pack.leash) {
                     // Leash: the whole pack goes home and heals
@@ -663,6 +673,18 @@ public class World {
     private Unit losRefUnit;
     private final java.util.Comparator<Unit> byDistance = (u1, u2) ->
             Double.compare(losRefUnit.distanceTo(u1), losRefUnit.distanceTo(u2));
+
+    /** The army creature or hero (not the shaman) with the lowest max health within range that can be seen. */
+    private Unit weakestNear(Unit from, double range) {
+        grid.query(from.x, from.y, range, Unit.TEAM_PLAYER, scratch);
+        Unit best = null;
+        for (Unit c : scratch) {
+            if (!c.dead && !c.isPlayer && (best == null || c.maxHp < best.maxHp) && hasLineOfSight(from, c)) {
+                best = c;
+            }
+        }
+        return best;
+    }
 
     /** Nearest unit of a team within range that can be seen (optionally within leash of an anchor unit). */
     public Unit nearestVisible(Unit from, double range, int team, Unit anchor, double leash) {

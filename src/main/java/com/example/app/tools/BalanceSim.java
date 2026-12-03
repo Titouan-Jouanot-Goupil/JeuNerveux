@@ -27,7 +27,8 @@ import java.util.Random;
  *   <li>a zone boss (with its escort) falls to a full army of the zone's strongest species at most ~65% of the time,
  *   and at most ~85% with its own hero and 3 copies; a mini boss ~80% (at most ~92% with its hero); the wild state
  *   keeps at least 10 times the power of that species (mini bosses 6) and the shaman with its hero alone never beats
- *   it, even after 3000 defeats;</li>
+ *   it, even after 3000 defeats; wild bosses go for the weakest creature first, and every win kills at least 60% of
+ *   the zone's strongest species while the defeats before the hero stay winnable;</li>
  *   <li>a zone's weakest species sits one rung above the zone before: an army of the previous zone's strongest
  *   species wins about 65% with the previous zone boss's hero and the 3 copies tamed on the way, 25% or less
  *   without them;</li>
@@ -41,6 +42,8 @@ import java.util.Random;
  *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim tune   (writes pack sizes
  *        and strength corrections into src/main/resources/creatures.csv and prints the boss multipliers)
  *   java ... BalanceSim solo    (the shaman and a boss hero alone against its wild boss, 3 to 3000 defeats)
+ *   java ... BalanceSim cost    (every boss fight: win rate and share of the zone's strongest species lost in a win)
+ *   java -Dsim.from=0.9 -Dsim.to=1.1 -Dsim.step=1.02 ... BalanceSim probe rat_king   (boss strengths around today's)
  * </pre>
  */
 public final class BalanceSim {
@@ -50,7 +53,7 @@ public final class BalanceSim {
         String name;
         double hp, maxHp, dmg, atk, cd, healCd;
         int slots, busy;
-        boolean boss, shaman, wild, ranged, bomber, healer, splitter, charger, venom, child, charged, enraged;
+        boolean boss, shaman, hero, wild, ranged, bomber, healer, splitter, charger, venom, child, charged, enraged;
         U target;
 
         boolean alive() {
@@ -59,19 +62,22 @@ public final class BalanceSim {
     }
 
     private static final Random RND = new Random(1);
+    /** Wild bosses and mini bosses attack the weakest creature in reach first (World.bossTarget). */
+    private static final boolean WEAKEST_FIRST = !"false".equals(System.getProperty("sim.weakestFirst"));
     private static final int TRIALS = 160;
     /** Win rate of an army of the species before (the shaman alone on rung 0), most a weaker army may reach. */
     private static final double TARGET = 0.5, FIRST_TARGET = 0.75, WEAKER_MAX = 0.10;
     /** A zone's weakest species: army of the previous zone's strongest alone, and with the boss hero and army copies. */
     private static final double ENTRY_TARGET = 0.25, ENTRY_HERO_TARGET = 0.65;
     /**
-     * Wild bosses and mini bosses: most a full army of the zone's strongest species may win alone, and with the
-     * boss's hero and its 3 army copies (beating a gate guard stays a real fight even with its hero).
+     * Wild bosses and mini bosses: most a full army of the zone's strongest species may win its first defeat, and with
+     * the boss's hero and its 3 army copies (beating a gate guard stays a real fight even with its hero).
      */
     private static final double BOSS_TARGET = 0.65, BOSS_HERO_MAX = 0.85, MINI_TARGET = 0.80, MINI_HERO_MAX = 0.92;
     /**
-     * The first defeat (no hero yet) must stay possible: the hero cap never pushes the army's win rate alone below
-     * this. Small armies (early zones) gain so much from the hero that both targets cannot hold there.
+     * The defeats before the hero (army alone, then with 1 and 2 copies) must stay possible: the hero cap and LOSS_MIN
+     * never push their win rates below this. Small armies (early zones) gain so much from the hero that both cannot hold
+     * there.
      */
     private static final double BOSS_FLOOR = 0.35, MINI_FLOOR = 0.50;
     /**
@@ -86,6 +92,11 @@ public final class BalanceSim {
     private static final double BOSS_WILD_MIN = 10, MINI_WILD_MIN = 6;
     /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even after SOLO_KILLS kills. */
     private static final double SOLO_MAX = 0.02;
+    /**
+     * Every win against a boss or mini boss kills at least this share of the zone's strongest species in the army (with
+     * or without its copies and hero), so beating it again means farming that species back.
+     */
+    private static final double LOSS_MIN = 0.6;
     /**
      * Regular heroes added to the army at a boss and at the next zone's entrance (heroes of the zone's strongest species,
      * just unlocked). 0: like the rest of the ladder, the targets are for an army without heroes. Boss fights of big
@@ -105,6 +116,7 @@ public final class BalanceSim {
         u.type = t;
         u.name = t.id;
         u.wild = wild;
+        u.hero = hero;
         double m = mul * (hero ? heroPower : 1);
         u.maxHp = u.hp = (wild ? t.hp : t.tamedHp) * m;
         u.dmg = (wild ? t.dmg : t.tamedDmg) * m;
@@ -275,6 +287,11 @@ public final class BalanceSim {
         }
         if (free.isEmpty()) {
             return null;
+        }
+        if (u.boss && u.wild && WEAKEST_FIRST) {
+            // Wild bosses and mini bosses go for the weakest creatures first (lowest health)
+            double min = free.stream().mapToDouble(f -> f.maxHp).min().orElse(0);
+            free.removeIf(f -> f.maxHp > min * 1.001);
         }
         U t = free.get(RND.nextInt(free.size()));
         if (!u.ranged) {
@@ -531,33 +548,70 @@ public final class BalanceSim {
     }
 
     /**
-     * Strength factor (hp and damage of the wild state only) of a boss or mini boss: the smallest at which a full army
-     * of its zone's strongest species wins at most `alone` of the time, and at most `withHero` with the boss's hero
-     * and its 3 army copies in the army, unless that would bring the army alone below `floor`. In any case the wild
-     * state keeps `minRatio` times the power of the tamed zone's strongest species, and the shaman with the boss's hero
-     * alone (after the most SOLO_KILLS kills) wins at most SOLO_MAX.
+     * Strength factor (hp and damage of the wild state only) of a boss or mini boss, for a full army of its zone's
+     * strongest species. Boss fights flip from won to lost within a few percent of boss strength, so the tuning aims at
+     * the middle of each window, with the same random draws at every strength it tries:
+     * <ol>
+     *   <li>the first defeat is won about halfway between `floor` and `alone` (bosses 50%, mini bosses 65%);</li>
+     *   <li>weaker while a defeat before the hero (army alone, with 1 or 2 copies) is won `floor` or less, as long as
+     *   the first one stays at most `alone`;</li>
+     *   <li>stronger while the army wins more than `withHero` with the boss's hero and 3 copies, or a win kills less
+     *   than LOSS_MIN of the zone's strongest species, as long as the defeats before the hero stay above `floor`.</li>
+     * </ol>
+     * In any case the wild state keeps `minRatio` times the power of the tamed zone's strongest species, and the shaman
+     * with the boss's hero alone (after the most SOLO_KILLS kills) wins at most SOLO_MAX.
      */
     private static double tuneGuard(AnimalType boss, double alone, double withHero, double floor, double minRatio) {
-        int z = boss.zone;
-        AnimalType top = AnimalType.strongestOf(z);
-        AnimalType escort = escort(boss);
-        int[] e = bossFight(z);
+        AnimalType top = AnimalType.strongestOf(boss.zone);
         // power grows with the square of the factor (health x damage)
         double minMul = Math.sqrt(minRatio * power(top, "tamed", 0) / power(boss, "wild", 0));
+        double mid = (alone + floor) / 2;
         double lo = 0.02, hi = 200;
-        for (int it = 0; it < 13; it++) {
+        for (int it = 0; it < 14; it++) {
             double mul = Math.sqrt(lo * hi);
-            double a = winRate(e[0], e[2], top, e[1], null, 0, false, z, escort, 3, 3, boss, mul, TRIALS);
-            boolean tooWeak = mul < minMul || a > alone
-                    || a > floor && winRate(e[0], e[2], top, e[1], boss, COPIES, true, z, escort, 3, 3, boss, mul, TRIALS) > withHero
-                    || soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], mul, TRIALS) > SOLO_MAX;
-            if (tooWeak) {
+            if (mul < minMul || costs(boss, mul, TRIALS, 1)[0][0] > mid || soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], mul, TRIALS) > SOLO_MAX) {
                 lo = mul;
             } else {
                 hi = mul;
             }
         }
-        return Math.sqrt(lo * hi);
+        double mul = hi;
+        for (int i = 0; i < 30; i++) {
+            double[][] c = costs(boss, mul, 2 * TRIALS, 3);
+            double next = mul / 1.01;
+            if (preHero(c) > floor || next < minMul || costs(boss, next, 2 * TRIALS, 1)[0][0] > alone
+                    || soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], next, TRIALS) > SOLO_MAX) {
+                break;
+            }
+            mul = next;
+        }
+        for (int i = 0; i < 30; i++) {
+            double[][] c = costs(boss, mul, 2 * TRIALS, 4);
+            double lost = Math.min(Math.min(c[0][2], c[1][2]), Math.min(c[2][2], c[3][2]));
+            if (c[3][0] <= withHero && lost >= LOSS_MIN || preHero(costs(boss, mul * 1.01, 2 * TRIALS, 3)) <= floor) {
+                break;
+            }
+            mul *= 1.01;
+        }
+        return mul;
+    }
+
+    /**
+     * { #bossCost} of the first `setups` fights at a boss (army alone, with 1 copy, with 2 copies, with 3 copies and
+     * the hero), each with the same random draws whatever the boss strength.
+     */
+    private static double[][] costs(AnimalType boss, double mul, int trials, int setups) {
+        double[][] c = new double[setups][];
+        for (int k = 0; k < setups; k++) {
+            RND.setSeed(1000L + k);
+            c[k] = bossCost(boss, k, k == COPIES, mul, trials);
+        }
+        return c;
+    }
+
+    /** Lowest win ratio of the defeats before the hero (the first 3 setups of { #costs}). */
+    private static double preHero(double[][] c) {
+        return Math.min(c[0][0], Math.min(c[1][0], c[2][0]));
     }
 
     /** Army copy correction (fix_tamed) of a boss or mini boss: it fights like a tamed species of rung `rung`. */
@@ -598,6 +652,10 @@ public final class BalanceSim {
             solo();
             return;
         }
+        if (args.length > 0 && args[0].equals("cost")) {
+            cost();
+            return;
+        }
         if (args.length > 0 && args[0].equals("tune")) {
             tune();
         }
@@ -631,6 +689,51 @@ public final class BalanceSim {
         }
     }
 
+    /**
+     * At a boss or mini boss (x bossMul), a full army of its zone's strongest species with `copies` army copies and
+     * maybe its hero: {win ratio, share of the army's creatures killed in the fights won (the shaman and heroes not
+     * counted)}.
+     */
+    private static double[] bossCost(AnimalType boss, int copies, boolean hero, double bossMul, int trials) {
+        int z = boss.zone;
+        int[] e = bossFight(z);
+        AnimalType top = AnimalType.strongestOf(z);
+        double wins = 0, lost = 0, lostTop = 0;
+        for (int i = 0; i < trials; i++) {
+            int n = e[1] - RND.nextInt(Math.max(1, e[1] / 5) + 1);
+            List<U> army = army(e[0], e[2], top, n, copies > 0 || hero ? boss : null, copies, hero, z);
+            List<U> creatures = army.stream().filter(u -> !u.shaman && !u.hero).toList();
+            List<U> tops = creatures.stream().filter(u -> u.type == top).toList();
+            double[] r = fight(army, pack(escort(boss), 3, 3, boss, bossMul));
+            if (r[3] > 0) {
+                wins++;
+                lost += creatures.stream().filter(u -> !u.alive()).count() / (double) creatures.size();
+                lostTop += tops.stream().filter(u -> !u.alive()).count() / (double) tops.size();
+            }
+        }
+        return new double[]{wins / trials, wins > 0 ? lost / wins : 1, wins > 0 ? lostTop / wins : 1};
+    }
+
+    /** Cost of each boss and mini boss fight: win ratio and creatures lost in a win, from the first defeat to the 4th. */
+    private static void cost() {
+        System.out.println("| Zone | Boss / mini boss | 1st defeat: win, army lost | 2nd (1 copy) | 3rd (2 copies) | 4th+ (3 copies and its hero) |");
+        System.out.println("|---|---|---|---|---|---|");
+        for (int z = 0; z < Progression.ZONES; z++) {
+            List<AnimalType> guards = new ArrayList<>(AnimalType.miniBossesOf(z));
+            guards.add(AnimalType.bossOfZone(z));
+            for (AnimalType boss : guards) {
+                StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "| %d | %s%s |", z + 1, boss.displayName,
+                        boss.isMiniBoss() ? " (mini)" : ""));
+                for (int c = 0; c <= COPIES; c++) {
+                    double[] r = bossCost(boss, c, c == COPIES, 1, TRIALS);
+                    row.append(' ').append(pct(r[0])).append(", lost ").append(pct(r[1])).append(" (").append(AnimalType.strongestOf(z).displayName)
+                            .append(" ").append(pct(r[2])).append(") |");
+                }
+                System.out.println(row);
+            }
+        }
+    }
+
     /** Win ratio of the shaman and the hero of `boss` after `kills` kills, alone, against the wild boss (x bossMul). */
     private static double soloWin(AnimalType boss, int kills, double bossMul, int trials) {
         int[] e = bossFight(boss.zone);
@@ -652,12 +755,17 @@ public final class BalanceSim {
             int[] e = bossFight(z);
             // 1st defeat: the army alone; 2nd and 3rd: 1 and 2 army copies of the boss in it; 4th: 3 copies and the hero
             AnimalType top = AnimalType.strongestOf(z);
-            for (double mul = 0.6; mul <= 2.2; mul *= 1.12) {
-                System.out.printf(Locale.ROOT, "boss x%.2f: 1st %s, 2nd %s, 3rd %s, with its hero %s%n", mul,
-                        pct(winRate(e[0], e[2], top, e[1], null, 0, false, z, escort(t), 3, 3, t, mul, 300)),
-                        pct(winRate(e[0], e[2], top, e[1], t, 1, false, z, escort(t), 3, 3, t, mul, 300)),
-                        pct(winRate(e[0], e[2], top, e[1], t, 2, false, z, escort(t), 3, 3, t, mul, 300)),
-                        pct(winRate(e[0], e[2], top, e[1], t, COPIES, true, z, escort(t), 3, 3, t, mul, 300)));
+            double from = Double.parseDouble(System.getProperty("sim.from", "0.6"));
+            double to = Double.parseDouble(System.getProperty("sim.to", "2.2"));
+            double step = Double.parseDouble(System.getProperty("sim.step", "1.12"));
+            for (double mul = from; mul <= to; mul *= step) {
+                StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "boss x%.3f:", mul));
+                String[] names = {"1st", "2nd", "3rd", "with its hero"};
+                for (int c = 0; c <= COPIES; c++) {
+                    double[] r = bossCost(t, c, c == COPIES, mul, 300);
+                    row.append(String.format(Locale.ROOT, " %s %s (%s lost)", names[c], pct(r[0]), pct(r[2])));
+                }
+                System.out.println(row);
             }
             return;
         }
@@ -861,6 +969,8 @@ public final class BalanceSim {
                         pct(soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], 1, TRIALS)));
             }
         }
+        System.out.println();
+        cost();
         shamanTable();
         economy();
     }

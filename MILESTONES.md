@@ -27,6 +27,7 @@ Each milestone is one commit; the version is in the commit message.
 | M18 | v3.3.0 | Key mapping, bestiary, strength by size, mechanics doc, AI picture import | Done |
 | M19 | v3.4.0 | Elites, mini bosses and bosses as species, boss respawn, 3-defeat heroes | Done |
 | M20 | v3.4.1 | Heroes start at tamed stats, boss copies 3x, a lone hero never beats its wild boss | Done |
+| M21 | v3.4.2 | Bosses and mini bosses kill the weakest first, every win costs most of the zone's strongest species | Done |
 
 ---
 
@@ -630,3 +631,37 @@ test saves in `build/`):
   not beaten in 300 s (the shaman has to run, the boss goes home and heals); at level 9 the shaman (159K health)
   keeps the boss busy without being hurt and the hero beats it in about 2 minutes. Out-levelled shamans are the
   one way around the rule.
+
+---
+
+## M21 - Every boss win costs most of the army (v3.4.2)
+
+- **Wild bosses and mini bosses go for the weakest creature first**: before each hit they pick the army creature
+  or hero with the lowest max health within 4 tiles that they can see (`World.BOSS_PICK_TILES`, `weakestNear`),
+  never the shaman while a creature is near. The regular species die first, army copies and heroes last, so a
+  win leaves few of the creatures that came with them.
+- **Every win kills most of the zone's strongest species**: `BalanceSim.tuneGuard` makes each wild boss and
+  mini boss stronger until every win (first defeat, 1 and 2 copies, 3 copies and the hero) kills at least 60%
+  (`LOSS_MIN`) of the zone's strongest species, while the defeats before the hero stay above 35% (mini bosses
+  50%). A rematch needs the army farmed back. Bosses still never get stronger after a defeat.
+- **Steadier tuning**: boss fights flip from won to lost within about 2% of boss strength, so the tuning now aims
+  at the middle of the window with the same random draws for each strength (common random numbers), then moves
+  by 1% steps. `BalanceSim` simulates weakest-first targeting (`-Dsim.weakestFirst=false` for the old one).
+- Retuned wild bosses (`BOSS_HP` / `BOSS_DMG`, health and damage 0-7% lower than 3.4.1), army copies,
+  mini bosses and zone entrance packs (`creatures.csv`).
+- `BalanceSim cost`: win rate and share of the army and of the zone's strongest species lost in wins, per boss
+  and army setup; `probe <boss>` takes `-Dsim.from/to/step` and prints win and losses per setup.
+- MECHANICS.md (boss table with losses, over-levelled shaman), README-LARGE (balance targets, behaviours,
+  tools).
+
+Checks: report: first defeats 33-56% (mini bosses 51-88%), defeats with 1 or 2 copies 28-76%, with 3 copies and
+the hero 31-100%; from zone 3 on every win kills 61-97% of the zone's strongest species, in zones 1-2 the first
+defeat 47-63% and the later ones 57-100% (small armies there: a copy replaces one creature and adds little).
+Zone entrances 0-18% alone and 59-74% with the previous boss's hero, `solo` 0% in all 28 rows (3 to 3000
+defeats), ladder and economy unchanged. `probe bog_hydra`: 93% won at x0.994, 56% at x1.014. In the game
+(autopilot boss mode, test saves in `build/`):
+- level 5 save with 8 moles against the Rat King: won, 6 of the 9 creatures died (3 left, plus the new copy);
+  the rematch right after was lost;
+- level 9 shaman (159K health) and a 3000-defeat Rat King hero alone: the boss now kills the hero first (it never
+  died before), but the shaman keeps the boss fighting, the hero comes back 30 s later and the boss falls after
+  about 2 minutes. Out-levelled shamans stay the one way around the rule.
