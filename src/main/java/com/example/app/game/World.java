@@ -38,6 +38,8 @@ public class World {
     public final java.util.ArrayList<com.example.app.game.bots.BotShaman> bots = new java.util.ArrayList<>();
     /** Relations between the shamans (the player and the bots). */
     public final com.example.app.game.bots.Diplomacy diplomacy = new com.example.app.game.bots.Diplomacy(this);
+    /** The player's order: his shaman, army and heroes attack the rival bot shamans near him (off: they ignore every bot). */
+    public boolean attackRivals;
 
     public final RunStats stats = new RunStats();
     public double time;
@@ -994,6 +996,9 @@ public class World {
         int m = 1 << Unit.TEAM_WILD;
         if (team != Unit.TEAM_PLAYER && diplomacy.hostile(team, Unit.TEAM_PLAYER)) {
             m |= 1 << Unit.TEAM_PLAYER;
+        }
+        if (team == Unit.TEAM_PLAYER && !attackRivals) {
+            return m;       // the player's side fights a bot only on his order
         }
         for (int i = 0; i < bots.size(); i++) {
             int t = bots.get(i).team;

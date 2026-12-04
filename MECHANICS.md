@@ -472,6 +472,7 @@ other within 20 tiles, once a second.
 | Vengeful | Whoever hit it, until one of them falls (hunts it across the map) | Accepts 60% of the time, never with its enemy |
 | Mercenary | Its employer's enemies | Only for gold: 5 minutes for 3 minutes of its zone's gold income × (1 + 5% per level); a bot at war takes it over by paying 1.5 times |
 
-A hit between sides makes them hostile 25 s; a declared attack lasts 90 s. Alliances last 5 minutes. Far bots at
+The player's side fights bots only on his order (R / HUD button, 4.4.1): off, it ignores every bot; on, it attacks
+the non-allied bots within 12 tiles. A hit between sides makes them hostile 25 s; a declared attack lasts 90 s. Alliances last 5 minutes. Far bots at
 war fight on paper when they meet (win odds a² / (a² + b²), the winner loses 40% of its army). No rule here makes any
 creature stronger.

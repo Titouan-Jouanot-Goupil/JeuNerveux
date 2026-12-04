@@ -136,6 +136,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | 4, 5, 6 (or numpad) | Healing Draught, Taming Bell, Calming Incense (Adventure, bought from the Hearth Finches) |
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
 | T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
+| R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
@@ -360,6 +361,8 @@ meet them anywhere.
   - Allies (alliances last 5 minutes) never fight; a stray hit between allies is forgiven. Non-Kind allies and hired
     mercenaries share their partner's enemies. A bot allied with the player follows him (within 40 tiles), helps
     against what attacks near him and goes back to its own goals in between.
+- **Your order** ([R] or the HUD button, 4.4.1): by default your shaman, army and heroes ignore every bot, even one
+  that attacks you; "Attack rivals" makes them fight the non-allied bots within 12 tiles. A challenge turns it on.
 - **Talk** ([T] within 5 tiles of a bot shaman, `screen/TalkPanel`; the game is paused): its personality, level,
   power against yours and relation, its answer, and the buttons offer / accept an alliance, hire (Mercenary),
   end the alliance, challenge (the fight starts at once). The name tag shows the relation (ally, hired, offers an

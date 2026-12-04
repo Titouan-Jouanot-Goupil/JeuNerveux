@@ -35,6 +35,8 @@ public final class Diplomacy {
     /** Shamans closer than this (tiles) notice each other (attacks, offers, challenges). */
     public static final double ENCOUNTER_TILES = 20;
     public static final double DECIDE_SECONDS = 1;
+    /** The player's attack order reaches the rivals this close (tiles). */
+    public static final double ORDER_TILES = 12;
 
     private final World w;
     /** Run time until which side a is hostile to side b. */
@@ -338,6 +340,18 @@ public final class Diplomacy {
                 decide(b);
             }
         }
+        // The player's order to attack: every rival close to him that is not his ally
+        if (w.attackRivals && w.player != null && !w.player.dead) {
+            for (BotShaman b : w.bots) {
+                if (!b.dead && b.unit != null && !allied(b.team, Unit.TEAM_PLAYER) && tilesBetween(b.team, Unit.TEAM_PLAYER) < ORDER_TILES) {
+                    if (!hostile(Unit.TEAM_PLAYER, b.team)) {
+                        declareAttack(Unit.TEAM_PLAYER, b.team, null);
+                    } else {
+                        setHostile(Unit.TEAM_PLAYER, b.team, DEFEND_SECONDS);
+                    }
+                }
+            }
+        }
     }
 
     /** True for the player's side and the bots' sides. */
@@ -549,6 +563,7 @@ public final class Diplomacy {
         if (b.personality == Personality.HONORABLE) {
             challenged[t] = Unit.TEAM_PLAYER;
         }
+        w.attackRivals = true;     // a challenge is an order to fight
         declareAttack(Unit.TEAM_PLAYER, t, null);
         return reply;
     }

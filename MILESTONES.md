@@ -42,6 +42,7 @@ Each milestone is one commit; the version is in the commit message.
 | M33 | v4.2.0 | Debug mode: F12 panel (cheats, spawn, world, overlays, autopilot, tools, log), F10 overlays, dev only | Done |
 | M34 | v4.3.0 | Bot shamans: 3 rival shamans per Adventure save, playing by the player's rules near you and on paper far away | Done |
 | M35 | v4.4.0 | Bot personalities (Kind, Traitor, Honorable, Vengeful, Mercenary), alliances, [T] talk panel, rivals picked at new save | Done |
+| M36 | v4.4.1 | The army fights rival shamans only on the player's order (button and R key) | Done |
 
 ---
 
@@ -1151,3 +1152,17 @@ Checks: idle and hunt autopilot runs (god mode) on scratch saves, with click scr
   was not loaded before: fixed);
 - 60 FPS, no errors.
 Not checked: a hire with enough gold, a bot outbidding the player for a mercenary, far duels between bots.
+
+## M36 — v4.4.1: the army fights rival shamans only on order
+
+- **Order about rivals** (`World.attackRivals`, off at the start of every run): off, the player's shaman, army,
+  heroes and abilities ignore every bot shaman and its creatures, even a hostile one (`World.hostileMask` leaves the
+  bots out of the player's side). On, they attack the bots that are not allies within 12 tiles (the player declares
+  the fight).
+- A HUD button above the dash bar ("Ignore rivals [R]" / "Attack rivals [R]", red outline when on) and the new
+  RIVALS key (R, in Controls) switch it. A challenge from the talk panel turns it on.
+- READMEs, MECHANICS.
+
+Checks: idle autopilot (god mode), a Traitor with 5 more levels brought next to the player: with the order off it
+attacks the player and the player's side never strikes back; R at 20 s: the player declares the fight on the bots
+close by (the Vengeful one takes a grudge); the HUD button shows the order; 60 FPS, no errors.

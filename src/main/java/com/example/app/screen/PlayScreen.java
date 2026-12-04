@@ -73,6 +73,9 @@ public class PlayScreen implements Screen {
             if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
                 shop = -1;
             }
+            if (gc.keyH.isPressed(Action.RIVALS) && canOpen && !world.bots.isEmpty()) {
+                world.attackRivals = !world.attackRivals;
+            }
             if (gc.keyH.isPressed(Action.TALK)) {
                 if (talk != null) {
                     talk = null;
