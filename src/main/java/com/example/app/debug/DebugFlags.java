@@ -27,6 +27,8 @@ public final class DebugFlags {
     public static double phoenixRespawn = Double.parseDouble(System.getProperty("jn.phoenixRespawn", "300"));
     /** Hold C to move 4 times faster (the map editor's -Djn.editor also allows it). */
     public static boolean fastMove = Boolean.getBoolean("jn.editor");
+    /** -Djn.bots=false: no bot shamans in Adventure (read when a run starts). */
+    public static boolean bots = !"false".equals(System.getProperty("jn.bots"));
     /** Seconds added to the clock of the day (the World tab's clock). */
     public static double clockShift;
 }

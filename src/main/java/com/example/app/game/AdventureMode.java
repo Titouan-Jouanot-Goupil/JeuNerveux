@@ -161,6 +161,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                     : (open ? com.example.app.debug.DebugFlags.bossRespawn : 0);
             spawner.guardRespawnAt[k] = w.stats.time + left;
         }
+        initBots(save);
         revealAround();
     }
 
@@ -418,6 +419,86 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         phoenix.drawSky(g2, camX, camY);
     }
 
+    // ------------------------------------------------------------------ BOT SHAMANS (4.3.0)
+
+    /** Loads the 3 bot shamans of the save, or creates them (level 1 at the start); gates they opened stay open. */
+    private void initBots(SaveData save) {
+        w.bots.clear();
+        if (!com.example.app.debug.DebugFlags.bots) {
+            return;
+        }
+        java.util.Random rnd = new java.util.Random();
+        List<com.example.app.game.bots.Personality> pick = new java.util.ArrayList<>();
+        for (String s : save.bots.getProperty("bots.personalities", "").split(",")) {
+            com.example.app.game.bots.Personality p = com.example.app.game.bots.Personality.byName(s, null);
+            if (p != null && !pick.contains(p)) {
+                pick.add(p);
+            }
+        }
+        List<com.example.app.game.bots.Personality> rest = new java.util.ArrayList<>(List.of(com.example.app.game.bots.Personality.values()));
+        rest.removeAll(pick);
+        java.util.Collections.shuffle(rest, rnd);
+        pick.addAll(rest);
+        String[] names = com.example.app.game.bots.BotShaman.pickNames(rnd);
+        for (int i = 0; i < com.example.app.game.bots.BotShaman.COUNT; i++) {
+            com.example.app.game.bots.BotShaman b = com.example.app.game.bots.BotShaman.load(w, this, i, save.bots);
+            if (b == null) {
+                b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd);
+                b.name = names[i];
+                b.save(save.bots);
+            }
+            w.bots.add(b);
+            for (int z = 0; z < info.zones - 1; z++) {
+                if (b.bossBeaten[z]) {
+                    w.gc.tileM.openZoneGates(z);
+                }
+            }
+            System.out.println("[BOT] " + b.summary());
+        }
+    }
+
+    private void saveBots(SaveData save) {
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            b.save(save.bots);
+        }
+    }
+
+    /** A bot beat the boss of zone z for the first time: its gates open for everyone (the world is shared). */
+    public void openZoneGatesShared(int z, String who) {
+        if (z >= info.zones - 1) {
+            return;
+        }
+        SaveData save = SaveData.get();
+        if (z < save.bossDefeated.length && save.bossDefeated[z]) {
+            return;
+        }
+        w.gc.tileM.openZoneGates(z);
+        banner(who + " opened the way", "The gates to " + info.names[z + 1] + " are open", 4);
+    }
+
+    @Override
+    public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
+        if (phoenix.isUnit(victim)) {
+            phoenix.onKilled(victim);
+            banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
+            return;
+        }
+        if (!victim.boss) {
+            return;
+        }
+        int guard = spawner.guardIndexOf(victim);
+        if (guard >= 0) {
+            spawner.onGuardKilled(guard);
+            w.gc.tileM.openGate(spawner.sideGates.get(guard).id);
+            return;
+        }
+        int zone = spawner.zoneOfBoss(victim);
+        if (zone >= 0) {
+            spawner.onBossKilled(zone);
+            bot.onBossDefeated(zone);
+        }
+    }
+
     // ------------------------------------------------------------------ DEBUG PANEL (F12)
 
     /** Every beaten boss and side gate mini boss comes back now. */
@@ -472,6 +553,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             return;
         }
         SaveData save = SaveData.get();
+        saveBots(save);
         SaveData.RunState r = new SaveData.RunState();
         r.x = w.player.x;
         r.y = w.player.y;
@@ -843,6 +925,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void onRunEnd(boolean victory) {
         SaveData save = SaveData.get();
+        saveBots(save);
         save.run = null;          // the run is over: nothing to resume
         flushPlayTime(save);
         save.essence += w.stats.essence;

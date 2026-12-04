@@ -40,6 +40,7 @@ Each milestone is one commit; the version is in the commit message.
 | M31 | v4.0.0 | Power is the square root of health times damage, full retune, fixed species sizes | Done |
 | M32 | v4.1.0 | Exponential camp upgrades (Leadership x3), 20-minute camp ranks, much harder wild bosses, shaman health one level lower | Done |
 | M33 | v4.2.0 | Debug mode: F12 panel (cheats, spawn, world, overlays, autopilot, tools, log), F10 overlays, dev only | Done |
+| M34 | v4.3.0 | Bot shamans: 3 rival shamans per Adventure save, playing by the player's rules near you and on paper far away | Done |
 
 ---
 
@@ -1085,3 +1086,35 @@ Checks: autopilot click scripts on a scratch save, with screenshots:
 - without `-Djn.dev` F12 does nothing in a run, and Ctrl+Alt+Shift+D on the title screen unlocks the mode with its
   notice;
 - 60 FPS with the panel open.
+
+## M34 — v4.3.0: bot shamans
+
+Three rival shamans share every Adventure save and play like the player (`game/bots`).
+
+- **BotShaman:** level, xp, essence, gold, potions, camp ranks, hero kills, deployed heroes, beaten bosses and stats,
+  saved in the slot under `bot.N.*` (`SaveData.bots`), every 10 s and at the end of a run. A random personality of
+  the 5 (Kind, Traitor, Honorable, Vengeful, Mercenary); their rules come in 4.4.0.
+- **Near the player** (within 48 tiles, stored again beyond 64) its shaman and army are real units driven by
+  `BotBrain` every 0.4 s: potion and retreat to its camp when outmatched or hurt, avoiding aggressive packs it cannot
+  beat, staying in its fights, camp purchases and heroes at its camp, its zone boss when strong enough, travel
+  through open gates, rest until healed, hunting the best pack it beats (alone, the small packs its shaman beats),
+  roaming near its camp without an army; path finding, War Cry, Rally and Spirit Bolt.
+- **Far away** it farms on paper (3.2 packs a minute of its zone's best beatable species) and fights bosses with win
+  odds from its power.
+- **Sides:** teams 2-4 for the bots; the wild creatures attack every shaman; shamans fight each other only when
+  hostile (`Diplomacy`: 25 s after a hit). `SpatialGrid` and the AI use team masks (`World.hostileMask`).
+- **Shared world:** a boss's first defeat by anyone opens its gates for everyone; the player's own rewards still
+  need his own defeat. A bot's death follows the player's rules.
+- **Drawing:** side-coloured rings and health bars, a name tag with the level over bot shamans.
+- **Debug:** the Bots tab (on / off, per bot: go to, bring, +5 levels, hostile / peace, kill), the "Bot goals"
+  overlay, `-Djn.bots=false`, a `[BOT]` status line every 30 s in autopilot runs.
+
+Checks: idle autopilot runs (god mode) on scratch saves:
+- the 3 bots appear near the start, hunt mice and rats, tame, level to 2 and buy Leadership and Vitality ranks;
+- first brain: 6 bot deaths in 6 minutes (Rats and Sparrows); with the retreat, rest and avoidance rules 2 deaths in
+  7 minutes;
+- the Bots tab works: Bring puts a bot next to the player, +5 levels gives level 6 and a 10-creature army, Hostile
+  shows "hostile" above it;
+- save and reload keep the bots (level, army, ranks, heroes, position);
+- 60 FPS with the 3 bots in view.
+Not done: the autopilot `play` mode (the player's shaman driven by the bot brain).

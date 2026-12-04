@@ -438,3 +438,23 @@ mini bosses the ranks of 20 minutes in that zone:
 
 Saves from before 4.1.0 get every rank refunded at the old prices and reset to 0 (save balance 6). Endless runs use no camp upgrades (War
 Cry and Spirit Bolt are unlocked there from the start).
+
+## Bot shamans (Adventure, 4.3.0)
+
+Three rival shamans per save play by the player's rules (`game/bots/BotShaman`):
+
+| Rule | Value |
+|---|---|
+| Start | Level 1 at the start camp, starting companions from its Companions ranks |
+| Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
+| Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, the others 1: it buys the best weight per essence it can afford |
+| Real unit | Within 48 tiles of the player; stored on paper beyond 64 tiles |
+| Paper farming | 3.2 packs a minute of the best species of its zone it beats, with their rewards and captures |
+| Boss attempt on paper | Win odds 0.25 × (its power / the reference power)^4, tried at 45%, or at 25% after 20 minutes in the zone; a win costs 70% of its army |
+| Hunting near the player | Packs worth at most 60% of its live army (the packs within 7 tiles count); alone, 70% of its shaman's power |
+| Retreat | Health under 35% with no potion, or the hostile power within 6 tiles over 1.3 times its army |
+| Rest | Under 65% health it waits out of combat until 90% (the shaman's regeneration) |
+| Death | Back after 60 s at its furthest waystone, at that zone's entry level; keeps essence, camp ranks and heroes |
+| Shaman fights | Only between hostile sides: a hit makes both sides hostile for 25 s |
+
+A boss beaten by a bot opens its gates for everyone. Bots never make any creature stronger.

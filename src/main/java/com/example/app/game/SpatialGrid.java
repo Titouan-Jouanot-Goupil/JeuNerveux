@@ -69,6 +69,11 @@ public final class SpatialGrid {
      * leashDist of (lx, ly). Returns null when none.
      */
     public Unit nearest(double x, double y, double maxDist, int team, double lx, double ly, double leashDist) {
+        return nearestIn(x, y, maxDist, 1 << team, lx, ly, leashDist);
+    }
+
+    /** Nearest living unit whose team is in the bit mask (bit t = team t), optionally within leashDist of (lx, ly). */
+    public Unit nearestIn(double x, double y, double maxDist, int teamMask, double lx, double ly, double leashDist) {
         int c0 = clamp((int) ((x - maxDist - originX) / cellSize), cols);
         int c1 = clamp((int) ((x + maxDist - originX) / cellSize), cols);
         int r0 = clamp((int) ((y - maxDist - originY) / cellSize), rows);
@@ -80,7 +85,7 @@ public final class SpatialGrid {
             for (int c = c0; c <= c1; c++) {
                 for (int i = head[r * cols + c]; i != -1; i = units[i].gridNext) {
                     Unit u = units[i];
-                    if (u.team != team || u.dead) {
+                    if (((teamMask >> u.team) & 1) == 0 || u.dead) {
                         continue;
                     }
                     double dx = u.x - x;
@@ -109,6 +114,11 @@ public final class SpatialGrid {
 
     /** Fill out with every living unit (any team, or the given team if team >= 0) within radius. */
     public void query(double x, double y, double radius, int team, ArrayList<Unit> out) {
+        queryIn(x, y, radius, team >= 0 ? 1 << team : -1, out);
+    }
+
+    /** Fill out with every living unit whose team is in the bit mask (-1: any team) within radius. */
+    public void queryIn(double x, double y, double radius, int teamMask, ArrayList<Unit> out) {
         out.clear();
         int c0 = clamp((int) ((x - radius - originX) / cellSize), cols);
         int c1 = clamp((int) ((x + radius - originX) / cellSize), cols);
@@ -119,7 +129,7 @@ public final class SpatialGrid {
             for (int c = c0; c <= c1; c++) {
                 for (int i = head[r * cols + c]; i != -1; i = units[i].gridNext) {
                     Unit u = units[i];
-                    if (u.dead || (team >= 0 && u.team != team)) {
+                    if (u.dead || ((teamMask >> u.team) & 1) == 0) {
                         continue;
                     }
                     double dx = u.x - x;

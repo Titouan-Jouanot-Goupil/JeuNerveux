@@ -17,9 +17,9 @@ import java.util.Locale;
 public final class DebugOverlay {
 
     public static final String[] NAMES = {"Stats line", "Active window", "AI targets", "Pack leashes", "Hit boxes",
-            "Tile grid", "Tile under cursor", "Gate ids", "Unit labels"};
-    public static final boolean[] on = {true, true, true, false, false, false, true, true, false};
-    private static final int STATS = 0, WINDOW = 1, TARGETS = 2, LEASH = 3, HITBOX = 4, GRID = 5, CURSOR = 6, GATES = 7, LABELS = 8;
+            "Tile grid", "Tile under cursor", "Gate ids", "Unit labels", "Bot goals"};
+    public static final boolean[] on = {true, true, true, false, false, false, true, true, false, true};
+    private static final int STATS = 0, WINDOW = 1, TARGETS = 2, LEASH = 3, HITBOX = 4, GRID = 5, CURSOR = 6, GATES = 7, LABELS = 8, BOT_GOALS = 9;
     private static final BasicStroke THIN = new BasicStroke(1f);
 
     private DebugOverlay() {
@@ -117,6 +117,15 @@ public final class DebugOverlay {
                 int gx = (gate.center[0] * ts) - camX, gy = (gate.center[1] * ts) - camY;
                 if (gx > -40 && gy > -40 && gx < gc.screenWidth + 40 && gy < gc.screenHeight + 40) {
                     Gui.text(g, "gate " + gate.id + " (" + (gate.a + 1) + "-" + (gate.b + 1) + ")", gx, gy, Gui.SMALL_BOLD, Color.MAGENTA);
+                }
+            }
+        }
+        if (on[BOT_GOALS]) {
+            for (com.example.app.game.bots.BotShaman b : w.bots) {
+                if (b.unit != null && !Double.isNaN(b.brain.goalX)) {
+                    g.setColor(b.color);
+                    g.drawLine((int) b.unit.x - camX, (int) b.unit.y - camY, (int) b.brain.goalX - camX, (int) b.brain.goalY - camY);
+                    Gui.text(g, b.goal, (int) b.unit.x - camX + 14, (int) b.unit.y - camY + 14, Gui.SMALL, b.color);
                 }
             }
         }

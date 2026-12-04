@@ -81,8 +81,9 @@ public final class Behaviors {
         };
     }
 
-    private static int enemyTeam(Unit u) {
-        return u.team == Unit.TEAM_PLAYER ? Unit.TEAM_WILD : Unit.TEAM_PLAYER;
+    /** Teams this unit fights (bit mask, see World.hostileMask). */
+    private int enemies(Unit u) {
+        return w.hostileMask(u.team);
     }
 
     private static Color colorOf(Unit u) {
@@ -254,7 +255,7 @@ public final class Behaviors {
         u.attackAnimTimer = 0.4;
         double range = ts * BREATH_TILES + u.radius;
         double hx = u.x, hy = u.y - u.px * 0.3;
-        w.grid.query(hx, hy, range, enemyTeam(u), scratch);
+        w.grid.queryIn(hx, hy, range, enemies(u), scratch);
         double dmg = u.effectiveDamage() * BREATH_DMG;
         for (Unit v : new ArrayList<>(scratch)) {
             double a = Math.atan2(v.y - hy, v.x - hx);
@@ -296,7 +297,7 @@ public final class Behaviors {
                 return true;
             }
             case EXPLODER -> {
-                if (a.team == Unit.TEAM_PLAYER && a.specialTimer > 0) {
+                if (a.team != Unit.TEAM_WILD && a.specialTimer > 0) {
                     // Tamed bombers between blasts: weak scratches
                     w.damage(v, a.effectiveDamage() * 0.3, a);
                     return true;
@@ -341,7 +342,7 @@ public final class Behaviors {
 
     /** Damages the `max` nearest enemies of src within radius of (x, y) (rival wild species too, see World.isRival). */
     private ArrayList<Unit> blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip, int max) {
-        w.grid.query(x, y, radius, enemyTeam(src), scratch);
+        w.grid.queryIn(x, y, radius, enemies(src), scratch);
         ArrayList<Unit> hit = new ArrayList<>(scratch);
         if (src.team == Unit.TEAM_WILD) {
             w.grid.query(x, y, radius, Unit.TEAM_WILD, scratch);
@@ -412,7 +413,13 @@ public final class Behaviors {
         u.maxHp = 1;
         u.hp = 1;
         boolean wild = owner.team == Unit.TEAM_WILD;
-        u.rescale(wild ? w.enemyMul : w.minionHpMul(), wild ? w.enemyMul : w.minionDmgMul());
+        if (owner.bot != null) {
+            u.bot = owner.bot;
+            u.sideColor = owner.sideColor;
+            u.rescale(owner.bot.minionHpMul(), owner.bot.minionDmgMul());
+        } else {
+            u.rescale(wild ? w.enemyMul : w.minionHpMul(), wild ? w.enemyMul : w.minionDmgMul());
+        }
         u.hp = u.maxHp;
         double angle = Math.random() * Math.PI * 2, r = owner.radius + ts * (0.4 + Math.random() * 0.6);
         double x = owner.x + Math.cos(angle) * r, y = owner.y + Math.sin(angle) * r;
@@ -514,7 +521,7 @@ public final class Behaviors {
             if (t != null && !t.dead && Math.hypot(t.x - p.x, t.y - t.px * 0.35 - p.y) < t.radius + p.radius + 6) {
                 hit = t;
             } else {
-                w.grid.query(p.x, p.y + ts * 0.3, ts * 0.45, p.team == Unit.TEAM_PLAYER ? Unit.TEAM_WILD : Unit.TEAM_PLAYER, scratch);
+                w.grid.queryIn(p.x, p.y + ts * 0.3, ts * 0.45, w.hostileMask(p.team), scratch);
                 for (Unit o : scratch) {
                     if (!o.dead) {
                         hit = o;

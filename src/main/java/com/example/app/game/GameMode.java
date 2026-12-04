@@ -23,6 +23,10 @@ public abstract class GameMode {
     public void onWildKilled(Unit victim, Unit killer) {
     }
 
+    /** A wild unit was killed by a bot shaman's side (Adventure). */
+    public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
+    }
+
     public void onPlayerDeath() {
     }
 

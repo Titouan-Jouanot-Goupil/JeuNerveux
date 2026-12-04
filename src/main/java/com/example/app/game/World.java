@@ -34,6 +34,10 @@ public class World {
     public final ArrayList<Pickup> pickups = new ArrayList<>();
     public double potionChance = POTION_CHANCE;
     public Unit player;
+    /** Bot shamans sharing the world (Adventure, 4.3.0). */
+    public final java.util.ArrayList<com.example.app.game.bots.BotShaman> bots = new java.util.ArrayList<>();
+    /** Relations between the shamans (the player and the bots). */
+    public final com.example.app.game.bots.Diplomacy diplomacy = new com.example.app.game.bots.Diplomacy(this);
 
     public final RunStats stats = new RunStats();
     public double time;
@@ -325,6 +329,11 @@ public class World {
             playerInput(dt);
         }
 
+        for (int i = 0; i < bots.size(); i++) {
+            bots.get(i).update(dt);
+        }
+        diplomacy.update(dt);
+
         // AI
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
@@ -332,7 +341,7 @@ public class World {
                 continue;
             }
             u.thinkTimer -= dt;
-            if (u.team == Unit.TEAM_PLAYER) {
+            if (u.team != Unit.TEAM_WILD) {
                 followerBehaviour(u, dt);
             } else {
                 wildBehaviour(u, dt);
@@ -398,7 +407,7 @@ public class World {
             if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REGEN_RATE * dt);
             }
-            if (!u.isPlayer) {
+            if (u != player) {
                 Unit t = u.target;
                 if (t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t) && hasLineOfSight(u, t)) {
                     attack(u, t);
@@ -503,7 +512,7 @@ public class World {
 
         // Auto attack the nearest enemy in reach
         if (p.atkTimer <= 0) {
-            Unit t = nearestVisible(p, p.reach + ts * 1.2, Unit.TEAM_WILD, null, 0);
+            Unit t = nearestVisibleIn(p, p.reach + ts * 1.2, hostileMask(p.team), null, 0);
             if (t != null && p.inReach(t)) {
                 p.facingLeft = t.x < p.x;
                 attack(p, t);
@@ -513,6 +522,7 @@ public class World {
 
     /** Minions and heroes: fight enemies near the shaman, otherwise keep formation. */
     private void followerBehaviour(Unit u, double dt) {
+        Unit player = u.bot != null ? u.bot.unit : this.player;
         if (player == null || player.dead) {
             u.stop();
             return;
@@ -523,7 +533,7 @@ public class World {
             boolean keep = t != null && !t.dead && t.distanceTo(player) < MINION_LEASH_TILES * ts
                     && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && hasLineOfSight(u, t);
             if (!keep) {
-                u.target = nearestVisible(u, MINION_ENGAGE_TILES * ts, Unit.TEAM_WILD, player, MINION_LEASH_TILES * ts);
+                u.target = nearestVisibleIn(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
             }
             // Way too far: teleport next to the shaman
             if (u.distanceTo(player) > ts * 20) {
@@ -598,7 +608,7 @@ public class World {
                         if (u.boss) {
                             range *= 1.3;
                         }
-                        t = nearestVisible(u, range, Unit.TEAM_PLAYER, null, 0);
+                        t = nearestVisibleIn(u, range, hostileMask(Unit.TEAM_WILD), null, 0);
                     }
                     if (t == null && roams && mode.wildInfighting() && (u.type.aggressive || pack.aggro)) {
                         // Another species' pack nearby: fight it (passive species only once their pack is angry)
@@ -606,15 +616,15 @@ public class World {
                     }
                     if (t != null && pack != null) {
                         pack.aggro = true;
-                        if (t.team == Unit.TEAM_PLAYER) {
+                        if (t.team != Unit.TEAM_WILD) {
                             pack.angryAtPlayer = true;
                         }
                     }
-                } else if (t.team == Unit.TEAM_PLAYER && !u.inReach(t)) {
+                } else if (t.team != Unit.TEAM_WILD && !u.inReach(t)) {
                     // Fight the nearest of the party: switch when another one is clearly closer than the current target
                     // (the shaman, who often leads and is hit first, is no longer chased through his army)
                     double dt0 = u.distanceTo(t);
-                    Unit near = nearestVisible(u, dt0, Unit.TEAM_PLAYER, null, 0);
+                    Unit near = nearestVisibleIn(u, dt0, hostileMask(Unit.TEAM_WILD), null, 0);
                     if (near != null && near != t && u.distanceTo(near) < dt0 * 0.75 - ts * 0.3) {
                         t = near;
                     }
@@ -945,7 +955,7 @@ public class World {
         double[] v = mistral.at(u.x, u.y);
         if (v != null) {
             moveWithCollisions(u, v[0] * dt, v[1] * dt);
-            if (u.isPlayer && (windLogTimer -= dt) <= 0) {
+            if (u == player && (windLogTimer -= dt) <= 0) {
                 windLogTimer = 5;
                 System.out.printf(java.util.Locale.ROOT, "[WIND] drift %.2f,%.2f tiles/s (gust x%.2f) at tile %d,%d%n",
                         v[0] / ts, v[1] / ts, mistral.gust(), (int) (u.x / ts), (int) (u.y / ts));
@@ -959,7 +969,7 @@ public class World {
 
     /** The army creature or hero (not the shaman) with the lowest max health within range that can be seen. */
     private Unit weakestNear(Unit from, double range) {
-        grid.query(from.x, from.y, range, Unit.TEAM_PLAYER, scratch);
+        grid.queryIn(from.x, from.y, range, hostileMask(Unit.TEAM_WILD), scratch);
         Unit best = null;
         for (Unit c : scratch) {
             if (!c.dead && !c.isPlayer && (best == null || c.maxHp < best.maxHp) && hasLineOfSight(from, c)) {
@@ -967,6 +977,41 @@ public class World {
             }
         }
         return best;
+    }
+
+    /**
+     * Teams a unit of this team fights, as a bit mask (bit t = team t): wild creatures fight every shaman side; a
+     * shaman side fights the wild creatures and the sides it is hostile to (see bots.Diplomacy).
+     */
+    public int hostileMask(int team) {
+        if (team == Unit.TEAM_WILD) {
+            int m = 1 << Unit.TEAM_PLAYER;
+            for (int i = 0; i < bots.size(); i++) {
+                m |= 1 << bots.get(i).team;
+            }
+            return m;
+        }
+        int m = 1 << Unit.TEAM_WILD;
+        if (team != Unit.TEAM_PLAYER && diplomacy.hostile(team, Unit.TEAM_PLAYER)) {
+            m |= 1 << Unit.TEAM_PLAYER;
+        }
+        for (int i = 0; i < bots.size(); i++) {
+            int t = bots.get(i).team;
+            if (t != team && diplomacy.hostile(team, t)) {
+                m |= 1 << t;
+            }
+        }
+        return m;
+    }
+
+    /** Bot shaman of a team, or null (the player, the wild). */
+    public com.example.app.game.bots.BotShaman botOfTeam(int team) {
+        for (int i = 0; i < bots.size(); i++) {
+            if (bots.get(i).team == team) {
+                return bots.get(i);
+            }
+        }
+        return null;
     }
 
     /**
@@ -998,13 +1043,18 @@ public class World {
 
     /** Nearest unit of a team within range that can be seen (optionally within leash of an anchor unit). */
     public Unit nearestVisible(Unit from, double range, int team, Unit anchor, double leash) {
-        Unit best = grid.nearest(from.x, from.y, range, team,
+        return nearestVisibleIn(from, range, 1 << team, anchor, leash);
+    }
+
+    /** Nearest unit whose team is in the mask within range that can be seen (optionally within leash of an anchor unit). */
+    public Unit nearestVisibleIn(Unit from, double range, int teamMask, Unit anchor, double leash) {
+        Unit best = grid.nearestIn(from.x, from.y, range, teamMask,
                 anchor != null ? anchor.x : 0, anchor != null ? anchor.y : 0, anchor != null ? leash : -1);
         if (best == null || hasLineOfSight(from, best)) {
             return best;
         }
         // The nearest one is hidden: check the others from the closest to the farthest
-        grid.query(from.x, from.y, range, team, scratch);
+        grid.queryIn(from.x, from.y, range, teamMask, scratch);
         losRefUnit = from;
         scratch.sort(byDistance);
         for (Unit u : scratch) {
@@ -1087,13 +1137,13 @@ public class World {
         if (victim.dead) {
             return;
         }
-        if (victim.isPlayer && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)) {
+        if (victim == player && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)) {
             return;
         }
         victim.hp -= amount;
-        if (victim.isPlayer) {
+        if (victim == player) {
             effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Gui.num(amount), DMG_TAKEN);
-        } else if (attacker != null && attacker.isPlayer) {
+        } else if (attacker != null && attacker == player) {
             effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Gui.num(amount), DMG_DEALT);
         }
         victim.flashTimer = 0.1;
@@ -1104,9 +1154,12 @@ public class World {
         }
         if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning) {
             victim.pack.aggro = true;
-            if (attacker != null && attacker.team == Unit.TEAM_PLAYER) {
+            if (attacker != null && attacker.team != Unit.TEAM_WILD) {
                 victim.pack.angryAtPlayer = true;
             }
+        }
+        if (attacker != null && attacker.team != victim.team && attacker.team != Unit.TEAM_WILD && victim.team != Unit.TEAM_WILD) {
+            diplomacy.onAttack(attacker.team, victim.team);
         }
         if (victim.target == null && attacker != null && !victim.isPlayer) {
             victim.target = attacker;
@@ -1145,8 +1198,10 @@ public class World {
                     packs.remove(v.pack);
                 }
             }
-            if (v.team == Unit.TEAM_PLAYER) {
-                if (v.isPlayer) {
+            if (v.bot != null) {
+                v.bot.onUnitDeath(v);
+            } else if (v.team == Unit.TEAM_PLAYER) {
+                if (v == player) {
                     mode.onPlayerDeath();
                 } else {
                     if (v.hero) {
@@ -1157,6 +1212,9 @@ public class World {
                 }
             } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
                 onWildKilled(v);
+            } else if (v.killer != null && v.killer.bot != null && v.team == Unit.TEAM_WILD) {
+                v.killer.bot.onWildKilled(v);
+                mode.onWildKilledByBot(v, v.killer.bot);
             } else if (v.killer != null && v.killer.team == Unit.TEAM_WILD) {
                 rivalKills++;
             }
@@ -1618,6 +1676,19 @@ public class World {
         mode.drawSky(g2, camX, camY);
         for (Unit u : drawList) {
             u.drawHealthBar(g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
+        }
+        // Bot shamans: name, level and personality above the health bar
+        for (com.example.app.game.bots.BotShaman b : bots) {
+            Unit s = b.unit;
+            if (s != null && !s.dead && isOnScreen(s.x, s.y, ts * 2)) {
+                int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
+                String tag = b.name + "  Lv " + b.level;
+                Gui.textCentered(g2, tag, nx + 1, ny + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, 160));
+                Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, b.color);
+                if (diplomacy.hostile(b.team, Unit.TEAM_PLAYER)) {
+                    Gui.textCentered(g2, "hostile", nx, ny - 13, Gui.SMALL, new Color(255, 110, 90));
+                }
+            }
         }
         behaviors.draw(g2, camX, camY);
         effects.drawTop(g2, camX, camY);

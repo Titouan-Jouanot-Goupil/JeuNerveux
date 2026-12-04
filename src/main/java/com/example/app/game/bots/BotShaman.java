@@ -1,0 +1,906 @@
+package com.example.app.game.bots;
+
+import com.example.app.game.Abilities;
+import com.example.app.game.AdventureMode;
+import com.example.app.game.AnimalType;
+import com.example.app.game.Army;
+import com.example.app.game.HeroRoster;
+import com.example.app.game.Progression;
+import com.example.app.game.Unit;
+import com.example.app.game.Upgrade;
+import com.example.app.game.World;
+import com.example.app.ui.Gui;
+
+import java.awt.Color;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Properties;
+
+/**
+ * A bot shaman (Adventure, 4.3.0): another player of the same world, with its own level, army, heroes, camp ranks,
+ * essence and gold, playing by the player's rules.
+ * <ul>
+ *   <li>Near the player (within {@link #MATERIALIZE_TILES}) it is real: its shaman and creatures are units of the
+ *   world, driven by its {@link BotBrain} (it hunts, tames, goes to its camp, fights bosses, crosses gates).</li>
+ *   <li>Farther away (outside the simulated window) it plays on paper at the same pace: packs of its zone at
+ *   {@link #FAR_PACKS_PER_MINUTE}, the same rewards, captures and camp purchases, boss fights decided by the strength
+ *   of its army.</li>
+ *   <li>A fallen bot shaman comes back after {@link #RESPAWN_SECONDS} at its furthest waystone, like a new run of the
+ *   player: the level of that waystone, no army; it keeps its essence, camp ranks and heroes.</li>
+ * </ul>
+ */
+public final class BotShaman {
+
+    public static final int COUNT = 3;
+    public static final double MATERIALIZE_TILES = 48, DEMATERIALIZE_TILES = 64;
+    public static final double RESPAWN_SECONDS = 60;
+    /** Packs a bot farms per minute when it is far (the player's farming pace, Item.INCOME_PACKS_PER_MINUTE = 4, a bit lower). */
+    public static final double FAR_PACKS_PER_MINUTE = 3.2;
+    /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
+    public static final double FAR_SPEED = 150;
+    public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210)};
+    private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
+            "Garn", "Seren", "Toma", "Ruk", "Elva", "Dorn", "Nyx", "Halde"};
+
+    public final World w;
+    public final AdventureMode adv;
+    public final int index, team;
+    public String name;
+    public Personality personality;
+    public Color color;
+
+    /** The shaman unit while present (null when far or fallen). */
+    public Unit unit;
+    public final Army army = new Army();
+    public int level = 1;
+    public double xp, essence, gold;
+    public int potions;
+    public final int[] ranks = new int[Upgrade.values().length];
+    public final int[] heroKills = new int[AnimalType.count()];
+    public final boolean[] bossBeaten = new boolean[Progression.ZONES];
+    public int kills, deaths, bossKills, shamanKills;
+    /** Position (world pixels) and zone; follows the shaman unit while present. */
+    public double x, y;
+    public int zone;
+    /** Army on paper while far (the minions' species) and the heroes deployed (at most HeroRoster.MAX_DEPLOYED). */
+    public final List<AnimalType> stored = new ArrayList<>();
+    public final List<AnimalType> deployed = new ArrayList<>();
+    private final double[] heroRespawn = new double[AnimalType.count()];
+    public double respawnTimer;
+    public boolean dead;
+    /** What it is doing (debug panel, leaderboard). */
+    public String goal = "starting";
+    public final double[] abilityCooldown = new double[Abilities.COUNT];
+    public double dashCooldown;
+    public final BotBrain brain;
+    /** Seconds in its current zone, and the paper clocks. */
+    public double zoneTime;
+    private double packClock, travelX = -1, travelY, autosave, statusLog;
+    /** Who killed its shaman last (a team), or -1. */
+    public int lastKillerTeam = -1;
+
+    public BotShaman(World w, AdventureMode adv, int index) {
+        this.w = w;
+        this.adv = adv;
+        this.index = index;
+        this.team = Unit.FIRST_BOT_TEAM + index;
+        this.color = COLORS[index % COLORS.length];
+        this.brain = new BotBrain(this);
+    }
+
+    /** A new bot at the world's start, level 1, with this personality. */
+    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, java.util.Random rnd) {
+        BotShaman b = new BotShaman(w, adv, index);
+        b.personality = p;
+        b.name = NAMES[rnd.nextInt(NAMES.length)];
+        b.respawnAt(0);
+        b.level = 1;
+        return b;
+    }
+
+    /** Distinct names for the 3 bots of a new save. */
+    public static String[] pickNames(java.util.Random rnd) {
+        List<String> pool = new ArrayList<>(List.of(NAMES));
+        java.util.Collections.shuffle(pool, rnd);
+        return pool.subList(0, COUNT).toArray(new String[0]);
+    }
+
+    // ------------------------------------------------------------------ stats
+
+    public int rank(Upgrade u) {
+        return ranks[u.ordinal()];
+    }
+
+    public int armyCap() {
+        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + rank(Upgrade.LEADERSHIP));
+    }
+
+    public double shamanMaxHp() {
+        return AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * rank(Upgrade.VITALITY));
+    }
+
+    public double minionHpMul() {
+        return 1;
+    }
+
+    public double minionDmgMul() {
+        return 1;
+    }
+
+    public double captureChance() {
+        return Math.min(1, World.CAPTURE_CHANCE + 0.05 * rank(Upgrade.TAMING));
+    }
+
+    public boolean heroUnlocked(AnimalType t) {
+        return HeroRoster.canBeHero(t) && heroKills[t.ordinal()] >= HeroRoster.killsToUnlock(t);
+    }
+
+    static double tamedPower(AnimalType t) {
+        return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
+    }
+
+    static double wildPower(AnimalType t) {
+        return Progression.power(t.hp, t.dmg / t.atk);
+    }
+
+    double heroPower(AnimalType t) {
+        return tamedPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()]));
+    }
+
+    double shamanPower() {
+        return Progression.power(shamanMaxHp(), AdventureMode.SHAMAN_DMG / 0.6);
+    }
+
+    /** Total power: the shaman, the army and the heroes (live units when present, the paper army when far). */
+    public double power() {
+        double p = shamanPower() * (unit != null ? unit.hpRatio() : 1);
+        if (unit != null) {
+            for (Unit m : army.minions) {
+                p += Army.power(m);
+            }
+            for (Unit h : army.heroes) {
+                p += Army.power(h);
+            }
+        } else {
+            for (AnimalType t : stored) {
+                p += tamedPower(t);
+            }
+            for (AnimalType t : deployed) {
+                p += heroPower(t);
+            }
+        }
+        return p;
+    }
+
+    public int armySize() {
+        return unit != null ? army.minions.size() : stored.size();
+    }
+
+    /** Win odds of a first boss fight in its zone with this power (about 25% at the 20-minute strength, see BalanceSim). */
+    public double bossOdds(int z) {
+        int lvl = Progression.entryLevel(z + 1);
+        double ref = Progression.expectedArmy(lvl, z) * tamedPower(AnimalType.strongestOf(z))
+                + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanHpMul(lvl), AdventureMode.SHAMAN_DMG / 0.6);
+        return Math.max(0.01, Math.min(0.95, 0.25 * Math.pow(power() / ref, 4)));
+    }
+
+    /** Ready to fight its zone boss: good odds, or fair odds after a long time in the zone. */
+    public boolean bossReady() {
+        if (zone >= Progression.ZONES || bossBeaten[zone]) {
+            return false;
+        }
+        double p = bossOdds(zone);
+        return p >= 0.45 || (zoneTime > 20 * 60 && p >= 0.25);
+    }
+
+    /** Ready to go on to the next zone (its boss beaten, about the level of the next zone). */
+    public boolean wantsNextZone() {
+        return zone < adv.info().zones - 1 && bossBeaten[zone] && level >= Progression.entryLevel(zone + 1) - 1;
+    }
+
+    // ------------------------------------------------------------------ progression
+
+    public void gainXp(double amount) {
+        xp += amount * (1 + 0.10 * rank(Upgrade.WISDOM));
+        boolean up = false;
+        while (xp >= World.xpToNext(level)) {
+            xp -= World.xpToNext(level);
+            level++;
+            essence += level;
+            up = true;
+        }
+        if (up) {
+            army.cap = armyCap();
+            if (unit != null) {
+                double r = unit.hpRatio();
+                unit.baseMaxHp = shamanMaxHp();
+                unit.maxHp = unit.baseMaxHp;
+                unit.hp = Math.max(1, unit.maxHp * Math.max(r, 0.5));
+                w.effects.text(unit.x, unit.y - unit.px - 8, name + " level " + level, color, com.example.app.game.Effects.MEDIUM, 1.5);
+            }
+        }
+    }
+
+    /** Next camp rank worth buying (Leadership first, then Vitality, Taming...), or null. */
+    public Upgrade nextPurchase() {
+        Upgrade best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (Upgrade u : Upgrade.values()) {
+            int r = rank(u);
+            if (r >= u.maxRank) {
+                continue;
+            }
+            double weight = switch (u) {
+                case LEADERSHIP -> 3;
+                case VITALITY -> 2;
+                case TAMING -> 1.5;
+                case WISDOM -> 1.2;
+                case WAR_CRY, SPIRIT_BOLT -> 1.1;
+                case FORTUNE -> 1;
+                case SWIFTNESS, COMPANIONS -> 0.8;
+                default -> 0.6;
+            };
+            double score = u.cost(r) / weight;
+            if (score < bestScore) {
+                bestScore = score;
+                best = u;
+            }
+        }
+        return best;
+    }
+
+    public boolean canBuy() {
+        Upgrade u = nextPurchase();
+        return u != null && essence >= u.cost(rank(u));
+    }
+
+    /** Spends its essence at a camp: every rank it can afford, in its order. */
+    public void buyUpgrades() {
+        Upgrade u;
+        while ((u = nextPurchase()) != null && essence >= u.cost(rank(u))) {
+            essence -= u.cost(rank(u));
+            ranks[u.ordinal()]++;
+            System.out.printf("[BOT] %s bought %s rank %d (essence left %.0f)%n", name, u.name(), rank(u), essence);
+        }
+        army.cap = armyCap();
+        if (unit != null) {
+            unit.baseMaxHp = shamanMaxHp();
+            double r = unit.hpRatio();
+            unit.maxHp = unit.baseMaxHp;
+            unit.hp = unit.maxHp * r;
+        }
+    }
+
+    /** The heroes it would deploy: its strongest unlocked ones. */
+    List<AnimalType> bestHeroes() {
+        List<AnimalType> all = new ArrayList<>();
+        for (AnimalType t : AnimalType.values()) {
+            if (heroUnlocked(t)) {
+                all.add(t);
+            }
+        }
+        all.sort((a, b) -> Double.compare(heroPower(b), heroPower(a)));
+        return all.subList(0, Math.min(HeroRoster.MAX_DEPLOYED, all.size()));
+    }
+
+    public boolean heroesToDeploy() {
+        return !deployed.containsAll(bestHeroes());
+    }
+
+    /** At a camp: deploys its best heroes (spawned at once when present). */
+    public void deployHeroes() {
+        List<AnimalType> best = bestHeroes();
+        if (unit != null) {
+            for (Unit h : new ArrayList<>(army.heroes)) {
+                if (!best.contains(h.type)) {
+                    removeUnit(h);
+                    army.heroes.remove(h);
+                }
+            }
+        }
+        deployed.clear();
+        deployed.addAll(best);
+        if (unit != null) {
+            for (AnimalType t : best) {
+                if (heroUnit(t) == null) {
+                    spawnHero(t);
+                }
+            }
+            army.assignSlots();
+        }
+    }
+
+    private Unit heroUnit(AnimalType t) {
+        for (Unit h : army.heroes) {
+            if (h.type == t) {
+                return h;
+            }
+        }
+        return null;
+    }
+
+    // ------------------------------------------------------------------ kills and deaths
+
+    /** One of its side killed a wild creature: the player's rewards and taming. */
+    public void onWildKilled(Unit v) {
+        kills++;
+        AnimalType t = v.type;
+        if (t == null) {
+            return;
+        }
+        gainXp(t.xp * v.rewardMul * World.xpLevelMul(t.level(), level));
+        essence += t.essence * v.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
+        gold += t.gold * v.rewardMul;
+        if (HeroRoster.canBeHero(t)) {
+            heroKills[t.ordinal()]++;
+        }
+        if (Math.random() < 0.035 + 0.02 * rank(Upgrade.HERBALISM)) {
+            potions++;
+        }
+        if (v.boss) {
+            bossKills++;
+        }
+        if (unit != null) {
+            tameLive(v);
+        }
+    }
+
+    /** Taming a wild creature it killed (present): bosses always, others at its capture chance; a full army swaps its weakest. */
+    private void tameLive(Unit victim) {
+        boolean bossKind = victim.type.boss;
+        if (!bossKind && Math.random() >= captureChance()) {
+            return;
+        }
+        Unit m = new Unit(victim.type, team, w.ts);
+        if (!bossKind) {
+            m.setSize(victim.px / (double) w.ts, w.ts);
+        }
+        m.baseMaxHp = victim.baseMaxHp * victim.type.tamedHp / victim.type.hp;
+        m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
+        m.maxHp = 1;
+        m.hp = 1;
+        m.rescale(minionHpMul(), minionDmgMul());
+        m.hp = m.maxHp;
+        if (!bossKind) {
+            m.atkInterval = victim.atkInterval;
+            m.speed = victim.speed;
+        }
+        m.setPosition(victim.x, victim.y);
+        if (army.minions.size() >= armyCap()) {
+            Unit weakest = army.weakest();
+            if (weakest == null || (!bossKind && Army.power(weakest) >= Army.power(m))) {
+                return;
+            }
+            removeUnit(weakest);
+            army.minions.remove(weakest);
+        }
+        addMinionUnit(m);
+    }
+
+    /** A unit of its side died (its shaman, a creature, a hero or a summon). */
+    public void onUnitDeath(Unit v) {
+        if (v == unit) {
+            Unit k = v.killer;
+            lastKillerTeam = k != null ? k.team : -1;
+            String by = k == null ? "?" : k.team == Unit.TEAM_WILD ? (k.type != null ? k.type.displayName : "a wild creature")
+                    : w.diplomacy.name(k.team);
+            if (k != null && k.bot != null && k.team != team) {
+                k.bot.shamanKills++;
+            }
+            die(by);
+            return;
+        }
+        if (v.hero && v.type != null) {
+            heroRespawn[v.type.ordinal()] = HeroRoster.RESPAWN;
+        }
+        army.remove(v);
+        army.assignSlots();
+    }
+
+    /** Its shaman fell: its army is lost, it comes back after RESPAWN_SECONDS at its furthest waystone. */
+    public void die(String by) {
+        deaths++;
+        System.out.printf(Locale.ROOT, "[BOT] %s (%s, level %d) fell to %s%n", name, personality.displayName, level, by);
+        if (unit != null) {
+            w.effects.text(unit.x, unit.y - unit.px, name + " falls!", color, com.example.app.game.Effects.LARGE, 2.5);
+            for (Unit m : new ArrayList<>(army.minions)) {
+                removeUnit(m);
+            }
+            for (Unit h : new ArrayList<>(army.heroes)) {
+                removeUnit(h);
+            }
+            unit = null;
+        }
+        army.minions.clear();
+        army.heroes.clear();
+        stored.clear();
+        dead = true;
+        respawnTimer = RESPAWN_SECONDS;
+        goal = "fallen";
+        brain.reset();
+    }
+
+    /** Back like a new run: at its furthest waystone, at that waystone's level, no army but its camp companions. */
+    void respawnAt(int z) {
+        zone = z;
+        level = Math.max(1, Progression.entryLevel(z));
+        xp = 0;
+        int[] t = z > 0 ? adv.entrance(z) : new int[]{adv.info().startCol, adv.info().startRow};
+        if (t == null) {
+            t = new int[]{adv.info().startCol, adv.info().startRow};
+        }
+        x = (t[0] + 0.5) * w.ts + (index - 1) * w.ts * 2;
+        y = (t[1] + 0.8) * w.ts + w.ts;
+        stored.clear();
+        AnimalType companion = z <= 0 ? AnimalType.weakestOf(0) : AnimalType.strongestOf(z - 1);
+        for (int i = 0; i < rank(Upgrade.COMPANIONS); i++) {
+            stored.add(companion);
+        }
+        deployed.clear();
+        deployed.addAll(bestHeroes());
+        java.util.Arrays.fill(heroRespawn, 0);
+        dead = false;
+        zoneTime = 0;
+        travelX = -1;
+        army.cap = armyCap();
+    }
+
+    int furthestWaystone() {
+        int z = 0;
+        for (int i = 0; i < adv.info().zones - 1; i++) {
+            if (bossBeaten[i]) {
+                z = i + 1;
+            }
+        }
+        return z;
+    }
+
+    /** It beat the boss of zone z (live or on paper): its first defeat opens the gates for everyone. */
+    public void onBossDefeated(int z) {
+        if (z < 0 || z >= bossBeaten.length) {
+            return;
+        }
+        boolean first = !bossBeaten[z];
+        bossBeaten[z] = true;
+        System.out.printf("[BOT] %s defeated the boss of zone %d%s%n", name, z + 1, first ? " (first time)" : "");
+        if (first) {
+            adv.openZoneGatesShared(z, name);
+        }
+    }
+
+    // ------------------------------------------------------------------ update
+
+    public void update(double dt) {
+        for (int i = 0; i < abilityCooldown.length; i++) {
+            abilityCooldown[i] = Math.max(0, abilityCooldown[i] - dt);
+        }
+        dashCooldown = Math.max(0, dashCooldown - dt);
+        if ((autosave -= dt) <= 0) {
+            autosave = 10;
+            save(com.example.app.game.SaveData.get().bots);
+            if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
+                statusLog = 30;
+                System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : ""));
+            }
+        }
+        if (dead) {
+            respawnTimer -= dt;
+            if (respawnTimer <= 0) {
+                respawnAt(furthestWaystone());
+                System.out.printf("[BOT] %s is back at zone %d, level %d%n", name, zone + 1, level);
+            }
+            return;
+        }
+        Unit p = w.player;
+        double dist = p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
+        if (unit == null && dist < MATERIALIZE_TILES && w.time > 1) {
+            materialize();
+        } else if (unit != null && dist > DEMATERIALIZE_TILES) {
+            dematerialize();
+        }
+        zoneTime += dt;
+        if (unit != null) {
+            x = unit.x;
+            y = unit.y;
+            int z = adv.zoneAt(x, y);
+            if (z >= 0 && z != zone) {
+                zone = z;
+                zoneTime = 0;
+            }
+            for (AnimalType t : deployed) {
+                int i = t.ordinal();
+                if (heroRespawn[i] > 0 && (heroRespawn[i] -= dt) <= 0 && heroUnit(t) == null) {
+                    spawnHero(t);
+                    army.assignSlots();
+                }
+            }
+            brain.update(dt);
+        } else {
+            farUpdate(dt);
+        }
+    }
+
+    // ------------------------------------------------------------------ present (real units)
+
+    private void materialize() {
+        Unit s = new Unit(null, team, w.ts);
+        s.setSize(1.6, w.ts);
+        s.radius = w.ts * 0.32;
+        s.baseMaxHp = shamanMaxHp();
+        s.baseDmg = AdventureMode.SHAMAN_DMG;
+        s.maxHp = s.baseMaxHp;
+        s.hp = s.maxHp;
+        s.dmg = AdventureMode.SHAMAN_DMG;
+        s.atkInterval = 0.6;
+        s.speed = 215 * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
+        s.reach = w.ts * 1.0;
+        s.bot = this;
+        s.sideColor = color;
+        double[] spot = walkableNear(x, y, s);
+        s.setPosition(spot[0], spot[1]);
+        unit = s;
+        w.addUnit(s);
+        army.minions.clear();
+        army.heroes.clear();
+        army.cap = armyCap();
+        for (AnimalType t : stored) {
+            Unit m = new Unit(t, team, w.ts);
+            m.rescale(minionHpMul(), minionDmgMul());
+            m.hp = m.maxHp;
+            double a = Math.random() * Math.PI * 2;
+            m.setPosition(s.x + Math.cos(a) * w.ts, s.y + Math.sin(a) * w.ts * 0.6);
+            if (w.isBlocked(m.x, m.y, m)) {
+                m.setPosition(s.x, s.y);
+            }
+            addMinionUnit(m);
+        }
+        stored.clear();
+        for (AnimalType t : deployed) {
+            if (heroRespawn[t.ordinal()] <= 0) {
+                spawnHero(t);
+            }
+        }
+        army.assignSlots();
+        brain.reset();
+        System.out.printf(Locale.ROOT, "[BOT] %s appears near the player (level %d, army %d, zone %d)%n", name, level, army.minions.size(), zone + 1);
+    }
+
+    private void dematerialize() {
+        stored.clear();
+        for (Unit m : army.minions) {
+            stored.add(m.type);
+            removeUnit(m);
+        }
+        for (Unit h : army.heroes) {
+            removeUnit(h);
+        }
+        army.minions.clear();
+        army.heroes.clear();
+        x = unit.x;
+        y = unit.y;
+        removeUnit(unit);
+        unit = null;
+        travelX = -1;
+    }
+
+    /** Takes a unit of its side out of the world (no death, no rewards). */
+    private void removeUnit(Unit u) {
+        u.dead = true;
+        w.units.remove(u);
+    }
+
+    private void addMinionUnit(Unit m) {
+        m.bot = this;
+        m.sideColor = color;
+        army.minions.add(m);
+        army.assignSlots();
+        w.addUnit(m);
+    }
+
+    private void spawnHero(AnimalType t) {
+        if (unit == null) {
+            return;
+        }
+        Unit h = new Unit(t, team, w.ts);
+        h.hero = true;
+        h.setSize(t.tamedSize() * HeroRoster.SIZE_MUL, w.ts);
+        h.speed = t.speed * HeroRoster.SPEED_MUL;
+        double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
+        h.rescale(g * minionHpMul(), g * minionDmgMul());
+        h.hp = h.maxHp;
+        h.bot = this;
+        h.sideColor = color;
+        double a = Math.random() * Math.PI * 2;
+        h.setPosition(unit.x + Math.cos(a) * w.ts, unit.y + Math.sin(a) * w.ts * 0.6);
+        if (w.isBlocked(h.x, h.y, h)) {
+            h.setPosition(unit.x, unit.y);
+        }
+        army.heroes.add(h);
+        w.addUnit(h);
+    }
+
+    private double[] walkableNear(double px, double py, Unit probe) {
+        int col = (int) (px / w.ts), row = (int) (py / w.ts);
+        for (int r = 0; r < 20; r++) {
+            for (int dr = -r; dr <= r; dr++) {
+                for (int dc = -r; dc <= r; dc++) {
+                    if (Math.max(Math.abs(dr), Math.abs(dc)) != r) {
+                        continue;
+                    }
+                    double cx = (col + dc + 0.5) * w.ts, cy = (row + dr + 0.8) * w.ts;
+                    if (!w.isBlocked(cx, cy, probe) && !w.gc.tileM.isSolidTile(col + dc, row + dr)) {
+                        return new double[]{cx, cy};
+                    }
+                }
+            }
+        }
+        return new double[]{px, py};
+    }
+
+    // ------------------------------------------------------------------ far (on paper)
+
+    /** The species it farms in a zone: the strongest native one whose packs are well within its strength. */
+    AnimalType farmSpecies(int z) {
+        double p = power();
+        AnimalType best = null;
+        for (AnimalType t : AnimalType.natives(z)) {
+            if (t.boss || t.isElite()) {
+                continue;
+            }
+            if (wildPower(t) * t.averagePack() <= p * 0.5) {
+                best = t;
+            }
+        }
+        return best != null ? best : AnimalType.weakestOf(z);
+    }
+
+    private void farUpdate(double dt) {
+        int z = Math.max(0, Math.min(adv.info().zones - 1, zone));
+        if (travelX >= 0) {
+            double dx = travelX - x, dy = travelY - y, d = Math.hypot(dx, dy);
+            if (d < FAR_SPEED * dt) {
+                x = travelX;
+                y = travelY;
+                travelX = -1;
+                int nz = adv.zoneAt(x, y);
+                if (nz >= 0 && nz != zone) {
+                    zone = nz;
+                    zoneTime = 0;
+                }
+            } else {
+                x += dx / d * FAR_SPEED * dt;
+                y += dy / d * FAR_SPEED * dt;
+            }
+            goal = "travelling to zone " + (zone + 2);
+            return;
+        }
+        if (canBuy()) {
+            buyUpgrades();
+        }
+        if (heroesToDeploy()) {
+            deployHeroes();
+        }
+        if (bossReady()) {
+            farBossFight(z);
+            return;
+        }
+        if (wantsNextZone()) {
+            int[] e = adv.entrance(z + 1);
+            if (e != null) {
+                travelX = (e[0] + 0.5) * w.ts;
+                travelY = (e[1] + 0.8) * w.ts;
+                return;
+            }
+        }
+        // Farm the zone at the player's pace
+        AnimalType t = farmSpecies(z);
+        goal = "hunting " + t.displayName;
+        packClock += dt * FAR_PACKS_PER_MINUTE / 60;
+        while (packClock >= 1) {
+            packClock -= 1;
+            int n = Math.max(1, (int) Math.round(t.averagePack()));
+            for (int i = 0; i < n; i++) {
+                kills++;
+                gainXp(t.xp * World.xpLevelMul(t.level(), level));
+                essence += t.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
+                gold += t.gold;
+                if (Math.random() < captureChance()) {
+                    tamePaper(t);
+                }
+            }
+            if (Math.random() < 0.04) {
+                // An elite pack now and then (their heroes unlock after a few kills)
+                List<AnimalType> elites = AnimalType.elitesOf(z);
+                if (!elites.isEmpty()) {
+                    AnimalType e = elites.get((int) (Math.random() * elites.size()));
+                    if (wildPower(e) <= power() * 0.6) {
+                        heroKills[e.ordinal()]++;
+                        kills++;
+                        gainXp(e.xp);
+                        essence += e.essence;
+                    }
+                }
+            }
+        }
+        // Wander a little around its zone
+        x += (Math.random() - 0.5) * w.ts * dt;
+        y += (Math.random() - 0.5) * w.ts * dt;
+    }
+
+    private void tamePaper(AnimalType t) {
+        if (stored.size() < armyCap()) {
+            stored.add(t);
+            return;
+        }
+        int weakest = -1;
+        for (int i = 0; i < stored.size(); i++) {
+            if (weakest < 0 || tamedPower(stored.get(i)) < tamedPower(stored.get(weakest))) {
+                weakest = i;
+            }
+        }
+        if (weakest >= 0 && tamedPower(stored.get(weakest)) < tamedPower(t)) {
+            stored.set(weakest, t);
+        }
+    }
+
+    /** A boss fight on paper: won at bossOdds (most of the army falls), lost = its shaman falls. */
+    void farBossFight(int z) {
+        double p = bossOdds(z);
+        AnimalType boss = AnimalType.bossOfZone(z);
+        System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, boss.displayName, p * 100, level, armySize());
+        if (Math.random() < p) {
+            kills++;
+            bossKills++;
+            gainXp(boss.xp);
+            essence += boss.essence;
+            gold += boss.gold;
+            heroKills[boss.ordinal()]++;
+            int lose = (int) Math.round(stored.size() * 0.7);
+            java.util.Collections.shuffle(stored);
+            for (int i = 0; i < lose && !stored.isEmpty(); i++) {
+                stored.remove(stored.size() - 1);
+            }
+            tamePaper(boss);
+            onBossDefeated(z);
+        } else {
+            die(boss.displayName);
+        }
+    }
+
+    // ------------------------------------------------------------------ save
+
+    public void save(Properties p) {
+        String k = "bot." + index + ".";
+        p.setProperty(k + "name", name);
+        p.setProperty(k + "personality", personality.name());
+        p.setProperty(k + "level", String.valueOf(level));
+        p.setProperty(k + "xp", String.valueOf(Math.round(xp)));
+        p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
+        p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
+        p.setProperty(k + "potions", String.valueOf(potions));
+        p.setProperty(k + "x", String.valueOf(Math.round(x)));
+        p.setProperty(k + "y", String.valueOf(Math.round(y)));
+        p.setProperty(k + "zone", String.valueOf(zone));
+        p.setProperty(k + "stats", kills + "," + deaths + "," + bossKills + "," + shamanKills);
+        p.setProperty(k + "dead", dead ? String.valueOf(Math.round(respawnTimer)) : "-1");
+        StringBuilder r = new StringBuilder();
+        for (Upgrade u : Upgrade.values()) {
+            r.append(u.name()).append(':').append(rank(u)).append(',');
+        }
+        p.setProperty(k + "ranks", r.toString());
+        StringBuilder bosses = new StringBuilder();
+        for (boolean b : bossBeaten) {
+            bosses.append(b ? '1' : '0');
+        }
+        p.setProperty(k + "bosses", bosses.toString());
+        StringBuilder heroes = new StringBuilder();
+        for (AnimalType t : AnimalType.values()) {
+            if (heroKills[t.ordinal()] > 0) {
+                heroes.append(t.id).append(':').append(heroKills[t.ordinal()]).append(',');
+            }
+        }
+        p.setProperty(k + "heroKills", heroes.toString());
+        List<AnimalType> armyNow = new ArrayList<>(stored);
+        if (unit != null) {
+            for (Unit m : army.minions) {
+                armyNow.add(m.type);
+            }
+        }
+        p.setProperty(k + "army", ids(armyNow));
+        p.setProperty(k + "deployed", ids(deployed));
+    }
+
+    private static String ids(List<AnimalType> list) {
+        StringBuilder s = new StringBuilder();
+        for (AnimalType t : list) {
+            s.append(t.id).append(',');
+        }
+        return s.toString();
+    }
+
+    /** Loads bot `index` from the save (null when it has none). */
+    public static BotShaman load(World w, AdventureMode adv, int index, Properties p) {
+        String k = "bot." + index + ".";
+        if (p.getProperty(k + "name") == null) {
+            return null;
+        }
+        BotShaman b = new BotShaman(w, adv, index);
+        b.name = p.getProperty(k + "name");
+        b.personality = Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE);
+        b.level = Math.max(1, num(p, k + "level", 1));
+        b.xp = num(p, k + "xp", 0);
+        b.essence = num(p, k + "essence", 0);
+        b.gold = num(p, k + "gold", 0);
+        b.potions = num(p, k + "potions", 0);
+        b.x = num(p, k + "x", 0);
+        b.y = num(p, k + "y", 0);
+        b.zone = num(p, k + "zone", 0);
+        String[] st = p.getProperty(k + "stats", "0,0,0,0").split(",");
+        if (st.length >= 4) {
+            b.kills = parse(st[0]);
+            b.deaths = parse(st[1]);
+            b.bossKills = parse(st[2]);
+            b.shamanKills = parse(st[3]);
+        }
+        for (String e : p.getProperty(k + "ranks", "").split(",")) {
+            String[] kv = e.split(":");
+            if (kv.length == 2) {
+                for (Upgrade u : Upgrade.values()) {
+                    if (u.name().equals(kv[0])) {
+                        b.ranks[u.ordinal()] = Math.min(u.maxRank, parse(kv[1]));
+                    }
+                }
+            }
+        }
+        String bosses = p.getProperty(k + "bosses", "");
+        for (int i = 0; i < Math.min(bosses.length(), b.bossBeaten.length); i++) {
+            b.bossBeaten[i] = bosses.charAt(i) == '1';
+        }
+        for (String e : p.getProperty(k + "heroKills", "").split(",")) {
+            String[] kv = e.split(":");
+            if (kv.length == 2 && AnimalType.byId(kv[0]) != null) {
+                b.heroKills[AnimalType.byId(kv[0]).ordinal()] = parse(kv[1]);
+            }
+        }
+        for (String id : p.getProperty(k + "army", "").split(",")) {
+            if (!id.isEmpty() && AnimalType.byId(id) != null) {
+                b.stored.add(AnimalType.byId(id));
+            }
+        }
+        for (String id : p.getProperty(k + "deployed", "").split(",")) {
+            if (!id.isEmpty() && AnimalType.byId(id) != null) {
+                b.deployed.add(AnimalType.byId(id));
+            }
+        }
+        int deadLeft = num(p, k + "dead", -1);
+        if (deadLeft >= 0) {
+            b.dead = true;
+            b.respawnTimer = deadLeft;
+        }
+        b.army.cap = b.armyCap();
+        return b;
+    }
+
+    private static int num(Properties p, String key, int def) {
+        try {
+            return (int) Math.round(Double.parseDouble(p.getProperty(key, String.valueOf(def))));
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    private static int parse(String s) {
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** One line for the debug panel and the leaderboard. */
+    public String summary() {
+        return String.format(Locale.ROOT, "%s (%s) lv %d, zone %d, army %d/%d, power %s, %s", name, personality.displayName,
+                level, zone + 1, armySize(), armyCap(), Gui.num(power()), dead ? "back in " + (int) respawnTimer + " s" : goal);
+    }
+}

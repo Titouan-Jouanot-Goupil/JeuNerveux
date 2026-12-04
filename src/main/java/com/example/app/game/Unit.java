@@ -11,6 +11,12 @@ public class Unit {
 
     public static final int TEAM_PLAYER = 0;
     public static final int TEAM_WILD = 1;
+    /** Bot shamans (4.3.0) use teams FIRST_BOT_TEAM, FIRST_BOT_TEAM + 1, ... */
+    public static final int FIRST_BOT_TEAM = 2;
+    /** Bot shaman owning this unit (its shaman, army and heroes), or null. */
+    public com.example.app.game.bots.BotShaman bot;
+    /** Colour of a bot side (feet ring, health bar), or null. */
+    public Color sideColor;
 
     private static int nextId = 0;
 
@@ -86,7 +92,7 @@ public class Unit {
         this.flying = kind == Behaviors.FLYER || kind == Behaviors.DRAGON || kind == Behaviors.PHOENIX;
         if (type != null) {
             // Tamed creatures (army, heroes) have their own strength correction, see AnimalType.fixTamed
-            boolean tamed = team == TEAM_PLAYER;
+            boolean tamed = team != TEAM_WILD;
             maxHp = tamed ? type.tamedHp : type.hp;
             dmg = tamed ? type.tamedDmg : type.dmg;
             baseMaxHp = maxHp;
@@ -208,7 +214,15 @@ public class Unit {
         // Shadow (allies get a green marker so the army is easy to tell apart)
         int shadowW = (int) (dpx * 0.55 * (hover > 0 ? 0.8 : 1));
         int shadowH = Math.max(4, dpx / 7);
-        if (team == TEAM_PLAYER && !isPlayer) {
+        if (sideColor != null) {
+            // A bot side: its colour under its shaman and its creatures
+            int sw = isPlayer ? shadowW + 10 : shadowW, sh = isPlayer ? shadowH + 4 : shadowH;
+            g2.setColor(new Color(sideColor.getRed(), sideColor.getGreen(), sideColor.getBlue(), 90));
+            g2.fillOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
+            g2.setColor(sideColor);
+            g2.setStroke(isPlayer ? HERO_STROKE : THIN);
+            g2.drawOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
+        } else if (team == TEAM_PLAYER && !isPlayer) {
             g2.setColor(ALLY_SHADOW);
             g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
             g2.setColor(ALLY_RING);
@@ -263,7 +277,7 @@ public class Unit {
         int top = sy - (int) (ih * 0.95) - bob - lift;
         g2.drawImage(image, sx - iw / 2 + lunge, top, null);
 
-        if (hero || (boss && team == TEAM_PLAYER)) {
+        if (hero || (boss && team != TEAM_WILD)) {
             drawCrown(g2, sx, top);     // heroes gold, tamed bosses silver
         }
     }
@@ -323,7 +337,7 @@ public class Unit {
         int sy = (int) y - camY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
-        g2.setColor(team == TEAM_PLAYER ? (hero ? HERO_RING : BAR_ALLY) : (elite ? Assets.ELITE_TINT : BAR_ENEMY));
+        g2.setColor(sideColor != null ? sideColor : team == TEAM_PLAYER ? (hero ? HERO_RING : BAR_ALLY) : (elite ? Assets.ELITE_TINT : BAR_ENEMY));
         g2.fillRect(sx, sy, (int) (w * hpRatio()), h);
     }
 

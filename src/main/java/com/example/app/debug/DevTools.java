@@ -162,6 +162,33 @@ public final class DevTools {
         }
     }
 
+    // ------------------------------------------------------------------ bots
+
+    /** Puts a bot shaman next to the player (it appears there if it was far). */
+    public static void bringBot(World w, com.example.app.game.bots.BotShaman b) {
+        if (w.player == null || b.dead) {
+            return;
+        }
+        double x = w.player.x + w.ts * 4, y = w.player.y;
+        if (b.unit != null) {
+            b.unit.setPosition(x, y);
+            for (Unit u : w.units) {
+                if (u.bot == b && u != b.unit && !u.dead) {
+                    u.setPosition(x + (Math.random() - 0.5) * w.ts * 2, y + (Math.random() - 0.5) * w.ts * 2);
+                }
+            }
+        }
+        b.x = x;
+        b.y = y;
+        System.out.println("[DEBUG] " + b.name + " brought next to the player");
+    }
+
+    public static void botLevels(com.example.app.game.bots.BotShaman b, int levels) {
+        for (int i = 0; i < levels; i++) {
+            b.gainXp((World.xpToNext(b.level) - b.xp) / (1 + 0.10 * b.rank(com.example.app.game.Upgrade.WISDOM)) + 0.01);
+        }
+    }
+
     // ------------------------------------------------------------------ screenshots
 
     public static void screenshot(GameCanvas gc) {

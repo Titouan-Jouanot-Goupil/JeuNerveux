@@ -82,6 +82,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | Option | Effect |
 |---|---|
 | `-Djn.dev=true` | Debug mode available: F12 panel, F10 overlays (set by `gradlew run`; see Debug mode) |
+| `-Djn.bots=false` | No bot shamans in Adventure runs (see Bot shamans) |
 | `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
 | `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
@@ -330,6 +331,43 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   comes after 3 defeats. Boss health bar, a flame dot on the minimap when near, listed in the bestiary (Legend)
   once seen. Its timer and islet are kept in the run (`run.phoenix`, `run.phoenixIslet`).
 
+### Bot shamans (Adventure, 4.3.0)
+
+Three rival shamans share every Adventure save (`game/bots`). They play by the player's rules: they start at level
+1, hunt, tame, level up, buy camp ranks, deploy heroes, fight the zone bosses and travel through the gates. You can
+meet them anywhere.
+
+- **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 4. The wild creatures attack every
+  shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
+  makes both hostile for 25 s (self-defence). Bots fight each other the same way.
+- **Personalities** (`bots.Personality`): Kind, Traitor, Honorable, Vengeful and Mercenary, given at random to new
+  saves. Their rules (who they attack, alliances, talk with [T]) come in 4.4.0.
+- **Near the player** (within 48 tiles) a bot is a real unit with its army, driven by `bots.BotBrain` every 0.4 s:
+  1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army;
+  2. avoid an aggressive pack it cannot beat before it is noticed;
+  3. stay in a fight it started;
+  4. camp: buy ranks and deploy heroes at its nearest camp;
+  5. boss: go to its zone boss when strong enough;
+  6. travel to the next zone once its boss is beaten;
+  7. rest until its health comes back;
+  8. hunt the best pack its army beats easily (the packs around it count), or alone the small packs its shaman
+     beats;
+  9. roam (near its camp while it has no army).
+  It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs.
+- **Far from the player** (beyond 64 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 3.2 packs a minute
+  of the best species of its zone it beats, with their xp, essence, gold and captures, camp purchases, and boss
+  attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
+  the zone). A won fight costs 70% of its army; a lost one is a death.
+- **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
+  (hero, waystone, hut) still need his own defeat.
+- **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at that zone's
+  entry level, with its starting companions; it keeps its essence, camp ranks and heroes.
+- **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
+  army's rings and bars in the same colour.
+- **Saved** in the slot under `bot.N.*` keys (name, personality, level, xp, zone, position, essence, gold, potions,
+  ranks, hero kills, deployed heroes, army, beaten bosses, stats), every 10 s and at the end of a run.
+- `-Djn.bots=false` (or the debug Bots tab) turns them off for the next run.
+
 ### Balance targets
 
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
@@ -538,7 +576,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
 | Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
-| Bots | Bot shamans (4.3.0) |
+| Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill. Overlay "Bot goals": each bot's goal line |
 
 The launch flags below still work; the debug panel changes the same switches at run time
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.

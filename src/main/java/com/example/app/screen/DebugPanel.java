@@ -462,7 +462,44 @@ public final class DebugPanel {
     }
 
     private static void bots(GameCanvas gc, Graphics2D g, World w, Rect r) {
-        label(g, "Bot shamans arrive in 4.3.0.", r.x, r.y + 12);
+        int y = r.y;
+        DebugFlags.bots = toggle(gc, g, r.x, y, r.w, "Bot shamans (applies when a run starts)", DebugFlags.bots);
+        y += 32;
+        if (w.bots.isEmpty()) {
+            label(g, "No bot shamans in this run (Adventure only).", r.x, y + 12);
+            return;
+        }
+        int bw = (r.w - 4 * 6) / 5;
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            g.setColor(b.color);
+            g.fillRect(r.x, y + 2, 6, 30);
+            label(g, "   " + b.name + " (" + b.personality.displayName + ") " + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1) + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);
+            label(g, "   power " + Gui.num(b.power()) + ", essence " + Gui.num(b.essence) + ", kills " + b.kills + ", deaths " + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);
+            y += 36;
+            boolean hostile = w.diplomacy.hostile(b.team, com.example.app.game.Unit.TEAM_PLAYER);
+            if (button(gc, g, r.x, y, bw, "Go to")) {
+                DevTools.teleport(w, b.x, b.y);
+            }
+            if (button(gc, g, r.x + (bw + 6), y, bw, "Bring")) {
+                DevTools.bringBot(w, b);
+            }
+            if (button(gc, g, r.x + 2 * (bw + 6), y, bw, "+5 lv")) {
+                DevTools.botLevels(b, 5);
+            }
+            if (button(gc, g, r.x + 3 * (bw + 6), y, bw, hostile ? "Peace" : "Hostile")) {
+                if (hostile) {
+                    w.diplomacy.makePeace(b.team, com.example.app.game.Unit.TEAM_PLAYER);
+                } else {
+                    w.diplomacy.setHostile(b.team, com.example.app.game.Unit.TEAM_PLAYER, 600);
+                }
+            }
+            if (button(gc, g, r.x + 4 * (bw + 6), y, bw, "Kill") && !b.dead) {
+                b.die("the debug panel");
+            }
+            y += 34;
+        }
+        label(g, "Bring: the bot comes next to you.", r.x, y + 12);
+        label(g, "Hostile: you and it fight for 10 min.", r.x, y + 28);
     }
 
     /** Scrolling text lines (newest at the bottom; the wheel scrolls back). */

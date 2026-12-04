@@ -56,6 +56,9 @@ public final class SaveData {
     public int roostSeen;
     public long roostSeason = -1;
 
+    /** The 3 bot shamans of this save (keys "bot.N.*", see bots.BotShaman; empty until the first Adventure run). */
+    public final Properties bots = new Properties();
+
     // Heroes (permanent in Adventure)
     public final int[] heroKills = new int[AnimalType.count()];
     /** Creatures of each species tamed in this save (bestiary). */
@@ -374,6 +377,11 @@ public final class SaveData {
         d.playTime = doubleOf(props, "playTime");
         d.essence = intOf(props, "essence");
         d.totalEssence = intOf(props, "totalEssence");
+        for (String k : props.stringPropertyNames()) {
+            if (k.startsWith("bot.")) {
+                d.bots.setProperty(k, props.getProperty(k));
+            }
+        }
         for (Upgrade u : Upgrade.values()) {
             d.upgrades[u.ordinal()] = Math.min(u.maxRank, intOf(props, "upgrade." + u.name()));
         }
@@ -625,6 +633,9 @@ public final class SaveData {
                         String.valueOf(m.size()), String.valueOf(m.baseHp()), String.valueOf(m.baseDmg()),
                         String.valueOf(m.atkInterval()), String.valueOf(m.speed()), String.valueOf(m.hpRatio())));
             }
+        }
+        for (String k : bots.stringPropertyNames()) {
+            props.setProperty(k, bots.getProperty(k));
         }
         try {
             Path p = file(slot, ".properties");

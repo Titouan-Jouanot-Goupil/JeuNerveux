@@ -56,12 +56,18 @@ public final class Abilities {
             return false;
         }
         cooldown[i] = COOLDOWN[i];
+        cast(i, p, w.army);
+        return true;
+    }
+
+    /** The effect of an ability cast by a shaman (the player or a bot) for its army; cooldowns are the caller's. */
+    public void cast(int i, Unit p, Army army) {
         switch (i) {
             case RALLY -> {
-                for (Unit u : w.army.minions) {
+                for (Unit u : army.minions) {
                     u.hp = Math.min(u.maxHp, u.hp + u.maxHp * RALLY_ARMY_HEAL);
                 }
-                for (Unit u : w.army.heroes) {
+                for (Unit u : army.heroes) {
                     u.hp = Math.min(u.maxHp, u.hp + u.maxHp * RALLY_ARMY_HEAL);
                 }
                 p.hp = Math.min(p.maxHp, p.hp + p.maxHp * RALLY_SELF_HEAL);
@@ -69,15 +75,15 @@ public final class Abilities {
                 w.effects.text(p.x, p.y - p.px - 6, "Rally!", HEAL, Effects.MEDIUM, 1.2);
             }
             case WAR_CRY -> {
-                buff(w.army.minions);
-                buff(w.army.heroes);
+                buff(army.minions);
+                buff(army.heroes);
                 w.effects.ring(p.x, p.y, 8, w.ts * 5, CRY, 0.6);
                 w.effects.text(p.x, p.y - p.px - 6, "War Cry!", CRY, Effects.MEDIUM, 1.2);
             }
             case SPIRIT_BOLT -> {
                 double radius = BOLT_RADIUS_TILES * w.ts;
                 double dmg = p.effectiveDamage() * BOLT_DAMAGE_MUL;
-                w.grid.query(p.x, p.y, radius, Unit.TEAM_WILD, scratch);
+                w.grid.queryIn(p.x, p.y, radius, w.hostileMask(p.team), scratch);
                 for (Unit u : scratch) {
                     if (w.hasLineOfSight(p, u)) {
                         w.damage(u, dmg + u.maxHp * (u.boss ? BOLT_BOSS_SHARE : BOLT_HP_SHARE), p);
@@ -89,7 +95,6 @@ public final class Abilities {
             default -> {
             }
         }
-        return true;
     }
 
     private void buff(ArrayList<Unit> list) {
