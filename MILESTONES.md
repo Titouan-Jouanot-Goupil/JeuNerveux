@@ -39,6 +39,7 @@ Each milestone is one commit; the version is in the commit message.
 | M30 | v3.9.2 | Drag the zoomed world map | Done |
 | M31 | v4.0.0 | Power is the square root of health times damage, full retune, fixed species sizes | Done |
 | M32 | v4.1.0 | Exponential camp upgrades (Leadership x3), 20-minute camp ranks, much harder wild bosses, shaman health one level lower | Done |
+| M33 | v4.2.0 | Debug mode: F12 panel (cheats, spawn, world, overlays, autopilot, tools, log), F10 overlays, dev only | Done |
 
 ---
 
@@ -1048,3 +1049,39 @@ killing him, and their packs halved (Dust Devil 29-34 to 16-20). Phoenix: the ar
 essence) is refunded +533 essence and reset, the camp shows 1052 essence and the new prices; a 120 s run on a new
 save plays at 60 FPS without errors (the autopilot's shaman dies at level 1 three times, as the 4.0.0 jar does with
 the same autopilot).
+
+## M33 — v4.2.0: debug mode
+
+- **Development only** (`debug/DevMode`): available with `-Djn.dev=true`, which `gradlew run` now sets, or after
+  Ctrl+Alt+Shift+D on the title screen (for that session; a notice shows under the title). A jar started normally
+  shows nothing.
+- **F12 debug panel** (`screen/DebugPanel`, right side, the game keeps running), with eight tabs:
+  - Cheats: god mode, fast move, heal, kill nearby, levels, essence, gold, heroes, camp ranks, reveal the map,
+    fill the army;
+  - Spawn: searchable species list, pack size, angry or calm, zone boss, gate mini boss;
+  - World: clock, season, boss respawn now, gates, infighting, weak guards and phoenix, feathers, respawn timers,
+    teleport (click, zone entrance, boss lair);
+  - Overlays: switches for every overlay, with the live stats;
+  - Autopilot: start / switch / stop the autopilot on the current run, screenshots, the click script;
+  - Tools: BalanceSim modes and SampleWorldImage in a separate process, with the output shown and saved in
+    `debug-out/`;
+  - Log: the last 400 console lines;
+  - Bots: placeholder for 4.3.0.
+- **F10 overlays** (`debug/DebugOverlay`): stats line, active window, AI targets, pack leashes, hit boxes, tile grid,
+  tile under the cursor, gate ids, unit labels.
+- **Runtime switches** (`debug/DebugFlags`): the `jn.*` launch flags (god, weak guards and phoenix, infighting,
+  feathers, open gates, boss and phoenix respawn, fast move, clock shift) are now fields the panel changes; the
+  `-D` flags still set them at launch.
+- **Autopilot:** its modes are per instance, it can run "live" from the panel, and click scripts accept key
+  combinations (`t:key=ctrl+alt+shift+d`). A live run logs `[AP] live` every 10 s.
+- **Console capture** (`debug/LogCapture`, installed by `Main`) for the Log tab. Movement keys are ignored while the search box types.
+
+Checks: autopilot click scripts on a scratch save, with screenshots:
+- F12 opens the panel; Spawn (species list), Overlays, Tools (`BalanceSim camp` run from the game, output shown and
+  saved) and Cheats (+5 levels: level 6, 10.1K health) all work;
+- F10 shows the overlays;
+- a mouse pack spawns, and a click in the game view teleports the shaman;
+- the live hunt autopilot started from the panel kills 9 creatures and tames in 70 s;
+- without `-Djn.dev` F12 does nothing in a run, and Ctrl+Alt+Shift+D on the title screen unlocks the mode with its
+  notice;
+- 60 FPS with the panel open.

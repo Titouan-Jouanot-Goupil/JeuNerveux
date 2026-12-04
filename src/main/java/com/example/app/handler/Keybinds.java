@@ -165,6 +165,9 @@ public final class Keybinds {
     }
 
     static boolean anyDown(KeyHandler h, Action a) {
+        if (h.capturing) {
+            return false;
+        }
         for (int k : keys[a.ordinal()]) {
             if (k != 0 && h.isDown(k)) {
                 return true;

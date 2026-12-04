@@ -8,7 +8,7 @@ import java.util.ArrayList;
  * Keeps a huge world alive only around the shaman: packs spawn in a ring around him (from the spawn table
  * of the zone under the chosen point) and calm packs far behind are removed. Bosses appear when the shaman
  * comes near their arena and leave (fully healed) when he goes far away without fighting them. A defeated boss
- * comes back {@link #BOSS_RESPAWN} seconds (run time) after its death, so it can be fought again for its hero.
+ * comes back {@link #respawnSeconds()} seconds (run time) after its death, so it can be fought again for its hero.
  * Side gates are guarded the same way by a mini boss standing a few tiles inside the gate's lower zone.
  */
 public final class OpenWorldSpawner {
@@ -39,7 +39,10 @@ public final class OpenWorldSpawner {
     /** No pack spawns or roams this close to a merchant roost. */
     public static final double ROOST_CLEAR_TILES = 10;
     /** Seconds before a defeated boss comes back (-Djn.respawn=<seconds> to test). */
-    public static final double BOSS_RESPAWN = Double.parseDouble(System.getProperty("jn.respawn", "300"));
+    /** Seconds before a beaten boss comes back (-Djn.respawn, changeable in the debug panel). */
+    public static double respawnSeconds() {
+        return com.example.app.debug.DebugFlags.bossRespawn;
+    }
 
     private final World w;
     private final WorldInfo info;
@@ -65,16 +68,16 @@ public final class OpenWorldSpawner {
         this.guardRespawnAt = new double[sideGates.size()];
     }
 
-    /** A boss of zone z died: it comes back after BOSS_RESPAWN seconds. */
+    /** A boss of zone z died: it comes back after respawnSeconds() seconds. */
     public void onBossKilled(int z) {
         bosses[z] = null;
-        respawnAt[z] = w.stats.time + BOSS_RESPAWN;
+        respawnAt[z] = w.stats.time + respawnSeconds();
     }
 
-    /** The mini boss of side gate k (index in {@link #sideGates}) died: it comes back after BOSS_RESPAWN seconds. */
+    /** The mini boss of side gate k (index in {@link #sideGates}) died: it comes back after respawnSeconds() seconds. */
     public void onGuardKilled(int k) {
         guards[k] = null;
-        guardRespawnAt[k] = w.stats.time + BOSS_RESPAWN;
+        guardRespawnAt[k] = w.stats.time + respawnSeconds();
     }
 
     /** Seconds before the mini boss of side gate k may appear again. */

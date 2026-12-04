@@ -45,7 +45,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private Merchants merchants;
     private Phoenix phoenix;
     /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
-    private static final boolean FEATHERS = Boolean.getBoolean("jn.feathers");
     /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
     private static final String PHOENIX_DEBUG = System.getProperty("jn.phoenix", "");
     private int debugIslet = -1;
@@ -121,7 +120,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
 
         w.applyGear(save.items);
-        if (FEATHERS) {
+        if (com.example.app.debug.DebugFlags.feathers) {
             int[] ranks = save.items.clone();
             ranks[Item.WIND_FEATHERS.ordinal()] = 1;
             w.applyGear(ranks);
@@ -135,7 +134,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
 
-        boolean openAll = Boolean.getBoolean("jn.openGates");
+        boolean openAll = com.example.app.debug.DebugFlags.openGates;
         for (int z = 0; z < info.zones; z++) {
             if (openAll || (z < save.bossDefeated.length && save.bossDefeated[z])) {
                 w.gc.tileM.openZoneGates(z);
@@ -152,14 +151,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         for (int z = 0; z < info.zones; z++) {
             boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
             double left = resumed ? (z < save.run.respawn.length ? save.run.respawn[z] : 0)
-                    : (beaten ? OpenWorldSpawner.BOSS_RESPAWN : 0);
+                    : (beaten ? com.example.app.debug.DebugFlags.bossRespawn : 0);
             spawner.respawnAt[z] = w.stats.time + left;
         }
         for (int k = 0; k < spawner.sideGates.size(); k++) {
             int id = spawner.sideGates.get(k).id;
             boolean open = id < save.sideGateOpen.length && save.sideGateOpen[id];
             double left = resumed ? (id < save.run.guardRespawn.length ? save.run.guardRespawn[id] : 0)
-                    : (open ? OpenWorldSpawner.BOSS_RESPAWN : 0);
+                    : (open ? com.example.app.debug.DebugFlags.bossRespawn : 0);
             spawner.guardRespawnAt[k] = w.stats.time + left;
         }
         revealAround();
@@ -224,7 +223,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 System.out.printf("[MERCHANT] debug start near the %s (zone %d, roost %d,%d)%n", Merchants.NAMES[debugRoost], r[0] + 1, r[2], r[3]);
             }
         }
-        if ((FEATHERS || !PHOENIX_DEBUG.isEmpty()) && !info.islands.isEmpty()) {
+        if ((com.example.app.debug.DebugFlags.feathers || !PHOENIX_DEBUG.isEmpty()) && !info.islands.isEmpty()) {
             // Debug: the islet closest to the start; on it (phoenix near) or on the coast facing it
             int best = 0;
             for (int i = 1; i < info.islands.size(); i++) {
@@ -419,6 +418,48 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         phoenix.drawSky(g2, camX, camY);
     }
 
+    // ------------------------------------------------------------------ DEBUG PANEL (F12)
+
+    /** Every beaten boss and side gate mini boss comes back now. */
+    public void debugRespawnAll() {
+        java.util.Arrays.fill(spawner.respawnAt, Math.min(w.stats.time, 0));
+        java.util.Arrays.fill(spawner.guardRespawnAt, Math.min(w.stats.time, 0));
+        System.out.println("[DEBUG] bosses and mini bosses respawn now");
+    }
+
+    /** Opens every zone and side gate for this run (the save is not changed). */
+    public void debugOpenGates() {
+        for (int z = 0; z < info.zones; z++) {
+            w.gc.tileM.openZoneGates(z);
+        }
+        for (WorldInfo.Gate g : info.sideGates()) {
+            w.gc.tileM.openGate(g.id);
+        }
+        System.out.println("[DEBUG] every gate open for this run");
+    }
+
+    /** Jumps the calendar to the start of the next season. */
+    public void debugNextSeason() {
+        SaveData save = SaveData.get();
+        save.calendar += Weather.leftInSeason(save.calendar) + 1;
+        System.out.println("[DEBUG] season: " + Weather.NAMES[season()]);
+    }
+
+    /** Spawns the boss of a zone a few tiles from the shaman. */
+    public Unit debugSpawnBoss(int zone) {
+        return spawnBoss(zone, w.player.x + w.ts * 6, w.player.y);
+    }
+
+    /** Spawns the first side gate mini boss whose zone is that of the type (or any) next to the shaman. */
+    public Unit debugSpawnGuard(int zone) {
+        for (WorldInfo.Gate g : info.sideGates()) {
+            if (g.a == zone || zone < 0) {
+                return spawnGuard(g, w.player.x + w.ts * 6, w.player.y);
+            }
+        }
+        return null;
+    }
+
     /** Season of the calendar (0 spring .. 3 winter). */
     public int season() {
         return Weather.seasonOf(SaveData.get().calendar);
@@ -509,7 +550,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /** Walkable tile of zone z close to the gate it is entered from (the previous zone's gate). */
-    private int[] entrance(int z) {
+    public int[] entrance(int z) {
         int[] g = info.gate[z - 1];
         if (g == null) {
             return null;
@@ -617,7 +658,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         WildPack pack = w.spawnPack(mini, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = gate.a;
         Unit u = pack.members.getFirst();
-        if (WEAK_GUARDS) {
+        if (com.example.app.debug.DebugFlags.weakGuards) {
             u.rescale(0.02, 0.02);     // debug: -Djn.weakGuards makes side gate mini bosses easy to beat
             u.hp = u.maxHp;
         }
@@ -637,13 +678,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
-    private static final boolean WEAK_GUARDS = Boolean.getBoolean("jn.weakGuards");
-    private static final boolean INFIGHTING = !"false".equals(System.getProperty("jn.infight"));
 
     /** Wild species fight each other's roaming packs (-Djn.infight=false to test without). */
     @Override
     public boolean wildInfighting() {
-        return INFIGHTING;
+        return com.example.app.debug.DebugFlags.infighting;
     }
 
     /** Roaming packs do not walk into the area around the world's start and the run's waystone. */
@@ -738,7 +777,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
         System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, victim.type.id,
-                first ? "first time" : "again", OpenWorldSpawner.BOSS_RESPAWN, w.heroes.kills[victim.type.ordinal()]);
+                first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
         if (!first) {
             // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
             w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Gui.GOLD, Effects.LARGE, 3);
@@ -772,7 +811,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
         System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
-                first ? "first time" : "again", OpenWorldSpawner.BOSS_RESPAWN);
+                first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn);
         w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (first ? " defeated!" : " defeated again!"), Gui.GOLD, Effects.LARGE, 3);
         if (!first) {
             return;

@@ -72,7 +72,19 @@ public class GameCanvas extends Canvas implements Runnable {
     private Screen nextScreen;
 
     // DEBUG
-    private final com.example.app.debug.AutoPilot autoPilot;
+    private com.example.app.debug.AutoPilot autoPilot;
+
+    public com.example.app.debug.AutoPilot getAutoPilot() {
+        return autoPilot;
+    }
+
+    /** Debug panel: start (or with null stop) an autopilot during the session. */
+    public void setAutoPilot(com.example.app.debug.AutoPilot ap) {
+        if (autoPilot != null && ap != autoPilot) {
+            autoPilot.stop();
+        }
+        autoPilot = ap;
+    }
 
     // THREAD
     private volatile boolean running;

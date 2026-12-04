@@ -35,6 +35,10 @@ public class PlayScreen implements Screen {
 
     @Override
     public void update(double dt) {
+        com.example.app.debug.DevMode.handleKeys(gc);
+        if (com.example.app.debug.DevMode.available()) {
+            DebugPanel.update(gc, world);
+        }
         if (!controls.isOpen()) {
             // Escape or the Pause keys: close the open panel, else pause / resume
             if (gc.keyH.backPressed() && !world.ending) {
@@ -82,7 +86,7 @@ public class PlayScreen implements Screen {
                 }
                 // Drag with the left button to move the zoomed map
                 int mx = gc.mouseMH.getScreenX(), my = gc.mouseMH.getScreenY();
-                if (gc.mouseH.leftClickPressed && dragging) {
+                if (gc.mouseH.leftClickPressed && dragging && !DebugPanel.covers(gc)) {
                     world.minimap.panBy(mx - dragX, my - dragY);
                 }
                 dragging = gc.mouseH.leftClickPressed;
@@ -99,6 +103,9 @@ public class PlayScreen implements Screen {
     @Override
     public void draw(Graphics2D g2) {
         world.draw(g2);
+        if (com.example.app.debug.DevMode.available()) {
+            com.example.app.debug.DebugOverlay.draw(g2, gc, world);
+        }
         if (world.mode.showHud()) {
             Hud.draw(g2, world);
         }
@@ -118,6 +125,10 @@ public class PlayScreen implements Screen {
         }
         if (shop >= 0) {
             ShopPanel.draw(gc, g2, world, shop);
+        }
+
+        if (com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused) {
+            DebugPanel.draw(gc, g2, world);
         }
 
         if (paused && controls.isOpen()) {

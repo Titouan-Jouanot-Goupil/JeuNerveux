@@ -20,9 +20,7 @@ public final class Phoenix {
     public static final String ID = "ashborn_phoenix";
     public static final double PERCH_MIN = 90, PERCH_MAX = 180, SPEED_TILES = 11;
     /** Seconds before it comes back after its death (debug: -Djn.phoenixRespawn=<s>). */
-    public static final double RESPAWN = Double.parseDouble(System.getProperty("jn.phoenixRespawn", "300"));
     /** Debug: -Djn.weakPhoenix makes it easy to beat (to test its rebirth, death and return). */
-    private static final boolean WEAK = Boolean.getBoolean("jn.weakPhoenix");
     /** A unit while perched with the shaman this close; the unit leaves beyond UNIT_TILES + 10 (not in a fight). */
     public static final double UNIT_TILES = 45;
     /** The species becomes known (bestiary) when seen this close. */
@@ -222,7 +220,7 @@ public final class Phoenix {
         WildPack pack = w.spawnPack(type, x, y, 1, LEASH_TILES);
         pack.zone = type.zone;
         unit = pack.members.getFirst();
-        if (WEAK) {
+        if (com.example.app.debug.DebugFlags.weakPhoenix) {
             unit.rescale(300 / unit.maxHp, 0.01);
         }
         unit.hp = unit.maxHp * hpRatio;
@@ -250,9 +248,9 @@ public final class Phoenix {
         }
         unit = null;
         state = State.DEAD;
-        respawnTimer = RESPAWN;
+        respawnTimer = com.example.app.debug.DebugFlags.phoenixRespawn;
         hpRatio = 1;
-        System.out.printf("[PHOENIX] defeated on islet %d, back in %.0f s on another islet (t=%.0f s)%n", islet, RESPAWN, w.stats.time);
+        System.out.printf("[PHOENIX] defeated on islet %d, back in %.0f s on another islet (t=%.0f s)%n", islet, com.example.app.debug.DebugFlags.phoenixRespawn, w.stats.time);
     }
 
     private void takeOff() {

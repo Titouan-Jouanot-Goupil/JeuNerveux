@@ -20,6 +20,11 @@ public class AutoPilot {
 
     private final GameCanvas gc;
     private final double duration;
+    /** Started from the debug panel during a run: only drives the shaman (no run start, camp loop, scripted panels or quit). */
+    private final boolean live;
+    private String mode = System.getProperty("jn.autopilot.mode", "");
+    /** Periodic captures every 6 s (the debug panel can turn them off). */
+    public boolean periodicShots = true;
     private final File shots;
     private double t;
     private double nextLog = 2;
@@ -33,7 +38,7 @@ public class AutoPilot {
     private double campTimer;
     private double campShotAt = -1;
     // -Djn.autopilot.clicks=t:x,y;t:key=B;t:drag=x1,y1,x2,y2  clicks, key presses or drags at given times (seconds), each followed by a capture
-    private final double[][] clicks = parseClicks(System.getProperty("jn.autopilot.clicks", ""));
+    private double[][] clicks = parseClicks(System.getProperty("jn.autopilot.clicks", ""));
     private int nextClick;
 
     private static double[][] parseClicks(String spec) {
@@ -49,6 +54,19 @@ public class AutoPilot {
         for (String part : spec.split(";")) {
             String[] tp = part.trim().split(":");
             if (tp.length != 2) {
+                continue;
+            }
+            if (tp[1].startsWith("key=") && tp[1].contains("+")) {
+                // t:key=ctrl+alt+shift+d  a key combination (held together for 0.1 s)
+                String[] ks = tp[1].substring(4).split("[+]");
+                double[] e = new double[2 + ks.length];
+                e[0] = Double.parseDouble(tp[0]);
+                e[1] = -3;
+                for (int i = 0; i < ks.length; i++) {
+                    String k = ks[i].toUpperCase();
+                    e[2 + i] = java.awt.event.KeyEvent.class.getField("VK_" + (k.equals("CTRL") ? "CONTROL" : k)).getInt(null);
+                }
+                out.add(e);
                 continue;
             }
             if (tp[1].startsWith("key=")) {
@@ -70,6 +88,7 @@ public class AutoPilot {
     }
 
     private double clickShotAt = -1;
+    private double[] comboKeys;
     private int releaseKey = -1;
     private double releaseAt;
     /** Drag in progress: start time and x1, y1, x2, y2 (-1 when none). */
@@ -77,6 +96,12 @@ public class AutoPilot {
     private double[] drag;
 
     private void clicks() {
+        if (comboKeys != null && t >= releaseAt) {
+            for (double k : comboKeys) {
+                gc.keyH.inject((int) k, false);
+            }
+            comboKeys = null;
+        }
         if (releaseKey >= 0 && t >= releaseAt) {
             gc.keyH.inject(releaseKey, false);
             releaseKey = -1;
@@ -91,7 +116,14 @@ public class AutoPilot {
         }
         if (nextClick < clicks.length && t >= clicks[nextClick][0]) {
             double[] c = clicks[nextClick++];
-            if (c[1] == -2) {
+            if (c[1] == -3) {
+                for (int i = 2; i < c.length; i++) {
+                    gc.keyH.inject((int) c[i], true);
+                }
+                comboKeys = java.util.Arrays.copyOfRange(c, 2, c.length);
+                releaseAt = t + 0.1;
+                System.out.printf("[AP] key combination at t=%.1f%n", t);
+            } else if (c[1] == -2) {
                 drag = c;
                 dragStart = t;
                 gc.mouseMH.injectPosition((int) c[2], (int) c[3]);
@@ -125,7 +157,12 @@ public class AutoPilot {
     }
 
     private AutoPilot(GameCanvas gc, double duration, File shots) {
+        this(gc, duration, shots, false);
+    }
+
+    private AutoPilot(GameCanvas gc, double duration, File shots, boolean live) {
         this.gc = gc;
+        this.live = live;
         this.duration = duration;
         this.shots = shots;
         if (shots != null) {
@@ -133,9 +170,49 @@ public class AutoPilot {
         }
     }
 
+    /** Debug panel: an autopilot that drives the shaman of the current run in the given mode (hunt, travel, boss, merchant, fly, phoenix, idle). */
+    public static AutoPilot live(GameCanvas gc, String mode, File shots) {
+        AutoPilot ap = new AutoPilot(gc, Double.MAX_VALUE, shots, true);
+        ap.setMode(mode);
+        ap.periodicShots = false;
+        return ap;
+    }
+
+    public void setMode(String m) {
+        mode = m;
+        TRAVEL = m.equals("travel");
+        BOSS_MODE = m.equals("boss");
+        IDLE = m.equals("idle");
+        MERCHANT = m.equals("merchant");
+        FLY = m.equals("fly");
+        PHOENIX_HUNT = m.equals("phoenix");
+        waypoints = null;
+    }
+
+    public String mode() {
+        return mode.isEmpty() ? "hunt" : mode;
+    }
+
+    public boolean isLive() {
+        return live;
+    }
+
+    /** Capture the next frame (when a shots folder is set). */
+    public void requestShot() {
+        captureRequested = shots != null;
+    }
+
+    public File shotsDir() {
+        return shots;
+    }
+
     /** Called every frame, before the screen update. */
     public void update(double dt) {
         t += dt;
+        if (live) {
+            liveUpdate(dt);
+            return;
+        }
         if (!started && t > 0.8) {
             started = true;
             String screenMode = System.getProperty("jn.autopilot.mode", "");
@@ -163,7 +240,7 @@ public class AutoPilot {
         }
         if (t >= nextShot) {
             nextShot += 6;
-            captureRequested = shots != null;
+            captureRequested = shots != null && periodicShots;
         }
         if (gc.getScreen() instanceof com.example.app.screen.RunEndScreen) {
             endScreenTimer += dt;
@@ -341,6 +418,51 @@ public class AutoPilot {
     private Unit ignored, lastBest;
     private double ignoreTimer;
 
+    /** Live autopilot (debug panel): click script, optional captures, and the shaman driven in its mode. */
+    private void liveUpdate(double dt) {
+        clicks();
+        if (periodicShots && t >= nextShot) {
+            nextShot = t + 6;
+            captureRequested = shots != null;
+        }
+        World w = gc.getScreen() instanceof PlayScreen ps ? ps.world : null;
+        if (w == null || w.player == null || w.player.dead || w.paused) {
+            return;
+        }
+        if (t >= nextLog) {
+            nextLog = t + 10;
+            System.out.printf("[AP] live %s: lv=%d army=%d/%d hp=%.0f/%.0f kills=%d bosses=%d%n", mode(), w.level, w.army.size(), w.army.cap,
+                    w.player.hp, w.player.maxHp, w.stats.kills, w.stats.bossesKilled);
+        }
+        if (TRAVEL) {
+            travel(w, dt);
+        } else if (FLY) {
+            fly(w);
+        } else if (PHOENIX_HUNT) {
+            huntPhoenix(w, dt);
+        } else if (MERCHANT) {
+            toMerchant(w);
+        } else if (!IDLE) {
+            drive(w, dt);
+        }
+    }
+
+    /** Run a click script (jn.autopilot.clicks syntax), its times counted from now. */
+    public void runClicks(String spec) {
+        double[][] c = parseClicks(spec);
+        for (double[] e : c) {
+            e[0] += t;
+        }
+        clicks = c;
+        nextClick = 0;
+    }
+
+    /** Release every key the autopilot may hold (when it is stopped). */
+    public void stop() {
+        release();
+        gc.keyH.inject(KeyEvent.VK_SPACE, false);
+    }
+
     private void drive(World w, double dt) {
         thinkTimer -= dt;
         Unit pl = w.player;
@@ -491,17 +613,17 @@ public class AutoPilot {
     // ------------------------------------------------------------------ TRAVEL MODE
 
     /** -Djn.autopilot.mode=travel: invulnerable shaman following the road through every zone. */
-    private static final boolean TRAVEL = "travel".equals(System.getProperty("jn.autopilot.mode"));
-    private static final boolean BOSS_MODE = "boss".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean TRAVEL = "travel".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean BOSS_MODE = "boss".equals(System.getProperty("jn.autopilot.mode"));
     /** -Djn.autopilot.mode=idle: the shaman stands still (clicks and key presses only). */
-    private static final boolean IDLE = "idle".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean IDLE = "idle".equals(System.getProperty("jn.autopilot.mode"));
     /** -Djn.autopilot.mode=merchant: walk to the flock -Djn.startRoost=<flock> and stop within trade reach. */
-    private static final boolean MERCHANT = "merchant".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean MERCHANT = "merchant".equals(System.getProperty("jn.autopilot.mode"));
 
     /** -Djn.autopilot.mode=fly: fly straight to the islet chosen by -Djn.feathers, then stand there. */
-    private static final boolean FLY = "fly".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean FLY = "fly".equals(System.getProperty("jn.autopilot.mode"));
     /** -Djn.autopilot.mode=phoenix: walk to the Ashborn Phoenix and fight it (drive mode once close). */
-    private static final boolean PHOENIX_HUNT = "phoenix".equals(System.getProperty("jn.autopilot.mode"));
+    private boolean PHOENIX_HUNT = "phoenix".equals(System.getProperty("jn.autopilot.mode"));
     private boolean landed;
 
     private void fly(World w) {

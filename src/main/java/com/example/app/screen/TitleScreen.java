@@ -24,6 +24,8 @@ public class TitleScreen implements Screen {
 
     @Override
     public void update(double dt) {
+        com.example.app.debug.DevMode.checkSecret(gc);
+        com.example.app.debug.DevMode.noticeTimer = Math.max(0, com.example.app.debug.DevMode.noticeTimer - dt);
         world.update(dt);
     }
 
@@ -35,6 +37,9 @@ public class TitleScreen implements Screen {
         int cx = gc.screenWidth / 2;
         Gui.textCentered(g2, "JeuNerveux", cx, 120, Gui.TITLE, Gui.GOLD);
         Gui.textCentered(g2, "Tame the wild. Lead the pack.", cx, 158, Gui.BODY, Gui.TEXT);
+        if (com.example.app.debug.DevMode.noticeTimer > 0) {
+            Gui.textCentered(g2, "Debug mode unlocked: F12 panel, F10 overlays (this session)", cx, 190, Gui.BODY_BOLD, new Color(120, 230, 140));
+        }
         if (!gc.editorMode) Gui.textCentered(g2, "Move " + Keybinds.first(Keybinds.Action.UP) + Keybinds.first(Keybinds.Action.LEFT) + Keybinds.first(Keybinds.Action.DOWN) + Keybinds.first(Keybinds.Action.RIGHT) + "   Dash " + Keybinds.first(Keybinds.Action.DASH) + "   Abilities " + Keybinds.first(Keybinds.Action.RALLY) + "-" + Keybinds.first(Keybinds.Action.SPIRIT_BOLT) + "   Heroes " + Keybinds.first(Keybinds.Action.HEROES) + "   Bestiary " + Keybinds.first(Keybinds.Action.BESTIARY) + "   Map " + Keybinds.first(Keybinds.Action.MAP) + "   Music " + Keybinds.first(Keybinds.Action.MUSIC), cx, gc.screenHeight - 44, Gui.SMALL, Gui.MUTED);
         com.example.app.game.Records records = com.example.app.game.Records.get();
         if (records.endlessRuns > 0 || records.endlessBestScore > 0) {

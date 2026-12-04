@@ -81,6 +81,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 
 | Option | Effect |
 |---|---|
+| `-Djn.dev=true` | Debug mode available: F12 panel, F10 overlays (set by `gradlew run`; see Debug mode) |
 | `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
 | `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
@@ -517,6 +518,30 @@ Delete a save from the saves screen (Adventure > Delete). A save from before 3.1
 slot 1 on the first launch (its killed kinds and beaten bosses count as discovered) and is kept as
 `save.properties.old`. The built world is cached in
 `<user home>/.myapp/jeuNerveux/worlds/` and can be deleted at any time (it is rebuilt on the next Adventure).
+
+## Debug mode (development only, 4.2.0)
+
+Every tool used to build and test the game, inside the game, in Adventure and Endless runs.
+
+- **Availability:** `-Djn.dev=true`. `.\gradlew.bat run` sets it (turn it off with `-Djn.dev=false`); in IntelliJ add
+  `-Djn.dev=true` to the run configuration's VM options. In a shipped jar it is hidden: press **Ctrl+Alt+Shift+D on
+  the title screen** to unlock it for that session ("Debug mode unlocked" shows under the title).
+- **F12** opens / closes the debug panel (right side; the game keeps running); **F10** turns the overlays on and off.
+  When the debug mode is off nothing changes in play.
+
+| Tab | What it does |
+|---|---|
+| Cheats | God mode, hold C to run 4 times faster, heal the shaman and the army, kill the wild creatures within 12 tiles, +1 / +5 levels, +1 000 / +100 000 camp essence, +1 000 gold, unlock every hero, every camp rank at max or 0 (applied at the next run), reveal the whole map, fill the army with the zone's strongest species |
+| Spawn | Searchable list of every species (click the search box and type; Enter or Esc ends), pack size 1-40, angry or calm, spawn a pack next to the shaman, the zone boss or a side gate mini boss of the selected species' zone |
+| World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
+| Overlays | Stats line (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |
+| Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
+| Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
+| Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
+| Bots | Bot shamans (4.3.0) |
+
+The launch flags below still work; the debug panel changes the same switches at run time
+(`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
 
 ## Dev tools
 

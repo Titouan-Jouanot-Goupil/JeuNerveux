@@ -176,9 +176,6 @@ public class World {
         }
     }
 
-    /** Debug: -Djn.god=true (and the road travel test) keeps the shaman alive. */
-    private static final boolean GOD = Boolean.getBoolean("jn.god") || "travel".equals(System.getProperty("jn.autopilot.mode"));
-
     // ------------------------------------------------------------------ SPAWNING
 
     public void addUnit(Unit u) {
@@ -414,7 +411,7 @@ public class World {
         }
         behaviors.update(dt);
         calmTimer = Math.max(0, calmTimer - dt);
-        if (GOD && player != null && !player.dead) {
+        if (com.example.app.debug.DebugFlags.god && player != null && !player.dead) {
             player.hp = player.maxHp;
         }
         processDeaths();
@@ -466,7 +463,7 @@ public class World {
         } else {
             p.stop();
         }
-        if (gc.editorMode && gc.keyH.isDown(KeyEvent.VK_C)) {
+        if ((gc.editorMode || com.example.app.debug.DebugFlags.fastMove) && gc.keyH.isDown(KeyEvent.VK_C)) {
             p.moveSpeedMul = 4;
         }
 
@@ -821,13 +818,13 @@ public class World {
 
     /** Time of day in hours (0 to 24): START_HOUR when the run starts, one game minute per second of run time. */
     public double clockHours() {
-        double s = START_HOUR / 24 * DAY_SECONDS + stats.time;
+        double s = START_HOUR / 24 * DAY_SECONDS + stats.time + com.example.app.debug.DebugFlags.clockShift;
         return (s % DAY_SECONDS) / DAY_SECONDS * 24;
     }
 
     /** Day of the run (1 for the first one). */
     public int day() {
-        return 1 + (int) ((START_HOUR / 24 * DAY_SECONDS + stats.time) / DAY_SECONDS);
+        return 1 + (int) ((START_HOUR / 24 * DAY_SECONDS + stats.time + com.example.app.debug.DebugFlags.clockShift) / DAY_SECONDS);
     }
 
     /** 0 by day, 1 at night: dusk from 19:00 to 20:00, dawn from 6:00 to 7:00 (always day without the cycle). */
@@ -1090,7 +1087,7 @@ public class World {
         if (victim.dead) {
             return;
         }
-        if (victim.isPlayer && (dashTimer > 0 || GOD)) {
+        if (victim.isPlayer && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)) {
             return;
         }
         victim.hp -= amount;
