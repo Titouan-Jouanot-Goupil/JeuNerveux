@@ -373,7 +373,7 @@ public final class BotBrain {
         double[] best = {(info.startCol + 0.5) * w.ts, (info.startRow + 0.9) * w.ts};
         double bestD = Math.hypot(best[0] - b.x, best[1] - b.y);
         for (int z = 1; z < info.zones; z++) {
-            if (b.bossBeaten[z - 1]) {
+            if (b.bossBeaten[z - 1] || z == b.homeZone) {
                 int[] e = b.adv.entrance(z);
                 if (e != null) {
                     double cx = (e[0] + 0.5) * w.ts, cy = (e[1] + 0.9) * w.ts, d = Math.hypot(cx - b.x, cy - b.y);

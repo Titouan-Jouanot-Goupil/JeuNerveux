@@ -445,7 +445,7 @@ Three rival shamans per save play by the player's rules (`game/bots/BotShaman`):
 
 | Rule | Value |
 |---|---|
-| Start | Level 1 at the start camp, starting companions from its Companions ranks |
+| Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2-5 geared: entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species |
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
 | Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, the others 1: it buys the best weight per essence it can afford |
 | Real unit | Within 48 tiles of the player; stored on paper beyond 64 tiles |
@@ -454,7 +454,7 @@ Three rival shamans per save play by the player's rules (`game/bots/BotShaman`):
 | Hunting near the player | Packs worth at most 60% of its live army (the packs within 7 tiles count); alone, 70% of its shaman's power |
 | Retreat | Health under 35% with no potion, or the hostile power within 6 tiles over 1.3 times its army |
 | Rest | Under 65% health it waits out of combat until 90% (the shaman's regeneration) |
-| Death | Back after 60 s at its furthest waystone, at that zone's entry level; keeps essence, camp ranks and heroes |
+| Death | Back after 60 s in the zone of its furthest waystone (or its first zone), where its weakest species live, at that zone's entry level; keeps essence, camp ranks and heroes |
 | Shaman fights | Only between hostile sides: a hit makes both sides hostile for 25 s |
 
 A boss beaten by a bot opens its gates for everyone. Bots never make any creature stronger.

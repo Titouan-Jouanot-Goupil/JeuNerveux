@@ -84,6 +84,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.dev=true` | Debug mode available: F12 panel, F10 overlays (set by `gradlew run`; see Debug mode) |
 | `-Djn.bots=false` | No bot shamans in Adventure runs (see Bot shamans) |
 | `-Djn.botPersonalities=<list>` | Debug: personalities of newly created bots, e.g. `TRAITOR,KIND,VENGEFUL` |
+| `-Djn.botStartZones=<list>` | Debug: zones (1-10) where newly created bots first appear, e.g. `3,1,1` (a Traitor always starts in zone 1) |
 | `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
 | `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
@@ -341,6 +342,12 @@ Three rival shamans share every Adventure save (`game/bots`). They play by the p
 1, hunt, tame, level up, buy camp ranks, deploy heroes, fight the zone bosses and travel through the gates. You can
 meet them anywhere.
 
+- **Where they start** (4.6.0): in zone 1 where the mice live (the first fifth of the zone's road, 15 to 45 tiles from
+  the camp), never at the camp; a bot that never attacks on sight (Kind, Vengeful, Mercenary, Honorable) may first
+  appear in zones 2 to 5 instead (one chance in two), geared for that zone: its entry level, the camp ranks of 20
+  minutes of the zone before, a hero of each zone before (up to 5), a full army of the zone's weakest species, some
+  gold and 2 potions; its earlier bosses stay unbeaten, so no gate opens for it. A Traitor always starts in zone 1
+  from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone.
 - **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 4. The wild creatures attack every
   shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
   makes both hostile for 25 s (self-defence). Bots fight each other the same way.

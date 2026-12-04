@@ -39,6 +39,8 @@ public final class BotShaman {
     public static final double FAR_PACKS_PER_MINUTE = 3.2;
     /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
     public static final double FAR_SPEED = 150;
+    /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
+    public static final double LATE_START_CHANCE = 0.5;
     public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
             "Garn", "Seren", "Toma", "Ruk", "Elva", "Dorn", "Nyx", "Halde"};
@@ -63,6 +65,8 @@ public final class BotShaman {
     /** Position (world pixels) and zone; follows the shaman unit while present. */
     public double x, y;
     public int zone;
+    /** Zone of its first appearance (its first waystone: a bot geared for a later zone comes back there). */
+    public int homeZone;
     /** Army on paper while far (the minions' species) and the heroes deployed (at most HeroRoster.MAX_DEPLOYED). */
     public final List<AnimalType> stored = new ArrayList<>();
     public final List<AnimalType> deployed = new ArrayList<>();
@@ -94,9 +98,47 @@ public final class BotShaman {
         BotShaman b = new BotShaman(w, adv, index);
         b.personality = p;
         b.name = NAMES[rnd.nextInt(NAMES.length)];
-        b.respawnAt(0);
-        b.level = 1;
+        // A bot that never attacks on sight may first appear further on (zones 2 to 5), geared for that zone; a
+        // Traitor always starts in zone 1 from zero, like the player
+        int zones = adv.info().zones;
+        String[] forced = System.getProperty("jn.botStartZones", "").split(",");
+        int start = index < forced.length && !forced[index].isBlank() ? Math.max(1, Integer.parseInt(forced[index].trim())) - 1
+                : p != Personality.TRAITOR && zones > 1 && rnd.nextDouble() < LATE_START_CHANCE ? 1 + rnd.nextInt(Math.min(4, zones - 1)) : 0;
+        if (start > 0 && p != Personality.TRAITOR) {
+            b.gearFor(Math.min(start, zones - 1), rnd);
+        } else {
+            b.respawnAt(0);
+            b.level = 1;
+        }
         return b;
+    }
+
+    /**
+     * First appearance in zone z (> 0) as if it had played there: the zone's entry level (where its weakest species
+     * live), the camp ranks of 20 minutes of the zone before, a hero of each zone before (strongest species, up to
+     * 5), a full army of the zone's weakest species, some gold and 2 potions. Its earlier bosses are not marked
+     * beaten (no gate opens for it): its home waystone is this zone.
+     */
+    void gearFor(int z, java.util.Random rnd) {
+        homeZone = z;
+        for (Upgrade u : Upgrade.values()) {
+            ranks[u.ordinal()] = Progression.campRank(u, z - 1);
+        }
+        for (int i = z - 1, n = 0; i >= 0 && n < HeroRoster.MAX_DEPLOYED; i--) {
+            AnimalType t = AnimalType.strongestOf(i);
+            if (t != null && HeroRoster.canBeHero(t)) {
+                heroKills[t.ordinal()] = HeroRoster.killsToUnlock(t);
+                n++;
+            }
+        }
+        respawnAt(z);
+        gold = Math.round(com.example.app.game.Item.goldPerMinute(z - 1) * 10);
+        potions = 2;
+        stored.clear();
+        AnimalType army0 = AnimalType.weakestOf(z);
+        for (int i = 0; i < armyCap(); i++) {
+            stored.add(army0);
+        }
     }
 
     /** Distinct names for the 3 bots of a new save. */
@@ -435,12 +477,9 @@ public final class BotShaman {
         zone = z;
         level = Math.max(1, Progression.entryLevel(z));
         xp = 0;
-        int[] t = z > 0 ? adv.entrance(z) : new int[]{adv.info().startCol, adv.info().startRow};
-        if (t == null) {
-            t = new int[]{adv.info().startCol, adv.info().startRow};
-        }
-        x = (t[0] + 0.5) * w.ts + (index - 1) * w.ts * 2;
-        y = (t[1] + 0.8) * w.ts + w.ts;
+        double[] spot = spawnSpot(z);
+        x = spot[0];
+        y = spot[1];
         stored.clear();
         AnimalType companion = z <= 0 ? AnimalType.weakestOf(0) : AnimalType.strongestOf(z - 1);
         for (int i = 0; i < rank(Upgrade.COMPANIONS); i++) {
@@ -455,8 +494,33 @@ public final class BotShaman {
         army.cap = armyCap();
     }
 
+    /**
+     * Where it (re)appears in zone z: an open tile in the first fifth of the zone's road, where its weakest species
+     * live (the mice of zone 1), at least 15 tiles from the start camp or the zone's waystone; the waystone itself when
+     * no such tile is found.
+     */
+    double[] spawnSpot(int z) {
+        int[] e = z > 0 ? adv.entrance(z) : new int[]{adv.info().startCol, adv.info().startRow};
+        if (e == null) {
+            e = new int[]{adv.info().startCol, adv.info().startRow};
+        }
+        var tm = w.gc.tileM;
+        for (int i = 0; i < 400; i++) {
+            double a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 30;
+            int c = e[0] + (int) Math.round(Math.cos(a) * r), row = e[1] + (int) Math.round(Math.sin(a) * r);
+            if (tm.zoneAt(c, row) != z || tm.isSolidTile(c, row) || tm.isSolidTile(c, row - 1) || tm.isSolidTile(c + 1, row)
+                    || tm.isSolidTile(c - 1, row)) {
+                continue;
+            }
+            if (adv.roadProgress(z, c, row) <= 0.2) {
+                return new double[]{(c + 0.5) * w.ts, (row + 0.8) * w.ts};
+            }
+        }
+        return new double[]{(e[0] + 0.5) * w.ts + (index - 1) * w.ts * 2, (e[1] + 1.8) * w.ts};
+    }
+
     int furthestWaystone() {
-        int z = 0;
+        int z = homeZone;
         for (int i = 0; i < adv.info().zones - 1; i++) {
             if (bossBeaten[i]) {
                 z = i + 1;
@@ -845,6 +909,7 @@ public final class BotShaman {
         p.setProperty(k + "name", name);
         p.setProperty(k + "personality", personality.name());
         p.setProperty(k + "level", String.valueOf(level));
+        p.setProperty(k + "home", String.valueOf(homeZone));
         p.setProperty(k + "xp", String.valueOf(Math.round(xp)));
         p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
         p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
@@ -899,6 +964,7 @@ public final class BotShaman {
         b.name = p.getProperty(k + "name");
         b.personality = Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE);
         b.level = Math.max(1, num(p, k + "level", 1));
+        b.homeZone = num(p, k + "home", 0);
         b.xp = num(p, k + "xp", 0);
         b.essence = num(p, k + "essence", 0);
         b.gold = num(p, k + "gold", 0);

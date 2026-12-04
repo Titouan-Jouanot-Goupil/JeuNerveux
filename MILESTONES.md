@@ -44,6 +44,7 @@ Each milestone is one commit; the version is in the commit message.
 | M35 | v4.4.0 | Bot personalities (Kind, Traitor, Honorable, Vengeful, Mercenary), alliances, [T] talk panel, rivals picked at new save | Done |
 | M36 | v4.4.1 | The army fights rival shamans only on the player's order (button and R key) | Done |
 | M37 | v4.5.0 | Speech bubbles, news lines, rivals on the minimap and world map, rivals leaderboard (L) | Done |
+| M38 | v4.6.0 | Rival shamans start where the mice live; peaceful ones may first appear in zones 2-5, geared for their zone | Done |
 
 ---
 
@@ -1191,3 +1192,25 @@ attacks you!"); the minimap and world map markers with the ally and hostile ring
 leaderboard after a Traitor's +5 levels (it ranks first, hostile) and an alliance (ally, 293 s left); the pause menu
 button; 60 FPS, no errors. "Fall back!" was repeated every few seconds by a bot going back and forth: limited to one
 call every 20 s. A greeting is skipped when the bot has just spoken (offers come first).
+
+## M38 — v4.6.0: where rival shamans first appear
+
+The user's spawn rule:
+- the player still starts at the zone 1 camp hut;
+- bots start in zone 1 where the mice live, not at the hut: an open tile in the first fifth of the zone's road, 15
+  to 45 tiles from the camp (`BotShaman.spawnSpot`, `AdventureMode.roadProgress`); a bot coming back after a death
+  appears the same way in its waystone's zone;
+- a bot that does not attack on sight (Kind, Vengeful, Mercenary, Honorable) may first appear in zones 2 to 5 (half
+  of them, `LATE_START_CHANCE`), geared for that zone (`gearFor`): the zone's entry level (where its weakest species
+  live), the camp ranks of 20 minutes of the zone before, the hero of the strongest species of each zone before (up
+  to 5), a full army of the zone's weakest species, 10 minutes of gold and 2 potions. Its earlier bosses are not
+  marked beaten (no gate opens for it); that zone is its home waystone (`homeZone`, saved as `bot.N.home`);
+- a Traitor always starts in zone 1 with every stat at zero, like the player.
+- `-Djn.botStartZones=3,1,1` forces the start zones of new bots (tests; a Traitor still starts in zone 1).
+- READMEs, MECHANICS.
+
+Checks: new scratch save with Kind, Traitor and Honorable forced to zones 3, 3 and 1: the Kind bot first appears in
+zone 3 at level 9 with 2 heroes (Stag, Mole), 15 of the zone's weakest species and the zone 2 ranks (Vitality 6,
+Leadership 3, War Cry, Spirit Bolt); the Traitor starts in zone 1 at level 1 with nothing; the zone 1 bots start
+21 and 40 tiles from the camp, hunting mice; "Save and quit" then Continue keeps the geared bot (home zone, level,
+ranks, heroes, army); 60 FPS, no errors.

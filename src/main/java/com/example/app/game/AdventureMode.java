@@ -445,6 +445,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             if (b == null) {
                 b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd);
                 b.name = names[i];
+                System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,
+                        b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level, b.deployed.size(), b.stored.size());
                 b.save(save.bots);
             }
             w.bots.add(b);
@@ -687,6 +689,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
      * species (where the road enters) to its strongest (at the boss); species near that rung are picked with a
      * gaussian weight (times their spawn weight), so neighbouring rungs show up too.
      */
+    /** How far along its zone's road a tile is (0 = the entrance, where the weakest species live; 1 = the boss). */
+    public double roadProgress(int zone, int col, int row) {
+        return road != null ? road.progress(zone, col, row) : 0.5;
+    }
+
     @Override
     public AnimalType pickType(int zone, int col, int row) {
         int t = tier(zone);
