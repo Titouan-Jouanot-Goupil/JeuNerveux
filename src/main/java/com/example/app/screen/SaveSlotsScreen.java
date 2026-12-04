@@ -29,6 +29,9 @@ public class SaveSlotsScreen implements Screen {
     private final SaveData[] slots = new SaveData[SaveData.SLOTS];
     private WorldInfo world;
     private int confirmDelete;      // slot waiting for the delete confirmation (0 = none)
+    /** Slot of the new game whose rival personalities are being chosen (0 = none), and the choice. */
+    private int picking;
+    private final boolean[] chosen = new boolean[com.example.app.game.bots.Personality.values().length];
 
     public SaveSlotsScreen(GameCanvas gc) {
         this.gc = gc;
@@ -59,7 +62,7 @@ public class SaveSlotsScreen implements Screen {
         Gui.text(g2, "Each save keeps its own camp, heroes, bosses, waystones, discovered species and explored map.",
                 24, 74, Gui.SMALL, Gui.MUTED);
 
-        boolean modal = confirmDelete > 0;
+        boolean modal = confirmDelete > 0 || picking > 0;
         int x = 20, rw = w - 40, rowH = 64, gap = 6, y = 90;
         for (int i = 0; i < slots.length; i++) {
             drawSlot(g2, i + 1, slots[i], x, y, rw, rowH, !modal);
@@ -69,8 +72,11 @@ public class SaveSlotsScreen implements Screen {
         if (Gui.button(gc, g2, w / 2 - 110, h - 54, 220, 42, "Back", !modal)) {
             gc.showTitle();
         }
-        if (modal) {
+        if (confirmDelete > 0) {
             drawConfirm(g2);
+        }
+        if (picking > 0) {
+            drawPicker(g2);
         }
     }
 
@@ -84,8 +90,17 @@ public class SaveSlotsScreen implements Screen {
         if (s == null) {
             Gui.text(g2, "Empty slot", tx, y + 38, Gui.BODY, Gui.MUTED);
             if (Gui.button(gc, g2, bx, by, bw, bh, "New game", active)) {
-                SaveData.create(slot);
-                gc.startAdventure();
+                // First the 3 rival shamans: 3 random personalities preselected
+                picking = slot;
+                java.util.Arrays.fill(chosen, false);
+                java.util.List<Integer> order = new java.util.ArrayList<>();
+                for (int i = 0; i < chosen.length; i++) {
+                    order.add(i);
+                }
+                java.util.Collections.shuffle(order);
+                for (int i = 0; i < com.example.app.game.bots.BotShaman.COUNT; i++) {
+                    chosen[order.get(i)] = true;
+                }
             }
             return;
         }
@@ -127,6 +142,68 @@ public class SaveSlotsScreen implements Screen {
         }
         String[] names = world != null ? world.names : WorldBuilder.BIOME_NAMES;
         return z < names.length ? names[z] : "???";
+    }
+
+    /** New game: pick the personalities of the 3 rival shamans (bot shamans) of this save. */
+    private void drawPicker(Graphics2D g2) {
+        var all = com.example.app.game.bots.Personality.values();
+        int need = com.example.app.game.bots.BotShaman.COUNT;
+        int w = gc.screenWidth, h = gc.screenHeight;
+        Gui.dim(g2, w, h, 150);
+        int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 64, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
+        Gui.panel(g2, px, py, pw, ph);
+        Gui.textCentered(g2, "Your rivals", w / 2, py + 36, Gui.H2, Gui.GOLD);
+        Gui.textCentered(g2, "Three rival shamans share this world. Choose their " + need + " personalities.", w / 2, py + 60,
+                Gui.SMALL, Gui.TEXT);
+        int count = 0;
+        for (boolean c : chosen) {
+            count += c ? 1 : 0;
+        }
+        int y = py + 78;
+        for (int i = 0; i < all.length; i++) {
+            var p = all[i];
+            boolean on = chosen[i];
+            g2.setColor(on ? new Color(54, 62, 84, 240) : ROW_EMPTY);
+            g2.fillRoundRect(px + 16, y, pw - 32, rowH - 6, 8, 8);
+            g2.setColor(p.color);
+            g2.fillRoundRect(px + 24, y + 10, 8, rowH - 26, 4, 4);
+            Gui.text(g2, p.displayName, px + 42, y + 20, Gui.BODY_BOLD, on ? p.color : Gui.MUTED);
+            // The description on up to two lines
+            g2.setFont(Gui.SMALL);
+            FontMetrics fm = g2.getFontMetrics();
+            String line = "", rest = "";
+            for (String word : p.description.split(" ")) {
+                if (rest.isEmpty() && fm.stringWidth(line + " " + word) < pw - 190) {
+                    line = line.isEmpty() ? word : line + " " + word;
+                } else {
+                    rest = rest.isEmpty() ? word : rest + " " + word;
+                }
+            }
+            Gui.text(g2, line, px + 42, y + 37, Gui.SMALL, on ? Gui.TEXT : Gui.MUTED);
+            Gui.text(g2, Gui.fit(g2, rest, Gui.SMALL, pw - 190), px + 42, y + 51, Gui.SMALL, on ? Gui.TEXT : Gui.MUTED);
+            if (Gui.button(gc, g2, px + pw - 128, y + 12, 100, rowH - 30, on ? "Chosen" : "Choose", on || count < need)) {
+                chosen[i] = !on;
+            }
+            y += rowH;
+        }
+        Gui.textCentered(g2, count + " / " + need + " chosen", w / 2, y + 16, Gui.SMALL_BOLD, count == need ? Gui.GOLD : Gui.MUTED);
+        int bw = 150, bh = 38, by = py + ph - 52;
+        if (Gui.button(gc, g2, w / 2 - bw - 10, by, bw, bh, "Cancel", true)) {
+            picking = 0;
+        }
+        if (Gui.button(gc, g2, w / 2 + 10, by, bw, bh, "Start", count == need)) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < all.length; i++) {
+                if (chosen[i]) {
+                    sb.append(all[i].name()).append(',');
+                }
+            }
+            SaveData s = SaveData.create(picking);
+            s.bots.setProperty("bots.personalities", sb.toString());
+            s.save();
+            picking = 0;
+            gc.startAdventure();
+        }
     }
 
     private void drawConfirm(Graphics2D g2) {

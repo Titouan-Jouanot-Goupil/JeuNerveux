@@ -497,6 +497,20 @@ public final class DebugPanel {
                 b.die("the debug panel");
             }
             y += 34;
+            int hw = (r.w - 6) / 2;
+            if (button(gc, g, r.x, y, hw, "Personality: " + b.personality.displayName)) {
+                var all = com.example.app.game.bots.Personality.values();
+                b.personality = all[(b.personality.ordinal() + 1) % all.length];
+            }
+            boolean ally = w.diplomacy.allied(b.team, com.example.app.game.Unit.TEAM_PLAYER);
+            if (button(gc, g, r.x + hw + 6, y, hw, ally ? "End alliance" : "Ally (" + w.diplomacy.relationWithPlayer(b.team) + ")")) {
+                if (ally) {
+                    w.diplomacy.breakAlliance(b.team, com.example.app.game.Unit.TEAM_PLAYER);
+                } else {
+                    w.diplomacy.ally(b.team, com.example.app.game.Unit.TEAM_PLAYER, 300);
+                }
+            }
+            y += 34;
         }
         label(g, "Bring: the bot comes next to you.", r.x, y + 12);
         label(g, "Hostile: you and it fight for 10 min.", r.x, y + 28);

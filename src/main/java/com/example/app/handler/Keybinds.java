@@ -33,6 +33,7 @@ public final class Keybinds {
         ITEM_2("Taming Bell (item 5)", KeyEvent.VK_5, KeyEvent.VK_NUMPAD5),
         ITEM_3("Calming Incense (item 6)", KeyEvent.VK_6, KeyEvent.VK_NUMPAD6),
         INTERACT("Trade with merchants", KeyEvent.VK_E, KeyEvent.VK_F),
+        TALK("Talk to a rival shaman", KeyEvent.VK_T),
         HEROES("Hero panel", KeyEvent.VK_H),
         BESTIARY("Bestiary (species stats)", KeyEvent.VK_B),
         MAP("Minimap / world map", KeyEvent.VK_M),

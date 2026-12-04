@@ -76,7 +76,7 @@ public final class BotShaman {
     public final BotBrain brain;
     /** Seconds in its current zone, and the paper clocks. */
     public double zoneTime;
-    private double packClock, travelX = -1, travelY, autosave, statusLog;
+    private double packClock, travelX = -1, travelY, autosave, statusLog, wanderX = -1, wanderY, wanderTimer;
     /** Who killed its shaman last (a team), or -1. */
     public int lastKillerTeam = -1;
 
@@ -401,6 +401,7 @@ public final class BotShaman {
     /** Its shaman fell: its army is lost, it comes back after RESPAWN_SECONDS at its furthest waystone. */
     public void die(String by) {
         deaths++;
+        w.diplomacy.onShamanDeath(team);
         System.out.printf(Locale.ROOT, "[BOT] %s (%s, level %d) fell to %s%n", name, personality.displayName, level, by);
         if (unit != null) {
             w.effects.text(unit.x, unit.y - unit.px, name + " falls!", color, com.example.app.game.Effects.LARGE, 2.5);
@@ -655,8 +656,50 @@ public final class BotShaman {
         return best != null ? best : AnimalType.weakestOf(z);
     }
 
+    /** Walks toward a random open tile of zone z at hunting pace, a new one every 20 to 40 s. */
+    private void wander(int z, double dt) {
+        wanderTimer -= dt;
+        if (wanderX < 0 || wanderTimer <= 0 || Math.hypot(wanderX - x, wanderY - y) < w.ts) {
+            wanderTimer = 20 + Math.random() * 20;
+            for (int i = 0; i < 20; i++) {
+                double a = Math.random() * Math.PI * 2, r = w.ts * (10 + Math.random() * 30);
+                double nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+                int c = (int) (nx / w.ts), row = (int) (ny / w.ts);
+                if (adv.zoneAt(nx, ny) == z && !w.gc.tileM.isSolidTile(c, row) && !w.gc.tileM.isSolidTile(c, row - 1)) {
+                    wanderX = nx;
+                    wanderY = ny;
+                    break;
+                }
+            }
+        }
+        if (wanderX >= 0) {
+            double dx = wanderX - x, dy = wanderY - y, d = Math.hypot(dx, dy), s = FAR_SPEED * 0.35 * dt;
+            if (d > s) {
+                x += dx / d * s;
+                y += dy / d * s;
+            }
+        }
+    }
+
     private void farUpdate(double dt) {
         int z = Math.max(0, Math.min(adv.info().zones - 1, zone));
+        // A rival it attacks or holds a grudge against: it walks to it, and two far shamans fight on paper
+        int foe = w.diplomacy.huntTarget(this);
+        double[] fp = foe >= 0 ? w.diplomacy.position(foe) : null;
+        if (fp != null) {
+            double dx = fp[0] - x, dy = fp[1] - y, d = Math.hypot(dx, dy), s = FAR_SPEED * dt;
+            BotShaman fb = w.botOfTeam(foe);
+            if (d < w.ts * 4 && fb != null && fb.unit == null) {
+                paperDuel(fb);
+                return;
+            }
+            if (d > s) {
+                x += dx / d * s;
+                y += dy / d * s;
+            }
+            goal = "hunting " + w.diplomacy.name(foe);
+            return;
+        }
         if (travelX >= 0) {
             double dx = travelX - x, dy = travelY - y, d = Math.hypot(dx, dy);
             if (d < FAR_SPEED * dt) {
@@ -693,6 +736,8 @@ public final class BotShaman {
                 return;
             }
         }
+        // It wanders over its zone while it hunts, so it can be met anywhere there
+        wander(z, dt);
         // Farm the zone at the player's pace
         AnimalType t = farmSpecies(z);
         goal = "hunting " + t.displayName;
@@ -895,6 +940,37 @@ public final class BotShaman {
             return Integer.parseInt(s.trim());
         } catch (NumberFormatException e) {
             return 0;
+        }
+    }
+
+    /**
+     * Two far shamans fight on paper: this one wins with odds a² / (a² + b²) of their powers; the winner loses 40% of
+     * its army, the loser falls.
+     */
+    private void paperDuel(BotShaman o) {
+        double a = power(), b = o.power();
+        boolean win = Math.random() < a * a / Math.max(1e-9, a * a + b * b);
+        BotShaman winner = win ? this : o, loser = win ? o : this;
+        System.out.printf(Locale.ROOT, "[BOT] %s and %s fight far away (power %.0f vs %.0f): %s wins%n", name, o.name, a, b, winner.name);
+        int lost = (int) Math.round(winner.stored.size() * 0.4);
+        for (int i = 0; i < lost && !winner.stored.isEmpty(); i++) {
+            winner.stored.remove(winner.stored.size() - 1);
+        }
+        winner.shamanKills++;
+        loser.die(winner.name);
+    }
+
+    private double lastSay = -99;
+
+    /** A line said by its shaman: floating text above it when present (bubbles in 4.5.0), and the log. */
+    public void say(String text) {
+        if (w.time - lastSay < 2.5) {
+            return;
+        }
+        lastSay = w.time;
+        System.out.println("[BOT] " + name + ": " + text);
+        if (unit != null) {
+            w.effects.text(unit.x, unit.y - unit.px * 1.4, text, color, com.example.app.game.Effects.SMALL, 3.5);
         }
     }
 

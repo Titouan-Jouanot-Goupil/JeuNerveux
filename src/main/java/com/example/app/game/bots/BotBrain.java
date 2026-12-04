@@ -91,6 +91,16 @@ public final class BotBrain {
                 }
             }
         }
+        // A kind bot keeps away from whoever attacked it
+        Diplomacy dip = w.diplomacy;
+        int avoid = dip.avoiding(b);
+        if (avoid >= 0) {
+            double[] p = dip.position(avoid);
+            double ax = u.x - p[0], ay = u.y - p[1], ad = Math.max(1, Math.hypot(ax, ay));
+            setGoal(u.x + ax / ad * ts * 8, u.y + ay / ad * ts * 8, ts * 0.5, "avoiding " + dip.name(avoid));
+            useAbilities(w, u);
+            return;
+        }
         // Outmatched: what is close and hostile outweighs its army, so it falls back to its camp
         double mine = liveArmyPower(), threat = threatPower(w, u);
         if (threat > mine * 1.3 && threat > 0) {
@@ -112,6 +122,27 @@ public final class BotBrain {
         if (near != null && armyEngaged()) {
             setGoal(near.x, near.y, b.army.minions.isEmpty() || u.hpRatio() > 0.7 ? u.reach : u.reach + ts * 3, "fighting");
             return;
+        }
+        // A rival shaman it attacks, challenged, holds a grudge against, or its employer's enemy: after its shaman
+        int foe = dip.huntTarget(b);
+        Unit foeUnit = foe >= 0 ? dip.shamanUnit(foe) : null;
+        if (foeUnit != null && foeUnit.distanceTo(u) < ts * 40) {
+            setGoal(foeUnit.x, foeUnit.y, u.reach * 0.9, "attacking " + dip.name(foe));
+            return;
+        }
+        // An ally of the player stays close to him and fights at his side
+        int lead = dip.following(b);
+        Unit ally = lead >= 0 ? dip.shamanUnit(lead) : null;
+        if (ally != null) {
+            Unit foeNear = w.nearestVisibleIn(ally, ts * 7, w.hostileMask(b.team), null, 0);
+            if (foeNear != null) {
+                setGoal(foeNear.x, foeNear.y, u.reach, "helping " + dip.name(lead));
+                return;
+            }
+            if (ally.distanceTo(u) > ts * 5) {
+                setGoal(ally.x, ally.y, ts * 3, "following " + dip.name(lead));
+                return;
+            }
         }
         // 2. Camp: ranks to buy or heroes to deploy
         if (b.canBuy() || b.heroesToDeploy()) {

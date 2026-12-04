@@ -83,6 +83,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 |---|---|
 | `-Djn.dev=true` | Debug mode available: F12 panel, F10 overlays (set by `gradlew run`; see Debug mode) |
 | `-Djn.bots=false` | No bot shamans in Adventure runs (see Bot shamans) |
+| `-Djn.botPersonalities=<list>` | Debug: personalities of newly created bots, e.g. `TRAITOR,KIND,VENGEFUL` |
 | `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
 | `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
@@ -134,6 +135,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
 | 4, 5, 6 (or numpad) | Healing Draught, Taming Bell, Calming Incense (Adventure, bought from the Hearth Finches) |
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
+| T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
@@ -331,7 +333,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   comes after 3 defeats. Boss health bar, a flame dot on the minimap when near, listed in the bestiary (Legend)
   once seen. Its timer and islet are kept in the run (`run.phoenix`, `run.phoenixIslet`).
 
-### Bot shamans (Adventure, 4.3.0)
+### Bot shamans (Adventure, 4.3.0 and 4.4.0)
 
 Three rival shamans share every Adventure save (`game/bots`). They play by the player's rules: they start at level
 1, hunt, tame, level up, buy camp ranks, deploy heroes, fight the zone bosses and travel through the gates. You can
@@ -340,8 +342,32 @@ meet them anywhere.
 - **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 4. The wild creatures attack every
   shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
   makes both hostile for 25 s (self-defence). Bots fight each other the same way.
-- **Personalities** (`bots.Personality`): Kind, Traitor, Honorable, Vengeful and Mercenary, given at random to new
-  saves. Their rules (who they attack, alliances, talk with [T]) come in 4.4.0.
+- **Personalities** (`bots.Personality`, rules in `bots.Diplomacy`, 4.4.0). The player picks 3 of the 5 when creating
+  a save ("Your rivals", 3 preselected at random); older saves get 3 at random. A bot notices another shaman (the
+  player or a bot) within 20 tiles:
+  - **Kind:** never starts a fight and offers alliances (bots too). Attacked, it says so, flees and avoids its
+    attacker for 4 minutes, and refuses its offers meanwhile.
+  - **Traitor:** attacks a shaman whose total power (shaman × health, army and heroes) is under 90% of its own, or
+    whose shaman is under 40% health. Under half the other's power it offers an alliance, and breaks it once 1.5
+    times stronger.
+  - **Honorable:** never attacks a lower level shaman. Half the time it challenges an equal or higher level one it
+    can face (at least 70% of its power; never a Kind bot): "I challenge you!", then the fight 3 s later. It never
+    breaks a truce (a pending challenge is dropped when allied) and refuses Traitors and whoever attacked it.
+  - **Vengeful:** ignores everyone until hit, then holds a grudge until one of them falls, and hunts its enemy
+    across the map (on paper too).
+  - **Mercenary:** offers its sword ("Need a sword? 63 gold."): hired for 5 minutes for 3 minutes of its zone's gold
+    income (+5% per level). A rich bot at war hires a mercenary close by, or takes it over by paying half again.
+  - Allies (alliances last 5 minutes) never fight; a stray hit between allies is forgiven. Non-Kind allies and hired
+    mercenaries share their partner's enemies. A bot allied with the player follows him (within 40 tiles), helps
+    against what attacks near him and goes back to its own goals in between.
+- **Talk** ([T] within 5 tiles of a bot shaman, `screen/TalkPanel`; the game is paused): its personality, level,
+  power against yours and relation, its answer, and the buttons offer / accept an alliance, hire (Mercenary),
+  end the alliance, challenge (the fight starts at once). The name tag shows the relation (ally, hired, offers an
+  alliance, hostile, grudge, avoids you, challenging you) and "[T] Talk" when in reach. Bots say their lines above
+  their heads (speech bubbles in 4.5.0).
+- **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
+  back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
+  at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
 - **Near the player** (within 48 tiles) a bot is a real unit with its army, driven by `bots.BotBrain` every 0.4 s:
   1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army;
   2. avoid an aggressive pack it cannot beat before it is noticed;
@@ -357,7 +383,8 @@ meet them anywhere.
 - **Far from the player** (beyond 64 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 3.2 packs a minute
   of the best species of its zone it beats, with their xp, essence, gold and captures, camp purchases, and boss
   attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
-  the zone). A won fight costs 70% of its army; a lost one is a death.
+  the zone). A won fight costs 70% of its army; a lost one is a death. It wanders over its zone while it farms, so it can be met
+  anywhere there.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
 - **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at that zone's
@@ -366,7 +393,8 @@ meet them anywhere.
   army's rings and bars in the same colour.
 - **Saved** in the slot under `bot.N.*` keys (name, personality, level, xp, zone, position, essence, gold, potions,
   ranks, hero kills, deployed heroes, army, beaten bosses, stats), every 10 s and at the end of a run.
-- `-Djn.bots=false` (or the debug Bots tab) turns them off for the next run.
+- `-Djn.bots=false` (or the debug Bots tab) turns them off for the next run. `-Djn.botPersonalities=TRAITOR,KIND,...`
+  forces the personalities of new bots (tests); the debug Bots tab also cycles a bot's personality and allies it.
 
 ### Balance targets
 
@@ -576,7 +604,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
 | Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
-| Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill. Overlay "Bot goals": each bot's goal line |
+| Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill, cycle its personality, Ally / End alliance (with its relation). Overlay "Bot goals": each bot's goal line |
 
 The launch flags below still work; the debug panel changes the same switches at run time
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.

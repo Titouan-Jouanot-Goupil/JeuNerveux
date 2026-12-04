@@ -378,7 +378,7 @@ public final class SaveData {
         d.essence = intOf(props, "essence");
         d.totalEssence = intOf(props, "totalEssence");
         for (String k : props.stringPropertyNames()) {
-            if (k.startsWith("bot.")) {
+            if (k.startsWith("bot.") || k.startsWith("bots.")) {
                 d.bots.setProperty(k, props.getProperty(k));
             }
         }

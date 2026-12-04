@@ -41,6 +41,7 @@ Each milestone is one commit; the version is in the commit message.
 | M32 | v4.1.0 | Exponential camp upgrades (Leadership x3), 20-minute camp ranks, much harder wild bosses, shaman health one level lower | Done |
 | M33 | v4.2.0 | Debug mode: F12 panel (cheats, spawn, world, overlays, autopilot, tools, log), F10 overlays, dev only | Done |
 | M34 | v4.3.0 | Bot shamans: 3 rival shamans per Adventure save, playing by the player's rules near you and on paper far away | Done |
+| M35 | v4.4.0 | Bot personalities (Kind, Traitor, Honorable, Vengeful, Mercenary), alliances, [T] talk panel, rivals picked at new save | Done |
 
 ---
 
@@ -1118,3 +1119,35 @@ Checks: idle autopilot runs (god mode) on scratch saves:
 - save and reload keep the bots (level, army, ranks, heroes, position);
 - 60 FPS with the 3 bots in view.
 Not done: the autopilot `play` mode (the player's shaman driven by the bot brain).
+
+## M35 — v4.4.0: bot personalities, alliances and talk
+
+- **Personality rules** (`bots.Diplomacy`): Kind (never attacks, flees and avoids its attacker 4 minutes, offers
+  alliances), Traitor (attacks weaker or wounded shamans, offers an alliance when much weaker, betrays once
+  stronger), Honorable (challenges equal or higher level shamans with a 3 s warning, never a lower level one, never
+  breaks a truce, refuses traitors), Vengeful (a grudge until one of them falls, hunts across the map), Mercenary
+  (hired 5 minutes for gold, taken over by a richer bot at war). Bots treat each other by the same rules.
+- **Relations:** alliances (5 minutes), grudges, avoidance, contracts, challenges; allies forgive stray hits and
+  (but Kind ones) share enemies; an ally of the player follows him and helps him.
+- **Talk panel** ([T], new TALK key, `screen/TalkPanel`): offer / accept an alliance, hire, end the alliance,
+  challenge; the answer depends on the personality. Name tags show the relation and "[T] Talk".
+- **New save:** "Your rivals" picks the 3 personalities (3 preselected at random), saved as `bots.personalities`.
+- **Far bots** wander over their zone while farming, walk to an enemy they hunt, and two far bots at war fight on
+  paper. Lines said by bots float above them.
+- **Debug:** the Bots tab cycles a bot's personality and allies it; Bring puts it 1.5 tiles away;
+  `-Djn.botPersonalities=...`.
+
+Checks: idle and hunt autopilot runs (god mode) on scratch saves, with click scripts and screenshots:
+- Honorable challenged the Traitor ("I challenge you", then "En garde!" 3 s later); the Traitor offered the player
+  an alliance and allied with the Vengeful bot; the Kind bot offered alliances and was refused;
+- talk panel with a Mercenary: a free alliance refused ("I don't do favours. Hire me."), hire with no gold ("Come
+  back with 63 gold."), challenge starts the fight;
+- challenged, the Kind bot says "Leave me alone!" and avoids the player; the Vengeful bot holds a grudge; the
+  Traitor with 5 more levels attacks the player, then the Kind bot;
+- allied from the Bots tab, the Kind bot follows the hunting player;
+- first test: an Honorable bot allied with the Kind bot it had challenged, then broke the truce: fixed (a pending
+  challenge is dropped when allied, Honorable refuses alliances while it challenges, never challenges Kind bots);
+- the new-save picker writes `bots.personalities=HONORABLE,VENGEFUL,MERCENARY` and the 3 bots get them (the key
+  was not loaded before: fixed);
+- 60 FPS, no errors.
+Not checked: a hire with enough gold, a bot outbidding the player for a mercenary, far duels between bots.

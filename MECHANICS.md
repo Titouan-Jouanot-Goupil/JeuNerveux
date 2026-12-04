@@ -458,3 +458,20 @@ Three rival shamans per save play by the player's rules (`game/bots/BotShaman`):
 | Shaman fights | Only between hostile sides: a hit makes both sides hostile for 25 s |
 
 A boss beaten by a bot opens its gates for everyone. Bots never make any creature stronger.
+
+### Personalities (4.4.0)
+
+Total power = the shaman's power × its health ratio + its army and heroes (`Diplomacy.power`). Shamans notice each
+other within 20 tiles, once a second.
+
+| Personality | Attacks | Alliances |
+|---|---|---|
+| Kind | Never; attacked, it flees and avoids the attacker 4 min | Offers to anyone (every 4 min); accepts unless it avoids you |
+| Traitor | A shaman under 90% of its power, or under 40% health | Offers when under 50% of yours; accepts when weaker; breaks it at 1.5 times your power |
+| Honorable | Challenges (50%, every 3 min) an equal or higher level shaman with at least 70% of its power, never a lower level one or a Kind bot; 3 s warning | Offers 30% of the time; refuses Traitors and attackers; never breaks a truce |
+| Vengeful | Whoever hit it, until one of them falls (hunts it across the map) | Accepts 60% of the time, never with its enemy |
+| Mercenary | Its employer's enemies | Only for gold: 5 minutes for 3 minutes of its zone's gold income × (1 + 5% per level); a bot at war takes it over by paying 1.5 times |
+
+A hit between sides makes them hostile 25 s; a declared attack lasts 90 s. Alliances last 5 minutes. Far bots at
+war fight on paper when they meet (win odds a² / (a² + b²), the winner loses 40% of its army). No rule here makes any
+creature stronger.

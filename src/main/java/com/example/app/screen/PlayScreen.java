@@ -22,6 +22,8 @@ public class PlayScreen implements Screen {
     private boolean bestiary;
     /** Merchant flock whose shop is open, or -1. */
     private int shop = -1;
+    /** Rival shaman being talked to (Adventure), or null. */
+    private com.example.app.game.bots.BotShaman talk;
     /** World map drag: the pointer at the last frame while the left button is held. */
     private boolean dragging;
     private int dragX, dragY;
@@ -42,10 +44,11 @@ public class PlayScreen implements Screen {
         if (!controls.isOpen()) {
             // Escape or the Pause keys: close the open panel, else pause / resume
             if (gc.keyH.backPressed() && !world.ending) {
-                if (heroPanel || bestiary || shop >= 0) {
+                if (heroPanel || bestiary || shop >= 0 || talk != null) {
                     heroPanel = false;
                     bestiary = false;
                     shop = -1;
+                    talk = null;
                 } else {
                     paused = !paused;
                 }
@@ -69,6 +72,19 @@ public class PlayScreen implements Screen {
             }
             if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
                 shop = -1;
+            }
+            if (gc.keyH.isPressed(Action.TALK)) {
+                if (talk != null) {
+                    talk = null;
+                } else if (canOpen && !heroPanel && !bestiary && shop < 0) {
+                    talk = TalkPanel.nearest(world);
+                    if (talk != null) {
+                        TalkPanel.open(talk);
+                    }
+                }
+            }
+            if (talk != null && (heroPanel || bestiary || paused || world.ending || talk.unit == null || talk.dead)) {
+                talk = null;
             }
             if (gc.keyH.isPressed(Action.MAP)) {
                 world.minimap.cycle();
@@ -96,7 +112,7 @@ public class PlayScreen implements Screen {
                 dragging = false;
             }
         }
-        world.paused = paused || heroPanel || bestiary || shop >= 0;
+        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null;
         world.update(dt);
     }
 
@@ -125,6 +141,9 @@ public class PlayScreen implements Screen {
         }
         if (shop >= 0) {
             ShopPanel.draw(gc, g2, world, shop);
+        }
+        if (talk != null && !TalkPanel.draw(gc, g2, world, talk)) {
+            talk = null;
         }
 
         if (com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused) {

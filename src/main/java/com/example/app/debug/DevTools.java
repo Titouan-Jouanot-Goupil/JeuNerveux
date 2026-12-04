@@ -169,7 +169,7 @@ public final class DevTools {
         if (w.player == null || b.dead) {
             return;
         }
-        double x = w.player.x + w.ts * 4, y = w.player.y;
+        double x = w.player.x + w.ts * 1.5, y = w.player.y;
         if (b.unit != null) {
             b.unit.setPosition(x, y);
             for (Unit u : w.units) {

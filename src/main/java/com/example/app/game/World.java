@@ -1202,6 +1202,7 @@ public class World {
                 v.bot.onUnitDeath(v);
             } else if (v.team == Unit.TEAM_PLAYER) {
                 if (v == player) {
+                    diplomacy.onShamanDeath(Unit.TEAM_PLAYER);
                     mode.onPlayerDeath();
                 } else {
                     if (v.hero) {
@@ -1685,8 +1686,13 @@ public class World {
                 String tag = b.name + "  Lv " + b.level;
                 Gui.textCentered(g2, tag, nx + 1, ny + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, 160));
                 Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, b.color);
-                if (diplomacy.hostile(b.team, Unit.TEAM_PLAYER)) {
-                    Gui.textCentered(g2, "hostile", nx, ny - 13, Gui.SMALL, new Color(255, 110, 90));
+                String rel = diplomacy.relationWithPlayer(b.team);
+                if (!rel.equals("neutral")) {
+                    boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
+                    Gui.textCentered(g2, rel, nx, ny - 13, Gui.SMALL, friend ? new Color(130, 230, 140) : new Color(255, 110, 90));
+                }
+                if (player != null && !player.dead && s.distanceTo(player) < com.example.app.screen.TalkPanel.REACH_TILES * ts) {
+                    Gui.textCentered(g2, "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), Gui.SMALL_BOLD, Color.WHITE);
                 }
             }
         }

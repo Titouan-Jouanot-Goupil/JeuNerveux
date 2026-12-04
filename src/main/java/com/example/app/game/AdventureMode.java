@@ -429,7 +429,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         java.util.Random rnd = new java.util.Random();
         List<com.example.app.game.bots.Personality> pick = new java.util.ArrayList<>();
-        for (String s : save.bots.getProperty("bots.personalities", "").split(",")) {
+        for (String s : System.getProperty("jn.botPersonalities", save.bots.getProperty("bots.personalities", "")).toUpperCase().split(",")) {
             com.example.app.game.bots.Personality p = com.example.app.game.bots.Personality.byName(s, null);
             if (p != null && !pick.contains(p)) {
                 pick.add(p);
