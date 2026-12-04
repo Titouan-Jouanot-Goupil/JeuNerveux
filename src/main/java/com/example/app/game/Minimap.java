@@ -190,6 +190,12 @@ public final class Minimap {
         }
     }
 
+    /** "40 s ago", "3 min ago", "2 h ago". */
+    private static String ago(double seconds) {
+        int s = (int) Math.max(0, seconds);
+        return s < 60 ? s + " s ago" : s < 3600 ? s / 60 + " min ago" : s / 3600 + " h ago";
+    }
+
     private static boolean inSight(World w, Unit u) {
         if (w.fog == null || w.player == null) {
             return true;
@@ -411,9 +417,9 @@ public final class Minimap {
         // Rival shamans where they were last seen (live while in sight)
         java.util.List<int[]> labels = new java.util.ArrayList<>();
         for (com.example.app.game.bots.BotShaman b : w.bots) {
-            if (b.unit != null && !b.dead && inSight(w, b.unit)) {
-                b.seenX = b.unit.x;
-                b.seenY = b.unit.y;
+            boolean live = b.unit != null && !b.dead && inSight(w, b.unit);
+            if (live) {
+                b.noteSeen();
             }
             if (!Double.isNaN(b.seenX)) {
                 int rx = ox + (int) (b.seenX / w.ts * scale), ry = oy + (int) (b.seenY / w.ts * scale), ly = ry;
@@ -428,8 +434,19 @@ public final class Minimap {
                     }
                 }
                 labels.add(new int[]{rx, ly});
-                drawRival(g2, w, b, rx, ry, 4, false);
-                Gui.text(g2, b.name + " Lv " + b.level, rx + 9, ly + 4, Gui.SMALL, b.color);
+                if (live) {
+                    drawRival(g2, w, b, rx, ry, 4, false);
+                    Gui.text(g2, b.name + " Lv " + b.level, rx + 9, ly + 4, Gui.SMALL, b.color);
+                } else {
+                    // An old sighting: a hollow, faded marker with its age
+                    Color faded = new Color(b.color.getRed(), b.color.getGreen(), b.color.getBlue(), 150);
+                    g2.setColor(new Color(0, 0, 0, 150));
+                    g2.drawOval(rx - 5, ry - 5, 10, 10);
+                    g2.setColor(faded);
+                    g2.drawOval(rx - 4, ry - 4, 8, 8);
+                    g2.drawOval(rx - 3, ry - 3, 6, 6);
+                    Gui.text(g2, b.name + " Lv " + b.seenLevel + ", seen " + ago(w.time - b.seenAt), rx + 9, ly + 4, Gui.SMALL, faded);
+                }
             }
         }
         if (w.player != null && !w.player.dead) {

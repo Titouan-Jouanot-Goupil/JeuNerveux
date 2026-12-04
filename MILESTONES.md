@@ -50,6 +50,7 @@ Each milestone is one commit; the version is in the commit message.
 | M41 | v4.6.3 | Far Kind bots escape paper duels | Done |
 | M42 | v4.7.0 | 0 to 5 rival shamans, one per personality | Done |
 | M43 | v4.8.0 | Achievements: 19, earned once for every save, with a panel | Done |
+| M44 | v4.8.1 | The world map shows how old a rival marker is | Done |
 
 ---
 
@@ -1301,3 +1302,18 @@ mode with a Kind rival, the Rat King finished with the kill cheat: First blood, 
 no rivals and level 11: Lone shaman; Zone 6 teleport: Halfway there; 20 000 gold: Golden paws; a scratch copy of the
 player's save (253 tamed): Beast tamer at load; the panel from the title screen and the pause menu; 60 FPS, no
 errors.
+
+## M44 — v4.8.1: old rival markers on the world map
+
+The user saw a rival on the world map, went there and found nobody: the map drew a rival where the player last saw
+it, exactly like a live marker and with its current level, while the bot kept hunting elsewhere.
+- In sight, a rival keeps its full dot (ally / hostile ring) with its name and level. Out of sight its marker is a
+  hollow, faded ring with the level it had then and the age of the sighting ("Halde Lv 1, seen 45 s ago"):
+  `BotShaman.noteSeen` keeps `seenAt` and `seenLevel`.
+- The leaderboard power, asked about at the same time (no change): the shaman's √(max health × damage per second)
+  times its health share, plus each creature and hero at full strength; far bots from the species they carry.
+- READMEs.
+
+Checks: three bots brought next to the player, then the player sent to zone 6: 45 s later the world map shows the
+three hollow rings at the spot where they were seen with "seen 45 s ago"; a rival in sight still shows a full dot
+with its live level; no errors.

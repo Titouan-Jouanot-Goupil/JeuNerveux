@@ -385,7 +385,8 @@ meet them anywhere.
 - **News, markers and leaderboard** (4.5.0): news lines above the minimap (a bot beats a boss, reaches a zone or
   every 5th level, defeats a shaman or falls to you; alliances, hires, attacks, challenges and grudges about you);
   rivals in sight on the minimap in their colour (ringed green for an ally, red when hostile) and at their last seen
-  place on the world map with their name and level; the leaderboard ([L] or the pause menu) ranks you and the rivals
+  place on the world map with their name and level (4.8.1: a full dot while in sight; out of sight a hollow, faded
+  ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu) ranks you and the rivals
   by bosses beaten, level and power, with kills, rivals beaten, deaths and relation.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots

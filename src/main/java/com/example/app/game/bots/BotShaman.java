@@ -588,8 +588,7 @@ public final class BotShaman {
             x = unit.x;
             y = unit.y;
             if (p != null && !p.dead && unit.distanceTo(p) < com.example.app.game.FogMap.VISION * w.ts) {
-                seenX = x;
-                seenY = y;
+                noteSeen();
             }
             int z = adv.zoneAt(x, y);
             if (z >= 0 && z != zone) {
@@ -1100,6 +1099,17 @@ public final class BotShaman {
     /** Its last line, shown in a speech bubble above it until bubbleUntil (run time). */
     /** Where the player last saw it (world map), NaN until seen. */
     public double seenX = Double.NaN, seenY;
+    /** Run time and level when it was last seen (the world map shows how old its marker is, 4.8.1). */
+    public double seenAt;
+    public int seenLevel;
+
+    /** The player sees it now: its marker moves here. */
+    public void noteSeen() {
+        seenX = x;
+        seenY = y;
+        seenAt = w.time;
+        seenLevel = level;
+    }
     public String bubble;
     public double bubbleUntil;
 
