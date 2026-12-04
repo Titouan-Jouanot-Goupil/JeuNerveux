@@ -49,6 +49,7 @@ Each milestone is one commit; the version is in the commit message.
 | M40 | v4.6.2 | A bot at war outbids or hires a mercenary as soon as it can | Done |
 | M41 | v4.6.3 | Far Kind bots escape paper duels | Done |
 | M42 | v4.7.0 | 0 to 5 rival shamans, one per personality | Done |
+| M43 | v4.8.0 | Achievements: 19, earned once for every save, with a panel | Done |
 
 ---
 
@@ -1278,3 +1279,25 @@ The user's request: as many bots as there are personalities, one each.
 Checks: on a scratch save, the picker with its 5 rows toggled shows "2 rivals", Start creates exactly those 2
 (Honorable, Vengeful) and saves `bots.count=2`; a run with all 5 personalities: 5 bots in zone 1, the leaderboard
 lists 6 rows in 5 bot colours, the Bots tab pages to bots 4-5, 60 FPS, no errors.
+
+## M43 — v4.8.0: achievements
+
+The user's request: achievements, each one agreed with the user, and "ally with a Traitor" among them. The user
+chose all the proposed ones and a global list (earned once for every save).
+- `Achievements`: 19 achievements in 3 groups (rival shamans 6, progress 9, feats 4), kept in
+  `achievements.properties` in the saves folder with the date. State ones are checked once a second in Adventure
+  (bosses, zones, tamed, species, heroes, gold, level without rivals); event ones unlock in `Diplomacy` (alliance
+  with a Traitor, betrayal, hire), `BotShaman.onUnitDeath` (rival down, Honorable challenge, every rival: `bot.N.byYou`)
+  and `AdventureMode.onWildKilled` (zone bosses: first to it, no heroes, the dragon; the phoenix).
+- An unlock shows a banner and a gold news line. `AchievementsPanel` (title screen button with the count, and a
+  pause menu button next to Controls): two columns, gold star and date when earned.
+- READMEs, MECHANICS.
+
+Checks (scratch saves, autopilot and debug panel): ally with a Traitor through the debug Ally button, then +10
+levels to the Traitor: Dangerous friends, Saw it coming; hire a Mercenary through T: Sword for hire; a Vengeful bot
+made hostile and an Honorable one that challenged the player, both beaten after R: Rival down, Last shaman standing,
+and Honour satisfied only for the one that challenged (another Honorable that had not challenged gave none); boss
+mode with a Kind rival, the Rat King finished with the kill cheat: First blood, First to the boss, No heroes needed;
+no rivals and level 11: Lone shaman; Zone 6 teleport: Halfway there; 20 000 gold: Golden paws; a scratch copy of the
+player's save (253 tamed): Beast tamer at load; the panel from the title screen and the pause menu; 60 FPS, no
+errors.

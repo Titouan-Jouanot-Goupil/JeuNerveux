@@ -495,6 +495,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
         if (phoenix.isUnit(victim)) {
             phoenix.onKilled(victim);
+            Achievements.unlock(w, Achievements.Id.PHOENIX);
             banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
             return;
         }
@@ -806,7 +807,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return false;
     }
 
-    private void banner(String title, String sub, double seconds) {
+    public void banner(String title, String sub, double seconds) {
         bannerTitle = title;
         bannerSub = sub;
         bannerTimer = seconds;
@@ -817,6 +818,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void update(double dt) {
         bannerTimer -= dt;
+        Achievements.check(w, this, dt);
         if (w.player != null && !w.player.dead) {
             int zone = zoneAt(w.player.x, w.player.y);
             if (zone >= 0 && zone != playerZone) {
@@ -878,6 +880,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         spawner.onBossKilled(zone);
         SaveData save = SaveData.get();
         boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
+        Achievements.onPlayerBoss(w, this, zone);
         System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, victim.type.id,
                 first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
         if (!first) {

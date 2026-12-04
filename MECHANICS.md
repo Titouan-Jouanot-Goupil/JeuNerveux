@@ -476,3 +476,28 @@ The player's side fights bots only on his order (R / HUD button, 4.4.1): off, it
 the non-allied bots within 12 tiles. A hit between sides makes them hostile 25 s; a declared attack lasts 90 s. Alliances last 5 minutes. Far bots at
 war fight on paper when they meet (win odds a² / (a² + b²), the winner loses 40% of its army); a Kind bot never fights there, it escapes (see Kind). No rule here makes any
 creature stronger.
+
+## Achievements (4.8.0)
+
+Earned once for the whole game (`Achievements`, `achievements.properties` in the saves folder). None of them makes
+anything stronger. State achievements are checked once a second in Adventure, so progress already made in a save
+counts as soon as it is loaded; the others unlock when they happen.
+
+| Achievement | Condition |
+|---|---|
+| Dangerous friends | An alliance with a Traitor (offered or accepted) |
+| Saw it coming | A Traitor ally breaks the alliance and attacks you (once 1.5 times your power) |
+| Sword for hire | You hire a Mercenary |
+| Rival down | Your side lands the killing blow on a rival shaman |
+| Last shaman standing | You have defeated every rival of the save at least once (saved per bot, `bot.N.byYou`) |
+| Honour satisfied | You defeat an Honorable shaman while it fights the challenge it made you |
+| First blood / Lord of the ten lands | 1 / every zone boss of the save beaten |
+| Halfway there / The far end | You reach zone 5 / zone 10 |
+| Beast tamer | 100 creatures tamed in the save |
+| Naturalist | Every species discovered |
+| Hall of heroes | 10 heroes unlocked in the save |
+| Ashes to ashes / Dragonslayer | You defeat the Ashborn Phoenix / the Ember Dragon |
+| First to the boss | You beat a zone boss no rival has beaten yet (in a save with rivals) |
+| No heroes needed | You beat a zone boss with no living hero in your army |
+| Lone shaman | Level 10 in a save with no rivals |
+| Golden paws | 10 000 gold at once |

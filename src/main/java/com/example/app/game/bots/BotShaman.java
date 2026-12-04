@@ -87,6 +87,8 @@ public final class BotShaman {
     private double packClock, travelX = -1, travelY, autosave, statusLog, wanderX = -1, wanderY, wanderTimer;
     /** Who killed its shaman last (a team), or -1. */
     public int lastKillerTeam = -1;
+    /** The player has defeated it at least once (achievement "Last shaman standing"), saved. */
+    public boolean beatenByYou;
 
     public BotShaman(World w, AdventureMode adv, int index) {
         this.w = w;
@@ -440,6 +442,7 @@ public final class BotShaman {
             }
             if (k != null && k.team == Unit.TEAM_PLAYER) {
                 w.rivalsBeaten++;
+                com.example.app.game.Achievements.onRivalDefeated(w, this, w.diplomacy.challengeOf(team) == Unit.TEAM_PLAYER);
                 w.event("You defeated " + name + " (" + personality.displayName + ")", Gui.GOLD);
             }
             die(by);
@@ -923,6 +926,7 @@ public final class BotShaman {
         p.setProperty(k + "y", String.valueOf(Math.round(y)));
         p.setProperty(k + "zone", String.valueOf(zone));
         p.setProperty(k + "stats", kills + "," + deaths + "," + bossKills + "," + shamanKills);
+        p.setProperty(k + "byYou", String.valueOf(beatenByYou));
         p.setProperty(k + "dead", dead ? String.valueOf(Math.round(respawnTimer)) : "-1");
         StringBuilder r = new StringBuilder();
         for (Upgrade u : Upgrade.values()) {
@@ -977,6 +981,7 @@ public final class BotShaman {
         b.x = num(p, k + "x", 0);
         b.y = num(p, k + "y", 0);
         b.zone = num(p, k + "zone", 0);
+        b.beatenByYou = Boolean.parseBoolean(p.getProperty(k + "byYou", "false"));
         String[] st = p.getProperty(k + "stats", "0,0,0,0").split(",");
         if (st.length >= 4) {
             b.kills = parse(st[0]);

@@ -25,6 +25,7 @@ public class PlayScreen implements Screen {
     /** Rival shaman being talked to (Adventure), or null. */
     private com.example.app.game.bots.BotShaman talk;
     private boolean leaderboard;
+    private boolean achievements;
     /** World map drag: the pointer at the last frame while the left button is held. */
     private boolean dragging;
     private int dragX, dragY;
@@ -45,7 +46,8 @@ public class PlayScreen implements Screen {
         if (!controls.isOpen()) {
             // Escape or the Pause keys: close the open panel, else pause / resume
             if (gc.keyH.backPressed() && !world.ending) {
-                if (heroPanel || bestiary || shop >= 0 || talk != null || leaderboard) {
+                if (heroPanel || bestiary || shop >= 0 || talk != null || leaderboard || achievements) {
+                    achievements = false;
                     leaderboard = false;
                     heroPanel = false;
                     bestiary = false;
@@ -123,7 +125,7 @@ public class PlayScreen implements Screen {
                 dragging = false;
             }
         }
-        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null || leaderboard;
+        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null || leaderboard || achievements;
         world.update(dt);
     }
 
@@ -159,6 +161,9 @@ public class PlayScreen implements Screen {
         if (leaderboard && !paused) {
             LeaderboardPanel.draw(gc, g2, world);
         }
+        if (achievements && !paused) {
+            achievements = AchievementsPanel.draw(gc, g2);
+        }
 
         if (com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused) {
             DebugPanel.draw(gc, g2, world);
@@ -184,8 +189,12 @@ public class PlayScreen implements Screen {
                 world.commitRun();
                 gc.showTitle();
             }
-            if (Gui.button(gc, g2, cx - 130, 302, 260, 44, "Controls", true)) {
+            if (Gui.button(gc, g2, cx - 130, 302, 108, 44, "Controls", true)) {
                 controls.open();
+            }
+            if (Gui.button(gc, g2, cx - 16, 302, 146, 44, "Achievements", true)) {
+                paused = false;
+                achievements = true;
             }
             if (world.mode instanceof AdventureMode adv && adv.canEndCycle()) {
                 // The Ember Dragon fell during this run: ending it starts the next cycle

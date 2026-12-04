@@ -86,6 +86,11 @@ public final class Diplomacy {
         return valid(a, b) && avoidUntil[a][b] > w.time;
     }
 
+    /** The side that challenged bot side t is fighting (Honorable), or -1. */
+    public int challengeOf(int t) {
+        return t >= 0 && t < TEAMS ? challenged[t] : -1;
+    }
+
     /** The side that hired mercenary side m, or -1. */
     public int employer(int m) {
         return m >= 0 && m < TEAMS && hiredUntil[m] > w.time ? hiredBy[m] : -1;
@@ -150,6 +155,10 @@ public final class Diplomacy {
         System.out.printf("[BOT] %s and %s are allied%n", name(a), name(b));
         if (a == Unit.TEAM_PLAYER || b == Unit.TEAM_PLAYER) {
             w.event(name(a == Unit.TEAM_PLAYER ? b : a) + " is your ally for 5 minutes", ALLY);
+            BotShaman ab = w.botOfTeam(a == Unit.TEAM_PLAYER ? b : a);
+            if (ab != null && ab.personality == Personality.TRAITOR) {
+                com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.TRAITOR_ALLY);
+            }
         } else {
             w.event(name(a) + " and " + name(b) + " are allied", NEWS);
         }
@@ -414,6 +423,9 @@ public final class Diplomacy {
                         if (mine > theirs * 1.5) {
                             nextMove[t][o] = w.time + 60;
                             declareAttack(t, o, "Nothing personal.");
+                            if (o == Unit.TEAM_PLAYER) {
+                                com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.BETRAYED);
+                            }
                         }
                     } else if (!hostile(t, o) && (theirs < mine * 0.9 || shamanHp(o) < 0.4)) {
                         nextMove[t][o] = w.time + 60;
@@ -527,6 +539,9 @@ public final class Diplomacy {
         hiredBy[merc] = by;
         hiredUntil[merc] = w.time + HIRE_SECONDS;
         hirePaid[merc] = gold;
+        if (by == Unit.TEAM_PLAYER) {
+            com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.HIRED);
+        }
         makePeace(merc, by);
         allyUntil[merc][by] = allyUntil[by][merc] = hiredUntil[merc];
         System.out.printf(Locale.ROOT, "[BOT] %s hires %s for %.0f gold%n", name(by), name(merc), gold);

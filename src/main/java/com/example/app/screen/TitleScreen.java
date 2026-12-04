@@ -15,6 +15,7 @@ public class TitleScreen implements Screen {
     private final GameCanvas gc;
     private final World world;
     private final ControlsPanel controls = new ControlsPanel();
+    private boolean achievements;
 
     public TitleScreen(GameCanvas gc) {
         this.gc = gc;
@@ -27,6 +28,9 @@ public class TitleScreen implements Screen {
         com.example.app.debug.DevMode.checkSecret(gc);
         com.example.app.debug.DevMode.noticeTimer = Math.max(0, com.example.app.debug.DevMode.noticeTimer - dt);
         world.update(dt);
+        if (achievements && gc.keyH.backPressed()) {
+            achievements = false;
+        }
     }
 
     @Override
@@ -50,6 +54,10 @@ public class TitleScreen implements Screen {
 
         if (controls.isOpen()) {
             controls.draw(gc, g2);
+            return;
+        }
+        if (achievements) {
+            achievements = AchievementsPanel.draw(gc, g2);
             return;
         }
         int bw = 280, bh = 46, x = cx - bw / 2, y = 200;
@@ -77,6 +85,10 @@ public class TitleScreen implements Screen {
         }
         if (Gui.button(gc, g2, x, y, bw, bh, "Controls", true)) {
             controls.open();
+        }
+        y += bh + 14;
+        if (Gui.button(gc, g2, x, y, bw, bh, "Achievements (" + com.example.app.game.Achievements.get().count() + "/" + com.example.app.game.Achievements.Id.values().length + ")", true)) {
+            achievements = true;
         }
         y += bh + 14;
         if (Gui.button(gc, g2, x, y, bw, bh, "Quit", true)) {

@@ -418,6 +418,19 @@ meet them anywhere.
 - `-Djn.bots=false` (or the debug Bots tab) turns them off for the next run. `-Djn.botPersonalities=TRAITOR,KIND,...`
   forces the personalities of new bots (tests); the debug Bots tab also cycles a bot's personality and allies it.
 
+### Achievements (4.8.0)
+
+19 achievements, earned once for the whole game across every save slot (`game/Achievements`, kept in the saves
+folder as `achievements.properties` with the date each was earned). Unlocking one shows a banner and a gold news
+line; the **Achievements** button on the title screen and in the pause menu opens the list (`AchievementsPanel`,
+gold star and date when earned). Progress already made in a save counts as soon as it is loaded.
+
+| Group | Achievements |
+|---|---|
+| Rival shamans | Dangerous friends (ally with a Traitor), Saw it coming (a Traitor ally betrays you), Sword for hire (hire a Mercenary), Rival down (defeat a rival), Last shaman standing (defeat every rival of a save at least once), Honour satisfied (beat an Honorable shaman in its own challenge) |
+| Progress | First blood (first zone boss), Lord of the ten lands (every zone boss of a save), Halfway there (zone 5), The far end (zone 10), Beast tamer (100 tamed in a save), Naturalist (every species), Hall of heroes (10 heroes in a save), Ashes to ashes (the Ashborn Phoenix), Dragonslayer (the Ember Dragon) |
+| Feats | First to the boss (a zone boss before any rival), No heroes needed (a zone boss with no hero in your army), Lone shaman (level 10 in a save with no rivals), Golden paws (10 000 gold at once) |
+
 ### Balance targets
 
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
