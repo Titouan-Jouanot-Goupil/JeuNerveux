@@ -150,10 +150,12 @@ in every zone. Every mechanic that makes the shaman, the army or the heroes stro
 ## Game systems
 
 Numbers live in a few places: `resources/creatures.csv` and `game/AnimalType` (creatures and their stat
-formula), `game/World` (progression constants), `game/Progression` (expected level and camp tier per zone),
+formula), `game/World` (progression constants), `game/Progression` (expected level, and the camp ranks 20 minutes of each zone buy),
 `game/Upgrade` (camp), `game/Behaviors`, `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`.
 
-The game is tuned **hardcore**: early runs end fast, and each boss needs both levels and camp upgrades.
+The game is tuned **hardcore**: early runs end fast, and each boss needs both levels and camp upgrades: a full
+army of the zone's best regular species, with the Leadership and Vitality that 20 minutes of the zone's essence
+buy, wins a boss's first defeat only about a quarter of the time.
 
 ### Creatures
 
@@ -211,7 +213,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   per zone). A level costs packs of that level's species (5 at level 1, +12.5 per level, at most 75) and a species
   below your level gives **half the XP per level** of difference: one level above your best species takes about 5
   minutes of farming, two levels a long grind, so you level up by taming stronger species. The species of your
-  level need 8 to 25 hits to kill the shaman, the next level's 2 to 11. Endless keeps the quick 3.4 curve. Levels
+  level need 2 to 19 hits to kill the shaman (mostly 3 to 8), the next level's 1 to 5 (4.1.0: his health follows the
+  level before his own). Endless keeps the quick 3.4 curve. Levels
   only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   with the tamed stats of its species (bigger, crowned) and grows with every kill of that species (health and
@@ -240,7 +243,9 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 - **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not).
 - **Spirit Essence** (Adventure): from every kill, every level and the victory. Kept by the save even when you
   die or abandon. Spent in the **Shaman Camp** on 10 permanent upgrades: Vitality, Leadership, Companions,
-  Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt.
+  Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt. Every rank costs more than the last
+  (4.1.0: Leadership **x3** per rank, Vitality x1.5, the others x1.8 to x2.5), so 20 minutes of a zone's essence
+  buy a known rank: Leadership 3 in zone 1, 4 in zones 3-5, 7 in zone 10 (table in MECHANICS).
 - **Cycles**: defeating the Ember Dragon wins the cycle (+300 essence) but the run goes on; when that run ends
   (death, abandon, or "End run" in the pause menu) cycle N+1 starts: enemies +50 % per cycle, rewards +25 %,
   bosses, side gates and waystones reset.
@@ -327,20 +332,22 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 ### Balance targets
 
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
-level expected there, with the army size of the camp tier of the zone (Vitality 2.5 ranks and Leadership 2 ranks
-per zone):
+level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone before for
+its species, in the zone itself for its boss and mini bosses (Leadership 3 in zone 1 to 7 in zone 10):
 
 | Fight | Army | Target | Result |
 |---|---|---|---|
-| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 39-59% (shaman alone: 100% against packs of 2-3 mice) |
-| Same | Two species below | 10% or less | 0-6% |
-| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-9% |
-| Same | + the zone before's boss hero and 3 copies | ~65% | 60-71% |
-| Zone boss, first defeat | The zone's strongest (no heroes) | ~50% (35-65%) | 30-54% |
-| Mini boss, first defeat | Same | ~65% (50-80%) | 35-81% |
-| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 35% / 50% | 24-82% |
-| Boss or mini boss again | + its hero and 3 copies | 85% / 92% or less while the defeats before stay above 35% / 50% | 49-100% |
-| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 60-95% from zone 3, 44-100% in zones 1-2 |
+| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 38-63% (shaman alone: 100% against packs of 2-3 mice) |
+| Same | Two species below | 10% or less | 0-6%, but about 50% against the 4 exploder species of zones 5-10 (their blasts decide the fight by killing the shaman) |
+| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-6% |
+| Same | + the zone before's boss hero and 3 copies | ~65% | 52-77% |
+| Zone boss, first defeat | The zone's strongest, 20-minute Leadership (no heroes) | ~25% (15-25%) | 13-47% (eight of ten 13-34%) |
+| Mini boss, first defeat | Same | ~40% (25-40%) | 16-53% |
+| Boss or mini boss, first defeat | One Leadership rank less | Clearly lower | 0-38% (zone bosses 0-15%) |
+| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 15% / 25% | 8-45% |
+| Boss or mini boss again | + its hero and 3 copies | 60% / 75% or less while the defeats before stay above 15% / 25% | 36-91% |
+| Wild boss or mini boss | Its own army copy | At least 10 / 6 times as powerful | x8 (Rat King) to x44 |
+| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 55-86% on the first defeat, up to 99% later |
 | Boss or mini boss | The shaman and its hero alone, even after 3000 defeats | Never | 0% |
 
 Boss fights flip from lost to won within a few percent of boss strength, so the cap with the boss hero and the
@@ -536,9 +543,10 @@ There is no unit test suite. Three automated checks are used instead:
 - **Balance simulator** (`tools.BalanceSim`, run from the project folder): 160 simulated brawls per species
   (army of the species just below, and of the one below that), per zone entrance (with and without the previous
   boss's hero and copies) and per boss or mini boss (army of the zone's strongest species alone and with the
-  boss's hero, second strongest species), the shaman's health against the creatures of his level, and economy
-  tables (packs needed per zone for its levels and its camp tier, packs per level when farming). `tune` takes
-  about 5 minutes.
+  boss's hero, with one Leadership rank less, second strongest species), the shaman's health against the creatures
+  of his level, and economy tables (packs needed per zone for its levels, the camp rank each upgrade reaches with 20
+  minutes of a zone's essence, packs per level when farming). `tune` takes about 25 minutes; `camp` prints the camp
+  ranks and the shaman table, `probe <id>` a boss's win rates over a range of strengths.
 - **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game (path finding around lakes and cliffs),
   buys upgrades between runs and logs FPS, worst frame, units, regions, level, army, heroes, kills, zone, bosses
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:

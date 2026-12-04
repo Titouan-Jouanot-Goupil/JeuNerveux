@@ -38,6 +38,7 @@ Each milestone is one commit; the version is in the commit message.
 | M29 | v3.9.1 | A new hero waits for a camp hut | Done |
 | M30 | v3.9.2 | Drag the zoomed world map | Done |
 | M31 | v4.0.0 | Power is the square root of health times damage, full retune, fixed species sizes | Done |
+| M32 | v4.1.0 | Exponential camp upgrades (Leadership x3), 20-minute camp ranks, much harder wild bosses, shaman health one level lower | Done |
 
 ---
 
@@ -1010,3 +1011,40 @@ left at 10 and 6 gave the zone 1 bosses 0%: fixed and tuned again. Game: a 120 s
 from the zone 3 waystone play at 60 FPS without errors (the new-save shaman died once before 90 s, as it also did in
 a 3.8.1 run). The species of the shaman's level need 6 to 24 hits to kill him (8 to 25 before), the species one level
 above 1 to 8 (2 to 11): stronger species hit relatively harder than before.
+
+## M32 - Exponential camp upgrades, 20-minute camp ranks, much harder wild bosses (v4.1.0)
+
+- **Exponential camp upgrades** (`Upgrade`): every rank costs a fixed multiple of the one before. **Leadership x3**
+  (first rank 20, 10 ranks; it was x1.26 and 20 ranks), Vitality x1.5 (first rank 20), Companions x2.5, Swiftness
+  x2, Wisdom x2.2, Fortune x2.2, Herbalism x2, Taming x1.8; War Cry and Spirit Bolt unchanged.
+- **20-minute camp ranks** (`Progression.CAMP_MINUTES`, `campBudget`, `campRank`): 20 minutes of farming a zone (4
+  packs a minute) bring 320 x 1.6^zone Spirit Essence, and each upgrade gets its own 20 minutes, so the rank
+  reachable is known: Leadership 3 in zone 1, 4 in zones 3-5, 7 in zone 10; Vitality 5 to 15 (table in MECHANICS,
+  `BalanceSim camp`). The simulator meets a zone's species with the ranks of 20 minutes in the zone before (zone 1:
+  none) and its boss and mini bosses with those of 20 minutes in that zone (it was a fixed 2 Leadership and 2.5
+  Vitality per zone).
+- **Much harder wild bosses** (`BalanceSim.tuneGuard`, full `tune`): a full army of the zone's strongest species
+  with the 20-minute Leadership and Vitality now aims at about 25% on a boss's first defeat (mini bosses 40%; it was
+  50% and 65%), floors 15% / 25% before the hero, at most 60% / 75% with the hero, and the wild state is at least 10
+  times as powerful as its own army copy (mini bosses 6). New report column: the first defeat with one Leadership
+  rank less. The win rate drops from about 90% to about 5% within a few percent of boss strength, so four guards
+  were set by hand from `BalanceSim probe`: Rat King (fix_wild 0.86: at 10 times its copy the zone 1 army had 0%
+  even with its hero; now 8 times), Sand Wyrm 0.99, Leech Mother 1.5, Bandit King 1.38.
+- **Shaman health one level lower** (`Progression.shamanHpMul`): level L has the health level L-1 had (levels 1
+  and 2 share 100 hp).
+- Save balance 6: every camp rank bought at the old prices is refunded and reset to 0 (`SaveData.OLD_PRICES`).
+- Endless scales its packs with the army expected from the zone before's 20-minute Leadership.
+- README, README-LARGE, MECHANICS (camp table with costs and 20-minute ranks, boss table, shaman health).
+
+Checks: BalanceSim after the retune and the four hand fixes: zone bosses' first defeats 13-47% (eight of ten 13-34%),
+mini bosses' 16-53%; with one Leadership rank less 0-38% (zone bosses 0-15%); with 1 or 2 copies 8-45%; with the hero
+36-91%; every first win kills 55-86% of the zone's strongest species; wild guards x6 to x55 the power of that species
+and x8 to x44 the power of their army copy; the shaman and a boss hero alone 0% in every zone after 3 to 3000 defeats.
+Species inside a zone 38-63% against the army of the species before; zone entrances 0-6% alone, 52-77% with the
+boss's hero and copies. Two rungs below stays at 0-6% except the 4 exploder species of zones 5-10 (Dust Devil,
+Penguin, Fire Beetle, Kobold Bomber, about 50%): with the shaman's lower health their blasts decide the fight by
+killing him, and their packs halved (Dust Devil 29-34 to 16-20). Phoenix: the army that beats the dragon (49%) wins
+0%, with War Paint and Bark Hide 5 100%. Game: a copy of the real save (Leadership 5, Taming 3, Vitality 2, 519
+essence) is refunded +533 essence and reset, the camp shows 1052 essence and the new prices; a 120 s run on a new
+save plays at 60 FPS without errors (the autopilot's shaman dies at level 1 three times, as the 4.0.0 jar does with
+the same autopilot).

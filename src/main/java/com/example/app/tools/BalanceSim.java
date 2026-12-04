@@ -76,13 +76,13 @@ public final class BalanceSim {
      * Wild bosses and mini bosses: most a full army of the zone's strongest species may win its first defeat, and with
      * the boss's hero and its 3 army copies (beating a gate guard stays a real fight even with its hero).
      */
-    private static final double BOSS_TARGET = 0.65, BOSS_HERO_MAX = 0.85, MINI_TARGET = 0.80, MINI_HERO_MAX = 0.92;
+    private static final double BOSS_TARGET = 0.25, BOSS_HERO_MAX = 0.60, MINI_TARGET = 0.40, MINI_HERO_MAX = 0.75;
     /**
      * The defeats before the hero (army alone, then with 1 and 2 copies) must stay possible: the hero cap and LOSS_MIN
      * never push their win rates below this. Small armies (early zones) gain so much from the hero that both cannot hold
      * there.
      */
-    private static final double BOSS_FLOOR = 0.35, MINI_FLOOR = 0.50;
+    private static final double BOSS_FLOOR = 0.15, MINI_FLOOR = 0.25;
     /**
      * Army copies fight like a tamed species this many rungs above their zone's strongest species: a boss copy is 3 times
      * as strong as that species (log2(3) rungs), a mini boss copy twice.
@@ -94,6 +94,8 @@ public final class BalanceSim {
      * x2.45), written in the power of 4.0.0 (sqrt(health) x damage): 10^0.75 and 6^0.75.
      */
     private static final double BOSS_WILD_MIN = Math.pow(10, 0.75), MINI_WILD_MIN = Math.pow(6, 0.75);
+    /** 4.1.0: the wild state is also at least this many times as strong (power) as its own army copy. */
+    private static final double BOSS_COPY_MIN = 10, MINI_COPY_MIN = 6;
     /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even after SOLO_KILLS kills. */
     private static final double SOLO_MAX = 0.02;
     /**
@@ -410,10 +412,10 @@ public final class BalanceSim {
 
     // ------------------------------------------------------------------ SETUPS
 
-    /** The expected state when species t is met (in its own zone): {level, army size, Vitality rank}. */
+    /** The expected state when species t is met (in its own zone, camp ranks of 20 minutes in the zone before): {level, army size, Vitality rank}. */
     private static int[] expected(AnimalType t) {
         int level = (int) Math.round(Progression.levelAtRung(t.rung));
-        return new int[]{level, Progression.expectedArmy(level, t.zone), Progression.tierRanks(t.zone)[0]};
+        return new int[]{level, Progression.expectedArmy(level, t.zone - 1), Progression.tierRanks(t.zone - 1)[0]};
     }
 
     /**
@@ -599,13 +601,14 @@ public final class BalanceSim {
      *   <li>stronger while the army wins more than `withHero` with the boss's hero and 3 copies, or a win kills less
      *   than LOSS_MIN of the zone's strongest species, as long as the defeats before the hero stay above `floor`.</li>
      * </ol>
-     * In any case the wild state keeps `minRatio` times the power of the tamed zone's strongest species, and the shaman
+     * In any case the wild state keeps `minRatio` times the power of the tamed zone's strongest species and `copyRatio` times
+     * the power of its own army copy, and the shaman
      * with the boss's hero alone (after the most SOLO_KILLS kills) wins at most SOLO_MAX.
      */
-    private static double tuneGuard(AnimalType boss, double alone, double withHero, double floor, double minRatio) {
+    private static double tuneGuard(AnimalType boss, double alone, double withHero, double floor, double minRatio, double copyRatio) {
         AnimalType top = AnimalType.strongestOf(boss.zone);
         // power grows with the factor to the power 1.5 (sqrt(health) x damage)
-        double minMul = Progression.statMulOfPower(minRatio * power(top, "tamed", 0) / power(boss, "wild", 0));
+        double minMul = Progression.statMulOfPower(Math.max(minRatio * power(top, "tamed", 0), copyRatio * power(boss, "tamed", 0)) / power(boss, "wild", 0));
         double mid = (alone + floor) / 2;
         double lo = 0.02, hi = 200;
         for (int it = 0; it < 14; it++) {
@@ -667,7 +670,7 @@ public final class BalanceSim {
         return boss.summonType() != null ? boss.summonType() : boss.baseType();
     }
 
-    /** The expected state at a zone boss (end of the zone): {level, army size, Vitality rank}. */
+    /** The expected state at a zone boss (end of the zone, camp ranks of 20 minutes in that zone): {level, army size, Vitality rank}. */
     private static int[] bossFight(int z) {
         int level = Progression.entryLevel(z + 1);
         return new int[]{level, Progression.expectedArmy(level, z), Progression.tierRanks(z)[0]};
@@ -687,6 +690,11 @@ public final class BalanceSim {
     public static void main(String[] args) throws Exception {
         if (args.length > 1 && args[0].equals("probe")) {
             probe(args[1]);
+            return;
+        }
+        if (args.length > 0 && args[0].equals("camp")) {
+            campTable();
+            shamanTable();
             return;
         }
         if (args.length > 0 && args[0].equals("gold")) {
@@ -991,7 +999,7 @@ public final class BalanceSim {
         for (int z = 0; z < Progression.ZONES; z++) {
             AnimalType boss = bosses.get(z);
             calibrateCopy(boss, Progression.topRung(z) + BOSS_COPY_RUNGS);
-            double s = tuneGuard(boss, BOSS_TARGET, BOSS_HERO_MAX, BOSS_FLOOR, BOSS_WILD_MIN);
+            double s = tuneGuard(boss, BOSS_TARGET, BOSS_HERO_MAX, BOSS_FLOOR, BOSS_WILD_MIN, BOSS_COPY_MIN);
             AnimalType.BOSS_HP[z] = round3(AnimalType.BOSS_HP[z] * s);
             AnimalType.BOSS_DMG[z] = round3(AnimalType.BOSS_DMG[z] * s);
             boss.fixTamed = round3(boss.fixTamed / s);
@@ -1004,7 +1012,7 @@ public final class BalanceSim {
         // species 1 rung above the zone's strongest, the wild one MINI_TARGET alone and MINI_HERO_MAX with its hero
         for (AnimalType t : minis) {
             calibrateCopy(t, Progression.topRung(t.zone) + MINI_COPY_RUNGS);
-            double s = tuneGuard(t, MINI_TARGET, MINI_HERO_MAX, MINI_FLOOR, MINI_WILD_MIN);
+            double s = tuneGuard(t, MINI_TARGET, MINI_HERO_MAX, MINI_FLOOR, MINI_WILD_MIN, MINI_COPY_MIN);
             t.fixWild = round3(t.fixWild * s);
             AnimalType.layout();
             System.out.printf(Locale.ROOT, "%-18s fix wild %.3f, army copy fix %.4f%n", t.id, t.fixWild, t.fixTamed);
@@ -1104,8 +1112,8 @@ public final class BalanceSim {
         }
 
         System.out.println();
-        System.out.println("| Zone | Boss / mini boss | Level | Army | Strongest species army | With its hero and 3 copies | Second strongest army | Wild vs strongest | Copy vs strongest | Lone hero, " + SOLO_KILLS[SOLO_KILLS.length - 1] + " kills |");
-        System.out.println("|---|---|---|---|---|---|---|---|---|---|");
+        System.out.println("| Zone | Boss / mini boss | Level | Army | Strongest species army | One Leadership rank less | With its hero and 3 copies | Second strongest army | Wild vs strongest | Copy vs strongest | Wild vs copy | Lone hero, " + SOLO_KILLS[SOLO_KILLS.length - 1] + " kills |");
+        System.out.println("|---|---|---|---|---|---|---|---|---|---|---|---|");
         for (int z = 0; z < Progression.ZONES; z++) {
             List<AnimalType> guards = new ArrayList<>(AnimalType.miniBossesOf(z));
             guards.add(AnimalType.bossOfZone(z));
@@ -1114,12 +1122,13 @@ public final class BalanceSim {
             int[] e = bossFight(z);
             for (AnimalType boss : guards) {
                 double w1 = winRate(e[0], e[2], top, e[1], null, 0, false, z, escort(boss), 3, 3, boss, 1, TRIALS);
+                double wl = winRate(e[0], e[2], top, e[1] - 1, null, 0, false, z, escort(boss), 3, 3, boss, 1, TRIALS);
                 double wh = winRate(e[0], e[2], top, e[1], boss, COPIES, true, z, escort(boss), 3, 3, boss, 1, TRIALS);
                 double w2 = winRate(e[0], e[2], second, e[1], null, 0, false, z, escort(boss), 3, 3, boss, 1, TRIALS);
                 double strongest = power(top, "tamed", 0);
-                System.out.printf(Locale.ROOT, "| %d | %s%s | %d | %d | %s %s | %s | %s %s | x%s | x%.1f | %s |%n", z + 1, boss.displayName,
-                        boss.isMiniBoss() ? " (mini)" : "", e[0], e[1], top.displayName, pct(w1), pct(wh), second.displayName, pct(w2),
-                        com.example.app.ui.Gui.num(power(boss, "wild", 0) / strongest), power(boss, "tamed", 0) / strongest,
+                System.out.printf(Locale.ROOT, "| %d | %s%s | %d | %d | %s %s | %s | %s | %s %s | x%s | x%.1f | x%.1f | %s |%n", z + 1, boss.displayName,
+                        boss.isMiniBoss() ? " (mini)" : "", e[0], e[1], top.displayName, pct(w1), pct(wl), pct(wh), second.displayName, pct(w2),
+                        com.example.app.ui.Gui.num(power(boss, "wild", 0) / strongest), power(boss, "tamed", 0) / strongest, power(boss, "wild", 0) / power(boss, "tamed", 0),
                         pct(soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], 1, TRIALS)));
             }
         }
@@ -1167,9 +1176,8 @@ public final class BalanceSim {
      */
     private static void economy() {
         System.out.println();
-        System.out.println("| Zone | Packs for 4 levels | Essence / pack | Tier cost | Packs for the tier |");
-        System.out.println("|---|---|---|---|---|");
-        Upgrade[] main = {Upgrade.VITALITY, Upgrade.LEADERSHIP};
+        System.out.println("| Zone | Packs for 4 levels | Essence / pack |");
+        System.out.println("|---|---|---|");
         for (int z = 0; z < Progression.ZONES; z++) {
             int entry = Progression.entryLevel(z);
             double packs = 0, ess = 0;
@@ -1182,15 +1190,9 @@ public final class BalanceSim {
                 ess += t.essence * t.averagePack();
             }
             ess /= Math.max(1, AnimalType.natives(z).size());
-            int[] from = Progression.tierRanks(z), to = Progression.tierRanks(z + 1);
-            double cost = 0;
-            for (int i = 0; i < main.length; i++) {
-                for (int r = from[i]; r < Math.min(to[i], main[i].maxRank); r++) {
-                    cost += main[i].cost(r);
-                }
-            }
-            System.out.printf(Locale.ROOT, "| %d | %.0f | %.1f | %.0f | %.0f |%n", z + 1, packs, ess, cost, cost / ess);
+            System.out.printf(Locale.ROOT, "| %d | %.0f | %.1f |%n", z + 1, packs, ess);
         }
+        campTable();
 
         System.out.println();
         System.out.printf(Locale.ROOT, "| Level | Packs of zone 1's strongest (level %d) | Packs of zone 2's weakest (level %d) | Packs of zone 2's strongest (level %d) | Packs of zone 3's weakest (level %d) |%n",
@@ -1206,6 +1208,30 @@ public final class BalanceSim {
             System.out.println(row);
         }
         gold();
+    }
+
+    /** Camp upgrades: the rank each one reaches with Progression.CAMP_MINUTES of a zone's essence (each its own minutes). */
+    private static void campTable() {
+        System.out.println();
+        StringBuilder head = new StringBuilder("| Zone | Essence in " + (int) Progression.CAMP_MINUTES + " min |");
+        StringBuilder line = new StringBuilder("|---|---|");
+        for (Upgrade u : Upgrade.values()) {
+            if (u.maxRank > 1) {
+                head.append(' ').append(u.displayName).append(" |");
+                line.append("---|");
+            }
+        }
+        System.out.println(head);
+        System.out.println(line);
+        for (int z = 0; z < Progression.ZONES; z++) {
+            StringBuilder row = new StringBuilder(String.format(Locale.ROOT, "| %d | %.0f |", z + 1, Progression.campBudget(z)));
+            for (Upgrade u : Upgrade.values()) {
+                if (u.maxRank > 1) {
+                    row.append(' ').append(Progression.campRank(u, z)).append(" |");
+                }
+            }
+            System.out.println(row);
+        }
     }
 
     /**

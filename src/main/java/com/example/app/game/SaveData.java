@@ -28,10 +28,11 @@ public final class SaveData {
     /**
      * Balance version: 2 = species ladder (3.2.0), 3 = elite species and one-rung zone gap (3.4.0: the golden elites
      * are gone), 4 = boss copies 3 times the zone's strongest species (3.4.1), 5 = power is sqrt(health) x damage per
-     * second, health and damage x1.59 per rung (4.0.0). Older saves get their removed upgrades
+     * second, health and damage x1.59 per rung (4.0.0), 6 = camp upgrades x1.5 to x3 per rank, all ranks refunded (4.1.0).
+     * Older saves get their removed upgrades
      * refunded and their tamed creatures the current species stats.
      */
-    public static final int BALANCE = 5;
+    public static final int BALANCE = 6;
     private static SaveData current;
     private static boolean migrated;
 
@@ -385,6 +386,20 @@ public final class SaveData {
                 System.out.println("[SAVE] slot " + slot + ": Strength and Pack Bond refunded, +" + refund + " essence");
             }
         }
+        if (intOf(props, "balance") < 6) {
+            // 4.1.0: camp upgrades cost x1.5 to x3 per rank: every rank bought at the old prices is refunded and reset
+            long back = 0;
+            for (Upgrade u : Upgrade.values()) {
+                int rank = intOf(props, "upgrade." + u.name());
+                double[] old = OLD_PRICES[u.ordinal()];
+                back += refund(rank, (int) old[0], old[1]);
+                d.upgrades[u.ordinal()] = 0;
+            }
+            d.essence = (int) Math.min(Integer.MAX_VALUE, d.essence + back);
+            if (back > 0) {
+                System.out.println("[SAVE] slot " + slot + ": camp upgrades reset to the 4.1.0 prices, +" + back + " essence");
+            }
+        }
         Map<String, AnimalType> byName = new HashMap<>();
         for (AnimalType t : AnimalType.values()) {
             byName.put(t.name(), t);
@@ -472,6 +487,10 @@ public final class SaveData {
         }
         return d;
     }
+
+    /** {base cost, growth} of every upgrade before 4.1.0, in Upgrade order (refunded by saves of balance < 6). */
+    private static final double[][] OLD_PRICES = {
+            {25, 1.21}, {40, 1.26}, {60, 1.70}, {30, 1.60}, {40, 1.70}, {50, 1.70}, {40, 1.60}, {30, 1.50}, {150, 1}, {300, 1}};
 
     /** Spirit Essence spent on `rank` ranks of a removed upgrade (cost = base x growth^rank). */
     private static int refund(int rank, int base, double growth) {

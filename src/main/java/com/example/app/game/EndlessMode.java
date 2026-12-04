@@ -98,7 +98,7 @@ public class EndlessMode extends GameMode {
         clearTimer = -1;
         // Packs are tuned for the Adventure army (with Leadership): scale them to this run's army
         double armyShare = Math.min(1, w.army.cap / (double) Progression.expectedArmy(
-                (int) Math.round(Progression.levelAtRung(rung)), Progression.zoneOfRung(rung)));
+                (int) Math.round(Progression.levelAtRung(rung)), Progression.zoneOfRung(rung) - 1));
         int packs = Math.min(MAX_PACKS, 2 + wave / 6);
 
         if (wave % 5 == 0) {

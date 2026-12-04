@@ -114,9 +114,12 @@ public final class Progression {
         return BASE[z] + (zf - z) * (BASE[z + 1] - BASE[z]);
     }
 
-    /** Shaman health multiplier of a level: it follows the creatures' damage, so a level is ~x2 health. */
+    /**
+     * Shaman health multiplier of a level: it follows the creatures' damage one level behind (4.1.0: level L has the
+     * health level L-1 had before; levels 1 and 2 share the base health).
+     */
     public static double shamanHpMul(int level) {
-        return rungMul(rungAtLevel(level));
+        return rungMul(rungAtLevel(level - 1));
     }
 
     /** Level of a run started at the entrance of zone z (waystone), and the expected level when entering it. */
@@ -133,13 +136,37 @@ public final class Progression {
         return Math.max(0, Math.min(last, (int) Math.round(zone * (double) last / (zones - 1))));
     }
 
-    /** Camp upgrade tier k (0..10) expected in zone k: ranks of {Vitality, Leadership}. */
-    public static int[] tierRanks(int k) {
-        return new int[]{(int) Math.round(2.5 * k), 2 * k};
+    /** Minutes of farming a zone that set the camp upgrade ranks expected there (each upgrade its own minutes). */
+    public static final double CAMP_MINUTES = 20;
+
+    /** Spirit Essence of CAMP_MINUTES in zone z (Item.INCOME_PACKS_PER_MINUTE packs a minute, Fortune not counted). */
+    public static double campBudget(int z) {
+        return CAMP_MINUTES * Item.INCOME_PACKS_PER_MINUTE * AnimalType.PACK_ESSENCE * Math.pow(AnimalType.ZONE_ESSENCE, z);
     }
 
-    /** Army size expected at a level in zone z: 3 + level + Leadership of the zone's camp tier. */
-    public static int expectedArmy(int level, int zone) {
-        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + tierRanks(zone)[1]);
+    /** Most ranks of u that CAMP_MINUTES of zone z's essence buy (z < 0: none). */
+    public static int campRank(Upgrade u, int z) {
+        if (z < 0) {
+            return 0;
+        }
+        double budget = campBudget(Math.min(z, ZONES - 1));
+        int r = 0;
+        while (r < u.maxRank && u.totalCost(r + 1) <= budget) {
+            r++;
+        }
+        return r;
+    }
+
+    /**
+     * Camp ranks {Vitality, Leadership} expected after CAMP_MINUTES in zone k: the species of zone z are met with the
+     * ranks of zone z-1 (tierRanks(z - 1)), its boss and mini bosses with those of zone z.
+     */
+    public static int[] tierRanks(int k) {
+        return new int[]{campRank(Upgrade.VITALITY, k), campRank(Upgrade.LEADERSHIP, k)};
+    }
+
+    /** Army size expected at a level with the Leadership of 20 minutes in zone `campZone` (-1: none). */
+    public static int expectedArmy(int level, int campZone) {
+        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + tierRanks(campZone)[1]);
     }
 }

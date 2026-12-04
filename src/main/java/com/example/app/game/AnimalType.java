@@ -38,8 +38,8 @@ public final class AnimalType {
     /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
     public static final double BOSS_TAMED_SIZE = 0.55;
     /** Boss multipliers over a skirmisher on the rung of its zone's strongest species (tuned with the balance simulator). */
-    public static double[] BOSS_HP = {17.1, 24.3, 26.9, 40.1, 45.7, 49, 57.3, 50.9, 69.1, 93.1};
-    public static double[] BOSS_DMG = {1.54, 2.02, 2.13, 3.1, 3.4, 3.54, 4.05, 3.48, 4.66, 5.3};
+    public static double[] BOSS_HP = {25.3, 26.2, 27.7, 40.1, 44, 47.1, 54.2, 46.7, 65.5, 86.7};
+    public static double[] BOSS_DMG = {2.28, 2.18, 2.2, 3.1, 3.27, 3.4, 3.83, 3.19, 4.42, 4.94};
 
     /**
      * Role profile: hp, damage, seconds between attacks, speed, reach (tiles). Hp and damage are rescaled to the same

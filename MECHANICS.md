@@ -82,50 +82,56 @@ the army's regular creatures, while its copies and heroes last. Beating it leave
 strongest species alive, so the next fight means farming that species again. It never comes back stronger after
 a defeat.
 
-Balance (`tools.BalanceSim`, 160 simulated fights each): the expected level and army at the end of the zone, an
-army of the zone's strongest species **without heroes** for the first defeat, then with 1 and 2 army copies in
+Balance (`tools.BalanceSim`, 160 simulated fights each): the expected level at the end of the zone and the army
+size with the Leadership that 20 minutes of that zone's essence buy (camp table below), an army of the zone's
+strongest species **without heroes** for the first defeat, then with 1 and 2 army copies in
 it, then with 3 copies and the boss's hero (just unlocked). Each cell gives the win rate and, in brackets, the
 share of the zone's strongest species killed in the fights won. **Power** = square root of the health times the damage
-per second of one creature.
+per second of one creature. "One Leadership rank less": the first defeat with one creature fewer (the Sand Wyrm
+was retuned after that column was measured).
 
-| Zone | Guard | Level | Army | Army of | 1st defeat | 2nd (1 copy) | 3rd (2 copies) | With 3 copies and its hero | Wild vs the strongest species (power) |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | Old Grey Badger (mini) | 5 | 8 | Mole | 77% (44%) | 66% (55%) | 54% (78%) | 100% (96%) | x4 |
-| 1 | Hive Mother (mini) | 5 | 8 | Mole | 50% (50%) | 47% (81%) | 41% (99%) | 79% (100%) | x4 |
-| 1 | Rat King | 5 | 8 | Mole | 50% (66%) | 42% (98%) | 35% (100%) | 100% (100%) | x6 |
-| 2 | Elder Stag (mini) | 9 | 14 | Stag | 64% (57%) | 54% (65%) | 55% (81%) | 78% (92%) | x8 |
-| 2 | Goblin Chief (mini) | 9 | 14 | Stag | 74% (55%) | 64% (69%) | 61% (77%) | 79% (94%) | x9 |
-| 2 | Alpha Fox | 9 | 14 | Stag | 30% (68%) | 38% (88%) | 31% (96%) | 97% (100%) | x10 |
-| 3 | Mire Ogre (mini) | 13 | 20 | Crocodile | 81% (60%) | 58% (69%) | 56% (79%) | 75% (86%) | x12 |
-| 3 | Leech Mother (mini) | 13 | 20 | Crocodile | 61% (62%) | 57% (71%) | 48% (81%) | 57% (92%) | x10 |
-| 3 | Bog Hydra | 13 | 20 | Crocodile | 42% (69%) | 46% (74%) | 39% (81%) | 84% (91%) | x11 |
-| 4 | Bandit King (mini) | 17 | 26 | Sandworm | 35% (81%) | 36% (81%) | 38% (86%) | 51% (89%) | x15 |
-| 4 | Sandstorm Scorpion (mini) | 17 | 26 | Sandworm | 57% (71%) | 53% (76%) | 44% (82%) | 50% (87%) | x12 |
-| 4 | Sand Wyrm | 17 | 26 | Sandworm | 38% (73%) | 38% (81%) | 24% (87%) | 49% (95%) | x19 |
-| 5 | Goblin Warlord (mini) | 21 | 32 | Rock Golem | 52% (72%) | 68% (74%) | 68% (79%) | 89% (78%) | x21 |
-| 5 | Stone Ram (mini) | 21 | 32 | Rock Golem | 75% (67%) | 82% (73%) | 73% (75%) | 76% (72%) | x23 |
-| 5 | Canyon Behemoth | 21 | 32 | Rock Golem | 41% (71%) | 44% (77%) | 54% (78%) | 67% (82%) | x27 |
-| 6 | Harpy Queen (mini) | 25 | 38 | Troll | 63% (71%) | 68% (76%) | 71% (80%) | 91% (81%) | x24 |
-| 6 | Avalanche Troll (mini) | 25 | 38 | Troll | 62% (75%) | 71% (75%) | 69% (78%) | 91% (80%) | x29 |
-| 6 | Wolf Alpha | 25 | 38 | Troll | 51% (73%) | 61% (77%) | 73% (78%) | 97% (82%) | x29 |
-| 7 | Ice Wyrm (mini) | 29 | 44 | Mammoth | 63% (74%) | 69% (73%) | 74% (77%) | 91% (79%) | x32 |
-| 7 | Yeti Chieftain (mini) | 29 | 44 | Mammoth | 53% (78%) | 57% (79%) | 59% (80%) | 83% (82%) | x30 |
-| 7 | Frost Mammoth | 29 | 44 | Mammoth | 54% (76%) | 54% (78%) | 57% (83%) | 86% (83%) | x39 |
-| 8 | Myconid Elder (mini) | 33 | 50 | Crystal Golem | 51% (74%) | 70% (75%) | 72% (79%) | 86% (79%) | x29 |
-| 8 | Deep Worm (mini) | 33 | 50 | Crystal Golem | 54% (74%) | 63% (75%) | 67% (78%) | 84% (80%) | x37 |
-| 8 | Crystal Queen | 33 | 50 | Crystal Golem | 49% (78%) | 59% (81%) | 59% (82%) | 82% (84%) | x29 |
-| 9 | Hellhound Alpha (mini) | 37 | 56 | Magma Golem | 60% (78%) | 59% (80%) | 66% (79%) | 76% (84%) | x35 |
-| 9 | Fire Giant (mini) | 37 | 56 | Magma Golem | 64% (76%) | 68% (77%) | 72% (77%) | 91% (79%) | x37 |
-| 9 | Magma Titan | 37 | 56 | Magma Golem | 45% (79%) | 44% (80%) | 53% (82%) | 75% (84%) | x47 |
-| 10 | Ember Dragon | 41 | 60 | Obsidian Knight | 44% (78%) | 49% (79%) | 46% (81%) | 70% (84%) | x61 |
+| Zone | Guard | Level | Army | Army of | 1st defeat | 1st, one Leadership rank less | 2nd (1 copy) | 3rd (2 copies) | With 3 copies and its hero | Wild vs the strongest species (power) | Wild vs its army copy |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Old Grey Badger (mini) | 5 | 11 | Mole | 39% (55%) | 6% | 36% (73%) | 16% (89%) | 56% (98%) | x7 | x10.3 |
+| 1 | Hive Mother (mini) | 5 | 11 | Mole | 40% (62%) | 4% | 27% (75%) | 13% (96%) | 47% (98%) | x6 | x11.3 |
+| 1 | Rat King | 5 | 11 | Mole | 34% (62%) | 0% | 23% (83%) | 10% (98%) | 91% (99%) | x8 | x8.0 |
+| 2 | Elder Stag (mini) | 9 | 15 | Stag | 34% (65%) | 20% | 23% (75%) | 23% (78%) | 49% (92%) | x9 | x12.8 |
+| 2 | Goblin Chief (mini) | 9 | 15 | Stag | 30% (66%) | 15% | 34% (79%) | 16% (86%) | 43% (97%) | x10 | x12.9 |
+| 2 | Alpha Fox | 9 | 15 | Stag | 18% (76%) | 1% | 12% (87%) | 8% (96%) | 66% (99%) | x11 | x10.0 |
+| 3 | Mire Ogre (mini) | 13 | 20 | Crocodile | 33% (72%) | 19% | 28% (81%) | 17% (86%) | 36% (97%) | x13 | x17.5 |
+| 3 | Leech Mother (mini) | 13 | 20 | Crocodile | 53% (66%) | 38% | 38% (73%) | 33% (86%) | 43% (93%) | x10 | x18.0 |
+| 3 | Bog Hydra | 13 | 20 | Crocodile | 20% (74%) | 4% | 25% (84%) | 21% (90%) | 67% (96%) | x12 | x14.1 |
+| 4 | Bandit King (mini) | 17 | 24 | Sandworm | 43% (73%) | 26% | 34% (80%) | 32% (86%) | 41% (89%) | x15 | x19.6 |
+| 4 | Sandstorm Scorpion (mini) | 17 | 24 | Sandworm | 44% (75%) | 21% | 35% (83%) | 24% (85%) | 43% (92%) | x12 | x20.8 |
+| 4 | Sand Wyrm | 17 | 24 | Sandworm | 47% (67%) | - | 42% (75%) | 35% (81%) | 63% (94%) | x19 | x18.0 |
+| 5 | Goblin Warlord (mini) | 21 | 28 | Rock Golem | 27% (76%) | 19% | 36% (80%) | 33% (85%) | 48% (86%) | x20 | x23.3 |
+| 5 | Stone Ram (mini) | 21 | 28 | Rock Golem | 48% (75%) | 18% | 32% (77%) | 40% (83%) | 40% (86%) | x22 | x25.0 |
+| 5 | Canyon Behemoth | 21 | 28 | Rock Golem | 16% (81%) | 1% | 17% (85%) | 19% (93%) | 61% (94%) | x26 | x19.9 |
+| 6 | Harpy Queen (mini) | 25 | 33 | Troll | 36% (79%) | 18% | 34% (84%) | 36% (84%) | 69% (87%) | x22 | x25.6 |
+| 6 | Avalanche Troll (mini) | 25 | 33 | Troll | 31% (80%) | 17% | 34% (82%) | 45% (84%) | 57% (85%) | x28 | x31.3 |
+| 6 | Wolf Alpha | 25 | 33 | Troll | 13% (86%) | 1% | 17% (89%) | 35% (91%) | 66% (93%) | x28 | x20.9 |
+| 7 | Ice Wyrm (mini) | 29 | 37 | Mammoth | 16% (82%) | 6% | 26% (83%) | 28% (86%) | 51% (91%) | x30 | x33.6 |
+| 7 | Yeti Chieftain (mini) | 29 | 37 | Mammoth | 33% (79%) | 18% | 38% (81%) | 39% (84%) | 67% (87%) | x28 | x30.0 |
+| 7 | Frost Mammoth | 29 | 37 | Mammoth | 21% (83%) | 5% | 28% (84%) | 34% (87%) | 63% (88%) | x36 | x26.3 |
+| 8 | Myconid Elder (mini) | 33 | 42 | Crystal Golem | 29% (83%) | 20% | 37% (86%) | 44% (88%) | 52% (89%) | x27 | x31.9 |
+| 8 | Deep Worm (mini) | 33 | 42 | Crystal Golem | 27% (78%) | 21% | 39% (81%) | 40% (84%) | 53% (89%) | x35 | x41.0 |
+| 8 | Crystal Queen | 33 | 42 | Crystal Golem | 18% (84%) | 14% | 36% (86%) | 41% (89%) | 67% (90%) | x26 | x27.0 |
+| 9 | Hellhound Alpha (mini) | 37 | 46 | Magma Golem | 32% (81%) | 27% | 40% (83%) | 40% (86%) | 67% (85%) | x31 | x36.4 |
+| 9 | Fire Giant (mini) | 37 | 46 | Magma Golem | 23% (84%) | 21% | 35% (85%) | 33% (86%) | 51% (87%) | x35 | x39.6 |
+| 9 | Magma Titan | 37 | 46 | Magma Golem | 14% (83%) | 4% | 24% (87%) | 21% (89%) | 44% (89%) | x43 | x33.0 |
+| 10 | Ember Dragon | 41 | 51 | Obsidian Knight | 24% (81%) | 15% | 20% (82%) | 38% (82%) | 49% (84%) | x55 | x43.9 |
 
-The tuning (`BalanceSim.tuneGuard`) aims the first defeat at 50% (mini bosses 65%), keeps the defeats before the
-hero winnable, then makes the boss stronger until every win kills at least 60% of the zone's strongest species
-and the fights with its hero are won 85% or less (mini bosses 92%), as long as the defeats before the hero stay
-above 35% (mini bosses 50%). Boss fights flip from won to lost within a few percent of boss strength, so the
-win rates spread around their targets (4.0.0): first defeats 30-54% (mini bosses 35-81%), defeats with 1 or 2
-copies 24-82%, with the hero 49-100%. From zone 3 on, every win kills 60-95% of the zone's strongest species; in
-zones 1 and 2 the first defeat costs about half of them (44-68%), the next ones 55-100%. In the small armies of zones 1-2
+The tuning (`BalanceSim.tuneGuard`, 4.1.0) aims the first defeat at about 25% (mini bosses 40%), keeps the
+defeats before the hero above 15% (mini bosses 25%), then makes the boss stronger until every win kills at least 60%
+of the zone's strongest species and the fights with its hero are won 60% or less (mini bosses 75%). The wild state is
+also at least **10 times as powerful as its own army copy** (mini bosses 6 times; the Rat King 8 times, as 10 left
+the small zone 1 army no chance even with its hero). Boss fights flip from won to lost within a few percent of boss
+strength (the Leech Mother goes from 87% to 1% between x0.92 and x1.05, the Sand Wyrm from 51% to 7% between x0.994
+and x1), so the win rates spread around their targets; four guards were set by hand from `BalanceSim probe` (Rat
+King, Sand Wyrm, Leech Mother, Bandit King). Results: first defeats of zone bosses 13-47% (eight of ten at 13-34%),
+of mini bosses 16-53%; with one Leadership rank less 0-38% (zone bosses 0-15%); with 1 or 2 copies 8-45%; with the
+hero 36-91%. Every first win kills 55-86% of the zone's strongest species. Wild guards are x6 to x55 the power of
+that species and x8 to x44 the power of their army copy. In the small armies of zones 1-2
 a copy replaces one of the zone's strongest species and adds little against a boss that kills the weakest first,
 so the 2nd and 3rd defeats there are no easier than the first. Regular heroes, abilities and potions are not in
 these numbers.
@@ -181,8 +187,8 @@ Base (`AdventureMode.SHAMAN_HP`, `SHAMAN_DMG`, `World.spawnPlayer`): **100 healt
 
 | Source | Effect | Where |
 |---|---|---|
-| **Level** | Health follows the damage of the creatures of your level: x1.59 per rung, about **x3.2 per level** (a zone spans 4 levels and 7 to 10 rungs: x2.2 to x3.2). Level 5 = x101 (10 100 hp), level 8 = x2290 (229 000 hp). The species of your level need 6 to 24 hits to kill you, the species one level above 1 to 8 (table below) | `Progression.shamanHpMul`, `World.refreshPlayerStats` |
-| **Vitality** (camp, 25 ranks) | **+12% health per rank** (rank 25 = x4) | `World.applyUpgrades` |
+| **Level** | Health follows the damage of the creatures of the level **before** yours (4.1.0; levels 1 and 2 share 100 hp): x1.59 per rung, about **x3.2 per level** (a zone spans 4 levels and 7 to 10 rungs: x2.2 to x3.2). Level 5 = x32 (3 200 hp), level 8 = x812 (81 200 hp). The species of your level need 2 to 19 hits to kill you (mostly 3 to 8), the species one level above 1 to 5 (table below) | `Progression.shamanHpMul`, `World.refreshPlayerStats` |
+| **Vitality** (camp, 25 ranks, x1.5 essence per rank) | **+12% health per rank** (rank 25 = x4; 20 minutes of a zone's essence buy rank 5 in zone 1, 15 in zone 10) | `World.applyUpgrades` |
 | Level up | Fully heals the shaman | `World.gainXp` |
 
 Levels match the species: every species has a **level** (the bestiary's Lv column, `AnimalType.level`), the
@@ -193,21 +199,21 @@ share a level; bosses from their power). Hits one creature needs to kill a shama
 | Level | Shaman HP | Species of that level | Hits they need | Species one level above | Hits they need |
 |---|---|---|---|---|---|
 | 1 | 100 | Mouse - Sparrow | 19 to 7 | Frog - Bee Swarm | 5 to 4 |
-| 2 | 317 | Frog - Bee Swarm | 16 to 11 | Rabbit - Hedgehog | 6 to 4 |
-| 3 | 1008 | Rabbit - Hedgehog | 20 to 12 | Beetle - Mole | 7 to 3 |
-| 4 | 3200 | Beetle - Mole | 24 to 9 | Fox - Forest Sprite | 6 to 3 |
-| 5 | 10.1K | Fox - Forest Sprite | 20 to 9 | Goblin Archer - Wildcat | 3 to 2 |
-| 6 | 28.7K | Goblin Archer - Wildcat | 9 to 6 | Badger - Boar | 8 to 4 |
-| 7 | 81.2K | Badger - Boar | 23 to 10 | Forest Spider - Stag | 6 to 4 |
-| 8 | 229K | Forest Spider - Stag | 16 to 11 | Leech - Toad | 8 to 3 |
-| 12 | 20.8M | Marsh Viper - Crocodile | 14 to 10 | Fire Ant Swarm - Cactling | 7 to 2 |
-| 16 | 2.11B | Scorpion - Sandworm | 14 to 10 | Coyote - Bat | 6 to 2 |
-| 20 | 214B | Ram - Rock Golem | 15 to 15 | Wolf - Harpy | 6 to 2 |
-| 24 | 10.9T | Eagle - Troll | 18 to 18 | Snow Owl - Penguin | 7 to 1 |
-| 28 | 879T | Polar Bear - Mammoth | 16 to 15 | Spore Shooter - Spore Imp | 4 to 1 |
-| 32 | 63.1Qa | Cave Troll - Crystal Golem | 18 to 16 | Fire Imp - Ash Wolf | 4 to 3 |
-| 36 | 5.71Qi | Drake - Magma Golem | 15 to 14 | Dragon Whelp - Kobold Spearman | 6 to 4 |
-| 40 | 205Qi | Obsidian Knight | 21 to 21 | - | - |
+| 2 | 100 | Frog - Bee Swarm | 5 to 4 | Rabbit - Hedgehog | 2 to 1 |
+| 3 | 317 | Rabbit - Hedgehog | 6 to 4 | Beetle - Mole | 2 to 1 |
+| 4 | 1008 | Beetle - Mole | 7 to 3 | Fox - Forest Sprite | 2 to 1 |
+| 5 | 3200 | Fox - Forest Sprite | 6 to 3 | Goblin Archer - Wildcat | 1 to 1 |
+| 6 | 10.1K | Goblin Archer - Wildcat | 3 to 2 | Badger - Boar | 3 to 1 |
+| 7 | 28.7K | Badger - Boar | 8 to 4 | Forest Spider - Stag | 2 to 1 |
+| 8 | 81.2K | Forest Spider - Stag | 6 to 4 | Leech - Toad | 3 to 1 |
+| 12 | 6.55M | Marsh Viper - Crocodile | 4 to 3 | Fire Ant Swarm - Cactling | 2 to 0 |
+| 16 | 665M | Scorpion - Sandworm | 4 to 3 | Coyote - Bat | 2 to 1 |
+| 20 | 67.6B | Ram - Rock Golem | 5 to 5 | Wolf - Harpy | 2 to 1 |
+| 24 | 4.32T | Eagle - Troll | 7 to 7 | Snow Owl - Penguin | 3 to 0 |
+| 28 | 277T | Polar Bear - Mammoth | 5 to 5 | Spore Shooter - Spore Imp | 1 to 0 |
+| 32 | 22.3Qa | Cave Troll - Crystal Golem | 6 to 6 | Fire Imp - Ash Wolf | 2 to 1 |
+| 36 | 1.80Qi | Drake - Magma Golem | 5 to 4 | Dragon Whelp - Kobold Spearman | 2 to 1 |
+| 40 | 91.5Qi | Obsidian Knight | 9 to 9 | - | - |
 
 ### Healing
 
@@ -244,7 +250,7 @@ army size = **3 + level + Leadership rank**, at most **60** (`World.updateArmyCa
 | Source | Effect |
 |---|---|
 | **Level** | +1 creature per level |
-| **Leadership** (camp, 20 ranks) | +1 creature per rank |
+| **Leadership** (camp, 10 ranks, x3 essence per rank) | +1 creature per rank (20 minutes of a zone's essence buy rank 3 in zone 1, 7 in zone 10) |
 
 ### Strength: the species you tame
 
@@ -392,24 +398,43 @@ reward packs (elites 2, mini bosses 4, bosses 8) and the cycle's reward bonus. P
 | Who they attack | A wild creature goes for the nearest member of your party it can see (shaman, army or hero). Once fighting, it switches to another one that is clearly closer (within 75% of the distance, `World.wildBehaviour`), so the shaman is no longer chased through his army after being hit first. Bosses and mini bosses go for the weakest creature within 4 tiles instead |
 | Species fights | In Adventure, an aggressive creature attacks another species' roaming pack within **5 tiles** (`World.RIVAL_TILES`), its whole pack joins in (8 tiles once angry; passive species only fight back), and a pack only angry at another species does not look for you farther than usual. A strong species dragged into a weaker zone clears it; creatures killed by another species give no XP, essence or taming. Bosses, mini bosses, their escorts and Endless waves stay out of it (`World.isRival`) |
 | Packs around you | **18 packs** (225 creatures at most) in a 24-42 tile ring around the shaman, refilled as they die or fall behind (`OpenWorldSpawner.TARGET_PACKS`): you meet packs 1.5x as often as in 3.5.0 (12 packs) |
-| Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) wins the first defeat about 35-65% of the time (mini bosses 50-80%); at least 5.6 times the power of that species (mini bosses 3.8), never beaten by the shaman and the boss hero alone, never stronger after a defeat. They go for the weakest creature within 4 tiles first, so a win kills most of the zone's strongest species in the army |
+| Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) with the Leadership and Vitality 20 minutes of the zone's essence buy wins the first defeat about a quarter of the time (13-47%; mini bosses 16-53%); at least 5.6 times the power of that species (mini bosses 3.8) and 10 times its own army copy (mini bosses 6, the Rat King 8), never beaten by the shaman and the boss hero alone, never stronger after a defeat. They go for the weakest creature within 4 tiles first, so a win kills most of the zone's strongest species in the army |
 | Adventure cycles | After beating the Ember Dragon, each new cycle gives enemies **+50%** health and damage (and rewards +25%) |
 | Endless waves | Half a rung per wave (power x1.41 per wave); past the strongest species, wild stats keep growing x1.59 per rung (power x2). A boss every 10 waves, a mini boss on the other multiples of 5 |
 
 ## Camp upgrades at a glance
 
-| Upgrade | Per rank | Max | Affects |
-|---|---|---|---|
-| Vitality | +12% health | 25 | Shaman health |
-| Leadership | +1 army size | 20 | Army size |
-| Companions | +1 starting creature | 5 | Army at start |
-| Swiftness | +5% speed, -8% dash cooldown | 5 | Shaman movement |
-| Wisdom | +10% XP | 5 | Leveling speed |
-| Fortune | +10% essence | 5 | Camp progress |
-| Herbalism | +2% potion chance | 5 | Shaman healing |
-| Taming | +5% taming chance | 10 | Army growth |
-| War Cry | Unlocks ability 2 | 1 | Army damage (temporary) |
-| Spirit Bolt | Unlocks ability 3 | 1 | Shaman damage (area) |
+| Upgrade | Per rank | Max | First rank (essence) | Each rank costs | Affects |
+|---|---|---|---|---|---|
+| Vitality | +12% health | 25 | 20 | x1.5 | Shaman health |
+| Leadership | +1 army size | 10 | 20 | **x3** | Army size |
+| Companions | +1 starting creature | 5 | 60 | x2.5 | Army at start |
+| Swiftness | +5% speed, -8% dash cooldown | 5 | 30 | x2 | Shaman movement |
+| Wisdom | +10% XP | 5 | 40 | x2.2 | Leveling speed |
+| Fortune | +10% essence | 5 | 50 | x2.2 | Camp progress |
+| Herbalism | +2% potion chance | 5 | 40 | x2 | Shaman healing |
+| Taming | +5% taming chance | 10 | 30 | x1.8 | Army growth |
+| War Cry | Unlocks ability 2 | 1 | 150 | - | Army damage (temporary) |
+| Spirit Bolt | Unlocks ability 3 | 1 | 300 | - | Shaman damage (area) |
 
-Cost of a rank: base cost x growth^rank (`Upgrade`). Endless runs use no camp upgrades (War Cry and Spirit Bolt
-are unlocked there from the start).
+Cost of a rank: first rank x growth^rank (`Upgrade`). Since 4.1.0 every upgrade is exponentially expensive, so
+the rank reachable is known: 20 minutes of farming a zone (4 packs a minute, `Item.INCOME_PACKS_PER_MINUTE`, Fortune
+not counted) bring 320 x 1.6^zone Spirit Essence, and each upgrade gets its own 20 minutes (`Progression.campRank`).
+The balance simulator gives the zone's own species the ranks of 20 minutes in the zone before, and its boss and
+mini bosses the ranks of 20 minutes in that zone:
+
+| Zone | Essence in 20 min | Vitality | Leadership | Companions | Swiftness | Wisdom | Fortune | Herbalism | Taming |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 320 | 5 | 3 | 2 | 3 | 2 | 2 | 3 | 3 |
+| 2 | 512 | 6 | 3 | 2 | 4 | 3 | 3 | 3 | 4 |
+| 3 | 819 | 7 | 4 | 3 | 4 | 4 | 3 | 4 | 5 |
+| 4 | 1311 | 8 | 4 | 3 | 5 | 4 | 4 | 5 | 6 |
+| 5 | 2097 | 9 | 4 | 4 | 5 | 5 | 4 | 5 | 6 |
+| 6 | 3355 | 10 | 5 | 4 | 5 | 5 | 5 | 5 | 7 |
+| 7 | 5369 | 12 | 5 | 5 | 5 | 5 | 5 | 5 | 8 |
+| 8 | 8590 | 13 | 6 | 5 | 5 | 5 | 5 | 5 | 9 |
+| 9 | 13744 | 14 | 6 | 5 | 5 | 5 | 5 | 5 | 10 |
+| 10 | 21990 | 15 | 7 | 5 | 5 | 5 | 5 | 5 | 10 |
+
+Saves from before 4.1.0 get every rank refunded at the old prices and reset to 0 (save balance 6). Endless runs use no camp upgrades (War
+Cry and Spirit Bolt are unlocked there from the start).

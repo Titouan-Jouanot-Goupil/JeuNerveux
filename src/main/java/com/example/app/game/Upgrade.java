@@ -1,19 +1,21 @@
 package com.example.app.game;
 
 /**
- * Permanent upgrades bought with Spirit Essence in the Shaman Camp. None of them makes the army stronger:
+ * Permanent upgrades bought with Spirit Essence in the Shaman Camp. Every rank costs `growth` times the one before
+ * (4.1.0: Leadership x3), so the rank reachable with {@link Progression#CAMP_MINUTES} minutes of a zone's essence is
+ * known ({@link Progression#campRank}). None of them makes the army stronger:
  * only items will (shop). Strength and Pack Bond were removed in 3.2.0 and refunded ({@link SaveData}).
  */
 public enum Upgrade {
     //          name           description per rank                       max  base  growth
-    VITALITY   ("Vitality",    "+12% shaman health",                       25,  25,   1.21),
-    LEADERSHIP ("Leadership",  "+1 army size",                             20,  40,   1.26),
-    COMPANIONS ("Companions",  "Start each run with +1 tamed creature",      5,  60,   1.70),
-    SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   1.60),
-    WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   1.70),
-    FORTUNE    ("Fortune",     "+10% Spirit Essence",                       5,  50,   1.70),
-    HERBALISM  ("Herbalism",   "+2% potion drop chance",                    5,  40,   1.60),
-    TAMING     ("Taming",      "+5% chance to tame a defeated animal",     10,  30,   1.50),
+    VITALITY   ("Vitality",    "+12% shaman health",                       25,  20,   1.50),
+    LEADERSHIP ("Leadership",  "+1 army size",                             10,  20,   3.00),
+    COMPANIONS ("Companions",  "Start each run with +1 tamed creature",      5,  60,   2.50),
+    SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   2.00),
+    WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   2.20),
+    FORTUNE    ("Fortune",     "+10% Spirit Essence",                       5,  50,   2.20),
+    HERBALISM  ("Herbalism",   "+2% potion drop chance",                    5,  40,   2.00),
+    TAMING     ("Taming",      "+5% chance to tame a defeated animal",     10,  30,   1.80),
     WAR_CRY    ("War Cry",     "Unlock ability 2: army +50% damage for 6 s", 1, 150,   1.00),
     SPIRIT_BOLT("Spirit Bolt", "Unlock ability 3: spirit blast around you",  1, 300,   1.00);
 
@@ -34,5 +36,14 @@ public enum Upgrade {
     /** Cost of buying the next rank when the current rank is `rank`. */
     public int cost(int rank) {
         return (int) Math.round(baseCost * Math.pow(growth, rank));
+    }
+
+    /** Spirit Essence for the first `ranks` ranks. */
+    public long totalCost(int ranks) {
+        long sum = 0;
+        for (int r = 0; r < ranks; r++) {
+            sum += cost(r);
+        }
+        return sum;
     }
 }
