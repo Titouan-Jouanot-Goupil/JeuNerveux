@@ -32,6 +32,8 @@ public class SaveSlotsScreen implements Screen {
     /** Slot of the new game whose rival personalities are being chosen (0 = none), and the choice. */
     private int picking;
     private final boolean[] chosen = new boolean[com.example.app.game.bots.Personality.values().length];
+    /** Furthest zone a rival may first appear in (1 = all start with you, up to 9; 4.10.0). */
+    private int maxStartZone = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
 
     public SaveSlotsScreen(GameCanvas gc) {
         this.gc = gc;
@@ -93,6 +95,7 @@ public class SaveSlotsScreen implements Screen {
                 // First the rival shamans: 3 random personalities preselected (0 to 5 can be chosen)
                 picking = slot;
                 java.util.Arrays.fill(chosen, false);
+                maxStartZone = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
                 java.util.List<Integer> order = new java.util.ArrayList<>();
                 for (int i = 0; i < chosen.length; i++) {
                     order.add(i);
@@ -149,7 +152,7 @@ public class SaveSlotsScreen implements Screen {
         var all = com.example.app.game.bots.Personality.values();
         int w = gc.screenWidth, h = gc.screenHeight;
         Gui.dim(g2, w, h, 150);
-        int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 64, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
+        int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 104, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
         Gui.panel(g2, px, py, pw, ph);
         Gui.textCentered(g2, "Your rivals", w / 2, py + 36, Gui.H2, Gui.GOLD);
         Gui.textCentered(g2, "Rival shamans share this world: choose as many as you like, one per personality.", w / 2, py + 60,
@@ -186,6 +189,16 @@ public class SaveSlotsScreen implements Screen {
             y += rowH;
         }
         Gui.textCentered(g2, count == 0 ? "No rivals: you play alone" : count + (count == 1 ? " rival" : " rivals"), w / 2, y + 16, Gui.SMALL_BOLD, count > 0 ? Gui.GOLD : Gui.MUTED);
+        // Where they may first appear: some rivals (not a Traitor, half of them) start further on, geared for their zone
+        int ry = y + 30, minus = w / 2 - 250, plus = w / 2 + 214;
+        if (Gui.button(gc, g2, minus, ry, 36, 30, "<", maxStartZone > 1)) {
+            maxStartZone--;
+        }
+        if (Gui.button(gc, g2, plus, ry, 36, 30, ">", maxStartZone < com.example.app.game.bots.BotShaman.MAX_START_ZONE)) {
+            maxStartZone++;
+        }
+        Gui.textCentered(g2, maxStartZone == 1 ? "Every rival starts in zone 1, with you"
+                : "Some rivals may start further on: up to zone " + maxStartZone, w / 2, ry + 20, Gui.SMALL_BOLD, maxStartZone > 1 ? Gui.GOLD : Gui.MUTED);
         int bw = 150, bh = 38, by = py + ph - 52;
         if (Gui.button(gc, g2, w / 2 - bw - 10, by, bw, bh, "Cancel", true)) {
             picking = 0;
@@ -200,6 +213,7 @@ public class SaveSlotsScreen implements Screen {
             SaveData s = SaveData.create(picking);
             s.bots.setProperty("bots.personalities", sb.toString());
             s.bots.setProperty("bots.count", String.valueOf(count));
+            s.bots.setProperty("bots.maxStartZone", String.valueOf(maxStartZone));
             s.save();
             picking = 0;
             gc.startAdventure();

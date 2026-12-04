@@ -34,6 +34,8 @@ public final class BotShaman {
 
     /** At most one bot per personality (5); saves made before 4.7.0 have 3. */
     public static final int MAX = Personality.values().length, DEFAULT_COUNT = 3;
+    /** Furthest zone (1-based) a new rival may first appear in: chosen at new game, 1 to 9 (4.10.0); 5 before. */
+    public static final int DEFAULT_MAX_START_ZONE = 5, MAX_START_ZONE = 9;
     public static final double MATERIALIZE_TILES = 24, DEMATERIALIZE_TILES = 32;
     public static final double RESPAWN_SECONDS = 60;
     /** Packs a bot farms per minute when it is far (the player's farming pace, Item.INCOME_PACKS_PER_MINUTE = 4, a bit lower). */
@@ -99,17 +101,22 @@ public final class BotShaman {
         this.brain = new BotBrain(this);
     }
 
-    /** A new bot at the world's start, level 1, with this personality. */
-    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, java.util.Random rnd) {
+    /**
+     * A new bot with this personality: at the world's start, level 1, or (not a Traitor, LATE_START_CHANCE) first
+     * appearing in zones 2 to maxStartZone, geared for its zone. maxStartZone (1 to 9) is chosen at new game (4.10.0):
+     * 1 keeps every rival in zone 1 with the player.
+     */
+    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, java.util.Random rnd, int maxStartZone) {
         BotShaman b = new BotShaman(w, adv, index);
         b.personality = p;
         b.name = NAMES[rnd.nextInt(NAMES.length)];
-        // A bot that never attacks on sight may first appear further on (zones 2 to 5), geared for that zone; a
+        // A bot that never attacks on sight may first appear further on (zones 2 to maxStartZone), geared for that zone; a
         // Traitor always starts in zone 1 from zero, like the player
         int zones = adv.info().zones;
         String[] forced = System.getProperty("jn.botStartZones", "").split(",");
         int start = index < forced.length && !forced[index].isBlank() ? Math.max(1, Integer.parseInt(forced[index].trim())) - 1
-                : p != Personality.TRAITOR && zones > 1 && rnd.nextDouble() < LATE_START_CHANCE ? 1 + rnd.nextInt(Math.min(4, zones - 1)) : 0;
+                : p != Personality.TRAITOR && Math.min(maxStartZone, zones) > 1 && rnd.nextDouble() < LATE_START_CHANCE
+                ? 1 + rnd.nextInt(Math.min(maxStartZone, zones) - 1) : 0;
         if (start > 0 && p != Personality.TRAITOR) {
             b.gearFor(Math.min(start, zones - 1), rnd);
         } else {

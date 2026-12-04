@@ -344,7 +344,7 @@ meet them anywhere.
 
 - **Where they start** (4.6.0): in zone 1 where the mice live (the first fifth of the zone's road, 15 to 45 tiles from
   the camp), never at the camp; a bot that never attacks on sight (Kind, Vengeful, Mercenary, Honorable) may first
-  appear in zones 2 to 5 instead (one chance in two), geared for that zone: its entry level, the camp ranks of 20
+  appear in zones 2 to N instead (one chance in two; N is chosen on the rivals screen of a new game, from 1 = every rival starts with you to 9, 5 by default and on older saves, 4.10.0), geared for that zone: its entry level, the camp ranks of 20
   minutes of the zone before, a hero of each zone before (up to 5), a full army of the zone's weakest species, some
   gold and 2 potions; its earlier bosses stay unbeaten, so no gate opens for it. A Traitor always starts in zone 1
   from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone.

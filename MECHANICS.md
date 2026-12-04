@@ -445,7 +445,7 @@ Up to five rival shamans per save (0 to 5, one per personality, chosen with the 
 
 | Rule | Value |
 |---|---|
-| Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2-5 geared: entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species |
+| Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2 to N geared (N chosen at new game, 1 to 9, default 5: `bots.maxStartZone`, 4.10.0): entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species |
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
 | Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, the others 1: it buys the best weight per essence it can afford |
 | Real unit | Within 24 tiles of the player; stored on paper beyond 32 tiles (4.9.0, it was 48 and 64: the bots near you kept falling to the roaming rats of the start and never grew) |

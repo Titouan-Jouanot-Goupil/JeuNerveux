@@ -52,6 +52,7 @@ Each milestone is one commit; the version is in the commit message.
 | M43 | v4.8.0 | Achievements: 19, earned once for every save, with a panel | Done |
 | M44 | v4.8.1 | The world map shows how old a rival marker is | Done |
 | M45 | v4.9.0 | Bots keep up with the player; hire a Mercenary to hunt a rival; Race against the clock | Done |
+| M46 | v4.10.0 | Choose how far rivals may first appear (zone 1 to 9) | Done |
 
 ---
 
@@ -1346,3 +1347,16 @@ then said "Job done."; three bots from zone 1 next to an idle player: 0.8 left t
 minutes; 1.3 stopped at 9 beetles (56K); 2.0 reached 167K in 11 minutes (too fast); 1.4 with heroes: about 200K at 20
 minutes with moles, Rat King fights at 45-50%, one bot beat it and reached zone 2 by 25 minutes; Achievements panel
 shows 20 entries, none cut; no errors.
+
+## M46 — v4.10.0: choose how far rivals may first appear
+
+The user asked to choose, at new game, whether some rivals start in other zones and how far at most, from 1 to 9.
+- The rivals screen of a new game has a "<  >" row under the rival count: "Every rival starts in zone 1, with you" at
+  1, "Some rivals may start further on: up to zone N" from 2 to 9 (default 5, the old rule). Saved as
+  `bots.maxStartZone`; older saves keep 5. The rest of the rule is unchanged: a Traitor always starts in zone 1, the
+  others have one chance in two to start in a zone from 2 to N, geared for it (`BotShaman.create`).
+- READMEs, MECHANICS.
+
+Checks: three new games at "up to zone 9": rivals first appeared in zones 1, 1, 2 / 6, 6, 5 / 1, 1, 1 (the last with
+a Traitor), `bots.maxStartZone=9` saved; two new games at "zone 1": all six rivals in zone 1; the screen shows both
+texts, ">" greyed at 9; no errors.

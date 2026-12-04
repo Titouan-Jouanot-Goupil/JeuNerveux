@@ -452,11 +452,19 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         rest.removeAll(pick);
         java.util.Collections.shuffle(rest, rnd);
         pick.addAll(rest);
+        // How far a new rival may first appear: chosen at new game (1 to 9, 4.10.0); older saves zone 5
+        int maxStart = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
+        try {
+            maxStart = Integer.parseInt(save.bots.getProperty("bots.maxStartZone", String.valueOf(maxStart)).trim());
+        } catch (NumberFormatException e) {
+            // keep the default
+        }
+        maxStart = Math.max(1, Math.min(com.example.app.game.bots.BotShaman.MAX_START_ZONE, maxStart));
         String[] names = com.example.app.game.bots.BotShaman.pickNames(rnd, count);
         for (int i = 0; i < count; i++) {
             com.example.app.game.bots.BotShaman b = com.example.app.game.bots.BotShaman.load(w, this, i, save.bots);
             if (b == null) {
-                b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd);
+                b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
                 b.name = names[i];
                 System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,
                         b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level, b.deployed.size(), b.stored.size());
