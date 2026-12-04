@@ -22,9 +22,9 @@ public final class AnimalType {
 
     // ------------------------------------------------------------------ BALANCE (ladder and role formula)
 
-    /** Hp and damage of a skirmisher on rung 0 (the weakest creature); each rung multiplies them by sqrt(2). */
+    /** Hp and damage of a skirmisher on rung 0 (the weakest creature); each rung multiplies them by Progression.RUNG_STAT. */
     public static final double BASE_HP = 40, BASE_DMG = 5;
-    /** Experience of a whole pack on rung 0 (x sqrt(2) per rung, like the stats). */
+    /** Experience of a whole pack on rung 0 (x Progression.RUNG_STAT per rung, like the stats). */
     public static final double PACK_XP = 10;
     /** Spirit Essence of a whole pack in zone 1, x ZONE_ESSENCE per zone. */
     public static final double PACK_ESSENCE = 4, ZONE_ESSENCE = 1.6;
@@ -38,13 +38,16 @@ public final class AnimalType {
     /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
     public static final double BOSS_TAMED_SIZE = 0.55;
     /** Boss multipliers over a skirmisher on the rung of its zone's strongest species (tuned with the balance simulator). */
-    public static double[] BOSS_HP = {16.7, 24, 26.4, 39.5, 44.7, 48.4, 56.6, 50.6, 68.8, 93};
-    public static double[] BOSS_DMG = {1.5, 1.99, 2.1, 3.05, 3.33, 3.5, 4, 3.47, 4.64, 5.3};
+    public static double[] BOSS_HP = {17.1, 24.3, 26.9, 40.1, 45.7, 49, 57.3, 50.9, 69.1, 93.1};
+    public static double[] BOSS_DMG = {1.54, 2.02, 2.13, 3.1, 3.4, 3.54, 4.05, 3.48, 4.66, 5.3};
 
-    /** Role profile: hp, damage, seconds between attacks, speed, reach (tiles). Hp and damage are rescaled to the same power. */
+    /**
+     * Role profile: hp, damage, seconds between attacks, speed, reach (tiles). Hp and damage are rescaled to the same
+     * power (sqrt(health) x damage per second): a tank puts it into health, an assassin or a bomber into damage.
+     */
     private record Role(double hp, double dmg, double atk, double speed, double reach) {
         double power() {
-            return dmg / atk * hp;
+            return Progression.power(hp, dmg / atk);
         }
     }
 
@@ -155,7 +158,7 @@ public final class AnimalType {
 
         Role r = ROLES.getOrDefault(role, ROLES.get("skirmisher"));
         // Same power for every role: only the split between health and damage changes
-        double shape = boss ? 1 : Math.sqrt(ROLES.get("skirmisher").power() / r.power());
+        double shape = boss ? 1 : Progression.statMulOfPower(ROLES.get("skirmisher").power() / r.power());
         hpShape = r.hp() * shape;
         dmgShape = r.dmg() * shape;
         atk = r.atk();
@@ -487,20 +490,20 @@ public final class AnimalType {
         return packMin + (int) (Math.random() * (packMax - packMin + 1));
     }
 
-    /** Rough strength used to compare minions (dps * hp). */
+    /** Power of the wild creature: sqrt(health) x damage per second (Progression.power). */
     public double power() {
-        return (dmg / atk) * hp;
+        return Progression.power(hp, dmg / atk);
     }
 
     /**
      * Ladder position of the wild creature: its rung for regular species and elites; for bosses and mini bosses the
-     * rung a regular species as strong (health x damage per second) would sit on.
+     * rung a regular species as strong (sqrt(health) x damage per second) would sit on.
      */
     public double wildRung() {
         if (!boss) {
             return rung;
         }
-        double ref = BASE_HP * BASE_DMG / 0.9;      // a plain skirmisher on rung 0
+        double ref = Progression.power(BASE_HP, BASE_DMG / 0.9);      // a plain skirmisher on rung 0
         return Math.log(power() / ref) / Math.log(2);
     }
 

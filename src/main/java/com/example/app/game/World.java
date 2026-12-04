@@ -1565,14 +1565,18 @@ public class World {
 
     // ------------------------------------------------------------------ DRAW
 
-    /** Size of strength on screen: 0.8 for the weakest species of the tier, 1.2 for its strongest (0.7 - 1.35 beyond). */
+    /** Size of strength on screen: 0.8 for the weakest species of its zone, 1.2 for its strongest (0.7 - 1.35 beyond). */
     public static final double SCALE_WEAKEST = 0.8, SCALE_STRONGEST = 1.2, SCALE_MIN = 0.7, SCALE_MAX = 1.35;
 
-    /** Drawing scale of a creature: where its species sits on the ladder of the tier the shaman is in. */
-    public static double drawScale(Unit u, int tier) {
-        if (tier < 0 || u.isPlayer || u.boss || u.type == null) {
+    /**
+     * Drawing scale of a creature (since 4.0.0): where its species sits on the ladder of its own zone (the zone it
+     * lives in), so a species keeps the same size wherever it is met.
+     */
+    public static double drawScale(Unit u) {
+        if (u.isPlayer || u.boss || u.type == null || u.type.zone < 0) {
             return 1;
         }
+        int tier = Math.min(u.type.zone, Progression.ZONES - 1);
         double base = Progression.baseRung(tier), span = Math.max(1, Progression.topRung(tier) - base);
         double rel = (u.type.rung - base) / span;
         return Math.max(SCALE_MIN, Math.min(SCALE_MAX, SCALE_WEAKEST + (SCALE_STRONGEST - SCALE_WEAKEST) * rel));
@@ -1608,9 +1612,8 @@ public class World {
             }
             drawList.set(j + 1, key);
         }
-        int tier = mode.creatureTier();
         for (Unit u : drawList) {
-            u.drawScale = drawScale(u, tier);
+            u.drawScale = drawScale(u);
             u.draw(g2, camX, camY);
         }
         mode.drawWeather(g2, camX, camY);

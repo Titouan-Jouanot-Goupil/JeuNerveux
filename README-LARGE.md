@@ -3,7 +3,8 @@
 ## Description
 
 JeuNerveux is a top-down action game inspired by Wild Tamer. You play a shaman: every wild creature your team
-defeats may join your army. Every species is **twice as strong** as the one before it: to beat a species you need
+defeats may join your army. Every species is **twice as powerful** as the one before it (power = square root of
+health times damage per second): to beat a species you need
 an army of the species just below it, so you climb the ladder one capture at a time. Levels give the shaman health
 and a bigger army (never a stronger one), kinds you hunt often give you **heroes**, and the **Spirit Essence** you
 collect buys permanent upgrades for the shaman and the army size.
@@ -142,8 +143,8 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | Mouse | Menus |
 
 The shaman attacks automatically; the army fights enemies near the shaman and otherwise follows in formation.
-Creatures are drawn bigger the stronger their species is for the zone you are in (the zone's weakest x0.8, its
-strongest x1.2). Every mechanic that makes the shaman, the army or the heroes stronger is in
+Each species has a fixed size, from its place in its own zone (the zone's weakest x0.8, its strongest x1.2), kept
+in every zone. Every mechanic that makes the shaman, the army or the heroes stronger is in
 [MECHANICS.md](MECHANICS.md).
 
 ## Game systems
@@ -173,9 +174,10 @@ The game is tuned **hardcore**: early runs end fast, and each boss needs both le
 - A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
   creature's size with a silver crown), its **hero** (after 3 defeats, starts with the copy's stats and grows with
   every defeat) and the **wild** guard, which the hero alone never beats.
-- Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.41 each per rung;
-  the role (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves strength between
-  health and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
+- Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.59 each per rung,
+  so its power (square root of health times damage per second, `Progression.power`, since 4.0.0) doubles; the role
+  (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves that power between health
+  and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
   correction). The corrections are measured by `tools.BalanceSim tune`.
 - Behaviors (kept when tamed): **ranged** (homing shots, steps back), **flyer** (crosses water, bog and lava),
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
@@ -318,7 +320,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   hit) and heals in flight. Fire breath (the dragon's), a flame nova (the 4 nearest enemies, half its damage and a
   burn, every 8 s), and one rebirth per fight: at 0 health it bursts into flames and comes back at half health. It
   comes back 5 minutes after its death on another islet, never stronger. Health x0.98 and damage x0.9 of the Ember
-  Dragon since 3.8.1 (wild power x0.88, x1.32 counting the rebirth; x1.3 and x1.2 in 3.8.0, which no army beat), twice its rewards; its army copy always joins, its hero
+  Dragon since 3.8.1 (wild power x0.89, x1.09 counting the rebirth, in the power of 4.0.0; x1.3 and x1.2 in 3.8.0, which no army beat), twice its rewards; its army copy always joins, its hero
   comes after 3 defeats. Boss health bar, a flame dot on the minimap when near, listed in the bestiary (Legend)
   once seen. Its timer and islet are kept in the run (`run.phoenix`, `run.phoenixIslet`).
 
@@ -330,23 +332,23 @@ per zone):
 
 | Fight | Army | Target | Result |
 |---|---|---|---|
-| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 33-71% |
-| Same | Two species below | 10% or less | 0-5% |
-| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-18% |
-| Same | + the zone before's boss hero and 3 copies | ~65% | 59-74% |
-| Zone boss, first defeat | The zone's strongest (no heroes) | ~50% (35-65%) | 33-56% |
-| Mini boss, first defeat | Same | ~65% (50-80%) | 51-88% |
-| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 35% / 50% | 28-76% |
-| Boss or mini boss again | + its hero and 3 copies | 85% / 92% or less while the defeats before stay above 35% / 50% | 31-100% |
-| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 61-100% from zone 3, 47-100% in zones 1-2 |
+| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 39-59% (shaman alone: 100% against packs of 2-3 mice) |
+| Same | Two species below | 10% or less | 0-6% |
+| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-9% |
+| Same | + the zone before's boss hero and 3 copies | ~65% | 60-71% |
+| Zone boss, first defeat | The zone's strongest (no heroes) | ~50% (35-65%) | 30-54% |
+| Mini boss, first defeat | Same | ~65% (50-80%) | 35-81% |
+| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 35% / 50% | 24-82% |
+| Boss or mini boss again | + its hero and 3 copies | 85% / 92% or less while the defeats before stay above 35% / 50% | 49-100% |
+| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 60-95% from zone 3, 44-100% in zones 1-2 |
 | Boss or mini boss | The shaman and its hero alone, even after 3000 defeats | Never | 0% |
 
 Boss fights flip from lost to won within a few percent of boss strength, so the cap with the boss hero and the
 losses give way to keeping the defeats before the hero possible. Bosses and mini bosses go for the weakest
 creature in reach first, so a win costs most of the zone's strongest species: farm them back before the next
 fight. A boss copy fights like 3 creatures of the zone's strongest species (mini bosses 2), its hero starts with
-the copy's stats, and the wild guard keeps at least 10 times the power of that species (mini bosses 6; x12 to
-x403 in practice) and never grows after a defeat. The simulator ignores regular heroes, abilities, potions and
+the copy's stats, and the wild guard keeps at least 5.6 times the power of that species (mini bosses 3.8; x4 to x61 in
+practice) and never grows after a defeat. The simulator ignores regular heroes, abilities, potions and
 summons, so real fights are easier than these numbers.
 
 ## The world
@@ -495,7 +497,7 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
 - `slotN.properties` (N = 1 to 6, plain text): name, dates, play time, essence, upgrade ranks, heroes, defeated
   bosses, waystone, cycle, discovered species, zones entered, statistics, the run in progress (`run.*`:
   position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
-  essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats). Since
+  essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats; the same for a saved army from before 4.0.0). Since
   3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary). Since 3.7.0: `gold`,
   `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`) and the roosts found
   this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.

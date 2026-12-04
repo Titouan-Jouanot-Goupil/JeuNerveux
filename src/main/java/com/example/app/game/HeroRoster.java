@@ -47,8 +47,13 @@ public class HeroRoster {
     }
 
     /** Health and damage multiplier of this hero over its tamed stats (1 when just unlocked). */
-    public double power(AnimalType t) {
+    public double statMul(AnimalType t) {
         return growth(t, kills[t.ordinal()]);
+    }
+
+    /** Power of the hero over the tamed species (sqrt(health) x damage per second): growth to the power 1.5. */
+    public double power(AnimalType t) {
+        return Progression.powerOfStatMul(growth(t, kills[t.ordinal()]));
     }
 
     /**

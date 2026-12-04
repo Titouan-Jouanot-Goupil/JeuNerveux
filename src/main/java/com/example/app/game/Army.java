@@ -31,7 +31,7 @@ public class Army {
     }
 
     public static double power(Unit u) {
-        return (u.dmg / u.atkInterval) * u.maxHp;
+        return Progression.power(u.maxHp, u.dmg / u.atkInterval);
     }
 
     public void remove(Unit u) {

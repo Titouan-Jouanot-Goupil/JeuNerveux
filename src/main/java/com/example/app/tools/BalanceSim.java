@@ -90,9 +90,10 @@ public final class BalanceSim {
     private static final double BOSS_COPY_RUNGS = Math.log(3) / Math.log(2), MINI_COPY_RUNGS = 1;
     /**
      * The wild state is at least this many times as strong (power) as the tamed zone's strongest species, whatever the
-     * army fights give.
+     * army fights give. Kept at the strength of 3.9 (10 and 6 times health x damage, health and damage each x3.16 and
+     * x2.45), written in the power of 4.0.0 (sqrt(health) x damage): 10^0.75 and 6^0.75.
      */
-    private static final double BOSS_WILD_MIN = 10, MINI_WILD_MIN = 6;
+    private static final double BOSS_WILD_MIN = Math.pow(10, 0.75), MINI_WILD_MIN = Math.pow(6, 0.75);
     /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even after SOLO_KILLS kills. */
     private static final double SOLO_MAX = 0.02;
     /**
@@ -532,6 +533,18 @@ public final class BalanceSim {
         AnimalType prev = before(t);
         int count = prev == null ? 0 : e[1];
         double target = prev == null ? FIRST_TARGET : TARGET;
+        if (prev == null) {
+            // The first species (the shaman alone): the biggest packs he still beats FIRST_TARGET of the time (the win rate
+            // falls off a cliff from one creature to the next, so an average around the target would be a coin flip)
+            int[] ok = {1, 1};
+            for (int a = 1; a <= 12; a++) {
+                if (winRate(e[0], e[2], null, 0, t, a, a + 1, null, 1, TRIALS) < target) {
+                    break;
+                }
+                ok = new int[]{a, a + 1};
+            }
+            return ok;
+        }
         int[] best = searchPack((a, b, n) -> winRate(e[0], e[2], prev, count, t, a, b, null, 1, n), target);
         // A weaker army (two rungs below) must stay at 10% or less: grow the pack while the species before keeps a fair chance
         AnimalType prev2 = before(prev);
@@ -591,8 +604,8 @@ public final class BalanceSim {
      */
     private static double tuneGuard(AnimalType boss, double alone, double withHero, double floor, double minRatio) {
         AnimalType top = AnimalType.strongestOf(boss.zone);
-        // power grows with the square of the factor (health x damage)
-        double minMul = Math.sqrt(minRatio * power(top, "tamed", 0) / power(boss, "wild", 0));
+        // power grows with the factor to the power 1.5 (sqrt(health) x damage)
+        double minMul = Progression.statMulOfPower(minRatio * power(top, "tamed", 0) / power(boss, "wild", 0));
         double mid = (alone + floor) / 2;
         double lo = 0.02, hi = 200;
         for (int it = 0; it < 14; it++) {
@@ -660,12 +673,12 @@ public final class BalanceSim {
         return new int[]{level, Progression.expectedArmy(level, z), Progression.tierRanks(z)[0]};
     }
 
-    /** Power (health x damage per second) of a species' wild state, army copy, or hero after `kills` kills. */
+    /** Power (sqrt(health) x damage per second) of a species' wild state, army copy, or hero after `kills` kills. */
     private static double power(AnimalType t, String state, int kills) {
         return switch (state) {
-            case "wild" -> t.hp * t.dmg / t.atk;
-            case "tamed" -> t.tamedHp * t.tamedDmg / t.atk;
-            default -> t.tamedHp * t.tamedDmg / t.atk * Math.pow(HeroRoster.growth(t, kills), 2);
+            case "wild" -> Progression.power(t.hp, t.dmg / t.atk);
+            case "tamed" -> Progression.power(t.tamedHp, t.tamedDmg / t.atk);
+            default -> Progression.power(t.tamedHp, t.tamedDmg / t.atk) * Progression.powerOfStatMul(HeroRoster.growth(t, kills));
         };
     }
 
@@ -831,7 +844,7 @@ public final class BalanceSim {
         System.out.println("| Wild power vs the dragon | Army (level, " + top.displayName + ") | vs Ember Dragon | vs Ashborn Phoenix | Same army with the dragon's 3 copies and hero vs the phoenix | The same with War Paint and Bark Hide 5 | Late game, no gear: the dragon's copies, its hero and 5 zone 10 heroes after " + LATE_KILLS + " kills |");
         System.out.println("|---|---|---|---|---|---|---|");
         System.out.printf(Locale.ROOT, "| x%.2f (x%.2f with its rebirth) | %d, %d | %s | %s (target at most %s) | %s | %s | %s |%n",
-                power(phx, "wild", 0) / power(dragon, "wild", 0), power(phx, "wild", 0) * (1 + com.example.app.game.Phoenix.REBIRTH_HP) / power(dragon, "wild", 0),
+                power(phx, "wild", 0) / power(dragon, "wild", 0), power(phx, "wild", 0) * Math.sqrt(1 + com.example.app.game.Phoenix.REBIRTH_HP) / power(dragon, "wild", 0),
                 e[0], best, pct(bestRate), pct(rp), pct(PHOENIX_MAX), pct(more), pct(geared), pct(late));
         if (Boolean.getBoolean("sim.scan")) {
             for (double m = 1; m > 0.2; m -= 0.05) {

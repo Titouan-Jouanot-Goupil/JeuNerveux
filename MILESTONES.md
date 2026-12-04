@@ -37,6 +37,7 @@ Each milestone is one commit; the version is in the commit message.
 | M28 | v3.9.0 | Camp huts at the start and the waystones, heroes changed only at a hut | Done |
 | M29 | v3.9.1 | A new hero waits for a camp hut | Done |
 | M30 | v3.9.2 | Drag the zoomed world map | Done |
+| M31 | v4.0.0 | Power is the square root of health times damage, full retune, fixed species sizes | Done |
 
 ---
 
@@ -973,3 +974,39 @@ heroes=0, and the hero panel at 85 s shows the Rat "Ready", 0/5 deployed, with t
 Checks: autopilot `idle`, M, Num + twice (x2.3), then a drag from 500,150 to 250,400: the map follows the pointer
 and the shaman's dot leaves the view down and to the left; a drag toward the corner the map already shows does not
 move it past the world's edge.
+
+## M31 - Power as the square root of health times damage, fixed species sizes (v4.0.0)
+
+- **New power formula** (`Progression.power`): power = square root of health x damage per second (it was health x
+  damage per second). Every species is still **twice as powerful** as the one before it, so health and damage now
+  both grow **x1.59 per rung** (2 to the power 2/3; it was x1.41) and each species keeps its own split through its
+  role (`AnimalType.Role`, rescaled with `Progression.statMulOfPower`): a tank puts its power into health, an
+  assassin or a bomber into damage. Used everywhere power is compared: role shapes, a boss's level
+  (`AnimalType.wildRung`), the bestiary's strength, the hero panel's "Power x" (growth to the power 1.5;
+  `HeroRoster.statMul` keeps the health and damage multiplier for the bestiary), the weakest creature an army
+  swaps out (`Army.power`), and the balance simulator.
+- **Full retune** ("keep the targets and the pace"): `tools.BalanceSim tune` measured every species again (strength
+  corrections, pack sizes) and retuned the bosses (`BOSS_HP`, `BOSS_DMG`), mini bosses and army copies to the same
+  win targets. The boss floor (at least 10 times the power of the zone's strongest species, mini bosses 6) is now
+  written in the new power at the strength it had: 5.6 and 3.8 times (10^0.75, 6^0.75); left at 10 and 6 it made
+  the zone 1 bosses unbeatable. The first species (the shaman alone) now gets the biggest packs he still beats 75% of
+  the time (Mouse 2-3: the win rate falls from 100% at 3 mice to 2% at 4). XP per pack and per level follow the same
+  rung multiplier, so leveling keeps its pace (packs for 4 levels: 106-328 before, 111-339 now); Spirit Essence and
+  gold do not depend on the ladder (unchanged).
+- **Fixed species sizes** (`World.drawScale`): a species' size comes from its place in its own zone (x0.8 for the
+  zone's weakest to x1.2 for its strongest) and stays the same in every zone, instead of following the zone the
+  shaman is in.
+- Save balance version 5: a saved army from before 4.0.0 takes the new species stats.
+- README, README-LARGE, MECHANICS (ladder, stats, bosses, shaman health, leveling, heroes, tables).
+
+Checks: BalanceSim after the retune: species inside a zone 39-59% against the army of the species before (two rungs
+below 0-6%), the shaman alone 100% against 2-3 mice; zone entrances 0-9% alone and 60-71% with the boss's hero and
+copies; zone bosses' first defeats 30-54%, mini bosses' 35-81%, with 1 or 2 copies 24-82%, with the hero 49-100%;
+every win kills 60-95% of the zone's strongest species from zone 3 (44-100% in zones 1-2); wild guards x4 to x61 the
+power of that species, army copies x0.5 to x1.3; the shaman and a boss hero alone 0% in every zone after 3 to 3000
+defeats. Phoenix: the army that beats the dragon 91% (level 41, 56 Obsidian Knights) wins 0%, with the dragon's
+copies and hero 0%, with War Paint and Bark Hide 5 100%. Gold tables unchanged. The first tune run with the floor
+left at 10 and 6 gave the zone 1 bosses 0%: fixed and tuned again. Game: a 120 s run on a new save and a 60 s run
+from the zone 3 waystone play at 60 FPS without errors (the new-save shaman died once before 90 s, as it also did in
+a 3.8.1 run). The species of the shaman's level need 6 to 24 hits to kill him (8 to 25 before), the species one level
+above 1 to 8 (2 to 11): stronger species hit relatively harder than before.

@@ -4,8 +4,9 @@ package com.example.app.game;
  * The species ladder and the expected progression through the 10 zones, shared by the game and the balance
  * simulator.
  * <ul>
- *   <li>Every species sits on a <b>rung</b>: inside a zone each species is twice as strong (hp x damage) as the
- *   one before it, so hp and damage both grow by {@link #RUNG_STAT} per rung.</li>
+ *   <li>Every species sits on a <b>rung</b>: inside a zone each species is twice as powerful as the one before it.
+ *   Power is {@link #power}: the square root of the health times the damage per second, so health and damage both
+ *   grow by {@link #RUNG_STAT} per rung (each role keeps its own split, see AnimalType).</li>
  *   <li>The weakest species of a zone sits one rung above the strongest of the previous zone ({@link #ZONE_OVERLAP}
  *   = 0): an army of the previous zone's strongest species needs the zone boss's hero to beat it.</li>
  *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
@@ -16,8 +17,23 @@ public final class Progression {
 
     public static final int LEVELS_PER_ZONE = 4;
     public static final int ZONES = 10;
-    /** Hp and damage gained per rung: the power (damage per second x hp) doubles. */
-    public static final double RUNG_STAT = Math.sqrt(2);
+    /** Hp and damage gained per rung: sqrt(m) x m = 2, so the power (sqrt(health) x damage per second) doubles. */
+    public static final double RUNG_STAT = Math.pow(2, 2.0 / 3);
+
+    /** Power of a creature (since 4.0.0): the square root of its health times its damage per second. */
+    public static double power(double hp, double dps) {
+        return Math.sqrt(hp) * dps;
+    }
+
+    /** Power gained when health and damage are both multiplied by f. */
+    public static double powerOfStatMul(double f) {
+        return Math.pow(f, 1.5);
+    }
+
+    /** Health and damage multiplier (both) that gives this power ratio. */
+    public static double statMulOfPower(double ratio) {
+        return Math.pow(ratio, 1 / 1.5);
+    }
     /** The next zone starts this many rungs early (0: its weakest species is one rung above the zone's strongest). */
     public static final double ZONE_OVERLAP = 0;
 

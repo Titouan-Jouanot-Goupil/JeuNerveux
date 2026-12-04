@@ -57,8 +57,8 @@ public abstract class GameMode {
     }
 
     /**
-     * Creature tier (0-9) of the place the shaman is in, or -1: species are drawn bigger the stronger they are
-     * for that tier (see {@link World#drawScale}).
+     * Creature tier (0-9) of the place the shaman is in, or -1 (the bestiary compares species with it; sizes no
+     * longer depend on it, see {@link World#drawScale}).
      */
     public int creatureTier() {
         return -1;

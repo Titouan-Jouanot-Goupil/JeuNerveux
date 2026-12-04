@@ -27,10 +27,11 @@ public final class SaveData {
     public static final int SLOTS = 6;
     /**
      * Balance version: 2 = species ladder (3.2.0), 3 = elite species and one-rung zone gap (3.4.0: the golden elites
-     * are gone), 4 = boss copies 3 times the zone's strongest species (3.4.1). Older saves get their removed upgrades
+     * are gone), 4 = boss copies 3 times the zone's strongest species (3.4.1), 5 = power is sqrt(health) x damage per
+     * second, health and damage x1.59 per rung (4.0.0). Older saves get their removed upgrades
      * refunded and their tamed creatures the current species stats.
      */
-    public static final int BALANCE = 4;
+    public static final int BALANCE = 5;
     private static SaveData current;
     private static boolean migrated;
 

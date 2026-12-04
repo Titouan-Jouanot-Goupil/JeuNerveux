@@ -146,7 +146,7 @@ public final class BestiaryPanel {
             int lx = px + 16, ly = dy + 18;
             lx = state(g2, lx, ly, t.isLegend() ? "Wild" : t.boss ? "Wild (gate guard)" : "Wild", t.hp, t.dmg, WILD_TEXT);
             lx = state(g2, lx, ly, t.boss ? "Army copy" : "In your army", t.tamedHp, t.tamedDmg, ARMY_TEXT);
-            double hp = w.heroes.power(t);
+            double hp = w.heroes.statMul(t);
             state(g2, lx, ly, w.heroes.isUnlocked(t) ? "Hero" : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",
                     t.tamedHp * hp, t.tamedDmg * hp, Gui.GOLD);
             String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight, always tamed when defeated"
@@ -194,7 +194,7 @@ public final class BestiaryPanel {
     }
 
     /**
-     * Power (health x damage per second) of the wild species compared with the zone's weakest one: doubles per rung for
+     * Power (sqrt(health) x damage per second) of the wild species compared with the zone's weakest one: doubles per rung for
      * regular species and elites (every role has the same power on a rung); bosses from their actual stats.
      */
     private static double strength(AnimalType t, double base) {
@@ -202,8 +202,8 @@ public final class BestiaryPanel {
             return Math.pow(2, t.rung - base);
         }
         double m = Progression.rungMul(base);
-        double ref = AnimalType.BASE_HP * m * AnimalType.BASE_DMG * m / 0.9;     // a skirmisher on the base rung
-        return t.hp * t.dmg / t.atk / ref;
+        double ref = Progression.power(AnimalType.BASE_HP * m, AnimalType.BASE_DMG * m / 0.9);     // a skirmisher on the base rung
+        return t.power() / ref;
     }
 
     private static Color strengthColor(double rel, int zoneSize) {
