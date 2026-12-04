@@ -35,6 +35,7 @@ Each milestone is one commit; the version is in the commit message.
 | M26 | v3.8.0 | Wind Feathers, the sea wind, open islets and the Ashborn Phoenix | Done |
 | M27 | v3.8.1 | Nearest target, fullscreen, world map zoom, version on the title, softer phoenix | Done |
 | M28 | v3.9.0 | Camp huts at the start and the waystones, heroes changed only at a hut | Done |
+| M29 | v3.9.1 | A new hero waits for a camp hut | Done |
 
 ---
 
@@ -947,3 +948,14 @@ Checks: autopilot `idle` on a new save: the hut stands by the start with its fir
 away" in orange, clicks do nothing (the Mouse hero there joined on its own when unlocked, with a free slot). A save
 with the bosses of zones 1 and 2 defeated, starting at the zone 3 waystone: huts at the start and at the zone 2 and
 zone 3 waystones, all three on the world map, and the panel is usable at arrival.
+
+## M29 - A new hero waits for a camp hut (v3.9.1)
+
+- A hero unlocked in Adventure no longer joins on its own away from a camp hut, even when no hero is deployed
+  (`HeroRoster.onKill` asks `GameMode.canChangeHeroes`): it waits in the hero panel, marked Ready, and the unlock
+  text says "Deploy it at a camp hut". Unlocked within 4 tiles of a hut, it still joins at once if a slot is free.
+  Endless is unchanged (a new hero joins at once).
+- README-LARGE, MECHANICS.
+
+Checks: default autopilot for 90 s on a new save: the Rat hero unlocks 30 tiles from the start hut, the log keeps
+heroes=0, and the hero panel at 85 s shows the Rat "Ready", 0/5 deployed, with the orange distance line.

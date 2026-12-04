@@ -228,8 +228,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 - **Camp huts** (Adventure, 3.9.0, `game/CampHut`): a thatched hut with a totem and a fire stands at the world's
   start and at every opened waystone (it appears when the boss before it falls), marked on the minimap and the
   world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
-  shows them, with the distance to the nearest hut. A hero unlocked during a run still joins at once when a slot
-  is free. Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
+  shows them, with the distance to the nearest hut. A hero unlocked away from a hut waits in the panel ("Deploy
+  it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
   Spirit Bolt (4x shaman damage + 8 % of max health around you, 16 s). War Cry and Spirit Bolt are bought in the
   camp (always unlocked in Endless). Dash: 4 s.

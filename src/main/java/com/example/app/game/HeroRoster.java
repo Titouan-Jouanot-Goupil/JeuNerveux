@@ -101,11 +101,13 @@ public class HeroRoster {
         kills[i]++;
         if (kills[i] == killsToUnlock(t)) {
             w.stats.heroesUnlocked++;
+            // Adventure: a new hero joins only at a camp hut (it waits in the hero panel until then)
+            boolean here = w.mode.canChangeHeroes();
             if (w.player != null) {
-                w.effects.text(w.player.x, w.player.y - w.ts * 2.2, "Hero " + t.displayName + " unlocked!", GOLD,
-                        new Font("Dialog", Font.BOLD, 20), 2.5);
+                w.effects.text(w.player.x, w.player.y - w.ts * 2.2, "Hero " + t.displayName + " unlocked!" + (here ? "" : " Deploy it at a camp hut"),
+                        GOLD, new Font("Dialog", Font.BOLD, 20), here ? 2.5 : 3.5);
             }
-            if (deployedCount() < MAX_DEPLOYED) {
+            if (here && deployedCount() < MAX_DEPLOYED) {
                 deploy(t);
             }
         } else if (units[i] != null && !units[i].dead) {
