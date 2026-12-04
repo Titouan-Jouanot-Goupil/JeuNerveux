@@ -1,0 +1,444 @@
+package com.example.app.game;
+
+import com.example.app.handler.Keybinds;
+import com.example.app.ui.Gui;
+import com.example.app.world.WorldInfo;
+
+import java.awt.*;
+import java.awt.image.BufferedImage;
+
+/**
+ * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden.
+ * The terrain picture is the map overview (re-read when tiles change). On huge streamed worlds the minimap
+ * shows a window around the shaman; the world map shows the whole island with bosses and gates.
+ * With a fog of war (Adventure) only the explored parts, the bosses seen and the zones entered are shown.
+ */
+public final class Minimap {
+
+    private static final int SMALL = 180;
+    private static final int LOCAL_TILES = 320;
+    private static final Color ARMY = new Color(90, 255, 120);
+    private static final Color HERO = new Color(255, 215, 60);
+    private static final Color BOSS = new Color(255, 50, 50);
+    private static final Color ELITE = new Color(255, 190, 40);
+    private static final Color VIEW = new Color(255, 255, 255, 140);
+    private static final Color SIDE_GATE = new Color(80, 230, 255);
+    private static final Color MINI_BOSS = new Color(255, 150, 70);
+
+    private BufferedImage terrain;
+    private int version = -1;
+    // Fog of war: the terrain with the unexplored parts hidden (Adventure)
+    private static final int FOG_DARK = 0x14161d, FOG_LIGHT = 0x1a1d26;
+    private BufferedImage fogged;
+    private int foggedVersion = -1;
+    private FogMap foggedFrom;
+    private int mode;           // 0 minimap, 1 world map, 2 hidden
+    public boolean visible = true;
+
+    public void cycle() {
+        mode = (mode + 1) % 3;
+        visible = mode != 2;
+        recentre = true;     // the world map opens on the shaman
+    }
+
+    public boolean isWorldMap() {
+        return mode == 1;
+    }
+
+    /** World map zoom: 1 shows the whole world, up to MAX_ZOOM. */
+    public static final double MAX_ZOOM = 8;
+    private double zoom = 1;
+    private double viewCol, viewRow;     // centre of the world map view, in tiles
+    private boolean recentre = true;
+    // Frame of the last world map drawn (for zooming around the pointer)
+    private int frameX, frameY, frameW, frameH;
+    private double frameScale, frameCol0, frameRow0;
+
+    /** Drag the zoomed world map: the view follows the pointer moving (dx, dy) screen pixels. */
+    public void panBy(double dx, double dy) {
+        if (frameScale <= 0) {
+            return;
+        }
+        double halfW = frameW / frameScale / 2, halfH = frameH / frameScale / 2;
+        double cols = frameW / (frameScale / zoom), rows = frameH / (frameScale / zoom);
+        // Start from the view actually shown (it may be pushed inside the world), then move it
+        double vc = frameCol0 + halfW - dx / frameScale, vr = frameRow0 + halfH - dy / frameScale;
+        viewCol = Math.max(halfW, Math.min(cols - halfW, vc));
+        viewRow = Math.max(halfH, Math.min(rows - halfH, vr));
+    }
+
+    /** Zoom the world map by a factor, keeping the point under (mx, my) in place (or the centre when outside the map). */
+    public void zoomBy(double factor, int mx, int my) {
+        double nz = Math.max(1, Math.min(MAX_ZOOM, zoom * factor));
+        if (nz == zoom || frameScale <= 0) {
+            zoom = nz;
+            return;
+        }
+        if (mx >= frameX && mx < frameX + frameW && my >= frameY && my < frameY + frameH) {
+            double ns = frameScale / zoom * nz;
+            // The tile under the pointer stays under the pointer
+            double tc = frameCol0 + (mx - frameX) / frameScale, tr = frameRow0 + (my - frameY) / frameScale;
+            viewCol = tc - (mx - frameX) / ns + frameW / ns / 2;
+            viewRow = tr - (my - frameY) / ns + frameH / ns / 2;
+        }
+        zoom = nz;
+    }
+
+    private int tilesPerPixel(World w) {
+        if (w.gc.tileM.isStreamed()) {
+            return w.gc.tileM.regions.info.overviewScale;
+        }
+        return 1;
+    }
+
+    private void refresh(World w) {
+        var tm = w.gc.tileM;
+        if (terrain == null || version != tm.getVersion()) {
+            version = tm.getVersion();
+            terrain = tm.renderOverview();
+        }
+    }
+
+    /** The terrain picture to draw: fogged when the world has a fog of war. */
+    private BufferedImage picture(World w) {
+        FogMap fog = w.fog;
+        if (fog == null) {
+            return terrain;
+        }
+        int tpp = tilesPerPixel(w);
+        if (fogged == null || foggedVersion != version || foggedFrom != fog
+                || fogged.getWidth() != terrain.getWidth() || fogged.getHeight() != terrain.getHeight()) {
+            fogged = new BufferedImage(terrain.getWidth(), terrain.getHeight(), BufferedImage.TYPE_INT_RGB);
+            foggedVersion = version;
+            foggedFrom = fog;
+            fog.drainFresh(i -> { });
+            paintFog(fog, tpp, 0, 0, terrain.getWidth(), terrain.getHeight());
+        } else {
+            boolean listed = fog.drainFresh(i -> {
+                int cx = i % fog.cols, cy = i / fog.cols;
+                int x0 = cx * FogMap.CELL / tpp, y0 = cy * FogMap.CELL / tpp;
+                int x1 = ((cx + 1) * FogMap.CELL + tpp - 1) / tpp, y1 = ((cy + 1) * FogMap.CELL + tpp - 1) / tpp;
+                paintFog(fog, tpp, x0, y0, x1, y1);
+            });
+            if (!listed) {
+                paintFog(fog, tpp, 0, 0, terrain.getWidth(), terrain.getHeight());
+            }
+        }
+        return fogged;
+    }
+
+    /** Copy the explored terrain pixels of a rectangle (picture pixels), the rest stays dark. */
+    private void paintFog(FogMap fog, int tpp, int x0, int y0, int x1, int y1) {
+        x0 = Math.max(0, x0);
+        y0 = Math.max(0, y0);
+        x1 = Math.min(terrain.getWidth(), x1);
+        y1 = Math.min(terrain.getHeight(), y1);
+        if (x1 <= x0 || y1 <= y0) {
+            return;
+        }
+        int width = x1 - x0;
+        int[] row = new int[width];
+        for (int y = y0; y < y1; y++) {
+            terrain.getRGB(x0, y, width, 1, row, 0, width);
+            int tileRow = y * tpp + tpp / 2;
+            for (int x = x0; x < x1; x++) {
+                if (!fog.isExploredTile(x * tpp + tpp / 2, tileRow)) {
+                    row[x - x0] = ((x >> 1) + (y >> 1) & 1) == 0 ? FOG_DARK : FOG_LIGHT;
+                }
+            }
+            fogged.setRGB(x0, y, width, 1, row, 0, width);
+        }
+    }
+
+    /** A merchant flock shows on the minimap within this many tiles of the shaman. */
+    private static final double NEAR_FLOCK_TILES = 40;
+
+    /** A small bird (a "v" over a dot) for the merchant flocks. */
+    /** Camp hut mark: a small brown house with a straw roof. */
+    private static void drawHutMark(Graphics2D g2, int x, int y, int s) {
+        g2.setColor(new Color(132, 88, 52));
+        g2.fillRect(x - s, y - s / 2, s * 2, s + s / 2);
+        g2.setColor(new Color(225, 185, 95));
+        g2.fillPolygon(new int[]{x - s - 2, x, x + s + 2}, new int[]{y - s / 2, y - s * 2, y - s / 2}, 3);
+        g2.setColor(Color.BLACK);
+        g2.drawRect(x - s, y - s / 2, s * 2, s + s / 2);
+    }
+
+    private static void drawBirdMark(Graphics2D g2, int x, int y, Color c, int s) {
+        g2.setColor(Color.BLACK);
+        g2.fillOval(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
+        g2.setColor(c);
+        g2.fillOval(x - s / 2, y - s / 2, s, s);
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawPolyline(new int[]{x - s, x - s / 3, x, x + s / 3, x + s}, new int[]{y - s, y - s - 2, y - s / 2 - 2, y - s - 2, y - s}, 5);
+    }
+
+    /** Wild creatures show on the map only while the shaman can see them. */
+    /** A rival bot shaman's mark: a dot in its colour, ringed green for an ally or red when hostile, its name on the world map. */
+    private static void drawRival(Graphics2D g2, World w, com.example.app.game.bots.BotShaman b, int x, int y, int r, boolean name) {
+        g2.setColor(Color.BLACK);
+        g2.fillOval(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
+        g2.setColor(b.color);
+        g2.fillOval(x - r, y - r, 2 * r + 1, 2 * r + 1);
+        boolean ally = w.diplomacy.allied(b.team, Unit.TEAM_PLAYER), hostile = w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER);
+        if (ally || hostile) {
+            g2.setColor(ally ? new Color(130, 230, 140) : new Color(255, 90, 70));
+            g2.drawOval(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6);
+        }
+        if (name) {
+            Gui.text(g2, b.name + " Lv " + b.level, x + r + 5, y + 4, Gui.SMALL, b.color);
+        }
+    }
+
+    private static boolean inSight(World w, Unit u) {
+        if (w.fog == null || w.player == null) {
+            return true;
+        }
+        double r = FogMap.VISION * w.ts;
+        double dx = u.x - w.player.x, dy = u.y - w.player.y;
+        return dx * dx + dy * dy <= r * r;
+    }
+
+    public void draw(Graphics2D g2, World w) {
+        var tm = w.gc.tileM;
+        if (mode == 2 || tm.getMaxWorldCol() == 0) {
+            return;
+        }
+        refresh(w);
+        if (mode == 1) {
+            drawWorldMap(g2, w);
+            return;
+        }
+        int tpp = tilesPerPixel(w);
+        boolean local = Math.max(tm.getMaxWorldCol(), tm.getMaxWorldRow()) > LOCAL_TILES;
+
+        // Source rectangle (in tiles) shown in the minimap
+        double srcX = 0, srcY = 0, srcW = tm.getMaxWorldCol(), srcH = tm.getMaxWorldRow();
+        if (local && w.player != null) {
+            srcW = LOCAL_TILES;
+            srcH = LOCAL_TILES;
+            srcX = Math.max(0, Math.min(tm.getMaxWorldCol() - srcW, w.player.x / w.ts - srcW / 2));
+            srcY = Math.max(0, Math.min(tm.getMaxWorldRow() - srcH, w.player.y / w.ts - srcH / 2));
+        }
+        double scale = Math.min(SMALL / srcW, SMALL / srcH);
+        int dw = (int) (srcW * scale), dh = (int) (srcH * scale);
+        int x0 = w.gc.screenWidth - dw - 12;
+        int y0 = w.gc.screenHeight - dh - 34;
+        g2.setColor(Gui.PANEL);
+        g2.fillRect(x0 - 4, y0 - 4, dw + 8, dh + 8);
+        g2.drawImage(picture(w), x0, y0, x0 + dw, y0 + dh,
+                (int) (srcX / tpp), (int) (srcY / tpp), (int) ((srcX + srcW) / tpp), (int) ((srcY + srcH) / tpp), null);
+        g2.setColor(new Color(0, 0, 0, 60));
+        g2.fillRect(x0, y0, dw, dh);
+        g2.setColor(Gui.PANEL_BORDER);
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawRect(x0 - 4, y0 - 4, dw + 8, dh + 8);
+
+        double k = scale / w.ts;
+        Shape oldClip = g2.getClip();
+        g2.clipRect(x0, y0, dw, dh);
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            if (b.unit != null && !b.dead && inSight(w, b.unit)) {
+                drawRival(g2, w, b, x0 + (int) ((b.unit.x / w.ts - srcX) * scale), y0 + (int) ((b.unit.y / w.ts - srcY) * scale), 3, false);
+            }
+        }
+        for (Unit u : w.units) {
+            if (u.dead || u.isPlayer) {
+                continue;
+            }
+            int ux = x0 + (int) ((u.x / w.ts - srcX) * scale), uy = y0 + (int) ((u.y / w.ts - srcY) * scale);
+            if (u.team == Unit.TEAM_PLAYER) {
+                g2.setColor(u.hero ? HERO : ARMY);
+                g2.fillRect(ux - 1, uy - 1, 2, 2);
+            } else if (!inSight(w, u)) {
+                continue;
+            } else if (u.bot != null) {
+                // A rival shaman's side in its colour: its shaman a bigger dot, ringed green (ally) or red (hostile)
+                if (u.isPlayer) {
+                    continue;
+                }
+                g2.setColor(u.bot.color);
+                g2.fillRect(ux - 1, uy - 1, 2, 2);
+            } else if (u.boss) {
+                g2.setColor(BOSS);
+                g2.fillOval(ux - 3, uy - 3, 7, 7);
+            } else if (u.elite) {
+                g2.setColor(ELITE);
+                g2.fillRect(ux - 1, uy - 1, 3, 3);
+            }
+        }
+        if (w.mode instanceof AdventureMode adv) {
+            for (double[] h : adv.huts()) {
+                drawHutMark(g2, x0 + (int) ((h[0] / w.ts - srcX) * scale), y0 + (int) ((h[1] / w.ts - srcY) * scale), 3);
+            }
+        }
+        if (w.mode instanceof AdventureMode adv && w.player != null) {
+            // Merchant flocks close by (roosting or flying over)
+            Merchants m = adv.merchants();
+            for (int f = 0; f < Merchants.FLOCKS; f++) {
+                if (!m.isPlaced(f) || w.player.distanceTo(m.x(f), m.y(f)) > NEAR_FLOCK_TILES * w.ts) {
+                    continue;
+                }
+                int fx = x0 + (int) ((m.x(f) / w.ts - srcX) * scale), fy = y0 + (int) ((m.y(f) / w.ts - srcY) * scale);
+                drawBirdMark(g2, fx, fy, Merchants.COLORS[f], 4);
+            }
+            // The Ashborn Phoenix close by: a flame dot
+            Phoenix ph = adv.phoenix();
+            if (ph != null && ph.nearShaman(NEAR_FLOCK_TILES * w.ts)) {
+                int fx = x0 + (int) ((ph.x() / w.ts - srcX) * scale), fy = y0 + (int) ((ph.y() / w.ts - srcY) * scale);
+                g2.setColor(new Color(255, 120, 30));
+                g2.fillOval(fx - 4, fy - 4, 9, 9);
+                g2.setColor(new Color(255, 230, 120));
+                g2.fillOval(fx - 2, fy - 2, 4, 4);
+            }
+        }
+        int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY();
+        g2.setColor(VIEW);
+        g2.drawRect(x0 + (int) ((camX / (double) w.ts - srcX) * scale), y0 + (int) ((camY / (double) w.ts - srcY) * scale),
+                (int) (w.gc.screenWidth * k), (int) (w.gc.screenHeight * k));
+        if (w.player != null && !w.player.dead) {
+            int px = x0 + (int) ((w.player.x / w.ts - srcX) * scale), py = y0 + (int) ((w.player.y / w.ts - srcY) * scale);
+            g2.setColor(Color.WHITE);
+            g2.fillOval(px - 3, py - 3, 6, 6);
+            g2.setColor(Color.BLACK);
+            g2.drawOval(px - 3, py - 3, 6, 6);
+        }
+        g2.setClip(oldClip);
+    }
+
+    private void drawWorldMap(Graphics2D g2, World w) {
+        var tm = w.gc.tileM;
+        int sw = w.gc.screenWidth, sh = w.gc.screenHeight;
+        Gui.dim(g2, sw, sh, 170);
+        int maxW = sw - 60, maxH = sh - 90;
+        int cols = tm.getMaxWorldCol(), rows = tm.getMaxWorldRow();
+        double base = Math.min(maxW / (double) cols, maxH / (double) rows);
+        int dw = (int) (cols * base), dh = (int) (rows * base);
+        int x0 = (sw - dw) / 2, y0 = (sh - dh) / 2 + 10;
+        // Zoom: the view is centred on viewCol / viewRow (the shaman when the map opens), kept inside the world
+        if (recentre && w.player != null) {
+            viewCol = w.player.x / w.ts;
+            viewRow = w.player.y / w.ts;
+        }
+        recentre = false;
+        double scale = base * zoom;
+        double halfW = dw / scale / 2, halfH = dh / scale / 2;
+        // The view kept inside the world (the wanted centre is kept, so zooming in again goes back to it)
+        double vc = Math.max(halfW, Math.min(cols - halfW, viewCol)), vr = Math.max(halfH, Math.min(rows - halfH, viewRow));
+        frameCol0 = vc - halfW;
+        frameRow0 = vr - halfH;
+        frameX = x0;
+        frameY = y0;
+        frameW = dw;
+        frameH = dh;
+        frameScale = scale;
+        // Marks are placed at ox + col * scale, oy + row * scale
+        int ox = x0 - (int) Math.round(frameCol0 * scale), oy = y0 - (int) Math.round(frameRow0 * scale);
+        Shape oldClip = g2.getClip();
+        g2.clipRect(x0, y0, dw, dh);
+        g2.drawImage(picture(w), ox, oy, (int) Math.round(cols * scale), (int) Math.round(rows * scale), null);
+        g2.setClip(oldClip);
+        g2.setColor(Gui.PANEL_BORDER);
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawRect(x0, y0, dw, dh);
+        Gui.text(g2, "World map  [" + Keybinds.first(Keybinds.Action.MAP) + "]", x0, y0 - 8, Gui.H2, Gui.GOLD);
+        String hint = String.format(java.util.Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
+                Keybinds.first(Keybinds.Action.MAP_ZOOM_IN), Keybinds.first(Keybinds.Action.MAP_ZOOM_OUT));
+        Gui.text(g2, hint, x0 + dw - g2.getFontMetrics(Gui.SMALL).stringWidth(hint), y0 - 8, Gui.SMALL, Gui.MUTED);
+        g2.clipRect(x0, y0, dw, dh);
+
+        if (tm.isStreamed()) {
+            WorldInfo info = tm.regions.info;
+            SaveData save = SaveData.get();
+            // Gates once seen: route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens
+            for (WorldInfo.Gate g : info.gates) {
+                if (g.center == null || (w.fog != null && !w.fog.isExploredTile(g.center[0], g.center[1]))) {
+                    continue;
+                }
+                boolean open = tm.isGateOpen(g.id);
+                int gx = ox + (int) (g.center[0] * scale), gy = oy + (int) (g.center[1] * scale);
+                g2.setColor(open ? Color.GRAY : g.route ? Gui.GOLD : SIDE_GATE);
+                g2.fillRect(gx - 3, gy - 3, 7, 7);
+                g2.setColor(Color.BLACK);
+                g2.drawRect(gx - 3, gy - 3, 7, 7);
+                if (!g.route && !open && g.guard != null && (w.fog == null || w.fog.isExploredTile(g.guard[0], g.guard[1]))) {
+                    int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
+                    g2.setColor(MINI_BOSS);
+                    g2.fillOval(mx - 3, my - 3, 6, 6);
+                }
+            }
+            for (int z = 0; z < info.zones; z++) {
+                int[] b = info.boss[z];
+                if (b == null) {
+                    continue;
+                }
+                boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
+                if (w.fog != null && !beaten && !w.fog.isExploredTile(b[0], b[1])) {
+                    continue;      // fog of war: bosses appear once their lair has been seen
+                }
+                boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
+                int bx = ox + (int) (b[0] * scale), by = oy + (int) (b[1] * scale);
+                g2.setColor(beaten ? Color.GRAY : BOSS);
+                g2.fillOval(bx - 4, by - 4, 9, 9);
+                g2.setColor(Color.BLACK);
+                g2.drawOval(bx - 4, by - 4, 9, 9);
+                Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+            }
+            if (w.mode instanceof AdventureMode adv) {
+                // Camp huts (heroes are changed there)
+                for (double[] h : adv.huts()) {
+                    drawHutMark(g2, ox + (int) (h[0] / w.ts * scale), oy + (int) (h[1] / w.ts * scale), 4);
+                }
+            }
+            if (w.mode instanceof AdventureMode adv) {
+                // Merchant roosts found this season (or shown by a Roost Chart)
+                Merchants m = adv.merchants();
+                long season = Weather.seasonIndex(save.calendar);
+                for (int f = 0; f < Merchants.FLOCKS; f++) {
+                    if (save.roostSeason != season || (save.roostSeen & (1 << f)) == 0) {
+                        continue;
+                    }
+                    int[] r = m.roostOf(f, season);
+                    if (r == null) {
+                        continue;
+                    }
+                    int rx = ox + (int) (r[2] * scale), ry = oy + (int) (r[3] * scale);
+                    drawBirdMark(g2, rx, ry, Merchants.COLORS[f], 6);
+                    Gui.text(g2, Merchants.NAMES[f] + (m.isFlying(f) ? " (on the way)" : ""), rx + 9, ry + 4, Gui.SMALL, Merchants.COLORS[f]);
+                }
+            }
+        }
+        // Rival shamans where they were last seen (live while in sight)
+        java.util.List<int[]> labels = new java.util.ArrayList<>();
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            if (b.unit != null && !b.dead && inSight(w, b.unit)) {
+                b.seenX = b.unit.x;
+                b.seenY = b.unit.y;
+            }
+            if (!Double.isNaN(b.seenX)) {
+                int rx = ox + (int) (b.seenX / w.ts * scale), ry = oy + (int) (b.seenY / w.ts * scale), ly = ry;
+                // Names of shamans standing together are stacked
+                for (boolean moved = true; moved; ) {
+                    moved = false;
+                    for (int[] l : labels) {
+                        if (Math.abs(l[0] - rx) < 90 && Math.abs(l[1] - ly) < 13) {
+                            ly = l[1] + 13;
+                            moved = true;
+                        }
+                    }
+                }
+                labels.add(new int[]{rx, ly});
+                drawRival(g2, w, b, rx, ry, 4, false);
+                Gui.text(g2, b.name + " Lv " + b.level, rx + 9, ly + 4, Gui.SMALL, b.color);
+            }
+        }
+        if (w.player != null && !w.player.dead) {
+            int px = ox + (int) (w.player.x / w.ts * scale), py = oy + (int) (w.player.y / w.ts * scale);
+            g2.setColor(Color.WHITE);
+            g2.fillOval(px - 5, py - 5, 10, 10);
+            g2.setColor(Color.BLACK);
+            g2.drawOval(px - 5, py - 5, 10, 10);
+        }
+        g2.setClip(oldClip);
+    }
+}

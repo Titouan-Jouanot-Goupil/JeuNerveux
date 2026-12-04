@@ -1,67 +1,61 @@
-<h1 align="center">JeuNerveux</h1>
+# JeuNerveux
 
-<h2>Français</h2>
+A top-down action game inspired by Wild Tamer: you play a shaman who tames the creatures you defeat, grows an
+army and heroes, and crosses a huge island of 10 zones (152 species: 93 regular, 30 rare elites, 18 mini bosses,
+10 zone bosses and a legend) up to the Ember Dragon. Zone bosses open the road to the next zone, and mini bosses guard side
+gates between neighbouring zones. Defeated bosses always join your army and come back 5 minutes later; 3 defeats
+unlock their hero. Kills give gold, spent at three flocks of merchant birds hidden in the zones; they migrate
+with the seasons (48 minutes each) and sell potions, bells, incense and gear.
+Heroes are chosen at camp huts, at the start and at every waystone opened.
+Wind Feathers let the party fly over the sea, where a clockwise wind carries it to the islets and the Ashborn
+Phoenix, a legend stronger than the dragon, flies from islet to islet.
+Three rival bot shamans share each Adventure save and play by the same rules: hunting, taming, leveling and beating bosses.
+Each has a personality chosen with the save (Kind, Traitor, Honorable, Vengeful, Mercenary): talk to them with T to ally, hire or challenge; your army fights them only when you order it (R). News lines, map markers and a leaderboard (L) follow their race.
+Two modes: **Adventure** (streamed open world with a fog of war, zone bosses, waystones, final dragon, 6 save slots
+with permanent upgrades between runs) and **Endless Survival** (a fresh start every run, scaling waves, high score).
 
-<h3>Lancer le jeu</h3>
+## Technologies
 
-<p>Copier le .jar dans un dossier et écrire dans le terminal :</p>
-<p><mark>java -jar "nom du fichier".jar</mark></p>
+| Category | Technology |
+|---|---|
+| Language | Java 21 |
+| Graphics / input | Java AWT (Canvas + BufferStrategy), no external library |
+| Build | Gradle 9 (wrapper included) |
+| JDK | Any JDK 21 or newer (tested: IntelliJ JBR 21, Temurin 24) |
 
-<h3>Map</h3>
+## How to run
 
-<ol>
-<li>La largeur d'une map est repérée par son nombre de colonnes</li>
-<li>La hauteur d'une map est repérée par son nombre de lignes</li>
-<li>Le nombre de layer correspond au nombre d'images qu'on peut accumuler sur une tuile</li>
-</ol>
+### Dev
 
-<h3>Système de positionnement</h3>
+A JDK 21 or newer is required. In IntelliJ: open the project, pick a JDK 21+ as Project SDK and Gradle JVM, then run the Gradle task `application > run`. From a terminal (Windows, PowerShell), for example with IntelliJ's JBR:
 
-<ul>
-<li>On défini un point de repère propre à chaque entité qui sert à faire tous les calculs, il est appelé <b>centre absolu</b></li>
-<li>On réalise l'affichage d'une entité en décalant l'image vers la gauche et le haut pour que le centre de l'image corresponde avec le centre absolu</li>
-<li>On réalise les calculs de collision en effectuant les mêmes décalages pour faire correspondre avec l'image</li>
-<li>La caméra est positionnée sur le centre absolu, et donc sur le centre de l'image</li>
-<li>La position (précision = pixel) d'une entité est donc son centre absolu</li>
-<li>La position (précision = tuile) d'une entité est aussi la position de son centre absolu</li>
-</ul>
+```powershell
+$env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
+```
 
-<h3>Système d'affichage</h3>
+```powershell
+.\gradlew.bat run
+```
 
-<ul>
-<li>Un objet de type <b>ITrackable</b> est choisi pour servir d'objet à suivre par la caméra</li>
-<li>Cet objet est toujours au centre de la caméra sauf aux bords de la map</li>
-<li>Les autres objets (tuiles, entités, ...) sont affichés en calculant leur position par rapport à l'objet traqué</li>
-<li>Seul les objets dans le champ de vision de la caméra sont réellement affichés</li>
-</ul>
+The first Adventure builds the world from `maps/world.png` (a few seconds, then cached).
 
-<h3>UI</h3>
+### Prod
 
-<ul>
-<li>Un UI est positionné grâce à son centre absolu et sa taille</li>
-<li>Si on met à <b>drawCentered=true</b> alors son centre d'affichage et son centre absolu correspondent</li>
-<li>Sinon le centre absolu correspond avec le coin supérieur gauche de l'affichage</li>
-</ul>
+```powershell
+.\gradlew.bat jar
+```
 
-<h3>Frame</h3>
+```powershell
+java -jar build\libs\JeuNerveux-4.6.3.jar
+```
 
-<ul>
-<li>Une frame contient d'autres <b>UIObjects</b></li>
-<li>Elle permet d'organiser harmonieusement les UIObjects en calculant les positions des UIObjects en fonction 
-de leur taille, de leur nombre et d'où on veut les positionner</li>
-<li>Une frame est positionnée comme tous les autres UI, i.e. son coin supérieur gauche correspond au point à partir duquel on affiche une image...</li>
-<li>Pour positionner une frame en <b>drawReference=DRAW_BOTTOM_RIGHT_CORNER</b> il faut placer le coin inférieur droit là où on veut trouver le centre absolu</li>
-<li>La frame sera étendue alors dans le sens des X<0 et Y<0 car <b>drawReference=DRAW_BOTTOM_RIGHT_CORNER</b></li>
-</ul>
+A pre-built `JeuNerveux-4.6.3.jar` is also at the root of the repository.
 
-<h3>Simulation</h3>
+### Test
 
-<ul>
-<li>Tous les objets nécessitant une update sont mis à jour toutes les frames même si ils ne sont pas affichés</li>
-</ul>
+No unit test suite yet. The balance simulator, the scripted autopilot and its road-travel mode are used as checks (see README-LARGE.md).
 
-<h3>Future</h3>
-
-<ul>
-<li>Système de réutilisation des entités tuées (réutiliser la variable pour réduire le travail du garbage collector)</li>
-</ul>
+Full documentation: [README-LARGE.md](README-LARGE.md). Development log: [MILESTONES.md](MILESTONES.md).
+How the shaman, the army and the heroes get stronger: [MECHANICS.md](MECHANICS.md). Keys can be remapped in
+**Controls** (title screen or pause menu); P or Esc pauses.
+Custom world from an image AI: [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md).

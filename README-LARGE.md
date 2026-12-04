@@ -1,0 +1,685 @@
+# JeuNerveux - full documentation
+
+## Description
+
+JeuNerveux is a top-down action game inspired by Wild Tamer. You play a shaman: every wild creature your team
+defeats may join your army. Every species is **twice as powerful** as the one before it (power = square root of
+health times damage per second): to beat a species you need
+an army of the species just below it, so you climb the ladder one capture at a time. Levels give the shaman health
+and a bigger army (never a stronger one), kinds you hunt often give you **heroes**, and the **Spirit Essence** you
+collect buys permanent upgrades for the shaman and the army size.
+
+Two independent modes:
+- **Adventure**: a huge island of 10 zones (Whisper Meadow, Thornwood Forest, Mirefen Swamp, Sunscorch Dunes,
+  Redrock Canyon, Howling Peaks, Frostveil Tundra, Glimmer Grotto, Ashen Wastes, Dragon's Maw). Following the
+  road across a zone takes about 2 minutes of running. Each zone's boss guards the gate to the next one and comes
+  back 5 minutes after each defeat (bosses are always tamed when defeated, and their hero needs 3 defeats);
+  beating the Ember Dragon wins the cycle, and a harder cycle starts when that run ends. The world is streamed:
+  only the area around the shaman is loaded and simulated. Up to **6 adventure saves**, each with its own camp,
+  heroes, bosses, waystones and run in progress ("Save and quit" continues exactly where you were).
+  **Fog of war**: the map shows only what the shaman has seen, zone and boss names stay "???" until you have
+  been there, and a species appears in the hero panel only once you have defeated one.
+  **Gold, seasons and merchants**: kills give gold, kept in the save even when you fall. Three peaceful flocks of
+  merchant birds (Hearth Finches, Saffron Cranes, Storm Albatrosses) each spend a season at a hidden roost of one
+  zone and sell consumables, army gear and travel gear. Seasons last 48 minutes of play; when one ends, the flocks
+  fly to their next roosts.
+  **The sea**: Wind Feathers (from the Storm Albatrosses) let the shaman, the army and the heroes fly over water;
+  over the open sea the mistral, a wind turning clockwise around the island, carries them. The islets of the sea
+  are open ground, and the **Ashborn Phoenix**, a legend stronger than the Ember Dragon, flies from one to another.
+- **Endless Survival**: an arena with waves of hunting creatures that climb the species ladder (each wave ~1.4x
+  stronger), a boss every 10 waves and a mini boss in between (the Ember Dragon every 50). Always a fresh
+  start: no save, no camp upgrades, only the best score and wave are kept.
+
+## Technologies
+
+| Category | Technology |
+|---|---|
+| Language | Java 21 (records, switch expressions) |
+| Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
+| Sound | `javax.sound.sampled` (looping WAV music) |
+| Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
+| Build | Gradle 9.0.0 (wrapper), `application` plugin |
+| JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
+
+No external dependency: everything (rendering, UI, sprites, world building, save file) is plain JDK.
+
+## Running
+
+### Prerequisites
+
+A JDK 21 or newer. In IntelliJ, use the same JDK as Project SDK (File > Project Structure) and Gradle JVM (Settings > Build Tools > Gradle), reload the Gradle project, then run `application > run` from the Gradle tool window. From a terminal (Windows, PowerShell):
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
+```
+
+The first Gradle command downloads Gradle 9.0.0 (about 130 MB).
+
+### Dev
+
+```powershell
+.\gradlew.bat run
+```
+
+The first Adventure shows a "Building the world" screen: the island is built from `maps/world.png` in a few
+seconds and cached in `<user home>/.myapp/jeuNerveux/worlds/world/` (rebuilt only when the picture or the
+builder changes).
+
+### Prod
+
+```powershell
+.\gradlew.bat jar
+```
+
+```powershell
+java -jar build\libs\JeuNerveux-3.6.0.jar
+```
+
+### Launch options
+
+All options are Java system properties (`-D...`). With Gradle they are forwarded: `.\gradlew.bat run -Djn.editor=true`.
+
+| Option | Effect |
+|---|---|
+| `-Djn.dev=true` | Debug mode available: F12 panel, F10 overlays (set by `gradlew run`; see Debug mode) |
+| `-Djn.bots=false` | No bot shamans in Adventure runs (see Bot shamans) |
+| `-Djn.botPersonalities=<list>` | Debug: personalities of newly created bots, e.g. `TRAITOR,KIND,VENGEFUL` |
+| `-Djn.botStartZones=<list>` | Debug: zones (1-10) where newly created bots first appear, e.g. `3,1,1` (a Traitor always starts in zone 1) |
+| `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
+| `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
+| `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
+| `-Djn.openGates=true` | Debug: every zone gate starts open |
+| `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
+| `-Djn.god=true` | Debug: the shaman takes no damage |
+| `-Djn.respawn=<seconds>` | Debug: seconds before a defeated boss comes back (default 300) |
+| `-Djn.packs=<n>` | Debug: packs kept around the shaman (default 18) |
+| `-Djn.infight=false` | Debug: wild species no longer fight each other |
+| `-Djn.startGuard=<gate id>` | Debug: a new run starts a few tiles from that side gate's mini boss (ids in `world.properties`) |
+| `-Djn.weakGuards=true` | Debug: side gate mini bosses have 2 % of their health and damage |
+| `-Djn.gold=<n>` | Debug: the save's gold is raised to n at the start of an Adventure run |
+| `-Djn.season=<seconds>` | Debug: length of a season (default 2880 = 2 days) |
+| `-Djn.startRoost=<flock>` | Debug: a new run starts a few tiles from that merchant flock's roost of this season (0 Hearth Finches, 1 Saffron Cranes, 2 Storm Albatrosses) |
+| `-Djn.autopilot.mode=idle` | Debug: the shaman stands still (clicks and key presses only) |
+| `-Djn.autopilot.clicks=t:x,y;t:key=M;t:drag=x1,y1,x2,y2` | Debug: clicks, key presses and left-button drags (half a second) at given times, each followed by a capture |
+| `-Djn.autopilot.mode=merchant` | Debug: the autopilot walks to the flock of `-Djn.startRoost` and stops within trade reach |
+| `-Djn.feathers=true` | Debug: Wind Feathers for this run, and a new run starts on the coast facing the islet closest to the start |
+| `-Djn.autopilot.mode=fly` | Debug: with `-Djn.feathers`, the autopilot flies straight to that islet and logs its landing |
+| `-Djn.phoenix=near` | Debug: a new run starts on the islet closest to the start, next to the Ashborn Phoenix |
+| `-Djn.phoenix=fly` | Debug: the phoenix perches on that islet for 6 s and takes off; with `-Djn.autopilot.mode=phoenix` the shaman waits under its path on the main island and frames are saved as it passes |
+| `-Djn.autopilot.mode=phoenix` | Debug: the autopilot walks up to the phoenix and fights it |
+| `-Djn.weakPhoenix=true` | Debug: the phoenix has 300 health and 1 % of its damage (to test its rebirth, death and return) |
+| `-Djn.phoenixRespawn=<seconds>` | Debug: seconds before the phoenix comes back after its death (default 300) |
+| `-Djn.fullscreen=true` | Starts in fullscreen (F11 switches back) |
+| `-Djn.shots.window=true` | Debug: with `-Djn.shots`, each capture also saves a picture of the real window (`window_NN.png`), to check fullscreen scaling |
+| `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
+| `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
+| `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
+| `-Djn.autopilot.mode=slots` | Debug: opens the adventure saves screen and saves one frame |
+| `-Djn.autopilot.clicks=t:x,y;t:key=B;...` | Debug: clicks at screen point x,y (or presses a key) after t seconds; each is followed by a frame |
+| `-Djn.autopilot.mode=title` | Debug: the autopilot stays on the title screen (to script clicks there) |
+| `-Djn.autopilot.mode=boss` | Debug: the autopilot stays at its zone boss's lair and fights it every time it comes back (use with `-Djn.respawn`) |
+| `-Djn.autopilot.close=<seconds>` | Debug: closes the window after that time, like the player would (tests the save on close) |
+| `-Djn.shots=<folder>` | Debug: with the autopilot, saves a frame every 6 s |
+| `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
+| `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures (`debug_skeleton.png`, `debug_zones.png`) and the road drawn in every zone |
+
+## Controls
+
+Default keys; every action except Esc and F3 can be remapped in **Controls** (title screen or pause menu):
+click a key slot, press the new key (Esc cancels, Backspace removes). Each action has up to 3 keys, a key belongs
+to one action only, and the mapping is saved in `keys.properties` in the saves folder.
+
+| Key | Action |
+|---|---|
+| Z Q S D / W A S D / arrows | Move |
+| Space | Dash (short burst, invulnerable) |
+| 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
+| 4, 5, 6 (or numpad) | Healing Draught, Taming Bell, Calming Incense (Adventure, bought from the Hearth Finches) |
+| E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
+| T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
+| R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
+| L | Rival shamans leaderboard (Adventure; also "Rival shamans" in the pause menu) |
+| H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure, game paused) |
+| B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
+| M | Cycles minimap / world map (explored island, bosses seen) / hidden |
+| Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
+| F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
+| Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
+| N | Music on / off |
+| F3 | FPS counter |
+| Mouse | Menus |
+
+The shaman attacks automatically; the army fights enemies near the shaman and otherwise follows in formation.
+Each species has a fixed size, from its place in its own zone (the zone's weakest x0.8, its strongest x1.2), kept
+in every zone. Every mechanic that makes the shaman, the army or the heroes stronger is in
+[MECHANICS.md](MECHANICS.md).
+
+## Game systems
+
+Numbers live in a few places: `resources/creatures.csv` and `game/AnimalType` (creatures and their stat
+formula), `game/World` (progression constants), `game/Progression` (expected level, and the camp ranks 20 minutes of each zone buy),
+`game/Upgrade` (camp), `game/Behaviors`, `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`.
+
+The game is tuned **hardcore**: early runs end fast, and each boss needs both levels and camp upgrades: a full
+army of the zone's best regular species, with the Leadership and Vitality that 20 minutes of the zone's essence
+buy, wins a boss's first defeat only about a quarter of the time.
+
+### Creatures
+
+- 152 species, one line each in `creatures.csv`: zones, role, behavior, body plan, size, 4 colors, look features,
+  aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`) and
+  **kind**:
+  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (each one twice as strong
+    as the one before; a zone's weakest species sits one rung above the strongest of the zone before);
+  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, packs of 1-2,
+    anywhere in their zone but near its entrance) between the zone's strongest regular species; tameable like the others, worth 2 packs
+    of rewards;
+  - **18 mini bosses** (2 per zone, zones 1-9): weaker than their zone boss, they guard the **side gates** (the
+    gates between two neighbouring zones that do not follow each other) from the weaker zone, and appear in
+    Endless waves;
+  - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
+    Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
+  - **1 legend**: the **Ashborn Phoenix**, which lives on the islets of the sea (see below).
+- A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
+  creature's size with a silver crown), its **hero** (after 3 defeats, starts with the copy's stats and grows with
+  every defeat) and the **wild** guard, which the hero alone never beats.
+- Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.59 each per rung,
+  so its power (square root of health times damage per second, `Progression.power`, since 4.0.0) doubles; the role
+  (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves that power between health
+  and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
+  correction). The corrections are measured by `tools.BalanceSim tune`.
+- Behaviors (kept when tamed): **ranged** (homing shots, steps back), **flyer** (crosses water, bog and lava),
+  **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
+  wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
+  helpers in fights; tamed summons last 18 s), **venom** (poison over time). Bosses and mini bosses also cleave,
+  slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too); wild ones go for the
+  weakest creature in reach first. Summoned and split creatures give less XP and essence.
+- **Roaming packs**: wild packs walk around on their own (their leader heads to a new spot 6-14 tiles away every
+  so often, the others follow). Angry packs chase whatever they can see up to 12 tiles away, with no leash, into
+  other zones too, and look a few seconds where they lost sight of you before roaming on from there. They never
+  walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
+  home and heal when dragged too far.
+- **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within
+  5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on. A strong species
+  you drag into a weaker zone clears it. Creatures killed by another species give no XP, essence or taming.
+  Bosses, mini bosses and their escorts stay out of it. You meet packs **1.5x as often** as in 3.5.0 (18 packs
+  around the shaman instead of 12).
+- **Day and night**: a day lasts **24 minutes** (one game minute per second; a run starts at 8:00, the clock
+  follows the run time, so it is kept in the run save). Night (19:30 to 6:30, with an hour of dusk and dawn)
+  darkens the screen except around the shaman, and **elite packs are twice as common**. The HUD shows the day and
+  the time.
+
+### Progression
+
+Every number is in [MECHANICS.md](MECHANICS.md); in short:
+
+- **Taming**: a creature defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank);
+  bosses and mini bosses **always** join. When the army is full, a new creature replaces the weakest one only if it
+  is stronger.
+- **Leveling follows your species**: every species has a level (bestiary), the shaman level it matches (4 levels
+  per zone). A level costs packs of that level's species (5 at level 1, +12.5 per level, at most 75) and a species
+  below your level gives **half the XP per level** of difference: one level above your best species takes about 5
+  minutes of farming, two levels a long grind, so you level up by taming stronger species. The species of your
+  level need 2 to 19 hits to kill the shaman (mostly 3 to 8), the next level's 1 to 5 (4.1.0: his health follows the
+  level before his own). Endless keeps the quick 3.4 curve. Levels
+  only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
+- **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
+  with the tamed stats of its species (bigger, crowned) and grows with every kill of that species (health and
+  damage x `p(kills) / p(unlock)`, p(k) = `1 + 0.25 log2(1 + k/3)`: x1.8 after 100 boss defeats). It is outside
+  the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
+  heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health (or
+  the seconds before they come back).
+- **Bosses**: the first defeat opens the zone's route gate for good and moves the waystone; the boss comes back
+  **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
+- **Side gates** (Adventure, 3.6.0): 8 cyan-marked gates join neighbouring zones out of order (meadow-swamp,
+  forest-canyon, forest-peaks, swamp-ash, dunes-peaks, dunes-grotto, dunes-ash, peaks-grotto). A mini boss of the
+  weaker zone stands about 12 tiles in front of each one with 2 escorts; its first defeat opens that gate for good
+  ("A side gate opens!"), then it comes back every 5 minutes like a boss (tamed copy, hero after 3 defeats).
+  The world map shows the gates once seen (route gold, side cyan, grey once open) and the mini boss in orange.
+- **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
+  in the Shaman Camp), at the level expected there with a full army of the zone before's strongest species.
+- **Camp huts** (Adventure, 3.9.0, `game/CampHut`): a thatched hut with a totem and a fire stands at the world's
+  start and at every opened waystone (it appears when the boss before it falls), marked on the minimap and the
+  world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
+  shows them, with the distance to the nearest hut. A hero unlocked away from a hut waits in the panel ("Deploy
+  it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
+- **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
+  Spirit Bolt (4x shaman damage + 8 % of max health around you, 16 s). War Cry and Spirit Bolt are bought in the
+  camp (always unlocked in Endless). Dash: 4 s.
+- **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 %.
+- **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not).
+- **Spirit Essence** (Adventure): from every kill, every level and the victory. Kept by the save even when you
+  die or abandon. Spent in the **Shaman Camp** on 10 permanent upgrades: Vitality, Leadership, Companions,
+  Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt. Every rank costs more than the last
+  (4.1.0: Leadership **x3** per rank, Vitality x1.5, the others x1.8 to x2.5), so 20 minutes of a zone's essence
+  buy a known rank: Leadership 3 in zone 1, 4 in zones 3-5, 7 in zone 10 (table in MECHANICS).
+- **Cycles**: defeating the Ember Dragon wins the cycle (+300 essence) but the run goes on; when that run ends
+  (death, abandon, or "End run" in the pause menu) cycle N+1 starts: enemies +50 % per cycle, rewards +25 %,
+  bosses, side gates and waystones reset.
+- **Endless**: a fresh shaman every run (no camp upgrades, both abilities unlocked, 3 meadow creatures tamed,
+  first wave after 10 s); a wave every 35 s (or 4 s after a clear) climbing the ladder (half a rung per wave),
+  elite packs now and then, a zone boss every 10 waves, a mini boss on the other multiples of 5, the Ember Dragon
+  every 50 waves. Score = kills x 10 + waves cleared x 100 + bosses x 500.
+- **Saves** (Adventure): 6 slots (title, Adventure). A slot keeps the camp, essence, heroes, defeated bosses,
+  waystone, cycle, discovered species, zones entered and the explored map. "Save and quit" (pause menu) or
+  closing the window keeps the run in progress (position, level, army, run rewards, boss timers) and "Continue"
+  resumes it; the run is also saved every 60 s. Dying, abandoning or ending the run after a victory ends it.
+  Delete asks for a confirmation.
+- **Fog of war** (Adventure, per save): the minimap and the world map show only the land seen (18 tiles around
+  the shaman, kept in 4x4-tile cells); wild creatures appear on the minimap only within sight (elites as gold
+  dots); a boss marker appears once its lair has been seen; zone names stay "???" until entered (map, camp
+  waystone, saves screen). A species is known once one is defeated: the hero panel and the bestiary list only
+  known species, a boss's health bar and the Endless boss banner say "???" until it has been beaten once, and the
+  first kill of a species shows "New species".
+
+### Gold, seasons and merchants (Adventure)
+
+- **Gold**: worked out like Spirit Essence (`Item.PACK_GOLD` 5 a pack in zone 1, x1.6 a zone, times the reward
+  packs of elites, mini bosses and bosses and the cycle's reward bonus), for kills by the shaman's side. It goes
+  straight to the save (`gold`), so it is kept when the shaman falls. HUD panel, camp and run end screen.
+- **Seasons** (`game/Weather`): the save's `calendar` counts the seconds of Adventure play across runs. A season is
+  2 in-game days (48 minutes): Spring, Summer, Autumn, Winter, then the next year. The day clock still starts at
+  8:00 every run. Each season has a banner, a light screen tint and its particles (petals; pollen by day and
+  fireflies at night; falling leaves; snow), at most 60 at a time.
+- **Merchant flocks** (`game/Merchants`, art in `game/SkyArt`):
+
+  | Flock | Wares | Zones (spring, summer, autumn, winter) |
+  |---|---|---|
+  | Hearth Finches | Healing Draught, Taming Bell, Calming Incense, Roost Chart | 1, 3, 2, 4 |
+  | Saffron Cranes | War Paint, Bark Hide, Shaman's Mantle | 3, 5, 6, 4 |
+  | Storm Albatrosses | Spirit Lantern, Swift Sandals, Wind Feathers | 6, 8, 7, 5 |
+
+  Each zone has 3 hidden roosts chosen by the world builder (25 tiles or more from roads, gates, bosses and the
+  start); a flock uses roost (year + flock) % 3 of its zone. No pack spawns or roams within 10 tiles of a roost.
+  When a season ends the flocks fly to their next roost in V formation (8 tiles a second, drawn above the night
+  with shadows on the ground); a flock in flight does not trade. The minimap shows a flock within 40 tiles, the
+  world map the roosts found this season (or all three after a Roost Chart).
+- **Items** (`game/Item`, shop `screen/ShopPanel`):
+
+  | Item | Effect | Most | Price (gold) |
+  |---|---|---|---|
+  | Healing Draught | Shaman +60% health, army and heroes +30% (key 4) | 5 carried | 40 |
+  | Taming Bell | The next 3 creatures defeated join for sure, bosses aside (key 5) | 3 carried | 40 |
+  | Calming Incense | Wild packs ignore the party for 30 s; bosses and packs you hit still fight (key 6) | 3 carried | 40 |
+  | Roost Chart | This season's three roosts on the world map | once a season | 60 |
+  | War Paint | Army and heroes +8% damage per rank | 5 ranks | 380, 980, 2520, 6440, 16490 |
+  | Bark Hide | Army and heroes +8% health per rank | 5 ranks | same |
+  | Shaman's Mantle | Shaman +10% health per rank | 3 ranks | 380, 980, 2520 |
+  | Spirit Lantern | Night light around the shaman twice as wide | 1 | 2520 |
+  | Swift Sandals | Shaman, army and heroes +6% speed per rank | 3 ranks | 2520, 6440, 16490 |
+  | Wind Feathers | The shaman, the army and the heroes fly over water; the sea wind carries them | 1 | 8390 |
+
+  Prices are minutes of play at 4 packs a minute (`tools.BalanceSim gold`): consumables 2 minutes of zone 1
+  income, gear rank r 12 minutes of zone 2r income (the Storm Albatrosses' gear 2 ranks up), Wind Feathers 40 minutes
+  of zone 6 income. Gear is a pure bonus
+  for players who struggle: no creature or boss is made stronger for it.
+
+### The sea, Wind Feathers and the Ashborn Phoenix (Adventure, 3.8.0)
+
+- **Party flight** (Wind Feathers): `World.isBlocked` lets the shaman, the army and the heroes cross water, bog and
+  lava (like flying creatures), and they see over it (`World.hasLineOfSight`). Over water they hover with a slow
+  bob above a ground shadow (`Unit.hover`); the shaman gets spectral wings. They can land anywhere.
+- **Mistral** (`game/Mistral`): over the open sea only (water with no zone), clockwise around the island's centre
+  at 2.6 tiles a second, with gusts from x0.6 to x1.4 every 15 to 25 s. It is added to the flying party's movement
+  and drawn as white streaks.
+- **Islets**: open ground of their biome (the world builder clears their forests and rocks but for a few trees),
+  with no spawns; the world map shows them once explored.
+- **Ashborn Phoenix** (`game/Phoenix`, creatures.csv `ashborn_phoenix`, kind `legend`): no zone list, rung, spawn
+  pool or gate. Always simulated outside the world's units: perched on an islet for 90 to 180 s, then flying to
+  another (far ones preferred) along a curve at 11 tiles a second, flapping and gliding, high in the sky layer
+  with a glow, a tail of flames and a ground shadow; it can be seen from the main island when it passes the coast.
+  Perched with the shaman within 45 tiles it is a wild unit: it never takes off while fighting (10 s after its last
+  hit) and heals in flight. Fire breath (the dragon's), a flame nova (the 4 nearest enemies, half its damage and a
+  burn, every 8 s), and one rebirth per fight: at 0 health it bursts into flames and comes back at half health. It
+  comes back 5 minutes after its death on another islet, never stronger. Health x0.98 and damage x0.9 of the Ember
+  Dragon since 3.8.1 (wild power x0.89, x1.09 counting the rebirth, in the power of 4.0.0; x1.3 and x1.2 in 3.8.0, which no army beat), twice its rewards; its army copy always joins, its hero
+  comes after 3 defeats. Boss health bar, a flame dot on the minimap when near, listed in the bestiary (Legend)
+  once seen. Its timer and islet are kept in the run (`run.phoenix`, `run.phoenixIslet`).
+
+### Bot shamans (Adventure, 4.3.0 and 4.4.0)
+
+Three rival shamans share every Adventure save (`game/bots`). They play by the player's rules: they start at level
+1, hunt, tame, level up, buy camp ranks, deploy heroes, fight the zone bosses and travel through the gates. You can
+meet them anywhere.
+
+- **Where they start** (4.6.0): in zone 1 where the mice live (the first fifth of the zone's road, 15 to 45 tiles from
+  the camp), never at the camp; a bot that never attacks on sight (Kind, Vengeful, Mercenary, Honorable) may first
+  appear in zones 2 to 5 instead (one chance in two), geared for that zone: its entry level, the camp ranks of 20
+  minutes of the zone before, a hero of each zone before (up to 5), a full army of the zone's weakest species, some
+  gold and 2 potions; its earlier bosses stay unbeaten, so no gate opens for it. A Traitor always starts in zone 1
+  from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone.
+- **Pace** (4.6.1): far from you a bot farms the strongest species of its zone whose whole pack is worth at most 80%
+  of its power, so it climbs the taming ladder (mice, rats, sparrows, frogs, bee swarms in zone 1) like a player: about
+  level 3 with a full army of bee swarms after 20 minutes.
+- **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 4. The wild creatures attack every
+  shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
+  makes both hostile for 25 s (self-defence). Bots fight each other the same way.
+- **Personalities** (`bots.Personality`, rules in `bots.Diplomacy`, 4.4.0). The player picks 3 of the 5 when creating
+  a save ("Your rivals", 3 preselected at random); older saves get 3 at random. A bot notices another shaman (the
+  player or a bot) within 20 tiles:
+  - **Kind:** never starts a fight and offers alliances (bots too). Attacked, it says so, flees and avoids its
+    attacker for 4 minutes, and refuses its offers meanwhile. Far from you (4.6.3), a Kind bot that is caught does not
+    fight: it escapes to its nearest camp and loses a quarter of its army; the attack ends and the attacker leaves it
+    alone 4 minutes (a Vengeful grudge stays).
+  - **Traitor:** attacks a shaman whose total power (shaman × health, army and heroes) is under 90% of its own, or
+    whose shaman is under 40% health. Under half the other's power it offers an alliance, and breaks it once 1.5
+    times stronger.
+  - **Honorable:** never attacks a lower level shaman. Half the time it challenges an equal or higher level one it
+    can face (at least 70% of its power; never a Kind bot): "I challenge you!", then the fight 3 s later. It never
+    breaks a truce (a pending challenge is dropped when allied) and refuses Traitors and whoever attacked it.
+  - **Vengeful:** ignores everyone until hit, then holds a grudge until one of them falls, and hunts its enemy
+    across the map (on paper too).
+  - **Mercenary:** offers its sword ("Need a sword? 63 gold."): hired for 5 minutes for 3 minutes of its zone's gold
+    income (+5% per level). A rich bot at war hires a mercenary close by, or takes it over by paying half again (checked every second, 4.6.2).
+  - Allies (alliances last 5 minutes) never fight; a stray hit between allies is forgiven. Non-Kind allies and hired
+    mercenaries share their partner's enemies. A bot allied with the player follows him (within 40 tiles), helps
+    against what attacks near him and goes back to its own goals in between.
+- **Your order** ([R] or the HUD button, 4.4.1): by default your shaman, army and heroes ignore every bot, even one
+  that attacks you; "Attack rivals" makes them fight the non-allied bots within 12 tiles. A challenge turns it on.
+- **Talk** ([T] within 5 tiles of a bot shaman, `screen/TalkPanel`; the game is paused): its personality, level,
+  power against yours and relation, its answer, and the buttons offer / accept an alliance, hire (Mercenary),
+  end the alliance, challenge (the fight starts at once). The name tag shows the relation (ally, hired, offers an
+  alliance, hostile, grudge, avoids you, challenging you) and "[T] Talk" when in reach. Bots say their lines in speech
+  bubbles above their names (4.5.0).
+- **News, markers and leaderboard** (4.5.0): news lines above the minimap (a bot beats a boss, reaches a zone or
+  every 5th level, defeats a shaman or falls to you; alliances, hires, attacks, challenges and grudges about you);
+  rivals in sight on the minimap in their colour (ringed green for an ally, red when hostile) and at their last seen
+  place on the world map with their name and level; the leaderboard ([L] or the pause menu) ranks you and the rivals
+  by bosses beaten, level and power, with kills, rivals beaten, deaths and relation.
+- **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
+  back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
+  at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
+- **Near the player** (within 48 tiles) a bot is a real unit with its army, driven by `bots.BotBrain` every 0.4 s:
+  1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army;
+  2. avoid an aggressive pack it cannot beat before it is noticed;
+  3. stay in a fight it started;
+  4. camp: buy ranks and deploy heroes at its nearest camp;
+  5. boss: go to its zone boss when strong enough;
+  6. travel to the next zone once its boss is beaten;
+  7. rest until its health comes back;
+  8. hunt the best pack its army beats easily (the packs around it count), or alone the small packs its shaman
+     beats;
+  9. roam (near its camp while it has no army).
+  It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs.
+- **Far from the player** (beyond 64 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 3.2 packs a minute
+  of the best species of its zone it beats, with their xp, essence, gold and captures, camp purchases, and boss
+  attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
+  the zone). A won fight costs 70% of its army; a lost one is a death. It wanders over its zone while it farms, so it can be met
+  anywhere there.
+- **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
+  (hero, waystone, hut) still need his own defeat.
+- **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at that zone's
+  entry level, with its starting companions; it keeps its essence, camp ranks and heroes.
+- **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
+  army's rings and bars in the same colour.
+- **Saved** in the slot under `bot.N.*` keys (name, personality, level, xp, zone, position, essence, gold, potions,
+  ranks, hero kills, deployed heroes, army, beaten bosses, stats), every 10 s and at the end of a run.
+- `-Djn.bots=false` (or the debug Bots tab) turns them off for the next run. `-Djn.botPersonalities=TRAITOR,KIND,...`
+  forces the personalities of new bots (tests); the debug Bots tab also cycles a bot's personality and allies it.
+
+### Balance targets
+
+Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
+level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone before for
+its species, in the zone itself for its boss and mini bosses (Leadership 3 in zone 1 to 7 in zone 10):
+
+| Fight | Army | Target | Result |
+|---|---|---|---|
+| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 38-63% (shaman alone: 100% against packs of 2-3 mice) |
+| Same | Two species below | 10% or less | 0-6%, but about 50% against the 4 exploder species of zones 5-10 (their blasts decide the fight by killing the shaman) |
+| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-6% |
+| Same | + the zone before's boss hero and 3 copies | ~65% | 52-77% |
+| Zone boss, first defeat | The zone's strongest, 20-minute Leadership (no heroes) | ~25% (15-25%) | 13-47% (eight of ten 13-34%) |
+| Mini boss, first defeat | Same | ~40% (25-40%) | 16-53% |
+| Boss or mini boss, first defeat | One Leadership rank less | Clearly lower | 0-38% (zone bosses 0-15%) |
+| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 15% / 25% | 8-45% |
+| Boss or mini boss again | + its hero and 3 copies | 60% / 75% or less while the defeats before stay above 15% / 25% | 36-91% |
+| Wild boss or mini boss | Its own army copy | At least 10 / 6 times as powerful | x8 (Rat King) to x44 |
+| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 55-86% on the first defeat, up to 99% later |
+| Boss or mini boss | The shaman and its hero alone, even after 3000 defeats | Never | 0% |
+
+Boss fights flip from lost to won within a few percent of boss strength, so the cap with the boss hero and the
+losses give way to keeping the defeats before the hero possible. Bosses and mini bosses go for the weakest
+creature in reach first, so a win costs most of the zone's strongest species: farm them back before the next
+fight. A boss copy fights like 3 creatures of the zone's strongest species (mini bosses 2), its hero starts with
+the copy's stats, and the wild guard keeps at least 5.6 times the power of that species (mini bosses 3.8; x4 to x61 in
+practice) and never grows after a defeat. The simulator ignores regular heroes, abilities, potions and
+summons, so real fights are easier than these numbers.
+
+## The world
+
+### Streaming
+
+- The world is split into 64x64-tile **regions**, each a DEFLATE-compressed file (ground, decor, obstacle and
+  zone layers). Regions around the camera load in a background thread (synchronous read on a miss), with an LRU
+  cache of 160 regions (~2.6 MB). Missing region files are open sea.
+- Only a 160x160-tile window around the shaman is simulated (`SpatialGrid` window); units outside are frozen.
+- `OpenWorldSpawner` keeps 18 packs (225 creatures at most) in a 24-42 tile ring around the shaman, from the
+  spawn table of the zone under each spot; calm packs farther than 55 tiles are removed; a boss appears when the
+  shaman is within 45 tiles of its arena and resets past 70; side gate mini bosses do the same around their spot.
+- The world map (M) is drawn from a pre-rendered `overview.png`.
+
+### World from a picture
+
+`world/WorldBuilder` turns a flat color-coded picture into the streamed world. The game ships
+`src/main/resources/maps/world.png`; a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` overrides it
+(no rebuild of the game needed). `GEMINI_MAP_PROMPT.md` has a ready-made prompt to get such a picture from Gemini.
+
+| Color | Meaning |
+|---|---|
+| `#2F6FD6` | Sea and lakes |
+| `#000000` | Walls between zones |
+| `#FF00FF` | Route gates (zone N to N+1, opened by zone N's boss) |
+| `#00FFFF` | Side gates (two other zones that touch, opened by a mini boss) |
+| `#FFFFFF` | Road |
+| `#FFFF00` | Start |
+| `#FF0000` | Boss arenas (the last one is the dragon) |
+| `#7CCB5A` `#1F6B2A` `#5E6B2E` `#E6CF7A` `#C8743A` `#8C8C8C` `#A9D6E5` `#8E44AD` `#4D4D57` `#8B1E1E` | Biomes 1 to 10 |
+
+- **Zones are the land areas between walls**; the color only picks the biome. Their order is the chain of
+  magenta route gates from the start (cyan side gates do not count); the last zone holds the Ember Dragon. Each
+  side gate gets a mini boss spot about 12 tiles inside its lower zone. Land that no gate reaches and that is
+  smaller than a quarter of a zone is an **islet**: no zone, no spawns, open ground of its own biome (big ones are
+  listed as islands in `world.properties`). Gate tiles carry 64 + their gate id in the region zone layer. Worlds with more or fewer zones (2 to 16) stretch the
+  10 creature tiers over their zones.
+- The map is scaled so that the median zone road is **540 tiles = 2 minutes of running**; the build report gives
+  the time of every zone.
+- Walls are thinned to a continuous band, roads re-drawn 3 tiles wide, gates placed where the road crosses a wall,
+  borders made organic, each biome dressed in its own style (trees, cacti, mesas, ice, crystals, lava...).
+- Pictures drawn by an AI are cleaned first: small black specks (zone names, color codes) become land, walls that
+  stop just short of the coast or of another wall are extended to it, two big areas of different biome colors
+  touching without a black line are split by a wall, and a road crossing a wall without a gate gets one there.
+- Safety: holes where two zones touch are sealed, unreachable zones get a carved gated passage, unreachable
+  pockets are filled. `road.txt` (road from start to dragon) and `build_report.txt` are written next to the world.
+- Merchant roosts: 3 per zone (`zone.<z>.roost.<k>`), walkable clearings 25 tiles or more from the roads, gates,
+  bosses, mini bosses and the start (less when a zone has no room), 40 tiles apart, cleared to a radius of 4.
+- A built world has two ids: `sourceHash` (picture and `WorldBuilder.VERSION`: the cache is rebuilt when it
+  changes) and `layoutHash` (picture and `WorldBuilder.LAYOUT_VERSION`, bumped only when tiles, zones or gates
+  change): a save's explored map and opened side gates follow the layout id.
+
+Check a picture without the game:
+
+```powershell
+& "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.world.WorldBuilder my_world.png build\world-test
+```
+
+`java tools/AdaptMap.java` (run from the project root, no build needed) remakes the shipped `world.png` from Gemini's
+picture `docs/maps/gemini_world_v2.jpg`: palette snap, labels erased, regions merged and recoloured in route order,
+clean walls, route and side gates, roads redrawn from hand-picked waypoints (about 300 px per zone), start and boss
+dots. The picture before 3.6.0 is kept as `docs/maps/world_v3.png`, a copy of the current one as
+`docs/maps/world_v4.png` and the world built from it (the overview, 1 pixel = 3 tiles) as
+`docs/maps/world_v4_world.png`. `docs/maps/world_v2_legacy_world.png` is the world built from the same picture
+with its side gates as walls (what a builder from before 3.6.0 makes of it).
+
+`tools.SampleWorldImage <out.png> [seed]` draws the default picture (irregular island, 10 zones along an inward
+spiral, meandering roads, lakes).
+
+### Classic maps
+
+The title screen, the Endless arena and the map editor still use the text map format: one line per row,
+tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tiles`, properties in
+`tile/TileRegistry`: 41 tiles, which ones block and which are liquids). The editor saves maps in
+`<user home>/.myapp/jeuNerveux/maps/`, which take priority over the bundled ones with the same name.
+
+## Architecture
+
+```
+src/main/java/com/example/app/
+  Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
+  GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
+                          draws into a 768x576 picture scaled to the window in fullscreen
+  screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
+                          WorldBuildScreen, PlayScreen (HUD, pause), RunEndScreen, HeroPanel
+  game/                   simulation and rules
+    World                 units, AI, movement, collisions, combat, captures, leveling, abilities, potions
+    Behaviors, Projectile creature behaviors, status effects, shots, dragon breath
+    Unit                  one class for the shaman and every creature
+    AnimalType            creature registry loaded from creatures.csv + species ladder stats
+    Progression           species ladder (rungs), expected level, army size and camp tier (game and simulator)
+    GameMode              rules of a mode: AdventureMode, EndlessMode, TitleMode, FreeRoamMode (editor)
+    OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
+    RoadProgress          how far along its zone's road a place is (stronger species toward the boss)
+    SpatialGrid           neighbour queries in the simulated window
+    Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats, CampHut
+    SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
+    FogMap, Records       explored map of a save; Endless records and last slot played
+    Assets, PixelSprites, SpriteFactory   sprites (12 data-driven body plans) and caches
+  world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
+                          WorldInfo (world.properties), RegionTiles (streamed tile source)
+  tile/                   TileManager (chunk-cached rendering, collisions, classic or streamed maps),
+                          TileRegistry, Tiles, editor managers
+  ui/                     Gui (immediate-mode menus/HUD) and the original retained-mode UI framework (editor)
+  handler/                keyboard and mouse (input latched once per frame)
+  event/                  small event system (UI clicks, map changes)
+  tools/                  dev tools (not used by the game at runtime)
+  debug/AutoPilot         scripted player for automated play tests (path finding, travel mode)
+src/main/resources/
+  creatures.csv           every creature and boss
+  maps/                   world.png (adventure picture), arena, TitleScenery and the editor maps
+  tiles/                  16x16 tile images
+  entities/               original PNG illustrations (used with -Djn.classicArt=true)
+  sounds/                 music
+```
+
+### Rendering and performance
+
+- The map is drawn from 16x16-tile chunks rendered once into images (LRU cache).
+- Sprites are drawn once per size and frame, outlined, scaled x3 with nearest neighbour, and shared.
+- Units are drawn only when on screen, sorted by their feet position.
+- Fullscreen (F11): the frame is drawn into a 768x576 picture, then scaled to the screen (nearest neighbour for
+  whole scales, bilinear otherwise) with black bars; the mouse is mapped back through the same scale
+  (`MouseMotionHandler.viewScale`).
+- The title screen shows the version (bottom right), read from `version.properties`, which Gradle fills from
+  `build.gradle` (`GameVersion`; "dev" when run without Gradle processing).
+- AI looks for targets 4 times per second per unit (staggered) through the spatial grid, with a tile
+  line-of-sight check (nothing sees or attacks through walls).
+- Measured by the road travel test on the 1722x1722-tile world (20 minutes, start to dragon): steady 60 FPS,
+  worst frame 3 ms median and under 14 ms after the first load, 35-160 regions loaded (LRU cap), 40-76 units
+  in the simulated window.
+
+### Legacy UI framework (map editor)
+
+The editor uses the original retained-mode UI (`ui/UIObject`, `ui/frame/UIFrame`):
+- A UI object is placed by its absolute center and its size. With `drawCentered=true` its drawn center is its
+  absolute center; otherwise the absolute center is the top-left corner of what is drawn.
+- A frame contains other UI objects and lays them out from their size, their number and where the frame is
+  anchored. With `drawReference=DRAW_BOTTOM_RIGHT_CORNER`, place the bottom-right corner where the absolute
+  center should be; the frame then grows toward negative X and Y.
+
+## Save files
+
+In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
+- `slotN.properties` (N = 1 to 6, plain text): name, dates, play time, essence, upgrade ranks, heroes, defeated
+  bosses, waystone, cycle, discovered species, zones entered, statistics, the run in progress (`run.*`:
+  position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
+  essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats; the same for a saved army from before 4.0.0). Since
+  3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary). Since 3.7.0: `gold`,
+  `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`) and the roosts found
+  this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.
+- `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world layout it was explored on
+  (`layoutHash`): a new world picture starts a new fog, a builder change that keeps the layout does not.
+- `records.properties`: Endless best score and wave, last slot played.
+- `keys.properties`: the key mapping (Java key codes, up to 3 per action).
+
+Delete a save from the saves screen (Adventure > Delete). A save from before 3.1 (`save.properties`) becomes
+slot 1 on the first launch (its killed kinds and beaten bosses count as discovered) and is kept as
+`save.properties.old`. The built world is cached in
+`<user home>/.myapp/jeuNerveux/worlds/` and can be deleted at any time (it is rebuilt on the next Adventure).
+
+## Debug mode (development only, 4.2.0)
+
+Every tool used to build and test the game, inside the game, in Adventure and Endless runs.
+
+- **Availability:** `-Djn.dev=true`. `.\gradlew.bat run` sets it (turn it off with `-Djn.dev=false`); in IntelliJ add
+  `-Djn.dev=true` to the run configuration's VM options. In a shipped jar it is hidden: press **Ctrl+Alt+Shift+D on
+  the title screen** to unlock it for that session ("Debug mode unlocked" shows under the title).
+- **F12** opens / closes the debug panel (right side; the game keeps running); **F10** turns the overlays on and off.
+  When the debug mode is off nothing changes in play.
+
+| Tab | What it does |
+|---|---|
+| Cheats | God mode, hold C to run 4 times faster, heal the shaman and the army, kill the wild creatures within 12 tiles, +1 / +5 levels, +1 000 / +100 000 camp essence, +1 000 gold, unlock every hero, every camp rank at max or 0 (applied at the next run), reveal the whole map, fill the army with the zone's strongest species |
+| Spawn | Searchable list of every species (click the search box and type; Enter or Esc ends), pack size 1-40, angry or calm, spawn a pack next to the shaman, the zone boss or a side gate mini boss of the selected species' zone |
+| World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
+| Overlays | Stats line (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |
+| Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
+| Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
+| Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
+| Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill, cycle its personality, Ally / End alliance (with its relation). Overlay "Bot goals": each bot's goal line |
+
+The launch flags below still work; the debug panel changes the same switches at run time
+(`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
+
+## Dev tools
+
+Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAVA_HOME`:
+
+```powershell
+& "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.tools.BalanceSim
+```
+
+| Tool | Purpose |
+|---|---|
+| `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
+| `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes) |
+| `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
+| `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
+| `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |
+| `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Renders a classic text map to a PNG |
+
+## Testing
+
+There is no unit test suite. Three automated checks are used instead:
+
+- **Balance simulator** (`tools.BalanceSim`, run from the project folder): 160 simulated brawls per species
+  (army of the species just below, and of the one below that), per zone entrance (with and without the previous
+  boss's hero and copies) and per boss or mini boss (army of the zone's strongest species alone and with the
+  boss's hero, with one Leadership rank less, second strongest species), the shaman's health against the creatures
+  of his level, and economy tables (packs needed per zone for its levels, the camp rank each upgrade reaches with 20
+  minutes of a zone's essence, packs per level when farming). `tune` takes about 25 minutes; `camp` prints the camp
+  ranks and the shaman table, `probe <id>` a boss's win rates over a range of strengths.
+- **Autopilot** (`-Djn.autopilot=<seconds>`): a bot plays the real game (path finding around lakes and cliffs),
+  buys upgrades between runs and logs FPS, worst frame, units, regions, level, army, heroes, kills, zone, bosses
+  and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
+
+```powershell
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -cp "build\classes\java\main;build\resources\main" com.example.app.Main
+```
+
+- **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole
+  road from the start to the dragon at normal speed and logs the time spent in every zone.
+
+## Troubleshooting
+
+- **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM (IntelliJ), then reload the Gradle project.
+- **No music**: press N (music may be off), or the system has no audio output.
+- **"The world could not be built"**: the picture in `maps/world.png` could not be read or has no zones; check it
+  with the `WorldBuilder` command above, or delete the user-folder copy to go back to the bundled one.
+- **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/` to force a rebuild.
+- **The map is all dark after changing the world picture**: the fog of war belongs to the world it was explored
+  on, so a new world starts unexplored (the rest of the save is kept).
+- **A save is missing or damaged**: saves are plain text files in `<user home>/.myapp/jeuNerveux/saves/`; a
+  slot whose file cannot be read shows as empty, and starting a new game there replaces the file.
+- **A map edited in the editor does not change in the game**: the game loads `arena` / `TitleScenery` by name;
+  edited copies are saved with a `-savN` suffix in the user folder.

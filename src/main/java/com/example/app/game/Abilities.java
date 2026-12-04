@@ -1,0 +1,107 @@
+package com.example.app.game;
+
+import java.awt.*;
+import java.util.ArrayList;
+
+/**
+ * The shaman's active skills (keys 1, 2, 3). Rally is known from the start;
+ * War Cry and Spirit Bolt are unlocked in the Shaman Camp.
+ */
+public final class Abilities {
+
+    public static final int RALLY = 0;
+    public static final int WAR_CRY = 1;
+    public static final int SPIRIT_BOLT = 2;
+    public static final int COUNT = 3;
+
+    public static final String[] NAMES = {"Rally", "War Cry", "Spirit Bolt"};
+    public static final double[] COOLDOWN = {30, 40, 16};
+
+    public static final double RALLY_ARMY_HEAL = 0.25;
+    public static final double RALLY_SELF_HEAL = 0.15;
+    public static final double WAR_CRY_DMG = 1.5;
+    public static final double WAR_CRY_SPEED = 1.2;
+    public static final double WAR_CRY_TIME = 6;
+    public static final double BOLT_RADIUS_TILES = 3;
+    public static final double BOLT_DAMAGE_MUL = 4;   // x shaman damage...
+    public static final double BOLT_HP_SHARE = 0.08;  // ...+ 8% of each creature's max health (the shaman stays weak)
+    public static final double BOLT_BOSS_SHARE = 0.02;
+
+    private static final Color HEAL = new Color(120, 255, 150);
+    private static final Color CRY = new Color(255, 120, 60);
+    private static final Color BOLT = new Color(150, 200, 255);
+
+    private final World w;
+    public final boolean[] unlocked = {true, false, false};
+    public final double[] cooldown = new double[COUNT];
+    private final ArrayList<Unit> scratch = new ArrayList<>();
+
+    public Abilities(World w) {
+        this.w = w;
+    }
+
+    public void update(double dt) {
+        for (int i = 0; i < COUNT; i++) {
+            cooldown[i] = Math.max(0, cooldown[i] - dt);
+        }
+    }
+
+    public boolean isReady(int i) {
+        return unlocked[i] && cooldown[i] <= 0;
+    }
+
+    public boolean use(int i) {
+        Unit p = w.player;
+        if (p == null || p.dead || !isReady(i)) {
+            return false;
+        }
+        cooldown[i] = COOLDOWN[i];
+        cast(i, p, w.army);
+        return true;
+    }
+
+    /** The effect of an ability cast by a shaman (the player or a bot) for its army; cooldowns are the caller's. */
+    public void cast(int i, Unit p, Army army) {
+        switch (i) {
+            case RALLY -> {
+                for (Unit u : army.minions) {
+                    u.hp = Math.min(u.maxHp, u.hp + u.maxHp * RALLY_ARMY_HEAL);
+                }
+                for (Unit u : army.heroes) {
+                    u.hp = Math.min(u.maxHp, u.hp + u.maxHp * RALLY_ARMY_HEAL);
+                }
+                p.hp = Math.min(p.maxHp, p.hp + p.maxHp * RALLY_SELF_HEAL);
+                w.effects.ring(p.x, p.y, 8, w.ts * 5, HEAL, 0.7);
+                w.effects.text(p.x, p.y - p.px - 6, "Rally!", HEAL, Effects.MEDIUM, 1.2);
+            }
+            case WAR_CRY -> {
+                buff(army.minions);
+                buff(army.heroes);
+                w.effects.ring(p.x, p.y, 8, w.ts * 5, CRY, 0.6);
+                w.effects.text(p.x, p.y - p.px - 6, "War Cry!", CRY, Effects.MEDIUM, 1.2);
+            }
+            case SPIRIT_BOLT -> {
+                double radius = BOLT_RADIUS_TILES * w.ts;
+                double dmg = p.effectiveDamage() * BOLT_DAMAGE_MUL;
+                w.grid.queryIn(p.x, p.y, radius, w.hostileMask(p.team), scratch);
+                for (Unit u : scratch) {
+                    if (w.hasLineOfSight(p, u)) {
+                        w.damage(u, dmg + u.maxHp * (u.boss ? BOLT_BOSS_SHARE : BOLT_HP_SHARE), p);
+                    }
+                }
+                w.effects.ring(p.x, p.y, 6, radius, BOLT, 0.45);
+                w.effects.ring(p.x, p.y, 6, radius * 0.6, Color.WHITE, 0.3);
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void buff(ArrayList<Unit> list) {
+        for (Unit u : list) {
+            u.buffDmgMul = WAR_CRY_DMG;
+            u.buffSpeedMul = WAR_CRY_SPEED;
+            u.buffTimer = WAR_CRY_TIME;
+        }
+    }
+}

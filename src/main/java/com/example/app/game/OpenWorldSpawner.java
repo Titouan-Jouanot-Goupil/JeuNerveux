@@ -1,0 +1,250 @@
+package com.example.app.game;
+
+import com.example.app.world.WorldInfo;
+
+import java.util.ArrayList;
+
+/**
+ * Keeps a huge world alive only around the shaman: packs spawn in a ring around him (from the spawn table
+ * of the zone under the chosen point) and calm packs far behind are removed. Bosses appear when the shaman
+ * comes near their arena and leave (fully healed) when he goes far away without fighting them. A defeated boss
+ * comes back {@link #respawnSeconds()} seconds (run time) after its death, so it can be fought again for its hero.
+ * Side gates are guarded the same way by a mini boss standing a few tiles inside the gate's lower zone.
+ */
+public final class OpenWorldSpawner {
+
+    /** Spawn rules of the mode (which animal lives where, pack sizes, boss creation). */
+    public interface Rules {
+        /** Species of a new pack spawned on tile (col, row) of a zone. */
+        AnimalType pickType(int zone, int col, int row);
+
+        int packSize(AnimalType type);
+
+        /** Create the boss pack of a zone at (x, y) and return the boss unit. */
+        Unit spawnBoss(int zone, double x, double y);
+
+        /** Create the mini boss pack guarding a side gate at (x, y) and return the mini boss (null = no guard). */
+        default Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
+            return null;
+        }
+    }
+
+    public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
+    public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
+    /** Packs kept around the shaman (18 since 3.5.1: you meet packs 1.5x as often as before; -Djn.packs=<n> to test). */
+    public static final int TARGET_PACKS = Integer.getInteger("jn.packs", 18);
+    /** Wild creatures kept around the shaman at most (late zones have big packs). */
+    public static final int TARGET_UNITS = TARGET_PACKS * 25 / 2;
+    public static final double LEASH_TILES = 10;
+    /** No pack spawns or roams this close to a merchant roost. */
+    public static final double ROOST_CLEAR_TILES = 10;
+    /** Seconds before a defeated boss comes back (-Djn.respawn=<seconds> to test). */
+    /** Seconds before a beaten boss comes back (-Djn.respawn, changeable in the debug panel). */
+    public static double respawnSeconds() {
+        return com.example.app.debug.DebugFlags.bossRespawn;
+    }
+
+    private final World w;
+    private final WorldInfo info;
+    private final Rules rules;
+    public final Unit[] bosses;
+    /** Run time (World.stats.time) from which each zone's boss may appear again. */
+    public final double[] respawnAt;
+    /** Side gates of the world, their mini boss (null = not there) and when it may appear again (run time). */
+    public final java.util.List<WorldInfo.Gate> sideGates;
+    public final Unit[] guards;
+    public final double[] guardRespawnAt;
+    private double timer;
+    private final ArrayList<WildPack> scratch = new ArrayList<>();
+
+    public OpenWorldSpawner(World w, WorldInfo info, Rules rules) {
+        this.w = w;
+        this.info = info;
+        this.rules = rules;
+        this.bosses = new Unit[info.zones];
+        this.respawnAt = new double[info.zones];
+        this.sideGates = info.sideGates();
+        this.guards = new Unit[sideGates.size()];
+        this.guardRespawnAt = new double[sideGates.size()];
+    }
+
+    /** A boss of zone z died: it comes back after respawnSeconds() seconds. */
+    public void onBossKilled(int z) {
+        bosses[z] = null;
+        respawnAt[z] = w.stats.time + respawnSeconds();
+    }
+
+    /** The mini boss of side gate k (index in {@link #sideGates}) died: it comes back after respawnSeconds() seconds. */
+    public void onGuardKilled(int k) {
+        guards[k] = null;
+        guardRespawnAt[k] = w.stats.time + respawnSeconds();
+    }
+
+    /** Seconds before the mini boss of side gate k may appear again. */
+    public double guardRespawnLeft(int k) {
+        return Math.max(0, guardRespawnAt[k] - w.stats.time);
+    }
+
+    /** Index in {@link #sideGates} of a mini boss unit guarding a side gate, or -1. */
+    public int guardIndexOf(Unit u) {
+        for (int k = 0; k < guards.length; k++) {
+            if (guards[k] == u) {
+                return k;
+            }
+        }
+        return -1;
+    }
+
+    /** Seconds before the boss of zone z may appear again (0 = it can). */
+    public double respawnLeft(int z) {
+        return Math.max(0, respawnAt[z] - w.stats.time);
+    }
+
+    private static boolean hasLivingBoss(WildPack pack) {
+        for (Unit m : pack.members) {
+            if (m.boss && !m.dead) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void update(double dt) {
+        timer -= dt;
+        Unit p = w.player;
+        if (timer > 0 || p == null || p.dead) {
+            return;
+        }
+        timer = 0.5;
+        int ts = w.ts;
+
+        // Despawn calm packs left far behind
+        scratch.clear();
+        scratch.addAll(w.packs);
+        int near = 0, nearUnits = 0;
+        for (WildPack pack : scratch) {
+            if (pack.type.boss && hasLivingBoss(pack)) {
+                continue;     // the boss's pack is handled below; once it is dead its escorts leave like any pack
+            }
+            double d = p.distanceTo(pack.homeX, pack.homeY);
+            if (d > DESPAWN_TILES * ts && !pack.aggro && !pack.returning) {
+                boolean allFar = true;
+                for (Unit m : pack.members) {
+                    if (p.distanceTo(m) < DESPAWN_TILES * ts) {
+                        allFar = false;
+                        break;
+                    }
+                }
+                if (allFar) {
+                    w.removePack(pack);
+                    continue;
+                }
+            }
+            if (d < (SPAWN_MAX_TILES + 6) * ts) {
+                near++;
+                nearUnits += pack.members.size();
+            }
+        }
+
+        // Spawn new packs in the ring around the shaman
+        for (int attempt = 0; attempt < 8 && near < TARGET_PACKS && nearUnits < TARGET_UNITS; attempt++) {
+            double angle = Math.random() * Math.PI * 2;
+            double radius = (SPAWN_MIN_TILES + Math.random() * (SPAWN_MAX_TILES - SPAWN_MIN_TILES)) * ts;
+            int col = (int) ((p.x + Math.cos(angle) * radius) / ts);
+            int row = (int) ((p.y + Math.sin(angle) * radius) / ts);
+            var tm = w.gc.tileM;
+            int zone = tm.zoneAt(col, row);
+            if (zone < 0 || tm.isSolidTile(col, row) || tm.isSolidTile(col + 1, row)
+                    || tm.isSolidTile(col - 1, row) || tm.isSolidTile(col, row - 1)) {
+                continue;
+            }
+            double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;
+            if (w.isOnScreen(x, y, ts * 2) || nearSpecialPlace(col, row)) {
+                continue;
+            }
+            AnimalType type = rules.pickType(zone, col, row);
+            WildPack pack = w.spawnPack(type, x, y, rules.packSize(type), LEASH_TILES);
+            pack.zone = zone;
+            near++;
+            nearUnits += pack.members.size();
+        }
+
+        // Bosses
+        for (int z = 0; z < info.zones; z++) {
+            int[] b = info.boss[z];
+            if (b == null) {
+                continue;
+            }
+            double bx = b[0] * ts + ts / 2.0, by = b[1] * ts + ts * 0.8;
+            double d = p.distanceTo(bx, by);
+            Unit boss = bosses[z];
+            if ((boss == null || boss.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= respawnAt[z]) {
+                bosses[z] = rules.spawnBoss(z, bx, by);
+                System.out.printf("[BOSS] zone %d: %s appears (t=%.0f s)%n", z, bosses[z].type.id, w.stats.time);
+            } else if (boss != null && !boss.dead && d > BOSS_DESPAWN_TILES * ts
+                    && (boss.pack == null || !boss.pack.aggro)) {
+                if (boss.pack != null) {
+                    w.removePack(boss.pack);
+                }
+                bosses[z] = null;
+            }
+        }
+        // Mini bosses of the side gates
+        for (int k = 0; k < sideGates.size(); k++) {
+            int[] g = sideGates.get(k).guard;
+            if (g == null) {
+                continue;
+            }
+            double gx = g[0] * ts + ts / 2.0, gy = g[1] * ts + ts * 0.8;
+            double d = p.distanceTo(gx, gy);
+            Unit guard = guards[k];
+            if ((guard == null || guard.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= guardRespawnAt[k]) {
+                guards[k] = rules.spawnGuard(sideGates.get(k), gx, gy);
+                if (guards[k] != null) {
+                    System.out.printf("[GUARD] gate %d (zones %d-%d): %s appears (t=%.0f s)%n", sideGates.get(k).id, sideGates.get(k).a,
+                            sideGates.get(k).b, guards[k].type.id, w.stats.time);
+                }
+            } else if (guard != null && !guard.dead && d > BOSS_DESPAWN_TILES * ts && (guard.pack == null || !guard.pack.aggro)) {
+                if (guard.pack != null) {
+                    w.removePack(guard.pack);
+                }
+                guards[k] = null;
+            }
+        }
+    }
+
+    private boolean nearSpecialPlace(int col, int row) {
+        if (Math.hypot(col - info.startCol, row - info.startRow) < 8) {
+            return true;
+        }
+        for (int[] b : info.boss) {
+            if (b != null && Math.hypot(col - b[0], row - b[1]) < 9) {
+                return true;
+            }
+        }
+        for (WorldInfo.Gate g : sideGates) {
+            if (g.guard != null && Math.hypot(col - g.guard[0], row - g.guard[1]) < 9) {
+                return true;
+            }
+        }
+        // Merchant roosts: no pack within ROOST_CLEAR_TILES
+        for (int[][] zoneRoosts : info.roosts) {
+            for (int[] r : zoneRoosts == null ? new int[0][] : zoneRoosts) {
+                if (Math.hypot(col - r[0], row - r[1]) < ROOST_CLEAR_TILES) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Zone of a boss unit, or -1. */
+    public int zoneOfBoss(Unit u) {
+        for (int z = 0; z < bosses.length; z++) {
+            if (bosses[z] == u) {
+                return z;
+            }
+        }
+        return -1;
+    }
+}

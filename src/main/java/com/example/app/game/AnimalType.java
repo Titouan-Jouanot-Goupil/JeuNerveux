@@ -1,0 +1,524 @@
+package com.example.app.game;
+
+import com.example.app.utils.FileUtils;
+
+import java.awt.Color;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+/**
+ * Every creature of the game, loaded from {@code resources/creatures.csv} (one line per creature).
+ * Stats come from the <b>species ladder</b> ({@link Progression}): inside its first zone, each species is twice
+ * as strong as the line before it in the CSV (weakest first), and the next zone's weakest species sits one rung
+ * above the strongest of the zone before (the zone boss's hero is what makes that step). The <b>role</b> (swarm,
+ * brute, ranged...) only shapes a species (more health or more damage, speed, reach): every role has the same
+ * power on the same rung. The CSV also gives the look (body plan, colors, features), the behavior, the pack size,
+ * the spawn weight and the <b>kind</b> (regular, elite, mini boss, boss).
+ */
+public final class AnimalType {
+
+    // ------------------------------------------------------------------ BALANCE (ladder and role formula)
+
+    /** Hp and damage of a skirmisher on rung 0 (the weakest creature); each rung multiplies them by Progression.RUNG_STAT. */
+    public static final double BASE_HP = 40, BASE_DMG = 5;
+    /** Experience of a whole pack on rung 0 (x Progression.RUNG_STAT per rung, like the stats). */
+    public static final double PACK_XP = 10;
+    /** Spirit Essence of a whole pack in zone 1, x ZONE_ESSENCE per zone. */
+    public static final double PACK_ESSENCE = 4, ZONE_ESSENCE = 1.6;
+    /** Rewards of a creature in packs of its rung: a zone boss 8 packs of its zone's strongest species, a mini boss 4,
+     * an elite 2 (an elite pack of 1-2 is worth two regular packs). */
+    public static final double BOSS_REWARD_PACKS = 8, MINI_REWARD_PACKS = 4, ELITE_REWARD_PACKS = 2;
+    /** A mini boss has this share of its zone boss's multipliers (then its own fix_wild, tuned). */
+    public static final double MINI_SHARE = 0.6;
+    /** A legend has these multipliers over its zone boss (the Ember Dragon), then its own fix_wild (tuned), and twice its rewards. */
+    public static final double LEGEND_HP = 1.3, LEGEND_DMG = 1.2, LEGEND_REWARD = 2;
+    /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
+    public static final double BOSS_TAMED_SIZE = 0.55;
+    /** Boss multipliers over a skirmisher on the rung of its zone's strongest species (tuned with the balance simulator). */
+    public static double[] BOSS_HP = {25.3, 26.2, 27.7, 40.1, 44, 47.1, 54.2, 46.7, 65.5, 86.7};
+    public static double[] BOSS_DMG = {2.28, 2.18, 2.2, 3.1, 3.27, 3.4, 3.83, 3.19, 4.42, 4.94};
+
+    /**
+     * Role profile: hp, damage, seconds between attacks, speed, reach (tiles). Hp and damage are rescaled to the same
+     * power (sqrt(health) x damage per second): a tank puts it into health, an assassin or a bomber into damage.
+     */
+    private record Role(double hp, double dmg, double atk, double speed, double reach) {
+        double power() {
+            return Progression.power(hp, dmg / atk);
+        }
+    }
+
+    private static final Map<String, Role> ROLES = Map.of(
+            "swarm", new Role(0.5, 0.6, 0.8, 115, 0.4),
+            "skirmisher", new Role(1.0, 1.0, 0.9, 145, 0.5),
+            "brute", new Role(1.7, 1.5, 1.2, 120, 0.6),
+            "tank", new Role(2.8, 0.9, 1.3, 95, 0.6),
+            "assassin", new Role(0.8, 1.8, 0.8, 175, 0.5),
+            "ranged", new Role(0.7, 1.1, 1.6, 115, 5.0),
+            "flyer", new Role(0.7, 0.9, 0.9, 185, 0.5),
+            "support", new Role(0.8, 0.6, 1.5, 115, 4.0),
+            "bomber", new Role(0.6, 3.0, 0.6, 165, 0.5),
+            "boss", new Role(1, 1, 1.1, 125, 0.9));
+
+    /**
+     * Kind of species: regular species sit on the ladder and make the zone's packs; elites are rare strong species
+     * (1 pack in 25, anywhere in their zone); a zone boss guards the gate to the next zone; mini bosses guard the
+     * other gates. Elites, mini bosses and bosses are heroes after 3 kills; bosses and mini bosses are always tamed.
+     * A legend (the Ashborn Phoenix) belongs to no zone list, rung or spawn pool: it lives on its own (see Phoenix).
+     */
+    public enum Kind { REGULAR, ELITE, MINIBOSS, BOSS, LEGEND }
+
+    // ------------------------------------------------------------------ REGISTRY
+
+    private static final List<AnimalType> ALL = new ArrayList<>();
+    private static final Map<String, AnimalType> BY_ID = new HashMap<>();
+
+    static {
+        load();
+    }
+
+    public static final AnimalType MOUSE = byId("mouse");
+    public static final AnimalType RAT = byId("rat");
+    public static final AnimalType RABBIT = byId("rabbit");
+    public static final AnimalType WOLF = byId("wolf");
+    public static final AnimalType BEAR = byId("bear");
+    /** Every species, by zone, then kind (regular, elite, mini boss, boss), then weakest first. */
+    public static final List<AnimalType> BY_ZONE = byZone();
+
+    // ------------------------------------------------------------------ FIELDS
+
+    private final int index;
+    public final String id;
+    public final String displayName;
+    public final String sprite;          // original PNG name (classic art), if any
+    public final int[] zones;
+    public final int zone;               // first zone = tier
+    public final String role, behavior, body;
+    public final double size, atk, speed, reach;
+    private final double hpShape, dmgShape;
+    /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
+    public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
+    /** Gold of one creature (Adventure): like essence, PACK_GOLD a pack in zone 1, x ZONE_GOLD per zone. */
+    public double gold;
+    /**
+     * Fighting strength corrections (CSV columns fix_wild, fix_tamed; measured by tools/BalanceSim tune): behaviors
+     * make some species stronger or weaker than their stats (exploders die in their blast, healers and splitters
+     * last longer...). Hp and damage are multiplied by these so that every species really fights like its rung,
+     * in the wild and in the army.
+     */
+    public double fixWild = 1, fixTamed = 1;
+    public final boolean aggressive;
+    /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
+    public final boolean boss;
+    public final Kind kind;
+    public final int main, light, dark, accent;
+    public final Set<String> features;
+    public int packMin, packMax;
+    public final int weight;
+    public final String baseId, summonId;
+    public final Color tint;
+
+    private AnimalType(int index, String[] f) {
+        this.index = index;
+        id = f[0].trim();
+        displayName = f[1].trim();
+        sprite = id;
+        String[] zs = f[2].trim().split("\\|");
+        zones = new int[zs.length];
+        for (int i = 0; i < zs.length; i++) {
+            zones[i] = Integer.parseInt(zs[i].trim());
+        }
+        zone = Arrays.stream(zones).min().orElse(0);
+        role = f[3].trim();
+        behavior = f[4].trim();
+        body = f[5].trim();
+        size = Double.parseDouble(f[6].trim());
+        main = Integer.parseInt(f[7].trim(), 16);
+        light = Integer.parseInt(f[8].trim(), 16);
+        dark = Integer.parseInt(f[9].trim(), 16);
+        accent = Integer.parseInt(f[10].trim(), 16);
+        features = new HashSet<>(Arrays.asList(f[11].trim().split("\\s+")));
+        aggressive = Boolean.parseBoolean(f[12].trim());
+        String[] pack = f[13].trim().split("-");
+        packMin = Integer.parseInt(pack[0]);
+        packMax = Integer.parseInt(pack.length > 1 ? pack[1] : pack[0]);
+        weight = Integer.parseInt(f[14].trim());
+        baseId = opt(f, 15);
+        summonId = opt(f, 16);
+        String tintHex = opt(f, 17);
+        tint = tintHex == null ? null : new Color(Integer.parseInt(tintHex, 16));
+        fixWild = parseOr(opt(f, 18), 1);
+        fixTamed = parseOr(opt(f, 19), 1);
+        String k = opt(f, 20);
+        kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
+        boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;
+
+        Role r = ROLES.getOrDefault(role, ROLES.get("skirmisher"));
+        // Same power for every role: only the split between health and damage changes
+        double shape = boss ? 1 : Progression.statMulOfPower(ROLES.get("skirmisher").power() / r.power());
+        hpShape = r.hp() * shape;
+        dmgShape = r.dmg() * shape;
+        atk = r.atk();
+        speed = r.speed() * (features.contains("slow") ? 0.75 : 1) * (features.contains("fast") ? 1.25 : 1);
+        reach = r.reach();
+    }
+
+    /** Stats of a creature on its ladder rung (second pass, once every species is known). */
+    private void place(double rung) {
+        this.rung = rung;
+        double mul = Progression.rungMul(rung);
+        int bz = Math.min(zone, BOSS_HP.length - 1);
+        double share = kind == Kind.MINIBOSS ? MINI_SHARE : 1;
+        double hpMul = boss ? BOSS_HP[bz] * share : hpShape;
+        double dmgMul = boss ? BOSS_DMG[bz] * share : dmgShape;
+        if (kind == Kind.LEGEND) {
+            hpMul *= LEGEND_HP;
+            dmgMul *= LEGEND_DMG;
+        }
+        hp = BASE_HP * mul * hpMul * fixWild;
+        dmg = BASE_DMG * mul * dmgMul * fixWild;
+        tamedHp = BASE_HP * mul * hpMul * fixTamed;
+        tamedDmg = BASE_DMG * mul * dmgMul * fixTamed;
+        // A whole pack gives the rewards of its rung: big packs give less per creature
+        double packs = switch (kind) {
+            case BOSS -> BOSS_REWARD_PACKS;
+            case LEGEND -> BOSS_REWARD_PACKS * LEGEND_REWARD;
+            case MINIBOSS -> MINI_REWARD_PACKS;
+            case ELITE -> ELITE_REWARD_PACKS;
+            default -> 1;
+        };
+        xp = PACK_XP * mul * packs / averagePack();
+        essence = PACK_ESSENCE * Math.pow(ZONE_ESSENCE, Progression.zoneFloat(rung)) * packs / averagePack();
+        gold = Item.PACK_GOLD * Math.pow(Item.ZONE_GOLD, Progression.zoneFloat(rung)) * packs / averagePack();
+    }
+
+    private static double parseOr(String s, double def) {
+        try {
+            return s == null ? def : Double.parseDouble(s);
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
+    private static String opt(String[] f, int i) {
+        return i < f.length && !f[i].isBlank() ? f[i].trim() : null;
+    }
+
+    private static void load() {
+        try (InputStream in = FileUtils.loadFile("", "creatures.csv");
+             BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                line = line.strip();
+                if (line.isEmpty() || line.startsWith("#") || line.startsWith("id,")) {
+                    continue;
+                }
+                String[] f = line.split(",", -1);
+                AnimalType t = new AnimalType(ALL.size(), f);
+                ALL.add(t);
+                BY_ID.put(t.id, t);
+            }
+            layout();
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot read creatures.csv", e);
+        }
+    }
+
+    /**
+     * Put every species on its rung and compute its stats. Regular species: CSV order inside their first zone,
+     * weakest first, one rung apart. Elites: between the zone's strongest regular species (the zone's 3 elites on
+     * top - 2.5, top - 1.5 and top - 0.5). Bosses and mini bosses: the zone's top rung with their own multipliers.
+     */
+    public static void layout() {
+        int[] natives = new int[Progression.ZONES], elites = new int[Progression.ZONES];
+        for (AnimalType t : ALL) {
+            int z = Math.min(t.zone, Progression.ZONES - 1);
+            if (t.kind == Kind.REGULAR) {
+                natives[z]++;
+            } else if (t.kind == Kind.ELITE) {
+                elites[z]++;
+            }
+        }
+        Progression.setZoneSizes(natives);
+        int[] rank = new int[Progression.ZONES], eliteRank = new int[Progression.ZONES];
+        for (AnimalType t : ALL) {
+            int z = Math.min(t.zone, Progression.ZONES - 1);
+            switch (t.kind) {
+                case REGULAR -> t.place(Progression.baseRung(z) + rank[z]++);
+                case ELITE -> t.place(Progression.topRung(z) - (elites[z] - 0.5 - eliteRank[z]++));
+                default -> t.place(Progression.topRung(z));
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ API
+
+    public static AnimalType byId(String id) {
+        AnimalType t = BY_ID.get(id);
+        if (t == null) {
+            throw new IllegalArgumentException("Unknown creature: " + id);
+        }
+        return t;
+    }
+
+    public static AnimalType[] values() {
+        return ALL.toArray(new AnimalType[0]);
+    }
+
+    public static int count() {
+        return ALL.size();
+    }
+
+    public int ordinal() {
+        return index;
+    }
+
+    /** Save key (upper case id, compatible with older saves). */
+    public String name() {
+        return id.toUpperCase(Locale.ROOT);
+    }
+
+    public boolean isRegular() {
+        return kind == Kind.REGULAR;
+    }
+
+    public boolean isElite() {
+        return kind == Kind.ELITE;
+    }
+
+    public boolean isMiniBoss() {
+        return kind == Kind.MINIBOSS;
+    }
+
+    public boolean isZoneBoss() {
+        return kind == Kind.BOSS;
+    }
+
+    public boolean isLegend() {
+        return kind == Kind.LEGEND;
+    }
+
+    /** Short label of the kind for menus ("" for regular species). */
+    public String kindLabel() {
+        return switch (kind) {
+            case ELITE -> "Elite";
+            case MINIBOSS -> "Mini boss";
+            case BOSS -> "Boss";
+            case LEGEND -> "Legend";
+            default -> "";
+        };
+    }
+
+    /** Size of a tamed copy (army, hero): bosses and mini bosses shrink to a creature's size. */
+    public double tamedSize() {
+        return boss ? size * BOSS_TAMED_SIZE : size;
+    }
+
+    /** Regular species that spawn in a zone's packs. */
+    public static List<AnimalType> ofZone(int z) {
+        List<AnimalType> out = new ArrayList<>();
+        for (AnimalType t : ALL) {
+            if (t.isRegular()) {
+                for (int zz : t.zones) {
+                    if (zz == z) {
+                        out.add(t);
+                        break;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Regular species native to zone z (first zone in the CSV), weakest first. */
+    public static List<AnimalType> natives(int z) {
+        return ofKind(Kind.REGULAR, z);
+    }
+
+    /** Elites of zone z, weakest first. */
+    public static List<AnimalType> elitesOf(int z) {
+        return ofKind(Kind.ELITE, z);
+    }
+
+    /** Mini bosses of zone z (CSV order). */
+    public static List<AnimalType> miniBossesOf(int z) {
+        return ofKind(Kind.MINIBOSS, z);
+    }
+
+    /** Every elite of every zone, weakest first. */
+    public static List<AnimalType> elites() {
+        List<AnimalType> out = new ArrayList<>();
+        for (AnimalType t : ALL) {
+            if (t.isElite()) {
+                out.add(t);
+            }
+        }
+        out.sort(Comparator.comparingDouble(t -> t.rung));
+        return out;
+    }
+
+    private static List<AnimalType> ofKind(Kind kind, int z) {
+        List<AnimalType> out = new ArrayList<>();
+        for (AnimalType t : ALL) {
+            if (t.kind == kind && t.zone == z) {
+                out.add(t);
+            }
+        }
+        out.sort(Comparator.comparingDouble(t -> t.rung));
+        return out;
+    }
+
+    /** Every regular species, weakest first (the whole ladder). */
+    public static List<AnimalType> ladder() {
+        List<AnimalType> out = new ArrayList<>();
+        for (AnimalType t : ALL) {
+            if (t.isRegular()) {
+                out.add(t);
+            }
+        }
+        out.sort(Comparator.comparingDouble(t -> t.rung));
+        return out;
+    }
+
+    /** The regular species whose rung is the closest to v. */
+    public static AnimalType nearestRung(double v) {
+        AnimalType best = null;
+        for (AnimalType t : ALL) {
+            if (t.isRegular() && (best == null || Math.abs(t.rung - v) < Math.abs(best.rung - v))) {
+                best = t;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A species of the pool near rung `target`: species within `range` rungs, gaussian weight of spread `spread`
+     * times their spawn weight (bosses are never picked). Falls back to the closest regular species.
+     */
+    public static AnimalType pickNear(List<AnimalType> pool, double target, double range, double spread) {
+        double total = 0;
+        double[] weights = new double[pool.size()];
+        for (int i = 0; i < pool.size(); i++) {
+            double d = pool.get(i).rung - target;
+            if (!pool.get(i).boss && Math.abs(d) <= range) {
+                weights[i] = pool.get(i).weight * Math.exp(-d * d / (2 * spread * spread));
+                total += weights[i];
+            }
+        }
+        double roll = Math.random() * total;
+        for (int i = 0; i < pool.size() && total > 0; i++) {
+            roll -= weights[i];
+            if (roll < 0 && weights[i] > 0) {
+                return pool.get(i);
+            }
+        }
+        return nearestRung(target);
+    }
+
+    /** A species of the list picked by spawn weight (null for an empty list). */
+    public static AnimalType pickWeighted(List<AnimalType> pool) {
+        int total = 0;
+        for (AnimalType t : pool) {
+            total += Math.max(1, t.weight);
+        }
+        int roll = (int) (Math.random() * total);
+        for (AnimalType t : pool) {
+            roll -= Math.max(1, t.weight);
+            if (roll < 0) {
+                return t;
+            }
+        }
+        return pool.isEmpty() ? null : pool.getLast();
+    }
+
+    public static AnimalType weakestOf(int z) {
+        List<AnimalType> n = natives(z);
+        return n.isEmpty() ? null : n.getFirst();
+    }
+
+    public static AnimalType strongestOf(int z) {
+        List<AnimalType> n = natives(z);
+        return n.isEmpty() ? null : n.getLast();
+    }
+
+    public double averagePack() {
+        return (packMin + packMax) / 2.0;
+    }
+
+    /** Boss of a zone (zones beyond the list get the strongest one). */
+    public static AnimalType bossOfZone(int z) {
+        AnimalType best = null;
+        for (AnimalType t : ALL) {
+            if (!t.isZoneBoss()) {
+                continue;
+            }
+            if (t.zone == z) {
+                return t;
+            }
+            if (t.zone < z && (best == null || t.zone > best.zone)) {
+                best = t;
+            }
+        }
+        return best;
+    }
+
+    /** Every species by zone, then kind (regular, elite, mini boss, boss), then weakest first (hero panel, bestiary). */
+    public static List<AnimalType> byZone() {
+        List<AnimalType> out = new ArrayList<>(ALL);
+        out.sort(Comparator.<AnimalType>comparingInt(t -> t.zone).thenComparingInt(t -> t.kind.ordinal())
+                .thenComparingDouble(t -> t.rung).thenComparingInt(t -> t.index));
+        return out;
+    }
+
+    /** Escort fallback of a boss (creatures.csv column base), else itself. */
+    public AnimalType baseType() {
+        return baseId != null ? byId(baseId) : this;
+    }
+
+    public AnimalType summonType() {
+        return summonId != null ? byId(summonId) : null;
+    }
+
+    public boolean has(String feature) {
+        return features.contains(feature);
+    }
+
+    public int packSize() {
+        return packMin + (int) (Math.random() * (packMax - packMin + 1));
+    }
+
+    /** Power of the wild creature: sqrt(health) x damage per second (Progression.power). */
+    public double power() {
+        return Progression.power(hp, dmg / atk);
+    }
+
+    /**
+     * Ladder position of the wild creature: its rung for regular species and elites; for bosses and mini bosses the
+     * rung a regular species as strong (sqrt(health) x damage per second) would sit on.
+     */
+    public double wildRung() {
+        if (!boss) {
+            return rung;
+        }
+        double ref = Progression.power(BASE_HP, BASE_DMG / 0.9);      // a plain skirmisher on rung 0
+        return Math.log(power() / ref) / Math.log(2);
+    }
+
+    /** Level of the wild creature, as a real number: the shaman's level it matches (see Progression.levelAtRung). */
+    public double levelValue() {
+        return Progression.levelAtRung(wildRung());
+    }
+
+    /** Level of the wild creature shown to the player (levelValue rounded down). */
+    public int level() {
+        return (int) Math.floor(levelValue() + 1e-6);
+    }
+
+    @Override
+    public String toString() {
+        return id;
+    }
+}

@@ -1,0 +1,304 @@
+package com.example.app.debug;
+
+import com.example.app.GameCanvas;
+import com.example.app.game.AdventureMode;
+import com.example.app.game.AnimalType;
+import com.example.app.game.HeroRoster;
+import com.example.app.game.Unit;
+import com.example.app.game.WildPack;
+import com.example.app.game.World;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Actions of the debug panel: cheats, spawning, teleports and the dev tools run as separate processes. */
+public final class DevTools {
+
+    private DevTools() {
+    }
+
+    /** Debug output folder (screenshots, tool logs, world pictures), in the working directory. */
+    public static File outDir() {
+        File d = new File(System.getProperty("user.dir"), "debug-out");
+        d.mkdirs();
+        return d;
+    }
+
+    public static File shotsDir() {
+        String s = System.getProperty("jn.shots");
+        File d = s != null ? new File(s) : new File(outDir(), "shots");
+        d.mkdirs();
+        return d;
+    }
+
+    // ------------------------------------------------------------------ cheats
+
+    public static void healAll(World w) {
+        for (Unit u : w.units) {
+            if (!u.dead && (u.isPlayer || u.team == Unit.TEAM_PLAYER)) {
+                u.hp = u.maxHp;
+            }
+        }
+    }
+
+    public static void killNearby(World w, double tiles) {
+        int n = 0;
+        for (Unit u : new ArrayList<>(w.units)) {
+            if (!u.dead && u.team == Unit.TEAM_WILD && u.distanceTo(w.player) < tiles * w.ts) {
+                w.damage(u, u.hp + 1, w.player);
+                n++;
+            }
+        }
+        System.out.println("[DEBUG] killed " + n + " wild creatures");
+    }
+
+    public static void levelUp(World w, int levels) {
+        for (int i = 0; i < levels; i++) {
+            w.gainXp((w.xpForNext() - w.xp) / w.xpMul + 0.01);
+        }
+        System.out.println("[DEBUG] level " + w.level);
+    }
+
+    public static void unlockHeroes(World w) {
+        int n = 0;
+        for (AnimalType t : AnimalType.values()) {
+            if (HeroRoster.canBeHero(t) && !w.heroes.isUnlocked(t)) {
+                w.heroes.kills[t.ordinal()] = HeroRoster.killsToUnlock(t);
+                n++;
+            }
+        }
+        System.out.println("[DEBUG] " + n + " heroes unlocked");
+    }
+
+    public static void revealFog(World w) {
+        int cols = w.gc.tileM.getWorldWidth() / w.ts, rows = w.gc.tileM.getWorldHeight() / w.ts;
+        for (int r = 0; r < rows; r += 20) {
+            for (int c = 0; c < cols; c += 20) {
+                w.fog.reveal(c, r, 16);
+            }
+        }
+        System.out.println("[DEBUG] fog revealed");
+    }
+
+    /** Fills the army with the strongest regular species of the shaman's zone. */
+    public static void fillArmy(World w) {
+        int zone = w.mode instanceof AdventureMode adv ? Math.max(0, adv.zoneAt(w.player.x, w.player.y)) : 0;
+        AnimalType t = AnimalType.strongestOf(zone);
+        int n = 0;
+        while (!w.army.isFull() && w.addStartingMinion(t) != null) {
+            n++;
+        }
+        System.out.println("[DEBUG] army +" + n + " " + t.id);
+    }
+
+    public static void spawn(World w, AnimalType t, int count, boolean angry) {
+        double angle = Math.random() * Math.PI * 2;
+        WildPack p = w.spawnPack(t, w.player.x + Math.cos(angle) * w.ts * 7, w.player.y + Math.sin(angle) * w.ts * 7, count, 12);
+        p.aggro = angry;
+        p.angryAtPlayer = angry;
+        System.out.println("[DEBUG] spawned " + count + " " + t.id);
+    }
+
+    public static void setClock(World w, double hour) {
+        double now = w.clockHours();
+        double delta = (hour - now) / 24 * World.DAY_SECONDS;
+        if (delta < 0) {
+            delta += World.DAY_SECONDS;
+        }
+        DebugFlags.clockShift += delta;
+        System.out.printf("[DEBUG] clock %02.0f:00%n", hour);
+    }
+
+    // ------------------------------------------------------------------ teleports
+
+    /** Moves the shaman (and his army) to a walkable spot near (x, y). */
+    public static void teleport(World w, double x, double y) {
+        if (w.player == null) {
+            return;
+        }
+        int col = (int) (x / w.ts), row = (int) (y / w.ts);
+        for (int rad = 0; rad < 12; rad++) {
+            for (int dr = -rad; dr <= rad; dr++) {
+                for (int dc = -rad; dc <= rad; dc++) {
+                    double px = (col + dc + 0.5) * w.ts, py = (row + dr + 0.8) * w.ts;
+                    if (!w.isBlocked(px, py, w.player)) {
+                        moveParty(w, px, py);
+                        System.out.printf("[DEBUG] teleport to tile %d,%d%n", col + dc, row + dr);
+                        return;
+                    }
+                }
+            }
+        }
+        System.out.println("[DEBUG] teleport: no walkable tile there");
+    }
+
+    private static void moveParty(World w, double x, double y) {
+        w.player.setPosition(x, y);
+        for (Unit u : w.units) {
+            if (!u.dead && !u.isPlayer && u.team == Unit.TEAM_PLAYER) {
+                u.setPosition(x + (Math.random() - 0.5) * w.ts, y + (Math.random() - 0.5) * w.ts);
+                u.target = null;
+            }
+        }
+        w.camera.snapTo(x, y);
+    }
+
+    public static void teleportToZone(World w, AdventureMode adv, int z) {
+        int[] t = z > 0 ? adv.entrance(z) : new int[]{adv.info().startCol, adv.info().startRow};
+        if (t != null) {
+            teleport(w, (t[0] + 0.5) * w.ts, (t[1] + 0.5) * w.ts);
+        }
+    }
+
+    public static void teleportToLair(World w, AdventureMode adv, int z) {
+        int[][] boss = adv.info().boss;
+        if (z < boss.length && boss[z] != null) {
+            teleport(w, (boss[z][0] + 0.5) * w.ts, (boss[z][1] + 6.5) * w.ts);
+        }
+    }
+
+    // ------------------------------------------------------------------ bots
+
+    /** Puts a bot shaman next to the player (it appears there if it was far). */
+    public static void bringBot(World w, com.example.app.game.bots.BotShaman b) {
+        if (w.player == null || b.dead) {
+            return;
+        }
+        double x = w.player.x + w.ts * 1.5, y = w.player.y;
+        if (b.unit != null) {
+            b.unit.setPosition(x, y);
+            for (Unit u : w.units) {
+                if (u.bot == b && u != b.unit && !u.dead) {
+                    u.setPosition(x + (Math.random() - 0.5) * w.ts * 2, y + (Math.random() - 0.5) * w.ts * 2);
+                }
+            }
+        }
+        b.x = x;
+        b.y = y;
+        System.out.println("[DEBUG] " + b.name + " brought next to the player");
+    }
+
+    public static void botLevels(com.example.app.game.bots.BotShaman b, int levels) {
+        for (int i = 0; i < levels; i++) {
+            b.gainXp((World.xpToNext(b.level) - b.xp) / (1 + 0.10 * b.rank(com.example.app.game.Upgrade.WISDOM)) + 0.01);
+        }
+    }
+
+    // ------------------------------------------------------------------ screenshots
+
+    public static void screenshot(GameCanvas gc) {
+        AutoPilot ap = gc.getAutoPilot();
+        if (ap == null) {
+            ap = AutoPilot.live(gc, "idle", shotsDir());
+            gc.setAutoPilot(ap);
+        }
+        ap.requestShot();
+    }
+
+    // ------------------------------------------------------------------ external tools
+
+    private static Process tool;
+    private static String toolName = "";
+    private static final List<String> OUTPUT = new ArrayList<>();
+    private static String status = "No tool run yet";
+
+    public static synchronized boolean toolRunning() {
+        return tool != null && tool.isAlive();
+    }
+
+    public static synchronized List<String> toolOutput() {
+        return new ArrayList<>(OUTPUT);
+    }
+
+    public static synchronized String toolStatus() {
+        return status;
+    }
+
+    /** BalanceSim in its own JVM (it changes the species tables it simulates): mode "" is the report. */
+    public static void runBalanceSim(String mode, String arg) {
+        List<String> cmd = javaCommand("com.example.app.tools.BalanceSim");
+        if (!mode.isEmpty()) {
+            cmd.add(mode);
+        }
+        if (arg != null) {
+            cmd.add(arg);
+        }
+        start(cmd, "BalanceSim " + (mode.isEmpty() ? "report" : mode) + (arg != null ? " " + arg : ""), "balancesim-" + (mode.isEmpty() ? "report" : mode) + ".txt");
+    }
+
+    /** SampleWorldImage: the default world picture, into debug-out/world.png. */
+    public static void runWorldPicture() {
+        List<String> cmd = javaCommand("com.example.app.tools.SampleWorldImage");
+        cmd.add(new File(outDir(), "world.png").getAbsolutePath());
+        start(cmd, "SampleWorldImage", "world-picture.txt");
+    }
+
+    public static synchronized void stopTool() {
+        if (tool != null) {
+            tool.destroy();
+            status = toolName + ": stopped";
+        }
+    }
+
+    private static List<String> javaCommand(String mainClass) {
+        String java = ProcessHandle.current().info().command().orElse("java");
+        List<String> cmd = new ArrayList<>();
+        cmd.add(java);
+        cmd.add("-cp");
+        cmd.add(System.getProperty("java.class.path"));
+        cmd.add(mainClass);
+        return cmd;
+    }
+
+    private static synchronized void start(List<String> cmd, String name, String logFile) {
+        if (toolRunning()) {
+            return;
+        }
+        OUTPUT.clear();
+        toolName = name;
+        status = name + ": running...";
+        try {
+            ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true).directory(new File(System.getProperty("user.dir")));
+            tool = pb.start();
+        } catch (Exception e) {
+            status = name + ": could not start (" + e.getMessage() + ")";
+            return;
+        }
+        Process p = tool;
+        File log = new File(outDir(), logFile);
+        Thread t = new Thread(() -> {
+            List<String> all = new ArrayList<>();
+            try (BufferedReader in = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = in.readLine()) != null) {
+                    all.add(line);
+                    synchronized (DevTools.class) {
+                        OUTPUT.add(line);
+                        if (OUTPUT.size() > 4000) {
+                            OUTPUT.remove(0);
+                        }
+                    }
+                }
+                int code = p.waitFor();
+                Files.write(log.toPath(), all, StandardCharsets.UTF_8);
+                synchronized (DevTools.class) {
+                    if (status.endsWith("running...")) {
+                        status = name + ": done (exit " + code + "), saved to " + log.getName();
+                    }
+                }
+            } catch (Exception e) {
+                synchronized (DevTools.class) {
+                    status = name + ": " + e.getMessage();
+                }
+            }
+        }, "dev-tool");
+        t.setDaemon(true);
+        t.start();
+        System.out.println("[DEBUG] started " + name);
+    }
+}

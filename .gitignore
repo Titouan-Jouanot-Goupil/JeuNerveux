@@ -41,3 +41,9 @@ build/
 
 # Runtime data
 .myapp/
+
+### Debug output (debug panel screenshots and tool logs) ###
+debug-out/
+
+### Working notes for the next Claude session (local only) ###
+HANDOFF.md

@@ -3,138 +3,124 @@ package com.example.app.handler;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 
+/**
+ * Keyboard state.
+ * AWT events are latched and only published to the game at the start of each frame
+ * ({@link #beginFrame()}), so a key tapped between two frames is never lost.
+ */
 public class KeyHandler implements KeyListener {
 
     // STATIC
     public final static int ERASE = 8;
     public final static int ESCAPE = 27;
 
-    // Last key
-    private boolean typedLastFrame = false;
-    private int lastKeyCode = 0;
+    private static final int KEY_COUNT = 1024;
 
-    // PLAYER MOVEMENTS
+    // Written by the AWT thread
+    private final boolean[] downAwt = new boolean[KEY_COUNT];
+    private final boolean[] pressedLatch = new boolean[KEY_COUNT];
+    private volatile int typedLatch = -1;
+
+    // Read by the game thread (stable during a frame)
+    private final boolean[] down = new boolean[KEY_COUNT];
+    private final boolean[] pressed = new boolean[KEY_COUNT];
+    private int typedThisFrame = -1;
+    private int firstPressed = -1;
+
+    /** Set while the Controls screen waits for a key: actions do not fire. */
+    public boolean capturing;
+
+    // Legacy fields kept for the map editor tools
     public boolean upPressed, leftPressed, downPressed, rightPressed;
 
-    // SPEED
-    public boolean xPressed;
-    public boolean cPressed;
-
-    // SWITCH ENTITY
-    public boolean fPressed;
-    public boolean fClicked;
-    public boolean gPressed;
-    public boolean gClicked;
-    public boolean rPressed;
-    public boolean rClicked;
-
-    public int getLastKeyCode(){
-        // Return the key typed the last frame
-        if (typedLastFrame){
-            return lastKeyCode;
+    /** Called once at the start of every frame by the game loop. */
+    public synchronized void beginFrame() {
+        for (int i = 0; i < KEY_COUNT; i++) {
+            down[i] = downAwt[i];
+            pressed[i] = pressedLatch[i];
+            pressedLatch[i] = false;
         }
-        return -1;
+        typedThisFrame = typedLatch;
+        typedLatch = -1;
+
+        firstPressed = -1;
+        for (int i = 0; i < KEY_COUNT && firstPressed < 0; i++) {
+            if (pressed[i]) {
+                firstPressed = i;
+            }
+        }
+        upPressed = isDown(Keybinds.Action.UP);
+        downPressed = isDown(Keybinds.Action.DOWN);
+        leftPressed = isDown(Keybinds.Action.LEFT);
+        rightPressed = isDown(Keybinds.Action.RIGHT);
     }
 
-    public void update(){
-        if (fClicked){
-            fClicked = false;
-        }
-        if (gClicked){
-            gClicked = false;
-        }
-        if(rClicked){
-            rClicked = false;
-        }
+    /** True while one of the keys of the action is held. */
+    public boolean isDown(Keybinds.Action a) {
+        return Keybinds.anyDown(this, a);
+    }
 
-        // Allow to return a key only if it was typed the last frame
-        if(typedLastFrame){
-            typedLastFrame = false;
+    /** True only during the frame where one of the keys of the action went down. */
+    public boolean isPressed(Keybinds.Action a) {
+        return Keybinds.anyPressed(this, a);
+    }
+
+    /** Pause / back: Escape (always) or the keys of the Pause action. */
+    public boolean backPressed() {
+        return !capturing && (isPressed(KeyEvent.VK_ESCAPE) || isPressed(Keybinds.Action.PAUSE));
+    }
+
+    /** Code of a key that went down this frame (the Controls screen waits for one), or -1. */
+    public int firstPressed() {
+        return firstPressed;
+    }
+
+    /** True while the key is held. */
+    public boolean isDown(int keyCode) {
+        return keyCode >= 0 && keyCode < KEY_COUNT && down[keyCode];
+    }
+
+    /** True only during the frame where the key went down. */
+    public boolean isPressed(int keyCode) {
+        return keyCode >= 0 && keyCode < KEY_COUNT && pressed[keyCode];
+    }
+
+    /** Return the character typed this frame, or -1. */
+    public int getLastKeyCode() {
+        return typedThisFrame;
+    }
+
+    /** Simulate a key change (used by the debug autopilot). */
+    public synchronized void inject(int code, boolean isDown) {
+        if (code >= 0 && code < KEY_COUNT) {
+            if (isDown && !downAwt[code]) {
+                pressedLatch[code] = true;
+            }
+            downAwt[code] = isDown;
         }
     }
 
     @Override
     public void keyTyped(KeyEvent keyEvent) {
-        int code = keyEvent.getKeyChar();
-
-        // Last frame
-        typedLastFrame = true;
-        lastKeyCode = code;
-    }
-
-
-    @Override
-    public void keyPressed(KeyEvent keyEvent) {
-
-        int code = keyEvent.getKeyCode();
-
-        // Other keys
-        if (code == KeyEvent.VK_Z && !upPressed){
-            upPressed = true;
-        }
-        if (code == KeyEvent.VK_Q && !leftPressed){
-            leftPressed = true;
-        }
-        if (code == KeyEvent.VK_S && !downPressed){
-            downPressed = true;
-        }
-        if (code == KeyEvent.VK_D && !rightPressed){
-            rightPressed = true;
-        }
-
-        if (code == KeyEvent.VK_X && !xPressed){
-            xPressed = true;
-        }
-        if (code == KeyEvent.VK_C && !cPressed){
-            cPressed = true;
-        }
-        if (code == KeyEvent.VK_F && ! fPressed){
-            fPressed = true;
-            fClicked = true;
-        }
-        if (code == KeyEvent.VK_G && ! gPressed){
-            gPressed = true;
-            gClicked = true;
-        }
-        if (code == KeyEvent.VK_R && ! rPressed){
-            rPressed = true;
-            rClicked = true;
-        }
-
+        typedLatch = keyEvent.getKeyChar();
     }
 
     @Override
-    public void keyReleased(KeyEvent keyEvent) {
-
+    public synchronized void keyPressed(KeyEvent keyEvent) {
         int code = keyEvent.getKeyCode();
+        if (code >= 0 && code < KEY_COUNT) {
+            if (!downAwt[code]) {
+                pressedLatch[code] = true;
+            }
+            downAwt[code] = true;
+        }
+    }
 
-        if (code == KeyEvent.VK_Z){
-            upPressed = false;
-        }
-        if (code == KeyEvent.VK_Q){
-            leftPressed = false;
-        }
-        if (code == KeyEvent.VK_S){
-            downPressed = false;
-        }
-        if (code == KeyEvent.VK_D){
-            rightPressed = false;
-        }
-
-        if (code == KeyEvent.VK_X){
-            xPressed = false;
-        }
-        if (code == KeyEvent.VK_C){
-            cPressed = false;
-        }
-        if (code == KeyEvent.VK_F){
-            fPressed = false;
-        }
-        if (code == KeyEvent.VK_G){
-            gPressed = false;
-        }
-        if (code == KeyEvent.VK_R){
-            rPressed = false;
+    @Override
+    public synchronized void keyReleased(KeyEvent keyEvent) {
+        int code = keyEvent.getKeyCode();
+        if (code >= 0 && code < KEY_COUNT) {
+            downAwt[code] = false;
         }
     }
 }

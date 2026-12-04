@@ -1,0 +1,209 @@
+package com.example.app.screen;
+
+import com.example.app.GameCanvas;
+import com.example.app.game.AdventureMode;
+import com.example.app.game.GameMode;
+import com.example.app.game.Hud;
+import com.example.app.game.SaveData;
+import com.example.app.game.World;
+import com.example.app.handler.Keybinds;
+import com.example.app.handler.Keybinds.Action;
+import com.example.app.ui.Gui;
+
+import java.awt.*;
+
+/** A run in progress: the world, its HUD, the hero panel, the bestiary and the pause menu. */
+public class PlayScreen implements Screen {
+
+    private final GameCanvas gc;
+    public final World world;
+    private boolean paused;
+    private boolean heroPanel;
+    private boolean bestiary;
+    /** Merchant flock whose shop is open, or -1. */
+    private int shop = -1;
+    /** Rival shaman being talked to (Adventure), or null. */
+    private com.example.app.game.bots.BotShaman talk;
+    private boolean leaderboard;
+    /** World map drag: the pointer at the last frame while the left button is held. */
+    private boolean dragging;
+    private int dragX, dragY;
+    private final ControlsPanel controls = new ControlsPanel();
+
+    public PlayScreen(GameCanvas gc, GameMode mode) {
+        this.gc = gc;
+        world = new World(gc, mode);
+        world.start();
+    }
+
+    @Override
+    public void update(double dt) {
+        com.example.app.debug.DevMode.handleKeys(gc);
+        if (com.example.app.debug.DevMode.available()) {
+            DebugPanel.update(gc, world);
+        }
+        if (!controls.isOpen()) {
+            // Escape or the Pause keys: close the open panel, else pause / resume
+            if (gc.keyH.backPressed() && !world.ending) {
+                if (heroPanel || bestiary || shop >= 0 || talk != null || leaderboard) {
+                    leaderboard = false;
+                    heroPanel = false;
+                    bestiary = false;
+                    shop = -1;
+                    talk = null;
+                } else {
+                    paused = !paused;
+                }
+            }
+            boolean canOpen = !paused && !world.ending && world.player != null;
+            if (gc.keyH.isPressed(Action.HEROES) && (canOpen || heroPanel)) {
+                heroPanel = !heroPanel;
+                bestiary = false;
+            }
+            if (gc.keyH.isPressed(Action.BESTIARY) && (canOpen || bestiary)) {
+                bestiary = !bestiary;
+                heroPanel = false;
+            }
+            if (gc.keyH.isPressed(Action.INTERACT)) {
+                if (shop >= 0) {
+                    shop = -1;
+                } else if (canOpen && !heroPanel && !bestiary && world.mode instanceof AdventureMode adv
+                        && adv.merchants().tradeable() >= 0) {
+                    shop = adv.merchants().tradeable();
+                }
+            }
+            if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
+                shop = -1;
+            }
+            if (gc.keyH.isPressed(Action.LEADERBOARD) && !world.bots.isEmpty() && (canOpen || leaderboard)) {
+                leaderboard = !leaderboard;
+            }
+            if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || world.ending)) {
+                leaderboard = false;
+            }
+            if (gc.keyH.isPressed(Action.RIVALS) && canOpen && !world.bots.isEmpty()) {
+                world.attackRivals = !world.attackRivals;
+            }
+            if (gc.keyH.isPressed(Action.TALK)) {
+                if (talk != null) {
+                    talk = null;
+                } else if (canOpen && !heroPanel && !bestiary && shop < 0) {
+                    talk = TalkPanel.nearest(world);
+                    if (talk != null) {
+                        TalkPanel.open(talk);
+                    }
+                }
+            }
+            if (talk != null && (heroPanel || bestiary || paused || world.ending || talk.unit == null || talk.dead)) {
+                talk = null;
+            }
+            if (gc.keyH.isPressed(Action.MAP)) {
+                world.minimap.cycle();
+            }
+            if (world.minimap.isWorldMap()) {
+                // World map zoom: wheel (around the pointer) or the zoom keys (around the view centre)
+                if (gc.mouseH.wheel != 0) {
+                    world.minimap.zoomBy(Math.pow(1.25, -gc.mouseH.wheel), gc.mouseMH.getScreenX(), gc.mouseMH.getScreenY());
+                }
+                if (gc.keyH.isPressed(Action.MAP_ZOOM_IN)) {
+                    world.minimap.zoomBy(1.5, -1, -1);
+                }
+                if (gc.keyH.isPressed(Action.MAP_ZOOM_OUT)) {
+                    world.minimap.zoomBy(1 / 1.5, -1, -1);
+                }
+                // Drag with the left button to move the zoomed map
+                int mx = gc.mouseMH.getScreenX(), my = gc.mouseMH.getScreenY();
+                if (gc.mouseH.leftClickPressed && dragging && !DebugPanel.covers(gc)) {
+                    world.minimap.panBy(mx - dragX, my - dragY);
+                }
+                dragging = gc.mouseH.leftClickPressed;
+                dragX = mx;
+                dragY = my;
+            } else {
+                dragging = false;
+            }
+        }
+        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null || leaderboard;
+        world.update(dt);
+    }
+
+    @Override
+    public void draw(Graphics2D g2) {
+        world.draw(g2);
+        if (com.example.app.debug.DevMode.available()) {
+            com.example.app.debug.DebugOverlay.draw(g2, gc, world);
+        }
+        if (world.mode.showHud()) {
+            Hud.draw(g2, world);
+        }
+        world.mode.drawHud(g2);
+
+        int cx = gc.screenWidth / 2;
+        if (world.ending) {
+            Gui.textCentered(g2, world.endTitle, cx, gc.screenHeight / 2 - 40, Gui.TITLE,
+                    world.victory ? Gui.GOLD : new Color(235, 90, 80));
+        }
+
+        if (heroPanel) {
+            HeroPanel.draw(gc, g2, world);
+        }
+        if (bestiary) {
+            BestiaryPanel.draw(gc, g2, world);
+        }
+        if (shop >= 0) {
+            ShopPanel.draw(gc, g2, world, shop);
+        }
+        if (talk != null && !TalkPanel.draw(gc, g2, world, talk)) {
+            talk = null;
+        }
+        if (leaderboard && !paused) {
+            LeaderboardPanel.draw(gc, g2, world);
+        }
+
+        if (com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused) {
+            DebugPanel.draw(gc, g2, world);
+        }
+
+        if (paused && controls.isOpen()) {
+            controls.draw(gc, g2);
+        } else if (paused) {
+            Gui.dim(g2, gc.screenWidth, gc.screenHeight, 140);
+            Gui.panel(g2, cx - 170, 110, 340, world.bots.isEmpty() ? 356 : 412);
+            Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
+            if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
+                paused = false;
+            }
+            boolean canSave = world.mode.canSaveRun() && world.player != null && !world.player.dead;
+            if (canSave) {
+                // Adventure: the run is kept in the save slot and continues from here next time
+                if (Gui.button(gc, g2, cx - 130, 246, 260, 44, "Save and quit", true)) {
+                    world.mode.saveRun();
+                    gc.setScreen(new SaveSlotsScreen(gc));
+                }
+            } else if (Gui.button(gc, g2, cx - 130, 246, 260, 44, "Quit to title", true)) {
+                world.commitRun();
+                gc.showTitle();
+            }
+            if (Gui.button(gc, g2, cx - 130, 302, 260, 44, "Controls", true)) {
+                controls.open();
+            }
+            if (world.mode instanceof AdventureMode adv && adv.canEndCycle()) {
+                // The Ember Dragon fell during this run: ending it starts the next cycle
+                int next = SaveData.get().cycle + 2;
+                if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "End run (start cycle " + next + ")", world.player != null)) {
+                    paused = false;
+                    adv.endCycleRun();
+                }
+            } else if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "Abandon run", world.player != null)) {
+                paused = false;
+                world.endRun(false, "Run abandoned");
+            }
+            if (!world.bots.isEmpty() && Gui.button(gc, g2, cx - 130, 414, 260, 44, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true)) {
+                paused = false;
+                leaderboard = true;
+            }
+            Gui.textCentered(g2, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
+                    cx, (world.bots.isEmpty() ? 438 : 494), Gui.SMALL, Gui.MUTED);
+        }
+    }
+}

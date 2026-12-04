@@ -13,6 +13,10 @@ public class Tile {
     public final static int YELLOW = 5;
     public final static int ORANGE = 6;
     public final static int BLUE = 7;
+    public final static int FOREST = 8;
+    public final static int ROCK = 9;
+    public final static int DEN = 10;
+    public final static int GATE = 11;
 
     // CLASS VARIABLES
     private final BufferedImage image;
@@ -40,10 +44,14 @@ public class Tile {
             case GREEN -> Color.GREEN;
             case DARK_GREEN -> new Color(13, 78, 0);
             case GRAY -> Color.GRAY;
-            case BROWN -> new Color(58, 5, 5);
+            case BROWN -> new Color(104, 38, 27);
             case YELLOW -> Color.YELLOW;
             case ORANGE -> Color.ORANGE;
             case BLUE -> Color.BLUE;
+            case FOREST -> new Color(30, 107, 42);
+            case ROCK -> new Color(122, 116, 104);
+            case DEN -> new Color(62, 42, 34);
+            case GATE -> new Color(200, 120, 40);
             default -> throw new IllegalStateException("Unexpected value: " + colorNum);
         };
     }

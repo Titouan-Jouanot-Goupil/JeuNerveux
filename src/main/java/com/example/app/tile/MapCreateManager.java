@@ -1,7 +1,6 @@
 package com.example.app.tile;
 
 import com.example.app.GameCanvas;
-import com.example.app.SceneryManager;
 import com.example.app.event.*;
 import com.example.app.event.component.ComponentCreateMap;
 import com.example.app.event.component.ComponentUIClick;
@@ -111,7 +110,7 @@ public class MapCreateManager implements IListener {
                 gc.tileM.loadMap();
 
                 // Scenery
-                gc.sceneryM.safeChangeScenery(SceneryManager.CLEAN_SCENERY);
+                gc.startEditorRoam();
 
                 // EVENT
                 gc.eventCreateMap.trigger(new ComponentCreateMap(name, nbCol, nbRow, nbLayer));

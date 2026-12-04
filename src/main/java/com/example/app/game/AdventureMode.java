@@ -1,0 +1,1020 @@
+package com.example.app.game;
+
+import com.example.app.ui.Gui;
+import com.example.app.world.WorldInfo;
+import com.example.app.world.WorldStore;
+
+import java.awt.*;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+
+/**
+ * Adventure: a streamed world of zones. Each zone's boss guards the gates to the next one.
+ * Only the area around the shaman is alive (see {@link OpenWorldSpawner}).
+ * A boss's first defeat opens its gates for good (and its waystone); the boss itself comes back 5 minutes after each
+ * defeat, so it can be fought again for its hero. Beating the Ember Dragon wins the cycle: the run goes on, and the
+ * next (harder) cycle starts when the run ends.
+ */
+public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
+
+    /** Spawn table of each zone (creatures.csv, weighted). */
+    private static final List<AnimalType>[] ZONE_POOLS = zonePools();
+    private static final double BOSS_LEASH_TILES = 7;
+    public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
+    /** No elite pack in the first quarter of a zone's road (its entrance), where the shaman arrives. */
+    public static final double ELITE_MIN_PROGRESS = 0.25;
+    /** Roaming packs keep out of this radius around the start and the run's waystone. */
+    public static final double SAFE_TILES = 12;
+    private double runStartX, runStartY;
+
+    private WorldInfo info;
+    private OpenWorldSpawner spawner;
+    private int playerZone = -1;
+    private int startZone;
+    /** Spawn choice: species within this many rungs of the road target, gaussian weight of this spread. */
+    public static final double SPAWN_RUNG_RANGE = 2.5, SPAWN_RUNG_SPREAD = 0.7;
+    private RoadProgress road;
+    private double bannerTimer;
+    private String bannerTitle, bannerSub;
+    /** Seconds between automatic saves of the run in progress (a crash or a closed window keeps it). */
+    public static final double AUTOSAVE = 60;
+    private double autosaveTimer = AUTOSAVE;
+    private double unsavedPlayTime;
+    private int fogCellX = Integer.MIN_VALUE, fogCellY;
+    private Merchants merchants;
+    private Phoenix phoenix;
+    /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
+    /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
+    private static final String PHOENIX_DEBUG = System.getProperty("jn.phoenix", "");
+    private int debugIslet = -1;
+    /** Islet the autopilot flies to (-Djn.feathers). */
+    public int flyIslet = -1;
+    private final Weather weather = new Weather();
+    private long seasonShown = -1;
+
+    @SuppressWarnings("unchecked")
+    private static List<AnimalType>[] zonePools() {
+        List<AnimalType>[] pools = new List[10];
+        for (int z = 0; z < pools.length; z++) {
+            pools[z] = AnimalType.ofZone(z);
+        }
+        return pools;
+    }
+
+    public WorldInfo info() {
+        return info;
+    }
+
+    /** Zone under a world position (-1 = none). */
+    public int zoneAt(double x, double y) {
+        return w.gc.tileM.zoneAt((int) (x / w.ts), (int) (y / w.ts));
+    }
+
+    @Override
+    public void start() {
+        SaveData save = SaveData.get();
+        try {
+            info = WorldStore.ensureWorld();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot build the adventure world", e);
+        }
+        w.gc.tileM.loadWorld(info);
+        road = RoadProgress.load(info);
+        merchants = new Merchants(w, info);
+        merchants.update(0, save.calendar);      // the flocks start at their roosts
+        phoenix = new Phoenix(w, info);
+        w.mistral = new Mistral(w, info.cols / 2.0, info.rows / 2.0);
+        seasonShown = Weather.seasonIndex(save.calendar);
+        int debugGold = Integer.getInteger("jn.gold", 0);
+        if (save.gold < debugGold) {
+            save.gold = debugGold;     // debug: -Djn.gold=<n> fills the wallet up to n
+        }
+        w.enemyMul = 1 + 0.5 * save.cycle;
+        w.rewardMul = 1 + 0.25 * save.cycle;
+        // Fog of war of this save: known species and explored map
+        w.discovered = save.discovered;
+        w.tamed = save.tamed;
+        w.fog = save.fog(info);
+        save.lastPlayed = System.currentTimeMillis();
+
+        // Side gates belong to one world: a new world picture closes them (and moves a saved run to its waystone)
+        boolean worldChanged = !info.layoutHash.equals(save.gatesWorld);
+        if (worldChanged) {
+            java.util.Arrays.fill(save.sideGateOpen, false);
+            save.gatesWorld = info.layoutHash;
+            if (save.run != null) {
+                double[] spot = waystoneSpot(save.startZone(info.zones));
+                save.run.x = spot[0];
+                save.run.y = spot[1];
+                java.util.Arrays.fill(save.run.guardRespawn, 0);
+                System.out.println("[RESUME] the world changed: the run goes on from its waystone");
+            }
+            save.save();
+        }
+        boolean resumed = save.run != null;
+        if (resumed) {
+            resume(save, save.run);
+        } else {
+            startFresh(save);
+        }
+
+        w.applyGear(save.items);
+        if (com.example.app.debug.DebugFlags.feathers) {
+            int[] ranks = save.items.clone();
+            ranks[Item.WIND_FEATHERS.ordinal()] = 1;
+            w.applyGear(ranks);
+        }
+        if (resumed) {
+            phoenix.start(save.run.phoenixRespawn, save.run.phoenixIslet);
+        } else {
+            phoenix.start(0, debugIslet);
+            if (PHOENIX_DEBUG.equals("fly") && debugIslet >= 0) {
+                phoenix.perchNow(debugIslet, 6);
+            }
+        }
+
+        boolean openAll = com.example.app.debug.DebugFlags.openGates;
+        for (int z = 0; z < info.zones; z++) {
+            if (openAll || (z < save.bossDefeated.length && save.bossDefeated[z])) {
+                w.gc.tileM.openZoneGates(z);
+            }
+        }
+        for (WorldInfo.Gate g : info.sideGates()) {
+            if (openAll || (g.id < save.sideGateOpen.length && save.sideGateOpen[g.id])) {
+                w.gc.tileM.openGate(g.id);
+            }
+        }
+        refreshHuts();
+        spawner = new OpenWorldSpawner(w, info, this);
+        // Defeated bosses come back 5 minutes into a new run (or when the saved run's timer ends)
+        for (int z = 0; z < info.zones; z++) {
+            boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
+            double left = resumed ? (z < save.run.respawn.length ? save.run.respawn[z] : 0)
+                    : (beaten ? com.example.app.debug.DebugFlags.bossRespawn : 0);
+            spawner.respawnAt[z] = w.stats.time + left;
+        }
+        for (int k = 0; k < spawner.sideGates.size(); k++) {
+            int id = spawner.sideGates.get(k).id;
+            boolean open = id < save.sideGateOpen.length && save.sideGateOpen[id];
+            double left = resumed ? (id < save.run.guardRespawn.length ? save.run.guardRespawn[id] : 0)
+                    : (open ? com.example.app.debug.DebugFlags.bossRespawn : 0);
+            spawner.guardRespawnAt[k] = w.stats.time + left;
+        }
+        initBots(save);
+        revealAround();
+    }
+
+    /** Continue a run kept by "Save and quit" (or by the autosave). */
+    private void resume(SaveData save, SaveData.RunState r) {
+        w.spawnPlayer(r.x, r.y, SHAMAN_HP, SHAMAN_DMG);
+        startZone = Math.max(0, zoneAt(r.x, r.y));
+        w.level = r.level;
+        w.xp = r.xp;
+        w.stats.level = r.level;
+        w.essenceEarned = r.essence;
+        w.stats.essence = (int) r.essence;
+        w.stats.time = r.time;
+        w.stats.kills = r.kills;
+        w.stats.captures = r.captures;
+        w.stats.maxArmy = r.maxArmy;
+        w.stats.bossesKilled = r.bossesKilled;
+        w.stats.heroesUnlocked = r.heroesUnlocked;
+        System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
+        System.arraycopy(save.heroDeployed, 0, w.heroes.deployed, 0, save.heroDeployed.length);
+        // Upgrades as bought, but the saved army replaces the starting companions
+        int[] ranks = save.upgrades.clone();
+        ranks[Upgrade.COMPANIONS.ordinal()] = 0;
+        w.applyUpgrades(ranks);
+        for (SaveData.Minion m : r.minions) {
+            w.restoreMinion(m);
+        }
+        w.player.hp = Math.max(1, w.player.maxHp * Math.min(1, r.hpRatio));
+        w.heroes.spawnDeployed();
+        playerZone = startZone;
+        save.zoneSeen[startZone] = true;
+        banner("Welcome back", info.names[startZone], 3);
+        System.out.println("[RESUME] level " + r.level + ", " + r.minions.size() + " creatures, zone " + startZone + ", tile "
+                + (int) (r.x / w.ts) + "," + (int) (r.y / w.ts) + ", explored cells " + w.fog.exploredCells());
+    }
+
+    /** A new run, at the start or at the chosen waystone. */
+    private void startFresh(SaveData save) {
+        // Waystones: a run can start at the entrance of any zone whose previous boss is defeated
+        startZone = save.startZone(info.zones);
+        double[] spot = waystoneSpot(startZone);
+        double sx = spot[0], sy = spot[1];
+        WorldInfo.Gate debugGate = info.gateById(Integer.getInteger("jn.startGuard", -1));
+        if (debugGate != null && debugGate.guard != null) {
+            // Debug: -Djn.startGuard=<gate id> starts the run a few tiles from that side gate's mini boss
+            int[] t = walkableNear(debugGate.guard[0], debugGate.guard[1], debugGate.a, 6);
+            if (t != null) {
+                sx = t[0] * w.ts + w.ts / 2.0;
+                sy = t[1] * w.ts + w.ts * 0.8;
+            }
+        }
+        int debugRoost = Integer.getInteger("jn.startRoost", -1);
+        if (debugRoost >= 0 && debugRoost < Merchants.FLOCKS) {
+            // Debug: -Djn.startRoost=<flock> starts the run a few tiles from that flock's roost of this season
+            int[] r = merchants.roostOf(debugRoost, Weather.seasonIndex(save.calendar));
+            int[] t = r == null ? null : walkableNear(r[2], r[3], r[0], 5);
+            if (t != null) {
+                sx = t[0] * w.ts + w.ts / 2.0;
+                sy = t[1] * w.ts + w.ts * 0.8;
+                System.out.printf("[MERCHANT] debug start near the %s (zone %d, roost %d,%d)%n", Merchants.NAMES[debugRoost], r[0] + 1, r[2], r[3]);
+            }
+        }
+        if ((com.example.app.debug.DebugFlags.feathers || !PHOENIX_DEBUG.isEmpty()) && !info.islands.isEmpty()) {
+            // Debug: the islet closest to the start; on it (phoenix near) or on the coast facing it
+            int best = 0;
+            for (int i = 1; i < info.islands.size(); i++) {
+                int[] a = info.islands.get(i), b = info.islands.get(best);
+                if (Math.hypot(a[0] - sx / w.ts, a[1] - sy / w.ts) < Math.hypot(b[0] - sx / w.ts, b[1] - sy / w.ts)) {
+                    best = i;
+                }
+            }
+            debugIslet = best;
+            flyIslet = best;
+            int[] s = info.islands.get(best);
+            int[] t = PHOENIX_DEBUG.equals("near") ? walkableNear(s[0], s[1], -1, 5) : coastFacing(s);
+            if (t != null) {
+                sx = t[0] * w.ts + w.ts / 2.0;
+                sy = t[1] * w.ts + w.ts * 0.8;
+                System.out.printf("[DEBUG] start at tile %d,%d by islet %d (%d,%d r %d)%n", t[0], t[1], best, s[0], s[1], s[2]);
+            }
+        }
+        runStartX = sx;
+        runStartY = sy;
+        w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
+        if (startZone > 0) {
+            // Start at the level expected when entering that zone
+            w.level = Progression.entryLevel(tier(startZone));
+            w.refreshPlayerStats();
+            w.updateArmyCap();
+            w.player.hp = w.player.maxHp;
+        }
+
+        // Adventure heroes are permanent
+        System.arraycopy(save.heroKills, 0, w.heroes.kills, 0, save.heroKills.length);
+        System.arraycopy(save.heroDeployed, 0, w.heroes.deployed, 0, save.heroDeployed.length);
+        w.companionZone = startZone > 0 ? tier(startZone) : 0;
+        w.applyUpgrades(save);
+        w.heroes.spawnDeployed();
+        if (startZone > 0) {
+            // The army expected at that zone's entrance: full, with the strongest species of the zone before
+            for (int i = 0; i < World.MAX_ARMY && !w.army.isFull(); i++) {
+                w.addStartingMinion(w.companionType());
+            }
+            banner("Waystone", info.names[startZone], 3);
+            playerZone = startZone;
+            save.zoneSeen[startZone] = true;
+        }
+    }
+
+    /** Where a run starts at the waystone of zone z (the world's start for zone 0). */
+    private double[] waystoneSpot(int z) {
+        int[] entrance = z > 0 ? entrance(z) : null;
+        if (entrance != null) {
+            System.out.println("[WAYSTONE] zone " + z + " (" + info.names[z] + ") gate " + java.util.Arrays.toString(info.gate[z - 1]) + " -> tile " + entrance[0] + "," + entrance[1] + " zoneAt=" + w.gc.tileM.zoneAt(entrance[0], entrance[1]));
+            return new double[]{entrance[0] * w.ts + w.ts / 2.0, entrance[1] * w.ts + w.ts * 0.8};
+        }
+        return new double[]{info.startCol * w.ts + w.ts / 2.0, info.startRow * w.ts + w.ts * 0.8};
+    }
+
+    /** Fog of war: the map around the shaman becomes known. */
+    private void revealAround() {
+        if (w.fog == null || w.player == null) {
+            return;
+        }
+        double tx = w.player.x / w.ts, ty = w.player.y / w.ts;
+        int cx = (int) Math.floor(tx / 2), cy = (int) Math.floor(ty / 2);
+        if (cx != fogCellX || cy != fogCellY) {
+            fogCellX = cx;
+            fogCellY = cy;
+            w.fog.reveal(tx, ty, FogMap.VISION);
+        }
+    }
+
+    // ------------------------------------------------------------------ CAMP HUTS
+
+    /** Camp huts (pixels, the door's spot): the world's start and every waystone opened. */
+    private final List<double[]> huts = new java.util.ArrayList<>();
+
+    public List<double[]> huts() {
+        return huts;
+    }
+
+    /** A hut beside the world's start and beside each opened waystone (a zone whose previous boss is defeated). */
+    private void refreshHuts() {
+        huts.clear();
+        SaveData save = SaveData.get();
+        addHut(info.startCol, info.startRow, w.gc.tileM.zoneAt(info.startCol, info.startRow));
+        for (int z = 1; z < info.zones; z++) {
+            if (z - 1 < save.bossDefeated.length && save.bossDefeated[z - 1]) {
+                int[] e = entrance(z);
+                if (e != null) {
+                    addHut(e[0], e[1], z);
+                }
+            }
+        }
+    }
+
+    /** The hut stands a few tiles up and left of where the shaman arrives, on open ground of the same zone. */
+    private void addHut(int col, int row, int zone) {
+        int[] t = walkableNear(col - 2, row - 2, zone, 0);
+        if (t == null) {
+            t = new int[]{col, row};
+        }
+        huts.add(new double[]{t[0] * w.ts + w.ts / 2.0, t[1] * w.ts + w.ts * 0.9});
+    }
+
+    /** Distance in tiles from the shaman to the nearest hut (infinite with no shaman or hut). */
+    public double nearestHutTiles() {
+        double best = Double.POSITIVE_INFINITY;
+        if (w.player != null) {
+            for (double[] h : huts) {
+                best = Math.min(best, Math.hypot(w.player.x - h[0], w.player.y - h[1]) / w.ts);
+            }
+        }
+        return best;
+    }
+
+    /** Heroes are deployed and recalled at a camp hut only. */
+    @Override
+    public boolean canChangeHeroes() {
+        return nearestHutTiles() <= CampHut.REACH_TILES;
+    }
+
+    @Override
+    public String heroChangeHint() {
+        double d = nearestHutTiles();
+        return canChangeHeroes() ? "At the camp hut: click to deploy / recall."
+                : "Heroes are changed at a camp hut (the start or an opened waystone)" + (Double.isInfinite(d) ? "." : ": the nearest is " + (int) Math.round(d) + " tiles away.");
+    }
+
+    // ------------------------------------------------------------------ SAVE
+
+    @Override
+    public boolean canSaveRun() {
+        return true;
+    }
+
+    @Override
+    public boolean banksEssence() {
+        return true;
+    }
+
+    @Override
+    public boolean announcesDiscoveries() {
+        return true;
+    }
+
+    @Override
+    public boolean hasEconomy() {
+        return true;
+    }
+
+    /** Gold goes straight to the save's wallet (kept when the shaman falls; written by the autosave). */
+    @Override
+    public void onGold(double amount) {
+        SaveData save = SaveData.get();
+        save.gold += amount;
+        save.totalGold += amount;
+    }
+
+    public Merchants merchants() {
+        return merchants;
+    }
+
+    public Phoenix phoenix() {
+        return phoenix;
+    }
+
+    @Override
+    public void addEndLines(List<String[]> lines) {
+        lines.add(new String[]{"Gold earned", String.valueOf((int) w.stats.gold)});
+    }
+
+    @Override
+    public void drawGround(Graphics2D g2, int camX, int camY) {
+        for (double[] h : huts) {
+            if (w.isOnScreen(h[0], h[1] - w.ts, w.ts * 3)) {
+                CampHut.draw(g2, (int) h[0] - camX, (int) h[1] - camY, w.time);
+            }
+        }
+        merchants.drawGround(g2, camX, camY);
+        phoenix.drawGround(g2, camX, camY);
+    }
+
+    @Override
+    public void drawWeather(Graphics2D g2, int camX, int camY) {
+        weather.drawUnder(g2, w.gc.screenWidth, w.gc.screenHeight);
+    }
+
+    @Override
+    public void drawSky(Graphics2D g2, int camX, int camY) {
+        w.mistral.draw(g2, camX, camY, w.darkness());
+        weather.drawOver(g2, w.darkness());
+        merchants.drawSky(g2, camX, camY);
+        phoenix.drawSky(g2, camX, camY);
+    }
+
+    // ------------------------------------------------------------------ BOT SHAMANS (4.3.0)
+
+    /** Loads the 3 bot shamans of the save, or creates them (level 1 at the start); gates they opened stay open. */
+    private void initBots(SaveData save) {
+        w.bots.clear();
+        if (!com.example.app.debug.DebugFlags.bots) {
+            return;
+        }
+        java.util.Random rnd = new java.util.Random();
+        List<com.example.app.game.bots.Personality> pick = new java.util.ArrayList<>();
+        for (String s : System.getProperty("jn.botPersonalities", save.bots.getProperty("bots.personalities", "")).toUpperCase().split(",")) {
+            com.example.app.game.bots.Personality p = com.example.app.game.bots.Personality.byName(s, null);
+            if (p != null && !pick.contains(p)) {
+                pick.add(p);
+            }
+        }
+        List<com.example.app.game.bots.Personality> rest = new java.util.ArrayList<>(List.of(com.example.app.game.bots.Personality.values()));
+        rest.removeAll(pick);
+        java.util.Collections.shuffle(rest, rnd);
+        pick.addAll(rest);
+        String[] names = com.example.app.game.bots.BotShaman.pickNames(rnd);
+        for (int i = 0; i < com.example.app.game.bots.BotShaman.COUNT; i++) {
+            com.example.app.game.bots.BotShaman b = com.example.app.game.bots.BotShaman.load(w, this, i, save.bots);
+            if (b == null) {
+                b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd);
+                b.name = names[i];
+                System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,
+                        b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level, b.deployed.size(), b.stored.size());
+                b.save(save.bots);
+            }
+            w.bots.add(b);
+            for (int z = 0; z < info.zones - 1; z++) {
+                if (b.bossBeaten[z]) {
+                    w.gc.tileM.openZoneGates(z);
+                }
+            }
+            System.out.println("[BOT] " + b.summary());
+        }
+    }
+
+    private void saveBots(SaveData save) {
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            b.save(save.bots);
+        }
+    }
+
+    /** A bot beat the boss of zone z for the first time: its gates open for everyone (the world is shared). */
+    public void openZoneGatesShared(int z, String who) {
+        if (z >= info.zones - 1) {
+            return;
+        }
+        SaveData save = SaveData.get();
+        if (z < save.bossDefeated.length && save.bossDefeated[z]) {
+            return;
+        }
+        w.gc.tileM.openZoneGates(z);
+        banner(who + " opened the way", "The gates to " + info.names[z + 1] + " are open", 4);
+    }
+
+    @Override
+    public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
+        if (phoenix.isUnit(victim)) {
+            phoenix.onKilled(victim);
+            banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
+            return;
+        }
+        if (!victim.boss) {
+            return;
+        }
+        int guard = spawner.guardIndexOf(victim);
+        if (guard >= 0) {
+            spawner.onGuardKilled(guard);
+            w.gc.tileM.openGate(spawner.sideGates.get(guard).id);
+            return;
+        }
+        int zone = spawner.zoneOfBoss(victim);
+        if (zone >= 0) {
+            spawner.onBossKilled(zone);
+            bot.onBossDefeated(zone);
+        }
+    }
+
+    // ------------------------------------------------------------------ DEBUG PANEL (F12)
+
+    /** Every beaten boss and side gate mini boss comes back now. */
+    public void debugRespawnAll() {
+        java.util.Arrays.fill(spawner.respawnAt, Math.min(w.stats.time, 0));
+        java.util.Arrays.fill(spawner.guardRespawnAt, Math.min(w.stats.time, 0));
+        System.out.println("[DEBUG] bosses and mini bosses respawn now");
+    }
+
+    /** Opens every zone and side gate for this run (the save is not changed). */
+    public void debugOpenGates() {
+        for (int z = 0; z < info.zones; z++) {
+            w.gc.tileM.openZoneGates(z);
+        }
+        for (WorldInfo.Gate g : info.sideGates()) {
+            w.gc.tileM.openGate(g.id);
+        }
+        System.out.println("[DEBUG] every gate open for this run");
+    }
+
+    /** Jumps the calendar to the start of the next season. */
+    public void debugNextSeason() {
+        SaveData save = SaveData.get();
+        save.calendar += Weather.leftInSeason(save.calendar) + 1;
+        System.out.println("[DEBUG] season: " + Weather.NAMES[season()]);
+    }
+
+    /** Spawns the boss of a zone a few tiles from the shaman. */
+    public Unit debugSpawnBoss(int zone) {
+        return spawnBoss(zone, w.player.x + w.ts * 6, w.player.y);
+    }
+
+    /** Spawns the first side gate mini boss whose zone is that of the type (or any) next to the shaman. */
+    public Unit debugSpawnGuard(int zone) {
+        for (WorldInfo.Gate g : info.sideGates()) {
+            if (g.a == zone || zone < 0) {
+                return spawnGuard(g, w.player.x + w.ts * 6, w.player.y);
+            }
+        }
+        return null;
+    }
+
+    /** Season of the calendar (0 spring .. 3 winter). */
+    public int season() {
+        return Weather.seasonOf(SaveData.get().calendar);
+    }
+
+    /** Keep the run in progress in the save slot ("Save and quit", autosave, window closed). */
+    @Override
+    public void saveRun() {
+        if (w.player == null || w.player.dead || w.ending) {
+            return;
+        }
+        SaveData save = SaveData.get();
+        saveBots(save);
+        SaveData.RunState r = new SaveData.RunState();
+        r.x = w.player.x;
+        r.y = w.player.y;
+        r.hpRatio = w.player.hp / w.player.maxHp;
+        r.level = w.level;
+        r.xp = w.xp;
+        r.essence = w.essenceEarned;
+        r.time = w.stats.time;
+        r.kills = w.stats.kills;
+        r.captures = w.stats.captures;
+        r.maxArmy = w.stats.maxArmy;
+        r.bossesKilled = w.stats.bossesKilled;
+        r.heroesUnlocked = w.stats.heroesUnlocked;
+        for (Unit m : w.army.minions) {
+            if (!m.dead && m.type != null) {
+                r.minions.add(new SaveData.Minion(m.type, false, m.px / (double) w.ts, m.baseMaxHp, m.baseDmg,
+                        m.atkInterval, m.speed, m.hp / m.maxHp));
+            }
+        }
+        for (int z = 0; z < info.zones && z < r.respawn.length; z++) {
+            r.respawn[z] = spawner.respawnLeft(z);
+        }
+        for (int k = 0; k < spawner.sideGates.size(); k++) {
+            int id = spawner.sideGates.get(k).id;
+            if (id < r.guardRespawn.length) {
+                r.guardRespawn[id] = spawner.guardRespawnLeft(k);
+            }
+        }
+        r.phoenixRespawn = phoenix.respawnLeft();
+        r.phoenixIslet = phoenix.islet();
+        save.run = r;
+        System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
+        System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
+        flushPlayTime(save);
+        save.save();
+    }
+
+    private void flushPlayTime(SaveData save) {
+        save.playTime += unsavedPlayTime;
+        unsavedPlayTime = 0;
+        save.lastPlayed = System.currentTimeMillis();
+    }
+
+    /** A walkable tile of zone z at least minR tiles from (col, row), the closest found, or null. */
+    private int[] walkableNear(int col, int row, int z, int minR) {
+        var tm = w.gc.tileM;
+        for (int r = minR; r <= minR + 20; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) {
+                        continue;
+                    }
+                    int c = col + dx, rr = row + dy;
+                    if (tm.zoneAt(c, rr) == z && !tm.isSolidTile(c, rr) && !tm.isSolidTile(c, rr - 1)
+                            && !tm.isSolidTile(c + 1, rr) && !tm.isSolidTile(c - 1, rr)) {
+                        return new int[]{c, rr};
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The first walkable tile of a zone going from an islet towards the island's centre (a few tiles inland). */
+    private int[] coastFacing(int[] islet) {
+        var tm = w.gc.tileM;
+        double dx = info.cols / 2.0 - islet[0], dy = info.rows / 2.0 - islet[1], d = Math.hypot(dx, dy);
+        for (int k = islet[2]; k < d; k++) {
+            int c = (int) Math.round(islet[0] + dx / d * k), r = (int) Math.round(islet[1] + dy / d * k);
+            if (tm.zoneAt(c, r) >= 0 && !tm.isSolidTile(c, r)) {
+                int[] t = walkableNear((int) Math.round(islet[0] + dx / d * (k + 3)), (int) Math.round(islet[1] + dy / d * (k + 3)), tm.zoneAt(c, r), 0);
+                return t != null ? t : new int[]{c, r};
+            }
+        }
+        return null;
+    }
+
+    /** Walkable tile of zone z close to the gate it is entered from (the previous zone's gate). */
+    public int[] entrance(int z) {
+        int[] g = info.gate[z - 1];
+        if (g == null) {
+            return null;
+        }
+        var tm = w.gc.tileM;
+        for (int r = 6; r <= 20; r++) {
+            for (int dy = -r; dy <= r; dy++) {
+                for (int dx = -r; dx <= r; dx++) {
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) != r) {
+                        continue;
+                    }
+                    int c = g[0] + dx, row = g[1] + dy;
+                    if (tm.zoneAt(c, row) == z && !tm.isSolidTile(c, row) && !tm.isSolidTile(c, row - 1)
+                            && !tm.isSolidTile(c + 1, row) && !tm.isSolidTile(c - 1, row)) {
+                        return new int[]{c, row};
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Creature tier (creatures.csv zone 0..9) of a world zone: worlds with more or fewer zones are stretched. */
+    @Override
+    public int creatureTier() {
+        return playerZone >= 0 ? tier(playerZone) : 0;
+    }
+
+    public int tier(int zone) {
+        return Progression.tierOf(zone, info.zones);
+    }
+
+    /** Boss of a world zone: the Ember Dragon always guards the last zone. */
+    public AnimalType bossOf(int zone) {
+        int last = AdventureLayout.BOSSES.length - 1;
+        return zone >= info.zones - 1 ? AdventureLayout.BOSSES[last] : AdventureLayout.BOSSES[Math.min(last - 1, tier(zone))];
+    }
+
+    public int startZone() {
+        return startZone;
+    }
+
+    // ------------------------------------------------------------------ SPAWN RULES
+
+    @Override
+    public int packSize(AnimalType t) {
+        return t.packSize();
+    }
+
+    /**
+     * Species of a new pack: the zone gets harder along its road. The target rung goes from the zone's weakest
+     * species (where the road enters) to its strongest (at the boss); species near that rung are picked with a
+     * gaussian weight (times their spawn weight), so neighbouring rungs show up too.
+     */
+    /** How far along its zone's road a tile is (0 = the entrance, where the weakest species live; 1 = the boss). */
+    public double roadProgress(int zone, int col, int row) {
+        return road != null ? road.progress(zone, col, row) : 0.5;
+    }
+
+    @Override
+    public AnimalType pickType(int zone, int col, int row) {
+        int t = tier(zone);
+        // Elites: about 1 pack in 25 by day, 1 in 12.5 at night, anywhere in the zone but near its entrance
+        double p = road != null ? road.progress(zone, col, row) : 0.5;
+        if (p >= ELITE_MIN_PROGRESS && Math.random() < w.eliteChance()) {
+            AnimalType elite = AnimalType.pickWeighted(AnimalType.elitesOf(t));
+            if (elite != null) {
+                System.out.printf("[ELITE] zone %d: a pack of %s at tile %d,%d%n", zone, elite.id, col, row);
+                return elite;
+            }
+        }
+        double target = Progression.baseRung(t) + p * (Progression.zoneSize(t) - 1);
+        return AnimalType.pickNear(ZONE_POOLS[t], target, SPAWN_RUNG_RANGE, SPAWN_RUNG_SPREAD);
+    }
+
+    @Override
+    public Unit spawnBoss(int zone, double x, double y) {
+        AnimalType boss = bossOf(zone);
+        WildPack pack = w.spawnPack(boss, x, y, 1, BOSS_LEASH_TILES);
+        pack.zone = zone;
+        Unit u = pack.members.getFirst();
+        // Escorts: creatures the boss commands (capturable)
+        AnimalType escort = boss.summonType() != null ? boss.summonType() : boss.baseType();
+        if (escort != null && !escort.boss) {
+            w.addToPack(pack, escort, 3);
+        }
+        return u;
+    }
+
+    /**
+     * Mini boss of a side gate: a mini boss of the gate's lower zone (each side gate of a zone gets the next one of
+     * that zone's list), with 2 escorts.
+     */
+    @Override
+    public Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
+        List<AnimalType> minis = AnimalType.miniBossesOf(tier(gate.a));
+        if (minis.isEmpty()) {
+            return null;
+        }
+        int nth = 0;
+        for (WorldInfo.Gate g : info.sideGates()) {
+            if (g == gate) {
+                break;
+            }
+            if (g.a == gate.a) {
+                nth++;
+            }
+        }
+        AnimalType mini = minis.get(nth % minis.size());
+        WildPack pack = w.spawnPack(mini, x, y, 1, BOSS_LEASH_TILES);
+        pack.zone = gate.a;
+        Unit u = pack.members.getFirst();
+        if (com.example.app.debug.DebugFlags.weakGuards) {
+            u.rescale(0.02, 0.02);     // debug: -Djn.weakGuards makes side gate mini bosses easy to beat
+            u.hp = u.maxHp;
+        }
+        AnimalType escort = mini.summonType() != null ? mini.summonType() : mini.baseType();
+        if (escort != null && !escort.boss) {
+            w.addToPack(pack, escort, 2);
+        }
+        return u;
+    }
+
+    @Override
+    public void onNightChange(boolean night) {
+        if (night) {
+            banner("Night falls", "Elites roam twice as often until dawn", 4);
+        } else {
+            banner("Day breaks", "Elites back to 1 pack in 25", 3);
+        }
+    }
+
+
+    /** Wild species fight each other's roaming packs (-Djn.infight=false to test without). */
+    @Override
+    public boolean wildInfighting() {
+        return com.example.app.debug.DebugFlags.infighting;
+    }
+
+    /** Roaming packs do not walk into the area around the world's start and the run's waystone. */
+    @Override
+    public boolean isSafeArea(double x, double y) {
+        double r = SAFE_TILES * w.ts;
+        if (Math.hypot(x - (info.startCol * w.ts + w.ts / 2.0), y - (info.startRow * w.ts + w.ts * 0.8)) < r
+                || (runStartX != 0 && Math.hypot(x - runStartX, y - runStartY) < r)) {
+            return true;
+        }
+        double col = x / w.ts, row = y / w.ts;
+        for (int[][] zoneRoosts : info.roosts) {
+            for (int[] k : zoneRoosts == null ? new int[0][] : zoneRoosts) {
+                if (Math.hypot(col - k[0], row - k[1]) < OpenWorldSpawner.ROOST_CLEAR_TILES) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void banner(String title, String sub, double seconds) {
+        bannerTitle = title;
+        bannerSub = sub;
+        bannerTimer = seconds;
+    }
+
+    // ------------------------------------------------------------------ UPDATE
+
+    @Override
+    public void update(double dt) {
+        bannerTimer -= dt;
+        if (w.player != null && !w.player.dead) {
+            int zone = zoneAt(w.player.x, w.player.y);
+            if (zone >= 0 && zone != playerZone) {
+                playerZone = zone;
+                SaveData.get().zoneSeen[Math.min(zone, 15)] = true;
+                banner(info.names[zone], "Danger " + "*".repeat(Math.min(10, zone + 1)), 3);
+            }
+            revealAround();
+            if (!w.ending) {
+                updateSeason(dt);
+            }
+            unsavedPlayTime += dt;
+            autosaveTimer -= dt;
+            if (autosaveTimer <= 0 && !w.ending) {
+                autosaveTimer = AUTOSAVE;
+                saveRun();
+            }
+        }
+        spawner.update(dt);
+        phoenix.update(dt);
+        merchants.update(dt, SaveData.get().calendar);
+        weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.gc.screenWidth, w.gc.screenHeight);
+    }
+
+    /** The season calendar runs with Adventure play (across runs); a new season sends the flocks on their way. */
+    private void updateSeason(double dt) {
+        SaveData save = SaveData.get();
+        save.calendar += dt;
+        long s = Weather.seasonIndex(save.calendar);
+        if (s != seasonShown) {
+            seasonShown = s;
+            int season = (int) (s % 4);
+            System.out.printf("[SEASON] %s of year %d (calendar %.0f s)%n", Weather.NAMES[season], Weather.yearOf(save.calendar), save.calendar);
+            banner(Weather.NAMES[season], "The merchant birds are migrating", 5);
+        }
+    }
+
+    @Override
+    public void onWildKilled(Unit victim, Unit killer) {
+        if (phoenix.isUnit(victim)) {
+            phoenix.onKilled(victim);
+            w.stats.bossesKilled++;
+            banner("The Ashborn Phoenix falls", "It will rise again on another islet", 4);
+            return;
+        }
+        if (!victim.boss) {
+            return;
+        }
+        int guard = spawner.guardIndexOf(victim);
+        if (guard >= 0) {
+            onGuardKilled(victim, guard);
+            return;
+        }
+        int zone = spawner.zoneOfBoss(victim);
+        if (zone < 0) {
+            return;      // not a guard of this world (should not happen)
+        }
+        w.stats.bossesKilled++;
+        spawner.onBossKilled(zone);
+        SaveData save = SaveData.get();
+        boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
+        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, victim.type.id,
+                first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
+        if (!first) {
+            // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
+            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Gui.GOLD, Effects.LARGE, 3);
+            return;
+        }
+        save.bossDefeated[zone] = true;
+        // The next run starts at the new waystone (the camp can pick an earlier one)
+        save.waystone = Math.min(info.zones - 1, zone + 1);
+        refreshHuts();     // a camp hut at the new waystone
+        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
+        if (zone == info.zones - 1) {
+            // The cycle is won; the run goes on and the next cycle starts when it ends
+            w.addEssence(300);
+            save.cycleWon = true;
+            banner("Victory!", "Cycle " + (save.cycle + 2) + " starts when this run ends (pause menu)", 6);
+        } else {
+            w.gc.tileM.openZoneGates(zone);
+            banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
+            int[] g = info.gate[zone];
+            if (g != null) {
+                w.effects.ring(g[0] * w.ts, g[1] * w.ts, 10, w.ts * 4, Gui.GOLD, 1.0);
+            }
+        }
+        save.save();
+    }
+
+    /** A side gate's mini boss fell: the first defeat opens that gate for good; it comes back after 5 minutes. */
+    private void onGuardKilled(Unit victim, int k) {
+        WorldInfo.Gate gate = spawner.sideGates.get(k);
+        spawner.onGuardKilled(k);
+        SaveData save = SaveData.get();
+        boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
+        System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
+                first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn);
+        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (first ? " defeated!" : " defeated again!"), Gui.GOLD, Effects.LARGE, 3);
+        if (!first) {
+            return;
+        }
+        save.sideGateOpen[gate.id] = true;
+        w.gc.tileM.openGate(gate.id);
+        int other = playerZone == gate.b ? gate.a : gate.b;
+        banner("A side gate opens!", "Way to " + info.names[other], 4);
+        if (gate.center != null) {
+            w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, new Color(80, 230, 255), 1.0);
+        }
+        save.save();
+    }
+
+    /** After a victory over the Ember Dragon: end this run now (the next cycle starts). */
+    public boolean canEndCycle() {
+        return SaveData.get().cycleWon && !w.ending;
+    }
+
+    public void endCycleRun() {
+        w.endRun(true, "Victory!");
+    }
+
+    @Override
+    public void onPlayerDeath() {
+        w.endRun(false, "You died");
+    }
+
+    @Override
+    public void onRunEnd(boolean victory) {
+        SaveData save = SaveData.get();
+        saveBots(save);
+        save.run = null;          // the run is over: nothing to resume
+        flushPlayTime(save);
+        save.essence += w.stats.essence;
+        save.totalEssence += w.stats.essence;
+        System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
+        System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
+        save.runs++;
+        save.totalKills += w.stats.kills;
+        if (save.cycleWon) {
+            // The Ember Dragon fell during this run: the next cycle is harder and starts from the meadow
+            save.cycleWon = false;
+            save.victories++;
+            save.cycle++;
+            java.util.Arrays.fill(save.bossDefeated, false);
+            java.util.Arrays.fill(save.sideGateOpen, false);
+            save.waystone = 0;
+        }
+        save.save();
+    }
+
+    // ------------------------------------------------------------------ HUD
+
+    @Override
+    public void drawHud(Graphics2D g2) {
+        int cx = w.gc.screenWidth / 2;
+
+        // Boss health bar when a boss or a side gate's mini boss is close or fighting
+        Unit[] big = java.util.Arrays.copyOf(spawner.bosses, spawner.bosses.length + spawner.guards.length + 1);
+        System.arraycopy(spawner.guards, 0, big, spawner.bosses.length, spawner.guards.length);
+        big[big.length - 1] = phoenix.unit();
+        for (Unit b : big) {
+            if (b != null && !b.dead && w.player != null
+                    && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.aggro))) {
+                int bx = 274, bw = w.gc.screenWidth - bx - 22, by = 18;
+                Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
+                Gui.textCentered(g2, w.nameOf(b.type), bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));
+                Gui.bar(g2, bx, by + 18, bw, 12, b.hpRatio(), new Color(200, 40, 40), new Color(50, 15, 15, 220));
+                break;
+            }
+        }
+
+        if (bannerTimer > 0 && bannerTitle != null) {
+            float alpha = (float) Math.min(1, bannerTimer);
+            Composite old = g2.getComposite();
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            Gui.textCentered(g2, bannerTitle, cx, 130, Gui.H1, Gui.GOLD);
+            Gui.textCentered(g2, bannerSub, cx, 158, Gui.BODY_BOLD, Gui.TEXT);
+            g2.setComposite(old);
+        }
+
+        // Merchants: the trade prompt
+        int flock = merchants.tradeable();
+        if (flock >= 0 && !w.ending && !w.minimap.isWorldMap()) {
+            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
+            Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
+            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, Merchants.COLORS[flock]);
+        }
+
+        // Camp hut: heroes can be changed here
+        if (flock < 0 && !w.ending && !w.minimap.isWorldMap() && w.heroes.unlockedCount() > 0 && canChangeHeroes()) {
+            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] Change heroes at the camp hut";
+            Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
+            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, new Color(140, 220, 140));
+        }
+
+        SaveData save = SaveData.get();
+        int ly = Hud.belowPanel(w);
+        if (save.cycleWon) {
+            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, ly + 38, Gui.SMALL_BOLD, Gui.GOLD);
+        }
+        if (save.cycle > 0) {
+            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, ly + 20, Gui.SMALL_BOLD, new Color(255, 120, 90));
+        }
+    }
+
+    @Override
+    public GameMode freshCopy() {
+        return new AdventureMode();
+    }
+
+    @Override
+    public String name() {
+        return "Adventure";
+    }
+}
