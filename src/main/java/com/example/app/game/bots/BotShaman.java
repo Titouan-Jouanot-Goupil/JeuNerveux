@@ -34,7 +34,7 @@ public final class BotShaman {
 
     /** At most one bot per personality (5); saves made before 4.7.0 have 3. */
     public static final int MAX = Personality.values().length, DEFAULT_COUNT = 3;
-    public static final double MATERIALIZE_TILES = 48, DEMATERIALIZE_TILES = 64;
+    public static final double MATERIALIZE_TILES = 24, DEMATERIALIZE_TILES = 32;
     public static final double RESPAWN_SECONDS = 60;
     /** Packs a bot farms per minute when it is far (the player's farming pace, Item.INCOME_PACKS_PER_MINUTE = 4, a bit lower). */
     public static final double FAR_PACKS_PER_MINUTE = 3.2;
@@ -42,8 +42,8 @@ public final class BotShaman {
     public static final double FAR_SPEED = 150;
     /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
     public static final double LATE_START_CHANCE = 0.5;
-    /** Paper farming: the strongest species whose average pack is worth at most this share of its power. */
-    public static final double FARM_RATIO = 0.8;
+    /** Paper farming: the strongest species whose average pack is worth at most this share of its power (4.9.0: 1.4, it was 0.8 and bots never climbed past the weak species). */
+    public static final double FARM_RATIO = 1.4;
     public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210),
             new Color(70, 215, 200), new Color(160, 130, 255)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
@@ -566,6 +566,9 @@ public final class BotShaman {
             if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
                 statusLog = 30;
                 System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : ""));
+                if (index == 0) {
+                    System.out.printf(Locale.ROOT, "[BOT] player lv %d, army %d, heroes %d, power %.0f%n", w.level, w.army.minions.size(), w.army.heroes.size(), w.diplomacy.power(Unit.TEAM_PLAYER));
+                }
             }
         }
         if (dead) {
@@ -743,7 +746,7 @@ public final class BotShaman {
             if (t.boss || t.isElite()) {
                 continue;
             }
-            // Power adds up over units (square law): a pack under 80% of its power is a safe win
+            // Power adds up over units: a pack up to 1.4 times its power is a win for a shaman who plays it well (a player does)
             if (wildPower(t) * t.averagePack() <= p * FARM_RATIO) {
                 best = t;
             }
@@ -843,6 +846,7 @@ public final class BotShaman {
             int n = Math.max(1, (int) Math.round(t.averagePack()));
             for (int i = 0; i < n; i++) {
                 kills++;
+                heroKills[t.ordinal()]++; // the player's rule: 8 kills of a species unlock its hero (4.9.0)
                 gainXp(t.xp * World.xpLevelMul(t.level(), level));
                 essence += t.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
                 gold += t.gold;

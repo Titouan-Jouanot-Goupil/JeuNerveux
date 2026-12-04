@@ -448,8 +448,8 @@ Up to five rival shamans per save (0 to 5, one per personality, chosen with the 
 | Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2-5 geared: entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species |
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
 | Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, the others 1: it buys the best weight per essence it can afford |
-| Real unit | Within 48 tiles of the player; stored on paper beyond 64 tiles |
-| Paper farming | 3.2 packs a minute of the strongest species of its zone whose pack power (summed over the pack) is at most 80% of its own, with their rewards and captures; elites the same way |
+| Real unit | Within 24 tiles of the player; stored on paper beyond 32 tiles (4.9.0, it was 48 and 64: the bots near you kept falling to the roaming rats of the start and never grew) |
+| Paper farming | 3.2 packs a minute of the strongest species of its zone whose pack power (summed over the pack) is at most 1.4 times its own (4.9.0, it was 80%), with their rewards and captures; elites the same way |
 | Boss attempt on paper | Win odds 0.25 × (its power / the reference power)^4, tried at 45%, or at 25% after 20 minutes in the zone; a win costs 70% of its army |
 | Hunting near the player | Packs worth at most 60% of its live army (the packs within 7 tiles count); alone, 70% of its shaman's power |
 | Retreat | Health under 35% with no potion, or the hostile power within 6 tiles over 1.3 times its army |
@@ -470,7 +470,7 @@ other within 20 tiles, once a second.
 | Traitor | A shaman under 90% of its power, or under 40% health | Offers when under 50% of yours; accepts when weaker; breaks it at 1.5 times your power |
 | Honorable | Challenges (50%, every 3 min) an equal or higher level shaman with at least 70% of its power, never a lower level one or a Kind bot; 3 s warning | Offers 30% of the time; refuses Traitors and attackers; never breaks a truce |
 | Vengeful | Whoever hit it, until one of them falls (hunts it across the map) | Accepts 60% of the time, never with its enemy |
-| Mercenary | Its employer's enemies | Only for gold: 5 minutes for 3 minutes of its zone's gold income × (1 + 5% per level); a bot at war takes it over by paying 1.5 times |
+| Mercenary | Its employer's enemies | Only for gold: 5 minutes for 3 minutes of its zone's gold income × (1 + 5% per level); a bot at war takes it over by paying 1.5 times; hired by the player, it can hunt a rival weaker than itself instead of guarding (4.9.0) |
 
 The player's side fights bots only on his order (R / HUD button, 4.4.1): off, it ignores every bot; on, it attacks
 the non-allied bots within 12 tiles. A hit between sides makes them hostile 25 s; a declared attack lasts 90 s. Alliances last 5 minutes. Far bots at
@@ -501,3 +501,4 @@ counts as soon as it is loaded; the others unlock when they happen.
 | No heroes needed | You beat a zone boss with no living hero in your army |
 | Lone shaman | Level 10 in a save with no rivals |
 | Golden paws | 10 000 gold at once |
+| Race against the clock | You beat the Ember Dragon before any rival does, in a save with a rival that first appeared in zone 5 or further (4.9.0) |

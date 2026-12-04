@@ -348,9 +348,11 @@ meet them anywhere.
   minutes of the zone before, a hero of each zone before (up to 5), a full army of the zone's weakest species, some
   gold and 2 potions; its earlier bosses stay unbeaten, so no gate opens for it. A Traitor always starts in zone 1
   from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone.
-- **Pace** (4.6.1): far from you a bot farms the strongest species of its zone whose whole pack is worth at most 80%
-  of its power, so it climbs the taming ladder (mice, rats, sparrows, frogs, bee swarms in zone 1) like a player: about
-  level 3 with a full army of bee swarms after 20 minutes.
+- **Pace** (4.6.1, retuned in 4.9.0): far from you a bot farms the strongest species of its zone whose whole pack is
+  worth at most 1.4 times its power (80% before 4.9.0, which left bots on rats and bee swarms while a player passed
+  90K power), and 8 kills of a species unlock its hero there too. It climbs the zone 1 ladder to beetles (about 50K
+  power at 15 minutes) and moles (about 200K at 20 minutes), then tries the Rat King at 45-50% odds: in a 25-minute
+  test one of three bots beat it and went on to zone 2.
 - **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 6. The wild creatures attack every
   shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
   makes both hostile for 25 s (self-defence). Bots fight each other the same way.
@@ -372,13 +374,16 @@ meet them anywhere.
     across the map (on paper too).
   - **Mercenary:** offers its sword ("Need a sword? 63 gold."): hired for 5 minutes for 3 minutes of its zone's gold
     income (+5% per level). A rich bot at war hires a mercenary close by, or takes it over by paying half again (checked every second, 4.6.2).
+    The player can give it a job (4.9.0): guard him, or hunt a rival named in the talk panel. It takes the hunt only
+    if that rival is weaker than itself ("Too strong for me"), then chases it for its 5 minutes, near or on paper,
+    and says "Job done." when it falls.
   - Allies (alliances last 5 minutes) never fight; a stray hit between allies is forgiven. Non-Kind allies and hired
     mercenaries share their partner's enemies. A bot allied with the player follows him (within 40 tiles), helps
     against what attacks near him and goes back to its own goals in between.
 - **Your order** ([R] or the HUD button, 4.4.1): by default your shaman, army and heroes ignore every bot, even one
   that attacks you; "Attack rivals" makes them fight the non-allied bots within 12 tiles. A challenge turns it on.
 - **Talk** ([T] within 5 tiles of a bot shaman, `screen/TalkPanel`; the game is paused): its personality, level,
-  power against yours and relation, its answer, and the buttons offer / accept an alliance, hire (Mercenary),
+  power against yours and relation, its answer, and the buttons offer / accept an alliance, hire (Mercenary, with its job: guard you or hunt a rival),
   end the alliance, challenge (the fight starts at once). The name tag shows the relation (ally, hired, offers an
   alliance, hostile, grudge, avoids you, challenging you) and "[T] Talk" when in reach. Bots say their lines in speech
   bubbles above their names (4.5.0).
@@ -391,7 +396,7 @@ meet them anywhere.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
-- **Near the player** (within 48 tiles) a bot is a real unit with its army, driven by `bots.BotBrain` every 0.4 s:
+- **Near the player** (within 24 tiles, 48 before 4.9.0) a bot is a real unit with its army, driven by `bots.BotBrain` every 0.4 s:
   1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army;
   2. avoid an aggressive pack it cannot beat before it is noticed;
   3. stay in a fight it started;
@@ -403,7 +408,7 @@ meet them anywhere.
      beats;
   9. roam (near its camp while it has no army).
   It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs.
-- **Far from the player** (beyond 64 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 3.2 packs a minute
+- **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 3.2 packs a minute
   of the best species of its zone it beats, with their xp, essence, gold and captures, camp purchases, and boss
   attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
   the zone). A won fight costs 70% of its army; a lost one is a death. It wanders over its zone while it farms, so it can be met
@@ -421,7 +426,7 @@ meet them anywhere.
 
 ### Achievements (4.8.0)
 
-19 achievements, earned once for the whole game across every save slot (`game/Achievements`, kept in the saves
+20 achievements, earned once for the whole game across every save slot (`game/Achievements`, kept in the saves
 folder as `achievements.properties` with the date each was earned). Unlocking one shows a banner and a gold news
 line; the **Achievements** button on the title screen and in the pause menu opens the list (`AchievementsPanel`,
 gold star and date when earned). Progress already made in a save counts as soon as it is loaded.
@@ -430,7 +435,7 @@ gold star and date when earned). Progress already made in a save counts as soon 
 |---|---|
 | Rival shamans | Dangerous friends (ally with a Traitor), Saw it coming (a Traitor ally betrays you), Sword for hire (hire a Mercenary), Rival down (defeat a rival), Last shaman standing (defeat every rival of a save at least once), Honour satisfied (beat an Honorable shaman in its own challenge) |
 | Progress | First blood (first zone boss), Lord of the ten lands (every zone boss of a save), Halfway there (zone 5), The far end (zone 10), Beast tamer (100 tamed in a save), Naturalist (every species), Hall of heroes (10 heroes in a save), Ashes to ashes (the Ashborn Phoenix), Dragonslayer (the Ember Dragon) |
-| Feats | First to the boss (a zone boss before any rival), No heroes needed (a zone boss with no hero in your army), Lone shaman (level 10 in a save with no rivals), Golden paws (10 000 gold at once) |
+| Feats | First to the boss (a zone boss before any rival), No heroes needed (a zone boss with no hero in your army), Lone shaman (level 10 in a save with no rivals), Golden paws (10 000 gold at once), Race against the clock (the Ember Dragon before a rival who started in zone 5 or further, 4.9.0) |
 
 ### Balance targets
 

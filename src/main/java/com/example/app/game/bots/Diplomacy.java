@@ -55,6 +55,8 @@ public final class Diplomacy {
     /** Who hired a mercenary side (-1 none), until when, and for how much gold. */
     private final int[] hiredBy = new int[TEAMS];
     private final double[] hiredUntil = new double[TEAMS], hirePaid = new double[TEAMS];
+    /** The rival a mercenary was hired to hunt (-1: it guards its employer), 4.9.0. */
+    private final int[] huntOrder = new int[TEAMS];
     /** An honorable bot's challenge: the side it challenged and when the fight starts (-1 none). */
     private final int[] challenged = new int[TEAMS];
     private final double[] challengeAt = new double[TEAMS];
@@ -65,6 +67,7 @@ public final class Diplomacy {
     public Diplomacy(World w) {
         this.w = w;
         java.util.Arrays.fill(hiredBy, -1);
+        java.util.Arrays.fill(huntOrder, -1);
         java.util.Arrays.fill(challenged, -1);
     }
 
@@ -84,6 +87,11 @@ public final class Diplomacy {
 
     public boolean avoids(int a, int b) {
         return valid(a, b) && avoidUntil[a][b] > w.time;
+    }
+
+    /** The rival mercenary side t hunts for its employer now (a contract still running), or -1. */
+    public int huntJob(int t) {
+        return t >= 0 && t < TEAMS && employer(t) >= 0 ? huntOrder[t] : -1;
     }
 
     /** The side that challenged bot side t is fighting (Honorable), or -1. */
@@ -348,6 +356,21 @@ public final class Diplomacy {
                 allyUntil[t][hiredBy[t]] = allyUntil[hiredBy[t]][t] = 0;
                 hiredBy[t] = -1;
             }
+            // A hunting contract: the target stays its enemy until it falls or the contract ends
+            if (huntOrder[t] >= 0) {
+                BotShaman jb = w.botOfTeam(huntOrder[t]);
+                if (employer(t) < 0) {
+                    huntOrder[t] = -1;
+                } else if (jb == null || jb.dead) {
+                    if (!b.dead) {
+                        b.say("Job done.");
+                    }
+                    w.event((jb != null ? jb.name + " fell: " : "") + b.name + "'s job is done", ALLY);
+                    huntOrder[t] = -1;
+                } else {
+                    setHostile(t, huntOrder[t], ATTACK_SECONDS);
+                }
+            }
             // A challenge starts after its warning
             if (challenged[t] >= 0 && challengeAt[t] > 0 && w.time >= challengeAt[t]) {
                 challengeAt[t] = 0;
@@ -536,6 +559,7 @@ public final class Diplomacy {
     }
 
     private void hire(int merc, int by, double gold) {
+        huntOrder[merc] = -1;
         hiredBy[merc] = by;
         hiredUntil[merc] = w.time + HIRE_SECONDS;
         hirePaid[merc] = gold;
@@ -575,11 +599,26 @@ public final class Diplomacy {
         };
     }
 
-    /** The player hires mercenary bot b: its answer (the gold is paid on success). */
+    /** The player hires mercenary bot b to guard him: its answer (the gold is paid on success). */
     public String playerHires(BotShaman b) {
+        return playerHires(b, -1);
+    }
+
+    /**
+     * The player hires mercenary bot b, to guard him (target -1) or to hunt rival side target across the map for the
+     * 5 minutes (4.9.0): it takes that job only against a shaman weaker than itself.
+     */
+    public String playerHires(BotShaman b, int target) {
         int t = b.team;
         if (b.personality != Personality.MERCENARY) {
             return "I'm not for sale.";
+        }
+        BotShaman tb = target >= 0 ? w.botOfTeam(target) : null;
+        if (target >= 0 && (tb == null || tb.dead || target == t)) {
+            return "Nobody to hunt there.";
+        }
+        if (tb != null && power(target) >= power(t)) {
+            return tb.name + "? Too strong for me. Pick someone weaker.";
         }
         if (employer(t) == Unit.TEAM_PLAYER) {
             return "You already pay me.";
@@ -598,6 +637,13 @@ public final class Diplomacy {
             breakAlliance(t, boss);
         }
         hire(t, Unit.TEAM_PLAYER, price);
+        if (tb != null) {
+            huntOrder[t] = target;
+            declareAttack(t, target, "On my way, " + shortName(target) + ".");
+            System.out.printf("[BOT] %s hunts %s for the player%n", b.name, tb.name);
+            w.event(b.name + " hunts " + tb.name + " for you", ALLY);
+            return "Consider " + tb.name + " done. Five minutes.";
+        }
         return "Deal. Five minutes.";
     }
 
@@ -673,6 +719,10 @@ public final class Diplomacy {
     public int huntTarget(BotShaman b) {
         int t = b.team, best = -1;
         double bestD = Double.MAX_VALUE;
+        int job = huntJob(t);
+        if (job >= 0 && hostile(t, job) && power(job) > 0) {
+            return job;     // a contract: hunted across the whole map
+        }
         if (b.personality == Personality.KIND) {
             return -1;
         }

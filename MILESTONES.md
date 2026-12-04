@@ -51,6 +51,7 @@ Each milestone is one commit; the version is in the commit message.
 | M42 | v4.7.0 | 0 to 5 rival shamans, one per personality | Done |
 | M43 | v4.8.0 | Achievements: 19, earned once for every save, with a panel | Done |
 | M44 | v4.8.1 | The world map shows how old a rival marker is | Done |
+| M45 | v4.9.0 | Bots keep up with the player; hire a Mercenary to hunt a rival; Race against the clock | Done |
 
 ---
 
@@ -1317,3 +1318,31 @@ it, exactly like a live marker and with its current level, while the bot kept hu
 Checks: three bots brought next to the player, then the player sent to zone 6: 45 s later the world map shows the
 three hollow rings at the spot where they were seen with "seen 45 s ago"; a rival in sight still shows a full dot
 with its live level; no errors.
+
+## M45 — v4.9.0: bots that keep up, Mercenary hunts, Race against the clock
+
+The user reached 90K power in 30 minutes while the best bot was at 5 000, asked to hire a Mercenary against another
+shaman, and asked for a new achievement.
+- Bot pace. On paper a bot only farmed packs worth at most 80% of its power, so it never fought (or tamed) the
+  stronger species and stayed on rats and bee swarms; it now takes packs up to 1.4 times its power
+  (`BotShaman.FARM_RATIO`), the way a player who plays a fight well does. Paper kills of a regular species now count
+  toward its hero (8 kills, the player's rule): it only counted elites, so a bot never had the hero it needed for its
+  boss odds. Bots are real units only within 24 tiles of the player (48 before; on paper beyond 32): the ones near the
+  start kept falling to the roaming rats and never grew.
+- Mercenary hunt. In the talk panel a Mercenary has a Job button: guard you (as before) or hunt a living, non-allied
+  rival. It takes the job only if that rival is weaker than itself ("Too strong for me. Pick someone weaker."), then
+  declares the attack and chases it for its 5 minutes, near or on paper (`Diplomacy.huntOrder`, first in
+  `huntTarget`), and says "Job done." when the target falls.
+- Achievement "Race against the clock" (asked by the user): beat the Ember Dragon before any rival, in a save with a
+  rival that first appeared in zone 5 or further (`homeZone`, set at the start only). 20 achievements.
+- Answered with no change: animals that move away are ranged ones keeping their distance, bosses and their escort going
+  home past their leash, or packs that lost sight of you; a full army or a failed taming does not make them flee. The
+  wild Rat King has 4 times the health and damage of its army copy: power is √health × damage per second, so 8 times
+  the power (the documented exception, 10 times for the other bosses).
+- READMEs, MECHANICS.
+
+Checks: a level-11 Mercenary hired against a level-1 Vengeful bot ("Orrik hunts Morrow for you") caught and killed it,
+then said "Job done."; three bots from zone 1 next to an idle player: 0.8 left them at level 2 and 689 power after 11
+minutes; 1.3 stopped at 9 beetles (56K); 2.0 reached 167K in 11 minutes (too fast); 1.4 with heroes: about 200K at 20
+minutes with moles, Rat King fights at 45-50%, one bot beat it and reached zone 2 by 25 minutes; Achievements panel
+shows 20 entries, none cut; no errors.
