@@ -32,7 +32,8 @@ import java.util.Properties;
  */
 public final class BotShaman {
 
-    public static final int COUNT = 3;
+    /** At most one bot per personality (5); saves made before 4.7.0 have 3. */
+    public static final int MAX = Personality.values().length, DEFAULT_COUNT = 3;
     public static final double MATERIALIZE_TILES = 48, DEMATERIALIZE_TILES = 64;
     public static final double RESPAWN_SECONDS = 60;
     /** Packs a bot farms per minute when it is far (the player's farming pace, Item.INCOME_PACKS_PER_MINUTE = 4, a bit lower). */
@@ -43,7 +44,8 @@ public final class BotShaman {
     public static final double LATE_START_CHANCE = 0.5;
     /** Paper farming: the strongest species whose average pack is worth at most this share of its power. */
     public static final double FARM_RATIO = 0.8;
-    public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210)};
+    public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210),
+            new Color(70, 215, 200), new Color(160, 130, 255)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
             "Garn", "Seren", "Toma", "Ruk", "Elva", "Dorn", "Nyx", "Halde"};
 
@@ -143,11 +145,11 @@ public final class BotShaman {
         }
     }
 
-    /** Distinct names for the 3 bots of a new save. */
-    public static String[] pickNames(java.util.Random rnd) {
+    /** Distinct names for the n bots of a new save. */
+    public static String[] pickNames(java.util.Random rnd, int n) {
         List<String> pool = new ArrayList<>(List.of(NAMES));
         java.util.Collections.shuffle(pool, rnd);
-        return pool.subList(0, COUNT).toArray(new String[0]);
+        return pool.subList(0, Math.min(n, pool.size())).toArray(new String[0]);
     }
 
     // ------------------------------------------------------------------ stats

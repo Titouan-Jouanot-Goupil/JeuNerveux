@@ -429,18 +429,31 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         java.util.Random rnd = new java.util.Random();
         List<com.example.app.game.bots.Personality> pick = new java.util.ArrayList<>();
-        for (String s : System.getProperty("jn.botPersonalities", save.bots.getProperty("bots.personalities", "")).toUpperCase().split(",")) {
+        String forced = System.getProperty("jn.botPersonalities");
+        for (String s : (forced != null ? forced : save.bots.getProperty("bots.personalities", "")).toUpperCase().split(",")) {
             com.example.app.game.bots.Personality p = com.example.app.game.bots.Personality.byName(s, null);
             if (p != null && !pick.contains(p)) {
                 pick.add(p);
             }
         }
+        // How many rivals: chosen at new game (0 to 5, one per personality, 4.7.0); older saves have 3
+        int count;
+        if (forced != null) {
+            count = pick.size();
+        } else {
+            try {
+                count = Integer.parseInt(save.bots.getProperty("bots.count", String.valueOf(com.example.app.game.bots.BotShaman.DEFAULT_COUNT)).trim());
+            } catch (NumberFormatException e) {
+                count = com.example.app.game.bots.BotShaman.DEFAULT_COUNT;
+            }
+        }
+        count = Math.max(0, Math.min(com.example.app.game.bots.BotShaman.MAX, count));
         List<com.example.app.game.bots.Personality> rest = new java.util.ArrayList<>(List.of(com.example.app.game.bots.Personality.values()));
         rest.removeAll(pick);
         java.util.Collections.shuffle(rest, rnd);
         pick.addAll(rest);
-        String[] names = com.example.app.game.bots.BotShaman.pickNames(rnd);
-        for (int i = 0; i < com.example.app.game.bots.BotShaman.COUNT; i++) {
+        String[] names = com.example.app.game.bots.BotShaman.pickNames(rnd, count);
+        for (int i = 0; i < count; i++) {
             com.example.app.game.bots.BotShaman b = com.example.app.game.bots.BotShaman.load(w, this, i, save.bots);
             if (b == null) {
                 b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd);

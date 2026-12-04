@@ -36,6 +36,8 @@ public final class DebugPanel {
     private static boolean angry = true;
     /** Log / tools output scroll (lines from the end). */
     private static int logScroll;
+    /** First bot shown in the Bots tab (3 a page when there are more than 3). */
+    private static int botPage;
     /** Teleport: the next click in the game view moves the shaman there. */
     private static boolean teleportArmed;
     /** Tab-specific scroll from the mouse wheel, read in update. */
@@ -463,14 +465,22 @@ public final class DebugPanel {
 
     private static void bots(GameCanvas gc, Graphics2D g, World w, Rect r) {
         int y = r.y;
-        DebugFlags.bots = toggle(gc, g, r.x, y, r.w, "Bot shamans (applies when a run starts)", DebugFlags.bots);
+        boolean pages = w.bots.size() > 3;
+        int pw = pages ? 96 : 0;
+        DebugFlags.bots = toggle(gc, g, r.x, y, r.w - (pages ? pw + 6 : 0), "Bot shamans (applies when a run starts)", DebugFlags.bots);
+        if (botPage >= w.bots.size()) {
+            botPage = 0;
+        }
+        if (pages && button(gc, g, r.x + r.w - pw, y, pw, "Bots " + (botPage + 1) + "-" + Math.min(w.bots.size(), botPage + 3) + " >")) {
+            botPage = botPage + 3 < w.bots.size() ? botPage + 3 : 0;
+        }
         y += 32;
         if (w.bots.isEmpty()) {
             label(g, "No bot shamans in this run (Adventure only).", r.x, y + 12);
             return;
         }
         int bw = (r.w - 4 * 6) / 5;
-        for (com.example.app.game.bots.BotShaman b : w.bots) {
+        for (com.example.app.game.bots.BotShaman b : w.bots.subList(botPage, Math.min(w.bots.size(), botPage + 3))) {
             g.setColor(b.color);
             g.fillRect(r.x, y + 2, 6, 30);
             label(g, "   " + b.name + " (" + b.personality.displayName + ") " + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1) + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);

@@ -338,7 +338,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 
 ### Bot shamans (Adventure, 4.3.0 and 4.4.0)
 
-Three rival shamans share every Adventure save (`game/bots`). They play by the player's rules: they start at level
+Up to five rival shamans share every Adventure save (`game/bots`), one per personality: 0 to 5, chosen with the save (3 in saves made before 4.7.0). They play by the player's rules: they start at level
 1, hunt, tame, level up, buy camp ranks, deploy heroes, fight the zone bosses and travel through the gates. You can
 meet them anywhere.
 
@@ -351,11 +351,12 @@ meet them anywhere.
 - **Pace** (4.6.1): far from you a bot farms the strongest species of its zone whose whole pack is worth at most 80%
   of its power, so it climbs the taming ladder (mice, rats, sparrows, frogs, bee swarms in zone 1) like a player: about
   level 3 with a full army of bee swarms after 20 minutes.
-- **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 4. The wild creatures attack every
+- **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 6. The wild creatures attack every
   shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
   makes both hostile for 25 s (self-defence). Bots fight each other the same way.
-- **Personalities** (`bots.Personality`, rules in `bots.Diplomacy`, 4.4.0). The player picks 3 of the 5 when creating
-  a save ("Your rivals", 3 preselected at random); older saves get 3 at random. A bot notices another shaman (the
+- **Personalities** (`bots.Personality`, rules in `bots.Diplomacy`, 4.4.0). The player picks 0 to 5 of them when creating
+  a save ("Your rivals", 3 preselected at random, saved as `bots.count`); older saves keep 3. The debug Bots tab shows
+  3 bots a page ("Bots 4-5 >" turns the page). A bot notices another shaman (the
   player or a bot) within 20 tiles:
   - **Kind:** never starts a fight and offers alliances (bots too). Attacked, it says so, flees and avoids its
     attacker for 4 minutes, and refuses its offers meanwhile. Far from you (4.6.3), a Kind bot that is caught does not

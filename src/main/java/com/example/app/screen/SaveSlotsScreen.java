@@ -90,7 +90,7 @@ public class SaveSlotsScreen implements Screen {
         if (s == null) {
             Gui.text(g2, "Empty slot", tx, y + 38, Gui.BODY, Gui.MUTED);
             if (Gui.button(gc, g2, bx, by, bw, bh, "New game", active)) {
-                // First the 3 rival shamans: 3 random personalities preselected
+                // First the rival shamans: 3 random personalities preselected (0 to 5 can be chosen)
                 picking = slot;
                 java.util.Arrays.fill(chosen, false);
                 java.util.List<Integer> order = new java.util.ArrayList<>();
@@ -98,7 +98,7 @@ public class SaveSlotsScreen implements Screen {
                     order.add(i);
                 }
                 java.util.Collections.shuffle(order);
-                for (int i = 0; i < com.example.app.game.bots.BotShaman.COUNT; i++) {
+                for (int i = 0; i < com.example.app.game.bots.BotShaman.DEFAULT_COUNT; i++) {
                     chosen[order.get(i)] = true;
                 }
             }
@@ -144,16 +144,15 @@ public class SaveSlotsScreen implements Screen {
         return z < names.length ? names[z] : "???";
     }
 
-    /** New game: pick the personalities of the 3 rival shamans (bot shamans) of this save. */
+    /** New game: pick the rival shamans (bot shamans) of this save, 0 to 5, one per personality. */
     private void drawPicker(Graphics2D g2) {
         var all = com.example.app.game.bots.Personality.values();
-        int need = com.example.app.game.bots.BotShaman.COUNT;
         int w = gc.screenWidth, h = gc.screenHeight;
         Gui.dim(g2, w, h, 150);
         int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 64, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
         Gui.panel(g2, px, py, pw, ph);
         Gui.textCentered(g2, "Your rivals", w / 2, py + 36, Gui.H2, Gui.GOLD);
-        Gui.textCentered(g2, "Three rival shamans share this world. Choose their " + need + " personalities.", w / 2, py + 60,
+        Gui.textCentered(g2, "Rival shamans share this world: choose as many as you like, one per personality.", w / 2, py + 60,
                 Gui.SMALL, Gui.TEXT);
         int count = 0;
         for (boolean c : chosen) {
@@ -181,17 +180,17 @@ public class SaveSlotsScreen implements Screen {
             }
             Gui.text(g2, line, px + 42, y + 37, Gui.SMALL, on ? Gui.TEXT : Gui.MUTED);
             Gui.text(g2, Gui.fit(g2, rest, Gui.SMALL, pw - 190), px + 42, y + 51, Gui.SMALL, on ? Gui.TEXT : Gui.MUTED);
-            if (Gui.button(gc, g2, px + pw - 128, y + 12, 100, rowH - 30, on ? "Chosen" : "Choose", on || count < need)) {
+            if (Gui.button(gc, g2, px + pw - 128, y + 12, 100, rowH - 30, on ? "Chosen" : "Choose", true)) {
                 chosen[i] = !on;
             }
             y += rowH;
         }
-        Gui.textCentered(g2, count + " / " + need + " chosen", w / 2, y + 16, Gui.SMALL_BOLD, count == need ? Gui.GOLD : Gui.MUTED);
+        Gui.textCentered(g2, count == 0 ? "No rivals: you play alone" : count + (count == 1 ? " rival" : " rivals"), w / 2, y + 16, Gui.SMALL_BOLD, count > 0 ? Gui.GOLD : Gui.MUTED);
         int bw = 150, bh = 38, by = py + ph - 52;
         if (Gui.button(gc, g2, w / 2 - bw - 10, by, bw, bh, "Cancel", true)) {
             picking = 0;
         }
-        if (Gui.button(gc, g2, w / 2 + 10, by, bw, bh, "Start", count == need)) {
+        if (Gui.button(gc, g2, w / 2 + 10, by, bw, bh, "Start", true)) {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < all.length; i++) {
                 if (chosen[i]) {
@@ -200,6 +199,7 @@ public class SaveSlotsScreen implements Screen {
             }
             SaveData s = SaveData.create(picking);
             s.bots.setProperty("bots.personalities", sb.toString());
+            s.bots.setProperty("bots.count", String.valueOf(count));
             s.save();
             picking = 0;
             gc.startAdventure();

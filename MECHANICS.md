@@ -441,7 +441,7 @@ Cry and Spirit Bolt are unlocked there from the start).
 
 ## Bot shamans (Adventure, 4.3.0)
 
-Three rival shamans per save play by the player's rules (`game/bots/BotShaman`):
+Up to five rival shamans per save (0 to 5, one per personality, chosen with the save; 3 in older saves) play by the player's rules (`game/bots/BotShaman`):
 
 | Rule | Value |
 |---|---|

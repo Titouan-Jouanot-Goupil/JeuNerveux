@@ -4,7 +4,7 @@ import java.awt.Color;
 
 /**
  * Personality of a bot shaman: how it treats the other shamans (the player and the other bots). The player picks 3 of
- * the 5 for the 3 bots of a new save.
+ * the 5 for the bots of a new save (0 to 5, one per personality).
  */
 public enum Personality {
     KIND("Kind", "Never attacks. Flees and avoids whoever attacks it. Offers and accepts alliances.", new Color(120, 220, 140)),

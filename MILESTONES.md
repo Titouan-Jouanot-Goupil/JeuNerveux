@@ -48,6 +48,7 @@ Each milestone is one commit; the version is in the commit message.
 | M39 | v4.6.1 | Rival shamans farm at a player's pace on paper | Done |
 | M40 | v4.6.2 | A bot at war outbids or hires a mercenary as soon as it can | Done |
 | M41 | v4.6.3 | Far Kind bots escape paper duels | Done |
+| M42 | v4.7.0 | 0 to 5 rival shamans, one per personality | Done |
 
 ---
 
@@ -1263,3 +1264,17 @@ Checks: Traitor (boosted 10 levels), Kind and Vengeful bots, player sent to zone
 Vengeful bot on paper three times; it then attacks the Kind bot, which escapes ("Elva escapes from Toma far away
 (lost 2 creatures)", news line), is not attacked again for the rest of the 10 minutes and refills its army to 7/7;
 no errors.
+
+## M42 — v4.7.0: as many rivals as personalities
+
+The user's request: as many bots as there are personalities, one each.
+- The new game picker ("Your rivals") takes 0 to 5 personalities, one bot each (3 still preselected at random);
+  Start is always open, with "No rivals: you play alone" at 0. The choice is saved as `bots.count`; saves made
+  before 4.7.0 keep their 3 bots (`BotShaman.MAX`, `DEFAULT_COUNT`). `-Djn.botPersonalities` sets the count too.
+- Two more bot colours (teal and violet); bots are teams 2 to 6 (Diplomacy already held 8 sides).
+- The debug Bots tab shows 3 bots a page, "Bots 4-5 >" turns the page.
+- READMEs, MECHANICS.
+
+Checks: on a scratch save, the picker with its 5 rows toggled shows "2 rivals", Start creates exactly those 2
+(Honorable, Vengeful) and saves `bots.count=2`; a run with all 5 personalities: 5 bots in zone 1, the leaderboard
+lists 6 rows in 5 bot colours, the Bots tab pages to bots 4-5, 60 FPS, no errors.
