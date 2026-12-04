@@ -613,6 +613,14 @@ public class World {
                             pack.angryAtPlayer = true;
                         }
                     }
+                } else if (t.team == Unit.TEAM_PLAYER && !u.inReach(t)) {
+                    // Fight the nearest of the party: switch when another one is clearly closer than the current target
+                    // (the shaman, who often leads and is hit first, is no longer chased through his army)
+                    double dt0 = u.distanceTo(t);
+                    Unit near = nearestVisible(u, dt0, Unit.TEAM_PLAYER, null, 0);
+                    if (near != null && near != t && u.distanceTo(near) < dt0 * 0.75 - ts * 0.3) {
+                        t = near;
+                    }
                 }
                 if (u.boss && t != null) {
                     // Bosses and mini bosses cut through the army's weakest creatures first (its regular species):

@@ -705,6 +705,13 @@ public class AutoPilot {
             File f = new File(shots, String.format("frame_%02d.png", shotIndex++));
             ImageIO.write(frame, "png", f);
             System.out.println("[AP] saved " + f.getAbsolutePath());
+            if (Boolean.getBoolean("jn.shots.window") && gc.isShowing()) {
+                // Debug: also what the game window really shows (fullscreen scaling), from the screen
+                java.awt.Point p = gc.getLocationOnScreen();
+                BufferedImage real = new java.awt.Robot().createScreenCapture(new java.awt.Rectangle(p.x, p.y, gc.getWidth(), gc.getHeight()));
+                File w = new File(shots, String.format("window_%02d.png", shotIndex - 1));
+                ImageIO.write(real, "png", w);
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }

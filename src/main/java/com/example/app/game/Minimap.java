@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.handler.Keybinds;
 import com.example.app.ui.Gui;
 import com.example.app.world.WorldInfo;
 
@@ -37,10 +38,37 @@ public final class Minimap {
     public void cycle() {
         mode = (mode + 1) % 3;
         visible = mode != 2;
+        recentre = true;     // the world map opens on the shaman
     }
 
     public boolean isWorldMap() {
         return mode == 1;
+    }
+
+    /** World map zoom: 1 shows the whole world, up to MAX_ZOOM. */
+    public static final double MAX_ZOOM = 8;
+    private double zoom = 1;
+    private double viewCol, viewRow;     // centre of the world map view, in tiles
+    private boolean recentre = true;
+    // Frame of the last world map drawn (for zooming around the pointer)
+    private int frameX, frameY, frameW, frameH;
+    private double frameScale, frameCol0, frameRow0;
+
+    /** Zoom the world map by a factor, keeping the point under (mx, my) in place (or the centre when outside the map). */
+    public void zoomBy(double factor, int mx, int my) {
+        double nz = Math.max(1, Math.min(MAX_ZOOM, zoom * factor));
+        if (nz == zoom || frameScale <= 0) {
+            zoom = nz;
+            return;
+        }
+        if (mx >= frameX && mx < frameX + frameW && my >= frameY && my < frameY + frameH) {
+            double ns = frameScale / zoom * nz;
+            // The tile under the pointer stays under the pointer
+            double tc = frameCol0 + (mx - frameX) / frameScale, tr = frameRow0 + (my - frameY) / frameScale;
+            viewCol = tc - (mx - frameX) / ns + frameW / ns / 2;
+            viewRow = tr - (my - frameY) / ns + frameH / ns / 2;
+        }
+        zoom = nz;
     }
 
     private int tilesPerPixel(World w) {
@@ -227,14 +255,41 @@ public final class Minimap {
         int sw = w.gc.screenWidth, sh = w.gc.screenHeight;
         Gui.dim(g2, sw, sh, 170);
         int maxW = sw - 60, maxH = sh - 90;
-        double scale = Math.min(maxW / (double) tm.getMaxWorldCol(), maxH / (double) tm.getMaxWorldRow());
-        int dw = (int) (tm.getMaxWorldCol() * scale), dh = (int) (tm.getMaxWorldRow() * scale);
+        int cols = tm.getMaxWorldCol(), rows = tm.getMaxWorldRow();
+        double base = Math.min(maxW / (double) cols, maxH / (double) rows);
+        int dw = (int) (cols * base), dh = (int) (rows * base);
         int x0 = (sw - dw) / 2, y0 = (sh - dh) / 2 + 10;
-        g2.drawImage(picture(w), x0, y0, dw, dh, null);
+        // Zoom: the view is centred on viewCol / viewRow (the shaman when the map opens), kept inside the world
+        if (recentre && w.player != null) {
+            viewCol = w.player.x / w.ts;
+            viewRow = w.player.y / w.ts;
+        }
+        recentre = false;
+        double scale = base * zoom;
+        double halfW = dw / scale / 2, halfH = dh / scale / 2;
+        // The view kept inside the world (the wanted centre is kept, so zooming in again goes back to it)
+        double vc = Math.max(halfW, Math.min(cols - halfW, viewCol)), vr = Math.max(halfH, Math.min(rows - halfH, viewRow));
+        frameCol0 = vc - halfW;
+        frameRow0 = vr - halfH;
+        frameX = x0;
+        frameY = y0;
+        frameW = dw;
+        frameH = dh;
+        frameScale = scale;
+        // Marks are placed at ox + col * scale, oy + row * scale
+        int ox = x0 - (int) Math.round(frameCol0 * scale), oy = y0 - (int) Math.round(frameRow0 * scale);
+        Shape oldClip = g2.getClip();
+        g2.clipRect(x0, y0, dw, dh);
+        g2.drawImage(picture(w), ox, oy, (int) Math.round(cols * scale), (int) Math.round(rows * scale), null);
+        g2.setClip(oldClip);
         g2.setColor(Gui.PANEL_BORDER);
         g2.setStroke(new BasicStroke(2f));
         g2.drawRect(x0, y0, dw, dh);
-        Gui.textCentered(g2, "World map  [M]", sw / 2, y0 - 8, Gui.H2, Gui.GOLD);
+        Gui.text(g2, "World map  [" + Keybinds.first(Keybinds.Action.MAP) + "]", x0, y0 - 8, Gui.H2, Gui.GOLD);
+        String hint = String.format(java.util.Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s)", zoom,
+                Keybinds.first(Keybinds.Action.MAP_ZOOM_IN), Keybinds.first(Keybinds.Action.MAP_ZOOM_OUT));
+        Gui.text(g2, hint, x0 + dw - g2.getFontMetrics(Gui.SMALL).stringWidth(hint), y0 - 8, Gui.SMALL, Gui.MUTED);
+        g2.clipRect(x0, y0, dw, dh);
 
         if (tm.isStreamed()) {
             WorldInfo info = tm.regions.info;
@@ -245,13 +300,13 @@ public final class Minimap {
                     continue;
                 }
                 boolean open = tm.isGateOpen(g.id);
-                int gx = x0 + (int) (g.center[0] * scale), gy = y0 + (int) (g.center[1] * scale);
+                int gx = ox + (int) (g.center[0] * scale), gy = oy + (int) (g.center[1] * scale);
                 g2.setColor(open ? Color.GRAY : g.route ? Gui.GOLD : SIDE_GATE);
                 g2.fillRect(gx - 3, gy - 3, 7, 7);
                 g2.setColor(Color.BLACK);
                 g2.drawRect(gx - 3, gy - 3, 7, 7);
                 if (!g.route && !open && g.guard != null && (w.fog == null || w.fog.isExploredTile(g.guard[0], g.guard[1]))) {
-                    int mx = x0 + (int) (g.guard[0] * scale), my = y0 + (int) (g.guard[1] * scale);
+                    int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
                     g2.setColor(MINI_BOSS);
                     g2.fillOval(mx - 3, my - 3, 6, 6);
                 }
@@ -266,7 +321,7 @@ public final class Minimap {
                     continue;      // fog of war: bosses appear once their lair has been seen
                 }
                 boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
-                int bx = x0 + (int) (b[0] * scale), by = y0 + (int) (b[1] * scale);
+                int bx = ox + (int) (b[0] * scale), by = oy + (int) (b[1] * scale);
                 g2.setColor(beaten ? Color.GRAY : BOSS);
                 g2.fillOval(bx - 4, by - 4, 9, 9);
                 g2.setColor(Color.BLACK);
@@ -285,18 +340,19 @@ public final class Minimap {
                     if (r == null) {
                         continue;
                     }
-                    int rx = x0 + (int) (r[2] * scale), ry = y0 + (int) (r[3] * scale);
+                    int rx = ox + (int) (r[2] * scale), ry = oy + (int) (r[3] * scale);
                     drawBirdMark(g2, rx, ry, Merchants.COLORS[f], 6);
                     Gui.text(g2, Merchants.NAMES[f] + (m.isFlying(f) ? " (on the way)" : ""), rx + 9, ry + 4, Gui.SMALL, Merchants.COLORS[f]);
                 }
             }
         }
         if (w.player != null && !w.player.dead) {
-            int px = x0 + (int) (w.player.x / w.ts * scale), py = y0 + (int) (w.player.y / w.ts * scale);
+            int px = ox + (int) (w.player.x / w.ts * scale), py = oy + (int) (w.player.y / w.ts * scale);
             g2.setColor(Color.WHITE);
             g2.fillOval(px - 5, py - 5, 10, 10);
             g2.setColor(Color.BLACK);
             g2.drawOval(px - 5, py - 5, 10, 10);
         }
+        g2.setClip(oldClip);
     }
 }

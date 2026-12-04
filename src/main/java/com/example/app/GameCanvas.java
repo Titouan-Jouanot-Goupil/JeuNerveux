@@ -81,6 +81,19 @@ public class GameCanvas extends Canvas implements Runnable {
     // Map editor tools on the title screen: launch with -Djn.editor=true
     public final boolean editorMode = Boolean.getBoolean("jn.editor");
     private boolean musicOn = true;
+    /** Fullscreen: the window switches mode on the AWT thread (set by GameWindow); the buffer strategy is then rebuilt. */
+    private volatile Runnable fullscreenToggle;
+    private volatile boolean strategyDirty;
+    private java.awt.image.BufferedImage frameImage;
+
+    public void setFullscreenToggle(Runnable toggle) {
+        fullscreenToggle = toggle;
+    }
+
+    /** Called by the window after it changed mode: the next frame makes a new buffer strategy. */
+    public void markStrategyDirty() {
+        strategyDirty = true;
+    }
 
     public GameCanvas() {
         // WINDOW SETTINGS
@@ -92,6 +105,7 @@ public class GameCanvas extends Canvas implements Runnable {
         addKeyListener(keyH);
         addMouseListener(mouseH);
         addMouseMotionListener(mouseMH);
+        addMouseWheelListener(mouseH);
         setFocusTraversalKeysEnabled(false);
 
         uiM = new UIManager(this);
@@ -229,7 +243,16 @@ public class GameCanvas extends Canvas implements Runnable {
             mouseH.beginFrame();
             long t0 = System.nanoTime();
             update();
-            render(bs);
+            if (strategyDirty && isDisplayable()) {
+                strategyDirty = false;
+                createBufferStrategy(2);
+                bs = getBufferStrategy();
+            }
+            try {
+                render(bs);
+            } catch (IllegalStateException e) {
+                strategyDirty = true;      // the window is changing mode: draw again once it is back
+            }
             frameWorst = Math.max(frameWorst, (System.nanoTime() - t0) / 1_000_000.0);
 
             frames++;
@@ -252,6 +275,10 @@ public class GameCanvas extends Canvas implements Runnable {
         if (keyH.isPressed(KeyEvent.VK_F3) && !keyH.capturing) {
             showDebug = !showDebug;
         }
+        Runnable toggle = fullscreenToggle;
+        if (toggle != null && keyH.isPressed(com.example.app.handler.Keybinds.Action.FULLSCREEN) && !keyH.capturing) {
+            javax.swing.SwingUtilities.invokeLater(toggle);
+        }
         if (keyH.isPressed(com.example.app.handler.Keybinds.Action.MUSIC)) {
             musicOn = !musicOn;
             if (musicOn) {
@@ -273,7 +300,17 @@ public class GameCanvas extends Canvas implements Runnable {
     private void render(BufferStrategy bs) {
         do {
             do {
-                Graphics2D g2 = (Graphics2D) bs.getDrawGraphics();
+                Graphics2D out = (Graphics2D) bs.getDrawGraphics();
+                int cw = getWidth(), ch = getHeight();
+                boolean scaled = cw != screenWidth || ch != screenHeight;
+                Graphics2D g2 = out;
+                if (scaled) {
+                    // Fullscreen: the game is drawn at its own size, then scaled to fit the screen (black bars)
+                    if (frameImage == null) {
+                        frameImage = getGraphicsConfiguration().createCompatibleImage(screenWidth, screenHeight);
+                    }
+                    g2 = frameImage.createGraphics();
+                }
                 g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 g2.setColor(Color.BLACK);
                 g2.fillRect(0, 0, screenWidth, screenHeight);
@@ -284,7 +321,26 @@ public class GameCanvas extends Canvas implements Runnable {
                 if (showDebug) {
                     Gui.text(g2, "FPS: " + fps, screenWidth - 90, screenHeight - 12, Gui.SMALL_BOLD, Color.WHITE);
                 }
-                g2.dispose();
+                if (scaled) {
+                    g2.dispose();
+                    double k = Math.min(cw / (double) screenWidth, ch / (double) screenHeight);
+                    int dw = (int) Math.round(screenWidth * k), dh = (int) Math.round(screenHeight * k);
+                    int ox = (cw - dw) / 2, oy = (ch - dh) / 2;
+                    com.example.app.handler.MouseMotionHandler.viewScale = k;
+                    com.example.app.handler.MouseMotionHandler.viewX = ox;
+                    com.example.app.handler.MouseMotionHandler.viewY = oy;
+                    out.setColor(Color.BLACK);
+                    out.fillRect(0, 0, cw, ch);
+                    boolean whole = Math.abs(k - Math.rint(k)) < 1e-6;
+                    out.setRenderingHint(RenderingHints.KEY_INTERPOLATION, whole
+                            ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    out.drawImage(frameImage, ox, oy, dw, dh, null);
+                } else {
+                    com.example.app.handler.MouseMotionHandler.viewScale = 1;
+                    com.example.app.handler.MouseMotionHandler.viewX = 0;
+                    com.example.app.handler.MouseMotionHandler.viewY = 0;
+                }
+                out.dispose();
             } while (bs.contentsRestored());
             bs.show();
         } while (bs.contentsLost());

@@ -36,8 +36,11 @@ public final class Keybinds {
         HEROES("Hero panel", KeyEvent.VK_H),
         BESTIARY("Bestiary (species stats)", KeyEvent.VK_B),
         MAP("Minimap / world map", KeyEvent.VK_M),
+        MAP_ZOOM_IN("World map: zoom in", KeyEvent.VK_ADD, KeyEvent.VK_EQUALS, KeyEvent.VK_PAGE_UP),
+        MAP_ZOOM_OUT("World map: zoom out", KeyEvent.VK_SUBTRACT, KeyEvent.VK_MINUS, KeyEvent.VK_PAGE_DOWN),
         PAUSE("Pause / back (Esc always works)", KeyEvent.VK_P),
-        MUSIC("Music on / off", KeyEvent.VK_N);
+        MUSIC("Music on / off", KeyEvent.VK_N),
+        FULLSCREEN("Fullscreen on / off", KeyEvent.VK_F11);
 
         public final String label;
         final int[] defaults;
@@ -148,6 +151,12 @@ public final class Keybinds {
             case KeyEvent.VK_END -> "End";
             case KeyEvent.VK_PAGE_UP -> "Page Up";
             case KeyEvent.VK_PAGE_DOWN -> "Page Down";
+            case KeyEvent.VK_ADD -> "Num +";
+            case KeyEvent.VK_SUBTRACT -> "Num -";
+            case KeyEvent.VK_MULTIPLY -> "Num *";
+            case KeyEvent.VK_DIVIDE -> "Num /";
+            case KeyEvent.VK_EQUALS -> "=";
+            case KeyEvent.VK_MINUS -> "-";
             default -> {
                 String s = KeyEvent.getKeyText(code);
                 yield s.length() > 12 ? s.substring(0, 12) : s;

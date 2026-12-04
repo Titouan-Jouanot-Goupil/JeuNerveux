@@ -40,6 +40,8 @@ public class TitleScreen implements Screen {
         if (records.endlessRuns > 0 || records.endlessBestScore > 0) {
             Gui.text(g2, "Endless best " + records.endlessBestScore + " (wave " + records.endlessBestWave + ")", 16, gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
         }
+        String version = "v" + com.example.app.utils.GameVersion.get();
+        Gui.text(g2, version, gc.screenWidth - 16 - g2.getFontMetrics(Gui.SMALL).stringWidth(version), gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
 
         if (controls.isOpen()) {
             controls.draw(gc, g2);

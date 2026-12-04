@@ -33,6 +33,7 @@ Each milestone is one commit; the version is in the commit message.
 | M24 | v3.6.0 | Gemini world v2, side gates guarded by mini bosses, islets | Done |
 | M25 | v3.7.0 | Gold, seasons, three merchant flocks, items and gear | Done |
 | M26 | v3.8.0 | Wind Feathers, the sea wind, open islets and the Ashborn Phoenix | Done |
+| M27 | v3.8.1 | Nearest target, fullscreen, world map zoom, version on the title, softer phoenix | Done |
 
 ---
 
@@ -893,3 +894,34 @@ Albatrosses' shop lists Wind Feathers at 8390 gold. BalanceSim phoenix: the army
 41, 56 Obsidian Knights) wins 0% against the phoenix (target at most 35%); so do the three stronger setups at full
 phoenix strength (a geared army with the dragon's copies and hero starts winning at x0.75 of it). Captures in
 `build/fly`, `build/phx`, `build/phf`, `build/shop`.
+
+## M27 - Nearest target, fullscreen, map zoom, version on the title (v3.8.1)
+
+- **Wild creatures fight the nearest of the party** (`World.wildBehaviour`): they already picked the nearest
+  shaman, army creature or hero they could see, but kept the first target for the whole fight, so the shaman, who
+  often leads and is hit first, was chased through his army. Now a creature fighting the party switches to another
+  member that is clearly closer (under 75% of the distance, minus a third of a tile, so it does not flicker). Bosses
+  and mini bosses keep going for the weakest within 4 tiles.
+- **Fullscreen** (F11, remappable, `Keybinds.Action.FULLSCREEN`; `-Djn.fullscreen=true` starts in it): the window
+  becomes undecorated and fills its screen; the game is drawn into a 768x576 picture and scaled with black bars
+  (nearest neighbour for whole scales, bilinear otherwise), the mouse is mapped back
+  (`MouseMotionHandler.viewScale`), and the BufferStrategy is rebuilt after the switch (`GameCanvas.markStrategyDirty`).
+- **World map zoom**: mouse wheel (around the pointer) or Num + / Num - (also = / -, Page Up / Page Down,
+  `MAP_ZOOM_IN`, `MAP_ZOOM_OUT`), x1 to x8; the map opens centred on the shaman and the view stays inside the world;
+  every mark (gates, mini bosses, bosses, roosts, shaman) follows the zoom; "Zoom x1.5 (wheel, Num + / Num -)" over
+  the map. `MouseHandler` now listens to the wheel. Key names for Num + / Num - / = / - in English.
+- **Version on the title screen** (bottom right, "v3.8.1"): Gradle fills `version.properties` from `build.gradle`
+  (`processResources`), read by `utils.GameVersion` ("dev" without it).
+- **Ashborn Phoenix softened** to x0.75 of its 3.8.0 health and damage (`fix_wild` 0.75 in creatures.csv): health
+  x0.98 and damage x0.9 of the Ember Dragon, wild power x0.88 (x1.32 with its rebirth).
+- Debug: `-Djn.shots.window=true` also saves a capture of the real window (to check fullscreen).
+- README, README-LARGE, MECHANICS.
+
+Checks: `-Djn.fullscreen=true -Djn.shots.window=true`: the window capture is 1920x1080, the game scaled and
+centred with black bars, HUD readable; F11 back and forth switches mode each time (`[WINDOW]` log). Autopilot
+`idle` with M then Num + three times: the map opens centred on the shaman (explored area around him) and zooms to
+x3.4; the hint and title no longer overlap. Title screen capture shows "v3.8.1". BalanceSim phoenix after the
+change: the army that beats the dragon 92% (level 41, 56 Obsidian Knights) wins 0% against the phoenix (target at
+most 35%), with the dragon's 3 copies and hero 0%, with War Paint and Bark Hide 5 on top 100%, the late army with
+5 zone 10 heroes and no gear 0%. A 90 s default autopilot run plays without errors at 60 FPS. The wheel zoom and the
+retargeting were not driven by a script (the autopilot cannot turn the wheel, and its runs had no army yet).

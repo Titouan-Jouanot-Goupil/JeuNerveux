@@ -2,12 +2,19 @@ package com.example.app.handler;
 
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Mouse buttons. Clicks are latched by the AWT thread and published at the start of a frame,
  * so a click is visible for exactly one frame and never lost.
  */
-public class MouseHandler implements MouseListener {
+public class MouseHandler implements MouseListener, MouseWheelListener {
+    /** Wheel notches turned since the last frame (negative: away from the user), for one frame. */
+    public int wheel;
+    private final AtomicInteger wheelAwt = new AtomicInteger();
+
     public boolean leftClickPressed, rightClickPressed; // True while the button is held down
     public boolean leftClickClicked, rightClickClicked; // True only one frame
 
@@ -25,6 +32,7 @@ public class MouseHandler implements MouseListener {
         rightLatch = false;
         leftClickPressed = leftDownAwt || leftClickClicked;
         rightClickPressed = rightDownAwt || rightClickClicked;
+        wheel = wheelAwt.getAndSet(0);
     }
 
     /** Debug (autopilot): a left click published at the start of the next frame. */
@@ -63,6 +71,11 @@ public class MouseHandler implements MouseListener {
         if (button == BUTTON_RIGHT) {
             rightDownAwt = false;
         }
+    }
+
+    @Override
+    public void mouseWheelMoved(MouseWheelEvent e) {
+        wheelAwt.addAndGet(e.getWheelRotation());
     }
 
     @Override

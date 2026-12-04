@@ -103,6 +103,8 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.autopilot.mode=phoenix` | Debug: the autopilot walks up to the phoenix and fights it |
 | `-Djn.weakPhoenix=true` | Debug: the phoenix has 300 health and 1 % of its damage (to test its rebirth, death and return) |
 | `-Djn.phoenixRespawn=<seconds>` | Debug: seconds before the phoenix comes back after its death (default 300) |
+| `-Djn.fullscreen=true` | Starts in fullscreen (F11 switches back) |
+| `-Djn.shots.window=true` | Debug: with `-Djn.shots`, each capture also saves a picture of the real window (`window_NN.png`), to check fullscreen scaling |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
@@ -131,6 +133,8 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
+| Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman |
+| F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
 | Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
 | N | Music on / off |
 | F3 | FPS counter |
@@ -307,8 +311,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   Perched with the shaman within 45 tiles it is a wild unit: it never takes off while fighting (10 s after its last
   hit) and heals in flight. Fire breath (the dragon's), a flame nova (the 4 nearest enemies, half its damage and a
   burn, every 8 s), and one rebirth per fight: at 0 health it bursts into flames and comes back at half health. It
-  comes back 5 minutes after its death on another islet, never stronger. Health x1.3 and damage x1.2 of the Ember
-  Dragon (wild power x1.56, x2.34 counting the rebirth), twice its rewards; its army copy always joins, its hero
+  comes back 5 minutes after its death on another islet, never stronger. Health x0.98 and damage x0.9 of the Ember
+  Dragon since 3.8.1 (wild power x0.88, x1.32 counting the rebirth; x1.3 and x1.2 in 3.8.0, which no army beat), twice its rewards; its army copy always joins, its hero
   comes after 3 defeats. Boss health bar, a flame dot on the minimap when near, listed in the bestiary (Legend)
   once seen. Its timer and islet are kept in the run (`run.phoenix`, `run.phoenixIslet`).
 
@@ -418,8 +422,9 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 
 ```
 src/main/java/com/example/app/
-  Main, GameWindow        entry point and window (keeps the run on close)
-  GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers
+  Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
+  GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
+                          draws into a 768x576 picture scaled to the window in fullscreen
   screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
                           WorldBuildScreen, PlayScreen (HUD, pause), RunEndScreen, HeroPanel
   game/                   simulation and rules
@@ -458,6 +463,11 @@ src/main/resources/
 - The map is drawn from 16x16-tile chunks rendered once into images (LRU cache).
 - Sprites are drawn once per size and frame, outlined, scaled x3 with nearest neighbour, and shared.
 - Units are drawn only when on screen, sorted by their feet position.
+- Fullscreen (F11): the frame is drawn into a 768x576 picture, then scaled to the screen (nearest neighbour for
+  whole scales, bilinear otherwise) with black bars; the mouse is mapped back through the same scale
+  (`MouseMotionHandler.viewScale`).
+- The title screen shows the version (bottom right), read from `version.properties`, which Gradle fills from
+  `build.gradle` (`GameVersion`; "dev" when run without Gradle processing).
 - AI looks for targets 4 times per second per unit (staggered) through the spatial grid, with a tile
   line-of-sight check (nothing sees or attacks through walls).
 - Measured by the road travel test on the 1722x1722-tile world (20 minutes, start to dragon): steady 60 FPS,

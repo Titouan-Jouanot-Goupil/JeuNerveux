@@ -158,12 +158,14 @@ damage per cycle, rewards +25%, bosses and waystone reset.
 
 **Ashborn Phoenix (legend, 3.8.0)**: belongs to no zone list, rung or spawn pool. It flies between the islets of
 the sea (reached with Wind Feathers) and is fought on the islet where it perches. Health x1.3 and damage x1.2 of
-the Ember Dragon (wild power x1.56), plus fire breath, a flame nova (the 4 nearest enemies, half its damage and a
-burn, every 8 s) and **one rebirth per fight** at half health (x2.34 the dragon's power counting it). Twice the
+the Ember Dragon in 3.8.0, **softened in 3.8.1 to x0.75 of both** (health x0.98, damage x0.9 of the dragon:
+wild power x0.88), plus fire breath, a flame nova (the 4 nearest enemies, half its damage and a
+burn, every 8 s) and **one rebirth per fight** at half health (x1.32 the dragon's power counting it). Twice the
 dragon's XP, essence and gold; its army copy always joins and its hero comes after 3 defeats. It comes back 5
 minutes after its death on another islet, **never stronger**. `tools.BalanceSim phoenix`: the army that beats the
-dragon 92% of the time wins 0% (target: at most 35%), and so does that army with the dragon's 3 copies and hero,
-with War Paint and Bark Hide 5 on top, or with 5 heroes of zone 10 at 30 kills.
+dragon 92% of the time wins 0% (target: at most 35%), and so does that army with the dragon's 3 copies and hero;
+with War Paint and Bark Hide 5 on top it wins 100%. A late army with the copies, the hero and 5 zone 10 heroes but
+no gear still loses.
 
 ---
 
@@ -382,6 +384,7 @@ reward packs (elites 2, mini bosses 4, bosses 8) and the cycle's reward bonus. P
 | Elites | 1 pack in 25 is an elite species of the zone (packs of 1-2, near the top of the zone), **twice as many at night** |
 | Night | A day lasts 24 minutes of run time (`World.DAY_SECONDS`; 8:00 when a run starts). From 19:30 to 6:30 the screen darkens outside a light around the shaman and elite packs are twice as common |
 | Roaming packs | Every pack but a boss's walks around on its own (`World.roamPack`) and, once angry, chases whatever it can see up to 12 tiles away with no leash, into other zones too; it then looks 4 s where it lost you and roams on from there. Strong species can follow you into a weaker zone, and the other way round. Packs never walk into the 12 tiles around the start and the run's waystone (`AdventureMode.SAFE_TILES`). Bosses and their escort keep a 10-tile leash and go home to heal |
+| Who they attack | A wild creature goes for the nearest member of your party it can see (shaman, army or hero). Once fighting, it switches to another one that is clearly closer (within 75% of the distance, `World.wildBehaviour`), so the shaman is no longer chased through his army after being hit first. Bosses and mini bosses go for the weakest creature within 4 tiles instead |
 | Species fights | In Adventure, an aggressive creature attacks another species' roaming pack within **5 tiles** (`World.RIVAL_TILES`), its whole pack joins in (8 tiles once angry; passive species only fight back), and a pack only angry at another species does not look for you farther than usual. A strong species dragged into a weaker zone clears it; creatures killed by another species give no XP, essence or taming. Bosses, mini bosses, their escorts and Endless waves stay out of it (`World.isRival`) |
 | Packs around you | **18 packs** (225 creatures at most) in a 24-42 tile ring around the shaman, refilled as they die or fall behind (`OpenWorldSpawner.TARGET_PACKS`): you meet packs 1.5x as often as in 3.5.0 (12 packs) |
 | Bosses | Tuned by the balance simulator: a full army of the zone's strongest species (no heroes) wins the first defeat about 35-65% of the time (mini bosses 50-80%); at least 10 times the power of that species (mini bosses 6), never beaten by the shaman and the boss hero alone, never stronger after a defeat. They go for the weakest creature within 4 tiles first, so a win kills most of the zone's strongest species in the army |

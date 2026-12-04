@@ -66,6 +66,18 @@ public class PlayScreen implements Screen {
             if (gc.keyH.isPressed(Action.MAP)) {
                 world.minimap.cycle();
             }
+            if (world.minimap.isWorldMap()) {
+                // World map zoom: wheel (around the pointer) or the zoom keys (around the view centre)
+                if (gc.mouseH.wheel != 0) {
+                    world.minimap.zoomBy(Math.pow(1.25, -gc.mouseH.wheel), gc.mouseMH.getScreenX(), gc.mouseMH.getScreenY());
+                }
+                if (gc.keyH.isPressed(Action.MAP_ZOOM_IN)) {
+                    world.minimap.zoomBy(1.5, -1, -1);
+                }
+                if (gc.keyH.isPressed(Action.MAP_ZOOM_OUT)) {
+                    world.minimap.zoomBy(1 / 1.5, -1, -1);
+                }
+            }
         }
         world.paused = paused || heroPanel || bestiary || shop >= 0;
         world.update(dt);

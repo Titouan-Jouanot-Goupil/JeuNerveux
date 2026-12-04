@@ -173,4 +173,4 @@ crystal_queen,Crystal Queen,7,boss,summoner,spider,2.6,6A4ED0,C8B4FF,3A2A8A,FFFF
 magma_titan,Magma Titan,8,boss,melee,biped,3.2,3A2A2A,6A4A4A,1A1010,FF6020,golem fire glow_eyes,true,1-1,1,magma_golem,magma_golem,,1,0.0766,boss
 ember_dragon,Ember Dragon,9,boss,dragon,dragon,4.6,B02818,F07040,601008,FFD060,horns spikes fire,true,1-1,1,drake,whelp,,1,0.0621,boss
 # Legend: lives outside the zones (see game/Phoenix.java), flies between the islets
-ashborn_phoenix,Ashborn Phoenix,9,boss,phoenix,phoenix,4.2,E04818,FFA030,801808,FFF0A0,fire glow_eyes crest,true,1-1,1,,,,1,0.0621,legend
+ashborn_phoenix,Ashborn Phoenix,9,boss,phoenix,phoenix,4.2,E04818,FFA030,801808,FFF0A0,fire glow_eyes crest,true,1-1,1,,,,0.75,0.0621,legend

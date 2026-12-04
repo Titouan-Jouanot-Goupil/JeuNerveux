@@ -25,9 +25,13 @@ public class MouseMotionHandler implements MouseMotionListener {
         return isDragging;
     }
 
+    /** How the game picture is drawn on the canvas (fullscreen: scaled and centred), set by GameCanvas. */
+    public static volatile double viewScale = 1, viewX, viewY;
+
     private void updatePosition(MouseEvent mouseEvent){
-        screenX = mouseEvent.getX();
-        screenY = mouseEvent.getY();
+        // Back to game coordinates (the picture may be scaled and letterboxed)
+        screenX = (int) Math.round((mouseEvent.getX() - viewX) / viewScale);
+        screenY = (int) Math.round((mouseEvent.getY() - viewY) / viewScale);
     }
 
     @Override
