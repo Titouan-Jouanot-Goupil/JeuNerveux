@@ -449,7 +449,7 @@ Three rival shamans per save play by the player's rules (`game/bots/BotShaman`):
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
 | Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, the others 1: it buys the best weight per essence it can afford |
 | Real unit | Within 48 tiles of the player; stored on paper beyond 64 tiles |
-| Paper farming | 3.2 packs a minute of the best species of its zone it beats, with their rewards and captures |
+| Paper farming | 3.2 packs a minute of the strongest species of its zone whose pack power (summed over the pack) is at most 80% of its own, with their rewards and captures; elites the same way |
 | Boss attempt on paper | Win odds 0.25 × (its power / the reference power)^4, tried at 45%, or at 25% after 20 minutes in the zone; a win costs 70% of its army |
 | Hunting near the player | Packs worth at most 60% of its live army (the packs within 7 tiles count); alone, 70% of its shaman's power |
 | Retreat | Health under 35% with no potion, or the hostile power within 6 tiles over 1.3 times its army |

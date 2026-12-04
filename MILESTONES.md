@@ -45,6 +45,7 @@ Each milestone is one commit; the version is in the commit message.
 | M36 | v4.4.1 | The army fights rival shamans only on the player's order (button and R key) | Done |
 | M37 | v4.5.0 | Speech bubbles, news lines, rivals on the minimap and world map, rivals leaderboard (L) | Done |
 | M38 | v4.6.0 | Rival shamans start where the mice live; peaceful ones may first appear in zones 2-5, geared for their zone | Done |
+| M39 | v4.6.1 | Rival shamans farm at a player's pace on paper | Done |
 
 ---
 
@@ -1214,3 +1215,18 @@ zone 3 at level 9 with 2 heroes (Stag, Mole), 15 of the zone's weakest species a
 Leadership 3, War Cry, Spirit Bolt); the Traitor starts in zone 1 at level 1 with nothing; the zone 1 bots start
 21 and 40 tiles from the camp, hunting mice; "Save and quit" then Continue keeps the geared bot (home zone, level,
 ranks, heroes, army); 60 FPS, no errors.
+
+## M39 — v4.6.1: rival shamans keep a player's pace
+
+A 20-minute test (player sent to zone 6, the 3 bots far away in zone 1) showed the bots stuck at level 2 hunting mice
+for the whole run: far from the player, a bot farmed only species whose whole pack was worth at most 50% of its
+power, but power adds up over a pack (square law), so that limit kept them on the weakest species.
+- Paper farming takes the strongest native species whose average pack is worth at most 80% of the bot's power
+  (`BotShaman.FARM_RATIO`); elite packs on paper use the same limit (was 60% of one elite).
+- READMEs, MECHANICS.
+
+Checks: the same 20-minute test on a scratch save (player sent to zone 6 at once, start zones forced to 1): the bots
+reach level 2 at about 4 minutes and climb the taming ladder (rat, sparrow, frog, then bee swarm at about 13
+minutes), buy Vitality 3, Leadership 2 and Taming 1, and end at level 3 with 8/8 bee swarms (power about 4300). The
+game's curve puts the zone 1 boss at level 5 (95 packs, about 30 minutes at 3.2 packs a minute), so they are on the
+player's pace without racing ahead; 60 FPS, no errors.

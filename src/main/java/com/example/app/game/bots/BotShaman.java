@@ -41,6 +41,8 @@ public final class BotShaman {
     public static final double FAR_SPEED = 150;
     /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
     public static final double LATE_START_CHANCE = 0.5;
+    /** Paper farming: the strongest species whose average pack is worth at most this share of its power. */
+    public static final double FARM_RATIO = 0.8;
     public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
             "Garn", "Seren", "Toma", "Ruk", "Elva", "Dorn", "Nyx", "Halde"};
@@ -737,7 +739,8 @@ public final class BotShaman {
             if (t.boss || t.isElite()) {
                 continue;
             }
-            if (wildPower(t) * t.averagePack() <= p * 0.5) {
+            // Power adds up over units (square law): a pack under 80% of its power is a safe win
+            if (wildPower(t) * t.averagePack() <= p * FARM_RATIO) {
                 best = t;
             }
         }
@@ -848,7 +851,7 @@ public final class BotShaman {
                 List<AnimalType> elites = AnimalType.elitesOf(z);
                 if (!elites.isEmpty()) {
                     AnimalType e = elites.get((int) (Math.random() * elites.size()));
-                    if (wildPower(e) <= power() * 0.6) {
+                    if (wildPower(e) <= power() * FARM_RATIO) {
                         heroKills[e.ordinal()]++;
                         kills++;
                         gainXp(e.xp);

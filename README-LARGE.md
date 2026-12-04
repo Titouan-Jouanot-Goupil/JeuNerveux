@@ -348,6 +348,9 @@ meet them anywhere.
   minutes of the zone before, a hero of each zone before (up to 5), a full army of the zone's weakest species, some
   gold and 2 potions; its earlier bosses stay unbeaten, so no gate opens for it. A Traitor always starts in zone 1
   from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone.
+- **Pace** (4.6.1): far from you a bot farms the strongest species of its zone whose whole pack is worth at most 80%
+  of its power, so it climbs the taming ladder (mice, rats, sparrows, frogs, bee swarms in zone 1) like a player: about
+  level 3 with a full army of bee swarms after 20 minutes.
 - **Sides:** the player is team 0, the wild creatures team 1, the bots teams 2 to 4. The wild creatures attack every
   shaman. Shamans fight each other only when `bots.Diplomacy` marks them hostile: a hit on another shaman's side
   makes both hostile for 25 s (self-defence). Bots fight each other the same way.
