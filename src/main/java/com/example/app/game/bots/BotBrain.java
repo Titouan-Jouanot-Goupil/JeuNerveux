@@ -367,7 +367,7 @@ public final class BotBrain {
     }
 
     /** Its start camp or the waystone camp of a zone whose boss it beat, the nearest one. */
-    private double[] nearestCamp() {
+    double[] nearestCamp() {
         World w = b.w;
         WorldInfo info = b.adv.info();
         double[] best = {(info.startCol + 0.5) * w.ts, (info.startRow + 0.9) * w.ts};

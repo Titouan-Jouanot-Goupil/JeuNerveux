@@ -1042,6 +1042,10 @@ public final class BotShaman {
      * its army, the loser falls.
      */
     private void paperDuel(BotShaman o) {
+        if (o.personality == Personality.KIND && personality != Personality.KIND) {
+            o.paperEscape(this);
+            return;
+        }
         double a = power(), b = o.power();
         boolean win = Math.random() < a * a / Math.max(1e-9, a * a + b * b);
         BotShaman winner = win ? this : o, loser = win ? o : this;
@@ -1053,6 +1057,25 @@ public final class BotShaman {
         w.event(winner.name + " (" + winner.personality.displayName + ") defeated " + loser.name + " (" + loser.personality.displayName + ")", winner.color);
         winner.shamanKills++;
         loser.die(winner.name);
+    }
+
+    /** Kind: caught far away, it runs back to its nearest camp and loses a quarter of its army covering the retreat. */
+    private void paperEscape(BotShaman hunter) {
+        int lost = (int) Math.round(stored.size() * 0.25);
+        for (int i = 0; i < lost && !stored.isEmpty(); i++) {
+            stored.remove(stored.size() - 1);
+        }
+        double[] camp = brain.nearestCamp();
+        x = camp[0];
+        y = camp[1];
+        travelX = -1;
+        int z = adv.zoneAt(x, y);
+        if (z >= 0) {
+            zone = z;
+        }
+        w.diplomacy.kindEscapes(team, hunter.team);
+        System.out.printf("[BOT] %s escapes from %s far away (lost %d creatures)%n", name, hunter.name, lost);
+        w.event(name + " (" + personality.displayName + ") escaped from " + hunter.name + " (" + hunter.personality.displayName + ")", color);
     }
 
     /** Furthest zone it has been seen in this session (news when it goes further). */

@@ -358,7 +358,9 @@ meet them anywhere.
   a save ("Your rivals", 3 preselected at random); older saves get 3 at random. A bot notices another shaman (the
   player or a bot) within 20 tiles:
   - **Kind:** never starts a fight and offers alliances (bots too). Attacked, it says so, flees and avoids its
-    attacker for 4 minutes, and refuses its offers meanwhile.
+    attacker for 4 minutes, and refuses its offers meanwhile. Far from you (4.6.3), a Kind bot that is caught does not
+    fight: it escapes to its nearest camp and loses a quarter of its army; the attack ends and the attacker leaves it
+    alone 4 minutes (a Vengeful grudge stays).
   - **Traitor:** attacks a shaman whose total power (shaman × health, army and heroes) is under 90% of its own, or
     whose shaman is under 40% health. Under half the other's power it offers an alliance, and breaks it once 1.5
     times stronger.

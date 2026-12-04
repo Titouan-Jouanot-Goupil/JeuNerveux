@@ -47,6 +47,7 @@ Each milestone is one commit; the version is in the commit message.
 | M38 | v4.6.0 | Rival shamans start where the mice live; peaceful ones may first appear in zones 2-5, geared for their zone | Done |
 | M39 | v4.6.1 | Rival shamans farm at a player's pace on paper | Done |
 | M40 | v4.6.2 | A bot at war outbids or hires a mercenary as soon as it can | Done |
+| M41 | v4.6.3 | Far Kind bots escape paper duels | Done |
 
 ---
 
@@ -1247,3 +1248,18 @@ The last untested bot rules, each run on a scratch save with a scripted game:
 Checks: Mercenary, Honorable (zone 3, level 9) and Kind bots, player given 1000 gold: the player hires the
 Mercenary for 63 gold; the Honorable bot, made hostile to the player, outbids at once ("Better offer. Sorry,
 shaman.", 95 gold = 1.5 x 63) and the alliance with the player ends; far duel log above; no errors.
+
+## M41 — v4.6.3: far Kind bots escape paper duels
+
+Near the player a Kind bot flees its attacker, but far away (on paper) a stronger shaman that caught it simply killed
+it in a paper duel.
+- A Kind bot caught far away does not fight: it runs back to its nearest camp (`BotShaman.paperEscape`, using the
+  brain's `nearestCamp`) and loses a quarter of its army covering the retreat; the attack ends, it avoids and refuses
+  the attacker 4 minutes, and the attacker leaves it alone as long (`Diplomacy.kindEscapes`). A Vengeful grudge
+  stays.
+- READMEs, MECHANICS.
+
+Checks: Traitor (boosted 10 levels), Kind and Vengeful bots, player sent to zone 6: the Traitor still beats the
+Vengeful bot on paper three times; it then attacks the Kind bot, which escapes ("Elva escapes from Toma far away
+(lost 2 creatures)", news line), is not attacked again for the rest of the 10 minutes and refills its army to 7/7;
+no errors.

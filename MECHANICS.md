@@ -466,7 +466,7 @@ other within 20 tiles, once a second.
 
 | Personality | Attacks | Alliances |
 |---|---|---|
-| Kind | Never; attacked, it flees and avoids the attacker 4 min | Offers to anyone (every 4 min); accepts unless it avoids you |
+| Kind | Never; attacked, it flees and avoids the attacker 4 min; caught far away (on paper) it escapes to its nearest camp, losing 25% of its army, and the attacker leaves it alone 4 min | Offers to anyone (every 4 min); accepts unless it avoids you |
 | Traitor | A shaman under 90% of its power, or under 40% health | Offers when under 50% of yours; accepts when weaker; breaks it at 1.5 times your power |
 | Honorable | Challenges (50%, every 3 min) an equal or higher level shaman with at least 70% of its power, never a lower level one or a Kind bot; 3 s warning | Offers 30% of the time; refuses Traitors and attackers; never breaks a truce |
 | Vengeful | Whoever hit it, until one of them falls (hunts it across the map) | Accepts 60% of the time, never with its enemy |
@@ -474,5 +474,5 @@ other within 20 tiles, once a second.
 
 The player's side fights bots only on his order (R / HUD button, 4.4.1): off, it ignores every bot; on, it attacks
 the non-allied bots within 12 tiles. A hit between sides makes them hostile 25 s; a declared attack lasts 90 s. Alliances last 5 minutes. Far bots at
-war fight on paper when they meet (win odds a² / (a² + b²), the winner loses 40% of its army). No rule here makes any
+war fight on paper when they meet (win odds a² / (a² + b²), the winner loses 40% of its army); a Kind bot never fights there, it escapes (see Kind). No rule here makes any
 creature stronger.

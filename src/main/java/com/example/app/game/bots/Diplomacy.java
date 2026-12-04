@@ -114,6 +114,21 @@ public final class Diplomacy {
         hostileUntil[b][a] = Math.max(hostileUntil[b][a], until);
     }
 
+    /**
+     * Kind bot k got away from hunter h far from the player: the attack ends (a grudge stays), k avoids h for 4 minutes
+     * and h leaves it alone as long.
+     */
+    public void kindEscapes(int k, int h) {
+        if (!valid(k, h)) {
+            return;
+        }
+        hostileUntil[k][h] = 0;
+        hostileUntil[h][k] = 0;
+        avoidUntil[k][h] = w.time + AVOID_SECONDS;
+        refuseUntil[k][h] = w.time + AVOID_SECONDS;
+        nextMove[h][k] = w.time + AVOID_SECONDS;
+    }
+
     /** Ends any hostility (and grudge) between a and b. */
     public void makePeace(int a, int b) {
         if (!valid(a, b)) {
