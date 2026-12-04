@@ -204,6 +204,24 @@ public final class Hud {
         }
     }
 
+    /** News of the rival shamans: the last lines, bottom right above the minimap, fading after 8 s. */
+    private static void drawEvents(Graphics2D g2, World w) {
+        int y = w.minimap.isWorldMap() ? 120 : w.gc.screenHeight - 232;
+        java.util.List<World.Event> list = new java.util.ArrayList<>(w.events);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            World.Event e = list.get(i);
+            double age = w.time - e.time();
+            if (age > 10) {
+                continue;
+            }
+            int a = (int) (255 * Math.min(1, (10 - age) / 2));
+            Color c = new Color(e.color().getRed(), e.color().getGreen(), e.color().getBlue(), a);
+            Gui.textRight(g2, e.text(), w.gc.screenWidth - 13, y + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, a * 2 / 3));
+            Gui.textRight(g2, e.text(), w.gc.screenWidth - 14, y, Gui.SMALL_BOLD, c);
+            y -= 17;
+        }
+    }
+
     public static void draw(Graphics2D g2, World w) {
         Unit p = w.player;
         if (p == null) {
@@ -272,6 +290,7 @@ public final class Hud {
         }
         drawAbilities(g2, w);
         w.minimap.draw(g2, w);
+        drawEvents(g2, w);
         Gui.textRight(g2, "[" + Keybinds.first(Keybinds.Action.HEROES) + "] Heroes   [" + Keybinds.first(Keybinds.Action.BESTIARY) + "] Bestiary   [" + Keybinds.first(Keybinds.Action.MAP) + "] Map   [" + Keybinds.first(Keybinds.Action.PAUSE) + "] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 12, Gui.SMALL, Gui.MUTED);
     }
 }

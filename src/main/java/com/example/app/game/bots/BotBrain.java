@@ -42,6 +42,7 @@ public final class BotBrain {
     private final ArrayList<Unit> scratch = new ArrayList<>();
     private double roamTimer;
     private boolean resting;
+    private double lastCall = -99;
 
     BotBrain(BotShaman b) {
         this.b = b;
@@ -322,6 +323,10 @@ public final class BotBrain {
     /** Away from the nearest threat, toward its camp when the camp is not behind the threat. */
     private void retreat(World w, Unit u, String what) {
         int ts = w.ts;
+        if (!what.equals(b.goal) && !what.equals("resting") && w.time - lastCall > 20) {
+            lastCall = w.time;
+            b.say(what.equals("fleeing") ? "Help!" : "Fall back!");
+        }
         Unit threat = w.nearestVisibleIn(u, ts * 9, w.hostileMask(b.team), null, 0);
         double[] camp = nearestCamp();
         double cx = camp[0] - u.x, cy = camp[1] - u.y, cd = Math.max(1, Math.hypot(cx, cy));

@@ -35,6 +35,8 @@ public final class Diplomacy {
     /** Shamans closer than this (tiles) notice each other (attacks, offers, challenges). */
     public static final double ENCOUNTER_TILES = 20;
     public static final double DECIDE_SECONDS = 1;
+    private static final java.awt.Color ALLY = new java.awt.Color(130, 230, 140), DANGER = new java.awt.Color(255, 110, 90),
+            NEWS = new java.awt.Color(220, 220, 230);
     /** The player's attack order reaches the rivals this close (tiles). */
     public static final double ORDER_TILES = 12;
 
@@ -131,12 +133,20 @@ public final class Diplomacy {
         allyUntil[a][b] = allyUntil[b][a] = w.time + seconds;
         offerUntil[a] = offerUntil[b] = 0;
         System.out.printf("[BOT] %s and %s are allied%n", name(a), name(b));
+        if (a == Unit.TEAM_PLAYER || b == Unit.TEAM_PLAYER) {
+            w.event(name(a == Unit.TEAM_PLAYER ? b : a) + " is your ally for 5 minutes", ALLY);
+        } else {
+            w.event(name(a) + " and " + name(b) + " are allied", NEWS);
+        }
     }
 
     public void breakAlliance(int a, int b) {
         if (valid(a, b) && allied(a, b)) {
             allyUntil[a][b] = allyUntil[b][a] = 0;
             System.out.printf("[BOT] %s ends the alliance with %s%n", name(a), name(b));
+            if (a == Unit.TEAM_PLAYER || b == Unit.TEAM_PLAYER) {
+                w.event("The alliance with " + name(a == Unit.TEAM_PLAYER ? b : a) + " is over", NEWS);
+            }
         }
         if (employer(a) == b) {
             hiredUntil[a] = 0;
@@ -170,6 +180,9 @@ public final class Diplomacy {
         breakAlliance(attacker, victim);
         setHostile(attacker, victim, ATTACK_SECONDS);
         System.out.printf("[BOT] %s attacks %s%n", name(attacker), name(victim));
+        if (victim == Unit.TEAM_PLAYER) {
+            w.event(name(attacker) + " attacks you!", DANGER);
+        }
         onAggression(attacker, victim);
     }
 
@@ -191,6 +204,9 @@ public final class Diplomacy {
                     grudge[victim][attacker] = true;
                     v.say("You will pay for this!");
                     System.out.printf("[BOT] %s holds a grudge against %s%n", v.name, name(attacker));
+                    if (attacker == Unit.TEAM_PLAYER) {
+                        w.event(v.name + " swears revenge on you", DANGER);
+                    }
                 }
             }
             case HONORABLE -> v.say(challenged[victim] == attacker ? "Fight well!" : "Dishonour!");
@@ -396,6 +412,9 @@ public final class Diplomacy {
                         challengeAt[t] = w.time + 3;
                         b.say("I challenge you, " + shortName(o) + "!");
                         System.out.printf("[BOT] %s challenges %s%n", b.name, name(o));
+                        if (o == Unit.TEAM_PLAYER) {
+                            w.event(b.name + " challenges you!", DANGER);
+                        }
                     } else if (!allied(t, o) && !hostile(t, o) && (ob == null || ob.personality != Personality.TRAITOR)
                             && refuseUntil[t][o] <= w.time) {
                         nextMove[t][o] = w.time + 180;
@@ -485,6 +504,7 @@ public final class Diplomacy {
         makePeace(merc, by);
         allyUntil[merc][by] = allyUntil[by][merc] = hiredUntil[merc];
         System.out.printf(Locale.ROOT, "[BOT] %s hires %s for %.0f gold%n", name(by), name(merc), gold);
+        w.event(by == Unit.TEAM_PLAYER ? name(merc) + " works for you for 5 minutes" : name(by) + " hired " + name(merc), by == Unit.TEAM_PLAYER ? ALLY : NEWS);
     }
 
     // ------------------------------------------------------------------ the player's talk panel

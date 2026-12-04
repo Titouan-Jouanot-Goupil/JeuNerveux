@@ -174,6 +174,22 @@ public final class Minimap {
     }
 
     /** Wild creatures show on the map only while the shaman can see them. */
+    /** A rival bot shaman's mark: a dot in its colour, ringed green for an ally or red when hostile, its name on the world map. */
+    private static void drawRival(Graphics2D g2, World w, com.example.app.game.bots.BotShaman b, int x, int y, int r, boolean name) {
+        g2.setColor(Color.BLACK);
+        g2.fillOval(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
+        g2.setColor(b.color);
+        g2.fillOval(x - r, y - r, 2 * r + 1, 2 * r + 1);
+        boolean ally = w.diplomacy.allied(b.team, Unit.TEAM_PLAYER), hostile = w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER);
+        if (ally || hostile) {
+            g2.setColor(ally ? new Color(130, 230, 140) : new Color(255, 90, 70));
+            g2.drawOval(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6);
+        }
+        if (name) {
+            Gui.text(g2, b.name + " Lv " + b.level, x + r + 5, y + 4, Gui.SMALL, b.color);
+        }
+    }
+
     private static boolean inSight(World w, Unit u) {
         if (w.fog == null || w.player == null) {
             return true;
@@ -221,6 +237,11 @@ public final class Minimap {
         double k = scale / w.ts;
         Shape oldClip = g2.getClip();
         g2.clipRect(x0, y0, dw, dh);
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            if (b.unit != null && !b.dead && inSight(w, b.unit)) {
+                drawRival(g2, w, b, x0 + (int) ((b.unit.x / w.ts - srcX) * scale), y0 + (int) ((b.unit.y / w.ts - srcY) * scale), 3, false);
+            }
+        }
         for (Unit u : w.units) {
             if (u.dead || u.isPlayer) {
                 continue;
@@ -231,6 +252,13 @@ public final class Minimap {
                 g2.fillRect(ux - 1, uy - 1, 2, 2);
             } else if (!inSight(w, u)) {
                 continue;
+            } else if (u.bot != null) {
+                // A rival shaman's side in its colour: its shaman a bigger dot, ringed green (ally) or red (hostile)
+                if (u.isPlayer) {
+                    continue;
+                }
+                g2.setColor(u.bot.color);
+                g2.fillRect(ux - 1, uy - 1, 2, 2);
             } else if (u.boss) {
                 g2.setColor(BOSS);
                 g2.fillOval(ux - 3, uy - 3, 7, 7);
@@ -378,6 +406,30 @@ public final class Minimap {
                     drawBirdMark(g2, rx, ry, Merchants.COLORS[f], 6);
                     Gui.text(g2, Merchants.NAMES[f] + (m.isFlying(f) ? " (on the way)" : ""), rx + 9, ry + 4, Gui.SMALL, Merchants.COLORS[f]);
                 }
+            }
+        }
+        // Rival shamans where they were last seen (live while in sight)
+        java.util.List<int[]> labels = new java.util.ArrayList<>();
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            if (b.unit != null && !b.dead && inSight(w, b.unit)) {
+                b.seenX = b.unit.x;
+                b.seenY = b.unit.y;
+            }
+            if (!Double.isNaN(b.seenX)) {
+                int rx = ox + (int) (b.seenX / w.ts * scale), ry = oy + (int) (b.seenY / w.ts * scale), ly = ry;
+                // Names of shamans standing together are stacked
+                for (boolean moved = true; moved; ) {
+                    moved = false;
+                    for (int[] l : labels) {
+                        if (Math.abs(l[0] - rx) < 90 && Math.abs(l[1] - ly) < 13) {
+                            ly = l[1] + 13;
+                            moved = true;
+                        }
+                    }
+                }
+                labels.add(new int[]{rx, ly});
+                drawRival(g2, w, b, rx, ry, 4, false);
+                Gui.text(g2, b.name + " Lv " + b.level, rx + 9, ly + 4, Gui.SMALL, b.color);
             }
         }
         if (w.player != null && !w.player.dead) {

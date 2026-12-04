@@ -10,7 +10,7 @@ Heroes are chosen at camp huts, at the start and at every waystone opened.
 Wind Feathers let the party fly over the sea, where a clockwise wind carries it to the islets and the Ashborn
 Phoenix, a legend stronger than the dragon, flies from islet to islet.
 Three rival bot shamans share each Adventure save and play by the same rules: hunting, taming, leveling and beating bosses.
-Each has a personality chosen with the save (Kind, Traitor, Honorable, Vengeful, Mercenary): talk to them with T to ally, hire or challenge; your army fights them only when you order it (R).
+Each has a personality chosen with the save (Kind, Traitor, Honorable, Vengeful, Mercenary): talk to them with T to ally, hire or challenge; your army fights them only when you order it (R). News lines, map markers and a leaderboard (L) follow their race.
 Two modes: **Adventure** (streamed open world with a fog of war, zone bosses, waystones, final dragon, 6 save slots
 with permanent upgrades between runs) and **Endless Survival** (a fresh start every run, scaling waves, high score).
 
@@ -46,10 +46,10 @@ The first Adventure builds the world from `maps/world.png` (a few seconds, then 
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.4.1.jar
+java -jar build\libs\JeuNerveux-4.5.0.jar
 ```
 
-A pre-built `JeuNerveux-4.4.1.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-4.5.0.jar` is also at the root of the repository.
 
 ### Test
 

@@ -43,6 +43,7 @@ Each milestone is one commit; the version is in the commit message.
 | M34 | v4.3.0 | Bot shamans: 3 rival shamans per Adventure save, playing by the player's rules near you and on paper far away | Done |
 | M35 | v4.4.0 | Bot personalities (Kind, Traitor, Honorable, Vengeful, Mercenary), alliances, [T] talk panel, rivals picked at new save | Done |
 | M36 | v4.4.1 | The army fights rival shamans only on the player's order (button and R key) | Done |
+| M37 | v4.5.0 | Speech bubbles, news lines, rivals on the minimap and world map, rivals leaderboard (L) | Done |
 
 ---
 
@@ -1166,3 +1167,27 @@ Not checked: a hire with enough gold, a bot outbidding the player for a mercenar
 Checks: idle autopilot (god mode), a Traitor with 5 more levels brought next to the player: with the order off it
 attacks the player and the player's side never strikes back; R at 20 s: the player declares the fight on the bots
 close by (the Vengeful one takes a grudge); the HUD button shows the order; 60 FPS, no errors.
+
+## M37 — v4.5.0: speech bubbles, news, map markers and the rivals' leaderboard
+
+- **Speech bubbles:** a bot's lines (offers, challenges, taunts, "Boss down!", "Fall back!", greetings by
+  personality) show in a white bubble edged with its colour above its name for 3.5 s (`BotShaman.say`, at most one
+  every 2.5 s; retreat calls at most every 20 s).
+- **News** (`World.event`, drawn by `Hud`): the last 5 lines above the minimap (top right on the world map), fading
+  after 8 to 10 s: a bot beats a boss (gold when its gates open), reaches a new zone or every 5th level, defeats
+  another shaman or falls to you; alliances, hires, attacks, challenges and grudges that concern you; alliances
+  between bots.
+- **Map markers:** the minimap shows a rival shaman in sight as a dot of its colour (ringed green for an ally, red
+  when hostile) and its creatures as small dots of its colour; the world map shows each rival where it was last
+  seen, with its name and level (names of shamans standing together are stacked).
+- **Leaderboard** (`screen/LeaderboardPanel`, new LEADERBOARD key L, and "Rival shamans" in the pause menu): you and
+  the 3 rivals ranked by bosses beaten, level and power, with personality, zone, power, kills, rivals beaten
+  (`World.rivalsBeaten` for you), deaths and relation; your row highlighted; the game pauses while it is open.
+- READMEs, MECHANICS.
+
+Checks: idle autopilot runs (god mode) with click scripts and screenshots: the Traitor's "You look weak..." bubble
+and the news lines ("Seren and Ruk are allied", "Ruk challenges you!", "Ysolde (Traitor) reached level 5", "Ysolde
+attacks you!"); the minimap and world map markers with the ally and hostile rings and stacked names; the
+leaderboard after a Traitor's +5 levels (it ranks first, hostile) and an alliance (ally, 293 s left); the pause menu
+button; 60 FPS, no errors. "Fall back!" was repeated every few seconds by a bot going back and forth: limited to one
+call every 20 s. A greeting is skipped when the bot has just spoken (offers come first).

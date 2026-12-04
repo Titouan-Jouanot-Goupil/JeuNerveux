@@ -35,6 +35,7 @@ public final class Keybinds {
         INTERACT("Trade with merchants", KeyEvent.VK_E, KeyEvent.VK_F),
         TALK("Talk to a rival shaman", KeyEvent.VK_T),
         RIVALS("Army: attack rival shamans or not", KeyEvent.VK_R),
+        LEADERBOARD("Rival shamans leaderboard", KeyEvent.VK_L),
         HEROES("Hero panel", KeyEvent.VK_H),
         BESTIARY("Bestiary (species stats)", KeyEvent.VK_B),
         MAP("Minimap / world map", KeyEvent.VK_M),

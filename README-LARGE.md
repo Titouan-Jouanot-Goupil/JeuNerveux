@@ -137,6 +137,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
 | T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
+| L | Rival shamans leaderboard (Adventure; also "Rival shamans" in the pause menu) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
@@ -366,8 +367,13 @@ meet them anywhere.
 - **Talk** ([T] within 5 tiles of a bot shaman, `screen/TalkPanel`; the game is paused): its personality, level,
   power against yours and relation, its answer, and the buttons offer / accept an alliance, hire (Mercenary),
   end the alliance, challenge (the fight starts at once). The name tag shows the relation (ally, hired, offers an
-  alliance, hostile, grudge, avoids you, challenging you) and "[T] Talk" when in reach. Bots say their lines above
-  their heads (speech bubbles in 4.5.0).
+  alliance, hostile, grudge, avoids you, challenging you) and "[T] Talk" when in reach. Bots say their lines in speech
+  bubbles above their names (4.5.0).
+- **News, markers and leaderboard** (4.5.0): news lines above the minimap (a bot beats a boss, reaches a zone or
+  every 5th level, defeats a shaman or falls to you; alliances, hires, attacks, challenges and grudges about you);
+  rivals in sight on the minimap in their colour (ringed green for an ally, red when hostile) and at their last seen
+  place on the world map with their name and level; the leaderboard ([L] or the pause menu) ranks you and the rivals
+  by bosses beaten, level and power, with kills, rivals beaten, deaths and relation.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.

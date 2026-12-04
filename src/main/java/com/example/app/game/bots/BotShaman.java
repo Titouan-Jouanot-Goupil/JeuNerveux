@@ -209,6 +209,9 @@ public final class BotShaman {
             level++;
             essence += level;
             up = true;
+            if (level % 5 == 0) {
+                w.event(name + " (" + personality.displayName + ") reached level " + level, color);
+            }
         }
         if (up) {
             army.cap = armyCap();
@@ -387,6 +390,11 @@ public final class BotShaman {
                     : w.diplomacy.name(k.team);
             if (k != null && k.bot != null && k.team != team) {
                 k.bot.shamanKills++;
+                w.event(k.bot.name + " (" + k.bot.personality.displayName + ") defeated " + name + " (" + personality.displayName + ")", k.bot.color);
+            }
+            if (k != null && k.team == Unit.TEAM_PLAYER) {
+                w.rivalsBeaten++;
+                w.event("You defeated " + name + " (" + personality.displayName + ")", Gui.GOLD);
             }
             die(by);
             return;
@@ -464,6 +472,10 @@ public final class BotShaman {
         }
         boolean first = !bossBeaten[z];
         bossBeaten[z] = true;
+        AnimalType boss = AnimalType.bossOfZone(z);
+        w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
+                + (first ? ": its gates open" : ""), first ? Gui.GOLD : color);
+        say(first ? "Boss down!" : "Again!");
         System.out.printf("[BOT] %s defeated the boss of zone %d%s%n", name, z + 1, first ? " (first time)" : "");
         if (first) {
             adv.openZoneGatesShared(z, name);
@@ -504,10 +516,15 @@ public final class BotShaman {
         if (unit != null) {
             x = unit.x;
             y = unit.y;
+            if (p != null && !p.dead && unit.distanceTo(p) < com.example.app.game.FogMap.VISION * w.ts) {
+                seenX = x;
+                seenY = y;
+            }
             int z = adv.zoneAt(x, y);
             if (z >= 0 && z != zone) {
                 zone = z;
                 zoneTime = 0;
+                noteZone();
             }
             for (AnimalType t : deployed) {
                 int i = t.ordinal();
@@ -564,6 +581,13 @@ public final class BotShaman {
         }
         army.assignSlots();
         brain.reset();
+        say(switch (personality) {
+            case KIND -> "Hello there!";
+            case TRAITOR -> "Hm. You again.";
+            case HONORABLE -> "Well met, shaman.";
+            case VENGEFUL -> "...";
+            case MERCENARY -> "Swords for hire!";
+        });
         System.out.printf(Locale.ROOT, "[BOT] %s appears near the player (level %d, army %d, zone %d)%n", name, level, army.minions.size(), zone + 1);
     }
 
@@ -709,6 +733,7 @@ public final class BotShaman {
                 int nz = adv.zoneAt(x, y);
                 if (nz >= 0 && nz != zone) {
                     zone = nz;
+                    noteZone();
                     zoneTime = 0;
                 }
             } else {
@@ -956,9 +981,28 @@ public final class BotShaman {
         for (int i = 0; i < lost && !winner.stored.isEmpty(); i++) {
             winner.stored.remove(winner.stored.size() - 1);
         }
+        w.event(winner.name + " (" + winner.personality.displayName + ") defeated " + loser.name + " (" + loser.personality.displayName + ")", winner.color);
         winner.shamanKills++;
         loser.die(winner.name);
     }
+
+    /** Furthest zone it has been seen in this session (news when it goes further). */
+    private int newsZone = -1;
+
+    private void noteZone() {
+        if (newsZone < 0) {
+            newsZone = zone;
+        } else if (zone > newsZone) {
+            newsZone = zone;
+            w.event(name + " (" + personality.displayName + ") reached zone " + (zone + 1), color);
+        }
+    }
+
+    /** Its last line, shown in a speech bubble above it until bubbleUntil (run time). */
+    /** Where the player last saw it (world map), NaN until seen. */
+    public double seenX = Double.NaN, seenY;
+    public String bubble;
+    public double bubbleUntil;
 
     private double lastSay = -99;
 
@@ -969,9 +1013,8 @@ public final class BotShaman {
         }
         lastSay = w.time;
         System.out.println("[BOT] " + name + ": " + text);
-        if (unit != null) {
-            w.effects.text(unit.x, unit.y - unit.px * 1.4, text, color, com.example.app.game.Effects.SMALL, 3.5);
-        }
+        bubble = text;
+        bubbleUntil = w.time + 3.5;
     }
 
     /** One line for the debug panel and the leaderboard. */

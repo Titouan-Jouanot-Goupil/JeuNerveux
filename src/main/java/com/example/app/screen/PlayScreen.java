@@ -24,6 +24,7 @@ public class PlayScreen implements Screen {
     private int shop = -1;
     /** Rival shaman being talked to (Adventure), or null. */
     private com.example.app.game.bots.BotShaman talk;
+    private boolean leaderboard;
     /** World map drag: the pointer at the last frame while the left button is held. */
     private boolean dragging;
     private int dragX, dragY;
@@ -44,7 +45,8 @@ public class PlayScreen implements Screen {
         if (!controls.isOpen()) {
             // Escape or the Pause keys: close the open panel, else pause / resume
             if (gc.keyH.backPressed() && !world.ending) {
-                if (heroPanel || bestiary || shop >= 0 || talk != null) {
+                if (heroPanel || bestiary || shop >= 0 || talk != null || leaderboard) {
+                    leaderboard = false;
                     heroPanel = false;
                     bestiary = false;
                     shop = -1;
@@ -72,6 +74,12 @@ public class PlayScreen implements Screen {
             }
             if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
                 shop = -1;
+            }
+            if (gc.keyH.isPressed(Action.LEADERBOARD) && !world.bots.isEmpty() && (canOpen || leaderboard)) {
+                leaderboard = !leaderboard;
+            }
+            if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || world.ending)) {
+                leaderboard = false;
             }
             if (gc.keyH.isPressed(Action.RIVALS) && canOpen && !world.bots.isEmpty()) {
                 world.attackRivals = !world.attackRivals;
@@ -115,7 +123,7 @@ public class PlayScreen implements Screen {
                 dragging = false;
             }
         }
-        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null;
+        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null || leaderboard;
         world.update(dt);
     }
 
@@ -148,6 +156,9 @@ public class PlayScreen implements Screen {
         if (talk != null && !TalkPanel.draw(gc, g2, world, talk)) {
             talk = null;
         }
+        if (leaderboard && !paused) {
+            LeaderboardPanel.draw(gc, g2, world);
+        }
 
         if (com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused) {
             DebugPanel.draw(gc, g2, world);
@@ -157,7 +168,7 @@ public class PlayScreen implements Screen {
             controls.draw(gc, g2);
         } else if (paused) {
             Gui.dim(g2, gc.screenWidth, gc.screenHeight, 140);
-            Gui.panel(g2, cx - 170, 110, 340, 356);
+            Gui.panel(g2, cx - 170, 110, 340, world.bots.isEmpty() ? 356 : 412);
             Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
             if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
                 paused = false;
@@ -187,8 +198,12 @@ public class PlayScreen implements Screen {
                 paused = false;
                 world.endRun(false, "Run abandoned");
             }
+            if (!world.bots.isEmpty() && Gui.button(gc, g2, cx - 130, 414, 260, 44, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true)) {
+                paused = false;
+                leaderboard = true;
+            }
             Gui.textCentered(g2, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
-                    cx, 438, Gui.SMALL, Gui.MUTED);
+                    cx, (world.bots.isEmpty() ? 438 : 494), Gui.SMALL, Gui.MUTED);
         }
     }
 }

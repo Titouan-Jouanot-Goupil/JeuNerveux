@@ -40,6 +40,35 @@ public class World {
     public final com.example.app.game.bots.Diplomacy diplomacy = new com.example.app.game.bots.Diplomacy(this);
     /** The player's order: his shaman, army and heroes attack the rival bot shamans near him (off: they ignore every bot). */
     public boolean attackRivals;
+    /** Rival bot shamans the player defeated in this run (leaderboard). */
+    public int rivalsBeaten;
+    /** A speech bubble whose tail points down at (x, bottom). */
+    private static void drawBubble(Graphics2D g2, String text, int x, int bottom, Color edge) {
+        g2.setFont(Gui.SMALL_BOLD);
+        FontMetrics fm = g2.getFontMetrics();
+        int tw = fm.stringWidth(text), bw = tw + 16, bh = 22, bx = x - bw / 2, by = bottom - bh - 6;
+        g2.setColor(new Color(250, 248, 240, 235));
+        g2.fillRoundRect(bx, by, bw, bh, 12, 12);
+        g2.fillPolygon(new int[]{x - 5, x + 5, x}, new int[]{by + bh - 1, by + bh - 1, by + bh + 6}, 3);
+        g2.setColor(edge);
+        g2.drawRoundRect(bx, by, bw, bh, 12, 12);
+        g2.setColor(new Color(30, 30, 40));
+        g2.drawString(text, bx + 8, by + 15);
+    }
+
+    /** Recent news of the world (rival shamans), shown above the minimap for a few seconds. */
+    public record Event(String text, Color color, double time) {
+    }
+
+    public final java.util.ArrayDeque<Event> events = new java.util.ArrayDeque<>();
+
+    public void event(String text, Color color) {
+        events.addLast(new Event(text, color, time));
+        while (events.size() > 5) {
+            events.removeFirst();
+        }
+        System.out.println("[EVENT] " + text);
+    }
 
     public final RunStats stats = new RunStats();
     public double time;
@@ -1691,6 +1720,9 @@ public class World {
                 String tag = b.name + "  Lv " + b.level;
                 Gui.textCentered(g2, tag, nx + 1, ny + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, 160));
                 Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, b.color);
+                if (b.bubble != null && time < b.bubbleUntil) {
+                    drawBubble(g2, b.bubble, nx, ny - 28, b.color);
+                }
                 String rel = diplomacy.relationWithPlayer(b.team);
                 if (!rel.equals("neutral")) {
                     boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
