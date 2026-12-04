@@ -383,11 +383,16 @@ public final class Diplomacy {
                 continue;
             }
             double d = tilesBetween(t, o);
-            if (d > ENCOUNTER_TILES || nextMove[t][o] > w.time) {
+            if (d > ENCOUNTER_TILES) {
+                continue;
+            }
+            BotShaman ob = w.botOfTeam(o);
+            // Gold talks at any time: a rich bot at war hires a mercenary close by, or outbids its employer
+            hireOrOutbid(b, ob);
+            if (nextMove[t][o] > w.time) {
                 continue;
             }
             double theirs = power(o);
-            BotShaman ob = w.botOfTeam(o);
             switch (b.personality) {
                 case TRAITOR -> {
                     if (allied(t, o)) {
@@ -439,23 +444,29 @@ public final class Diplomacy {
                 }
                 case VENGEFUL -> nextMove[t][o] = w.time + 60;
             }
-            // A rich bot at war hires a mercenary close by, or outbids its employer
-            if (ob != null && ob.personality == Personality.MERCENARY && b.personality != Personality.KIND) {
-                int boss = employer(o);
-                boolean atWar = false;
-                for (int x = 0; x < TEAMS; x++) {
-                    atWar |= x != o && hostile(t, x) && side(x);
-                }
-                double price = Math.max(hirePrice(ob), boss >= 0 ? hirePaid[o] * 1.5 : 0);
-                if (atWar && boss != t && b.gold >= price * 1.2 && (boss < 0 || hostile(t, boss))) {
-                    if (boss >= 0) {
-                        ob.say("Better offer. Sorry, " + shortName(boss) + ".");
-                        breakAlliance(o, boss);
-                    }
-                    b.gold -= price;
-                    hire(o, t, price);
-                }
+        }
+    }
+
+    /** Bot b, at war, hires mercenary bot ob close by (or outbids its employer, an enemy of b) when it can afford it. */
+    private void hireOrOutbid(BotShaman b, BotShaman ob) {
+        int t = b.team;
+        if (ob == null || ob.dead || ob.personality != Personality.MERCENARY || b.personality == Personality.KIND) {
+            return;
+        }
+        int o = ob.team;
+        int boss = employer(o);
+        boolean atWar = false;
+        for (int x = 0; x < TEAMS; x++) {
+            atWar |= x != o && hostile(t, x) && side(x);
+        }
+        double price = Math.max(hirePrice(ob), boss >= 0 ? hirePaid[o] * 1.5 : 0);
+        if (atWar && boss != t && b.gold >= price * 1.2 && (boss < 0 || hostile(t, boss))) {
+            if (boss >= 0) {
+                ob.say("Better offer. Sorry, " + shortName(boss) + ".");
+                breakAlliance(o, boss);
             }
+            b.gold -= price;
+            hire(o, t, price);
         }
     }
 

@@ -46,6 +46,7 @@ Each milestone is one commit; the version is in the commit message.
 | M37 | v4.5.0 | Speech bubbles, news lines, rivals on the minimap and world map, rivals leaderboard (L) | Done |
 | M38 | v4.6.0 | Rival shamans start where the mice live; peaceful ones may first appear in zones 2-5, geared for their zone | Done |
 | M39 | v4.6.1 | Rival shamans farm at a player's pace on paper | Done |
+| M40 | v4.6.2 | A bot at war outbids or hires a mercenary as soon as it can | Done |
 
 ---
 
@@ -1230,3 +1231,19 @@ reach level 2 at about 4 minutes and climb the taming ladder (rat, sparrow, frog
 minutes), buy Vitality 3, Leadership 2 and Taming 1, and end at level 3 with 8/8 bee swarms (power about 4300). The
 game's curve puts the zone 1 boss at level 5 (95 packs, about 30 minutes at 3.2 packs a minute), so they are on the
 player's pace without racing ahead; 60 FPS, no errors.
+
+## M40 — v4.6.2: hires, outbids and far duels tested
+
+The last untested bot rules, each run on a scratch save with a scripted game:
+- **The player hires a mercenary:** works ("the player hires Ruk for 63 gold", 5-minute contract, ended when it fell).
+- **A bot outbids the player:** did not happen. The hire check sat behind the per-pair personality cooldown, so a
+  bot that had met the mercenary in the last 1 to 3 minutes (an Honorable one waits 3) could not hire it when a war
+  began; its army killed the mercenary instead. `Diplomacy.hireOrOutbid` now runs every second for every bot within
+  20 tiles of a mercenary, before that cooldown.
+- **Far duels between bots:** work (a Traitor boosted 10 levels attacked the Vengeful and the Kind bots, both fought
+  on paper far from the player and fell, and came back at level 1; the Vengeful bot's grudge ended with its death).
+- READMEs.
+
+Checks: Mercenary, Honorable (zone 3, level 9) and Kind bots, player given 1000 gold: the player hires the
+Mercenary for 63 gold; the Honorable bot, made hostile to the player, outbids at once ("Better offer. Sorry,
+shaman.", 95 gold = 1.5 x 63) and the alliance with the player ends; far duel log above; no errors.

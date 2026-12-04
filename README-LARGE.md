@@ -368,7 +368,7 @@ meet them anywhere.
   - **Vengeful:** ignores everyone until hit, then holds a grudge until one of them falls, and hunts its enemy
     across the map (on paper too).
   - **Mercenary:** offers its sword ("Need a sword? 63 gold."): hired for 5 minutes for 3 minutes of its zone's gold
-    income (+5% per level). A rich bot at war hires a mercenary close by, or takes it over by paying half again.
+    income (+5% per level). A rich bot at war hires a mercenary close by, or takes it over by paying half again (checked every second, 4.6.2).
   - Allies (alliances last 5 minutes) never fight; a stray hit between allies is forgiven. Non-Kind allies and hired
     mercenaries share their partner's enemies. A bot allied with the player follows him (within 40 tiles), helps
     against what attacks near him and goes back to its own goals in between.
