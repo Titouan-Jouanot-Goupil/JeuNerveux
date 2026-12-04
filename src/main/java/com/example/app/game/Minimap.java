@@ -54,6 +54,19 @@ public final class Minimap {
     private int frameX, frameY, frameW, frameH;
     private double frameScale, frameCol0, frameRow0;
 
+    /** Drag the zoomed world map: the view follows the pointer moving (dx, dy) screen pixels. */
+    public void panBy(double dx, double dy) {
+        if (frameScale <= 0) {
+            return;
+        }
+        double halfW = frameW / frameScale / 2, halfH = frameH / frameScale / 2;
+        double cols = frameW / (frameScale / zoom), rows = frameH / (frameScale / zoom);
+        // Start from the view actually shown (it may be pushed inside the world), then move it
+        double vc = frameCol0 + halfW - dx / frameScale, vr = frameRow0 + halfH - dy / frameScale;
+        viewCol = Math.max(halfW, Math.min(cols - halfW, vc));
+        viewRow = Math.max(halfH, Math.min(rows - halfH, vr));
+    }
+
     /** Zoom the world map by a factor, keeping the point under (mx, my) in place (or the centre when outside the map). */
     public void zoomBy(double factor, int mx, int my) {
         double nz = Math.max(1, Math.min(MAX_ZOOM, zoom * factor));
@@ -301,7 +314,7 @@ public final class Minimap {
         g2.setStroke(new BasicStroke(2f));
         g2.drawRect(x0, y0, dw, dh);
         Gui.text(g2, "World map  [" + Keybinds.first(Keybinds.Action.MAP) + "]", x0, y0 - 8, Gui.H2, Gui.GOLD);
-        String hint = String.format(java.util.Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s)", zoom,
+        String hint = String.format(java.util.Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
                 Keybinds.first(Keybinds.Action.MAP_ZOOM_IN), Keybinds.first(Keybinds.Action.MAP_ZOOM_OUT));
         Gui.text(g2, hint, x0 + dw - g2.getFontMetrics(Gui.SMALL).stringWidth(hint), y0 - 8, Gui.SMALL, Gui.MUTED);
         g2.clipRect(x0, y0, dw, dh);

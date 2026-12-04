@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.example.app'
-version = '3.9.1'
+version = '3.9.2'
 
 // Builds with any JDK 21 or newer (IntelliJ's JBR 21, Temurin 24...) and produces Java 21 bytecode
 tasks.withType(JavaCompile).configureEach {

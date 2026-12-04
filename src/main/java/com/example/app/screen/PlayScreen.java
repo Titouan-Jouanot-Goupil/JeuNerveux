@@ -22,6 +22,9 @@ public class PlayScreen implements Screen {
     private boolean bestiary;
     /** Merchant flock whose shop is open, or -1. */
     private int shop = -1;
+    /** World map drag: the pointer at the last frame while the left button is held. */
+    private boolean dragging;
+    private int dragX, dragY;
     private final ControlsPanel controls = new ControlsPanel();
 
     public PlayScreen(GameCanvas gc, GameMode mode) {
@@ -77,6 +80,16 @@ public class PlayScreen implements Screen {
                 if (gc.keyH.isPressed(Action.MAP_ZOOM_OUT)) {
                     world.minimap.zoomBy(1 / 1.5, -1, -1);
                 }
+                // Drag with the left button to move the zoomed map
+                int mx = gc.mouseMH.getScreenX(), my = gc.mouseMH.getScreenY();
+                if (gc.mouseH.leftClickPressed && dragging) {
+                    world.minimap.panBy(mx - dragX, my - dragY);
+                }
+                dragging = gc.mouseH.leftClickPressed;
+                dragX = mx;
+                dragY = my;
+            } else {
+                dragging = false;
             }
         }
         world.paused = paused || heroPanel || bestiary || shop >= 0;

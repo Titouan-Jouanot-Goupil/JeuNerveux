@@ -32,7 +32,7 @@ public class AutoPilot {
     private double endScreenTimer;
     private double campTimer;
     private double campShotAt = -1;
-    // -Djn.autopilot.clicks=t:x,y;t:key=B  clicks (or key presses) at given times (seconds), each followed by a capture
+    // -Djn.autopilot.clicks=t:x,y;t:key=B;t:drag=x1,y1,x2,y2  clicks, key presses or drags at given times (seconds), each followed by a capture
     private final double[][] clicks = parseClicks(System.getProperty("jn.autopilot.clicks", ""));
     private int nextClick;
 
@@ -56,6 +56,13 @@ public class AutoPilot {
                 out.add(new double[]{Double.parseDouble(tp[0]), -1, code});
                 continue;
             }
+            if (tp[1].startsWith("drag=")) {
+                // t:drag=x1,y1,x2,y2  hold the left button and move the pointer over half a second
+                String[] d = tp[1].substring(5).split(",");
+                out.add(new double[]{Double.parseDouble(tp[0]), -2, Double.parseDouble(d[0]), Double.parseDouble(d[1]),
+                        Double.parseDouble(d[2]), Double.parseDouble(d[3])});
+                continue;
+            }
             String[] xy = tp[1].split(",");
             out.add(new double[]{Double.parseDouble(tp[0]), Double.parseDouble(xy[0]), Double.parseDouble(xy[1])});
         }
@@ -65,15 +72,32 @@ public class AutoPilot {
     private double clickShotAt = -1;
     private int releaseKey = -1;
     private double releaseAt;
+    /** Drag in progress: start time and x1, y1, x2, y2 (-1 when none). */
+    private double dragStart = -1;
+    private double[] drag;
 
     private void clicks() {
         if (releaseKey >= 0 && t >= releaseAt) {
             gc.keyH.inject(releaseKey, false);
             releaseKey = -1;
         }
+        if (dragStart >= 0) {
+            double k = Math.min(1, (t - dragStart) / 0.5);
+            gc.mouseMH.injectPosition((int) (drag[2] + (drag[4] - drag[2]) * k), (int) (drag[3] + (drag[5] - drag[3]) * k));
+            if (k >= 1) {
+                gc.mouseH.injectHold(false);
+                dragStart = -1;
+            }
+        }
         if (nextClick < clicks.length && t >= clicks[nextClick][0]) {
             double[] c = clicks[nextClick++];
-            if (c[1] < 0) {
+            if (c[1] == -2) {
+                drag = c;
+                dragStart = t;
+                gc.mouseMH.injectPosition((int) c[2], (int) c[3]);
+                gc.mouseH.injectHold(true);
+                System.out.printf("[AP] drag %d,%d -> %d,%d at t=%.1f%n", (int) c[2], (int) c[3], (int) c[4], (int) c[5], t);
+            } else if (c[1] < 0) {
                 releaseKey = (int) c[2];
                 gc.keyH.inject(releaseKey, true);
                 releaseAt = t + 0.1;

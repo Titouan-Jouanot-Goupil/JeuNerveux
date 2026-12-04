@@ -36,6 +36,7 @@ Each milestone is one commit; the version is in the commit message.
 | M27 | v3.8.1 | Nearest target, fullscreen, world map zoom, version on the title, softer phoenix | Done |
 | M28 | v3.9.0 | Camp huts at the start and the waystones, heroes changed only at a hut | Done |
 | M29 | v3.9.1 | A new hero waits for a camp hut | Done |
+| M30 | v3.9.2 | Drag the zoomed world map | Done |
 
 ---
 
@@ -959,3 +960,16 @@ zone 3 waystones, all three on the world map, and the panel is usable at arrival
 
 Checks: default autopilot for 90 s on a new save: the Rat hero unlocks 30 tiles from the start hut, the log keeps
 heroes=0, and the hero panel at 85 s shows the Rat "Ready", 0/5 deployed, with the orange distance line.
+
+## M30 - Drag the zoomed world map (v3.9.2)
+
+- Holding the left button on the world map and moving the mouse moves the zoomed map with the pointer
+  (`Minimap.panBy`, `PlayScreen`); the view stays inside the world. The hint reads "Zoom x2.3 (wheel, Num + / Num -,
+  drag to move)". The map still opens centred on the shaman.
+- Autopilot: `t:drag=x1,y1,x2,y2` in `-Djn.autopilot.clicks` holds the left button and moves the pointer over half
+  a second (`MouseHandler.injectHold`).
+- README-LARGE.
+
+Checks: autopilot `idle`, M, Num + twice (x2.3), then a drag from 500,150 to 250,400: the map follows the pointer
+and the shaman's dot leaves the view down and to the left; a drag toward the corner the map already shows does not
+move it past the world's edge.

@@ -40,6 +40,11 @@ public class MouseHandler implements MouseListener, MouseWheelListener {
         leftLatch = true;
     }
 
+    /** Debug (autopilot): hold or release the left button. */
+    public void injectHold(boolean down) {
+        leftDownAwt = down;
+    }
+
     /** Consume the current left click so that nothing else reacts to it this frame. */
     public void consumeLeftClick() {
         leftClickClicked = false;

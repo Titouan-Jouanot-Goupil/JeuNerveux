@@ -95,6 +95,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.season=<seconds>` | Debug: length of a season (default 2880 = 2 days) |
 | `-Djn.startRoost=<flock>` | Debug: a new run starts a few tiles from that merchant flock's roost of this season (0 Hearth Finches, 1 Saffron Cranes, 2 Storm Albatrosses) |
 | `-Djn.autopilot.mode=idle` | Debug: the shaman stands still (clicks and key presses only) |
+| `-Djn.autopilot.clicks=t:x,y;t:key=M;t:drag=x1,y1,x2,y2` | Debug: clicks, key presses and left-button drags (half a second) at given times, each followed by a capture |
 | `-Djn.autopilot.mode=merchant` | Debug: the autopilot walks to the flock of `-Djn.startRoost` and stops within trade reach |
 | `-Djn.feathers=true` | Debug: Wind Feathers for this run, and a new run starts on the coast facing the islet closest to the start |
 | `-Djn.autopilot.mode=fly` | Debug: with `-Djn.feathers`, the autopilot flies straight to that islet and logs its landing |
@@ -133,7 +134,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
-| Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman |
+| Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
 | Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
 | N | Music on / off |
