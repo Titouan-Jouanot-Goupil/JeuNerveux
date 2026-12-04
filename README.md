@@ -6,6 +6,7 @@ army and heroes, and crosses a huge island of 10 zones (152 species: 93 regular,
 gates between neighbouring zones. Defeated bosses always join your army and come back 5 minutes later; 3 defeats
 unlock their hero. Kills give gold, spent at three flocks of merchant birds hidden in the zones; they migrate
 with the seasons (48 minutes each) and sell potions, bells, incense and gear.
+Heroes are chosen at camp huts, at the start and at every waystone opened.
 Wind Feathers let the party fly over the sea, where a clockwise wind carries it to the islets and the Ashborn
 Phoenix, a legend stronger than the dragon, flies from islet to islet.
 Two modes: **Adventure** (streamed open world with a fog of war, zone bosses, waystones, final dragon, 6 save slots
@@ -43,10 +44,10 @@ The first Adventure builds the world from `maps/world.png` (a few seconds, then 
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-3.8.1.jar
+java -jar build\libs\JeuNerveux-3.9.0.jar
 ```
 
-A pre-built `JeuNerveux-3.8.1.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-3.9.0.jar` is also at the root of the repository.
 
 ### Test
 

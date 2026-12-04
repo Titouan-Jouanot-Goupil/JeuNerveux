@@ -101,6 +101,16 @@ public abstract class GameMode {
     public void onGold(double amount) {
     }
 
+    /** False when heroes cannot be deployed or recalled here (Adventure: away from a camp hut). */
+    public boolean canChangeHeroes() {
+        return true;
+    }
+
+    /** Line shown in the hero panel about where heroes can be changed, or null for the default text. */
+    public String heroChangeHint() {
+        return null;
+    }
+
     /** Drawn on the ground, under the creatures (camera offsets in pixels). */
     public void drawGround(Graphics2D g2, int camX, int camY) {
     }

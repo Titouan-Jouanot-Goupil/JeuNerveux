@@ -130,7 +130,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
 | 4, 5, 6 (or numpad) | Healing Draught, Taming Bell, Calming Incense (Adventure, bought from the Hearth Finches) |
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
-| H | Hero panel (one page per zone, discovered species only; deploy / recall heroes, game paused) |
+| H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure, game paused) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (game paused) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman |
@@ -225,6 +225,11 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   The world map shows the gates once seen (route gold, side cyan, grey once open) and the mini boss in orange.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
   in the Shaman Camp), at the level expected there with a full army of the zone before's strongest species.
+- **Camp huts** (Adventure, 3.9.0, `game/CampHut`): a thatched hut with a totem and a fire stands at the world's
+  start and at every opened waystone (it appears when the boss before it falls), marked on the minimap and the
+  world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
+  shows them, with the distance to the nearest hut. A hero unlocked during a run still joins at once when a slot
+  is free. Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
   Spirit Bolt (4x shaman damage + 8 % of max health around you, 16 s). War Cry and Spirit Bolt are bought in the
   camp (always unlocked in Endless). Dash: 4 s.
@@ -437,7 +442,7 @@ src/main/java/com/example/app/
     OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
     RoadProgress          how far along its zone's road a place is (stronger species toward the boss)
     SpatialGrid           neighbour queries in the simulated window
-    Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats
+    Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats, CampHut
     SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
     FogMap, Records       explored map of a save; Endless records and last slot played
     Assets, PixelSprites, SpriteFactory   sprites (12 data-driven body plans) and caches

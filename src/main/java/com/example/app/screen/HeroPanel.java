@@ -12,7 +12,7 @@ import com.example.app.world.WorldBuilder;
 import java.awt.*;
 
 /**
- * Overlay (key H) to deploy or recall hero animals, one page per zone: its regular species, then its elites, mini
+ * Overlay (key H) to deploy or recall hero animals (Adventure: at a camp hut only), one page per zone: its regular species, then its elites, mini
  * bosses and boss. The world is paused while it is open.
  */
 public final class HeroPanel {
@@ -49,9 +49,16 @@ public final class HeroPanel {
         Gui.panel(g2, px, py, pw, ph);
         Gui.textCentered(g2, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
                 gc.screenWidth / 2, py + 38, Gui.H2, Gui.GOLD);
-        Gui.textCentered(g2, "Hero after " + HeroRoster.UNLOCK_KILLS + " kills of a species (" + HeroRoster.SPECIAL_UNLOCK_KILLS
-                + " for elites, mini bosses and bosses). More kills make it stronger. Click to deploy / recall.",
-                gc.screenWidth / 2, py + 60, Gui.SMALL, Gui.MUTED);
+        // Adventure: heroes are deployed and recalled at a camp hut only (the panel still shows them elsewhere)
+        boolean canChange = w.mode.canChangeHeroes();
+        String hint = w.mode.heroChangeHint();
+        if (hint == null) {
+            Gui.textCentered(g2, "Hero after " + HeroRoster.UNLOCK_KILLS + " kills of a species (" + HeroRoster.SPECIAL_UNLOCK_KILLS
+                    + " for elites, mini bosses and bosses). More kills make it stronger. Click to deploy / recall.",
+                    gc.screenWidth / 2, py + 60, Gui.SMALL, Gui.MUTED);
+        } else {
+            Gui.textCentered(g2, hint, gc.screenWidth / 2, py + 60, Gui.SMALL_BOLD, canChange ? new Color(140, 220, 140) : new Color(255, 170, 110));
+        }
 
         // Fog of war: only the species already defeated are listed, a zone tab opens with its first one
         int[] known = new int[10];
@@ -140,7 +147,7 @@ public final class HeroPanel {
                 Gui.text(g2, status, tx, cy + 75, Gui.SMALL, deployed ? new Color(255, 225, 120) : Gui.MUTED);
             }
 
-            if (hover && gc.mouseH.leftClickClicked) {
+            if (hover && gc.mouseH.leftClickClicked && canChange) {
                 gc.mouseH.consumeLeftClick();
                 if (deployed) {
                     r.recall(t);

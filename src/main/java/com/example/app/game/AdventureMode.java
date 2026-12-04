@@ -146,6 +146,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 w.gc.tileM.openGate(g.id);
             }
         }
+        refreshHuts();
         spawner = new OpenWorldSpawner(w, info, this);
         // Defeated bosses come back 5 minutes into a new run (or when the saved run's timer ends)
         for (int z = 0; z < info.zones; z++) {
@@ -294,6 +295,63 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
+    // ------------------------------------------------------------------ CAMP HUTS
+
+    /** Camp huts (pixels, the door's spot): the world's start and every waystone opened. */
+    private final List<double[]> huts = new java.util.ArrayList<>();
+
+    public List<double[]> huts() {
+        return huts;
+    }
+
+    /** A hut beside the world's start and beside each opened waystone (a zone whose previous boss is defeated). */
+    private void refreshHuts() {
+        huts.clear();
+        SaveData save = SaveData.get();
+        addHut(info.startCol, info.startRow, w.gc.tileM.zoneAt(info.startCol, info.startRow));
+        for (int z = 1; z < info.zones; z++) {
+            if (z - 1 < save.bossDefeated.length && save.bossDefeated[z - 1]) {
+                int[] e = entrance(z);
+                if (e != null) {
+                    addHut(e[0], e[1], z);
+                }
+            }
+        }
+    }
+
+    /** The hut stands a few tiles up and left of where the shaman arrives, on open ground of the same zone. */
+    private void addHut(int col, int row, int zone) {
+        int[] t = walkableNear(col - 2, row - 2, zone, 0);
+        if (t == null) {
+            t = new int[]{col, row};
+        }
+        huts.add(new double[]{t[0] * w.ts + w.ts / 2.0, t[1] * w.ts + w.ts * 0.9});
+    }
+
+    /** Distance in tiles from the shaman to the nearest hut (infinite with no shaman or hut). */
+    public double nearestHutTiles() {
+        double best = Double.POSITIVE_INFINITY;
+        if (w.player != null) {
+            for (double[] h : huts) {
+                best = Math.min(best, Math.hypot(w.player.x - h[0], w.player.y - h[1]) / w.ts);
+            }
+        }
+        return best;
+    }
+
+    /** Heroes are deployed and recalled at a camp hut only. */
+    @Override
+    public boolean canChangeHeroes() {
+        return nearestHutTiles() <= CampHut.REACH_TILES;
+    }
+
+    @Override
+    public String heroChangeHint() {
+        double d = nearestHutTiles();
+        return canChangeHeroes() ? "At the camp hut: click to deploy / recall."
+                : "Heroes are changed at a camp hut (the start or an opened waystone)" + (Double.isInfinite(d) ? "." : ": the nearest is " + (int) Math.round(d) + " tiles away.");
+    }
+
     // ------------------------------------------------------------------ SAVE
 
     @Override
@@ -339,6 +397,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public void drawGround(Graphics2D g2, int camX, int camY) {
+        for (double[] h : huts) {
+            if (w.isOnScreen(h[0], h[1] - w.ts, w.ts * 3)) {
+                CampHut.draw(g2, (int) h[0] - camX, (int) h[1] - camY, w.time);
+            }
+        }
         merchants.drawGround(g2, camX, camY);
         phoenix.drawGround(g2, camX, camY);
     }
@@ -684,6 +747,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.bossDefeated[zone] = true;
         // The next run starts at the new waystone (the camp can pick an earlier one)
         save.waystone = Math.min(info.zones - 1, zone + 1);
+        refreshHuts();     // a camp hut at the new waystone
         w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
             // The cycle is won; the run goes on and the next cycle starts when it ends
@@ -796,6 +860,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
             Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
             Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, Merchants.COLORS[flock]);
+        }
+
+        // Camp hut: heroes can be changed here
+        if (flock < 0 && !w.ending && !w.minimap.isWorldMap() && w.heroes.unlockedCount() > 0 && canChangeHeroes()) {
+            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] Change heroes at the camp hut";
+            Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
+            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, new Color(140, 220, 140));
         }
 
         SaveData save = SaveData.get();

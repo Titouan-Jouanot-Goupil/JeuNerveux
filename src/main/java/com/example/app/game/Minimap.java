@@ -141,6 +141,16 @@ public final class Minimap {
     private static final double NEAR_FLOCK_TILES = 40;
 
     /** A small bird (a "v" over a dot) for the merchant flocks. */
+    /** Camp hut mark: a small brown house with a straw roof. */
+    private static void drawHutMark(Graphics2D g2, int x, int y, int s) {
+        g2.setColor(new Color(132, 88, 52));
+        g2.fillRect(x - s, y - s / 2, s * 2, s + s / 2);
+        g2.setColor(new Color(225, 185, 95));
+        g2.fillPolygon(new int[]{x - s - 2, x, x + s + 2}, new int[]{y - s / 2, y - s * 2, y - s / 2}, 3);
+        g2.setColor(Color.BLACK);
+        g2.drawRect(x - s, y - s / 2, s * 2, s + s / 2);
+    }
+
     private static void drawBirdMark(Graphics2D g2, int x, int y, Color c, int s) {
         g2.setColor(Color.BLACK);
         g2.fillOval(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
@@ -214,6 +224,11 @@ public final class Minimap {
             } else if (u.elite) {
                 g2.setColor(ELITE);
                 g2.fillRect(ux - 1, uy - 1, 3, 3);
+            }
+        }
+        if (w.mode instanceof AdventureMode adv) {
+            for (double[] h : adv.huts()) {
+                drawHutMark(g2, x0 + (int) ((h[0] / w.ts - srcX) * scale), y0 + (int) ((h[1] / w.ts - srcY) * scale), 3);
             }
         }
         if (w.mode instanceof AdventureMode adv && w.player != null) {
@@ -327,6 +342,12 @@ public final class Minimap {
                 g2.setColor(Color.BLACK);
                 g2.drawOval(bx - 4, by - 4, 9, 9);
                 Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+            }
+            if (w.mode instanceof AdventureMode adv) {
+                // Camp huts (heroes are changed there)
+                for (double[] h : adv.huts()) {
+                    drawHutMark(g2, ox + (int) (h[0] / w.ts * scale), oy + (int) (h[1] / w.ts * scale), 4);
+                }
             }
             if (w.mode instanceof AdventureMode adv) {
                 // Merchant roosts found this season (or shown by a Roost Chart)

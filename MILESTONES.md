@@ -34,6 +34,7 @@ Each milestone is one commit; the version is in the commit message.
 | M25 | v3.7.0 | Gold, seasons, three merchant flocks, items and gear | Done |
 | M26 | v3.8.0 | Wind Feathers, the sea wind, open islets and the Ashborn Phoenix | Done |
 | M27 | v3.8.1 | Nearest target, fullscreen, world map zoom, version on the title, softer phoenix | Done |
+| M28 | v3.9.0 | Camp huts at the start and the waystones, heroes changed only at a hut | Done |
 
 ---
 
@@ -925,3 +926,24 @@ change: the army that beats the dragon 92% (level 41, 56 Obsidian Knights) wins 
 most 35%), with the dragon's 3 copies and hero 0%, with War Paint and Bark Hide 5 on top 100%, the late army with
 5 zone 10 heroes and no gear 0%. A 90 s default autopilot run plays without errors at 60 FPS. The wheel zoom and the
 retargeting were not driven by a script (the autopilot cannot turn the wheel, and its runs had no army yet).
+
+## M28 - Camp huts, heroes changed at camp (v3.9.0)
+
+- **Camp huts** (`game/CampHut`, `AdventureMode.refreshHuts`): one at the world's start and one at every opened
+  waystone (the entrance of a zone whose previous boss is defeated), placed on open ground of that zone two tiles
+  up and left of where the shaman arrives. A new hut appears when a boss falls for the first time. Pixel art
+  scaled x3 like the creatures: thatched roof, plank walls, door with a hide curtain, a lit window, a painted totem
+  with feathers, a flickering fire and smoke from the roof. Drawn on the ground layer (creatures walk over it).
+- **Heroes are changed at camp**: the hero panel (H) deploys or recalls heroes only within 4 tiles of a hut
+  (`GameMode.canChangeHeroes`, `CampHut.REACH_TILES`). Elsewhere it still opens and shows the heroes, with an
+  orange line giving the distance to the nearest hut; at a hut the line is green. A hero unlocked during a run
+  still joins at once when a slot is free (as before). Near a hut, with a hero unlocked, the HUD shows "[H] Change
+  heroes at the camp hut". Endless has no huts and no limit.
+- Hut marks (a small house) on the minimap and the world map.
+- README, README-LARGE, MECHANICS.
+
+Checks: autopilot `idle` on a new save: the hut stands by the start with its fire and smoke, the hero panel says
+"At the camp hut: click to deploy / recall". Default autopilot, panel opened at 40 s: "the nearest is 47 tiles
+away" in orange, clicks do nothing (the Mouse hero there joined on its own when unlocked, with a free slot). A save
+with the bosses of zones 1 and 2 defeated, starting at the zone 3 waystone: huts at the start and at the zone 2 and
+zone 3 waystones, all three on the world map, and the panel is usable at arrival.

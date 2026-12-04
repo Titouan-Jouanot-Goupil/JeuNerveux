@@ -285,6 +285,7 @@ A hero is a permanent copy of a species that grows with every kill of its specie
 | Base stats | **The species' tamed stats** when unlocked (since 3.4.1), x1.3 size, x1.1 speed, gold crown, outside the army cap |
 | Growth | Health and damage each x **p(kills) / p(unlock kills)**, with p(k) = 1 + 0.25 x log2(1 + k / 3) (`HeroRoster.growth`) |
 | Deployed at once | **5** at most (key H to deploy or recall) |
+| Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked during a run joins at once if a slot is free. Endless: anywhere |
 | Death | Comes back after **30 s** |
 | HUD | Each deployed hero has a row under the main panel: its health, or the seconds before it comes back (`Hud.drawHeroes`) |
 | Levels | Do not count (the shaman's level never changes a hero) |
