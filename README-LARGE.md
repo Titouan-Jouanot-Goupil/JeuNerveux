@@ -122,6 +122,17 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.shots=<folder>` | Debug: with the autopilot, saves a frame every 6 s |
 | `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
 | `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures (`debug_skeleton.png`, `debug_zones.png`) and the road drawn in every zone |
+| `-Djn.botsMode=real\|paper\|auto` | Debug: rival bots always live units, always on paper, or as the save says (default auto) |
+| `-Djn.speed=<n>` | Debug: n fixed game steps per frame (30 game minutes in about 5 wall minutes at 6) |
+| `-Djn.autopilot.zone=<n>` | Debug: the autopilot's shaman is sent to zone n at the start (bot tests, out of the bots' way) |
+| `-Djn.botTrace=<bot index>` | Debug: a `[TRACE]` line every second for that live bot (goal, position, health, army, threat) |
+| `-Djn.watchBot=<bot index>` | Debug: the camera follows that bot while it is a live unit |
+| `-Djn.farPacks=<n>` | Debug: packs a minute a bot farms on paper (default 0.9) |
+| `-Djn.liveRatio=<r>` / `-Djn.passiveRatio=<r>` | Debug: the fight ratio a live bot takes (default 0.6), and for a calm passive pack alone (default 0.65) |
+| `-Djn.retreatAt=<r>` | Debug: the fight ratio from which a live bot falls back (default 1.2) |
+| `-Djn.restBelow=<h>` / `-Djn.restUntil=<h>` | Debug: a live bot rests while its army's health is under h (default 0.6), until Rally brings it to h (default 0.75) |
+| `-Djn.standTiles=<t>` / `-Djn.standHurtTiles=<t>` | Debug: tiles beyond its reach a live bot's shaman stands from the foe its creatures fight (default 0.5; 2 under 70% health) |
+| `-Djn.levelWorth=<k>` | Debug: what a whole level's experience is worth to a live bot picking prey, as a share of its power (default 0.3) |
 
 ## Controls
 
@@ -413,9 +424,18 @@ meet them anywhere.
   around each live shaman as it does around the player (`World.centres`: one grid window per centre in `SpatialGrid`,
   packs, bosses and map regions spawned around each, same density). Heavier for the PC.
 - **Live brain** (4.11.0): it picks packs whose fight ratio (their total health × damage per second over its own,
-  current health) is at most 0.4, and walks along the road to the grounds of stronger species; alone it kites melee
-  packs slower than itself (only then); it runs away along the open direction away from every hostile unit nearby
-  (`BotBrain.escapePoint`) and dashes when caught; it rests while its army is under 60% until Rally brings it to 75%.
+  current health) is at most 0.6 (4.11.1, was 0.4; 0.65 for a calm passive pack alone), and walks along the road to
+  the grounds of stronger species; alone it kites melee packs slower than itself (only then); it runs away along the
+  open direction away from every hostile unit nearby (`BotBrain.escapePoint`) and dashes when caught; it rests while
+  its army is under 60% until Rally brings it to 75%.
+- **Live bots grow like paper bots** (4.11.1): its shaman stands just behind its creatures, half a tile beyond its
+  reach from the foe they fight (it stood 2.5 tiles back, and its rear ranks never reached the fight), and steps
+  behind them when hit hard; prey is the fight worth the most (captures and experience, not the pack's power);
+  out of a fight it slows down for creatures that trail behind and waits for them before a calm pack; it keeps
+  wide of packs it would not beat easily and of aggressive packs a quick fight estimate (`FightSim`) says it loses
+  to; it walks back to its camp for new heroes; it buys War Cry early; two live rivals settle a war when one army
+  falls (`Diplomacy.beaten`). Measured over 96 bots and 30 game minutes: about the paper pace (geometric mean
+  over 15-30 minutes 19.5K against 18.2K; ahead at 10-20 minutes, about level at 25-30), Rat King wins from 26 minutes.
 - **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 0.9 packs a minute
   (4.11.0, was 3.2: about a human's pace, 40-90K power at 30 minutes)
   of the best species of its zone it beats at a fight ratio of at most 0.7 (each creature falls with half the

@@ -1,4 +1,4 @@
-# FEATURE: live bots grow like paper bots (v4.11.0)
+# FEATURE: live bots grow like paper bots (v4.11.0 - v4.11.1)
 
 ## Goal
 - Live bots (real units, `BotBrain`) grow at roughly the paper pace (`BotShaman.farUpdate`).
@@ -8,9 +8,12 @@
 
 ## Current state
 - User decision (latest): target the USER's pace for both: about 90K at 30 min, Rat King around 40 min.
-- Paper slowed (done, 0.9). v4.11.0 committed as a first step; live bots still behind (median about 4K at 30 min).
-- Committed in v4.11.0. Test logs kept (autopilot only): [BOT] tamed/lost, [DEATH], [LOST], [TRACE].
-- At ship: link this file from README-LARGE, commit it with v4.11.0.
+- Paper slowed (done, 0.9). v4.11.0 committed as a first step (live median about 4K at 30 min).
+- v4.11.1: GOAL REACHED (session d, AU+CF runs, 96 bots): live composite 19.5K against paper 18.2K, Rat King wins from 26
+  min. The decisive change: its shaman stands half a tile beyond its reach from the foe its creatures fight (2.5
+  tiles left its rear ranks out of the fight). Failed test switches removed; the ones kept are dev switches.
+- Test logs kept (autopilot only): [BOT] tamed/lost, [DEATH], [LOST], [FIGHT], [TRACE] (botTrace).
+- Linked from README-LARGE (Bot shamans), committed with the feature.
 
 ## Test setup
 - `scratchpad/pace.sh <name> real|paper`: 30 game minutes at `jn.speed=6`, KIND/HONORABLE/VENGEFUL in zone 1, god
@@ -132,3 +135,251 @@
   Killers: rats 7, sparrows 4, Hornet Queen 2, a rival 2.
 - Retreat earlier (`-Djn.retreatAt` 0.85, default 1.2): no better (3-7 deaths, 1-30K). Kept 1.2.
 - Run-to-run noise is large (one bot 27K, another 0.4K in the same config): 3 runs of 3 bots are needed per idea.
+
+## Session d (2026-12-05): goal "live reaches paper growth"
+- Test tools recreated (scratchpad wiped): `pace.sh` now snapshots build/classes per run (rebuild any time);
+  `table.sh` in awk (no Python on this machine). Paper run P1 and live B1-B3 at v4.11.0, 30 min:
+  - paper: 85K / 152K at 30 min (one died to the Rat King at 27 min after 143K at 25); Rat King tries at 27 and 30 min.
+  - live: 30-min median about 1K (0.4-7K), best 12-14K at 25 min (level 4) then wiped. 24 deaths for 9 bots.
+- Deaths (B runs): elites 11 (Thornback Hare 4, Meadow Lynx 4, Hornet Queen 3), rats 5, rivals 5, other 3.
+  Shamans also die in fights they win (sparrows/bees target the 100-hp shaman at level 1-2: ratio 0.31 when it fell).
+- Losses: "rat by rat" dominates (army of rats against rat packs), mostly while fighting with a full army.
+- `[FIGHT]` test log (TEMPORARY): one line per fight: foes, predicted ratio, army before/after, kills, tamed, lost,
+  shaman health. Even ratio 0.01-0.1 fights cost 2-4 creatures: the army's health only comes back with Rally, so
+  worn creatures die to a single bite. Over 20 min tamed ≈ lost (32 / 29 in the first fights).
+- Shaman health: 100 at levels 1-2, 317 at 3, 1008 at 4, 3200 at 5 (regenerates; creatures do not).
+- XP to next level: 50, 556, 3024, 13600, 55877: the species hunted matters far more than the kill count.
+- A runs (survival batch): shaman "steps back" behind its army when hit (time to die under 6 s or health under 60%,
+  dash under 1.5 s); no walking near packs it would not beat easily (nav blocks: elites/minis 14 tiles at ratio >
+  0.4, other packs 7-8 tiles at ratio > 0.6, passive ones too since the army attacks anything within 5.5 tiles);
+  escape from elites at 9 tiles (chasing 16); gather the army (3 s max) 7-10 tiles before the prey.
+  Result A1-A3 at 30 min: 158K, 51K, 18K, 9.8K, 1.8K, 1.5K, 1.4K, 0.4K, 0.3K (median 1.8K); deaths 5 (was 24).
+  Bots now live; the weak ones sit with army 0 for long stretches.
+- Army 0 for 20 min: a Vengeful bot with a grudge chased its foe with no army, beaten back again and again. Fix:
+  `Diplomacy.huntTarget` does not chase (grudge, attack) with no army (paper and live); live: no "attacking" alone.
+- Live bots never redeployed heroes far from camp (only within 70 tiles): one had rabbit and squirrel heroes unlocked,
+  sparrow/rat/mouse deployed. Fix: walk back from anywhere when new heroes add 20% power, or ranks after 4 min (C runs).
+- `FightSim` (new): a quick discrete fight estimate (both sides hit the weakest first, the shaman behind its army).
+  `-Djn.simPrey=true`: prey = the fight worth most per distance (tamed power expected - creature power lost + xp as a
+  share of the next level x LEVEL_WORTH 0.3 x power); refused when lost, shaman -30% hp or 40% of creatures lost.
+  Grounds species by the same estimate (D runs).
+- `-Djn.passiveRatio` (default 0.4 = off): Lanchester limit for a calm passive pack alone with the army >= 80%.
+- C runs (A + camp trips): 30-min 19K, 9.8K, 3.0K, 2.1K, 1.3K, 1.0K, 0.8K, 0.2K, 0.1K (median 1.3K), 8 deaths
+  (rivals 4). Same as A within the noise.
+- D runs (A + C + simPrey): 13K, 12K, 7.1K, 3.5K, 1.9K, 1.9K, 1.1K, 1.0K, 0.4K (median 1.9K), 3 deaths. Safe and
+  steady (tamed 2.4x lost while hunting) but no breakout: level 2 xp (rats, mice: 2 xp each) is the limit.
+- P2 (paper): 149K, 64K, 30K at 30 min (paper median over P1+P2 about 85K; level 3 at 15-20 min, then +1 rung per
+  2.5 min). Live bots reach level 3 at about the same time; the ones that take off then match paper.
+- E runs (A + C + passiveRatio 0.65): 66K, 26K, 22K, 8.1K, 1.5K, 1.4K, 0.9K, 0.4K, 0.1K (median 1.5K).
+- Breakouts come from elites: a tamed Thornback Hare (3.2K power, 268 xp) lifts a level-3 bot from 2.5K to 22K.
+  Paper never tames elites.
+- Stuck bots: level 2, army 0 for 10-20 min, mostly rival fights (Honorable challenges, Vengeful grudges) and deaths
+  at level 2 (each one a reset to level 1). A bot with heroes but no creatures was not "alone" and kept attacking.
+  Fix: chase/attack a rival only with creatures and at least 80% of its power (self-defence within 4 tiles).
+- `-Djn.shamanFights=true`: its shaman stands in reach beside its army while above 70% health (H runs).
+- `-Djn.watchBot=<i>`: the camera follows bot i (dev); fog only hides the minimap.
+- H runs (G + shamanFights): 7 deaths by 16 min (G: 0). Dropped: the shaman must stay behind its army.
+- G runs (passiveRatio 0.65 + rival gate at 80% power): 30-min 94K, 19K, 15K, 14K, 10K, 3.7K, 3.3K, 0.5K, 0.3K
+  (median 10K, was 1.5-1.9K); 3 deaths, no rival kills; every bot level 3+ by 30 min.
+- FightSim check (G/H, about 400 fights): predicted 1/2/3 losses -> actual 0.8/1.25/1.5 (a bit pessimistic).
+- War Cry (+50% army damage 6 s, 150 essence) was never bought in 30 min (Vitality first). Live weight 4 (paper
+  1.1), cast in every real fight (2+ foes, army engaged; was 4+) (I runs).
+- Wipe of a 94K army (G2): lost 2 moles to 3 moles, threat ratio passed 1.2, it fell back and its slow beetles,
+  hedgehogs and moles (95-120) were caught from behind by moles, beetles and hedgehogs: 11 lost, 2 kills. Fixes (J):
+  retreat only when most creatures outrun the chasers (or it is alone), stay "fighting" while a hostile is within
+  8 tiles (was 5: the shaman stepped back, left the fight and went to its camp, dragging the army), prey neighbours
+  within 9 tiles (was 7).
+- I runs (G + War Cry): 135K, 69K, 14K, 12K, 11K, 8.6K, 4.2K, 2.9K, 2.1K (median 11K); 10 deaths (rats at level
+  1-2: 5, rivals 3). Only 3 bots afforded War Cry by 30 min.
+- Pace gap (medians): paper 0.4K / 1.4K / 4K / 8.4K / 28K / 85K at 5-30 min; live G+I 0.3K / 0.7K / 1.2K / 1.9K /
+  3.5K / 10.5K. Live doubles every 4-5 min after 10 min, paper every 3: the gap opens at level 2-3.
+- Level-2 fights (G+I): rats 459, mice 408, sparrows 195, frogs 76, bees 7. The prey score was the pack's power
+  over distance, so the nearest mice and rats won. L runs: score = what the fight brings (capture chance x tamed
+  power over its weakest creature, + xp share x LEVEL_WORTH x power); prey picked again at every thought out of a
+  fight; it heads to the grounds of its farm species when nearby prey is worth < 1/4 of a pack there.
+- K runs: passiveRatio 0.75 (J + 0.75).
+- J runs (I + retreat/stay/neighbour fixes, passive 0.65): 30-min 73.5K, 39.6K, 36K, 35.4K, 19.2K, 12.3K, 4.2K,
+  2.1K, 0.6K (median 19.2K, was 11K); 3 deaths (rivals 2).
+- K runs (J + passive 0.75): 16.4K, 14.5K, 11.6K, 11.1K, 10.7K, 7.8K, 5.6K, 4.3K, 4.2K (median 10.7K); 13 deaths
+  (rabbits, squirrels, lynx: passive packs too big). 0.65 stays.
+- L runs (J + value prey score): 151K, 64.5K, 64K, 24.4K, 18.2K, 7.8K, 4.6K, 0.4K, 0.1K (median 18.2K, higher top);
+  3 deaths. The two at 0.1-0.4K (L2) stayed level 2 for 30 min: an Honorable challenged a Vengeful at level 2, the
+  grudge never ends, live fights only wipe armies (the shaman runs), and the two fought again each time they rebuilt.
+- Kind bots (no wars) in J+L at 30 min: 151K, 73.5K, 64.5K, 36K, 19.2K, 4.6K (median 50K). Every test world
+  pits an Honorable against a Vengeful (KIND,HONORABLE,VENGEFUL); paper bots wander their zone and almost never meet
+  (no challenge in P1/P2), live bots share the species grounds.
+- Fix (M runs): `Diplomacy.beaten`: a bot whose last creatures fall with a hostile armed rival bot within 15 tiles
+  is beaten, as the loser of a duel far away: the war ends (grudge, challenge), it keeps away 4 min and neither
+  picks a fight with the other as long. Player wars unchanged.
+- Elite wipes (J/K/L, 55 elite fights): most go as FightSim says (1-3 lost, 3-7 s). The 5 wipes (sim said lost
+  1-4) all ended "going to its camp" or "avoiding": the elite chased a creature past 8 tiles from the shaman, the
+  "stay fighting" check failed, the shaman walked off and its leashed creatures died from behind (a lynx killed 13).
+  Fix (N runs = M + this): stay with the fight while any creature has a target or was hit in the last 3 s
+  (`fightFoe`, up to 14 tiles), and never avoid a pack then.
+- M runs (L + beaten): 87.7K, 50.6K, 44.4K, 26.1K, 16.4K, 12.4K, 4.3K, 3.9K, 2.3K (median 16.4K, geometric mean
+  15.1K, best so far; J 11.9K, L 9.0K); no rival death, 6 deaths (rats/sparrows at level 1-2: 4).
+- N runs (M + fightFoe): 71.7K, 61.9K, 52.8K, 47.7K, 38.8K, 23.4K, 19.8K, 4.1K, 3.8K (median 38.8K, geo 24.5K,
+  5 bots >= 30K). Paper P1+P2: median 64K, geo 73K. Deaths 6: two "fighting" with 1 creature left (threat 17 and
+  more: no retreat because the creature was slow), a level-4 shaman "stepping back" from a mole (2.5 tiles behind
+  a spread army was still in reach), a beaten Honorable that challenged its victor again 4 minutes later.
+- Fixes (O runs = N + these): retreat from any fight 3 times its side even with slow creatures; stepping back goes at
+  least 4 tiles from its attackers; a beaten bot does not challenge its victor for 10 minutes. P3+P4 (paper) rerun
+  for a 12-bot reference.
+- Measure: `summ.sh` gives median, geometric mean and bots >= 30K at 30 min; one doubling every ~3 min means a
+  5-minute setback (a death at level 2, an army wipe) costs about 3x the final power, so deaths and wipes matter more
+  than anything else.
+- O runs (N + retreat at 3x + step back 4 tiles + 10 min after beaten): 30.1K, 19.4K, 18K, 11.2K, 7.2K, 4.2K, 4.1K,
+  3.5K, 3.4K (median 7.2K, geo 8.2K). Looked like a regression, but replicates show the noise is large:
+- R runs (6 more runs of the N snapshot, `SNAP=N1` in pace.sh): median 16.8K, geo 20.6K; N+R (27 bots): median 23.4K,
+  geo 21.8K. One batch of 9 bots can be off by 2-3x: compare on 18+ bots.
+- Q runs (O + liveRatio 0.6, 18 bots with Q4-Q6): median 29K, geo 27.4K, the best. Paper P1-P4 (12 bots): median
+  64K, geo 66K. liveRatio 0.6 lets level-2 bots take sparrows and bees (aggressive) like paper's 0.7: at 0.4 they
+  fought rats and mice in 307 of 436 level-2 fights.
+- FightSim verdict vs outcome (N/O/Q, armies of 4+, rival fights left out): predicted lost (55 fights): 4.6 creatures
+  lost per fight, 27% wiped; predicted won at no loss (1345): 0.5 lost, 1% wiped; won losing 1-2: 1.3 lost, 3%.
+  Fix: `simWins` veto in pickPrey (won, losing at most half its creatures); `-Djn.simVeto=false` turns it off.
+- R deaths (13 in 18 bots): squirrels 4 (army intact, 5-7 creatures, threat 0.05-0.8: shot from 5 tiles while the
+  shaman stood 2.5 tiles behind its army). Fix: stand and step back out of a ranged foe's reach (+2 / +1.5 tiles).
+- A beaten bot's victor also waits 10 minutes before picking a fight with it again (an Honorable victor challenged
+  its loser again after 4 minutes).
+- S runs (Q + simVeto + ranged distance + victor wait), 18 bots; T runs = S without the veto.
+- S runs (18 bots, Q + simWins veto + ranged distance + victor wait): median 9.0K, geo 8.0K, 15 deaths (sparrows at
+  level 1-2: 8). T runs (S without the veto, 9 bots): median 19.9K, geo 19.4K, 8 deaths. The veto turned down most
+  level-2 prey (the estimate is harsh on mice and rats): bots roamed and walked into sparrow packs. Veto removed.
+- `-Djn.dangerSim=true` (test): an aggressive regular pack at ratio 0.3-1 that the estimate says it loses to (or
+  loses half its creatures to) counts as dangerous (kept away from, avoid zone). U runs = T build, V = U + dangerSim.
+- U runs (T build, veto code removed, 18 bots): geo 10.0K; T (same behaviour, 9 bots) 19.4K: same code, 2x apart.
+  V runs (U + dangerSim, 18 bots): geo 22.2K, 9 deaths (U 15).
+- Noise: spawns use Math.random() (109 call sites), no seed. `comp.sh` adds a composite (geometric mean of the
+  15/20/25/30-minute powers, with its standard error): paper 18.2K (x/1.11), Q 7.9K (x/1.31), V 6.7K, N+R 6.3K,
+  T 6.3K, U 4.9K, M 5.4K, L 4.6K, J 3.9K, O 3.7K, S 3.1K. Live builds since N sit within noise of each other
+  (except the veto, S); the gap to paper is about 2.5x and needs something bigger than one more tweak.
+- Paper vs live at level 2: paper farms its farm species only (0.9 packs a minute, rat -> sparrow -> frog -> bee,
+  1.4K -> 3.5K on bees); live fights 3.5 packs a minute, mostly the rats and mice around it (Q level 2: 315 rat
+  fights, 32 bee fights), loses about 3 creatures a minute (paper 0.4) and fills the slots with rats again.
+- `-Djn.preyRungs=<n>` (test): prey at most n rungs under its farm species while its army is at least half full
+  (packs after it aside); W runs = V + preyRungs 1, X runs = V again.
+- W runs (V + preyRungs 1, 18 bots): composite 5.4K; X runs (V again, 18 bots): 9.4K. The rung filter hurts
+  (more travel, fewer fights). V+X (36 bots): composite 7.9K (x/1.16), 30-min geo 24.6K, deaths 16.
+- Wipes (V+X): 73 in 36 bots, 2 per bot in 30 min, spread evenly over time and levels, 70 against wild packs. Most
+  start as an easy fight in the log (one frog, one rat, one squirrel, ratio 0.01-0.07, estimate 0-2 lost) and end
+  8->0 with 0-2 kills: the log only sees what is close when the fight starts.
+- `-Djn.botTrace=<i>` now also prints `[ARMY]` (TEMPORARY): each creature's health, distance to the shaman and
+  target during fights. Traced wipes (TR0-TR2): (1) heading to the bee grounds with 8 frogs (three worn), a frog at
+  the edge of the army (5.4 tiles from the shaman) went for a rabbit 2.4 tiles away: the whole pack (ratio ~1 vs
+  the army) fought back, 8 frogs fell in 6 s; the avoid zone (7 tiles, from ratio 0.6) only keeps the shaman's path
+  away, its creatures engage within 5.5 tiles of themselves; (2) level 2, 5 rats + a sparrow against a rat pack
+  that grew as more rats came: 8 kills for 7 lost, army gone.
+- `-Djn.wideAvoid=true` (test): avoid zones 9.5 tiles (passive) / 10 (aggressive) from ratio 0.45 (was 7/8 from
+  0.6), elites unchanged. Y runs (12 runs, 36 bots) = V + wideAvoid.
+- Y runs (V + wideAvoid, 36 bots): composite 9.35K (x/1.18; V+X 7.9K), 30-min geo 24.6K (same), wipes 60 (73),
+  deaths 14 (16). Small gain, kept.
+- Traced Hornet Queen wipe: 3 of 8 frogs stood idle 14-15 tiles away the whole fight (creatures walk straight at
+  their place in the formation and stick behind walls; they only jump back past 20 tiles). In the traces 8.6% of
+  creature samples in fights are 10+ tiles away and idle, one fight sample in five has one.
+- `-Djn.regroup=true` (test): side() counts only creatures within 10 tiles of the shaman (so a stranded creature
+  does not count for the ratio, the threat or the danger); out of a fight it walks back toward a creature 10+ tiles
+  away for 8 s at most ("regrouping"). Z runs (36 bots) = Y + regroup.
+- Remaining wipes (Y): sparrows at level 2 (8), squirrels at level 3-4 (11 with hedgehog+squirrel), rats (6).
+  Wild ranged creatures back off from a melee creature closer than reach x KITE_SHARE: with its shaman 7 tiles from
+  the nearest squirrel (ranged stand), its creatures chasing the farther ones pass the 8.5-tile leash and drop them.
+  `-Djn.rangedStand=false` turns the ranged stand off (AA runs = Z + that).
+- Traces: time shares fighting 33%, hunting 21%, going to its camp 17%, heading to grounds 11%, resting 6%. The bee
+  grounds are about 220 tiles from the zone-1 camp. `-Djn.campBatch=true` (test): a trip only within 30 tiles, for
+  heroes adding 25% power, or with twice the next rank's essence 3 minutes after the last visit (AB runs = Z + that).
+- `-Djn.speed` runs fixed steps per frame: many runs at once only slow them down, results stay valid.
+- Z runs (Y + regroup, 36 bots): composite 1.26K, a disaster: creatures trail 10+ tiles in normal travel, so the
+  bots kept "regrouping" instead of hunting, and side() dropped creatures that would have joined the fight.
+  Regroup removed (switch, step and the side() filter). AA/AB were started with it on: killed, relaunched on Y.
+- AA runs (Y + rangedStand=false, 30 bots): composite 12.9K (x/1.21; Y 9.35K), 30-min geo 44.7K (Y 24.6K), deaths
+  10 (squirrels 2, was 6; 4 to foxes in zone 2). Best so far: its shaman at reach + 2.5-4 tiles from the foe its
+  creatures fight keeps them on kiting squirrels (8.5-tile leash). AB runs (Y + campBatch, 30 bots): 8.2K, dropped.
+- Squirrel fights (Y): 197 fights, 414 lost, 334 tamed; a lone squirrel at ratio 0.00 kills 2 creatures (it shoots
+  from 5 tiles, 80 dps, and backs off from its creatures). `-Djn.rangedMul=<k>` (test): a wild ranged creature counts
+  k times its damage for a live bot (prey, danger, farm species). `-Djn.huntStand=true` (test): hunting a ranged pack,
+  its shaman stops out of its reach. AC runs = AA + rangedMul 2.5; AD runs = AA again.
+- AD runs (AA again, 30 bots): composite 8.9K, 17 deaths; AA+AD (60 bots) 10.7K (x/1.14), 30-min geo 33.3K. So
+  rangedStand=false is at most a small gain (Y 9.35K); AA was a lucky draw. AC runs (AA + rangedMul 2.5, 30 bots):
+  8.35K, 8 deaths (no squirrel deaths), slower growth: dropped.
+- Its shaman's reach is 1 tile and it stands 3.5 tiles behind the foe its creatures fight, so it never hits; side()
+  still counted its 20 dps (at level 2 a third of the side: ratios looked 1.7x easier). `-Djn.sideNoShaman=true`
+  (test): side() leaves out its shaman's damage while it has creatures. AE runs = AA + that.
+- A death resets a live bot to its waystone's level with no army (level 1 in zone 1): the composite of bots that
+  never died (Y) is 12.5K, of those that died 4.8K. AA9: after the Rat King, 3 deaths in a row to foxes in zone 2.
+- Deaths (AD, 17): 9 after its army fell (fleeing alone), 3 "stepping back" behind its last 2 creatures with a threat
+  ratio of 4-32 (the step back came before the retreat check). Trace TR2: a lone shaman jittered on the spot for 6 s
+  (escape point 1 tile away, bees around it) and died; TR1: a lone level-2 shaman hunted a rat pack (kiting) and died.
+  `-Djn.safeShaman=true` (test): runs at once from a lost fight (threat > 3, or 2 creatures left and threat > 1.2),
+  stands 5 tiles back while the threat is over 0.8, alone hunts passive packs only. AF runs = AA + that.
+- AE runs (AA + sideNoShaman, 36 bots): composite 5.7K (x/1.23), 11 deaths: much worse. Stricter fights (the ratio
+  1.7x harder at level 2) slow growth more than the losses they save: dropped.
+- `-Djn.lossAware=<k>` (test): prey worth less than k times its average creature is not taken (packs after it
+  aside): a full army of sparrows skips mice and rats, hedgehogs skip squirrels. AG runs = AA + lossAware 1.
+- AF runs (AA + safeShaman, 36 bots): composite 8.1K (x/1.18), deaths 10 (0.28 a bot; AA+AD 0.45): fewer deaths,
+  no faster growth. Dropped.
+- Early pace (paper P1-P4 vs AA+AD): at 5 min live 0.49K lv 1.9 army 3.2 (paper 0.44K, 1.7, 3.9); at 10 min live
+  0.79K army 3.7 (paper 1.53K, 5.9); 15 min 2.55K (4.2K). The gap opens at 5-10 min (level 2: its army shrinks
+  while paper's fills); later live grows at paper's rate (x2 behind). First 15 min: army <= 1 for 24% of the time
+  (paper 13%), going to its camp 14%, fighting 31%, hunting 25%, heading to grounds 12%, resting 8%.
+- AH runs = AA + rest from 75% army health until 90% (was 60% -> 75%; tested in session c with 2 runs only).
+- AG runs (AA + lossAware 1, 36 bots): composite 8.9K, 16 deaths: no gain. Dropped.
+- Every variant since Y lands at 8-11K: within noise of each other. By outcome (AA+AD, 60 bots): bots with no death
+  and no wipe (5) reach a composite of 28.6K (paper 18.2K); wiped at least once, never died (34): 10.8K; died (21):
+  8.4K. Wipes are the gap. TW runs: traced bots (botTrace 0-2, two runs each) to see how wipes unfold.
+- TW traces (6 bots, 9 wipes): Morrow, going to its camp, 5 of 8 creatures 13-15 tiles behind (stuck on walls): a
+  sparrow pack killed the 3 near it, the others came one at a time. Vela hunting a Thornback Hare with 4 of 8 bees
+  11-12 tiles behind: same. Fight starts with a quarter of the army over 8 tiles away: 27% of 453 starts. Those
+  fights lose 1.42 creatures (together 1.00) and wipe 5.1% of the time (together 0.5%): 7 of the 9 wipes.
+  Followers walk straight at their place (no path finding, axis sliding only) and jump back only past 20 tiles;
+  hedgehogs and beetles (95, at most 209 with catch up) cannot keep up with the shaman (215+).
+- `-Djn.cohesion=true` (test): out of a fight its shaman walks at half pace while a quarter of its army trails over
+  6 tiles (4 s at most, then 10 s at full pace so stuck ones pass 20 tiles and jump back); before a calm prey it
+  waits (5 s at most, 6-14 tiles away) while a quarter trails. AI runs = AA + cohesion.
+- AH runs (AA + rest 0.75 -> 0.9, 36 bots): composite 4.4K (x/1.16): much worse. Every stricter rule so far (AE
+  ratio, AF safety, AG worth, AH rest) slows growth. AJ runs = AA + rest 0.45 -> 0.6 (less resting).
+- AI runs (AA + cohesion, 36 bots): composite 10.5K (x/1.18; AA+AD 10.7K), wipes 43 (1.19 a bot; AA+AD 1.65),
+  deaths 12 (0.33; 0.45). Fewer wipes, same growth.
+- Level-2 fights are 64% mice and rats in every batch (AG's worth rule changed nothing: those fights come to it,
+  aggressive rats and its creatures engaging anything within 5.5 tiles). With 6 rats a sparrow pack is ratio 0.62:
+  over the live 0.6, under paper's 0.7, so live bots stay on rats (captures thrown away, a full rat army) until a
+  rank lifts them. AK runs = AI with liveRatio 0.7, passiveRatio 0.75.
+- AJ runs (AA + rest 0.45 -> 0.6, 36 bots): composite 7.4K, 24 deaths: worse. Rest 0.6 -> 0.75 stays.
+  AL runs = AI again (cohesion baseline).
+- Creatures in fights (TW traces, 23K samples): 58% attacking, 8% hit with no target (leash: the foe is over 8.5
+  tiles from its shaman, kiting squirrels), 19% idle within 4 tiles of its shaman, 5% idle 4-8 tiles, 10% idle over 8
+  (stragglers). Its shaman stands 3.5 tiles from the foe: its rear formation slots are ~6.5 tiles away, past the
+  5.5-tile engage range. `-Djn.standTiles` / `-Djn.standHurtTiles` (test, defaults 2.5 / 4): AM runs = AI + 1.5 / 3.
+- AK runs (AI + liveRatio 0.7 / passiveRatio 0.75): 10.7K, 18 deaths, 10-min 1.0K. AL runs (AI again): 9.5K; AI+AL
+  (72 bots) 10.0K (x/1.12): cohesion no gain. AM runs (AI + stand 1.5 / 3): 9.9K, 10-min 1.2K (best early).
+- Heroes (HP/HL logs): live heroes are dead (respawning) a quarter of the time (3.7 alive of 4.9 deployed at 25-30
+  min); the hero share of power is about the same as paper (25-30%).
+- Stalled bots: many sit at level 2 with a full army near 1K for 10-15 min, wiped by "easy" fights (Garn: 6
+  creatures against 3 sparrows at 0.22, 2 kills; more sparrows joined, its creatures did 40% of their damage).
+- Noise by minute (AI+AL, 72 bots): sd of log power 0.58 at 5 min, 0.74 at 10, 1.07 at 15, 1.0-1.2 later. Early
+  tests now run 15 minutes and compare the 10/15-minute geo (paper 1.53K / 4.2K). AN = AM + ratios 0.7 / 0.75, AO =
+  AM again (16 runs each, 15 min).
+- AO runs (AM again, 15 min, 48 bots): 5/10/15-min geo 0.54K / 1.17K / 3.30K. AM+AO (84 bots): 0.55K / 1.20K /
+  3.16K (x/1.12) against AI+AL 0.39K / 0.89K / 2.26K: the closer stand is +35-40% early (paper 0.44 / 1.53 / 4.2).
+  AN (AM + ratios 0.7 / 0.75): 0.57K / 1.05K / 2.95K, no better. Deaths AM 0.47 a bot (AI+AL 0.38).
+- AQ runs = AM again over 30 min (late game); AR runs = AI + stand 1.0 / 2.5 (15 min).
+- AR runs (AI + stand 1.0 / 2.5, 15 min, 48 bots): 0.59K / 1.32K / 4.12K (paper 0.44 / 1.53 / 4.20), army at
+  10 min 5.2 (AM+AO 4.5), deaths 9. Closer is better again. AS = stand 0.5 / 2, AT = stand 0 / 2 (its shaman hits).
+- AS runs (stand 0.5 / 2, 15 min, 48 bots): 0.69K / 1.98K / 6.09K, army at 10 min 5.9, 10 deaths: AHEAD of paper
+  (0.44 / 1.53 / 4.20). AT (stand 0 / 2, its shaman in reach): 0.63K / 1.66K / 4.75K, 15 deaths: worse. Its shaman
+  1.5 tiles from the foe (just out of its reach, behind its creatures) lets the rear formation slots engage.
+  AU runs = AS over 30 min (48 bots).
+- AU runs (stand 0.5 / 2 + cohesion, 30 min, 48 bots): composite 22.2K (x/1.11) against paper 18.2K; 30-min median
+  69.4K (paper 64K), geo 57.8K (paper 66.3K); geo 2.1K / 6.8K / 16.9K / 36.5K at 10-25 min (paper 1.5 / 4.2 / 10.8 /
+  36.5); 4 live Rat King wins at 27-30 min; 24 deaths. GOAL REACHED. AQ (stand 1.5 / 3, 30 min): 15.2K.
+- Folded into defaults (switches stay for tests): liveRatio 0.6, passiveRatio 0.65, dangerSim and wideAvoid on
+  (=false turns off), rangedStand off, cohesion on, stand 0.5 / 2. Heroes log removed; side()/paperRatio restored.
+- Clean-up: the failed switches are gone (campBatch, preyRungs, rangedMul, huntStand, sideNoShaman, safeShaman,
+  lossAware, simPrey, shamanFights, rangedStand) with the [ARMY] trace; dangerSim, wideAvoid and cohesion are plain
+  code now. Dev switches kept: liveRatio, passiveRatio, retreatAt, restBelow, restUntil, standTiles, standHurtTiles,
+  levelWorth, farPacks, botTrace, watchBot.
+- CF runs (v4.11.1, no flags, 48 bots): composite 17.2K (x/1.15), geo 1.6K / 4.9K / 13.2K / 27.0K / 50.2K at
+  10-30 min, median 47K, 25 deaths, 3 Rat King wins (26-30 min). Same behaviour as AU (22.2K): 1.4 standard errors
+  apart, noise. AU+CF (96 bots): 19.5K (x/1.09) against paper 18.2K. Committed as v4.11.1 (M48).
+- Next ideas (the user's own play): farm one species to a full army, then the next rung; redeploy heroes often (a
+  live bot walks back only for heroes adding 20% power, or within 70 tiles); deaths are used to buy Leadership and
+  Taming (bots buy at every camp visit, also on respawn).

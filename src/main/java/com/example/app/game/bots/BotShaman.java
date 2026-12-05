@@ -353,7 +353,10 @@ public final class BotShaman {
                 case VITALITY -> 2;
                 case TAMING -> 1.5;
                 case WISDOM -> 1.2;
-                case WAR_CRY, SPIRIT_BOLT -> 1.1;
+                // 4.11.1: a live bot fights for real, and War Cry (+50% army damage for 6 s) ends fights before they cost
+                // creatures: it buys it early; on paper it does not change a fight
+                case WAR_CRY -> unit != null ? 4 : 1.1;
+                case SPIRIT_BOLT -> 1.1;
                 case FORTUNE -> 1;
                 case SWIFTNESS, COMPANIONS -> 0.8;
                 default -> 0.6;
@@ -403,6 +406,18 @@ public final class BotShaman {
 
     public boolean heroesToDeploy() {
         return !deployed.containsAll(bestHeroes());
+    }
+
+    /** Power its best heroes would add over those deployed now (4.11.1: a live bot walks back to a hut for it). */
+    public double heroGain() {
+        double gain = 0;
+        for (AnimalType t : bestHeroes()) {
+            gain += heroPower(t);
+        }
+        for (AnimalType t : deployed) {
+            gain -= heroPower(t);
+        }
+        return gain;
     }
 
     /** At a camp: deploys its best heroes (spawned at once when present). */
@@ -841,6 +856,17 @@ public final class BotShaman {
             }
             // The live rule (Lanchester: total health x total damage), so paper and live bots climb the same ladder
             if (paperRatio(t, t.averagePack()) <= r) {
+                best = t;
+            }
+        }
+        return best != null ? best : AnimalType.weakestOf(z);
+    }
+
+    /** The strongest regular species of zone z it beats: aggressive ones within ratio r, passive ones within passive. */
+    AnimalType farmSpecies(int z, double r, double passive) {
+        AnimalType best = null;
+        for (AnimalType t : AnimalType.natives(z)) {
+            if (!t.boss && !t.isElite() && paperRatio(t, t.averagePack()) <= (t.aggressive ? r : passive)) {
                 best = t;
             }
         }

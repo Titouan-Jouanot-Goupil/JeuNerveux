@@ -53,6 +53,8 @@ Each milestone is one commit; the version is in the commit message.
 | M44 | v4.8.1 | The world map shows how old a rival marker is | Done |
 | M45 | v4.9.0 | Bots keep up with the player; hire a Mercenary to hunt a rival; Race against the clock | Done |
 | M46 | v4.10.0 | Choose how far rivals may first appear (zone 1 to 9) | Done |
+| M47 | v4.11.0 | Full reality (rivals really play far from you), paper bots at a human's pace, a first step for live bots | Done |
+| M48 | v4.11.1 | Live bots grow like paper bots (shaman just behind its army, cohesion, value prey) | Done |
 
 ---
 
@@ -1386,3 +1388,44 @@ none by 50 in the other (1.3 won at 24, too fast; 3.2 was 190K at 10). Live: bef
 to level 1) and 1-4K at 30 minutes; now 2-10 deaths, a median about 4K, the best bots 20-54K at level 4; no live Rat
 King win yet. Longer rests, fight ratios 0.55 and 0.7, and an earlier retreat were tried and dropped. 3 live bots:
 60 FPS. No errors.
+
+## M48 — v4.11.1: live bots grow like paper bots
+
+The goal set by the user: live bots (real units) grow as fast as paper bots, both at about a human's pace (about 90K
+power at 30 minutes, the Rat King around 40). Reached after about 50 test batches (work log: FEATURE-LIVE-BOTS.md).
+- Its shaman stands just behind its creatures: half a tile beyond its reach from the foe they fight (2 tiles under 70%
+  health). It stood 2.5 tiles back, so its rear formation slots were past the 5.5 tiles at which creatures engage:
+  only 58% of its creatures fought. This was the decisive change (early pace +60%, ahead of paper). It also keeps an
+  army on kiting squirrels, the way the user plays them (behind the army, following the squirrels).
+- Hit hard (dead in under 6 s, or under 60% health), its shaman steps behind its creatures, at least 4 tiles from
+  its attackers, and dashes when about to fall. It stays with the fight while any creature fights or was hit in the
+  last 3 s (it walked off and its leashed creatures died from behind).
+- Retreat only when its creatures outrun their chasers, alone, or at 3 times its side (slow creatures falling back
+  were caught and died without hitting back).
+- Cohesion: out of a fight it walks at half pace while a quarter of its creatures trail over 6 tiles (4 s at most),
+  and waits for them before a calm pack (fights with stragglers wiped armies 10 times as often).
+- Prey: fights at a ratio of at most 0.6 (was 0.4; 0.65 for a calm passive pack alone, its army healthy), the packs
+  within 9 tiles counted; the fight worth the most per distance (captures over its weakest creature, experience), not
+  the pack's power (it hunted the nearest mice and rats); it leaves for its farm species' grounds when what is around
+  is worth under a quarter of a pack there.
+- It keeps 9.5-10 tiles from packs it would not beat easily (ratio over 0.45; elites 14), and away from an aggressive
+  pack a quick fight estimate says it loses to (`FightSim`, new: both sides hit the weakest first).
+- It walks back to its camp from anywhere in its zone for heroes adding a fifth of its power, or for ranks 4 minutes
+  after its last visit; a live bot buys War Cry early (weight 4, paper 1.1).
+- Wars between live bots: a bot whose army falls with its hostile rival close by is beaten as in a duel far away
+  (`Diplomacy.beaten`: the war ends, 4 minutes apart, no new fight for 10); no chase with no army or under 80% of
+  the enemy's power (paper too).
+- Dev switches: `-Djn.watchBot`, `-Djn.passiveRatio`, `-Djn.standTiles`, `-Djn.standHurtTiles`, `-Djn.levelWorth`
+  (and the 4.11.0 ones), all listed in README-LARGE; autopilot test log `[FIGHT]`.
+- Tried and dropped (logged): the fight estimate as a prey veto or prey picker, prey only near its farm species,
+  regrouping, a shaman fighting in reach, fewer camp trips, ranged foes counted heavier, standing out of a ranged
+  foe's reach, leaving its shaman out of the ratio, running at once from lost fights, skipping low-value prey, longer
+  rests.
+- READMEs, MECHANICS, HANDOFF.
+
+Checks (30 game minutes at 6x, 3 bots from zone 1 per run, the player sent to zone 6, scratch saves): 96 live bots
+(32 runs, half before the clean-up with the same values as test flags, half after with no flag): composite power
+(geometric mean over 15-30 minutes) 19.5K (x/1.09) against 18.2K for paper (12 bots); geometric mean 1.9K / 5.8K /
+14.9K / 31.4K / 53.8K at 10/15/20/25/30 minutes (paper 1.5 / 4.2 / 10.8 / 36.5 / 66.3K); median 54K at 30 minutes;
+7 Rat King wins at 26-30 minutes; about 0.5 deaths a bot. At v4.11.0 the same test gave live bots a median about
+1K at 30 minutes and 24 deaths for 9 bots. No errors.

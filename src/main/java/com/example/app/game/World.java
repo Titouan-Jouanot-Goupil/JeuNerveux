@@ -462,10 +462,16 @@ public class World {
         flushAdds();
         effects.update(dt);
 
-        if (player != null) {
+        Unit watched = WATCH_BOT >= 0 && WATCH_BOT < bots.size() ? bots.get(WATCH_BOT).unit : null;
+        if (watched != null) {
+            camera.follow(watched.x, watched.y, dt);   // dev tests: -Djn.watchBot=<bot index>, the camera follows it
+        } else if (player != null) {
             camera.follow(player.x, player.y, dt);
         }
     }
+
+    /** Dev tests (4.11.1): the camera follows this bot while it is live (-Djn.watchBot=<index>), -1 for the player. */
+    private static final int WATCH_BOT = Integer.getInteger("jn.watchBot", -1);
 
     // Active window: only this square around each simulation centre is simulated (huge worlds)
     public static final int ACTIVE_TILES = 160;

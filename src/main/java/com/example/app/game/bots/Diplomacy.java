@@ -142,6 +142,37 @@ public final class Diplomacy {
         nextMove[h][k] = w.time + AVOID_SECONDS;
     }
 
+    /**
+     * 4.11.1: bot l's army fell in its fight with rival bot v close by: like the loser of a duel far away, it is beaten
+     * and the fight is over. Their war ends (a grudge too: revenge taken, or given up), l keeps away from v for 4
+     * minutes and neither picks a fight with the other as long. Live shamans run once their creatures fall, so two
+     * rivals of the same strength fought on for 30 minutes and neither grew; far away the first duel settles it. Fights
+     * with the player are not settled this way.
+     */
+    public void beaten(int l, int v) {
+        if (!valid(l, v) || l == Unit.TEAM_PLAYER || v == Unit.TEAM_PLAYER || !hostile(l, v)) {
+            return;
+        }
+        BotShaman lb = w.botOfTeam(l), vb = w.botOfTeam(v);
+        if (lb == null || vb == null) {
+            return;
+        }
+        makePeace(l, v);
+        if (challenged[l] == v) {
+            challenged[l] = -1;
+        }
+        if (challenged[v] == l) {
+            challenged[v] = -1;
+        }
+        avoidUntil[l][v] = w.time + AVOID_SECONDS;
+        refuseUntil[l][v] = w.time + AVOID_SECONDS;
+        nextMove[l][v] = w.time + 600;     // the loser does not challenge its victor again for 10 minutes
+        nextMove[v][l] = w.time + 600;     // nor the victor its loser (an Honorable challenged again 4 minutes later)
+        lb.say("Enough...");
+        System.out.printf("[BOT] %s beats %s (its army fell): the fight is over%n", vb.name, lb.name);
+        w.event(vb.name + " (" + vb.personality.displayName + ") beat " + lb.name + " (" + lb.personality.displayName + ")", vb.color);
+    }
+
     /** Ends any hostility (and grudge) between a and b. */
     public void makePeace(int a, int b) {
         if (!valid(a, b)) {
@@ -734,6 +765,11 @@ public final class Diplomacy {
             }
             // Self-defence fights only last while the enemy is close; grudges and declared attacks go further
             boolean chase = grudge[t][o] || hostileUntil[t][o] - w.time > DEFEND_SECONDS;
+            if (b.armySize() == 0 || b.power() < power(o) * 0.8) {
+                // 4.11.1: with no army, or much weaker, it does not go after its enemy (it rebuilds first; it still
+                // defends itself close by): a vengeful bot chased its foe alone for 20 minutes, beaten back again and again
+                chase = false;
+            }
             double d = tilesBetween(t, o);
             double reach = chase ? (grudge[t][o] ? 1e9 : ENCOUNTER_TILES * 2) : 10;
             if (d < reach && d < bestD) {
