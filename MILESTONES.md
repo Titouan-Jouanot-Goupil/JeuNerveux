@@ -55,6 +55,7 @@ Each milestone is one commit; the version is in the commit message.
 | M46 | v4.10.0 | Choose how far rivals may first appear (zone 1 to 9) | Done |
 | M47 | v4.11.0 | Full reality (rivals really play far from you), paper bots at a human's pace, a first step for live bots | Done |
 | M48 | v4.11.1 | Live bots grow like paper bots (shaman just behind its army, cohesion, value prey) | Done |
+| M49 | v4.12.0 | The hero panel, bestiary, leaderboard and world map keep the game running | Done |
 
 ---
 
@@ -1429,3 +1430,19 @@ Checks (30 game minutes at 6x, 3 bots from zone 1 per run, the player sent to zo
 14.9K / 31.4K / 53.8K at 10/15/20/25/30 minutes (paper 1.5 / 4.2 / 10.8 / 36.5 / 66.3K); median 54K at 30 minutes;
 7 Rat King wins at 26-30 minutes; about 0.5 deaths a bot. At v4.11.0 the same test gave live bots a median about
 1K at 30 minutes and 24 deaths for 9 bots. No errors.
+
+## M49 — v4.12.0: panels that keep the game running
+
+The user asked that the leaderboard, the bestiary, the hero panel and the map stop pausing the game.
+- The hero panel [H], the bestiary [B] and the leaderboard [L] keep the world running: the shaman still moves, uses
+  its abilities and fights, and the rivals keep playing. The pause menu, a merchant's shop, a talk with a rival and
+  the achievements list still pause it.
+- Their backdrop is lighter (dim 70, was 150), so the running world shows around and through the panel.
+- They close when the run ends, so none stays over the end title.
+- The world map [M] already kept the game running (no change).
+- READMEs (key table, jar name; README-LARGE still named the 3.6.0 jar).
+
+Checks: a scripted run opened each panel and captured it twice, 3 s apart. Under the hero panel the shaman walked
+on (clock 0:07 to 0:10, its camp 7 then 8 tiles away). Under the leaderboard it killed its first rat ("New species:
+Rat" behind the panel), and under the world map its army grew from 0 to 1. The rivals' kills rose under every
+panel. The text stays readable; no errors.

@@ -125,7 +125,14 @@ public class PlayScreen implements Screen {
                 dragging = false;
             }
         }
-        world.paused = paused || heroPanel || bestiary || shop >= 0 || talk != null || leaderboard || achievements;
+        if (world.ending) {
+            // The run ends: no panel stays open over the end title
+            heroPanel = false;
+            bestiary = false;
+        }
+        // The hero panel, the bestiary, the leaderboard and the world map keep the game running (the shaman still
+        // moves and fights); the pause menu, a shop, a talk and the achievements pause it
+        world.paused = paused || shop >= 0 || talk != null || achievements;
         world.update(dt);
     }
 

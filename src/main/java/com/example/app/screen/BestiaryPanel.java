@@ -21,6 +21,7 @@ import java.util.List;
  * their army copy (always tamed when defeated); the hovered line gives the hero's stats.
  * Wild and army columns are grouped under colored headers; Lv is the level of the wild creature (the shaman's level
  * it matches), colored against the shaman's level.
+ * The game keeps running while it is open.
  */
 public final class BestiaryPanel {
 
@@ -37,7 +38,7 @@ public final class BestiaryPanel {
     }
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
-        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 150);
+        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 70);
         int pw = 748, ph = 556, px = (gc.screenWidth - pw) / 2, py = (gc.screenHeight - ph) / 2;
         Gui.panel(g2, px, py, pw, ph);
 

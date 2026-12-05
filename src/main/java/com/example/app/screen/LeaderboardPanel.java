@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * The rival shamans' leaderboard (Adventure): the player and the bots (up to 5), ranked by bosses beaten, then level, then
  * power, with their personality, zone, kills, rivals beaten, deaths and their relation with the player. Opened with
- * [L] or from the pause menu; the game is paused while it is open.
+ * [L] or from the pause menu; the game keeps running while it is open.
  */
 public final class LeaderboardPanel {
 
@@ -32,7 +32,7 @@ public final class LeaderboardPanel {
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        Gui.dim(g2, sw, sh, 150);
+        Gui.dim(g2, sw, sh, 70);
         List<Row> rows = rows(w);
         int rowH = 42, pw = 740, ph = 112 + rows.size() * rowH + 40, px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Gui.panel(g2, px, py, pw, ph);

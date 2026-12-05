@@ -13,7 +13,7 @@ import java.awt.*;
 
 /**
  * Overlay (key H) to deploy or recall hero animals (Adventure: at a camp hut only), one page per zone: its regular species, then its elites, mini
- * bosses and boss. The world is paused while it is open.
+ * bosses and boss. The game keeps running while it is open (the backdrop is only lightly dimmed).
  */
 public final class HeroPanel {
 
@@ -44,7 +44,7 @@ public final class HeroPanel {
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
         HeroRoster r = w.heroes;
-        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 150);
+        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 70);
         int pw = 700, ph = 520, px = (gc.screenWidth - pw) / 2, py = 50;
         Gui.panel(g2, px, py, pw, ph);
         Gui.textCentered(g2, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
