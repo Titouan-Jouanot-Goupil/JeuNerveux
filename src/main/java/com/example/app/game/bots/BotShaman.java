@@ -44,6 +44,11 @@ public final class BotShaman {
      * 40 (paper bots: 40-90K at 30 minutes, first Rat King win from 33 minutes).
      */
     public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "0.9"));
+    /**
+     * Length of a farm fight and of a boss fight on paper, for the share of it War Cry covers (6 s): live bots' real
+     * fights last 7 s (median), their Rat King fights 20-35 s (4.13.0).
+     */
+    static final double FARM_FIGHT_SECONDS = 7, BOSS_FIGHT_SECONDS = 30;
     /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
     public static final double FAR_SPEED = 150;
     /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
@@ -259,7 +264,23 @@ public final class BotShaman {
     /** Fight ratio of its side (paper army) against a wild pack of n creatures of species t. */
     double paperRatio(AnimalType t, double n) {
         double[] s = side();
-        return fightRatio(s[0], s[1], t.hp * n, t.dmg / t.atk * n);
+        double hp = s[0], dps = s[1];
+        if (unit == null) {
+            // On paper (4.13.0): its shaman's abilities, as in a live fight: one Rally heals its side by a quarter, War
+            // Cry (once bought) covers most of the fight. Without them the ladder past zone 1 has rungs no full army of
+            // the rung below beats by the fight ratio (sprite -> goblin archer 1.33), so paper bots stalled for an hour
+            hp *= 1 + Abilities.RALLY_ARMY_HEAL;
+            dps *= warCryMul(FARM_FIGHT_SECONDS);
+        }
+        return fightRatio(hp, dps, t.hp * n, t.dmg / t.atk * n);
+    }
+
+    /** Average damage multiplier of War Cry (x1.5 damage, x1.2 attack speed for 6 s) over a fight this long, once bought. */
+    double warCryMul(double seconds) {
+        if (rank(Upgrade.WAR_CRY) <= 0) {
+            return 1;
+        }
+        return 1 + (Abilities.WAR_CRY_DMG * Abilities.WAR_CRY_SPEED - 1) * Math.min(1, Abilities.WAR_CRY_TIME / seconds);
     }
 
     double shamanPower() {
@@ -296,21 +317,40 @@ public final class BotShaman {
         int lvl = Progression.entryLevel(z + 1);
         double ref = Progression.expectedArmy(lvl, z) * tamedPower(AnimalType.strongestOf(z))
                 + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanHpMul(lvl), AdventureMode.SHAMAN_DMG / 0.6);
-        return Math.max(0.01, Math.min(0.95, 0.25 * Math.pow(power() / ref, 4)));
+        double p = power();
+        if (unit == null) {
+            // On paper (4.13.0): one Rally (a quarter of its health back) and one War Cry in a 30 s boss fight; the 25%
+            // reference (BalanceSim) leaves abilities out, and live bots won all their Rat King fights
+            p *= Math.sqrt(1 + Abilities.RALLY_ARMY_HEAL) * warCryMul(BOSS_FIGHT_SECONDS);
+        }
+        return Math.max(0.01, Math.min(0.95, 0.25 * Math.pow(p / ref, 4)));
     }
 
-    /** Ready to fight its zone boss: good odds, or fair odds after a long time in the zone. */
+    /** Ready to fight its zone boss: good odds, or fair odds after a long time in the zone once its power stops growing. */
     public boolean bossReady() {
         if (zone >= Progression.ZONES || bossBeaten[zone]) {
             return false;
         }
         double p = bossOdds(zone);
-        return p >= 0.45 || (zoneTime > 20 * 60 && p >= 0.25);
+        // 4.13.0: not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a
+        // plateau, and a lost one sends it back to the zone's entry level with no army
+        return p >= 0.45 || (zoneTime > 20 * 60 && p >= 0.25 && !powerGrowing());
     }
 
-    /** Ready to go on to the next zone (its boss beaten, about the level of the next zone). */
+    /** Ready to go on to the next zone: its boss beaten, about the level of the next zone (4.13.0: a level lower once its army is full again). */
     public boolean wantsNextZone() {
-        return zone < adv.info().zones - 1 && bossBeaten[zone] && level >= Progression.entryLevel(zone + 1) - 1;
+        if (zone >= adv.info().zones - 1 || !bossBeaten[zone]) {
+            return false;
+        }
+        int need = Progression.entryLevel(zone + 1) - 1;
+        return level >= need || (level >= need - 1 && armySize() >= armyCap());
+    }
+
+    private double powerBefore, powerNow, powerAt = -1e9;
+
+    /** Its power grew by a tenth or more over the last 5 to 10 minutes. */
+    boolean powerGrowing() {
+        return powerBefore > 0 && powerNow > powerBefore * 1.1;
     }
 
     // ------------------------------------------------------------------ progression
@@ -353,9 +393,9 @@ public final class BotShaman {
                 case VITALITY -> 2;
                 case TAMING -> 1.5;
                 case WISDOM -> 1.2;
-                // 4.11.1: a live bot fights for real, and War Cry (+50% army damage for 6 s) ends fights before they cost
-                // creatures: it buys it early; on paper it does not change a fight
-                case WAR_CRY -> unit != null ? 4 : 1.1;
+                // 4.11.1: War Cry (+50% army damage for 6 s) ends fights before they cost creatures: it buys it early
+                // (4.13.0: on paper too, where its fights now count it)
+                case WAR_CRY -> 4;
                 case SPIRIT_BOLT -> 1.1;
                 case FORTUNE -> 1;
                 case SWIFTNESS, COMPANIONS -> 0.8;
@@ -678,6 +718,12 @@ public final class BotShaman {
             dematerialize();
         }
         zoneTime += dt;
+        if (w.time - powerAt >= 300) {
+            // Its power every 5 minutes: still growing fast, it waits for better odds before a fair-odds boss fight
+            powerBefore = powerNow;
+            powerNow = power();
+            powerAt = w.time;
+        }
         if (unit != null) {
             x = unit.x;
             y = unit.y;

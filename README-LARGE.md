@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.12.0.jar
+java -jar build\libs\JeuNerveux-4.13.0.jar
 ```
 
 ### Launch options
@@ -441,7 +441,12 @@ meet them anywhere.
   of the best species of its zone it beats at a fight ratio of at most 0.7 (each creature falls with half the
   fight's health cost), with their xp, essence, gold and captures, camp purchases, and boss
   attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
-  the zone). A won fight costs 70% of its army; a lost one is a death. It wanders over its zone while it farms, so it can be met
+  the zone once its power stops growing). A won fight costs 70% of its army; a lost one is a death. Its paper
+  fights count its shaman's abilities as a live fight has them (4.13.0): Rally (+25% health) and, once bought, War
+  Cry over a 7 s fight (x1.69 damage), or a 30 s boss fight (power x1.30). It goes on to the next zone once its
+  boss is beaten, from one level under the next zone's entry level (two under once its army is full again).
+  Measured over 48 paper bots (4.13.0): all reach zone 5 by 200 game minutes, median 153; median minutes per
+  zone 39 / 51 / 27 / 26 for zones 1-4 (zone 2: a level-5 plateau on Forest Sprites before Goblin Archers). It wanders over its zone while it farms, so it can be met
   anywhere there. Work log of the live bots (tests, what worked, what failed, ideas): `FEATURE-LIVE-BOTS.md`.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.

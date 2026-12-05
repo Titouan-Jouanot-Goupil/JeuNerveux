@@ -56,6 +56,7 @@ Each milestone is one commit; the version is in the commit message.
 | M47 | v4.11.0 | Full reality (rivals really play far from you), paper bots at a human's pace, a first step for live bots | Done |
 | M48 | v4.11.1 | Live bots grow like paper bots (shaman just behind its army, cohesion, value prey) | Done |
 | M49 | v4.12.0 | The hero panel, bestiary, leaderboard and world map keep the game running | Done |
+| M50 | v4.13.0 | Paper bots from zone 1 to zone 5 in time (abilities in paper fights, boss timing, next-zone level) | Done |
 
 ---
 
@@ -1446,3 +1447,32 @@ Checks: a scripted run opened each panel and captured it twice, 3 s apart. Under
 on (clock 0:07 to 0:10, its camp 7 then 8 tiles away). Under the leaderboard it killed its first rat ("New species:
 Rat" behind the panel), and under the world map its army grew from 0 to 1. The rivals' kills rose under every
 panel. The text stays readable; no errors.
+
+## M50 — v4.13.0: paper bots from zone 1 to zone 5 in time
+
+The user's goal: a live bot grows from zone 1 (the player's start) to zone 5 at 30-40 game minutes a zone, at most
+50 in any zone, so it reaches zone 5 by 200 minutes; first check that paper bots make it, and commit any paper
+change before the live test.
+- First test (v4.12.0, 48 paper bots, 220 game minutes, god player sent to zone 10): far too slow. Zone 2 at a
+  median 60 minutes, zone 3 by 21 of 48 bots, zone 4 by none. In zone 1 bots tried the Rat King at 25-40% odds,
+  and a loss sends a bot back to level 1 with no army. From zone 2 on, most rungs of the ladder were out of reach
+  of a full army of the rung below by the paper fight ratio 0.7 (Forest Sprite → Goblin Archer: 1.33), and
+  bots sat 80-110 minutes on one species.
+- Paper fights now count the shaman's abilities, as live fights have them: Rally (+25% health) and, once bought,
+  War Cry over a 7 s fight (×1.69 damage; live bots' real fights last 7 s, median of 11 000). Paper boss odds count
+  one Rally and one War Cry in a 30 s boss fight (power ×1.30): the 25% reference (BalanceSim) leaves abilities
+  out, and live bots had won all 7 of their Rat King fights. Bots buy War Cry early on paper too (weight 4).
+- The fair-odds boss fight (25% after 20 minutes in the zone) waits while the bot's power still grows (10% in 5
+  minutes): such tries fired during the climb after a plateau and mostly failed (Alpha Fox: about 19%).
+- A bot goes on to the next zone a level lower than before once its army is full again (it waited about 8
+  minutes for level 8 after the Alpha Fox).
+- Tried and dropped: Spirit Bolt in paper fights (no measurable gain).
+- MECHANICS (bot table: purchases, paper farming, boss attempt, new Next zone row), README-LARGE (bots), READMEs
+  (jar), FEATURE-LIVE-BOTS.md (work log, goal 2).
+
+Checks: 48 paper bots, 220 game minutes (16 runs of 3, KIND / HONORABLE / VENGEFUL starting in zone 1): all 48 in
+zone 5 by 200 minutes, median 153 (was none in zone 4 by 220). Median minutes per zone 39 / 51 / 27 / 26 for zones
+1-4. Zone 2 is at the 50-minute limit: a level-5 plateau on Forest Sprites (a level costs about 20 packs at 0.9 a
+minute) before Goblin Archers. Deaths 0.4-1.2 a bot per zone; zone 1 composite 32K (106K at 30 minutes, the
+user's pace about 90K). Live bots are unchanged by the paper rules; the boss-timing and next-zone rules are shared.
+No errors.

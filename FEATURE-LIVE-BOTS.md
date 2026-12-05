@@ -1,4 +1,58 @@
-# FEATURE: live bots grow like paper bots (v4.11.0 - v4.11.1)
+# FEATURE: live bots grow like paper bots (v4.11.0 - v4.11.1), then zone 1 to zone 5 (after v4.12.0)
+
+## Goal 2 (2026-12-05): zone 1 to zone 5
+- User: a live bot grows from zone 1 (the player's start) to zone 5, aiming at 30-40 game min a zone, at most 50
+  min in any zone before it reaches the next. Finish line (user's choice): reach zone 5 (beat bosses 1-4), so by
+  200 game min.
+- Order (user): test paper bots first; commit any paper change before the live test. If live bots fall short: keep
+  tuning the live brain until they make it (user's choice), a milestone commit per kept change.
+- Test: `ZONE=10 pace.sh <name> paper|real 220` (god player sent to zone 10, out of the bots' way), 16 runs x 3
+  bots (KIND/HONORABLE/VENGEFUL, zone 1). `zones.sh [-v] <runs>`: minute each bot reached zones 2-5 and beat bosses
+  1-4, median minutes per zone (enter->boss, boss->leave), bots in zone 5 by 200 / 220 min, goal shares per zone.
+- Paper rules (code): boss tried at odds >= 45%, or >= 25% after 20 min in the zone; it travels on once its own boss
+  is beaten and it is at least level 4 / 8 / 12 / 16 (`wantsNextZone`).
+- ZP1-16 (paper, v4.12.0, 48 bots): FAR too slow. Zone 2 reached at a median 60 min (boss 1 at 59), zone 3 by 21/48
+  (135-215 min), zone 4 by none. Two causes:
+  - Zone 1: tries the Rat King at 25-40% odds after 20 min; a loss = death = back to level 1, no army, about 20 min
+    to rebuild (`respawnAt`), so 2-3 tries.
+  - Zone 2+: a ladder wall. Lanchester ratio of a full army of the rung below (expected size, `expectedArmy`) vs the
+    next rung's average pack: zone 1 0.30-0.63 (climbable at 0.7), zones 2-4 often 0.9-1.7 (sprite -> goblin
+    archer 1.33, scarab -> camel 1.68, swamp witch -> wisp 6.9). BalanceSim balances each rung to a coin flip with
+    behaviours, Lanchester sees 1+. Paper bots sat 80-110 min at 1.4M with 12 sprites, level 6 (xp falls off, so
+    no levels) until a Leadership rank let them through. Live bots (ratio 0.6) will hit the same walls.
+- Live fights use Rally (+25% army health, every 30 s) and War Cry (x1.5 damage x1.2 speed for 6 s, every 40 s:
+  x1.8 at a fight's start); paper fights, paper boss odds and BalanceSim leave them out. Live bots won 7/7 Rat King
+  fights in AU/CF (at 70-205K), paper odds there: 1-47%.
+- Paper boss odds = BalanceSim first defeats (full army of the strongest: Rat King 31%, Alpha Fox 15%, Bog Hydra
+  20%, Sand Wyrm 47%); the user chose 25% for that (without abilities).
+- Test switches (BotShaman, paper only: `unit == null`): `jn.paperAbilities` (paper fights: health x1.25, damage x
+  War Cry over a 10 s fight = x1.48 once bought), `jn.bossAbilities` (paper boss odds: power x √1.25 x War Cry over
+  30 s = x1.30), `jn.paperWarCry` (purchase weight, live 4, paper 1.1).
+- PA1-12 (paper fights with abilities, War Cry weight 4, 36 bots): zone 3 by all (median 140), zone 4 22/36, zone 5
+  4/36; zones 53 / 65 / 78 min. The ladder climbs; boss luck dominates (one bot lost 7 Rat King fights, 26-60%).
+- PB1-12 (PA + boss odds with abilities, 36 bots): zone 5 by 35/36 (median 182, 32 by 200 min); zones 38 / 52 / 39
+  / 46 min (zone 2: 43 to the boss, 9 waiting for level 8). Deaths 1-1.6 per zone.
+- Live fight lengths (AU/CF [FIGHT], 11K fights): median 5 s, real fights (r > 0.3) 7 s, p75 11; Rat King fights
+  20-35 s. So the farm fight length is 7 s (War Cry x1.69), boss 30 s (x1.16).
+- Folded in (paper only, no switch): abilities in paper fights (7 s) and paper boss odds (30 s), War Cry weight 4.
+- PC1-16 (folded, no flags, 48 bots): zone 5 by 48/48 (median 153, all by 200); zones 38 / 54 / 26 / 27 min.
+  Zone 1 paper composite 32K (106K at 30 min; was 16.6K). Zone 2 still over: a sprite plateau at level 5 (army
+  10, 1.1M) for 16-24 min until level 6 unlocks goblin archers, then 12-16 min to stags and the boss; then 8 min
+  waiting for level 8 after the Alpha Fox (won at level 7). Zone 2 per bot: 28-93 min.
+- PD1-12 (`jn.levelGate=2`: also goes on a level lower once its army is full again; shared with live): zone 2
+  boss->leave 8 -> 4 min; zones 40 / 48 / 28 / 29; zone 5 by 36/36 (median 153).
+- PF1-12 (PD + paper Spirit Bolt, 8% of every foe's health): zones 36 / 54 / 31 / 30, no gain (noise). Dropped.
+- Zone 2 enter->boss over batches: 43-50 min. The level-5 sprite plateau is xp: a level costs ~20 packs of its rung
+  (`xpToNext`), 0.9 packs a minute. A lost boss fight = back to the zone's entry level with no army = the plateau
+  again. Boss tries (PD+PF): mostly at 40-59% (won ~50%); the fallback ones at 20-39% won 16-39% (Alpha Fox 32
+  tries ~19%), many fired while the power still doubled every few minutes after the plateau.
+- PG1-16 (`jn.levelGate=2` + `jn.bossWait`: the 25%-after-20-min fallback waits while its power grew 10% in the
+  last 5-10 min; shared with live, 48 bots): zone 5 by 48/48 (median 153); zones 39 / 51 / 27 / 26; fewer deaths
+  (zone 4 0.4 a bot, was 0.9; zone 1 1.2, was 1.6). Zone 2 unchanged: its time is the level-5 plateau (pace /
+  balance, not a bot rule).
+- PAPER DONE: folded (no switches) and committed as v4.13.0 (M50). Paper verdict: all reach zone 5 by 200 min,
+  zone 2 at the 50-min limit.
+- Next: live test LZ1-16 (`ZONE=10 pace.sh LZn real 220`) on the v4.13.0 build.
 
 ## Goal
 - Live bots (real units, `BotBrain`) grow at roughly the paper pace (`BotShaman.farUpdate`).
