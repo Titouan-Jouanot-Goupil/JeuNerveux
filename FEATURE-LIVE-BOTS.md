@@ -383,3 +383,7 @@
 - Next ideas (the user's own play): farm one species to a full army, then the next rung; redeploy heroes often (a
   live bot walks back only for heroes adding 20% power, or within 70 tiles); deaths are used to buy Leadership and
   Taming (bots buy at every camp visit, also on respawn).
+- Hero updates (after v4.11.1): bots leave on average 15% of their power in better heroes not yet deployed (HB, 12
+  bots: over 8% in 36% of the samples). HT runs (walk back for heroes adding 8% of its power, was 20%, 48 bots): gap
+  7.7%, 20% more camp trips, composite 17.4K (x/1.12) against 19.5K: no gain, the walk costs what the heroes bring.
+  Not kept. One species to a full army: bots already do it (a partial army fails the 0.6 ratio of the next species).
