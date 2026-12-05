@@ -20,8 +20,8 @@ import java.util.List;
  */
 public final class LeaderboardPanel {
 
-    private static final Color ROW = new Color(36, 42, 58, 230);
-    private static final Color YOU = new Color(70, 62, 34, 240);
+    private static final Color ROW = new Color(36, 42, 58, 120);
+    private static final Color YOU = new Color(70, 62, 34, 160);
 
     private LeaderboardPanel() {
     }
@@ -32,10 +32,10 @@ public final class LeaderboardPanel {
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        Gui.dim(g2, sw, sh, 70);
+        // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
         List<Row> rows = rows(w);
         int rowH = 42, pw = 740, ph = 112 + rows.size() * rowH + 40, px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "Rival shamans", px + 20, py + 38, Gui.H1, Gui.GOLD);
         Gui.textRight(g2, "Ranked by bosses beaten, level, power", px + pw - 20, py + 36, Gui.SMALL, Gui.MUTED);
         int[] cx = {px + 46, px + 160, px + 262, px + 296, px + 342, px + 402, px + 470, px + 520, px + 574, px + 634};
@@ -68,7 +68,7 @@ public final class LeaderboardPanel {
                     friend ? new Color(130, 230, 140) : foe ? new Color(255, 110, 90) : Gui.MUTED);
             y += rowH;
         }
-        Gui.textCentered(g2, "Esc / " + Keybinds.first(Keybinds.Action.LEADERBOARD) + ": close   Kills this run for you, all time for the rivals",
+        Gui.textCentered(g2, "Esc / " + Keybinds.first(Keybinds.Action.LEADERBOARD) + ": close   Kills of all runs (a death keeps them)",
                 sw / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
     }
 
@@ -77,7 +77,7 @@ public final class LeaderboardPanel {
         SaveData save = SaveData.get();
         int zone = w.mode instanceof AdventureMode adv && w.player != null ? Math.max(0, adv.zoneAt(w.player.x, w.player.y)) : 0;
         rows.add(new Row("You", "-", Gui.GOLD, w.level, zone, save.bossesDefeated(), w.diplomacy.power(Unit.TEAM_PLAYER),
-                w.stats.kills, w.rivalsBeaten, "-", "", true, w.player == null || w.player.dead));
+                save.totalKills + w.stats.kills, w.rivalsBeaten, "-", "", true, w.player == null || w.player.dead));
         for (BotShaman b : w.bots) {
             int bosses = 0;
             for (boolean x : b.bossBeaten) {

@@ -55,6 +55,8 @@ public final class Behaviors {
     private final World w;
     private final int ts;
     public final ArrayList<Projectile> projectiles = new ArrayList<>();
+    /** Test counters (autopilot [SHOTS] line): damage shots fired and hits, all and at shamans (4.14.0). */
+    public long shots, hits, shamanShots, shamanHits;
     private final ArrayList<Unit> scratch = new ArrayList<>();
     private final ArrayList<Unit> expired = new ArrayList<>();
 
@@ -281,6 +283,10 @@ public final class Behaviors {
         switch (a.kind) {
             case RANGED, HEALER -> {
                 double dmg = a.effectiveDamage();
+                shots++;
+                if (v.type == null) {
+                    shamanShots++;
+                }
                 Color c = a.kind == HEALER ? new Color(200, 230, 255) : colorOf(a);
                 projectiles.add(new Projectile(a, v, dmg, ts * PROJECTILE_SPEED, c, ts * (a.boss ? 0.2 : 0.1), a.type.has("venom"), false));
                 if (a.boss && a.type.has("multi")) {
@@ -289,6 +295,7 @@ public final class Behaviors {
                     int extra = 0;
                     for (Unit o : scratch) {
                         if (o != v && !o.dead && extra < 2) {
+                            shots++;
                             projectiles.add(new Projectile(a, o, dmg * 0.7, ts * PROJECTILE_SPEED, c, ts * 0.16, a.type.has("venom"), false));
                             extra++;
                         }
@@ -530,6 +537,10 @@ public final class Behaviors {
                 }
             }
             if (hit != null) {
+                hits++;
+                if (hit.type == null) {
+                    shamanHits++;
+                }
                 Unit src = p.source.dead ? null : p.source;
                 w.damage(hit, p.damage, src != null ? src : p.source);
                 if (p.venom) {

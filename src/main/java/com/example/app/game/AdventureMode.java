@@ -246,9 +246,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         runStartX = sx;
         runStartY = sy;
         w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
-        if (startZone > 0) {
-            // Start at the level expected when entering that zone
-            w.level = Progression.entryLevel(tier(startZone));
+        // Start at the level the shaman had (4.14.0: a death keeps it), or the one expected when entering that zone
+        int entry = startZone > 0 ? Progression.entryLevel(tier(startZone)) : 1;
+        w.level = Math.max(save.level, entry);
+        w.xp = save.level >= entry ? save.xp : 0;
+        w.stats.level = w.level;
+        if (w.level > 1) {
             w.refreshPlayerStats();
             w.updateArmyCap();
             w.player.hp = w.player.maxHp;
@@ -865,6 +868,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.gc.screenWidth, w.gc.screenHeight);
     }
 
+    /** 4.14.0: the day clock follows the season calendar of the save, so it goes on across runs and deaths. */
+    @Override
+    public double clockTime() {
+        return SaveData.get().calendar;
+    }
+
     /** The season calendar runs with Adventure play (across runs); a new season sends the flocks on their way. */
     private void updateSeason(double dt) {
         SaveData save = SaveData.get();
@@ -979,11 +988,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
         save.runs++;
         save.totalKills += w.stats.kills;
+        // 4.14.0: a death keeps the shaman's level (the next run starts at it, or at the waystone's level if higher)
+        save.level = Math.max(1, w.level);
+        save.xp = w.xp;
         if (save.cycleWon) {
             // The Ember Dragon fell during this run: the next cycle is harder and starts from the meadow
             save.cycleWon = false;
             save.victories++;
             save.cycle++;
+            save.level = 1;
+            save.xp = 0;
             java.util.Arrays.fill(save.bossDefeated, false);
             java.util.Arrays.fill(save.sideGateOpen, false);
             save.waystone = 0;

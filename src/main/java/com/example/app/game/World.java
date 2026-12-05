@@ -405,12 +405,17 @@ public class World {
             } else if (u.moveX > 0.1) {
                 u.facingLeft = false;
             }
+            double ox = u.x, oy = u.y;
             if (dx != 0 || dy != 0) {
                 moveWithCollisions(u, dx, dy);
             }
             if (u.team == Unit.TEAM_PLAYER) {
                 flight(u, dt);
             }
+            // 4.14.0: measured velocity, smoothed (a shot aims where its target is heading)
+            double vk = Math.min(1, dt * 10);
+            u.velX += ((u.x - ox) / dt - u.velX) * vk;
+            u.velY += ((u.y - oy) / dt - u.velY) * vk;
             if (u.moveX != 0 || u.moveY != 0) {
                 u.animTime += dt;
             }
@@ -879,15 +884,23 @@ public class World {
 
     // ------------------------------------------------------------------ DAY AND NIGHT
 
-    /** Time of day in hours (0 to 24): START_HOUR when the run starts, one game minute per second of run time. */
-    public double clockHours() {
-        double s = START_HOUR / 24 * DAY_SECONDS + stats.time + com.example.app.debug.DebugFlags.clockShift;
-        return (s % DAY_SECONDS) / DAY_SECONDS * 24;
+    /**
+     * Seconds on the clock since day 1 at 0:00: START_HOUR at the start, one game minute per second of play. Adventure
+     * keeps it in the save across runs and deaths (4.14.0: the season calendar); other modes count the run time.
+     */
+    private double clockSeconds() {
+        double t = mode != null ? mode.clockTime() : stats.time;
+        return START_HOUR / 24 * DAY_SECONDS + t + com.example.app.debug.DebugFlags.clockShift;
     }
 
-    /** Day of the run (1 for the first one). */
+    /** Time of day in hours (0 to 24). */
+    public double clockHours() {
+        return (clockSeconds() % DAY_SECONDS) / DAY_SECONDS * 24;
+    }
+
+    /** Day on the clock (1 for the first one). */
     public int day() {
-        return 1 + (int) ((START_HOUR / 24 * DAY_SECONDS + stats.time + com.example.app.debug.DebugFlags.clockShift) / DAY_SECONDS);
+        return 1 + (int) (clockSeconds() / DAY_SECONDS);
     }
 
     /** 0 by day, 1 at night: dusk from 19:00 to 20:00, dawn from 6:00 to 7:00 (always day without the cycle). */

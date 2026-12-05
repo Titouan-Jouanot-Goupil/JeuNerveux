@@ -16,6 +16,8 @@ public final class Gui {
     public static final Font SMALL_BOLD = new Font("Dialog", Font.BOLD, 13);
 
     public static final Color PANEL = new Color(18, 22, 30, 215);
+    /** See-through panel (bestiary, leaderboard: the game behind stays visible, 4.14.0). */
+    public static final Color PANEL_SEE = new Color(18, 22, 30, 140);
     public static final Color PANEL_BORDER = new Color(200, 170, 90);
     public static final Color GOLD = new Color(255, 210, 80);
     public static final Color ESSENCE = new Color(140, 220, 255);
@@ -56,7 +58,11 @@ public final class Gui {
     }
 
     public static void panel(Graphics2D g, int x, int y, int w, int h) {
-        g.setColor(PANEL);
+        panel(g, x, y, w, h, PANEL);
+    }
+
+    public static void panel(Graphics2D g, int x, int y, int w, int h, Color fill) {
+        g.setColor(fill);
         g.fillRoundRect(x, y, w, h, 14, 14);
         g.setStroke(BORDER);
         g.setColor(PANEL_BORDER);

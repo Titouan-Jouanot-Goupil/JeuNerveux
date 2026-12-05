@@ -30,6 +30,8 @@ public class Unit {
     public double homeX, homeY;
     public double moveX, moveY;       // desired direction this frame (length <= 1)
     public double moveSpeedMul = 1;   // extra speed factor this frame (catching up...)
+    /** Measured velocity in pixels a second, smoothed over about 0.1 s (shots lead their target, 4.14.0). */
+    public double velX, velY;
     public boolean facingLeft;
 
     // STATS

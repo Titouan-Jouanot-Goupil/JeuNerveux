@@ -58,6 +58,7 @@ Each milestone is one commit; the version is in the commit message.
 | M49 | v4.12.0 | The hero panel, bestiary, leaderboard and world map keep the game running | Done |
 | M50 | v4.13.0 | Paper bots from zone 1 to zone 5 in time (abilities in paper fights, boss timing, next-zone level) | Done |
 | M51 | v4.13.1 | A bot back at a waystone past zone 1 has a full army, like the player | Done |
+| M52 | v4.14.0 | Day clock kept in the save, straight shots, a death keeps the level, see-through panels, bots dodge shots | Done |
 
 ---
 
@@ -1503,3 +1504,30 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M52 — v4.14.0: the clock and the level survive a death, straight shots, bots dodge them
+
+The user's observations after v4.13.1, and a new strategy for live bots in zone 2: dodge the goblins' arrows.
+- **Day clock kept in the save:** a death no longer sends the clock back to day 1, 8:00. In Adventure the day clock
+  is the save's season calendar (`GameMode.clockTime`), so it goes on across runs and deaths; other modes still
+  count the run time.
+- **Straight shots:** a damage shot no longer homes. It aims where its target will be if it keeps going (lead,
+  from each unit's measured velocity `Unit.velX/velY`), then flies straight and drops 0.2 s past its aim point, so
+  a target that turns dodges it and a missed shot can hit someone else on its path. Healing sparks still home.
+- **A death keeps the shaman's level** (and xp): the next run starts at it, or at the waystone's level if higher
+  (`SaveData.level/xp`, the camp shows it). A new cycle (after the Ember Dragon) starts again at level 1. Bots too
+  (`BotShaman.respawnAt`), like the player.
+- **Leaderboard kills of all runs** for the player (a death keeps them), like the rivals'.
+- **See-through bestiary and leaderboard:** no dark backdrop, a lighter panel and rows.
+- **Bots dodge shots** (`BotBrain.dodge`): when a foe shot would hit its shaman on its way, it takes the free way of
+  16 (or stands) that the fewest shots would hit, the closest to its way.
+- Test log `[SHOTS]` (autopilot): shots fired and hits, all and at shamans. Dev switches `jn.dodge`, `jn.hpLag`.
+- MECHANICS (dodging, death, night, bot death and dodging), README-LARGE (shots, clock, seasons, waystones,
+  leaderboard, bot death, save keys, launch options), READMEs (jar), FEATURE-LIVE-BOTS.md.
+
+Checks: straight shots still hit (zone 2, 4 runs each, 20 game minutes): 76% of all shots land (homing 78.5%); at
+shamans 48% (homing 81%). Zone 2 bench (3 bots start in zone 2, 60 game minutes, 24 bots per setup): v4.13.1 10.7
+deaths a bot an hour, power 2.5M; kept level + straight shots 5.7 deaths, median level 8, power 57M; + dodge 3.7
+deaths, power 62.5M, shots at bot shamans hit 9% (68% without), Goblin Archer kills 40 -> 9. A death keeps level 7
+and the clock goes on (19:42 on the new run of a save saved at 19:00); the panels show the game behind them
+(screenshots). No errors.

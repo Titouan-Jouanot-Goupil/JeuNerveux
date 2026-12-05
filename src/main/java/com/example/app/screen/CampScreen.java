@@ -119,7 +119,9 @@ public class CampScreen implements Screen {
             save.waystone = z + 1;
             save.save();
         }
-        String level = z > 0 ? "  (level " + Progression.entryLevel(Progression.tierOf(z, zones)) + ")" : "";
+        // 4.14.0: the run starts at the level kept from the last run, or the waystone's level if higher
+        int startLevel = Math.max(save.level, z > 0 ? Progression.entryLevel(Progression.tierOf(z, zones)) : 1);
+        String level = startLevel > 1 ? "  (level " + startLevel + ")" : "";
         Gui.textCentered(g2, "Waystone: " + (z + 1) + ". " + (save.zoneSeen[Math.min(z, save.zoneSeen.length - 1)] ? names[Math.min(z, names.length - 1)] : "???") + level, cx, y + 20, Gui.BODY_BOLD, furthest > 0 ? Gui.GOLD : Gui.MUTED);
     }
 

@@ -88,6 +88,11 @@ public abstract class GameMode {
         return true;
     }
 
+    /** Seconds of play on the day clock (see {@link World#clockHours}): the run time here. */
+    public double clockTime() {
+        return w.stats.time;
+    }
+
     /** Night fell (true) or day broke (false). */
     public void onNightChange(boolean night) {
         if (w.player != null && !w.player.dead) {

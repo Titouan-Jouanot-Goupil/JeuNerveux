@@ -90,6 +90,81 @@ public final class BotBrain {
             think(w, u);
         }
         move(w, u, dt);
+        if (DODGE) {
+            dodge(w, u);
+        }
+    }
+
+    // ------------------------------------------------------------------ dodging shots (4.14.0)
+
+    /** Its shaman steps aside from foe shots, which fly straight since 4.14.0 (-Djn.dodge=false to test without). */
+    static final boolean DODGE = !"false".equals(System.getProperty("jn.dodge"));
+    /** Shots looked at: within this many tiles, and their course over the next DODGE_HORIZON seconds. */
+    private static final double DODGE_TILES = 7, DODGE_HORIZON = 0.9;
+    /** Extra room kept from a shot's path, in tiles. */
+    private static final double DODGE_MARGIN = 0.25;
+    private static final int DODGE_DIRS = 16;
+    private final ArrayList<com.example.app.game.Projectile> shots = new ArrayList<>();
+    public int dodges;
+
+    /**
+     * When a foe shot would hit its shaman on its way this frame, it takes the way (16 directions at full speed, or
+     * standing still) that the fewest shots would hit, the closest to its way on a tie. Shots fly straight: their course
+     * and its shaman's are straight lines over the next moment, so each check is a closest approach.
+     */
+    private void dodge(World w, Unit u) {
+        int bit = 1 << b.team;
+        double ts = w.ts, bodyY = u.y - u.px * 0.35, near = ts * DODGE_TILES;
+        shots.clear();
+        for (com.example.app.game.Projectile p : w.behaviors.projectiles) {
+            if (!p.heal && (w.hostileMask(p.team) & bit) != 0 && Math.abs(p.x - u.x) < near && Math.abs(p.y - bodyY) < near) {
+                shots.add(p);
+            }
+        }
+        if (shots.isEmpty()) {
+            return;
+        }
+        double speed = u.speed * u.buffSpeedMul;
+        double cur = shotDamage(u, bodyY, u.moveX * speed * u.moveSpeedMul, u.moveY * speed * u.moveSpeedMul, ts);
+        if (cur <= 0) {
+            return;
+        }
+        double bestX = 0, bestY = 0, best = shotDamage(u, bodyY, 0, 0, ts) * 1000;
+        for (int k = 0; k < DODGE_DIRS; k++) {
+            double a = Math.PI * 2 * k / DODGE_DIRS, dx = Math.cos(a), dy = Math.sin(a);
+            if (w.isBlocked(u.x + dx * ts * 0.45, u.y + dy * ts * 0.45, u)) {
+                continue;
+            }
+            double s = shotDamage(u, bodyY, dx * speed, dy * speed, ts) * 1000 - (dx * u.moveX + dy * u.moveY);
+            if (s < best) {
+                best = s;
+                bestX = dx;
+                bestY = dy;
+            }
+        }
+        if (best >= cur * 1000) {
+            return;
+        }
+        u.moveX = bestX;
+        u.moveY = bestY;
+        u.moveSpeedMul = Math.max(1, u.moveSpeedMul);
+        dodges++;
+    }
+
+    /** Damage of the shots that would hit its shaman moving at (vx, vy) over the next DODGE_HORIZON seconds. */
+    private double shotDamage(Unit u, double bodyY, double vx, double vy, double ts) {
+        double sum = 0;
+        for (com.example.app.game.Projectile p : shots) {
+            double rx = p.x - u.x, ry = p.y - bodyY, wx = p.vx - vx, wy = p.vy - vy;
+            double w2 = wx * wx + wy * wy;
+            double t = w2 < 1e-6 ? 0 : Math.max(0, Math.min(Math.min(p.life, DODGE_HORIZON), -(rx * wx + ry * wy) / w2));
+            double hx = rx + wx * t, hy = ry + wy * t;
+            double r = Math.max(u.radius + p.radius + 6, ts * 0.45) + ts * DODGE_MARGIN;
+            if (hx * hx + hy * hy < r * r) {
+                sum += p.damage;
+            }
+        }
+        return sum;
     }
 
     // Test log (autopilot only): one [FIGHT] line per fight with what it predicted and what it cost

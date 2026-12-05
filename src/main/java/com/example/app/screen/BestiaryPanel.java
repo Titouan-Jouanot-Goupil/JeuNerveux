@@ -25,8 +25,8 @@ import java.util.List;
  */
 public final class BestiaryPanel {
 
-    private static final Color ROW = new Color(40, 46, 60, 200);
-    private static final Color ROW_HOVER = new Color(70, 80, 104, 230);
+    private static final Color ROW = new Color(40, 46, 60, 110);
+    private static final Color ROW_HOVER = new Color(70, 80, 104, 170);
     private static final Color WILD_HEAD = new Color(130, 45, 40, 220), WILD_CELL = new Color(160, 60, 50, 45);
     private static final Color WILD_TEXT = new Color(255, 150, 130);
     private static final Color ARMY_HEAD = new Color(40, 110, 60, 220), ARMY_CELL = new Color(60, 160, 80, 45);
@@ -38,9 +38,9 @@ public final class BestiaryPanel {
     }
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
-        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 70);
+        // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
         int pw = 748, ph = 556, px = (gc.screenWidth - pw) / 2, py = (gc.screenHeight - ph) / 2;
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
 
         int[] known = new int[Progression.ZONES], total = new int[Progression.ZONES];
         for (AnimalType t : AnimalType.BY_ZONE) {

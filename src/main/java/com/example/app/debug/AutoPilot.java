@@ -348,6 +348,7 @@ public class AutoPilot {
                         w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
                         w.rivalKills, zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
                         (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024));
+                System.out.printf("[SHOTS] t=%.0f hits/shots all=%d/%d shamans=%d/%d%n", t, w.behaviors.hits, w.behaviors.shots, w.behaviors.shamanHits, w.behaviors.shamanShots);
                 if (TRAVEL) {
                     System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), wpIndex, waypoints == null ? 0 : waypoints.size());
                 }

@@ -134,9 +134,27 @@
 - STATE: live bots still stall in zone 2 (median level 6 after an hour there). Tactics do not close it: zone 2+
   is coin flips for the expected army and its shaman cannot survive a wipe. Next needs a user decision (balance,
   bot survival, or paper far from the player).
-- Running: LC1-16 (`jn.rangedStand` + `jn.rangedNearest`: World.wildBehaviour lets RANGED wild units switch to a
-  clearly closer foe (< 0.75 d - 0.3 tile) even while the target is in reach; melee already does it since a
-  target in reach is the nearest).
+- USER (2026-12-05, after v4.13.1): the day clock is kept in the save (no reset to day 1 8:00 on a death); shots
+  fly straight and can miss (check they still hit); bestiary and leaderboard more see-through; a death keeps the
+  shaman's level; the leaderboard keeps kills across deaths. New bot strategy: dodge goblin arrows. If dodging (with
+  the kept level) is enough, keep the shaman's health one level late (4.1.0, `Progression.shamanHpMul`); if not,
+  revert it (health of its own level).
+- v4.14.0 code: clock = `GameMode.clockTime()` (Adventure: the save's season `calendar`); `SaveData.level/xp` set at
+  run end, a new run starts at max(kept level, waystone level), a new cycle resets them; bots `respawnAt` keep
+  their level too (parity); straight shots lead their target (`Unit.velX/velY` measured in World's move loop,
+  `Projectile.leadTime`), overshoot 0.2 s, healing sparks still home; `[SHOTS]` autopilot line counts hits.
+- Hit check, zone-2 bench 20 min (4 runs each): homing all 78.5% (39.2K / 50K), shamans 81%; straight all 76.1%,
+  shamans 48% (bot shamans move a lot). Deaths the same (2.9 / 2.8 a bot in 20 min): Goblin Archer kills 14 -> 3,
+  Fox 6 -> 20. Straight shots still hit creatures as before.
+- Dodge (`BotBrain.dodge`, `-Djn.dodge=false` to test without): each frame, if a foe shot within 7 tiles would pass
+  within max(radius + shot + 6 px, 0.45 tile) + 0.25 tile of its shaman over the next 0.9 s on its current way, it
+  takes the free way of 16 (or standing) that the fewest shots would hit, the closest to its way on a tie.
+- Zone-2 bench, 60 min, 24 bots each (both with straight shots + kept level): NA (`jn.dodge=false`) 5.7 deaths a
+  bot an hour, median level 8, power 57M, killers Archer 40 / Boar 25 / Fox 24 / Owl 21; DA (dodge) 3.7 deaths,
+  level 8, power 62.5M, Boar 23 / Owl 19 / Fox 11 / Archer 9; shots at bot shamans hit 9% (NA 68%). Both: boss 2
+  beaten by 1 bot of 24 in the hour. The kept level is most of the gain (v4.13.1: 10.7 deaths, power 2.5M).
+- KEPT, v4.14.0 (M52): all of the above (dodge on). Next: full live test (16 x 3 bots, zone 1, 220 min) with
+  `zones.sh`; enough (zone 5 by 200 min, <= 50 min a zone) -> keep health one level late; else `jn.hpLag=0` test.
 
 ## Goal
 - Live bots (real units, `BotBrain`) grow at roughly the paper pace (`BotShaman.farUpdate`).

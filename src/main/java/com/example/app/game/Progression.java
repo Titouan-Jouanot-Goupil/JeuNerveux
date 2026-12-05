@@ -119,8 +119,11 @@ public final class Progression {
      * health level L-1 had before; levels 1 and 2 share the base health).
      */
     public static double shamanHpMul(int level) {
-        return rungMul(rungAtLevel(level - 1));
+        return rungMul(rungAtLevel(level - HP_LAG));
     }
+
+    /** Test switch (4.14.0, -Djn.hpLag=0): the shaman's health of its own level instead of the level before. */
+    static final int HP_LAG = Integer.getInteger("jn.hpLag", 1);
 
     /** Level of a run started at the entrance of zone z (waystone), and the expected level when entering it. */
     public static int entryLevel(int z) {

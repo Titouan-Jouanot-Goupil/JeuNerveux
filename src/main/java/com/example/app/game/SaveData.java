@@ -84,6 +84,9 @@ public final class SaveData {
     // Stats
     public int runs;
     public int totalKills;
+    /** The shaman's level and xp at the end of the last run: a death keeps them (4.14.0); a new cycle starts at 1. */
+    public int level = 1;
+    public double xp;
 
     /** Run kept by "Save and quit" (null when no run is in progress). */
     public RunState run;
@@ -452,6 +455,8 @@ public final class SaveData {
         d.cycleWon = "true".equals(props.getProperty("cycleWon"));
         d.runs = intOf(props, "runs");
         d.totalKills = intOf(props, "totalKills");
+        d.level = Math.max(1, intOf(props, "level"));
+        d.xp = Math.max(0, doubleOf(props, "xp"));
         if ("true".equals(props.getProperty("run"))) {
             RunState r = new RunState();
             r.x = doubleOf(props, "run.x");
@@ -597,6 +602,8 @@ public final class SaveData {
         }
         props.setProperty("runs", String.valueOf(runs));
         props.setProperty("totalKills", String.valueOf(totalKills));
+        props.setProperty("level", String.valueOf(level));
+        props.setProperty("xp", String.valueOf(xp));
         if (run != null) {
             RunState r = run;
             props.setProperty("run", "true");

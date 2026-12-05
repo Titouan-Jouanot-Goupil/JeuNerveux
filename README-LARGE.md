@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.13.1.jar
+java -jar build\libs\JeuNerveux-4.14.0.jar
 ```
 
 ### Launch options
@@ -133,6 +133,8 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.restBelow=<h>` / `-Djn.restUntil=<h>` | Debug: a live bot rests while its army's health is under h (default 0.6), until Rally brings it to h (default 0.75) |
 | `-Djn.standTiles=<t>` / `-Djn.standHurtTiles=<t>` | Debug: tiles beyond its reach a live bot's shaman stands from the foe its creatures fight (default 0.5; 2 under 70% health) |
 | `-Djn.levelWorth=<k>` | Debug: what a whole level's experience is worth to a live bot picking prey, as a share of its power (default 0.3) |
+| `-Djn.dodge=false` | Debug: live bots' shamans no longer step aside from shots (4.14.0, to compare) |
+| `-Djn.hpLag=<n>` | Debug: the shaman's health is the one of n levels below his own (default 1, 4.1.0; 0 = his own level) |
 
 ## Controls
 
@@ -199,7 +201,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
   (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves that power between health
   and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
   correction). The corrections are measured by `tools.BalanceSim tune`.
-- Behaviors (kept when tamed): **ranged** (homing shots, steps back), **flyer** (crosses water, bog and lava),
+- Behaviors (kept when tamed): **ranged** (straight shots, 4.14.0: they aim where the target is heading and miss if it turns; steps back), **flyer** (crosses water, bog and lava),
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
   wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
   helpers in fights; tamed summons last 18 s), **venom** (poison over time). Bosses and mini bosses also cleave,
@@ -215,8 +217,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
   you drag into a weaker zone clears it. Creatures killed by another species give no XP, essence or taming.
   Bosses, mini bosses and their escorts stay out of it. You meet packs **1.5x as often** as in 3.5.0 (18 packs
   around the shaman instead of 12).
-- **Day and night**: a day lasts **24 minutes** (one game minute per second; a run starts at 8:00, the clock
-  follows the run time, so it is kept in the run save). Night (19:30 to 6:30, with an hour of dusk and dawn)
+- **Day and night**: a day lasts **24 minutes** (one game minute per second; a new save starts on day 1 at 8:00,
+  and in Adventure the clock goes on across runs and deaths, 4.14.0). Night (19:30 to 6:30, with an hour of dusk and dawn)
   darkens the screen except around the shaman, and **elite packs are twice as common**. The HUD shows the day and
   the time.
 
@@ -248,7 +250,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   ("A side gate opens!"), then it comes back every 5 minutes like a boss (tamed copy, hero after 3 defeats).
   The world map shows the gates once seen (route gold, side cyan, grey once open) and the mini boss in orange.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
-  in the Shaman Camp), at the level expected there with a full army of the zone before's strongest species.
+  in the Shaman Camp), at the level you had (a death keeps it, 4.14.0) or the level expected there if higher, with
+  a full army of the zone before's strongest species. A new cycle starts again at level 1.
 - **Camp huts** (Adventure, 3.9.0, `game/CampHut`): a thatched hut with a totem and a fire stands at the world's
   start and at every opened waystone (it appears when the boss before it falls), marked on the minimap and the
   world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
@@ -289,8 +292,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   packs of elites, mini bosses and bosses and the cycle's reward bonus), for kills by the shaman's side. It goes
   straight to the save (`gold`), so it is kept when the shaman falls. HUD panel, camp and run end screen.
 - **Seasons** (`game/Weather`): the save's `calendar` counts the seconds of Adventure play across runs. A season is
-  2 in-game days (48 minutes): Spring, Summer, Autumn, Winter, then the next year. The day clock still starts at
-  8:00 every run. Each season has a banner, a light screen tint and its particles (petals; pollen by day and
+  2 in-game days (48 minutes): Spring, Summer, Autumn, Winter, then the next year. The day clock follows this calendar
+  (4.14.0): it goes on across runs and deaths. Each season has a banner, a light screen tint and its particles (petals; pollen by day and
   fireflies at night; falling leaves; snow), at most 60 at a time.
 - **Merchant flocks** (`game/Merchants`, art in `game/SkyArt`):
 
@@ -403,7 +406,8 @@ meet them anywhere.
   rivals in sight on the minimap in their colour (ringed green for an ally, red when hostile) and at their last seen
   place on the world map with their name and level (4.8.1: a full dot while in sight; out of sight a hollow, faded
   ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu) ranks you and the rivals
-  by bosses beaten, level and power, with kills, rivals beaten, deaths and relation.
+  by bosses beaten, level and power, with kills (of all runs: a death keeps them, 4.14.0), rivals beaten, deaths and
+  relation. The leaderboard and the bestiary are see-through (4.14.0): the game shows behind them.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
@@ -450,8 +454,8 @@ meet them anywhere.
   anywhere there. Work log of the live bots (tests, what worked, what failed, ideas): `FEATURE-LIVE-BOTS.md`.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
-- **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at that zone's
-  entry level, with its starting companions (past zone 1 a full army of the zone before's strongest species, like your
+- **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at its own level
+  (4.14.0: a death keeps it; that zone's entry level if higher), with its starting companions (past zone 1 a full army of the zone before's strongest species, like your
   new run at a waystone, 4.13.1); it keeps its essence, camp ranks and heroes.
 - **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
   army's rings and bars in the same colour.
@@ -652,6 +656,8 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
   3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary). Since 3.7.0: `gold`,
   `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`) and the roosts found
   this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.
+  Since 4.14.0: the shaman's `level` and `xp` at the end of the last run (a death keeps them; the season `calendar`
+  is also the day clock).
 - `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world layout it was explored on
   (`layoutHash`): a new world picture starts a new fog, a builder change that keeps the layout does not.
 - `records.properties`: Endless best score and wave, last slot played.

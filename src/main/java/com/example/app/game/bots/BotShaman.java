@@ -611,13 +611,17 @@ public final class BotShaman {
     }
 
     /**
-     * Back like a new run: at its furthest waystone, at that waystone's level, with its camp companions; past zone 1
-     * a full army of the zone before's strongest species, like the player's new run at a waystone (4.13.1).
+     * Back like a new run: at its furthest waystone, at its own level (4.14.0: a death keeps it, like the player's) or
+     * that waystone's if higher, with its camp companions; past zone 1 a full army of the zone before's strongest
+     * species, like the player's new run at a waystone (4.13.1).
      */
     void respawnAt(int z) {
         zone = z;
-        level = Math.max(1, Progression.entryLevel(z));
-        xp = 0;
+        int entry = Math.max(1, Progression.entryLevel(z));
+        if (level < entry) {
+            level = entry;
+            xp = 0;
+        }
         double[] spot = spawnSpot(z);
         x = spot[0];
         y = spot[1];
