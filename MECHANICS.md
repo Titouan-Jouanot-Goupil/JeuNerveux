@@ -448,12 +448,12 @@ Up to five rival shamans per save (0 to 5, one per personality, chosen with the 
 | Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2 to N geared (N chosen at new game, 1 to 9, default 5: `bots.maxStartZone`, 4.10.0): entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species |
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
 | Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, the others 1: it buys the best weight per essence it can afford |
-| Real unit | Within 24 tiles of the player; stored on paper beyond 32 tiles (4.9.0, it was 48 and 64: the bots near you kept falling to the roaming rats of the start and never grew) |
-| Paper farming | 3.2 packs a minute of the strongest species of its zone whose pack power (summed over the pack) is at most 1.4 times its own (4.9.0, it was 80%), with their rewards and captures; elites the same way |
+| Real unit | Within 24 tiles of the player; stored on paper beyond 32 tiles (4.9.0, it was 48 and 64: the bots near you kept falling to the roaming rats of the start and never grew); always real with full reality (new-game toggle, `bots.alwaysReal`, 4.11.0): the world spawns around every live shaman as around the player |
+| Paper farming | 0.9 packs a minute (4.11.0, was 3.2: a human's pace, 40-90K power at 30 minutes) of the strongest species of its zone whose average pack has a fight ratio (their total health × damage per second over its own) of at most 0.7, with their rewards and captures; each of its creatures falls with half the fight's health cost (1 - √(1 - ratio)); elites the same way |
 | Boss attempt on paper | Win odds 0.25 × (its power / the reference power)^4, tried at 45%, or at 25% after 20 minutes in the zone; a win costs 70% of its army |
-| Hunting near the player | Packs worth at most 60% of its live army (the packs within 7 tiles count); alone, 70% of its shaman's power |
-| Retreat | Health under 35% with no potion, or the hostile power within 6 tiles over 1.3 times its army |
-| Rest | Under 65% health it waits out of combat until 90% (the shaman's regeneration) |
+| Hunting near the player | Packs at a fight ratio of at most 0.4 against its live side, current health (the packs within 7 tiles count); it walks along the road to the grounds of the strongest species it beats; alone (only then) it kites melee packs slower than it, counted at 40% of their strongest member's damage |
+| Retreat | Health under 35% with no potion, or a fight ratio over 1.2 against what is within 6 tiles; it runs along the most open direction away from every hostile unit within 10 tiles, a little toward its camp, and dashes when caught (4.11.0) |
+| Rest | Under 45% health it waits out of combat until 80% (the shaman's regeneration); its army under 60% health, until Rally brings it to 75% |
 | Death | Back after 60 s in the zone of its furthest waystone (or its first zone), where its weakest species live, at that zone's entry level; keeps essence, camp ranks and heroes |
 | Shaman fights | Only between hostile sides: a hit makes both sides hostile for 25 s |
 

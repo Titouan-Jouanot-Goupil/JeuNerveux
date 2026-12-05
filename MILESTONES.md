@@ -1360,3 +1360,29 @@ The user asked to choose, at new game, whether some rivals start in other zones 
 Checks: three new games at "up to zone 9": rivals first appeared in zones 1, 1, 2 / 6, 6, 5 / 1, 1, 1 (the last with
 a Traitor), `bots.maxStartZone=9` saved; two new games at "zone 1": all six rivals in zone 1; the screen shows both
 texts, ">" greyed at 9; no errors.
+
+## M47 — v4.11.0: rivals far from you can really play, and a first step for live bots
+
+The user wants live bots (real units) to grow like paper bots and both at a human's pace (about 90K power at 30 minutes,
+the Rat King around 40), and an option where rivals always really play. A first step, committed as a small improvement
+at the user's request; the live bots are still behind (work log: FEATURE-LIVE-BOTS.md).
+- Full reality: a toggle on the rivals screen of a new game, "Rivals far from you: played on paper / full reality"
+  (`bots.alwaysReal`, off on older saves). The world runs around every live shaman as around the player: one grid
+  window per centre (`SpatialGrid`, merged when close), packs, bosses and guards spawned and despawned around each
+  centre with the same density (`OpenWorldSpawner`), map regions cached for each (`RegionTiles` 240).
+- Paper bots at a human's pace: 0.9 packs a minute (was 3.2), fights at a Lanchester ratio of at most 0.7 with
+  creature losses.
+- Live brain: prey at a fight ratio of at most 0.4, walks to the grounds of stronger species, kites melee packs only
+  when alone, runs along the open direction away from every hostile unit (it got stuck on walls and turned back and
+  forth), dashes when caught, rests for Rally, no attack or challenge from a bot with no army.
+- More mice (spawn weight 8, was 4) and rat packs of 2 to 6 (was 4 to 5), asked by the user: mice were hard to find.
+- Dev switches for tests: `-Djn.botsMode=real|paper|auto`, `-Djn.speed=N`, `-Djn.autopilot.zone=N`,
+  `-Djn.botTrace=<bot>`, `-Djn.farPacks`, `-Djn.liveRatio`, `-Djn.restBelow`, `-Djn.restUntil`, `-Djn.retreatAt`.
+- READMEs, MECHANICS.
+
+Checks (30 game minutes at 6x, 3 bots from zone 1, the player sent to zone 6, scratch saves): paper at 0.9 packs a
+minute (2 runs of 50 minutes): 35-88K at 30 minutes, 150-190K at 35-45, first Rat King win at 33 minutes in one run,
+none by 50 in the other (1.3 won at 24, too fast; 3.2 was 190K at 10). Live: before, 17 deaths in a run (each a reset
+to level 1) and 1-4K at 30 minutes; now 2-10 deaths, a median about 4K, the best bots 20-54K at level 4; no live Rat
+King win yet. Longer rests, fight ratios 0.55 and 0.7, and an earlier retreat were tried and dropped. 3 live bots:
+60 FPS. No errors.

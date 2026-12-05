@@ -13,7 +13,7 @@ import java.util.concurrent.*;
 public final class RegionTiles {
 
     public static final int R = WorldFormat.REGION;
-    private static final int MAX_CACHED = 160;
+    private static final int MAX_CACHED = 240; // 25 regions around each simulation centre (the player and up to 5 live bots, 4.11.0)
 
     public final WorldInfo info;
     private final boolean[] solidById;

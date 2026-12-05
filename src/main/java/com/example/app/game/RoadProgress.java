@@ -74,6 +74,15 @@ final class RoadProgress {
         return best;
     }
 
+    /** The road tile {col, row} at progress p (0..1) of zone z, or null (4.11.0: bots walk to their species' grounds). */
+    int[] point(int zone, double p) {
+        if (zone < 0 || zone >= first.length || last[zone] <= first[zone]) {
+            return null;
+        }
+        int i = first[zone] + (int) Math.round(Math.max(0, Math.min(1, p)) * (last[zone] - first[zone]));
+        return new int[]{cols[i], rows[i]};
+    }
+
     /** Progress (0..1) of a tile of zone z along that zone's road. */
     double progress(int zone, int col, int row) {
         if (zone < 0 || zone >= first.length || last[zone] <= first[zone]) {

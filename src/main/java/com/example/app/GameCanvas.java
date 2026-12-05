@@ -38,6 +38,8 @@ public class GameCanvas extends Canvas implements Runnable {
     public static final int FPS = 60;
     public static final double STEP = 1.0 / FPS;
     public final double dt = STEP;
+    /** Fixed steps per drawn frame: 1, or -Djn.speed=N in development (fast tests, 4.11.0). */
+    public static final int SPEED = Boolean.getBoolean("jn.dev") ? Math.max(1, Math.min(16, Integer.getInteger("jn.speed", 1))) : 1;
     private int fps;
     private double frameWorst, lastWorstMs;
     private boolean showDebug;
@@ -255,6 +257,12 @@ public class GameCanvas extends Canvas implements Runnable {
             mouseH.beginFrame();
             long t0 = System.nanoTime();
             update();
+            // Dev tests (-Djn.speed=N, 4.11.0): N fixed steps per drawn frame, the same simulation only faster
+            for (int extra = 1; extra < SPEED; extra++) {
+                keyH.beginFrame();
+                mouseH.beginFrame();
+                update();
+            }
             if (strategyDirty && isDisplayable()) {
                 strategyDirty = false;
                 createBufferStrategy(2);

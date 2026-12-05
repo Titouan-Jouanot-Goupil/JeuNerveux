@@ -47,10 +47,10 @@ The first Adventure builds the world from `maps/world.png` (a few seconds, then 
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.10.0.jar
+java -jar build\libs\JeuNerveux-4.11.0.jar
 ```
 
-A pre-built `JeuNerveux-4.10.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-4.11.0.jar` is also at the root of the repository.
 
 ### Test
 

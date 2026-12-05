@@ -28,6 +28,17 @@ import java.util.Arrays;
 public final class BotBrain {
 
     public static final double THINK = 0.4;
+    /** It falls back when what is close and hostile has this fight ratio against its side (current health). */
+    static final double RETREAT_RATIO = Double.parseDouble(System.getProperty("jn.retreatAt", "1.2"));
+    /** It rests (out of reach, waiting for Rally) when its army falls under REST_BELOW of its health, until REST_UNTIL. */
+    static final double REST_BELOW = Double.parseDouble(System.getProperty("jn.restBelow", "0.6")),
+            REST_UNTIL = Double.parseDouble(System.getProperty("jn.restUntil", "0.75"));
+    /**
+     * Fights a live bot picks (4.11.0): their side at most this share of its own (Lanchester), about 23% of its
+     * health lost. Live losses are real (creatures fall, the army heals only with Rally), so it picks easier fights
+     * than the paper rule {@link BotShaman#FIGHT_RATIO}.
+     */
+    static double LIVE_FIGHT_RATIO = Double.parseDouble(System.getProperty("jn.liveRatio", "0.4"));
     private static final int NAV_R = 40, NAV_N = NAV_R * 2 + 1;
 
     private final BotShaman b;
@@ -43,6 +54,7 @@ public final class BotBrain {
     private double roamTimer;
     private boolean resting;
     private double lastCall = -99;
+    private double traceT;
 
     BotBrain(BotShaman b) {
         this.b = b;
@@ -77,6 +89,13 @@ public final class BotBrain {
 
     private void think(World w, Unit u) {
         int ts = w.ts;
+        if (Integer.getInteger("jn.botTrace", -1) == b.index && ((traceT -= THINK) <= 0 || u.hpRatio() < 0.6)) { // test log: -Djn.botTrace=<bot index>, every second (every thought under 60% health)
+            traceT = 1;
+            Unit tn = w.nearestVisibleIn(u, ts * 12, w.hostileMask(b.team), null, 0);
+            System.out.printf(java.util.Locale.ROOT, "[TRACE] t=%.1f %s pos=%.1f,%.1f goal=%.1f,%.1f hp=%.2f army=%d ah=%.2f threat=%.2f near=%s@%.1f side=%.0fx%.0f%n", w.time, b.goal, u.x / ts, u.y / ts, goalX / ts, goalY / ts, u.hpRatio(),
+                    b.army.minions.size(), armyHealth(), threatRatio(w, u), tn == null ? "-" : tn.type == null ? "shaman" : tn.type.id,
+                    tn == null ? 0 : tn.distanceTo(u) / ts, b.side()[0], b.side()[1]);
+        }
         // 1. Survive
         if (u.hpRatio() < 0.35) {
             if (b.potions > 0) {
@@ -102,26 +121,32 @@ public final class BotBrain {
             useAbilities(w, u);
             return;
         }
-        // Outmatched: what is close and hostile outweighs its army, so it falls back to its camp
-        double mine = liveArmyPower(), threat = threatPower(w, u);
-        if (threat > mine * 1.3 && threat > 0) {
+        // Outmatched: what is close and hostile would beat it (4.11.0: the fight ratio, with a margin over the hunts
+        // it picks so a hunt never turns into a retreat), so it falls back to its camp
+        boolean alone = b.army.minions.isEmpty() && b.army.heroes.isEmpty();
+        if (threatRatio(w, u) > RETREAT_RATIO) {
             retreat(w, u, "retreating");
             useAbilities(w, u);
             return;
         }
         // An aggressive pack it cannot beat is close: it keeps away before the pack notices it (5 tiles)
-        WildPack danger = dangerousPack(w, u, mine);
-        if (danger != null && !armyEngaged()) {
-            Unit l = danger.leader();
-            double ax = u.x - l.x, ay = u.y - l.y, ad = Math.max(1, Math.hypot(ax, ay));
-            setGoal(u.x + ax / ad * ts * 6, u.y + ay / ad * ts * 6, ts * 0.5, "avoiding " + danger.type.displayName);
+        WildPack danger = dangerousPack(w, u);
+        if (danger != null && (alone || !armyEngaged())) {
+            if (alone) {
+                // Alone it runs for its camp (roaming packs keep out of the camp area) and dashes when caught
+                retreat(w, u, "avoiding " + danger.type.displayName);
+                return;
+            }
+            double[] e = escapePoint(w, u);
+            setGoal(e[0], e[1], ts * 0.5, "avoiding " + danger.type.displayName);
             return;
         }
         useAbilities(w, u);
         // Already fighting near its shaman: stay in the fight
         Unit near = w.nearestVisibleIn(u, ts * 5, w.hostileMask(b.team), null, 0);
         if (near != null && armyEngaged()) {
-            setGoal(near.x, near.y, b.army.minions.isEmpty() || u.hpRatio() > 0.7 ? u.reach : u.reach + ts * 3, "fighting");
+            // With an army its shaman stays behind it (the way a player plays); alone it fights in reach
+            setGoal(near.x, near.y, alone ? u.reach : u.reach + ts * (u.hpRatio() > 0.7 ? 2.5 : 4), "fighting");
             return;
         }
         // A rival shaman it attacks, challenged, holds a grudge against, or its employer's enemy: after its shaman
@@ -169,9 +194,9 @@ public final class BotBrain {
                 return;
             }
             if (Math.hypot(lx - u.x, ly - u.y) < ts * 8) {
-                // The lair is empty here (bosses appear near the player): settle the fight like a far bot
+                // The lair stays empty (a boss appears near a simulation centre, so this is rare since 4.11.0): settle it on paper
                 lairWait += THINK;
-                if (lairWait > 6) {
+                if (lairWait > 20) {
                     lairWait = 0;
                     b.farBossFight(z);
                     return;
@@ -189,7 +214,9 @@ public final class BotBrain {
             }
         }
         // Rest: the shaman heals out of combat, so it waits before the next hunt
-        if (u.hpRatio() < (resting ? 0.9 : 0.65)) {
+        // (4.11.0) also while its army is worn: it waits for Rally before the next hunt, as a player does
+        double ah = armyHealth();
+        if (u.hpRatio() < (resting ? 0.8 : 0.45) || ah < (resting ? REST_UNTIL : REST_BELOW)) {
             resting = true;
             Unit r = w.nearestVisibleIn(u, ts * 9, w.hostileMask(b.team), null, 0);
             if (r != null) {
@@ -205,9 +232,19 @@ public final class BotBrain {
         if (prey == null || prey.isEmpty() || prey.leader() == null || !w.packs.contains(prey)) {
             prey = pickPrey(w, u);
         }
-        if (prey != null) {
+        // Species live along the zone's road, the weakest at its entrance: like a player it walks on to the grounds of
+        // the strongest species it beats (the paper rule) when what is around is much weaker (4.11.0)
+        AnimalType want = b.farmSpecies(z, LIVE_FIGHT_RATIO);
+        int[] grounds = want != null ? b.adv.groundsOf(want, z) : null;
+        double gx = grounds != null ? (grounds[0] + 0.5) * ts : u.x, gy = grounds != null ? (grounds[1] + 0.8) * ts : u.y;
+        boolean farFromGrounds = Math.hypot(gx - u.x, gy - u.y) > ts * 15;
+        if (prey != null && !(farFromGrounds && prey.type.rung < want.rung - 1.5)) {
             Unit leader = prey.leader();
-            setGoal(leader.x, leader.y, b.army.minions.isEmpty() ? u.reach : u.reach + ts * 2.5, "hunting " + prey.type.displayName);
+            setGoal(leader.x, leader.y, b.army.minions.isEmpty() ? u.reach : u.reach + ts * 3.5, "hunting " + prey.type.displayName);
+            return;
+        }
+        if (farFromGrounds) {
+            setGoal(gx, gy, ts * 4, "heading to the " + want.displayName + " grounds");
             return;
         }
         // 6. Roam
@@ -243,11 +280,12 @@ public final class BotBrain {
         return b.unit.target != null;
     }
 
-    /** The pack worth the most that its army beats easily (at most 60% of its strength), nearest first. */
+    /**
+     * The pack worth the most that it takes on, nearest first: the fight against it and the packs within 7 tiles of
+     * it (they join in) has a ratio of at most {@link BotShaman#FIGHT_RATIO}, the paper rule (4.11.0).
+     */
     private WildPack pickPrey(World w, Unit u) {
-        double mine = liveArmyPower();
-        // Alone, its shaman takes on small packs by itself (the way a new player starts)
-        double limit = b.army.minions.isEmpty() && b.army.heroes.isEmpty() ? Army.power(u) * 0.7 * u.hpRatio() : mine * 0.6;
+        double[] mine = b.side();
         WildPack best = null;
         double bestScore = 0;
         for (WildPack p : w.packs) {
@@ -260,18 +298,22 @@ public final class BotBrain {
                 continue;
             }
             double pp = 0;
+            foes.reset();
             for (WildPack q : w.packs) {
                 Unit ql = q.leader();
                 if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 7)) {
                     for (Unit m : q.members) {
-                        pp += m.dead ? 0 : Army.power(m);
+                        if (!m.dead) {
+                            foes.add(m, 1);
+                            pp += Army.power(m);
+                        }
                     }
                 }
             }
-            if (pp > limit) {
+            if (foes.ratio(mine, u) > LIVE_FIGHT_RATIO) {
                 continue;
             }
-            double score = (pp + mine * 0.05) / (1 + d / (w.ts * 6));
+            double score = (pp + 1) / (1 + d / (w.ts * 6));
             if (score > bestScore) {
                 bestScore = score;
                 best = p;
@@ -280,25 +322,29 @@ public final class BotBrain {
         return best;
     }
 
-    /** The nearest aggressive pack within 9 tiles stronger than what its army beats safely, or null. */
-    private WildPack dangerousPack(World w, Unit u, double mine) {
-        double limit = b.army.minions.isEmpty() && b.army.heroes.isEmpty() ? Army.power(u) * 0.7 * u.hpRatio() : mine * 0.8;
+    /** The nearest aggressive pack about to notice it (6.5 tiles) or chasing it (12), that it would not beat, or null. */
+    private WildPack dangerousPack(World w, Unit u) {
+        double[] mine = b.side();
         WildPack best = null;
-        double bestD = w.ts * 9;
+        double bestD = Double.MAX_VALUE;
         for (WildPack p : w.packs) {
             Unit l = p.leader();
             if (l == null || !l.type.aggressive || p.returning) {
                 continue;
             }
+            // 4.11.0: it was any such pack within 9 tiles, and a lone shaman did nothing but avoid rats
             double d = l.distanceTo(u);
-            if (d >= bestD) {
+            boolean chasing = p.aggro && p.angryAtPlayer && l.target != null && (l.target == u || l.target.bot == b);
+            if (d >= bestD || (d > w.ts * 6.5 && !(chasing && d < w.ts * 12))) {
                 continue;
             }
-            double pp = 0;
+            foes.reset();
             for (Unit m : p.members) {
-                pp += m.dead ? 0 : Army.power(m);
+                if (!m.dead) {
+                    foes.add(m, 1);
+                }
             }
-            if (pp > limit) {
+            if (foes.ratio(mine, u) > 1) {
                 best = p;
                 bestD = d;
             }
@@ -306,18 +352,54 @@ public final class BotBrain {
         return best;
     }
 
-    /** Power of the hostile units close by: those already after its side count fully, the others by half. */
-    private double threatPower(World w, Unit u) {
+    /** Fight ratio against the hostile units within 6 tiles: those already after its side count fully, the others by half. */
+    double threatRatio(World w, Unit u) {
         w.grid.queryIn(u.x, u.y, w.ts * 6, w.hostileMask(b.team), scratch);
-        double p = 0;
+        foes.reset();
         for (Unit c : scratch) {
-            if (c.dead) {
-                continue;
+            if (!c.dead) {
+                foes.add(c, c.target != null && (c.target == u || c.target.bot == b) ? 1 : 0.5);
             }
-            boolean onUs = c.target != null && (c.target == u || c.target.bot == b);
-            p += Army.power(c) * (onUs ? 1 : 0.5);
         }
-        return p;
+        return foes.hp <= 0 ? 0 : foes.ratio(b.side(), u);
+    }
+
+    /** Share of a melee pack's damage that reaches a lone shaman kiting it (only the front creature, now and then). */
+    static final double KITE_SHARE = 0.4;
+    private final Foes foes = new Foes();
+
+    /**
+     * The enemy side of a fight (4.11.0): total health and damage per second, and whether a lone shaman can kite all
+     * of it. A shaman alone backs away from creatures slower than it is (melee and flyers, no bosses, no ranged or
+     * healers): only the front one bites, so the pack's damage counts as {@link #KITE_SHARE} of its strongest
+     * member's. That is how a player kills rats with no army; without it a lone bot fled from every rat pack.
+     */
+    private final class Foes {
+        double hp, dps, maxDps;
+        boolean kiteable;
+
+        void reset() {
+            hp = dps = maxDps = 0;
+            kiteable = true;
+        }
+
+        void add(Unit c, double k) {
+            double d = c.dmg / c.atkInterval;
+            hp += c.hp * k;
+            dps += d * k;
+            maxDps = Math.max(maxDps, d);
+            int kind = c.type == null ? -1 : com.example.app.game.Behaviors.kindOf(c.type);
+            if (c.type == null || c.boss || kind == com.example.app.game.Behaviors.RANGED || kind == com.example.app.game.Behaviors.HEALER
+                    || kind == com.example.app.game.Behaviors.EXPLODER || c.speed >= b.unit.speed * 0.92) {
+                kiteable = false;
+            }
+        }
+
+        double ratio(double[] mine, Unit u) {
+            boolean alone = b.army.minions.isEmpty() && b.army.heroes.isEmpty();
+            double their = alone && kiteable && u.hpRatio() > 0.5 ? Math.min(dps, maxDps * KITE_SHARE) : dps;
+            return BotShaman.fightRatio(mine[0], mine[1], hp, their);
+        }
     }
 
     /** Away from the nearest threat, toward its camp when the camp is not behind the threat. */
@@ -328,21 +410,81 @@ public final class BotBrain {
             b.say(what.equals("fleeing") ? "Help!" : "Fall back!");
         }
         Unit threat = w.nearestVisibleIn(u, ts * 9, w.hostileMask(b.team), null, 0);
-        double[] camp = nearestCamp();
-        double cx = camp[0] - u.x, cy = camp[1] - u.y, cd = Math.max(1, Math.hypot(cx, cy));
+        // Caught (something hostile within 2.5 tiles): it dashes away, like the player (4.11.0)
+        if (threat != null && threat.distanceTo(u) < ts * 2.5 && b.dashCooldown <= 0) {
+            b.dashTimer = 0.2;
+            b.dashCooldown = World.DASH_COOLDOWN * (1 - 0.08 * b.rank(com.example.app.game.Upgrade.SWIFTNESS));
+            w.effects.ring(u.x, u.y, 4, ts * 0.9, new java.awt.Color(200, 230, 255), 0.3);
+        }
         if (threat == null) {
+            double[] camp = nearestCamp();
             setGoal(camp[0], camp[1], ts * 2, what);
             return;
         }
-        double ax = u.x - threat.x, ay = u.y - threat.y, ad = Math.max(1, Math.hypot(ax, ay));
-        ax /= ad;
-        ay /= ad;
-        if (cd < ts * 60 && (cx * ax + cy * ay) / cd > -0.2) {
-            // The camp is roughly away from the threat: run there
-            setGoal(camp[0], camp[1], ts * 2, what);
-        } else {
-            setGoal(u.x + ax * ts * 9, u.y + ay * ts * 9, ts * 0.5, what);
+        double[] e = escapePoint(w, u);
+        setGoal(e[0], e[1], ts * 0.5, what);
+    }
+
+    private static final int ESCAPE_DIRS = 24;
+    /** The direction it last ran away in (radians), kept while it stays good so it does not turn back and forth. */
+    private double escapeAngle = Double.NaN;
+
+    /**
+     * Where to run (4.11.0): of 24 directions, the one with open ground ahead (up to 8 tiles, no wall), leading away
+     * from every hostile unit within 10 tiles (the near ones and those chasing it count most), a little toward its
+     * camp, and close to the way it was already running. Running from the nearest creature only pushed it into
+     * walls and into the next pack.
+     */
+    private double[] escapePoint(World w, Unit u) {
+        int ts = w.ts;
+        var tm = w.gc.tileM;
+        w.grid.queryIn(u.x, u.y, ts * 10, w.hostileMask(b.team), scratch);
+        double[] camp = nearestCamp();
+        double cx = camp[0] - u.x, cy = camp[1] - u.y, cd = Math.max(1, Math.hypot(cx, cy));
+        double campPull = cd < ts * 4 ? 0 : cd < ts * 80 ? 0.6 : 0.2;
+        double best = -Double.MAX_VALUE, bestA = 0, bestFree = 0;
+        for (int k = 0; k < ESCAPE_DIRS; k++) {
+            double a = k * Math.PI * 2 / ESCAPE_DIRS, dx = Math.cos(a), dy = Math.sin(a);
+            // Open ground ahead: the centre line and both shoulders of its body
+            double free = 0, side = u.radius * 0.9;
+            for (double s = 0.5; s <= 8; s += 0.5) {
+                double px = u.x + dx * s * ts, py = u.y + dy * s * ts - 2;
+                if (tm.isSolidTile((int) (px / ts), (int) (py / ts))
+                        || tm.isSolidTile((int) ((px - dy * side) / ts), (int) ((py + dx * side) / ts))
+                        || tm.isSolidTile((int) ((px + dy * side) / ts), (int) ((py - dx * side) / ts))) {
+                    break;
+                }
+                free = s;
+            }
+            double danger = 0;
+            for (Unit c : scratch) {
+                if (c.dead) {
+                    continue;
+                }
+                double ex = c.x - u.x, ey = c.y - u.y, d = Math.max(ts * 0.3, Math.hypot(ex, ey));
+                double toward = (dx * ex + dy * ey) / d;          // 1 = straight at it, -1 = straight away
+                boolean after = c.target != null && (c.target == u || c.target.bot == b);
+                boolean biter = after || (c.type != null && c.type.aggressive);
+                double weight = (biter ? 1 : 0.25) * ts / d;
+                double t = (toward + 1) / 2;
+                danger += weight * t * t;
+            }
+            double score = Math.min(free, 6) * 0.5 - danger * 4 + campPull * (dx * cx + dy * cy) / cd;
+            if (free < 1.5) {
+                score -= 6;                                        // a wall right ahead: a dead end
+            }
+            if (!Double.isNaN(escapeAngle) && Math.cos(a - escapeAngle) > 0.9) {
+                score += 0.8;
+            }
+            if (score > best) {
+                best = score;
+                bestA = a;
+                bestFree = free;
+            }
         }
+        escapeAngle = bestA;
+        double run = Math.max(1, Math.min(8, bestFree)) * ts;
+        return new double[]{u.x + Math.cos(bestA) * run, u.y + Math.sin(bestA) * run};
     }
 
     private double liveArmyPower() {
@@ -411,15 +553,23 @@ public final class BotBrain {
         }
     }
 
-    private boolean armyHurt() {
-        int hurt = 0, n = 0;
+    /** Health share of its creatures and heroes (1 with none). */
+    private double armyHealth() {
+        double hp = 0, max = 0;
         for (Unit m : b.army.minions) {
-            n++;
-            if (m.hpRatio() < 0.5) {
-                hurt++;
-            }
+            hp += m.dead ? 0 : m.hp;
+            max += m.dead ? 0 : m.maxHp;
         }
-        return n > 0 && hurt * 2 >= n;
+        for (Unit h : b.army.heroes) {
+            hp += h.dead ? 0 : h.hp;
+            max += h.dead ? 0 : h.maxHp;
+        }
+        return max <= 0 ? 1 : hp / max;
+    }
+
+    /** Rally heals the army a quarter: it casts it as soon as the army is below 85% (4.11.0, it was half under 50%). */
+    private boolean armyHurt() {
+        return armyHealth() < Math.max(0.85, REST_UNTIL + 0.05);
     }
 
     private void setGoal(double x, double y, double range, String what) {
@@ -430,7 +580,86 @@ public final class BotBrain {
         step = null;
     }
 
+    /**
+     * Kiting, the way a player fights a melee pack (4.11.0): while creatures close in on its shaman (within 2.5
+     * tiles, not when it is running away), it backs off from their centre at the speed of the nearest one. That keeps
+     * the nearest just inside its reach, so its auto attack keeps hitting while the rest of the pack strings out
+     * behind and cannot reach it. Every frame (the brain only thinks every 0.4 s). True when it moved.
+     * Only a lone shaman kites: with an army it stays behind its creatures and fights with them.
+     */
+    private boolean kite(World w, Unit u) {
+        String g = b.goal;
+        if (!b.army.minions.isEmpty() || !b.army.heroes.isEmpty()) {
+            return false;
+        }
+        if (g.startsWith("fleeing") || g.startsWith("retreating") || g.startsWith("avoiding") || g.startsWith("going")
+                || g.startsWith("travelling")) {
+            return false;
+        }
+        int ts = w.ts;
+        w.grid.queryIn(u.x, u.y, ts * 2.5, w.hostileMask(b.team), scratch);
+        Unit near = null;
+        double nd = Double.MAX_VALUE, cx = 0, cy = 0;
+        int n = 0;
+        for (Unit c : scratch) {
+            int kind = com.example.app.game.Behaviors.kindOf(c.type);
+            if (c.dead || c.boss || kind == com.example.app.game.Behaviors.RANGED || kind == com.example.app.game.Behaviors.HEALER) {
+                continue;
+            }
+            n++;
+            cx += c.x;
+            cy += c.y;
+            double d = c.distanceTo(u);
+            if (d < nd) {
+                nd = d;
+                near = c;
+            }
+        }
+        if (near == null) {
+            return false;
+        }
+        cx /= n;
+        cy /= n;
+        double hold = u.reach + near.radius;
+        if (nd > hold * 0.9) {
+            // The nearest is at the edge of its reach: stand and hit (a step in when it drifts out of reach)
+            if (nd > hold * 1.1) {
+                u.moveToward(near.x, near.y);
+            } else {
+                u.stop();
+            }
+            return true;
+        }
+        // Too close: back off from the pack's centre at the nearest creature's speed
+        double ax = u.x - cx, ay = u.y - cy, ad = Math.hypot(ax, ay);
+        if (ad < 1) {
+            ax = u.x - near.x;
+            ay = u.y - near.y;
+            ad = Math.max(1, Math.hypot(ax, ay));
+        }
+        double tx = u.x + ax / ad * ts * 2, ty = u.y + ay / ad * ts * 2;
+        if (w.gc.tileM.isSolidTile((int) (tx / ts), (int) ((ty - 2) / ts))) {
+            // A wall behind: slide along it (perpendicular, the side away from the nearest)
+            double px = -ay / ad, py = ax / ad;
+            if ((near.x - u.x) * px + (near.y - u.y) * py > 0) {
+                px = -px;
+                py = -py;
+            }
+            tx = u.x + px * ts * 2;
+            ty = u.y + py * ts * 2;
+        }
+        u.moveToward(tx, ty);
+        u.moveSpeedMul *= Math.min(1, Math.max(0.4, near.effectiveSpeed() / Math.max(1, u.speed)));
+        return true;
+    }
+
     private void move(World w, Unit u, double dt) {
+        if (b.dashTimer > 0) {
+            b.dashTimer -= dt;
+            u.moveSpeedMul *= 3.2;
+        } else if (kite(w, u)) {
+            return;
+        }
         if (Double.isNaN(goalX)) {
             u.stop();
             return;

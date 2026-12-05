@@ -38,8 +38,12 @@ public final class BotShaman {
     public static final int DEFAULT_MAX_START_ZONE = 5, MAX_START_ZONE = 9;
     public static final double MATERIALIZE_TILES = 24, DEMATERIALIZE_TILES = 32;
     public static final double RESPAWN_SECONDS = 60;
-    /** Packs a bot farms per minute when it is far (the player's farming pace, Item.INCOME_PACKS_PER_MINUTE = 4, a bit lower). */
-    public static final double FAR_PACKS_PER_MINUTE = 3.2;
+    /**
+     * Packs a bot farms per minute when it is far (4.11.0: 0.9, was 3.2). Matched to a human player rather than to
+     * the raw kill rate: walking, resting and losses included, about 90K power at 30 minutes and the Rat King around
+     * 40 (paper bots: 40-90K at 30 minutes, first Rat King win from 33 minutes).
+     */
+    public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "0.9"));
     /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
     public static final double FAR_SPEED = 150;
     /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
@@ -82,7 +86,10 @@ public final class BotShaman {
     /** What it is doing (debug panel, leaderboard). */
     public String goal = "starting";
     public final double[] abilityCooldown = new double[Abilities.COUNT];
-    public double dashCooldown;
+    /** Its dash, the player's rule (4.11.0): a 0.2 s burst at 3.2 times the speed, unhurt while it lasts. */
+    public double dashTimer, dashCooldown;
+    /** Creatures tamed and lost while live (test logs of the autopilot, 4.11.0). */
+    public int dbgTamed, dbgLost;
     public final BotBrain brain;
     /** Seconds in its current zone, and the paper clocks. */
     public double zoneTime;
@@ -201,6 +208,58 @@ public final class BotShaman {
 
     double heroPower(AnimalType t) {
         return tamedPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()]));
+    }
+
+    /** Fights it takes on (paper and live, 4.11.0): their Σhp × Σdps at most this share of its own (about 45% hp lost). */
+    public static final double FIGHT_RATIO = 0.7;
+
+    /**
+     * Lanchester ratio of a fight (4.11.0): (their total health × total damage per second) / (ours). Under 1 we win,
+     * losing about 1 - √(1 - r) of our health; over 1 we lose.
+     */
+    public static double fightRatio(double myHp, double myDps, double hp, double dps) {
+        return myHp <= 0 || myDps <= 0 ? Double.MAX_VALUE : hp * dps / (myHp * myDps);
+    }
+
+    /** Share of our health a won fight of ratio r costs (Lanchester square law). */
+    public static double fightLoss(double r) {
+        return r >= 1 ? 1 : 1 - Math.sqrt(1 - r);
+    }
+
+    /** {total health, total damage per second} of its side: live units (current health) or the paper army. */
+    public double[] side() {
+        double hp = 0, dps = 0;
+        if (unit != null) {
+            hp += unit.hp;
+            dps += unit.dmg / unit.atkInterval;
+            for (Unit m : army.minions) {
+                hp += m.dead ? 0 : m.hp;
+                dps += m.dead ? 0 : m.dmg / m.atkInterval;
+            }
+            for (Unit h : army.heroes) {
+                hp += h.dead ? 0 : h.hp;
+                dps += h.dead ? 0 : h.dmg / h.atkInterval;
+            }
+        } else {
+            hp += shamanMaxHp();
+            dps += AdventureMode.SHAMAN_DMG / 0.6;
+            for (AnimalType t : stored) {
+                hp += t.tamedHp;
+                dps += t.tamedDmg / t.atk;
+            }
+            for (AnimalType t : deployed) {
+                double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
+                hp += t.tamedHp * g;
+                dps += t.tamedDmg / t.atk * g;
+            }
+        }
+        return new double[]{hp, dps};
+    }
+
+    /** Fight ratio of its side (paper army) against a wild pack of n creatures of species t. */
+    double paperRatio(AnimalType t, double n) {
+        double[] s = side();
+        return fightRatio(s[0], s[1], t.hp * n, t.dmg / t.atk * n);
     }
 
     double shamanPower() {
@@ -410,6 +469,7 @@ public final class BotShaman {
         if (!bossKind && Math.random() >= captureChance()) {
             return;
         }
+        dbgTamed++;
         Unit m = new Unit(victim.type, team, w.ts);
         if (!bossKind) {
             m.setSize(victim.px / (double) w.ts, w.ts);
@@ -439,6 +499,11 @@ public final class BotShaman {
     /** A unit of its side died (its shaman, a creature, a hero or a summon). */
     public void onUnitDeath(Unit v) {
         if (v == unit) {
+            if (System.getProperty("jn.autopilot") != null) { // test log (autopilot only): how it fell
+                double[] c = brain.nearestCamp();
+                System.out.printf(Locale.ROOT, "[DEATH] %s goal=%s camp=%.1f tiles power=%.0f threatRatio=%.2f army=%d dashCd=%.1f%n", name, goal,
+                        Math.hypot(c[0] - v.x, c[1] - v.y) / w.ts, power(), brain.threatRatio(w, v), army.minions.size(), dashCooldown);
+            }
             Unit k = v.killer;
             lastKillerTeam = k != null ? k.team : -1;
             String by = k == null ? "?" : k.team == Unit.TEAM_WILD ? (k.type != null ? k.type.displayName : "a wild creature")
@@ -454,6 +519,10 @@ public final class BotShaman {
             }
             die(by);
             return;
+        }
+        if (!v.hero) {
+            dbgLost++;
+            if (System.getProperty("jn.autopilot") != null) System.out.printf(Locale.ROOT, "[LOST] %s %s by %s goal=%s army=%d%n", name, v.type == null ? "?" : v.type.id, v.killer == null || v.killer.type == null ? "?" : v.killer.type.id, goal, army.minions.size()); // test log (autopilot only)
         }
         if (v.hero && v.type != null) {
             heroRespawn[v.type.ordinal()] = HeroRoster.RESPAWN;
@@ -572,10 +641,7 @@ public final class BotShaman {
             save(com.example.app.game.SaveData.get().bots);
             if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
                 statusLog = 30;
-                System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : ""));
-                if (index == 0) {
-                    System.out.printf(Locale.ROOT, "[BOT] player lv %d, army %d, heroes %d, power %.0f%n", w.level, w.army.minions.size(), w.army.heroes.size(), w.diplomacy.power(Unit.TEAM_PLAYER));
-                }
+                System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost);
             }
         }
         if (dead) {
@@ -588,9 +654,12 @@ public final class BotShaman {
         }
         Unit p = w.player;
         double dist = p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
-        if (unit == null && dist < MATERIALIZE_TILES && w.time > 1) {
+        // Live near the player, on paper far away; or always live (full reality) or always on paper (4.11.0)
+        String m = playMode();
+        boolean live = m.equals("real") || (!m.equals("paper") && (unit == null ? dist < MATERIALIZE_TILES : dist <= DEMATERIALIZE_TILES));
+        if (unit == null && live && w.time > 1) {
             materialize();
-        } else if (unit != null && dist > DEMATERIALIZE_TILES) {
+        } else if (unit != null && !live) {
             dematerialize();
         }
         zoneTime += dt;
@@ -617,6 +686,19 @@ public final class BotShaman {
         } else {
             farUpdate(dt);
         }
+    }
+
+    /**
+     * How bots play away from the player (4.11.0): "auto" (live within MATERIALIZE_TILES, on paper beyond), "real"
+     * (always live: the "full reality" option of a new game) or "paper" (always on paper). -Djn.botsMode overrides it
+     * (dev tests).
+     */
+    public String playMode() {
+        String forced = System.getProperty("jn.botsMode");
+        if (forced != null && (forced.equals("real") || forced.equals("paper") || forced.equals("auto"))) {
+            return forced;
+        }
+        return adv.botsAlwaysReal ? "real" : "auto";
     }
 
     // ------------------------------------------------------------------ present (real units)
@@ -745,16 +827,20 @@ public final class BotShaman {
 
     // ------------------------------------------------------------------ far (on paper)
 
-    /** The species it farms in a zone: the strongest native one whose packs are well within its strength. */
+    /** The species it farms in a zone: the strongest native one whose average pack it beats by FIGHT_RATIO (4.11.0). */
     AnimalType farmSpecies(int z) {
-        double p = power();
+        return farmSpecies(z, FIGHT_RATIO);
+    }
+
+    /** The strongest regular species of zone z whose average pack it beats within the fight ratio r. */
+    AnimalType farmSpecies(int z, double r) {
         AnimalType best = null;
         for (AnimalType t : AnimalType.natives(z)) {
             if (t.boss || t.isElite()) {
                 continue;
             }
-            // Power adds up over units: a pack up to 1.4 times its power is a win for a shaman who plays it well (a player does)
-            if (wildPower(t) * t.averagePack() <= p * FARM_RATIO) {
+            // The live rule (Lanchester: total health x total damage), so paper and live bots climb the same ladder
+            if (paperRatio(t, t.averagePack()) <= r) {
                 best = t;
             }
         }
@@ -851,6 +937,10 @@ public final class BotShaman {
         while (packClock >= 1) {
             packClock -= 1;
             int n = Math.max(1, (int) Math.round(t.averagePack()));
+            // The fight costs creatures, as it does live (heroes come back, the shaman heals): each one falls at
+            // half the share of health the fight costs (4.11.0)
+            double loss = fightLoss(paperRatio(t, n)) * 0.5;
+            stored.removeIf(s -> Math.random() < loss);
             for (int i = 0; i < n; i++) {
                 kills++;
                 heroKills[t.ordinal()]++; // the player's rule: 8 kills of a species unlock its hero (4.9.0)
@@ -866,7 +956,7 @@ public final class BotShaman {
                 List<AnimalType> elites = AnimalType.elitesOf(z);
                 if (!elites.isEmpty()) {
                     AnimalType e = elites.get((int) (Math.random() * elites.size()));
-                    if (wildPower(e) <= power() * FARM_RATIO) {
+                    if (paperRatio(e, 1) <= FIGHT_RATIO) {
                         heroKills[e.ordinal()]++;
                         kills++;
                         gainXp(e.xp);

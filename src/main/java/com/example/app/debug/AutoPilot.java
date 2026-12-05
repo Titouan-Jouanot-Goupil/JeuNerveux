@@ -37,6 +37,7 @@ public class AutoPilot {
     private double endScreenTimer;
     private double campTimer;
     private double campShotAt = -1;
+    private boolean sentAway;
     // -Djn.autopilot.clicks=t:x,y;t:key=B;t:drag=x1,y1,x2,y2  clicks, key presses or drags at given times (seconds), each followed by a capture
     private double[][] clicks = parseClicks(System.getProperty("jn.autopilot.clicks", ""));
     private int nextClick;
@@ -233,6 +234,12 @@ public class AutoPilot {
             }
         }
         clicks();
+        if (!sentAway && t > 5 && Integer.getInteger("jn.autopilot.zone", 0) > 0
+                && gc.getScreen() instanceof PlayScreen ps0 && ps0.world.mode instanceof AdventureMode adv0) {
+            // -Djn.autopilot.zone=N: send the player to zone N after 5 s (bot pace tests, away from the bots)
+            sentAway = true;
+            DevTools.teleportToZone(ps0.world, adv0, Integer.getInteger("jn.autopilot.zone") - 1);
+        }
         if (campShotAt > 0 && t >= campShotAt) {
             // The camp screen is shown from the next frame on
             campShotAt = -1;

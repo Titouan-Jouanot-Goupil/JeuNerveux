@@ -34,6 +34,8 @@ public class SaveSlotsScreen implements Screen {
     private final boolean[] chosen = new boolean[com.example.app.game.bots.Personality.values().length];
     /** Furthest zone a rival may first appear in (1 = all start with you, up to 9; 4.10.0). */
     private int maxStartZone = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
+    /** Full reality (4.11.0): rivals are always live units, even far from you (heavier for the PC). */
+    private boolean alwaysReal;
 
     public SaveSlotsScreen(GameCanvas gc) {
         this.gc = gc;
@@ -96,6 +98,7 @@ public class SaveSlotsScreen implements Screen {
                 picking = slot;
                 java.util.Arrays.fill(chosen, false);
                 maxStartZone = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
+                alwaysReal = false;
                 java.util.List<Integer> order = new java.util.ArrayList<>();
                 for (int i = 0; i < chosen.length; i++) {
                     order.add(i);
@@ -152,7 +155,7 @@ public class SaveSlotsScreen implements Screen {
         var all = com.example.app.game.bots.Personality.values();
         int w = gc.screenWidth, h = gc.screenHeight;
         Gui.dim(g2, w, h, 150);
-        int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 104, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
+        int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 144, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
         Gui.panel(g2, px, py, pw, ph);
         Gui.textCentered(g2, "Your rivals", w / 2, py + 36, Gui.H2, Gui.GOLD);
         Gui.textCentered(g2, "Rival shamans share this world: choose as many as you like, one per personality.", w / 2, py + 60,
@@ -199,6 +202,11 @@ public class SaveSlotsScreen implements Screen {
         }
         Gui.textCentered(g2, maxStartZone == 1 ? "Every rival starts in zone 1, with you"
                 : "Some rivals may start further on: up to zone " + maxStartZone, w / 2, ry + 20, Gui.SMALL_BOLD, maxStartZone > 1 ? Gui.GOLD : Gui.MUTED);
+        // Far from you: played on paper, or really (full reality, 4.11.0)
+        if (Gui.button(gc, g2, w / 2 - 250, ry + 38, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
+                : "Rivals far from you: played on paper (light)", true)) {
+            alwaysReal = !alwaysReal;
+        }
         int bw = 150, bh = 38, by = py + ph - 52;
         if (Gui.button(gc, g2, w / 2 - bw - 10, by, bw, bh, "Cancel", true)) {
             picking = 0;
@@ -214,6 +222,7 @@ public class SaveSlotsScreen implements Screen {
             s.bots.setProperty("bots.personalities", sb.toString());
             s.bots.setProperty("bots.count", String.valueOf(count));
             s.bots.setProperty("bots.maxStartZone", String.valueOf(maxStartZone));
+            s.bots.setProperty("bots.alwaysReal", String.valueOf(alwaysReal));
             s.save();
             picking = 0;
             gc.startAdventure();

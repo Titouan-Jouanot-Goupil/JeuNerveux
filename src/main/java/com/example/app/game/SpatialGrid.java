@@ -5,65 +5,131 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Uniform grid rebuilt every tick. Neighbour queries only look at nearby cells,
+ * Uniform grids rebuilt every tick. Neighbour queries only look at nearby cells,
  * which replaces the old "every entity scans every entity" loops (attack lag).
  * Cells are linked lists stored in int arrays: no allocation per tick.
+ * <p>
+ * Since 4.11.0 there is one window per simulation centre (the player, and each live bot shaman): windows that
+ * overlap or nearly touch are merged into their bounding rectangle, so a query never falls into a seam. A query
+ * uses the window that holds its point; units outside every window are inactive (frozen).
  */
 public final class SpatialGrid {
 
+    /** Windows closer than this (pixels, in cells: 8 cells = 16 tiles) are merged. */
+    private static final int MERGE_CELLS = 8;
+
+    private static final class Win {
+        double originX, originY;
+        int cols = 1, rows = 1;
+        int[] head = new int[1];
+    }
+
     private final int cellSize;
-    private int cols = 1, rows = 1;
-    private double originX, originY;   // top-left of the active window (world pixels)
-    private int[] head = new int[1];
+    private final ArrayList<Win> wins = new ArrayList<>();
+    private int winCount;
     private Unit[] units = new Unit[0];
 
     public SpatialGrid(int cellSize) {
         this.cellSize = cellSize;
     }
 
-    /**
-     * Rebuild for the active window (x, y, width, height in world pixels). Units outside the window are not
-     * inserted and are flagged inactive: they are frozen until the player comes close.
-     */
+    /** Rebuild for one active window (x, y, width, height in world pixels). */
     public void rebuild(List<Unit> list, double x, double y, int width, int height) {
-        originX = x;
-        originY = y;
-        int newCols = Math.max(1, width / cellSize + 1);
-        int newRows = Math.max(1, height / cellSize + 1);
-        if (newCols != cols || newRows != rows) {
-            cols = newCols;
-            rows = newRows;
-            head = new int[cols * rows];
+        rebuild(list, List.of(new double[]{x, y, width, height}));
+    }
+
+    /**
+     * Rebuild for these active windows ({x, y, width, height} in world pixels each). Units outside every window
+     * are not inserted and are flagged inactive: they are frozen until a shaman comes close.
+     */
+    public void rebuild(List<Unit> list, List<double[]> rects) {
+        // Merge windows that overlap or nearly touch (bounding rectangles), until none do
+        ArrayList<double[]> merged = new ArrayList<>();
+        for (double[] r : rects) {
+            merged.add(new double[]{r[0], r[1], r[0] + r[2], r[1] + r[3]});
         }
-        Arrays.fill(head, -1);
+        double gap = MERGE_CELLS * (double) cellSize;
+        boolean again = true;
+        while (again) {
+            again = false;
+            outer:
+            for (int i = 0; i < merged.size(); i++) {
+                for (int j = i + 1; j < merged.size(); j++) {
+                    double[] a = merged.get(i), b = merged.get(j);
+                    if (a[0] - gap < b[2] && b[0] - gap < a[2] && a[1] - gap < b[3] && b[1] - gap < a[3]) {
+                        a[0] = Math.min(a[0], b[0]);
+                        a[1] = Math.min(a[1], b[1]);
+                        a[2] = Math.max(a[2], b[2]);
+                        a[3] = Math.max(a[3], b[3]);
+                        merged.remove(j);
+                        again = true;
+                        break outer;
+                    }
+                }
+            }
+        }
+        winCount = merged.size();
+        while (wins.size() < winCount) {
+            wins.add(new Win());
+        }
+        for (int k = 0; k < winCount; k++) {
+            double[] r = merged.get(k);
+            Win wn = wins.get(k);
+            wn.originX = r[0];
+            wn.originY = r[1];
+            int newCols = Math.max(1, (int) (r[2] - r[0]) / cellSize + 1);
+            int newRows = Math.max(1, (int) (r[3] - r[1]) / cellSize + 1);
+            if (newCols != wn.cols || newRows != wn.rows) {
+                wn.cols = newCols;
+                wn.rows = newRows;
+                wn.head = new int[newCols * newRows];
+            }
+            Arrays.fill(wn.head, -1);
+        }
         if (units.length < list.size()) {
             units = new Unit[list.size() * 2];
         }
         for (int i = 0; i < list.size(); i++) {
             Unit u = list.get(i);
             units[i] = u;
-            double lx = u.x - originX, ly = u.y - originY;
-            u.active = lx >= 0 && ly >= 0 && lx < cols * (double) cellSize && ly < rows * (double) cellSize;
-            if (!u.active) {
+            Win wn = winAt(u.x, u.y);
+            u.active = wn != null;
+            if (wn == null) {
                 u.gridNext = -1;
                 continue;
             }
-            int cell = cellOf(u.x, u.y);
-            u.gridNext = head[cell];
-            head[cell] = i;
+            int cell = cellOf(wn, u.x, u.y);
+            u.gridNext = wn.head[cell];
+            wn.head[cell] = i;
         }
     }
 
-    private int cellOf(double x, double y) {
-        int c = clamp((int) ((x - originX) / cellSize), cols);
-        int r = clamp((int) ((y - originY) / cellSize), rows);
-        return r * cols + c;
+    /** Number of windows after merging (debug overlay and logs). */
+    public int windows() {
+        return winCount;
+    }
+
+    /** The window holding (x, y), or null. */
+    private Win winAt(double x, double y) {
+        for (int k = 0; k < winCount; k++) {
+            Win wn = wins.get(k);
+            double lx = x - wn.originX, ly = y - wn.originY;
+            if (lx >= 0 && ly >= 0 && lx < wn.cols * (double) cellSize && ly < wn.rows * (double) cellSize) {
+                return wn;
+            }
+        }
+        return null;
+    }
+
+    private int cellOf(Win wn, double x, double y) {
+        int c = clamp((int) ((x - wn.originX) / cellSize), wn.cols);
+        int r = clamp((int) ((y - wn.originY) / cellSize), wn.rows);
+        return r * wn.cols + c;
     }
 
     private static int clamp(int v, int max) {
         return v < 0 ? 0 : (v >= max ? max - 1 : v);
     }
-
     /**
      * Nearest living unit of the given team within maxDist of (x, y), optionally also within
      * leashDist of (lx, ly). Returns null when none.
@@ -74,16 +140,20 @@ public final class SpatialGrid {
 
     /** Nearest living unit whose team is in the bit mask (bit t = team t), optionally within leashDist of (lx, ly). */
     public Unit nearestIn(double x, double y, double maxDist, int teamMask, double lx, double ly, double leashDist) {
-        int c0 = clamp((int) ((x - maxDist - originX) / cellSize), cols);
-        int c1 = clamp((int) ((x + maxDist - originX) / cellSize), cols);
-        int r0 = clamp((int) ((y - maxDist - originY) / cellSize), rows);
-        int r1 = clamp((int) ((y + maxDist - originY) / cellSize), rows);
+        Win wn = winAt(x, y);
+        if (wn == null) {
+            return null;
+        }
+        int c0 = clamp((int) ((x - maxDist - wn.originX) / cellSize), wn.cols);
+        int c1 = clamp((int) ((x + maxDist - wn.originX) / cellSize), wn.cols);
+        int r0 = clamp((int) ((y - maxDist - wn.originY) / cellSize), wn.rows);
+        int r1 = clamp((int) ((y + maxDist - wn.originY) / cellSize), wn.rows);
         double best = maxDist * maxDist;
         double leash2 = leashDist * leashDist;
         Unit found = null;
         for (int r = r0; r <= r1; r++) {
             for (int c = c0; c <= c1; c++) {
-                for (int i = head[r * cols + c]; i != -1; i = units[i].gridNext) {
+                for (int i = wn.head[r * wn.cols + c]; i != -1; i = units[i].gridNext) {
                     Unit u = units[i];
                     if (((teamMask >> u.team) & 1) == 0 || u.dead) {
                         continue;
@@ -120,14 +190,18 @@ public final class SpatialGrid {
     /** Fill out with every living unit whose team is in the bit mask (-1: any team) within radius. */
     public void queryIn(double x, double y, double radius, int teamMask, ArrayList<Unit> out) {
         out.clear();
-        int c0 = clamp((int) ((x - radius - originX) / cellSize), cols);
-        int c1 = clamp((int) ((x + radius - originX) / cellSize), cols);
-        int r0 = clamp((int) ((y - radius - originY) / cellSize), rows);
-        int r1 = clamp((int) ((y + radius - originY) / cellSize), rows);
+        Win wn = winAt(x, y);
+        if (wn == null) {
+            return;
+        }
+        int c0 = clamp((int) ((x - radius - wn.originX) / cellSize), wn.cols);
+        int c1 = clamp((int) ((x + radius - wn.originX) / cellSize), wn.cols);
+        int r0 = clamp((int) ((y - radius - wn.originY) / cellSize), wn.rows);
+        int r1 = clamp((int) ((y + radius - wn.originY) / cellSize), wn.rows);
         double r2 = radius * radius;
         for (int r = r0; r <= r1; r++) {
             for (int c = c0; c <= c1; c++) {
-                for (int i = head[r * cols + c]; i != -1; i = units[i].gridNext) {
+                for (int i = wn.head[r * wn.cols + c]; i != -1; i = units[i].gridNext) {
                     Unit u = units[i];
                     if (u.dead || ((teamMask >> u.team) & 1) == 0) {
                         continue;
@@ -144,14 +218,18 @@ public final class SpatialGrid {
 
     /** Push overlapping units apart (soft collision between creatures). */
     public void separate(Unit u, double strength) {
+        Win wn = winAt(u.x, u.y);
+        if (wn == null) {
+            return;
+        }
         double range = u.radius * 2 + 4;
-        int c0 = clamp((int) ((u.x - range - originX) / cellSize), cols);
-        int c1 = clamp((int) ((u.x + range - originX) / cellSize), cols);
-        int r0 = clamp((int) ((u.y - range - originY) / cellSize), rows);
-        int r1 = clamp((int) ((u.y + range - originY) / cellSize), rows);
+        int c0 = clamp((int) ((u.x - range - wn.originX) / cellSize), wn.cols);
+        int c1 = clamp((int) ((u.x + range - wn.originX) / cellSize), wn.cols);
+        int r0 = clamp((int) ((u.y - range - wn.originY) / cellSize), wn.rows);
+        int r1 = clamp((int) ((u.y + range - wn.originY) / cellSize), wn.rows);
         for (int r = r0; r <= r1; r++) {
             for (int c = c0; c <= c1; c++) {
-                for (int i = head[r * cols + c]; i != -1; i = units[i].gridNext) {
+                for (int i = wn.head[r * wn.cols + c]; i != -1; i = units[i].gridNext) {
                     Unit o = units[i];
                     if (o == u || o.dead) {
                         continue;

@@ -440,17 +440,19 @@ public final class Diplomacy {
                 continue;
             }
             double theirs = power(o);
+            // A shaman with no army starts no fight (4.11.0): a level-1 duel only throws away both starts
+            boolean armed = b.armySize() > 0;
             switch (b.personality) {
                 case TRAITOR -> {
                     if (allied(t, o)) {
-                        if (mine > theirs * 1.5) {
+                        if (armed && mine > theirs * 1.5) {
                             nextMove[t][o] = w.time + 60;
                             declareAttack(t, o, "Nothing personal.");
                             if (o == Unit.TEAM_PLAYER) {
                                 com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.BETRAYED);
                             }
                         }
-                    } else if (!hostile(t, o) && (theirs < mine * 0.9 || shamanHp(o) < 0.4)) {
+                    } else if (armed && !hostile(t, o) && (theirs < mine * 0.9 || shamanHp(o) < 0.4)) {
                         nextMove[t][o] = w.time + 60;
                         declareAttack(t, o, shamanHp(o) < 0.4 ? "You look tired..." : "You look weak...");
                     } else if (!hostile(t, o) && mine < theirs * 0.5) {
@@ -459,7 +461,7 @@ public final class Diplomacy {
                     }
                 }
                 case HONORABLE -> {
-                    if (!allied(t, o) && !hostile(t, o) && challenged[t] < 0 && level(o) >= b.level
+                    if (armed && !allied(t, o) && !hostile(t, o) && challenged[t] < 0 && level(o) >= b.level
                             && (ob == null || ob.personality != Personality.KIND)
                             && mine >= theirs * 0.7 && Math.random() < 0.5) {
                         nextMove[t][o] = w.time + 180;

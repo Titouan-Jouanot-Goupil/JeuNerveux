@@ -408,11 +408,21 @@ meet them anywhere.
      beats;
   9. roam (near its camp while it has no army).
   It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs.
-- **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 3.2 packs a minute
-  of the best species of its zone it beats, with their xp, essence, gold and captures, camp purchases, and boss
+- **Full reality** (4.11.0): a toggle on the rivals screen of a new game ("Rivals far from you: played on paper /
+  full reality", `bots.alwaysReal`, off on older saves) keeps every rival a live unit everywhere. The world then runs
+  around each live shaman as it does around the player (`World.centres`: one grid window per centre in `SpatialGrid`,
+  packs, bosses and map regions spawned around each, same density). Heavier for the PC.
+- **Live brain** (4.11.0): it picks packs whose fight ratio (their total health × damage per second over its own,
+  current health) is at most 0.4, and walks along the road to the grounds of stronger species; alone it kites melee
+  packs slower than itself (only then); it runs away along the open direction away from every hostile unit nearby
+  (`BotBrain.escapePoint`) and dashes when caught; it rests while its army is under 60% until Rally brings it to 75%.
+- **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 0.9 packs a minute
+  (4.11.0, was 3.2: about a human's pace, 40-90K power at 30 minutes)
+  of the best species of its zone it beats at a fight ratio of at most 0.7 (each creature falls with half the
+  fight's health cost), with their xp, essence, gold and captures, camp purchases, and boss
   attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
   the zone). A won fight costs 70% of its army; a lost one is a death. It wanders over its zone while it farms, so it can be met
-  anywhere there.
+  anywhere there. Work log of the live bots (tests, what worked, what failed, ideas): `FEATURE-LIVE-BOTS.md`.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
 - **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at that zone's

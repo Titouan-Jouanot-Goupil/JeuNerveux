@@ -109,74 +109,97 @@ public final class OpenWorldSpawner {
         return false;
     }
 
+    /** Distance (pixels) from (x, y) to the nearest simulation centre (the player and live bots, 4.11.0). */
+    private double nearestCentre(double x, double y) {
+        double best = Double.MAX_VALUE;
+        for (double[] c : w.centres) {
+            best = Math.min(best, Math.hypot(c[0] - x, c[1] - y));
+        }
+        return best;
+    }
+
     public void update(double dt) {
         timer -= dt;
         Unit p = w.player;
-        if (timer > 0 || p == null || p.dead) {
+        if (timer > 0 || p == null || p.dead || w.centres.isEmpty()) {
             return;
         }
         timer = 0.5;
         int ts = w.ts;
 
-        // Despawn calm packs left far behind
+        // Despawn calm packs left far behind by every centre (the player and the live bots)
         scratch.clear();
         scratch.addAll(w.packs);
-        int near = 0, nearUnits = 0;
         for (WildPack pack : scratch) {
             if (pack.type.boss && hasLivingBoss(pack)) {
                 continue;     // the boss's pack is handled below; once it is dead its escorts leave like any pack
             }
-            double d = p.distanceTo(pack.homeX, pack.homeY);
+            double d = nearestCentre(pack.homeX, pack.homeY);
             if (d > DESPAWN_TILES * ts && !pack.aggro && !pack.returning) {
                 boolean allFar = true;
                 for (Unit m : pack.members) {
-                    if (p.distanceTo(m) < DESPAWN_TILES * ts) {
+                    if (nearestCentre(m.x, m.y) < DESPAWN_TILES * ts) {
                         allFar = false;
                         break;
                     }
                 }
                 if (allFar) {
                     w.removePack(pack);
-                    continue;
                 }
             }
-            if (d < (SPAWN_MAX_TILES + 6) * ts) {
+        }
+
+        // Spawn new packs in the ring around each centre, the same ring and density for everyone. A centre close to
+        // one already served (a bot next to the player) shares its packs instead of adding a second ring.
+        for (int ci = 0; ci < w.centres.size(); ci++) {
+            double[] c = w.centres.get(ci);
+            boolean served = false;
+            for (int cj = 0; cj < ci; cj++) {
+                double[] o = w.centres.get(cj);
+                served |= Math.hypot(o[0] - c[0], o[1] - c[1]) < SPAWN_MIN_TILES * ts;
+            }
+            if (served) {
+                continue;
+            }
+            int near = 0, nearUnits = 0;
+            for (WildPack pack : w.packs) {
+                if (Math.hypot(pack.homeX - c[0], pack.homeY - c[1]) < (SPAWN_MAX_TILES + 6) * ts) {
+                    near++;
+                    nearUnits += pack.members.size();
+                }
+            }
+            for (int attempt = 0; attempt < 8 && near < TARGET_PACKS && nearUnits < TARGET_UNITS; attempt++) {
+                double angle = Math.random() * Math.PI * 2;
+                double radius = (SPAWN_MIN_TILES + Math.random() * (SPAWN_MAX_TILES - SPAWN_MIN_TILES)) * ts;
+                int col = (int) ((c[0] + Math.cos(angle) * radius) / ts);
+                int row = (int) ((c[1] + Math.sin(angle) * radius) / ts);
+                var tm = w.gc.tileM;
+                int zone = tm.zoneAt(col, row);
+                if (zone < 0 || tm.isSolidTile(col, row) || tm.isSolidTile(col + 1, row)
+                        || tm.isSolidTile(col - 1, row) || tm.isSolidTile(col, row - 1)) {
+                    continue;
+                }
+                double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;
+                // Never inside a ring of another centre's view either (nothing pops up in front of anyone)
+                if (w.isOnScreen(x, y, ts * 2) || nearestCentre(x, y) < SPAWN_MIN_TILES * ts * 0.9 || nearSpecialPlace(col, row)) {
+                    continue;
+                }
+                AnimalType type = rules.pickType(zone, col, row);
+                WildPack pack = w.spawnPack(type, x, y, rules.packSize(type), LEASH_TILES);
+                pack.zone = zone;
                 near++;
                 nearUnits += pack.members.size();
             }
         }
 
-        // Spawn new packs in the ring around the shaman
-        for (int attempt = 0; attempt < 8 && near < TARGET_PACKS && nearUnits < TARGET_UNITS; attempt++) {
-            double angle = Math.random() * Math.PI * 2;
-            double radius = (SPAWN_MIN_TILES + Math.random() * (SPAWN_MAX_TILES - SPAWN_MIN_TILES)) * ts;
-            int col = (int) ((p.x + Math.cos(angle) * radius) / ts);
-            int row = (int) ((p.y + Math.sin(angle) * radius) / ts);
-            var tm = w.gc.tileM;
-            int zone = tm.zoneAt(col, row);
-            if (zone < 0 || tm.isSolidTile(col, row) || tm.isSolidTile(col + 1, row)
-                    || tm.isSolidTile(col - 1, row) || tm.isSolidTile(col, row - 1)) {
-                continue;
-            }
-            double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;
-            if (w.isOnScreen(x, y, ts * 2) || nearSpecialPlace(col, row)) {
-                continue;
-            }
-            AnimalType type = rules.pickType(zone, col, row);
-            WildPack pack = w.spawnPack(type, x, y, rules.packSize(type), LEASH_TILES);
-            pack.zone = zone;
-            near++;
-            nearUnits += pack.members.size();
-        }
-
-        // Bosses
+        // Bosses: they appear when any centre comes close, and leave once every centre is far
         for (int z = 0; z < info.zones; z++) {
             int[] b = info.boss[z];
             if (b == null) {
                 continue;
             }
             double bx = b[0] * ts + ts / 2.0, by = b[1] * ts + ts * 0.8;
-            double d = p.distanceTo(bx, by);
+            double d = nearestCentre(bx, by);
             Unit boss = bosses[z];
             if ((boss == null || boss.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= respawnAt[z]) {
                 bosses[z] = rules.spawnBoss(z, bx, by);
@@ -196,7 +219,7 @@ public final class OpenWorldSpawner {
                 continue;
             }
             double gx = g[0] * ts + ts / 2.0, gy = g[1] * ts + ts * 0.8;
-            double d = p.distanceTo(gx, gy);
+            double d = nearestCentre(gx, gy);
             Unit guard = guards[k];
             if ((guard == null || guard.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= guardRespawnAt[k]) {
                 guards[k] = rules.spawnGuard(sideGates.get(k), gx, gy);

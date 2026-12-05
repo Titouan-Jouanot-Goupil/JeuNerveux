@@ -422,8 +422,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     // ------------------------------------------------------------------ BOT SHAMANS (4.3.0)
 
     /** Loads the 3 bot shamans of the save, or creates them (level 1 at the start); gates they opened stay open. */
+    /** Full reality (4.11.0, chosen at new game): rival shamans are always live units, never played on paper. */
+    public boolean botsAlwaysReal;
+
     private void initBots(SaveData save) {
         w.bots.clear();
+        botsAlwaysReal = Boolean.parseBoolean(save.bots.getProperty("bots.alwaysReal", "false").trim());
         if (!com.example.app.debug.DebugFlags.bots) {
             return;
         }
@@ -711,6 +715,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
      * species (where the road enters) to its strongest (at the boss); species near that rung are picked with a
      * gaussian weight (times their spawn weight), so neighbouring rungs show up too.
      */
+    /**
+     * Where species s lives along the road of zone z: the progress whose spawn target is its rung (4.11.0, for the
+     * bots that walk to their prey's grounds), and the road tile {col, row} there (null without a road).
+     */
+    public int[] groundsOf(AnimalType s, int z) {
+        int t = tier(z);
+        double p = (s.rung - Progression.baseRung(t)) / Math.max(1, Progression.zoneSize(t) - 1);
+        return road != null ? road.point(z, p) : null;
+    }
+
     /** How far along its zone's road a tile is (0 = the entrance, where the weakest species live; 1 = the boss). */
     public double roadProgress(int zone, int col, int row) {
         return road != null ? road.progress(zone, col, row) : 0.5;

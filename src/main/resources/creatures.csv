@@ -13,8 +13,8 @@
 # weight: how often it spawns in its zones. base: escort of a boss (fallback). summon: escorts / summons.
 # kind: regular (empty), elite, miniboss or boss (see the sections below).
 id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind
-mouse,Mouse,0,swarm,melee,quadruped,0.65,C9B9A6,F2E6D8,9C8C7A,E8A0A0,ears_round tail_thin short_legs,false,2-3,4,,,,1.07,1.07
-rat,Rat,0,swarm,melee,quadruped,0.8,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs,true,4-5,3,,,,1.06,1.07
+mouse,Mouse,0,swarm,melee,quadruped,0.65,C9B9A6,F2E6D8,9C8C7A,E8A0A0,ears_round tail_thin short_legs,false,2-3,8,,,,1.07,1.07
+rat,Rat,0,swarm,melee,quadruped,0.8,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs,true,2-6,3,,,,1.06,1.07
 sparrow,Sparrow,0,flyer,flyer,bird,0.6,8A6A4A,E8D8C0,4A3A2A,F2B040,small,true,4-4,2,,,,1.03,1.03
 frog,Frog,0,skirmisher,melee,hopper,0.7,5EA040,B8E080,2E6A20,F0E040,spots,false,3-4,2,,,,1,1
 bee,Bee Swarm,0,swarm,flyer,insect,0.55,F2C030,FFF0A0,2A2010,FFFFFF,stinger wings_bug venom stripes,true,3-4,2,,,,0.905,0.905

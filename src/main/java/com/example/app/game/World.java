@@ -467,27 +467,43 @@ public class World {
         }
     }
 
-    // Active window: only this square around the player is simulated (huge worlds)
+    // Active window: only this square around each simulation centre is simulated (huge worlds)
     public static final int ACTIVE_TILES = 160;
 
+    /**
+     * Simulation centres (4.11.0): the player, then every bot shaman with a live unit. Each centre gets the player's
+     * whole world around it: the same active window, the same packs, bosses and map regions.
+     */
+    public final java.util.ArrayList<double[]> centres = new java.util.ArrayList<>();
+
     private void rebuildActiveWindow() {
+        centres.clear();
+        centres.add(new double[]{player != null ? player.x : camera.getWorldX(), player != null ? player.y : camera.getWorldY()});
+        for (com.example.app.game.bots.BotShaman b : bots) {
+            if (b.unit != null && !b.unit.dead) {
+                centres.add(new double[]{b.unit.x, b.unit.y});
+            }
+        }
         int worldW = gc.tileM.getWorldWidth(), worldH = gc.tileM.getWorldHeight();
         int win = ACTIVE_TILES * ts;
-        double cx = player != null ? player.x : camera.getWorldX();
-        double cy = player != null ? player.y : camera.getWorldY();
-        double ox = 0, oy = 0;
-        int w = worldW, h = worldH;
-        if (worldW > win) {
-            ox = Math.max(0, Math.min(worldW - win, cx - win / 2.0));
-            w = win;
+        java.util.ArrayList<double[]> rects = new java.util.ArrayList<>(centres.size());
+        for (double[] c : centres) {
+            double ox = 0, oy = 0;
+            int w = worldW, h = worldH;
+            if (worldW > win) {
+                ox = Math.max(0, Math.min(worldW - win, c[0] - win / 2.0));
+                w = win;
+            }
+            if (worldH > win) {
+                oy = Math.max(0, Math.min(worldH - win, c[1] - win / 2.0));
+                h = win;
+            }
+            rects.add(new double[]{ox, oy, w, h});
+            gc.tileM.prefetch((int) (c[0] / ts), (int) (c[1] / ts));
         }
-        if (worldH > win) {
-            oy = Math.max(0, Math.min(worldH - win, cy - win / 2.0));
-            h = win;
-        }
-        grid.rebuild(units, ox, oy, w, h);
-        gc.tileM.prefetch((int) (cx / ts), (int) (cy / ts));
+        grid.rebuild(units, rects);
     }
+
 
     private void playerInput(double dt) {
         Unit p = player;
@@ -1173,6 +1189,9 @@ public class World {
         }
         if (victim == player && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)) {
             return;
+        }
+        if (victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {
+            return;    // a bot shaman dashing (4.11.0)
         }
         victim.hp -= amount;
         if (victim == player) {
