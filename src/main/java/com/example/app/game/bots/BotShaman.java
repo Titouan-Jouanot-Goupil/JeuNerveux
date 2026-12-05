@@ -610,7 +610,10 @@ public final class BotShaman {
         brain.reset();
     }
 
-    /** Back like a new run: at its furthest waystone, at that waystone's level, no army but its camp companions. */
+    /**
+     * Back like a new run: at its furthest waystone, at that waystone's level, with its camp companions; past zone 1
+     * a full army of the zone before's strongest species, like the player's new run at a waystone (4.13.1).
+     */
     void respawnAt(int z) {
         zone = z;
         level = Math.max(1, Progression.entryLevel(z));
@@ -620,7 +623,10 @@ public final class BotShaman {
         y = spot[1];
         stored.clear();
         AnimalType companion = z <= 0 ? AnimalType.weakestOf(0) : AnimalType.strongestOf(z - 1);
-        for (int i = 0; i < rank(Upgrade.COMPANIONS); i++) {
+        // 4.13.1: the player's new run at a waystone past zone 1 starts with "the army expected at that zone's entrance"
+        // (AdventureMode); a bot had only its camp companions, 2 among packs of 9 foxes, and fell again and again
+        int n = z > 0 ? Math.max(rank(Upgrade.COMPANIONS), armyCap()) : rank(Upgrade.COMPANIONS);
+        for (int i = 0; i < n; i++) {
             stored.add(companion);
         }
         deployed.clear();

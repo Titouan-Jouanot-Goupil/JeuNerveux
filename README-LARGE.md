@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.13.0.jar
+java -jar build\libs\JeuNerveux-4.13.1.jar
 ```
 
 ### Launch options
@@ -451,7 +451,8 @@ meet them anywhere.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
 - **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at that zone's
-  entry level, with its starting companions; it keeps its essence, camp ranks and heroes.
+  entry level, with its starting companions (past zone 1 a full army of the zone before's strongest species, like your
+  new run at a waystone, 4.13.1); it keeps its essence, camp ranks and heroes.
 - **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
   army's rings and bars in the same colour.
 - **Saved** in the slot under `bot.N.*` keys (name, personality, level, xp, zone, position, essence, gold, potions,

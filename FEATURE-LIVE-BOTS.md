@@ -52,7 +52,91 @@
   balance, not a bot rule).
 - PAPER DONE: folded (no switches) and committed as v4.13.0 (M50). Paper verdict: all reach zone 5 by 200 min,
   zone 2 at the 50-min limit.
-- Next: live test LZ1-16 (`ZONE=10 pace.sh LZn real 220`) on the v4.13.0 build.
+- LZ1-16 (live, v4.13.0, 48 bots): zone 1 fine (Rat King at a median 44 min, zone 2 at 46). Zone 2 FAILS: 23
+  deaths a bot, zone 3 by 17/48 (170-219 min), zone 4 by none. 660 deaths to Goblin Archers (ranged, 5 tiles,
+  packs 7.5), mostly "fighting" with an army of 8+: its shaman stands 1.5 tiles from the foe (reach 1 + 0.5) and
+  steps back only 4 tiles from attackers, inside the archers' 5. Wild units keep a target in reach (World: switch
+  only when out of reach), and archers kite. Sprites (healers, reach 4) also kill. Its army wins those fights
+  (r 0.02-0.5): the live ladder is not the problem, its shaman is. After a death it respawns at zone 2's entrance
+  (counted as zone 1: "travelling to zone 2" lines).
+- LA1-16 (`jn.rangedStand`: fighting, its shaman stands the longest reach of wild creatures within 9 tiles + 1
+  tile from the foe; stepping back, away = max(4 tiles, attackers' reach + 1.5)). At 144 min against LZ cut at
+  144: zone-2 deaths 11.2 a bot (LZ 14.4), zone 3 by 1/48 (LZ 0); Goblin Archer deaths 247 (LZ 412), Fox and Owl
+  up (123 / 97, LZ 69 / 65). Helps, not enough. Deaths: 333 of 593 with no army left ("retreating" 214):
+  the army falls first, then the archers (5 tiles, no leash for roaming packs) shoot its lone shaman.
+  Deaths (LA, goal / army / threat at death -> killer): "fighting, army 4+, threat < 1.2" by Goblin Archer 96
+  (+ stepping 16): shot while its army wins. "retreating, army 0, threat 3+" by Fox 81, Goblin Archer 59, Owl 49,
+  Sprite 22 (+ fleeing 28): run down after its army fell.
+- Key facts: a death = back to the zone's entry level, xp 0, no army (`respawnAt`): one death every ~8 min in zone 2
+  (paper needs ~50 death-free min there) and it never gets out. Speeds (px/s): shaman 215, flyer (owl) 185,
+  skirmisher (fox) 145, ranged / support 115. It outruns them all on open ground, yet dies retreating.
+  Army wipes (lv 5+): ~2/3 began while "avoiding" an aggressive pack it cannot beat (315 fights, 195 wiped).
+- LA full (220 min): zone-2 deaths 17.9 a bot (LZ 23.1), but zone 3 by 9/48 (LZ 17/48). No clear gain.
+- User (2026-12-05): if rangedStand is not enough, wild goblins shoot the nearest target like every other species.
+- TR2 trace (3 bots start in zone 2, `jn.botStartZones=2,2,2`, rangedStand + rangedNearest, 60 min): 41 deaths
+  (18 / 12 / 11). The army falls when an aggressive pack joins a fight (owls joined a sprite fight: 11 creatures
+  lost in 8 s, 0 kills); its shaman gets away (faster). Then the spiral: after a death it is back at zone 2's
+  entrance, level 5, 2 companions, and `farmSpecies` falls back to the zone's weakest species when it beats none:
+  the Fox grounds, packs of 9-10. It dies there again and again (one bot 8 times in 27 min).
+- Test switch `jn.rebuildBelow` (live only): `huntZone()` = its zone, or the one below while it beats no
+  average pack of its zone at ratio 1 (coin flip); `wantsNextZone` waits (live) until it beats a pack of the next
+  zone at ratio 1. Same test both ways, so no back and forth at the gate. TR3 = TR2 + rebuildBelow.
+- TR3: 61 deaths (TR2 41). It does walk back (heading to the Beetle / Frog / Mole grounds of zone 1), but dies on
+  the way, still in zone 2, often seconds after coming back ("back in 9 s"). The zone-1 top grounds (moles) are
+  at the gate, next to the fox grounds; roaming packs wander across the gate (random roam goals, no zone bound).
+- Root cause: `respawnAt` gives a bot back at a waystone only its camp companions (2), among fox packs of 9-10. The
+  player's new run at a waystone past zone 1 starts with a full army of the zone before's strongest species
+  (AdventureMode: "the army expected at that zone's entrance"). Test switch `jn.waystoneArmy`: a bot back at a
+  waystone past zone 1 gets that full army (armyCap of the entry level), like the player. Shared with paper
+  (`respawnAt`). TR4 = TR3 + waystoneArmy.
+- TR4: 28 deaths (TR3 61, TR2 41); all still level 5 after 60 min. Armies still fall to fox packs that join
+  (fights grow to 10-15 foxes).
+- LC (rangedStand + rangedNearest) at 148 min: zone-2 deaths 11.4 a bot (LA 11.8), Goblin Archer deaths 246 (LA
+  247); "fighting, army 4+" archer deaths 80 (LA 92). rangedNearest barely changes anything: an archer switches
+  only to a foe 25% closer - 0.3 tile. LC full (220 min): zone 3 by 8/48 (LA 9, LZ 17), zone-2 deaths 18.9 a bot.
+- KEY FACT: a zone 2 goblin archer (level 6) hits for 3,252 (dps 2,032, reach 5); a level 5 shaman has 5,120 (5,504
+  with Vitality). Two arrows kill it; packs of 7.5. TR4: full health to dead in under 0.4 s with 8 creatures
+  fighting and threat 0.08. Stepping back once hit is always too late. Others (level 5): fox 508 a bite, owl 903,
+  sprite 1,138 (reach 4). Shaman's own damage: 20 a second (its army is its whole strength).
+- Test switch `jn.rangedSafe`: armed, its shaman keeps 2 tiles beyond the reach of every shooter (wild ranged /
+  healer kind, aggressive or angry pack) as soon as one has it within reach + 1.5 tiles ("keeping out of range"),
+  on its army's side; fighting stand = foe reach + 2.5 tiles.
+- Zone-2 bench (new, faster): 3 bots start in zone 2, 60 min, 8 runs per config at once (~12 wall min).
+  Z2A = rangedStand + rangedNearest + waystoneArmy + rebuildBelow; Z2B = Z2A + rangedSafe.
+  `bench.sh <runs>`: deaths a bot, max level, boss 2 beaten, zone 3 reached, killers.
+- Z2A: 8.5 deaths a bot an hour, level 6, Goblin Archer 103 / Owl 33 / Fox 33. Z2B: 9.4, level 6, Fox 78 / Owl 69 /
+  Archer 46. rangedSafe removes the "fighting, army 4+" archer deaths (41 -> ~0), but now 140 of 225 deaths are
+  "retreating, army 0": its army falls, then its lone shaman is run down. Army wipes 5.2 a bot an hour in both;
+  ~80% begin while "avoiding" an aggressive pack it cannot beat (it sees it at 6.5 tiles, the pack notices at 5).
+- Next bench: Z2C = Z2B + `jn.dangerTiles=10` (armed, it keeps away from such packs from 10 tiles); Z2D = Z2B +
+  `jn.abandonRatio=2` (its shaman runs from a fight lost 2:1 even when its creatures cannot outrun the foe; was 3).
+- Z2C: 9.5 deaths a bot, wipes 4.9. Z2D: 8.1, wipes 4.9. Both within noise of Z2B (9.4): no real gain.
+- Retreat deaths (TR4 traces): its lone shaman stops in dead ends (escape spot 0.5-1 tile away, trees around),
+  flips between retreating / avoiding / heading back to its grounds, and walks back among the fox packs. Its zone 2
+  "camp" (`nearestCamp`) is the zone 2 waystone, at the zone's entrance = the fox grounds: it comes back, buys and
+  retreats there. Safe areas (12 tiles, roaming packs pick no roam goal there) cover only the world start, the
+  run's waystone (the player's) and merchant roosts; a bot's waystone gets none.
+- Next bench (base Z2D without rangedNearest): Z2E = + rangedNearest + `jn.safeWaystones` (every waystone a safe
+  area; changes the world for the player too: ask before keeping); Z2F = + `jn.rangedNearest=2` (archers switch to
+  any foe half a tile closer).
+- Z2E: 9.6 deaths a bot, wipes 5.2 (safe waystones: no gain). Z2F: 8.8, wipes 4.9 (strict archers: no gain).
+- Every tactic so far (stand, range, danger distance, abandon, rebuild, safe waystones, archer targeting) lands
+  at 8-9.6 deaths a bot an hour on the bench. Zone 2+ rungs are coin flips at the expected army (Lanchester 0.9-1.7,
+  zone 1 0.30-0.63; BalanceSim balances them that way); aggressive packs force fights and join them; one wipe
+  leaves a shaman with 5,120 health and 20 damage a second among packs that deal 5-15K a second.
+- Z2G (no switch, v4.13.0): 13.1 deaths a bot an hour, wipes 2.0, mean power 1.93M. Z2H (waystoneArmy only):
+  10.7, wipes 2.8, power 2.51M, best level 8. Z2D (all defensive switches): 8.1, wipes 4.9, power 0.56M: the
+  switches only trade its shaman's death for its army's (a quarter of the power): no progress.
+- KEPT, v4.13.1 (M51): waystoneArmy folded (no switch): a bot back at a waystone past zone 1 has a full army
+  of the zone before's strongest species, like the player. DROPPED (code removed, patch kept in the scratchpad
+  `goal2-live-switches.patch`): rangedStand, rangedSafe, rangedNearest (both strengths: the user's request,
+  no measurable change), rebuildBelow, dangerTiles, abandonRatio, safeWaystones.
+- STATE: live bots still stall in zone 2 (median level 6 after an hour there). Tactics do not close it: zone 2+
+  is coin flips for the expected army and its shaman cannot survive a wipe. Next needs a user decision (balance,
+  bot survival, or paper far from the player).
+- Running: LC1-16 (`jn.rangedStand` + `jn.rangedNearest`: World.wildBehaviour lets RANGED wild units switch to a
+  clearly closer foe (< 0.75 d - 0.3 tile) even while the target is in reach; melee already does it since a
+  target in reach is the nearest).
 
 ## Goal
 - Live bots (real units, `BotBrain`) grow at roughly the paper pace (`BotShaman.farUpdate`).

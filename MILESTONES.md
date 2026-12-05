@@ -57,6 +57,7 @@ Each milestone is one commit; the version is in the commit message.
 | M48 | v4.11.1 | Live bots grow like paper bots (shaman just behind its army, cohesion, value prey) | Done |
 | M49 | v4.12.0 | The hero panel, bestiary, leaderboard and world map keep the game running | Done |
 | M50 | v4.13.0 | Paper bots from zone 1 to zone 5 in time (abilities in paper fights, boss timing, next-zone level) | Done |
+| M51 | v4.13.1 | A bot back at a waystone past zone 1 has a full army, like the player | Done |
 
 ---
 
@@ -1476,3 +1477,29 @@ zone 5 by 200 minutes, median 153 (was none in zone 4 by 220). Median minutes pe
 minute) before Goblin Archers. Deaths 0.4-1.2 a bot per zone; zone 1 composite 32K (106K at 30 minutes, the
 user's pace about 90K). Live bots are unchanged by the paper rules; the boss-timing and next-zone rules are shared.
 No errors.
+
+## M51 — v4.13.1: a bot back at a waystone has a full army, like the player
+
+Goal 2, live part: live bots should also go from zone 1 to zone 5 in time. The first live test (v4.13.0, 48 bots, 220
+game minutes) failed in zone 2: 23 deaths a bot there, zone 3 by 17 of 48 bots, zone 4 by none. A death sends a bot
+back to the zone's entry level with no army, so it never builds up (paper bots need about 50 minutes in zone 2
+without a death).
+- Traced bots in zone 2 showed a death spiral: after a death a bot came back at the zone 2 waystone with only its 2
+  camp companions, among packs of 9-10 foxes, and fell again (one bot 8 times in 27 minutes). The player's new run
+  at a waystone past zone 1 starts with "the army expected at that zone's entrance", a full army of the zone
+  before's strongest species. A bot now comes back the same way (`BotShaman.respawnAt`, live and paper).
+- Tried and dropped (no gain on the bench, or worse): its shaman standing and stepping back out of the reach of
+  ranged creatures; staying out of reach of every shooter before it is hit (archer deaths fell by half, but deaths
+  moved to "army wiped, then shaman run down" and power fell to a quarter); wild archers retargeting the nearest
+  foe (user's request, two strengths: a foe 25% closer, or any foe half a tile closer; no measurable change);
+  rebuilding in the zone below after a wipe; seeing dangerous packs from 10 tiles; running from fights lost 2:1;
+  every waystone a safe area for roaming packs.
+- Found: a zone 2 goblin archer hits for 3,252 and a level 5 shaman has 5,120 health (two arrows). Zone 2+ packs
+  are coin flips against the expected army, aggressive ones force fights and join them; one army wipe leaves a
+  shaman with 20 damage a second among packs dealing 5-15K a second.
+- MECHANICS (bot death row), README-LARGE (bot death), READMEs (jar), FEATURE-LIVE-BOTS.md (work log).
+
+Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game minutes, 8 runs, 24 bots per
+setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
+not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
+0.4-1.2 a bot per zone). No errors.
