@@ -249,7 +249,27 @@
   - The 48th (LT16 Vela) stood "going to its camp" from 119 to 380 min in zone 3, at tile (587,1188): 58 tiles off
     the road in a pocket, 76 tiles from the zone-3 camp (606,1114 gate). Straight was blocked; the road fallback
     aimed at waypoint 160 (635,1156), outside the 40-tile path search: stuck against a wall, level 10 for 4 hours.
-    Fix next (4.14.2): when the road walk gets stuck too, a long path search (up to 120 tiles around it).
+    Fix next (4.14.2): when the road walk gets stuck too, a long path search.
+- COMMITTED v4.14.1 (M53).
+- 4.14.2 `jn.longPath` (default on): stuck 10 s more on the road (or on the road from the start), a 4-way BFS over
+  the box around bot and goal + 80 tiles (at most 200 from the bot); it follows that path (12 tiles ahead, like the
+  road), dropped 20 tiles away from it; recomputed every further 10 s stuck. Real tiles (PathTest, scratchpad
+  crop/): from Vela's spot the camp is 310 tiles by the way out of the pocket (76 straight); a 40-tile margin found
+  no way (1,024 cells reachable), 80 does. Smoke (zone 3, 6 runs x 25 min): 20 long paths (up to 292 tiles), no
+  errors.
+- LU1-16 (that first version, 48 bots, 380 min): FAILS. 7 bots never left zone 1 (zone-1 time 60% "going to its
+  camp"); zone 5 by 38/48. All 7 stood 5-18 tiles from the start camp (237,1610) on open ground: a path kept for a
+  goal within 10 tiles of the camp (grounds) was used for the camp; the bot stood at its end, and under 20 tiles
+  from the goal the stuck count never runs. Also 1,758 long paths (LT: 808 road walks): a bot walking a bend of
+  the road away from its goal for 10 s took one.
+- Fixed: the path only while the goal is over 20 tiles away, dropped within 12 tiles of its end (then straight at
+  the goal); a long path only when it stood within 6 tiles for those 10 s (else it stays on the road). Smoke (zone
+  3, 6 x 25 min): 18 long paths, no errors.
+- LV1-16 (fixed 4.14.2, 48 bots, 380 min, 0 exceptions): PASSES, better than LT. Zone 2 / 3 / 4 / 5 at a median
+  48 / 123 / 189 / 259 min; per zone 48 / 73 / 64 / 66 (LT 54 / 70 / 66 / 68); all 48 in zone 5 by 308 min (LT
+  47/48, last 317). Deaths a bot 0.6 / 4.5 / 2.2 / 1.2. Median power at 380 min 29.1Qi (LT 4.89Qi). Zone-1 camp walks
+  19% (LU 60%). 1,158 long paths, 351 road switches. 60 FPS.
+- COMMITTED v4.14.2 (M54). Goal 2 met; nothing left to tune unless the user asks.
 - KEPT, v4.14.0 (M52): all of the above (dodge on). Next: full live test (16 x 3 bots, zone 1, 220 min) with
   `zones.sh`; enough (zone 5 by 200 min, <= 50 min a zone) -> keep health one level late; else `jn.hpLag=0` test.
 

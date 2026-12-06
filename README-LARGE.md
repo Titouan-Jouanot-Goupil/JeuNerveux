@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.14.1.jar
+java -jar build\libs\JeuNerveux-4.14.2.jar
 ```
 
 ### Launch options
@@ -136,6 +136,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.dodge=false` | Debug: live bots' shamans no longer step aside from shots (4.14.0, to compare) |
 | `-Djn.hpLag=<n>` | Debug: the shaman's health is the one of n levels below his own (default 1, 4.1.0; 0 = his own level) |
 | `-Djn.roadTiles=<t>` / `-Djn.roadRatio=<r>` / `-Djn.roadStuck=<s>` | Debug: a live bot walks to a goal over t tiles away (default 20) along the road when the road is at most r times the straight way (default 1.3; 0 = only when stuck), or after s seconds without getting closer (default 10; 0 = always by road) (4.14.1) |
+| `-Djn.longPath=false` | Debug: a live bot stuck on the road walk no longer searches a long path (4.14.2, to compare) |
 | `-Djn.campTiles=<t>` / `-Djn.campEvery=<s>` | Debug: a live bot walks to its camp for ranks from within t tiles along the road (default 70), or from anywhere s seconds after its last visit (default 240) |
 | `-Djn.dieToCamp=1` | Debug: a live bot past zone 1 far from its camp with ranks to buy lets a strong pack kill its shaman, to come back at the camp at once (the user's idea, 4.14.1; off: with working walks it died twice as often for no gain). `=2`: only with its army at half its cap or less |
 
@@ -447,6 +448,9 @@ meet them anywhere.
   the zone's road when that is at most 1.3 times the straight way, or once it got no closer walking straight for
   10 s (bots used to stand against the walls of zones 3 and 4 for up to an hour). Its nearest camp counts along the
   road, and travelling ends on the next zone's entrance tile (it used to stop on the near side of the border).
+  Standing still 10 s more on the road (within 6 tiles), it searches a path over the area around it and its goal
+  (80 tiles around both, at most 200 from it) and follows it while the goal is over 20 tiles away (4.14.2: a bot in
+  a pocket of zone 3 stood 4 hours 76 tiles from its camp; the way out was 310 tiles long).
 - **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 0.9 packs a minute
   (4.11.0, was 3.2: about a human's pace, 40-90K power at 30 minutes)
   of the best species of its zone it beats at a fight ratio of at most 0.7 (each creature falls with half the

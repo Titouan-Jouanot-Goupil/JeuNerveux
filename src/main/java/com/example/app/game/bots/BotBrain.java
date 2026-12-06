@@ -58,6 +58,20 @@ public final class BotBrain {
     private boolean trackRoad;
     /** The goal it got stuck walking straight to: it takes the road to it (and near it) from then on. */
     private double roadGoalX = Double.NaN, roadGoalY;
+    /**
+     * 4.14.2: stuck on the road walk too (ROAD_STUCK seconds more), it searches a path to its goal over up to PATH_R
+     * tiles around it and follows it: a bot 58 tiles off the road in a pocket of zone 3 stood 4 hours against a wall
+     * (the road waypoint it aimed at was outside the 40-tile path search; its camp: 76 tiles straight, 310 by the way
+     * out of the pocket, found with 80 tiles of margin, not 40). `jn.longPath=false` turns it off.
+     */
+    static final boolean LONG_PATH = Boolean.parseBoolean(System.getProperty("jn.longPath", "true"));
+    private static final int PATH_R = 200, PATH_MARGIN = 80, PATH_STILL = 6;
+    /** Where it stood when its last ROAD_STUCK seconds without a gain began (stood still: within PATH_STILL tiles). */
+    private double spellX, spellY;
+    /** That path: tile col, row pairs from where it stood to its goal (or the closest point it could reach). */
+    private int[] pathCells;
+    private int pathIdx;
+    private double pathGoalX = Double.NaN, pathGoalY;
 
     private final BotShaman b;
     private final int[] navPrev = new int[NAV_N * NAV_N];
@@ -1359,7 +1373,14 @@ public final class BotBrain {
         if (step == null || Math.hypot(step[0] - u.x, step[1] - u.y) < w.ts * 0.4) {
             // 4.14.1: the path search only sees 40 tiles around it: walking straight at grounds or a camp beyond a bend
             // of the zone, bots stood against a wall for up to an hour. Stuck that way, it follows the zone's road
-            double[] via = road ? b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD) : null;
+            // 4.14.2: its long path while the goal is far, like the road (a path kept for grounds near its camp, used
+            // for the camp up close, left bots standing at its end 5-18 tiles from the camp for hours)
+            boolean path = pathCells != null && d > w.ts * ROAD_TILES
+                    && Math.hypot(goalX - pathGoalX, goalY - pathGoalY) < w.ts * 10;
+            double[] via = path ? pathVia(u, w.ts) : null;
+            if (via == null && road) {
+                via = b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD);
+            }
             step = via != null ? navStep(w, u, via[0], via[1]) : navStep(w, u, goalX, goalY);
         }
         u.moveToward(step[0], step[1]);
@@ -1380,13 +1401,15 @@ public final class BotBrain {
     /**
      * True when it walks to its far goal (distance d, px) along the road: the road is at most ROAD_RATIO times the
      * straight way, or it got no tile closer to that goal (or to one within 10 tiles of it) for ROAD_STUCK seconds of
-     * walking straight. Called every frame the goal is far.
+     * walking straight. Stuck as long again on the road (or on its path), standing within PATH_STILL tiles, it searches
+     * a long path (4.14.2). Called every frame the goal is far.
      */
     private boolean roadNeeded(World w, Unit u, double d, double dt) {
         int ts = w.ts;
-        if (ROAD_STUCK <= 0 || !Double.isNaN(roadGoalX) && Math.hypot(goalX - roadGoalX, goalY - roadGoalY) < ts * 10) {
+        if (ROAD_STUCK <= 0) {
             return true;
         }
+        boolean byRoad = !Double.isNaN(roadGoalX) && Math.hypot(goalX - roadGoalX, goalY - roadGoalY) < ts * 10;
         // A new goal, or back to walking after a while (fight, rest): count from here
         if (Double.isNaN(trackX) || Math.hypot(goalX - trackX, goalY - trackY) > ts * 3 || w.time - trackT > 1) {
             trackX = goalX;
@@ -1394,19 +1417,137 @@ public final class BotBrain {
             trackBest = d;
             trackStuck = 0;
             trackRoad = ROAD_RATIO > 0 && b.adv.roadTiles(u.x, u.y, goalX, goalY) <= ROAD_RATIO * d / ts;
+            spellX = u.x;
+            spellY = u.y;
         } else if (d < trackBest - ts) {
             trackBest = d;
             trackStuck = 0;
+            spellX = u.x;
+            spellY = u.y;
         } else if ((trackStuck += dt) > ROAD_STUCK) {
-            roadGoalX = goalX;
-            roadGoalY = goalY;
+            trackStuck = 0;
+            trackBest = d;
+            boolean still = Math.hypot(u.x - spellX, u.y - spellY) < ts * PATH_STILL;
+            spellX = u.x;
+            spellY = u.y;
+            String how;
+            if (trackRoad || byRoad) {
+                // On the road (or its path): a long path only when it stood still (walking a bend of the road away
+                // from its goal is no reason: 1,758 long paths in a check that way, against 808 road walks before)
+                if (!LONG_PATH || !still) {
+                    trackT = w.time;
+                    return true;
+                }
+                longPath(w, u);
+                how = "a path of " + (pathCells.length / 2) + " tiles";
+            } else {
+                roadGoalX = goalX;
+                roadGoalY = goalY;
+                byRoad = true;
+                how = "the road";
+            }
             if (FIGHT_LOG) {
-                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck %.0f tiles from its goal (%s)%n",
-                        b.name, w.time, b.zone + 1, d / ts, b.goal);
+                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck %.0f tiles from its goal (%s): takes %s%n",
+                        b.name, w.time, b.zone + 1, d / ts, b.goal, how);
             }
         }
         trackT = w.time;
-        return trackRoad || !Double.isNaN(roadGoalX) && goalX == roadGoalX && goalY == roadGoalY;
+        return trackRoad || byRoad;
+    }
+
+    /**
+     * Searches a walkable path (4-way, ignoring the packs it keeps away from) from its tile to its goal's, over the
+     * box around both plus PATH_MARGIN tiles, at most PATH_R tiles from it, and keeps it (pathCells); out of reach,
+     * the path to the closest point it can reach. Rare (once a stuck spell), so its cost does not matter.
+     */
+    private void longPath(World w, Unit u) {
+        int ts = w.ts;
+        var tm = w.gc.tileM;
+        int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts), gc = (int) (goalX / ts), gr = (int) ((goalY - 2) / ts);
+        int x0 = Math.max(pc - PATH_R, Math.min(pc, gc) - PATH_MARGIN), x1 = Math.min(pc + PATH_R, Math.max(pc, gc) + PATH_MARGIN);
+        int y0 = Math.max(pr - PATH_R, Math.min(pr, gr) - PATH_MARGIN), y1 = Math.min(pr + PATH_R, Math.max(pr, gr) + PATH_MARGIN);
+        int wd = x1 - x0 + 1, ht = y1 - y0 + 1;
+        int tx = Math.max(x0, Math.min(x1, gc)) - x0, ty = Math.max(y0, Math.min(y1, gr)) - y0;
+        int[] prev = new int[wd * ht], queue = new int[wd * ht];
+        Arrays.fill(prev, -2);
+        int start = (pc - x0) + (pr - y0) * wd, goal = tx + ty * wd, best = start;
+        int bestD = Math.abs(pc - x0 - tx) + Math.abs(pr - y0 - ty);
+        prev[start] = -1;
+        int head = 0, tail = 0;
+        queue[tail++] = start;
+        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
+        while (head < tail) {
+            int cur = queue[head++];
+            if (cur == goal) {
+                best = goal;
+                break;
+            }
+            int cx = cur % wd, cy = cur / wd;
+            for (int k = 0; k < 4; k++) {
+                int nx = cx + ddx[k], ny = cy + ddy[k];
+                if (nx < 0 || ny < 0 || nx >= wd || ny >= ht) {
+                    continue;
+                }
+                int idx = nx + ny * wd;
+                if (prev[idx] != -2 || tm.isSolidTile(x0 + nx, y0 + ny)) {
+                    continue;
+                }
+                prev[idx] = cur;
+                queue[tail++] = idx;
+                int dd = Math.abs(nx - tx) + Math.abs(ny - ty);
+                if (dd < bestD) {
+                    bestD = dd;
+                    best = idx;
+                }
+            }
+        }
+        int n = 0;
+        for (int c = best; c >= 0; c = prev[c]) {
+            n++;
+        }
+        pathCells = new int[n * 2];
+        int i = n - 1;
+        for (int c = best; c >= 0; c = prev[c], i--) {
+            pathCells[i * 2] = x0 + c % wd;
+            pathCells[i * 2 + 1] = y0 + c / wd;
+        }
+        pathIdx = 0;
+        pathGoalX = goalX;
+        pathGoalY = goalY;
+    }
+
+    /**
+     * Where to walk next on its long path: the first point ROAD_AHEAD tiles ahead of the path point nearest it; null
+     * (and the path is dropped) once it is 20 tiles away from the path (a fight or a later trip took it elsewhere) or
+     * within ROAD_AHEAD tiles of its end (from there it walks at its goal itself).
+     */
+    private double[] pathVia(Unit u, int ts) {
+        double c = u.x / ts - 0.5, r = (u.y - 2) / ts - 0.5;
+        int n = pathCells.length / 2, near = pathIdx;
+        double nearD = Double.MAX_VALUE;
+        for (int i = Math.max(0, pathIdx - 10); i < Math.min(n, pathIdx + 80); i++) {
+            double dd = Math.hypot(pathCells[i * 2] - c, pathCells[i * 2 + 1] - r);
+            if (dd < nearD) {
+                nearD = dd;
+                near = i;
+            }
+        }
+        if (nearD > 20) {
+            pathCells = null;
+            pathGoalX = Double.NaN;
+            return null;
+        }
+        pathIdx = near;
+        int k = near;
+        while (k < n - 1 && Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD) {
+            k++;
+        }
+        if (k == n - 1 && Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD) {
+            pathCells = null;
+            pathGoalX = Double.NaN;
+            return null;
+        }
+        return new double[]{(pathCells[k * 2] + 0.5) * ts, (pathCells[k * 2 + 1] + 0.8) * ts};
     }
 
     /** True when (x, y) is inside the radius of a pack it keeps away from and closer to it than it is now. */

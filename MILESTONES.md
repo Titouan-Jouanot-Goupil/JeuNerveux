@@ -60,6 +60,7 @@ Each milestone is one commit; the version is in the commit message.
 | M51 | v4.13.1 | A bot back at a waystone past zone 1 has a full army, like the player | Done |
 | M52 | v4.14.0 | Day clock kept in the save, straight shots, a death keeps the level, see-through panels, bots dodge shots | Done |
 | M53 | v4.14.1 | Live bots reach zone 5 within 90 minutes a zone: they walk far along the road, 10 s bot respawn | Done |
+| M54 | v4.14.2 | A bot stuck on the road walk searches a long path (out of pockets far from the road) | Done |
 
 ---
 
@@ -1505,6 +1506,28 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M54 — v4.14.2: a bot stuck on the road walk searches a long path
+
+In the v4.14.1 check one bot (Vela) stood 4 hours against a wall in a pocket of zone 3, 58 tiles off the road: the
+road waypoint it aimed at was outside the 40-tile path search, so the road walk could not get it out either.
+- **Long path when standing still** (`BotBrain.longPath`, `pathVia`): a bot walking by road that stays within 6
+  tiles of one spot for 10 s more searches a path to its goal over the tiles around both (80 tiles of margin, at
+  most 200 tiles from it; avoided zones ignored) and follows it, aiming 12 tiles ahead on it. Vela's camp: 76 tiles
+  straight, 310 by the way out of the pocket, found with 80 tiles of margin, not with 40.
+- The path is used only while the goal is over 20 tiles away, and dropped within 12 tiles of its end or when the
+  bot is 20 tiles off it (otherwise a path made for a goal by the camp was reused for the camp, and the bot stood at
+  its end).
+- Launch option `jn.longPath=false` turns it off. `[ROAD]` log: "takes a path of N tiles".
+- MECHANICS (walking), README-LARGE (walking far, launch options), READMEs (jar), FEATURE-LIVE-BOTS.md.
+
+Checks (live bots from zone 1, 3 a run, god player in zone 10, 380 game min, 48 bots): the first version (path
+reused near its end, started on any 10 s without gain) failed: 7 bots never left zone 1 (they stood 5-18 tiles from
+the start camp on open ground), zone 5 by 38/48, camp walks 60% of zone-1 time, 1,758 long paths. Zone-3 smoke tests
+after the fix (6 runs x 25 min): 18 long paths, 8 road switches, no errors. Final check: zone 2 / 3 / 4 / 5 at a
+median 48 / 123 / 189 / 259 min, 48 / 73 / 64 / 66 min a zone (v4.14.1: 54 / 70 / 66 / 68), all 48 in zone 5 by 308
+min (v4.14.1: 47/48 by 360, the last at 317), median power 29.1Qi (4.89Qi), 1,158 long paths and 351 road switches,
+60 FPS. No errors.
 
 ## M53 — v4.14.1: live bots reach zone 5 within 90 minutes a zone
 
