@@ -728,6 +728,40 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return road != null ? road.point(z, p) : null;
     }
 
+    /**
+     * Next point (world pixels) on the way from (x, y) to (tx, ty) along the road (4.14.1: bots walking far follow it,
+     * since a straight line got stuck where a zone bends), or null to walk straight: no road, or both ends at about
+     * the same place on it.
+     */
+    public double[] roadVia(double x, double y, double tx, double ty, double aheadTiles) {
+        if (road == null) {
+            return null;
+        }
+        int ts = w.ts, c = (int) (x / ts), r = (int) (y / ts), tc = (int) (tx / ts), tr = (int) (ty / ts);
+        int i = road.index(zoneAt(x, y), c, r), j = road.index(zoneAt(tx, ty), tc, tr);
+        if (Math.abs(i - j) <= 2) {
+            return null;
+        }
+        int[] p = road.toward(i, j, c, r, aheadTiles);
+        return new double[]{(p[0] + 0.5) * ts, (p[1] + 0.8) * ts};
+    }
+
+    /** Tiles walked from (x, y) to (tx, ty) along the road (4.14.1), never less than the straight line. */
+    public double roadTiles(double x, double y, double tx, double ty) {
+        int ts = w.ts;
+        double straight = Math.hypot(tx - x, ty - y) / ts;
+        if (road == null) {
+            return straight;
+        }
+        int c = (int) (x / ts), r = (int) (y / ts), tc = (int) (tx / ts), tr = (int) (ty / ts);
+        int i = road.index(zoneAt(x, y), c, r), j = road.index(zoneAt(tx, ty), tc, tr);
+        if (Math.abs(i - j) <= 2) {
+            return straight;
+        }
+        int[] a = road.waypoint(i), b = road.waypoint(j);
+        return Math.max(straight, Math.hypot(a[0] - c, a[1] - r) + road.length(i, j) + Math.hypot(b[0] - tc, b[1] - tr));
+    }
+
     /** How far along its zone's road a tile is (0 = the entrance, where the weakest species live; 1 = the boss). */
     public double roadProgress(int zone, int col, int row) {
         return road != null ? road.progress(zone, col, row) : 0.5;

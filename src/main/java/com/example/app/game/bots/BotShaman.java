@@ -37,7 +37,8 @@ public final class BotShaman {
     /** Furthest zone (1-based) a new rival may first appear in: chosen at new game, 1 to 9 (4.10.0); 5 before. */
     public static final int DEFAULT_MAX_START_ZONE = 5, MAX_START_ZONE = 9;
     public static final double MATERIALIZE_TILES = 24, DEMATERIALIZE_TILES = 32;
-    public static final double RESPAWN_SECONDS = 60;
+    /** A fallen bot is back this long after its death (4.14.1: 10 s, was 60). */
+    public static final double RESPAWN_SECONDS = 10;
     /**
      * Packs a bot farms per minute when it is far (4.11.0: 0.9, was 3.2). Matched to a human player rather than to
      * the raw kill rate: walking, resting and losses included, about 90K power at 30 minutes and the Rat King around

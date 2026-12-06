@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.14.0.jar
+java -jar build\libs\JeuNerveux-4.14.1.jar
 ```
 
 ### Launch options
@@ -135,6 +135,9 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.levelWorth=<k>` | Debug: what a whole level's experience is worth to a live bot picking prey, as a share of its power (default 0.3) |
 | `-Djn.dodge=false` | Debug: live bots' shamans no longer step aside from shots (4.14.0, to compare) |
 | `-Djn.hpLag=<n>` | Debug: the shaman's health is the one of n levels below his own (default 1, 4.1.0; 0 = his own level) |
+| `-Djn.roadTiles=<t>` / `-Djn.roadRatio=<r>` / `-Djn.roadStuck=<s>` | Debug: a live bot walks to a goal over t tiles away (default 20) along the road when the road is at most r times the straight way (default 1.3; 0 = only when stuck), or after s seconds without getting closer (default 10; 0 = always by road) (4.14.1) |
+| `-Djn.campTiles=<t>` / `-Djn.campEvery=<s>` | Debug: a live bot walks to its camp for ranks from within t tiles along the road (default 70), or from anywhere s seconds after its last visit (default 240) |
+| `-Djn.dieToCamp=1` | Debug: a live bot past zone 1 far from its camp with ranks to buy lets a strong pack kill its shaman, to come back at the camp at once (the user's idea, 4.14.1; off: with working walks it died twice as often for no gain). `=2`: only with its army at half its cap or less |
 
 ## Controls
 
@@ -440,6 +443,10 @@ meet them anywhere.
   to; it walks back to its camp for new heroes; it buys War Cry early; two live rivals settle a war when one army
   falls (`Diplomacy.beaten`). Measured over 96 bots and 30 game minutes: about the paper pace (geometric mean
   over 15-30 minutes 19.5K against 18.2K; ahead at 10-20 minutes, about level at 25-30), Rat King wins from 26 minutes.
+- **Walking far** (4.14.1): its path search sees 40 tiles around it, so a goal over 20 tiles away is walked to along
+  the zone's road when that is at most 1.3 times the straight way, or once it got no closer walking straight for
+  10 s (bots used to stand against the walls of zones 3 and 4 for up to an hour). Its nearest camp counts along the
+  road, and travelling ends on the next zone's entrance tile (it used to stop on the near side of the border).
 - **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 0.9 packs a minute
   (4.11.0, was 3.2: about a human's pace, 40-90K power at 30 minutes)
   of the best species of its zone it beats at a fight ratio of at most 0.7 (each creature falls with half the
@@ -454,7 +461,7 @@ meet them anywhere.
   anywhere there. Work log of the live bots (tests, what worked, what failed, ideas): `FEATURE-LIVE-BOTS.md`.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
-- **Death:** a bot follows the player's rules. It comes back after 60 s at its furthest waystone, at its own level
+- **Death:** a bot follows the player's rules. It comes back after 10 s (4.14.1, was 60) at its furthest waystone, at its own level
   (4.14.0: a death keeps it; that zone's entry level if higher), with its starting companions (past zone 1 a full army of the zone before's strongest species, like your
   new run at a waystone, 4.13.1); it keeps its essence, camp ranks and heroes.
 - **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its

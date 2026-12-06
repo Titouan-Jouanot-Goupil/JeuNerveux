@@ -59,6 +59,7 @@ Each milestone is one commit; the version is in the commit message.
 | M50 | v4.13.0 | Paper bots from zone 1 to zone 5 in time (abilities in paper fights, boss timing, next-zone level) | Done |
 | M51 | v4.13.1 | A bot back at a waystone past zone 1 has a full army, like the player | Done |
 | M52 | v4.14.0 | Day clock kept in the save, straight shots, a death keeps the level, see-through panels, bots dodge shots | Done |
+| M53 | v4.14.1 | Live bots reach zone 5 within 90 minutes a zone: they walk far along the road, 10 s bot respawn | Done |
 
 ---
 
@@ -1504,6 +1505,35 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M53 — v4.14.1: live bots reach zone 5 within 90 minutes a zone
+
+The user moved the limit to 90 game minutes a zone (zone 5 by 360 min), asked for a 10 s bot respawn, and kept
+the shaman's health one level late if dodging was enough. It is: all live bots now walk from zone 1 to zone 5.
+- **10 s bot respawn** (`BotShaman.RESPAWN_SECONDS`, was 60).
+- **Walking far** (`BotBrain.roadNeeded`, `AdventureMode.roadVia` / `roadTiles`, `RoadProgress.toward`): the path
+  search sees 40 tiles around a bot, so straight walks to grounds or a camp past a bend of the zone stood against
+  a wall for up to an hour (zone 3: U-shaped). A goal over 20 tiles away is now walked to along the zone's road
+  (aiming 12 tiles ahead on it) when the road is at most 1.3 times the straight way, or once the bot got no tile
+  closer to it for 10 s.
+- **Camps by road:** the nearest camp and the camp-trip distance count along the road (from the west end of zone 4
+  the straight line chose the zone-2 camp, behind a wall).
+- **Travelling ends on the entrance tile** (0.35 tile): bots stopped on the near side of the border, still in the
+  zone before, for up to 15 minutes.
+- Health one level late kept (the user's rule: dodging is enough). Tried and dropped: a zone clock that survives
+  deaths (no effect), the user's die-to-camp strategy (`jn.dieToCamp`, off: with working camp walks it only costs
+  the army).
+- Launch options `jn.roadTiles` / `jn.roadRatio` / `jn.roadStuck`, `jn.campTiles` / `jn.campEvery`,
+  `jn.dieToCamp`. `[ROAD]` / `[SACRIFICE]` test logs.
+- MECHANICS (walking, bot death), README-LARGE (walking far, launch options), READMEs (jar), FEATURE-LIVE-BOTS.md.
+
+Checks (live bots from zone 1, 3 a run, god player in zone 10, 380 game min): before the walking fix, 10 s respawn
+(LN, 48 bots) zone 3 by 28/48, zone 5 by none ("going to its camp" 53% of zone-2 time, 73% in zone 4). Walking by
+road every time, 2x2 (24 bots each): all 96 in zone 5 by 360 min; health lag kept zones 66 / 67 / 60 / 81 min, lag 0
+76 / 56 / 53 / 72; zone clock no effect. Zone-1 bench (24 bots, 75 min): zone 2 at a median 64 min by road every
+time, 44 straight, 48 with the 1.3 ratio; zone-3 bench (90 min): 2.0-2.2 deaths a bot with any road, 3.0-3.1
+straight. Final check (48 bots): zone 2 / 3 / 4 / 5 at a median 54 / 125 / 191 / 261 min, 54 / 70 / 66 / 68 min a
+zone, 47/48 in zone 5 by 360 (one stuck off the road in zone 3: fixed next). No errors.
 
 ## M52 — v4.14.0: the clock and the level survive a death, straight shots, bots dodge them
 

@@ -4,6 +4,8 @@
 - User: a live bot grows from zone 1 (the player's start) to zone 5, aiming at 30-40 game min a zone, at most 50
   min in any zone before it reaches the next. Finish line (user's choice): reach zone 5 (beat bosses 1-4), so by
   200 game min.
+- USER (2026-12-05, after v4.14.0): the limit is now **90 min a zone** (was 50): reach zone 5 by 360 game min. Full
+  tests must run 380 min.
 - Order (user): test paper bots first; commit any paper change before the live test. If live bots fall short: keep
   tuning the live brain until they make it (user's choice), a milestone commit per kept change.
 - Test: `ZONE=10 pace.sh <name> paper|real 220` (god player sent to zone 10, out of the bots' way), 16 runs x 3
@@ -153,6 +155,101 @@
   bot an hour, median level 8, power 57M, killers Archer 40 / Boar 25 / Fox 24 / Owl 21; DA (dodge) 3.7 deaths,
   level 8, power 62.5M, Boar 23 / Owl 19 / Fox 11 / Archer 9; shots at bot shamans hit 9% (NA 68%). Both: boss 2
   beaten by 1 bot of 24 in the hour. The kept level is most of the gain (v4.13.1: 10.7 deaths, power 2.5M).
+- LD1-16 (live, v4.14.0, 48 bots, 220 min): zone 2 by 48 (median 44), zone 3 by 29 (median 169), zone 4 by 7,
+  zone 5 by none (v4.13.1: 17 / 0 / 0). Zone 2: 117 min (enter->boss 116), deaths 4.5 a bot (was 23). NOT ENOUGH
+  -> user's rule: revert the health lag. Zone 2 time: "going to its camp" 32% of status lines (trips from anywhere
+  every 240 s once it can buy a rank: camp at the zone-2 entrance, boss lair 355 tiles away, trips up to 6.5 min),
+  fights 34%. Level 8 at a median +58 min in zone 2 (all 48), boss 2 won by 29 at a median +106: it waits for boss
+  odds 45% (won at ~1.6x the Alpha Fox's 84M power; only 3 deaths to it).
+- LE1-16 = LD + `jn.hpLag=0` (shaman health of its own level): stopped at 95 min when the user moved the limit to
+  90 min a zone; LD zone 2 (117 min) still fails it. LF1-16 = the same over 380 min. Next switches ready: `jn.campTiles` (70),
+  `jn.campEvery` (240 s).
+- USER strategy (2026-12-05): to buy camp upgrades, die to a strong species to get back to the camp at once
+  (a death keeps the level now), upgrade, then go back far in the zone. Test switch `jn.dieToCamp` (BotBrain,
+  live): a camp trip over 70 tiles (and 60+) becomes a sacrifice: its shaman walks into the pack within 25 tiles
+  that kills it fastest (under 25 s, no boss), no dodge / kite / potion / step back, gives up after 90 s; not
+  within 6 min of a death; only when its furthest waystone is that camp (it comes back 15-45 tiles from it:
+  `spawnSpot`). =2: only with its army at half its cap or less. `[SACRIFICE]` test log. Smoke (zone 2, 25 min,
+  campTiles=20): 32 sacrifices, they die and come back; looped before the 6-min guard.
+- USER (2026-12-05): bot respawn 10 s (was 60): `BotShaman.RESPAWN_SECONDS` (uncommitted, next milestone).
+  LF and LG stopped (60 s respawn). LF at 128 min (hpLag=0): zone 3 by 7/48 (LD at 128: 4/48), zone-2 deaths
+  1.9 a bot (LD 4.0).
+- LG1-16 (10 s respawn, lag kept, `jn.dieToCamp=1`, 380 min): zone 3 by 48/48 (median 169), zone 4 by 28 (303),
+  zone 5 by 6 (4 by 360). Zones 63 / 98 / 140 / >end min. Deaths 9.0 / 11.8 / 7.5 / 4.4 a bot (mostly
+  sacrifices: 1,428). Zone 1 slower than without (63 vs 47): a zone-1 death leaves 2 companions.
+- LN1-16 (same, no sacrifice): zone 3 by 28/48 (188), zone 4 by 10, zone 5 by none. Zones 47 / 140 / >end.
+  Zone 2: "going to its camp" 53% of status lines; zone 4: 73%.
+- Neither passes. Root causes found in LG (not tactics: navigation bugs):
+  - Zone 3: bots stood "heading to the Marsh Viper grounds" for up to 135 status lines (67 min) at one spot, tile
+    (786,1196), in several runs: the grounds are at the boss end (971,1136) of a U-shaped zone; the path search sees
+    40 tiles around the bot and walks straight; the road bends south (779,1284).
+  - Zone 4: "going to its camp" stuck at tile (705,986) in several runs: `nearestCamp` (straight line) chose the
+    zone-2 waystone (609,1110) over the zone-4 one (971,1136) from the west end of zone 4: a wall between.
+  - Borders: "travelling to zone N" stood still for up to 15 min at the next zone's entrance (goal range 2 tiles
+    around a tile just inside the next zone: it stopped on the near side, still in the zone before). After every
+    camp visit or respawn at the entrance.
+- Fix (4.14.1, `jn.roadTiles`, 20): a goal over 20 tiles away is walked to along the zone road (road.txt
+  waypoints, 6-8 tiles apart, ~500 tiles a zone; next waypoint 12+ tiles ahead: `AdventureMode.roadVia`,
+  `RoadProgress.toward`); `nearestCamp` by road distance (`roadTiles`) and camp-trip distances by road;
+  travelling ends on the entrance tile (0.35 tile); sacrifices only past zone 1.
+- Benches running (nav fix, lag kept): MA zone 2 60 min, MB = MA + dieToCamp, MC zone 3 90 min, MD zone 4 60 min.
+- Bench results (nav fix, lag kept, 24 bots each):
+  - MA (zone 2, 60 min, no sacrifice): 4.2 deaths a bot an hour, level 8, median power 49.9M, boss 2 by 3/24;
+    zone-2 "going to its camp" 13% (LN 53%), travel 0%.
+  - MB (= MA + dieToCamp): 8.1 deaths, level 8, median 33.2M, boss 2 by 3/24. With working camp walks the
+    sacrifice only costs its army: OFF from now on (switch kept until the full test is in).
+  - MD (zone 4, 60 min): camp 9% (LG 48%, LN 73%), no stall, zone 5 by 2/24.
+  - MC (zone 3, 70 of 90 min): no stall, grounds 17% (LG 53%), zone 4 by 6/24.
+- Full test running (nav fix, 10 s respawn, no sacrifice, 380 min, 8 runs each = 2x2): LP lag kept; LQ
+  `jn.hpLag=0`; LR lag kept + `jn.zoneClock=true`; LS `hpLag=0` + `zoneClock`.
+- Found: `zoneTime` (boss tries at >= 25% odds after 20 min in the zone, `bossReady`) resets on every death and on
+  every step across the border: LG bots died every ~8 min in zone 2, so the fallback never fired; they waited for
+  45% odds (boss 2 won at ~1.8x the Alpha Fox's power). Test switch `jn.zoneClock` (BotShaman, paper and live):
+  the clock restarts only in a zone it was not counting (`startZoneClock`).
+- 2x2 RESULT (24 bots each, 380 min, 0 exceptions): ALL 96 bots in zone 5 by 360 min, in every group.
+  | group | zone 2 / 3 / 4 / 5 reached (median min) | per zone (median) | deaths a bot, zones 1-4 |
+  |---|---|---|---|
+  | LP lag kept | 66 / 140 / 201 / 271 | 66 / 67 / 60 / 81 | 0.2 / 4.2 / 2.0 / 1.5 |
+  | LQ hpLag=0 | 76 / 132 / 188 / 264 | 76 / 56 / 53 / 72 | 0.1 / 1.8 / 0.6 / 0.6 |
+  | LR lag + zoneClock | 76 / 147 / 209 / 281 | 76 / 72 / 61 / 74 | 0.6 / 4.3 / 2.2 / 1.2 |
+  | LS hpLag=0 + zoneClock | 65 / 126 / 187 / 256 | 65 / 58 / 58 / 73 | 0.2 / 1.7 / 0.8 / 0.3 |
+  - Pooled (48 bots): lag kept zones 70 / 69 / 61 / 77, zone 5 at 272; lag 0: 71 / 58 / 57 / 73, 258 (fewer
+    deaths). zoneClock off 269, on 271: no effect -> switch REMOVED (zone clock resets as before).
+  - USER's rule -> lag kept passes (median <= 90 a zone, zone 5 by 360): health stays one level late.
+  - Per bot: 12/24 (LP) spent over 90 min in one zone (worst 116 in zone 1, 103 in zone 2, 100 in zone 4).
+  - Zone 1 slower than before the nav fix: boss 1 at a median 64 min (LN 43, LZ 44); zone-1 grounds share 25%
+    (LN 14%), camp 22% (14%). Suspect: the road walk from 20 tiles (the path search already sees 40 tiles; the
+    road leg first walks back to the road). Bench RA/RB/RC (zone 1, 75 min): roadTiles 20 + ahead 12 (now) /
+    36 + 30 (road only beyond the search window, cutting corners) / off.
+  - RA / RB / RC (24 bots each): zone 2 at a median 64 / 54 / 44 min, by 75 min 15 / 21 / 24 of 24. The road walk
+    itself costs zone 1 its 20 min (open ground: straight is shorter than the winding road).
+- Road as a fallback (4.14.1, `jn.roadStuck`, 10 s): it walks straight; a goal over 20 tiles away that it got no
+  tile closer to for 10 s is walked to along the road from then on (and any goal within 10 tiles of it).
+  `[ROAD]` test log. 0 = always by road (RA). Benches RD zone 1 75 min, RE zone 3 90 min, RF zone 4 60 min.
+  - RD (zone 1): zone 2 at a median 44 min (= no road). RF (zone 4, 60 min): camp 9%, no stall, zone 5 by 4/24
+    (MD 2/24). RE (zone 3, 90 min): zone 4 by 12/24 at a median 90 (MC, always road: 19/24 at 78), deaths 3.1 a
+    bot (MC 2.0), more of them retreating (29 vs 22) and fleeing (9 vs 3); long walks (3+ min) 12 (MC 22): not a
+    walking stall. Maybe noise, maybe the road is the safer way in zone 3 (straight walks meet more packs: good in
+    zone 1, costly in zone 3).
+  - Test switch `jn.roadRatio`: the road from the start when it is at most that many times the straight distance.
+    Benches RJ zone 1 + RK zone 3 (roadRatio 1.3), RL zone 3 fallback only (a second sample of RE).
+  - Tool note: a wait loop on `ps aux | grep pace.sh` never matches in Git Bash; use `batch A & batch B & wait`
+    (absolute paths: a `cd` inside the first backgrounded command does not reach the others).
+  - RJ (zone 1, roadRatio 1.3): zone 2 at a median 48 min (RD 44, RA 64), geo power at 30 min 63.8K (RD 77.3K,
+    RC 63.2K, RA 46.4K).
+  - Zone 3, 90 min, 24 bots each: RK (roadRatio 1.3) zone 4 by 12/24 (90), 2.2 deaths a bot, geo power 542B;
+    RL (fallback, repeat of RE) 17/24 (81), 3.0 deaths, 529B; RE 12/24 (90), 3.1, 213B; MC (always road) 19/24
+    (78), 2.0, 438B. Same setup gave 12 and 17: zone-3 timing is noise at 24 bots; deaths are not (straight walks
+    3.0-3.1, any road 2.0-2.2).
+- KEPT (4.14.1): roadRatio 1.3 by default (road when at most 1.3x the straight way, else straight with the 10 s
+  stuck fallback); `jn.roadAhead` dropped (12, constant).
+- LT1-16 (4.14.1 as committed, 48 bots, 380 min, 0 exceptions): PASSES. Zone 2 / 3 / 4 / 5 reached at a median
+  54 / 125 / 191 / 261 min; per zone 54 / 70 / 66 / 68 (LP 66 / 67 / 60 / 81); 47/48 in zone 5 by 360. Deaths a
+  bot 0.6 / 4.5 / 1.8 / 1.1. Geo power at 380 min 353Qa. Per bot: 8 spent over 90 min in a zone (worst 106).
+  - The 48th (LT16 Vela) stood "going to its camp" from 119 to 380 min in zone 3, at tile (587,1188): 58 tiles off
+    the road in a pocket, 76 tiles from the zone-3 camp (606,1114 gate). Straight was blocked; the road fallback
+    aimed at waypoint 160 (635,1156), outside the 40-tile path search: stuck against a wall, level 10 for 4 hours.
+    Fix next (4.14.2): when the road walk gets stuck too, a long path search (up to 120 tiles around it).
 - KEPT, v4.14.0 (M52): all of the above (dodge on). Next: full live test (16 x 3 bots, zone 1, 220 min) with
   `zones.sh`; enough (zone 5 by 200 min, <= 50 min a zone) -> keep health one level late; else `jn.hpLag=0` test.
 

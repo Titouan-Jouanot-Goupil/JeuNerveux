@@ -83,6 +83,41 @@ final class RoadProgress {
         return new int[]{cols[i], rows[i]};
     }
 
+    /** Index of the road waypoint of zone z nearest a tile (a zone outside the road: the whole road). */
+    int index(int zone, int col, int row) {
+        boolean known = zone >= 0 && zone < first.length && last[zone] > first[zone];
+        return known ? nearest(col, row, first[zone], last[zone]) : nearest(col, row, 0, cols.length - 1);
+    }
+
+    /** Tile {col, row} of a waypoint. */
+    int[] waypoint(int i) {
+        int k = Math.max(0, Math.min(cols.length - 1, i));
+        return new int[]{cols[k], rows[k]};
+    }
+
+    /** Tiles walked along the road between two waypoints. */
+    double length(int from, int to) {
+        int a = Math.max(0, Math.min(from, to)), b = Math.min(cols.length - 1, Math.max(from, to));
+        double sum = 0;
+        for (int i = a + 1; i <= b; i++) {
+            sum += Math.hypot(cols[i] - cols[i - 1], rows[i] - rows[i - 1]);
+        }
+        return sum;
+    }
+
+    /**
+     * Where to walk next on the way from waypoint i to waypoint j along the road (4.14.1: bots walking far follow
+     * the road; a straight line got stuck where a zone bends): the first waypoint toward j at least `ahead` tiles
+     * from (col, row), or j itself.
+     */
+    int[] toward(int i, int j, int col, int row, double ahead) {
+        int dir = Integer.signum(j - i), k = i;
+        while (k != j && Math.hypot(cols[k] - col, rows[k] - row) < ahead) {
+            k += dir;
+        }
+        return new int[]{cols[k], rows[k]};
+    }
+
     /** Progress (0..1) of a tile of zone z along that zone's road. */
     double progress(int zone, int col, int row) {
         if (zone < 0 || zone >= first.length || last[zone] <= first[zone]) {

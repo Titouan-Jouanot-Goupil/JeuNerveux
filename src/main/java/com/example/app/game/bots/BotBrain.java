@@ -43,6 +43,21 @@ public final class BotBrain {
     /** Fights against a calm passive pack with no neighbour, its army healthy (4.11.1). */
     static double PASSIVE_FIGHT_RATIO = Double.parseDouble(System.getProperty("jn.passiveRatio", "0.65"));
     private static final int NAV_R = 40, NAV_N = NAV_R * 2 + 1;
+    /**
+     * 4.14.1: a goal further than ROAD_TILES is walked to along the zone's road (aiming ROAD_AHEAD tiles ahead on it)
+     * when the road is at most ROAD_RATIO times the straight distance, or once it got no closer walking straight for
+     * ROAD_STUCK seconds. Every far goal by road slowed zone 1 by 20 min (open ground: straight is shorter); never by
+     * road, bots stood against the walls of zones 3 and 4; straight unless stuck, zone 3 cost a death more a bot.
+     */
+    static final double ROAD_TILES = Double.parseDouble(System.getProperty("jn.roadTiles", "20")), ROAD_AHEAD = 12,
+            ROAD_STUCK = Double.parseDouble(System.getProperty("jn.roadStuck", "10")),
+            ROAD_RATIO = Double.parseDouble(System.getProperty("jn.roadRatio", "1.3"));
+    /** The far goal it is walking to, its best distance to it so far (px) and how long since it got a tile closer. */
+    private double trackX = Double.NaN, trackY, trackBest, trackStuck, trackT;
+    /** That goal is walked to by road from the start (the road is at most ROAD_RATIO times the straight way). */
+    private boolean trackRoad;
+    /** The goal it got stuck walking straight to: it takes the road to it (and near it) from then on. */
+    private double roadGoalX = Double.NaN, roadGoalY;
 
     private final BotShaman b;
     private final int[] navPrev = new int[NAV_N * NAV_N];
@@ -67,6 +82,9 @@ public final class BotBrain {
 
     public void reset() {
         goalX = Double.NaN;
+        sacrifice = false;
+        sacrificePack = null;
+        noSacrificeUntil = b.w.time + BotShaman.RESPAWN_SECONDS + SACRIFICE_PAUSE;
         prey = null;
         step = null;
         lairWait = 0;
@@ -90,10 +108,124 @@ public final class BotBrain {
             think(w, u);
         }
         move(w, u, dt);
-        if (DODGE) {
+        if (DODGE && !sacrifice) {
             dodge(w, u);
         }
     }
+
+    // ------------------------------------------------------------------ dying to reach its camp (user's strategy)
+
+    /**
+     * Test switch (-Djn.dieToCamp=1): far from its camp with ranks to buy, it lets a strong pack kill its shaman instead
+     * of walking back. Since 4.14.0 a death keeps its level: it costs its army (it comes back with a full one of the
+     * zone before's strongest species) and the respawn wait (10 s), and it comes back at its waystone camp at once to buy.
+     * 2 = only when its army is down to half its cap or less (a death costs it little).
+     */
+    static final int DIE_TO_CAMP = Integer.getInteger("jn.dieToCamp", 0);
+    /** Packs looked at (tiles), the longest it may take to kill its shaman (s) and to get it done (s). */
+    private static final double SACRIFICE_TILES = 25, SACRIFICE_KILL = 25, SACRIFICE_MAX = 90;
+    /** Only for a camp this far (tiles), and not within SACRIFICE_PAUSE seconds of a death. */
+    private static final double SACRIFICE_MIN_TILES = 60, SACRIFICE_PAUSE = 300;
+    private double noSacrificeUntil;
+    private boolean sacrifice;
+    private double sacrificeT;
+    private WildPack sacrificePack;
+    public int sacrifices;
+
+    /** Starts a sacrifice when it would come back at that camp and a pack close by can kill its shaman quickly. */
+    private boolean startSacrifice(World w, Unit u, double[] camp) {
+        // Not again right after coming back (15-45 tiles from the camp: it walks the rest), nor for a short trip
+        if (w.time < noSacrificeUntil || camp[2] < SACRIFICE_MIN_TILES) {
+            return false;
+        }
+        // It comes back 15-45 tiles from the waystone of its furthest zone (BotShaman.spawnSpot): that one must be this camp
+        // 4.14.1: past zone 1 only, where it comes back with a full army (in zone 1 a death left 2 companions: zone 1
+        // took 63 minutes, 47 without sacrifices)
+        int fz = b.furthestWaystone();
+        if (fz < 1) {
+            return false;
+        }
+        int[] e = b.adv.entrance(fz);
+        if (e == null ||Math.hypot((e[0] + 0.5) * w.ts - camp[0], (e[1] + 0.9) * w.ts - camp[1]) > w.ts * 6) {
+            return false;
+        }
+        if (DIE_TO_CAMP == 2 && b.army.minions.size() > b.armyCap() / 2) {
+            return false;
+        }
+        WildPack p = killerPack(w, u);
+        if (p == null) {
+            return false;
+        }
+        sacrifice = true;
+        sacrificeT = w.time;
+        sacrificePack = p;
+        sacrifices++;
+        if (FIGHT_LOG) {
+            System.out.printf(java.util.Locale.ROOT, "[SACRIFICE] %s t=%.0f lv=%d army=%d camp=%.0f tiles pack=%s x%d%n", b.name, w.time,
+                    b.level, b.army.minions.size(), camp[2], p.type.id, p.members.size());
+        }
+        return sacrificeStep(w, u);
+    }
+
+    /** Walks its shaman into the pack (no dodging, kiting, stepping back or potion); gives up after SACRIFICE_MAX. */
+    private boolean sacrificeStep(World w, Unit u) {
+        if (w.time - sacrificeT > SACRIFICE_MAX || !(b.canBuy() || b.heroesToDeploy())) {
+            sacrifice = false;
+            sacrificePack = null;
+            return false;
+        }
+        Unit target = nearestMember(sacrificePack, u);
+        if (target == null) {
+            sacrificePack = killerPack(w, u);
+            target = nearestMember(sacrificePack, u);
+        }
+        if (target == null) {
+            sacrifice = false;
+            return false;
+        }
+        avoidCount = 0;
+        setGoal(target.x, target.y, 0, "dying to reach its camp");
+        return true;
+    }
+
+    private static Unit nearestMember(WildPack p, Unit u) {
+        Unit best = null;
+        if (p != null) {
+            for (Unit m : p.members) {
+                if (!m.dead && (best == null || m.distanceTo(u) < best.distanceTo(u))) {
+                    best = m;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The pack within SACRIFICE_TILES that kills its shaman fastest, if within SACRIFICE_KILL seconds (no boss). */
+    private WildPack killerPack(World w, Unit u) {
+        WildPack best = null;
+        double bestDps = u.hp / SACRIFICE_KILL;
+        for (WildPack p : w.packs) {
+            Unit l = p.leader();
+            if (l == null || l.boss || p.returning || l.distanceTo(u) > w.ts * SACRIFICE_TILES) {
+                continue;
+            }
+            double dps = 0;
+            for (Unit m : p.members) {
+                if (!m.dead) {
+                    dps += m.effectiveDamage() / m.atkInterval;
+                }
+            }
+            if (dps > bestDps) {
+                bestDps = dps;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    /** Test switches (goal 2): a camp trip for ranks from within this many tiles, or from anywhere this long after the last. */
+    static final double CAMP_TILES = Double.parseDouble(System.getProperty("jn.campTiles", "70"));
+    static final double CAMP_EVERY = Double.parseDouble(System.getProperty("jn.campEvery", "240"));
 
     // ------------------------------------------------------------------ dodging shots (4.14.0)
 
@@ -245,6 +377,9 @@ public final class BotBrain {
         }
         WildPack danger = dangerousPack(w, u);
         armyFell(w, u);
+        if (sacrifice && sacrificeStep(w, u)) {
+            return;
+        }
         if (Integer.getInteger("jn.botTrace", -1) == b.index && ((traceT -= THINK) <= 0 || u.hpRatio() < 0.6)) { // test log: -Djn.botTrace=<bot index>, every second (every thought under 60% health)
             traceT = 1;
             Unit tn = w.nearestVisibleIn(u, ts * 12, w.hostileMask(b.team), null, 0);
@@ -356,16 +491,18 @@ public final class BotBrain {
         // 2. Camp: ranks to buy or heroes to deploy
         if (b.canBuy() || b.heroesToDeploy()) {
             double[] camp = nearestCamp();
-            double cd = camp == null ? Double.MAX_VALUE : Math.hypot(camp[0] - u.x, camp[1] - u.y);
+            double cd = camp == null ? Double.MAX_VALUE : camp[2] * ts;   // 4.14.1: along the road
             // 4.11.1: from anywhere in its zone too when the trip is worth it (new heroes adding a fifth of its power, or
             // ranks to buy 4 minutes after its last visit): far bots on paper deploy and buy at once, live bots
             // hunting at the far end of zone 1 never went back (rabbit and squirrel heroes left unused)
-            boolean worth = cd < ts * 70 || b.heroGain() > 0.2 * b.power() || (b.canBuy() && w.time - lastCampVisit > 240);
+            boolean worth = cd < ts * CAMP_TILES || b.heroGain() > 0.2 * b.power() || (b.canBuy() && w.time - lastCampVisit > CAMP_EVERY);
             if (camp != null && worth) {
                 if (cd < ts * 3) {
                     lastCampVisit = w.time;
                     b.buyUpgrades();
                     b.deployHeroes();
+                } else if (DIE_TO_CAMP > 0 && cd > ts * CAMP_TILES && startSacrifice(w, u, camp)) {
+                    return;
                 } else {
                     setGoal(camp[0], camp[1], ts * 2, "going to its camp");
                     return;
@@ -398,7 +535,9 @@ public final class BotBrain {
         if (b.wantsNextZone()) {
             int[] e = b.adv.entrance(z + 1);
             if (e != null) {
-                setGoal((e[0] + 0.5) * ts, (e[1] + 0.8) * ts, ts * 2, "travelling to zone " + (z + 2));
+                // 4.14.1: onto the entrance tile itself (within 2 tiles, it often stopped on the near side of the border
+                // and stood there, still in the zone before)
+                setGoal((e[0] + 0.5) * ts, (e[1] + 0.5) * ts, ts * 0.35, "travelling to zone " + (z + 2));
                 return;
             }
         }
@@ -1047,20 +1186,24 @@ public final class BotBrain {
         return null;
     }
 
-    /** Its start camp or the waystone camp of a zone whose boss it beat, the nearest one. */
+    /**
+     * Its start camp or the waystone camp of a zone whose boss it beat, the nearest one along the road: {x, y, tiles}.
+     * 4.14.1: by road (was a straight line: in zone 4 the zone 2 camp looked nearer, across a wall it never got past).
+     */
     double[] nearestCamp() {
         World w = b.w;
         WorldInfo info = b.adv.info();
-        double[] best = {(info.startCol + 0.5) * w.ts, (info.startRow + 0.9) * w.ts};
-        double bestD = Math.hypot(best[0] - b.x, best[1] - b.y);
+        double sx = (info.startCol + 0.5) * w.ts, sy = (info.startRow + 0.9) * w.ts;
+        double bestD = b.adv.roadTiles(b.x, b.y, sx, sy);
+        double[] best = {sx, sy, bestD};
         for (int z = 1; z < info.zones; z++) {
             if (b.bossBeaten[z - 1] || z == b.homeZone) {
                 int[] e = b.adv.entrance(z);
                 if (e != null) {
-                    double cx = (e[0] + 0.5) * w.ts, cy = (e[1] + 0.9) * w.ts, d = Math.hypot(cx - b.x, cy - b.y);
+                    double cx = (e[0] + 0.5) * w.ts, cy = (e[1] + 0.9) * w.ts, d = b.adv.roadTiles(b.x, b.y, cx, cy);
                     if (d < bestD) {
                         bestD = d;
-                        best = new double[]{cx, cy};
+                        best = new double[]{cx, cy, d};
                     }
                 }
             }
@@ -1127,6 +1270,9 @@ public final class BotBrain {
      * Only a lone shaman kites: with an army it stays behind its creatures and fights with them.
      */
     private boolean kite(World w, Unit u) {
+        if (sacrifice) {
+            return false;
+        }
         String g = b.goal;
         if (!b.army.minions.isEmpty() || !b.army.heroes.isEmpty()) {
             return false;
@@ -1208,9 +1354,13 @@ public final class BotBrain {
             u.stop();
             return;
         }
+        boolean road = d > w.ts * ROAD_TILES && roadNeeded(w, u, d, dt);
         // Path finding around obstacles (recomputed with every thought or when the step is reached)
         if (step == null || Math.hypot(step[0] - u.x, step[1] - u.y) < w.ts * 0.4) {
-            step = navStep(w, u, goalX, goalY);
+            // 4.14.1: the path search only sees 40 tiles around it: walking straight at grounds or a camp beyond a bend
+            // of the zone, bots stood against a wall for up to an hour. Stuck that way, it follows the zone's road
+            double[] via = road ? b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD) : null;
+            step = via != null ? navStep(w, u, via[0], via[1]) : navStep(w, u, goalX, goalY);
         }
         u.moveToward(step[0], step[1]);
         pace(w, u, dt);
@@ -1225,6 +1375,38 @@ public final class BotBrain {
             lastX = u.x;
             lastY = u.y;
         }
+    }
+
+    /**
+     * True when it walks to its far goal (distance d, px) along the road: the road is at most ROAD_RATIO times the
+     * straight way, or it got no tile closer to that goal (or to one within 10 tiles of it) for ROAD_STUCK seconds of
+     * walking straight. Called every frame the goal is far.
+     */
+    private boolean roadNeeded(World w, Unit u, double d, double dt) {
+        int ts = w.ts;
+        if (ROAD_STUCK <= 0 || !Double.isNaN(roadGoalX) && Math.hypot(goalX - roadGoalX, goalY - roadGoalY) < ts * 10) {
+            return true;
+        }
+        // A new goal, or back to walking after a while (fight, rest): count from here
+        if (Double.isNaN(trackX) || Math.hypot(goalX - trackX, goalY - trackY) > ts * 3 || w.time - trackT > 1) {
+            trackX = goalX;
+            trackY = goalY;
+            trackBest = d;
+            trackStuck = 0;
+            trackRoad = ROAD_RATIO > 0 && b.adv.roadTiles(u.x, u.y, goalX, goalY) <= ROAD_RATIO * d / ts;
+        } else if (d < trackBest - ts) {
+            trackBest = d;
+            trackStuck = 0;
+        } else if ((trackStuck += dt) > ROAD_STUCK) {
+            roadGoalX = goalX;
+            roadGoalY = goalY;
+            if (FIGHT_LOG) {
+                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck %.0f tiles from its goal (%s)%n",
+                        b.name, w.time, b.zone + 1, d / ts, b.goal);
+            }
+        }
+        trackT = w.time;
+        return trackRoad || !Double.isNaN(roadGoalX) && goalX == roadGoalX && goalY == roadGoalY;
     }
 
     /** True when (x, y) is inside the radius of a pack it keeps away from and closer to it than it is now. */
