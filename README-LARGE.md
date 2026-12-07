@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.14.2.jar
+java -jar build\libs\JeuNerveux-4.15.0.jar
 ```
 
 ### Launch options
@@ -262,7 +262,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   shows them, with the distance to the nearest hut. A hero unlocked away from a hut waits in the panel ("Deploy
   it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
-  Spirit Bolt (4x shaman damage + 8 % of max health around you, 16 s). War Cry and Spirit Bolt are bought in the
+  Spirit Bolt (every enemy around you takes 10 % of your max health, 16 s). War Cry and Spirit Bolt are bought in the
   camp (always unlocked in Endless). Dash: 4 s.
 - **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 %.
 - **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not).
@@ -489,6 +489,8 @@ gold star and date when earned). Progress already made in a save counts as soon 
 | Feats | First to the boss (a zone boss before any rival), No heroes needed (a zone boss with no hero in your army), Lone shaman (level 10 in a save with no rivals), Golden paws (10 000 gold at once), Race against the clock (the Ember Dragon before a rival who started in zone 5 or further, 4.9.0) |
 
 ### Balance targets
+
+Work log of the difficulty rework (new ladder, real-play targets, tests, from 4.15.0): `FEATURE-DIFFICULTY.md`.
 
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
 level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone before for

@@ -23,9 +23,12 @@ public final class Abilities {
     public static final double WAR_CRY_SPEED = 1.2;
     public static final double WAR_CRY_TIME = 6;
     public static final double BOLT_RADIUS_TILES = 3;
-    public static final double BOLT_DAMAGE_MUL = 4;   // x shaman damage...
-    public static final double BOLT_HP_SHARE = 0.08;  // ...+ 8% of each creature's max health (the shaman stays weak)
-    public static final double BOLT_BOSS_SHARE = 0.02;
+    /**
+     * 4.15.0 (the user): every enemy in the blast takes this share of the caster's own max health (150K health: 15K
+     * damage), bosses too; the caster takes nothing. It grows with levels and Vitality, like the shaman's health. Was
+     * 4 x the shaman's damage + 8% of each creature's max health (2% on bosses).
+     */
+    public static final double BOLT_SHAMAN_HP_SHARE = 0.10;
 
     private static final Color HEAL = new Color(120, 255, 150);
     private static final Color CRY = new Color(255, 120, 60);
@@ -82,11 +85,11 @@ public final class Abilities {
             }
             case SPIRIT_BOLT -> {
                 double radius = BOLT_RADIUS_TILES * w.ts;
-                double dmg = p.effectiveDamage() * BOLT_DAMAGE_MUL;
+                double dmg = p.maxHp * BOLT_SHAMAN_HP_SHARE;
                 w.grid.queryIn(p.x, p.y, radius, w.hostileMask(p.team), scratch);
                 for (Unit u : scratch) {
                     if (w.hasLineOfSight(p, u)) {
-                        w.damage(u, dmg + u.maxHp * (u.boss ? BOLT_BOSS_SHARE : BOLT_HP_SHARE), p);
+                        w.damage(u, dmg, p);
                     }
                 }
                 w.effects.ring(p.x, p.y, 6, radius, BOLT, 0.45);

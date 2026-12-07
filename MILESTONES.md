@@ -61,6 +61,7 @@ Each milestone is one commit; the version is in the commit message.
 | M52 | v4.14.0 | Day clock kept in the save, straight shots, a death keeps the level, see-through panels, bots dodge shots | Done |
 | M53 | v4.14.1 | Live bots reach zone 5 within 90 minutes a zone: they walk far along the road, 10 s bot respawn | Done |
 | M54 | v4.14.2 | A bot stuck on the road walk searches a long path (out of pockets far from the road) | Done |
+| M55 | v4.15.0 | Spirit Bolt hits every enemy in the blast for 10 % of the shaman's max health | Done |
 
 ---
 
@@ -1506,6 +1507,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M55 — v4.15.0: Spirit Bolt hits for 10 % of the shaman's health
+
+First step of the difficulty work (HANDOFF-DIFFICULTY.md, FEATURE-DIFFICULTY.md), the user's #24.
+- **Spirit Bolt** (`Abilities.BOLT_SHAMAN_HP_SHARE` 0.10): every enemy in the 3-tile blast, bosses too, takes 10 % of
+  the shaman's own max health (150K health: 15K damage); the shaman takes nothing. Was 4 x the shaman's damage + 8 %
+  of each creature's max health (2 % on bosses).
+- At the level a zone is met this is about 8 % of a skirmisher's health without Vitality (old: 8 % + 48) and 0.3 % of
+  a boss (old 2 %); it grows when the shaman is over-levelled.
+- Camp text "blast of 10% of your health"; MECHANICS (abilities), README-LARGE (abilities), READMEs (jar).
+
+Checks: zone-2 bench (3 bots start in zone 2 from the same v4.14.2 snapshot, 60 game min, 8 runs, 24 bots each): old
+Bolt 4.5 deaths a bot, best level median 8 (7-10), zone-2 boss beaten by 6 bots; new Bolt 4.5 deaths, level 8
+(8-10), boss beaten by 9. Paper bots leave the Bolt out (a paper Bolt gained nothing in 4.13.0). Paper baseline
+v4.14.2 for the next steps (48 bots, 380 game min): zones 40 / 52 / 27 / 26 min, zone 5 at a median 150, all 48 by
+380. No errors.
 
 ## M54 — v4.14.2: a bot stuck on the road walk searches a long path
 

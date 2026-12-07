@@ -230,7 +230,7 @@ The shaman's **damage never grows**: 12 per hit at every level. He is a leader, 
 
 | Source | Effect | Where |
 |---|---|---|
-| **Spirit Bolt** (ability 3, 16 s cooldown, camp unlock 300 essence) | Blast of 3 tiles around the shaman: 4 x his damage (48) **+ 8% of each creature's max health** (2% on bosses). The % part is what keeps it useful in late zones | `Abilities.BOLT_*` |
+| **Spirit Bolt** (ability 3, 16 s cooldown, camp unlock 300 essence) | Blast of 3 tiles around the shaman: every enemy in it, bosses too, takes **10% of the shaman's own max health** (150K health: 15K damage); the shaman takes nothing. It grows with the shaman, so it stays useful in late zones and hits harder when over-levelled (4.15.0; was 4 x his damage + 8% of each creature's max health) | `Abilities.BOLT_*` |
 
 ### Movement and survival
 

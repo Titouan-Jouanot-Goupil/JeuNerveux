@@ -17,7 +17,7 @@ public enum Upgrade {
     HERBALISM  ("Herbalism",   "+2% potion drop chance",                    5,  40,   2.00),
     TAMING     ("Taming",      "+5% chance to tame a defeated animal",     10,  30,   1.80),
     WAR_CRY    ("War Cry",     "Unlock ability 2: army +50% damage for 6 s", 1, 150,   1.00),
-    SPIRIT_BOLT("Spirit Bolt", "Unlock ability 3: spirit blast around you",  1, 300,   1.00);
+    SPIRIT_BOLT("Spirit Bolt", "Unlock ability 3: blast of 10% of your health", 1, 300,   1.00);
 
     public final String displayName;
     public final String description;
