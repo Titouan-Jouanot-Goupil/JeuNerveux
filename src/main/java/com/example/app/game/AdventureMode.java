@@ -108,6 +108,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 save.run.x = spot[0];
                 save.run.y = spot[1];
                 java.util.Arrays.fill(save.run.guardRespawn, 0);
+                java.util.Arrays.fill(save.run.eliteRespawn, 0);
                 System.out.println("[RESUME] the world changed: the run goes on from its waystone");
             }
             save.save();
@@ -160,6 +161,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             double left = resumed ? (id < save.run.guardRespawn.length ? save.run.guardRespawn[id] : 0)
                     : (open ? com.example.app.debug.DebugFlags.bossRespawn : 0);
             spawner.guardRespawnAt[k] = w.stats.time + left;
+        }
+        // Elite spots (4.17.0): their elites stand there at the start of every run; a saved run keeps the timers
+        for (int s = 0; s < spawner.eliteSpots.size(); s++) {
+            spawner.spotEliteRespawnAt[s] = w.stats.time + (resumed && s < save.run.eliteRespawn.length ? save.run.eliteRespawn[s] : 0);
         }
         initBots(save);
         revealAround();
@@ -514,6 +519,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
             return;
         }
+        if (onSpotEliteKilled(victim, bot.name)) {
+            bot.spotEliteLater(victim.type, OpenWorldSpawner.respawnSeconds());
+            return;
+        }
         if (!victim.boss) {
             return;
         }
@@ -537,7 +546,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void debugRespawnAll() {
         java.util.Arrays.fill(spawner.respawnAt, Math.min(w.stats.time, 0));
         java.util.Arrays.fill(spawner.guardRespawnAt, Math.min(w.stats.time, 0));
-        System.out.println("[DEBUG] bosses and mini bosses respawn now");
+        java.util.Arrays.fill(spawner.spotEliteRespawnAt, Math.min(w.stats.time, 0));
+        System.out.println("[DEBUG] bosses, mini bosses and spot elites respawn now");
     }
 
     /** Opens every zone and side gate for this run (the save is not changed). */
@@ -613,6 +623,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             if (id < r.guardRespawn.length) {
                 r.guardRespawn[id] = spawner.guardRespawnLeft(k);
             }
+        }
+        for (int s = 0; s < spawner.eliteSpots.size() && s < r.eliteRespawn.length; s++) {
+            r.eliteRespawn[s] = spawner.spotEliteRespawnLeft(s);
         }
         r.phoenixRespawn = phoenix.respawnLeft();
         r.phoenixIslet = phoenix.islet();
@@ -875,6 +888,66 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return u;
     }
 
+    /**
+     * The elite of elite spot k of a zone (4.17.0, the user): the zone's elites weakest first, spot 0 the nearest the
+     * entrance, or null.
+     */
+    public AnimalType spotEliteOf(int zone, int k) {
+        List<AnimalType> elites = new java.util.ArrayList<>(AnimalType.elitesOf(tier(zone)));
+        if (elites.isEmpty()) {
+            return null;
+        }
+        elites.sort(java.util.Comparator.comparingDouble(AnimalType::power));
+        return elites.get(k % elites.size());
+    }
+
+    /** The elite of elite spot k, alone like any elite pack, kept home by the bosses' leash (4.17.0). */
+    @Override
+    public Unit spawnSpotElite(int zone, int k, double x, double y) {
+        AnimalType elite = spotEliteOf(zone, k);
+        if (elite == null) {
+            return null;
+        }
+        WildPack pack = w.spawnPack(elite, x, y, 1, BOSS_LEASH_TILES);
+        pack.zone = zone;
+        return pack.members.getFirst();
+    }
+
+    /** An elite fell at its spot (by the player's side or a bot's): it is back after 5 minutes. False: not a spot elite. */
+    private boolean onSpotEliteKilled(Unit victim, String by) {
+        int s = spawner.spotEliteIndexOf(victim);
+        if (s < 0) {
+            return false;
+        }
+        spawner.onSpotEliteKilled(s);
+        int[] e = spawner.eliteSpots.get(s);
+        System.out.printf("[ELITE] zone %d spot %d: %s defeated by %s, back in %.0f s%n", e[0], e[1], victim.type.id, by,
+                OpenWorldSpawner.respawnSeconds());
+        return true;
+    }
+
+    /** For a bot (4.17.0): the elite spot of zone z where that elite stands: {spot index, col, row}, or null. */
+    public int[] spotOfElite(int z, AnimalType elite) {
+        for (int s = 0; s < spawner.eliteSpots.size(); s++) {
+            int[] e = spawner.eliteSpots.get(s);
+            if (tier(e[0]) == z && spotEliteOf(e[0], e[1]) == elite) {
+                return new int[]{s, e[2], e[3]};
+            }
+        }
+        return null;
+    }
+
+    /** The elite standing at elite spot s now, or null. */
+    public Unit spotEliteUnit(int s) {
+        Unit u = spawner.spotElites[s];
+        return u == null || u.dead ? null : u;
+    }
+
+    /** Seconds before the elite of elite spot s is back (0: it is there or can appear). */
+    public double spotEliteRespawnLeft(int s) {
+        return spawner.spotEliteRespawnLeft(s);
+    }
+
     @Override
     public void onNightChange(boolean night) {
         if (night) {
@@ -971,6 +1044,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             phoenix.onKilled(victim);
             w.stats.bossesKilled++;
             banner("The Ashborn Phoenix falls", "It will rise again on another islet", 4);
+            return;
+        }
+        if (onSpotEliteKilled(victim, "the player")) {
             return;
         }
         if (!victim.boss) {

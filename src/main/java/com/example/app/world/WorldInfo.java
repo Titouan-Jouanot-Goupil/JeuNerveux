@@ -62,6 +62,18 @@ public final class WorldInfo {
      */
     public final java.util.List<Gate> lairs = new java.util.ArrayList<>();
 
+    /**
+     * Elite spots (4.17.0, the user): eliteSpots[zone][k] = {col, row}, a clearing off the road past the zone's first
+     * quarter where an elite always stands (back 5 minutes after a kill), ordered along the road: spot k holds the
+     * zone's k-th weakest elite ({@code zone.<z>.elite.<k>}).
+     */
+    public int[][][] eliteSpots = new int[0][][];
+
+    /** Elite spots of zone z (none: an empty array). */
+    public int[][] eliteSpotsOf(int z) {
+        return z >= 0 && z < eliteSpots.length && eliteSpots[z] != null ? eliteSpots[z] : new int[0][];
+    }
+
     /** Gate or lair by id, or null. */
     public Gate gateById(int id) {
         for (Gate g : gates) {
@@ -186,6 +198,18 @@ public final class WorldInfo {
                 w.addLair(z, l[0], l[1]);
             }
         }
+        w.eliteSpots = new int[w.zones][][];
+        for (int z = 0; z < w.zones; z++) {
+            java.util.List<int[]> list = new java.util.ArrayList<>();
+            for (int k = 0; ; k++) {
+                int[] e = pair(p.getProperty("zone." + z + ".elite." + k));
+                if (e == null) {
+                    break;
+                }
+                list.add(e);
+            }
+            w.eliteSpots[z] = list.toArray(new int[0][]);
+        }
         return w;
     }
 
@@ -229,6 +253,11 @@ public final class WorldInfo {
         int[] lairsIn = new int[Math.max(1, zones)];
         for (Gate l : lairs) {
             p.setProperty("zone." + l.a + ".lair." + lairsIn[l.a]++, pair(l.guard));
+        }
+        for (int z = 0; z < eliteSpots.length; z++) {
+            for (int k = 0; eliteSpots[z] != null && k < eliteSpots[z].length; k++) {
+                p.setProperty("zone." + z + ".elite." + k, pair(eliteSpots[z][k]));
+            }
         }
         Files.createDirectories(dir);
         try (OutputStream out = Files.newOutputStream(dir.resolve("world.properties"))) {

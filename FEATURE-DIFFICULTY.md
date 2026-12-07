@@ -132,8 +132,40 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   one spot per elite species (3 a zone, each always the same elite), back 5 min after a kill (like minis),
   random elites in packs kept (1 in 25 by day, 1 in 12.5 at night), clearings off the road like the lairs (past
   the zone's first quarter, on the minimap).
-- NEXT: commit the ladder as v4.16.0 (paper check; L4's live results go into the next milestone) -> elite spots
-  (world, spawner, minimap, save, bots live + paper) -> paper then live bench -> commit.
+- v4.16.0 COMMITTED (619106d, M56; live L4 results go into the next milestone).
+- Elite spots code (uncommitted, v4.17.0): WorldBuilder.placeEliteSpots (VERSION 7; 3 a zone, spot k in the k-th
+  third of the way entrance -> boss past 25% by walking distance, 12-30 tiles off the road, 25 apart, cleared r 5);
+  WorldInfo.eliteSpots (zone.<z>.elite.<k>); OpenWorldSpawner spotElites / spotEliteRespawnAt (spawn within 45
+  tiles of a centre, 5 min after a kill); AdventureMode.spotEliteOf (zone's elites weakest first), spawnSpotElite
+  (alone, boss leash), kill hooks for player and bots; SaveData run.elite.N; minimap gold squares; bots:
+  BotShaman.spotEliteReady / nextSpotElite (hero locked, own 5-min timer, fair odds), paper farUpdate after the
+  mini step, BotBrain step 3c (walk to the spot, fight, 20 s wait -> paper fight or later).
+- WARNING: the world cache (~/.myapp/jeuNerveux/worlds/world) is shared by every run and regions are read lazily:
+  never rebuild or delete it while a bench runs. Smoke ES1 rebuilt it to a first VERSION 7 (spots up to 157 tiles
+  off the road) during L4. Smoke tests now use -Duser.home=<scratch> (own world cache). Shared cache deleted after
+  L4 (rebuilds with the final VERSION 7 builder on the next run).
+- LIVE L4 (v4.16.0, 48 bots, 380 min) = STUCK: no bot left zone 1 (2 late in zone 3); v4.14.2 left it at 48 min.
+  Mini bosses are the wall: deliberate tries at paper odds >= 0.45: 3 wins, 92 army wipes, 33 broken off, 33 killed
+  by "others". Bosses: never at fair odds (no mini heroes). Elites: fine-ish (>= 0.45: 1988 wins, 665 wipes/deaths).
+  - Flaw 1 (luck measurement): a fight the bot left after its army was wiped (shaman escaped) was "left" and
+    dropped from luckcal, so live special fights looked far easier than they are (LD: "98% won"). Relabelled L4
+    (wipe = army after <= 30% of before, from [FIGHT] lines): elites 2201 wins / 1124 losses; minis 4 / 245.
+    Tools: build/bench/minical/classify.awk, relabel.awk. Code now logs it live: logLuck "left" -> "loss" when the
+    bot lost >= 70% of its starting army (LUCK_WIPED); "other" -> "other:<killer>".
+  - Flaw 2 (sim): live bosses / minis slam (melee: 1.3 hit on 6 around, every 7 s), summon (2-3 escorts every 9 s,
+    max 6, 30 s), charge again (charger: every 4 s + 0.6 blast on 3), ranged ones do NOT cleave (multi: 2 more at
+    0.7). The sim had cleave for all and none of the rest. Added to BalanceSim (both sides, as live); Behaviors
+    constants made public. luckcal of the 441 deliberate mini fights (old sim): margins -0.25..-0.75, live 1%.
+  - luckcal on relabelled L4 (3602 fights): old sim elite -0.19 (0.35), mini +0.14 (0.18) -> no single shift;
+    new sim (boss attacks) elite -0.19 (0.35), mini -0.22 (0.10, 4 wins only), all -0.17 (0.31). One shift again.
+  - Open: "other" (foe killed by someone else) = 784 elite fights at >= 0.45, 776 of them after the bot's army was
+    wiped (other.awk); excluded from the fit. ES4 logs the killer (other:<killer>) to see who.
+- Paper P5 (elite spots, tune 4, 48 bots, 380 min): zone 1 left at 170 min (P4 214), zone 3 by 39/48 (21),
+  zone 4 none; Z1 deaths 18.5 a bot; 1643 spot fights (916 won). No exceptions.
+- v4.17.0 = elite spots + luck log fix + sim boss attacks (no retune). Live spot check ES4 (4 runs, 12 bots,
+  120 min, home1 world) running.
+- Next: tune 5 with LUCK_SHIFT -0.17, LUCK 0.31 (after ES4 shows who the "other" killers are) -> paper P6 ->
+  live L6 (48 bots) -> v4.18.0.
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.

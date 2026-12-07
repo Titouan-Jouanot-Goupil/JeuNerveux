@@ -103,6 +103,8 @@ public final class SaveData {
         public final double[] respawn = new double[16];
         /** Seconds before each side gate's mini boss comes back (index = gate id). */
         public final double[] guardRespawn = new double[64];
+        /** Seconds before each elite spot's elite comes back (4.17.0; index = the spot's place in the world's list). */
+        public final double[] eliteRespawn = new double[64];
         /** Seconds before the Ashborn Phoenix comes back (0 = alive) and the islet it was last on. */
         public double phoenixRespawn;
         public int phoenixIslet = -1;
@@ -478,6 +480,9 @@ public final class SaveData {
             for (int g = 0; g < r.guardRespawn.length; g++) {
                 r.guardRespawn[g] = doubleOf(props, "run.guard." + g);
             }
+            for (int s = 0; s < r.eliteRespawn.length; s++) {
+                r.eliteRespawn[s] = doubleOf(props, "run.elite." + s);
+            }
             r.phoenixRespawn = doubleOf(props, "run.phoenix");
             r.phoenixIslet = Integer.parseInt(props.getProperty("run.phoenixIslet", "-1"));
             int n = intOf(props, "run.minions");
@@ -628,6 +633,11 @@ public final class SaveData {
             for (int g = 0; g < r.guardRespawn.length; g++) {
                 if (r.guardRespawn[g] > 0) {
                     props.setProperty("run.guard." + g, String.valueOf(Math.round(r.guardRespawn[g])));
+                }
+            }
+            for (int s = 0; s < r.eliteRespawn.length; s++) {
+                if (r.eliteRespawn[s] > 0) {
+                    props.setProperty("run.elite." + s, String.valueOf(Math.round(r.eliteRespawn[s])));
                 }
             }
             if (r.phoenixRespawn > 0) {

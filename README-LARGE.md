@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.16.0.jar
+java -jar build\libs\JeuNerveux-4.17.0.jar
 ```
 
 ### Launch options
@@ -193,8 +193,9 @@ buy, wins a boss's first defeat only about a quarter of the time.
     as strong as the strongest of the zone before). Packs hold **at most 10** creatures: where more would be
     needed they hold 8-10 tankier ones (more health, not more damage);
   - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, **one elite a pack**,
-    anywhere in their zone but near its entrance), their army copy 2 to 4 times the zone's strongest regular
-    species; tameable like the others, worth 2 packs of rewards;
+    anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
+    off the road past the zone's first quarter, a gold square on the minimap, back 5 minutes after a kill), their
+    army copy 2 to 4 times the zone's strongest regular species; tameable like the others, worth 2 packs of rewards;
   - **18 mini bosses** (2 per zone, zones 1-9, copy x2.5 and x3.5 the zone's strongest elite): they
     guard the **side gates** (the gates between two neighbouring zones that do not follow each other) from the
     weaker zone, or a **lair** (a clearing off the road, 4.16.0) in a zone with fewer side gates than mini bosses,
@@ -428,6 +429,8 @@ meet them anywhere.
   4. camp: buy ranks and deploy heroes at its nearest camp;
   5. boss: go to its zone boss when strong enough; then (4.16.0) a mini boss of its zone at its side gate or lair
      when its odds are fair (its boss not beaten yet, or a mini boss hero still locked, 5 minutes after the last);
+     then (4.17.0) an elite of its zone at its elite spot while that elite's hero is locked, at fair odds (the one
+     it has beaten least; back later when the spot is empty);
   6. travel to the next zone once its boss is beaten and (4.16.0) it beats the next zone's entrance packs (its
      weakest species at a fight ratio of 0.7, Rally and War Cry counted); until then it fights its zone's boss again
      every 5 minutes at fair odds, for one more copy each time; with nothing it can farm in its zone (back at a

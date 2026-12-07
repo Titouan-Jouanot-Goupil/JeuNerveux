@@ -583,6 +583,34 @@ public final class BotBrain {
                 return;
             }
         }
+        // 3c. Elite at its spot (4.17.0, the user): at fair odds, the one whose hero is locked it has beaten least
+        if (b.spotEliteReady()) {
+            AnimalType elite = b.nextSpotElite();
+            int[] spot = b.adv.spotOfElite(z, elite);
+            if (spot != null) {
+                double ex = (spot[1] + 0.5) * ts, ey = (spot[2] + 0.8) * ts;
+                Unit e = b.adv.spotEliteUnit(spot[0]);
+                if (e != null && Math.hypot(e.x - ex, e.y - ey) < ts * 20) {
+                    setGoal(e.x, e.y, u.reach, "fighting " + e.type.displayName);
+                    return;
+                }
+                if (Math.hypot(ex - u.x, ey - u.y) < ts * 8) {
+                    lairWait += THINK;
+                    if (lairWait > 20) {
+                        lairWait = 0;
+                        double left = b.adv.spotEliteRespawnLeft(spot[0]);
+                        if (left > 0) {
+                            b.spotEliteLater(elite, left);      // beaten by someone else: back later
+                        } else {
+                            b.farSpotEliteFight(elite);         // it does not appear: settled on paper, like a mini boss
+                        }
+                        return;
+                    }
+                }
+                setGoal(ex, ey + ts * 3, ts * 2, "going to " + elite.displayName);
+                return;
+            }
+        }
         // 4. Travel to the next zone
         if (b.wantsNextZone()) {
             int[] e = b.adv.entrance(z + 1);

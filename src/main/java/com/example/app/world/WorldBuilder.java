@@ -29,11 +29,11 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 6;
+    public static final int VERSION = 7;
     /**
      * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
-     * gates while it stays the same (4 only added the merchant roosts, 5 cleared the islets and 6 added the mini boss
-     * lairs, so it is still 3).
+     * gates while it stays the same (4 only added the merchant roosts, 5 cleared the islets, 6 added the mini boss
+     * lairs and 7 the elite spots, so it is still 3).
      */
     public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
@@ -205,6 +205,7 @@ public final class WorldBuilder {
         finishGates(info);
         placeRoosts(info);
         placeLairs(info);
+        placeEliteSpots(info);
         writeRoadWaypoints(info);
         WorldStore.save(info, ground, decor, obstacle, tzone);
         progress.step("Done", 1.0);
@@ -2079,7 +2080,7 @@ public final class WorldBuilder {
         info.roosts = new int[zones][][];
         Random pick = new Random(sourceHashSeed(info.layoutHash));
         for (int z = 0; z < zones; z++) {
-            List<int[]> chosen = pickClearings(z, ROOSTS, ROOST_AWAY, ROOST_APART, dist, pick);
+            List<int[]> chosen = pickClearings(z, ROOSTS, ROOST_AWAY, ROOST_APART, dist, pick, i -> true);
             info.roosts[z] = chosen.toArray(new int[0][]);
             for (int[] s : chosen) {
                 clearCircle(s[0], s[1], 4);
@@ -2108,7 +2109,7 @@ public final class WorldBuilder {
             if (missing <= 0) {
                 continue;
             }
-            for (int[] s : pickClearings(z, missing, LAIR_AWAY, LAIR_APART, dist, pick)) {
+            for (int[] s : pickClearings(z, missing, LAIR_AWAY, LAIR_APART, dist, pick, i -> true)) {
                 info.addLair(z, s[0], s[1]);
                 clearCircle(s[0], s[1], LAIR_CLEAR);
                 report.add(String.format("Lair zone %d: %d,%d (%d tiles from the road)", z + 1, s[0], s[1], dist[idx(s[0], s[1])]));
@@ -2117,17 +2118,115 @@ public final class WorldBuilder {
     }
 
     /**
-     * Clearings of zone z: walkable spots at least {@code away} tiles from everything in the field (less when the zone
-     * has no room, down to 6), {@code apart} tiles from each other when possible.
+     * Elite spots per zone (4.17.0, the user: one per elite species), how far one stands from the road and everything
+     * above (lairs included), how far apart, the radius cleared for the fight, and the share of the way from the
+     * zone's entrance to its boss before the first one (random elites: {@code AdventureMode.ELITE_MIN_PROGRESS}).
      */
-    private List<int[]> pickClearings(int z, int count, int away, int apart0, int[] dist, Random pick) {
+    public static final int ELITE_SPOTS = 3, ELITE_AWAY = 12, ELITE_APART = 25, ELITE_CLEAR = 5;
+    public static final double ELITE_FROM = 0.25;
+    /** An elite spot stands at most this many tiles from the road when the zone has room (a short detour). */
+    public static final int ELITE_NEAR = 30;
+
+    /**
+     * Elite spots (4.17.0, the user): in every zone, {@link #ELITE_SPOTS} clearings off the road where an elite always
+     * stands, spread along the zone past its first quarter (spot k in the k-th third of the way from the entrance to
+     * the boss, measured by walking distance), so the weakest elite stands nearest the entrance.
+     */
+    private void placeEliteSpots(WorldInfo info) {
+        List<int[]> more = new ArrayList<>();
+        for (int[][] zr : info.roosts) {
+            more.addAll(Arrays.asList(zr));
+        }
+        for (WorldInfo.Gate l : info.lairs) {
+            more.add(l.guard);
+        }
+        int[] dist = awayField(info, more);
+        Random pick = new Random(sourceHashSeed(info.layoutHash) * 17 + 11);
+        info.eliteSpots = new int[zones][][];
+        for (int z = 0; z < zones; z++) {
+            int[] in = z == 0 ? new int[]{info.startCol, info.startRow} : info.gate[z - 1], out = info.boss[z];
+            List<int[]> spots = new ArrayList<>();
+            if (in != null && out != null) {
+                int[] dIn = zoneDistance(z, in), dOut = zoneDistance(z, out);
+                for (int k = 0; k < ELITE_SPOTS; k++) {
+                    double lo = ELITE_FROM + (1 - ELITE_FROM) * k / ELITE_SPOTS, hi = ELITE_FROM + (1 - ELITE_FROM) * (k + 1) / ELITE_SPOTS;
+                    // Its third of the way and near the road, else its third, else anywhere past the first quarter
+                    List<int[]> c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick,
+                            i -> dist[i] <= ELITE_NEAR && inShare(i, dIn, dOut, lo, hi) && apart(i, spots, ELITE_APART));
+                    if (c.isEmpty()) {
+                        c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, lo, hi) && apart(i, spots, ELITE_APART));
+                    }
+                    if (c.isEmpty()) {
+                        c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, ELITE_FROM, 1) && apart(i, spots, ELITE_APART / 2));
+                    }
+                    if (!c.isEmpty()) {
+                        int[] s = c.getFirst();
+                        spots.add(s);
+                        clearCircle(s[0], s[1], ELITE_CLEAR);
+                        report.add(String.format("Elite spot zone %d #%d: %d,%d (%d tiles from the road, %.0f%% of the way)", z + 1, k, s[0], s[1],
+                                dist[idx(s[0], s[1])], 100 * share(idx(s[0], s[1]), dIn, dOut)));
+                    }
+                }
+            }
+            info.eliteSpots[z] = spots.toArray(new int[0][]);
+        }
+    }
+
+    /** Walking distance (tiles) inside zone z from a tile (a gate tile at its edge counts), -1 where it cannot go. */
+    private int[] zoneDistance(int z, int[] from) {
+        int n = cols * rows;
+        int[] dist = new int[n];
+        Arrays.fill(dist, -1);
+        int[] queue = new int[n];
+        int head = 0, tail = 0;
+        int s = idx(Math.max(0, Math.min(cols - 1, from[0])), Math.max(0, Math.min(rows - 1, from[1])));
+        dist[s] = 0;
+        queue[tail++] = s;
+        while (head < tail) {
+            int i = queue[head++];
+            int c = i % cols, r = i / cols;
+            int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
+            for (int j : nb) {
+                if (j >= 0 && dist[j] < 0 && walkable(j) && ((tzone[j] & 255) == z || (obstacle[j] & 255) == com.example.app.tile.Tiles.GATE)) {
+                    dist[j] = dist[i] + 1;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        return dist;
+    }
+
+    /** Share (0..1) of the way from the zone's entrance to its boss at tile i, -1 where either cannot be walked to. */
+    private static double share(int i, int[] dIn, int[] dOut) {
+        return dIn[i] < 0 || dOut[i] < 0 ? -1 : dIn[i] / (double) Math.max(1, dIn[i] + dOut[i]);
+    }
+
+    private static boolean inShare(int i, int[] dIn, int[] dOut, double lo, double hi) {
+        double s = share(i, dIn, dOut);
+        return s >= lo && s <= hi;
+    }
+
+    private boolean apart(int i, List<int[]> spots, int tiles) {
+        for (int[] o : spots) {
+            if (Math.hypot(o[0] - i % cols, o[1] - i / cols) < tiles) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Clearings of zone z: walkable spots at least {@code away} tiles from everything in the field (less when the zone
+     * has no room, down to 6), {@code apart} tiles from each other when possible, among the tiles {@code accept} takes.
+     */
+    private List<int[]> pickClearings(int z, int count, int away, int apart0, int[] dist, Random pick, java.util.function.IntPredicate accept) {
         int n = cols * rows;
         List<Integer> cand = new ArrayList<>();
         int need = away;
         while (true) {
             cand.clear();
             for (int i = 0; i < n; i++) {
-                if ((tzone[i] & 255) == z && tcls[i] == LAND && dist[i] >= need && roostable(i)) {
+                if ((tzone[i] & 255) == z && tcls[i] == LAND && dist[i] >= need && roostable(i) && accept.test(i)) {
                     cand.add(i);
                 }
             }

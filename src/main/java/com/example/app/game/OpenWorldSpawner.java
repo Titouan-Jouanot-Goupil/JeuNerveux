@@ -27,6 +27,11 @@ public final class OpenWorldSpawner {
         default Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
             return null;
         }
+
+        /** Create the elite of elite spot k of a zone at (x, y) and return it (null = none, 4.17.0). */
+        default Unit spawnSpotElite(int zone, int k, double x, double y) {
+            return null;
+        }
     }
 
     public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
@@ -54,6 +59,13 @@ public final class OpenWorldSpawner {
     public final java.util.List<WorldInfo.Gate> sideGates;
     public final Unit[] guards;
     public final double[] guardRespawnAt;
+    /**
+     * Elite spots of the world (4.17.0, the user): {zone, k, col, row} each (spot k of its zone), the elite standing
+     * there (null = not there) and when it may appear again (run time).
+     */
+    public final java.util.List<int[]> eliteSpots = new java.util.ArrayList<>();
+    public final Unit[] spotElites;
+    public final double[] spotEliteRespawnAt;
     private double timer;
     private final ArrayList<WildPack> scratch = new ArrayList<>();
 
@@ -66,6 +78,35 @@ public final class OpenWorldSpawner {
         this.sideGates = info.sideGates();
         this.guards = new Unit[sideGates.size()];
         this.guardRespawnAt = new double[sideGates.size()];
+        for (int z = 0; z < info.zones; z++) {
+            int[][] spots = info.eliteSpotsOf(z);
+            for (int k = 0; k < spots.length; k++) {
+                eliteSpots.add(new int[]{z, k, spots[k][0], spots[k][1]});
+            }
+        }
+        this.spotElites = new Unit[eliteSpots.size()];
+        this.spotEliteRespawnAt = new double[eliteSpots.size()];
+    }
+
+    /** The elite of elite spot s (index in {@link #eliteSpots}) died: it comes back after respawnSeconds() seconds. */
+    public void onSpotEliteKilled(int s) {
+        spotElites[s] = null;
+        spotEliteRespawnAt[s] = w.stats.time + respawnSeconds();
+    }
+
+    /** Seconds before the elite of elite spot s may appear again. */
+    public double spotEliteRespawnLeft(int s) {
+        return Math.max(0, spotEliteRespawnAt[s] - w.stats.time);
+    }
+
+    /** Index in {@link #eliteSpots} of an elite standing at its spot, or -1. */
+    public int spotEliteIndexOf(Unit u) {
+        for (int s = 0; s < spotElites.length; s++) {
+            if (spotElites[s] == u) {
+                return s;
+            }
+        }
+        return -1;
     }
 
     /** A boss of zone z died: it comes back after respawnSeconds() seconds. */
@@ -234,6 +275,24 @@ public final class OpenWorldSpawner {
                 guards[k] = null;
             }
         }
+        // Elites of the elite spots (4.17.0): the same, each at its own spot
+        for (int s = 0; s < eliteSpots.size(); s++) {
+            int[] e = eliteSpots.get(s);
+            double ex = e[2] * ts + ts / 2.0, ey = e[3] * ts + ts * 0.8;
+            double d = nearestCentre(ex, ey);
+            Unit elite = spotElites[s];
+            if ((elite == null || elite.dead) && d < BOSS_SPAWN_TILES * ts && w.stats.time >= spotEliteRespawnAt[s]) {
+                spotElites[s] = rules.spawnSpotElite(e[0], e[1], ex, ey);
+                if (spotElites[s] != null) {
+                    System.out.printf("[ELITE] zone %d spot %d: %s appears (t=%.0f s)%n", e[0], e[1], spotElites[s].type.id, w.stats.time);
+                }
+            } else if (elite != null && !elite.dead && d > BOSS_DESPAWN_TILES * ts && (elite.pack == null || !elite.pack.aggro)) {
+                if (elite.pack != null) {
+                    w.removePack(elite.pack);
+                }
+                spotElites[s] = null;
+            }
+        }
     }
 
     private boolean nearSpecialPlace(int col, int row) {
@@ -247,6 +306,11 @@ public final class OpenWorldSpawner {
         }
         for (WorldInfo.Gate g : sideGates) {
             if (g.guard != null && Math.hypot(col - g.guard[0], row - g.guard[1]) < 9) {
+                return true;
+            }
+        }
+        for (int[] e : eliteSpots) {
+            if (Math.hypot(col - e[2], row - e[3]) < 9) {
                 return true;
             }
         }

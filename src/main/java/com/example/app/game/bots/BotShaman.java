@@ -453,6 +453,11 @@ public final class BotShaman {
     private Unit luckFoe;
     private double luckRatio, luckOdds, luckAway;
     private String luckSetup = "set=";
+    /** Its army size and creatures lost so far as the fight starts (4.17.0: a fight it leaves with its army gone is lost). */
+    private int luckArmy, luckLost0;
+
+    /** Share of its army lost in a fight it leaves at which the fight counts as lost (4.17.0). */
+    static final double LUCK_WIPED = 0.7;
 
     /**
      * Live: a fight with a special of its zone starts (its pack is on, within 7 tiles). The [LUCK] log line at its end
@@ -467,6 +472,8 @@ public final class BotShaman {
         }
         luckFoe = foe;
         luckAway = 0;
+        luckArmy = army.minions.size() + army.heroes.size();
+        luckLost0 = dbgLost;
         int z = foe.type.zone;
         double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
         luckRatio = power() / ref;
@@ -509,13 +516,19 @@ public final class BotShaman {
         }
         if (luckFoe.dead) {
             Unit k = luckFoe.killer;
-            logLuck(k != null && (k == unit || k.bot == this) ? "win" : "other");
+            // 4.17.0: "other" names the killer (a creature id, "shaman", "bot:<name>" for another bot's side, or "none")
+            logLuck(k != null && (k == unit || k.bot == this) ? "win"
+                    : "other:" + (k == null ? "none" : k.bot != null ? "bot:" + k.bot.name : k.type == null ? "shaman" : k.type.id));
         } else if (unit != null && luckFoe.distanceTo(unit) > w.ts * 25 && (luckAway += dt) > 20) {
             logLuck("left");
         }
     }
 
     private void logLuck(String outcome) {
+        // 4.17.0: a fight it leaves after losing most of the army it came with is a lost fight (its shaman escaped)
+        if (outcome.equals("left") && luckArmy > 0 && dbgLost - luckLost0 >= luckArmy * LUCK_WIPED) {
+            outcome = "loss";
+        }
         AnimalType t = luckFoe.type;
         System.out.printf(Locale.ROOT, "[LUCK] %s %s %s zone %d ratio %.3f odds %.2f %s %s%n", name, t.isElite() ? "elite" : t.isMiniBoss() ? "mini" : "boss",
                 t.id, t.zone + 1, luckRatio, luckOdds, luckSetup, outcome);
@@ -569,6 +582,48 @@ public final class BotShaman {
     /** No mini boss fight for that many seconds (live: the one it went for is not back yet). */
     public void miniLater(double seconds) {
         miniAt = Math.max(miniAt, w.time + seconds);
+    }
+
+    /** Game time from which each elite may be fought at its spot again (4.17.0; index = species ordinal). */
+    private final double[] spotEliteAt = new double[AnimalType.count()];
+
+    /**
+     * Ready to fight an elite of its zone at its spot (4.17.0, the user's elite spots): fair odds, and an elite of its
+     * zone whose hero is still locked that it has not beaten there in the last 5 minutes.
+     */
+    public boolean spotEliteReady() {
+        return nextSpotElite() != null && fairOdds(eliteOdds(zone));
+    }
+
+    /** The elite of its zone it goes for at its spot: its hero locked, back at its spot, the one beaten least; or null. */
+    public AnimalType nextSpotElite() {
+        if (zone >= Progression.ZONES) {
+            return null;
+        }
+        AnimalType best = null;
+        for (AnimalType e : AnimalType.elitesOf(zone)) {
+            if (!heroUnlocked(e) && w.time >= spotEliteAt[e.ordinal()] && adv.spotOfElite(zone, e) != null
+                    && (best == null || heroKills[e.ordinal()] < heroKills[best.ordinal()])) {
+                best = e;
+            }
+        }
+        return best;
+    }
+
+    /** No fight with that elite at its spot for that many seconds (beaten there, by it or by someone else). */
+    public void spotEliteLater(AnimalType elite, double seconds) {
+        if (elite != null && elite.ordinal() < spotEliteAt.length) {
+            spotEliteAt[elite.ordinal()] = Math.max(spotEliteAt[elite.ordinal()], w.time + seconds);
+        }
+    }
+
+    /** An elite fight at its spot settled on paper (far, or the elite never appeared live): a win empties the spot. */
+    public void farSpotEliteFight(AnimalType elite) {
+        System.out.printf(Locale.ROOT, "[BOT] %s takes on %s at its spot%n", name, elite.displayName);
+        farSpecialFight(elite, eliteOdds(zone));
+        if (!dead) {
+            spotEliteLater(elite, com.example.app.debug.DebugFlags.bossRespawn);
+        }
     }
 
     /** It takes on its zone's elites now (4.16.0): fair odds against one. */
@@ -1305,6 +1360,10 @@ public final class BotShaman {
         }
         if (miniReady()) {
             farSpecialFight(nextMini(), miniOdds(z));
+            return;
+        }
+        if (spotEliteReady()) {
+            farSpotEliteFight(nextSpotElite());
             return;
         }
         if (wantsNextZone()) {

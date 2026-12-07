@@ -383,6 +383,18 @@ public final class Minimap {
                     g2.drawOval(mx - 3, my - 3, 6, 6);
                 }
             }
+            // Elite spots once seen (4.17.0): an elite always stands there (back 5 minutes after a kill)
+            for (int z = 0; z < info.zones; z++) {
+                for (int[] e : info.eliteSpotsOf(z)) {
+                    if (w.fog == null || w.fog.isExploredTile(e[0], e[1])) {
+                        int ex = ox + (int) (e[0] * scale), ey = oy + (int) (e[1] * scale);
+                        g2.setColor(ELITE);
+                        g2.fillRect(ex - 2, ey - 2, 5, 5);
+                        g2.setColor(Color.BLACK);
+                        g2.drawRect(ex - 2, ey - 2, 5, 5);
+                    }
+                }
+            }
             for (int z = 0; z < info.zones; z++) {
                 int[] b = info.boss[z];
                 if (b == null) {

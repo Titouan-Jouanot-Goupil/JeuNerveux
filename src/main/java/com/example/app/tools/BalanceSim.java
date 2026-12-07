@@ -33,8 +33,9 @@ import java.util.function.DoubleUnaryOperator;
  *   the strongest elite, the boss 3 times the strongest mini boss (AnimalType.layout); heroes start from them.</li>
  * </ul>
  * Each side attacks the other; melee attackers need a free slot around their target, ranged ones do not; bosses
- * cleave and enrage; exploders blast and die, splitters split, healers heal, chargers hit hard first, venom adds
- * damage over time. Potions, summons and dash are left out.
+ * cleave (not the ranged ones: many-headed ones shoot two more) and enrage, and (4.17.0, as live) melee bosses slam,
+ * summoner bosses call their escort, charger bosses charge again; exploders blast and die, splitters split, healers
+ * heal, chargers hit hard first, venom adds damage over time. Potions, regular species' summons and dash are left out.
  * <pre>
  *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim        (report)
  *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim tune   (writes pack sizes
@@ -57,6 +58,17 @@ public final class BalanceSim {
         double novaCd = 3;
         /** War Cry left on a creature (seconds). */
         double buff;
+        /**
+         * 4.17.0, the live boss attacks (Behaviors): melee bosses slam, summoner bosses call their escort, charger bosses
+         * charge again (every 4 s, at a new target), many-headed ranged bosses shoot two more foes. Wild or tamed alike.
+         */
+        boolean slammer, multi;
+        AnimalType summonType;
+        double specialCd;
+        int summons;
+        /** A summoned creature: its summoner, and the seconds it has left. */
+        U summoner;
+        double life;
         /** The shaman's abilities (owned, cooldowns). */
         boolean warCry, bolt;
         double rallyCd, cryCd, boltCd;
@@ -114,6 +126,12 @@ public final class BalanceSim {
         u.splitter = t.behavior.equals("splitter");
         u.charger = t.behavior.equals("charger");
         u.venom = t.has("venom");
+        if (t.boss && !u.legend) {
+            u.slammer = t.behavior.equals("melee");
+            u.multi = u.ranged && t.has("multi");
+            AnimalType s = t.behavior.equals("summoner") ? (t.summonType() != null ? t.summonType() : t.baseType()) : null;
+            u.summonType = s != null && !s.boss ? s : null;
+        }
         if (u.bomber && !wild) {
             u.atk = Behaviors.TAMED_BLAST_COOLDOWN;      // tamed exploders blast every 6 s and survive
         }
@@ -264,17 +282,56 @@ public final class BalanceSim {
             }
         }
         long guards = foes.stream().filter(f -> f.alive() && !f.shaman).count();
-        List<U> spawned = null;
+        List<U> spawned = null, summoned = null;
         for (U u : side) {
+            if (u.summoner != null && u.alive() && (u.life -= dt) <= 0) {
+                u.hp = 0;    // a summon's time is up
+            }
             if (!u.alive()) {
+                if (u.summoner != null) {
+                    u.summoner.summons--;
+                    u.summoner = null;
+                }
                 continue;
             }
+            boolean newTarget = false;
             if (u.target == null || !u.target.alive()) {
                 u.target = pickTarget(u, foes, guards);
+                newTarget = u.target != null;
             }
             u.cd -= dt * (u.buff > 0 ? Abilities.WAR_CRY_SPEED : 1);
             u.buff -= dt;
             u.healCd -= dt;
+            u.specialCd -= dt;
+            if (u.boss && u.target != null && u.specialCd <= 0) {
+                double cry = u.buff > 0 ? Abilities.WAR_CRY_DMG : 1;
+                if (u.slammer) {
+                    // Slam: the creatures around it (not the shaman, who stays behind) take 1.3 hits, every 7 s
+                    u.specialCd = Behaviors.SLAM_COOLDOWN;
+                    List<U> near = others(foes, null);
+                    for (int k = 0; k < Behaviors.SLAM_TARGETS && !near.isEmpty(); k++) {
+                        hit(near.remove(RND.nextInt(near.size())), u.dmg * cry * Behaviors.SLAM_DMG, foes);
+                    }
+                } else if (u.summonType != null && u.summons < Behaviors.BOSS_SUMMONS_MAX) {
+                    // Summons: two of its escort (three when enraged) every 9 s, at most six alive, for 30 s (tamed 18 s)
+                    u.specialCd = Behaviors.BOSS_SUMMON_COOLDOWN;
+                    int n = Math.min(Behaviors.BOSS_SUMMONS_AT_ONCE + (u.enraged ? 1 : 0), Behaviors.BOSS_SUMMONS_MAX - u.summons);
+                    for (int k = 0; k < n; k++) {
+                        U c = animal(u.summonType, u.wild, 1, false, 1);
+                        c.summoner = u;
+                        c.life = u.wild ? Behaviors.WILD_SUMMON_LIFE : Behaviors.TAMED_SUMMON_LIFE;
+                        u.summons++;
+                        if (summoned == null) {
+                            summoned = new ArrayList<>();
+                        }
+                        summoned.add(c);
+                    }
+                } else if (u.charger && u.charged && newTarget) {
+                    // A boss charges again at its next target (every 4 s)
+                    u.specialCd = Behaviors.BOSS_DASH_COOLDOWN;
+                    u.charged = false;
+                }
+            }
             if (u.legend) {
                 u.novaCd -= dt;
                 if (u.novaCd <= 0) {
@@ -309,6 +366,16 @@ public final class BalanceSim {
             if (u.charger && !u.charged) {
                 u.charged = true;
                 dmg *= Behaviors.DASH_DMG;
+                if (u.boss) {
+                    // A boss's charge hits the target and blasts three more around it (0.6 of the charge); no cleave
+                    u.specialCd = Behaviors.BOSS_DASH_COOLDOWN;
+                    hit(u.target, dmg, foes);
+                    List<U> near = others(foes, u.target);
+                    for (int k = 0; k < Behaviors.BOSS_CHARGE_TARGETS && !near.isEmpty(); k++) {
+                        hit(near.remove(RND.nextInt(near.size())), dmg * 0.6, foes);
+                    }
+                    continue;
+                }
             }
             if (u.bomber) {
                 // Blast: the target and up to 3 creatures around it
@@ -324,10 +391,12 @@ public final class BalanceSim {
             }
             hit(u.target, dmg, foes);
             if (u.boss) {
-                // Cleave: two more creatures next to the target (the shaman stays behind)
+                // Cleave: two more creatures next to the target (the shaman stays behind); ranged bosses shoot instead
+                // (live: no cleave), the many-headed ones two more foes at 0.7
                 List<U> near = others(foes, u.target);
-                for (int k = 0; k < 2 && !near.isEmpty(); k++) {
-                    hit(near.remove(RND.nextInt(near.size())), dmg * 0.6, foes);
+                double share = u.ranged ? (u.multi ? 0.7 : 0) : 0.6;
+                for (int k = 0; k < 2 && share > 0 && !near.isEmpty(); k++) {
+                    hit(near.remove(RND.nextInt(near.size())), dmg * share, foes);
                 }
                 if (!u.enraged && u.hp < u.maxHp * 0.3) {
                     u.enraged = true;
@@ -359,6 +428,9 @@ public final class BalanceSim {
         }
         if (spawned != null) {
             foes.addAll(spawned);
+        }
+        if (summoned != null) {
+            side.addAll(summoned);
         }
     }
 

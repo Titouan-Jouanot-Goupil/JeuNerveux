@@ -17,7 +17,7 @@ function fit(k,   mu, s, l, best, bm, bs, m0, s0) { best = -1e18
   m0 = bm; s0 = bs
   for (mu = m0 - 0.06; mu <= m0 + 0.06; mu += 0.01) for (s = s0 - 0.06; s <= s0 + 0.06; s += 0.01) if (s > 0.005) { l = ll(k, mu, s); if (l > best) { best = l; bm = mu; bs = s } }
   printf "  fit: mu %.2f (even at ratio %.2f), sigma %.2f (20%% at ratio %.2f, 33%% at %.2f, 80%% at %.2f)\n", bm, exp(bm), bs, exp(bm - 0.8416 * bs), exp(bm - 0.4307 * bs), exp(bm + 0.8416 * bs) }
-/^\[LUCK\] / { kind = $3; out = $NF; r = $8 + 0; o[kind, out]++; if (out != "win" && out != "loss") next
+/^\[LUCK\] / { kind = $3; out = $NF; sub(/:.*/, "", out); r = $8 + 0; o[kind, out]++; if (out != "win" && out != "loss") next
   n[kind]++; x[kind, n[kind]] = log(r); y[kind, n[kind]] = (out == "win"); b = int(log(r) / log(2) * 4 + 1000) - 1000
   cnt[kind, b]++; won[kind, b] += (out == "win"); odds[kind, b] += $10; if (!(b in seenb)) { seenb[b] = 1; bins[++nb] = b }
   kinds[kind] = 1; n["all"]++; x["all", n["all"]] = log(r); y["all", n["all"]] = (out == "win") }

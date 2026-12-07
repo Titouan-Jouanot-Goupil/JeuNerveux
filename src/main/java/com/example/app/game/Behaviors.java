@@ -28,7 +28,9 @@ public final class Behaviors {
     static final double KITE_SHARE = 0.45;          // ranged step back when the enemy is closer than reach x this
     static final double PROJECTILE_SPEED = 7.5;     // tiles per second
     public static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_TIME = 0.5, DASH_SPEED = 3.2, DASH_DMG = 1.6;
-    static final double DASH_COOLDOWN = 5, BOSS_DASH_COOLDOWN = 4;
+    static final double DASH_COOLDOWN = 5;
+    /** Public for the balance simulator (4.17.0: it counts the boss slam, summons and charge). */
+    public static final double BOSS_DASH_COOLDOWN = 4;
     static final double POISON_TIME = 4, POISON_SHARE = 0.125;     // dps = hit damage x share
     // Healers: a light heal (the army only really heals with Rally); public for the balance simulator
     public static final double HEAL_COOLDOWN = 2.4, HEAL_MAX_SHARE = 0.05, HEAL_DMG_MUL = 0.5, HEAL_CAP = 0.12;
@@ -36,9 +38,13 @@ public final class Behaviors {
     /** Creatures hit by one blast, slam or boss charge (the nearest ones); the balance simulator uses the same. */
     public static final int BLAST_TARGETS = 4, SLAM_TARGETS = 6, BOSS_CHARGE_TARGETS = 3;
     public static final double SPLIT_HP = 0.35, SPLIT_DMG = 0.6, SPLIT_SIZE = 0.62, SPLIT_REWARD = 0.35;
-    static final double SUMMON_COOLDOWN = 10, BOSS_SUMMON_COOLDOWN = 9, DRAGON_SUMMON_COOLDOWN = 14;
-    static final double SUMMON_REWARD = 0.5, WILD_SUMMON_LIFE = 30, TAMED_SUMMON_LIFE = 18;
-    static final double SLAM_COOLDOWN = 7, SLAM_TILES = 2.4, SLAM_DMG = 1.3;
+    static final double SUMMON_COOLDOWN = 10, DRAGON_SUMMON_COOLDOWN = 14;
+    public static final double BOSS_SUMMON_COOLDOWN = 9;
+    /** Summons a boss keeps alive at most, and calls at once (one more when enraged). */
+    public static final int BOSS_SUMMONS_MAX = 6, BOSS_SUMMONS_AT_ONCE = 2;
+    static final double SUMMON_REWARD = 0.5;
+    public static final double WILD_SUMMON_LIFE = 30, TAMED_SUMMON_LIFE = 18;
+    public static final double SLAM_COOLDOWN = 7, SLAM_TILES = 2.4, SLAM_DMG = 1.3;
     static final double BREATH_COOLDOWN = 6, BREATH_ENRAGED = 4, BREATH_WARN = 0.9, BREATH_TILES = 5, BREATH_HALF_ANGLE = 0.62;
     public static final double BREATH_DMG = 1.4, BURN_TIME = 3, BURN_SHARE = 0.15;
     static final double ENRAGE_AT = 0.30;
@@ -137,7 +143,7 @@ public final class Behaviors {
             case CHARGER -> charge(u, t, hasTarget);
             case SUMMONER -> {
                 if (hasTarget && u.combatTimer < 6) {
-                    summon(u, u.boss ? BOSS_SUMMON_COOLDOWN : SUMMON_COOLDOWN, u.boss ? 2 + (u.enraged ? 1 : 0) : 2, u.boss ? 6 : 4);
+                    summon(u, u.boss ? BOSS_SUMMON_COOLDOWN : SUMMON_COOLDOWN, u.boss ? BOSS_SUMMONS_AT_ONCE + (u.enraged ? 1 : 0) : 2, u.boss ? BOSS_SUMMONS_MAX : 4);
                 }
             }
             case DRAGON -> dragon(u, t, hasTarget, dt, true);

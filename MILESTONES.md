@@ -63,6 +63,7 @@ Each milestone is one commit; the version is in the commit message.
 | M54 | v4.14.2 | A bot stuck on the road walk searches a long path (out of pockets far from the road) | Done |
 | M55 | v4.15.0 | Spirit Bolt hits every enemy in the blast for 10 % of the shaman's max health | Done |
 | M56 | v4.16.0 | The difficulty ladder: slow steps in a zone, elites < mini bosses < boss above it, real-play odds with measured luck | Done |
+| M57 | v4.17.0 | Elite spots (each elite always at its own clearing), live boss attacks in the simulator, lost fights counted | Done |
 
 ---
 
@@ -1508,6 +1509,36 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M57 — v4.17.0: elite spots
+
+The user's answer to rare elites (an elite came by every ~6 minutes and each hero needs 3 defeats): "set spots in the
+map where there always an élite, like a boss or a mini boss" (FEATURE-DIFFICULTY.md).
+- **Elite spots** (`WorldBuilder` VERSION 7, `WorldInfo.eliteSpots`): one clearing per elite species, 3 a zone, off
+  the road (12-30 tiles) past the zone's first quarter; the zone's weakest elite nearest the entrance, its strongest
+  nearest the boss. Always one elite there, alone and kept home by the bosses' 7-tile leash
+  (`OpenWorldSpawner.spotElites`, `AdventureMode.spawnSpotElite`), back **5 minutes** after a kill (kept in the save,
+  `run.elite.N`). Gold squares on the minimap once seen. Random elites stay (1 pack in 25, twice at night). The world
+  cache rebuilds by itself (layout unchanged, saves keep working).
+- **Bots**: an elite whose hero they still lack, at fair odds, the one beaten least: live they walk to its spot
+  (`BotBrain` step 3c, back later when it is empty), on paper they fight it there (`BotShaman.spotEliteReady`).
+- **Lost fights counted** (`[LUCK]` log): a fight a bot leaves after losing 70% of the army it came with is a loss
+  (`LUCK_WIPED`; it was "left" and not counted, so live fights looked far easier than they were); a foe finished by
+  someone else names the killer (`other:<killer>`). `tools/bench/luck.sh` reads both.
+- **Live boss attacks in the simulator** (`BalanceSim`, both sides as live): melee bosses slam (1.3 hits on up to 6
+  around, every 7 s), summoner bosses call their escort (2-3 every 9 s, at most 6, 30 s), charger bosses charge again
+  (every 4 s, 0.6 blast on 3), ranged bosses do not cleave (many-headed ones: 2 more shots at 0.7). `Behaviors`
+  constants made public for it. No retune yet: creatures.csv is unchanged (next milestone).
+- MECHANICS (elites, bot rules, luck and the simulator), README-LARGE (elites, bot steps), READMEs (jar).
+
+Checks: paper bots (48, 380 game minutes, same tune as 4.16.0): zone 1 left at a median 170 minutes (4.16.0: 214),
+39 of 48 reach zone 3 at a median 324 (21 of 48), none zone 4; in zone 1 18.5 deaths a bot; 1643 elite fights at
+their spots (916 won). Live check of 4.16.0 (48 bots, 380 game minutes): **no bot left zone 1** (2 reached zone 3 late;
+4.14.2: 48 minutes). Mini bosses were the wall: at paper odds of 45% or more 3 wins, 92 armies wiped, 33 fights broken
+off; no bot reached fair odds at its boss. Elites at 45% or more: 1988 wins, 665 armies wiped or deaths. Replaying the
+live fights (3602, wipes as losses): with the old simulator elites need a shift of -0.19 but mini bosses +0.14 (no
+single luck fits); with the boss attacks -0.19 and -0.22, all kinds -0.17 (spread 0.31; applied today -0.37, 0.28).
+Live check of the elite spots (12 bots) running; its result goes with the next milestone. No errors.
 
 ## M56 — v4.16.0: the difficulty ladder
 
