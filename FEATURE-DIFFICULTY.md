@@ -50,6 +50,90 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Mini boss lairs (user chose 2026-12-07): mini bosses stand only at side gates; the world has side gates for zone
   1: 1, 2: 2, 3: 1, 4: 3, 6: 1, none in 5, 7, 8, 9 (world.properties gate.N.a). A mini boss with no side gate gets
   a lair of its own in its zone (fixed spot off the road, back 5 min after a kill), so every zone 1-9 has both.
+  - Done (uncommitted, goes with the ladder): WorldBuilder.placeLairs (VERSION 6, LAYOUT_VERSION stays 3; roosts
+    unchanged: same RNG order), clearing radius 6, 15+ tiles from road / gates / bosses / guards / roosts.
+    WorldInfo.lairs = Gates with lair=true, a == b, ids after the gates (17-27), in sideGates() after the real ones,
+    so spawner / respawn / save / bots reuse the guard code. No "side gate opens" banner; world map dot until beaten.
+  - Check LAIR1 (-Djn.startGuard=17): 11 lairs (zones 1, 3, 6: one; 5, 7, 8, 9: two), hive_mother spawns at 17.
+- Bots and the specials (uncommitted, with the ladder):
+  - BotShaman odds = sim target x (power / ref)^4, ref = refPower(z, heroes): entry level of z+1, full army of the
+    zone's strongest, + heroes just unlocked (refHeroes: elites at a mini, elites + minis top 5 at the boss). Elite
+    1/2, mini 1/3, boss 1/5. No paper ability factor any more (the sim targets count abilities).
+  - fairOdds = 0.45+, or 0.25+ after 20 min in the zone with power flat (the old boss rule), for all three.
+  - Paper: elites met at ELITES_PER_MINUTE = 0.04 x 4 (a player's rate, one per ~6 min), fought at fair odds;
+    miniReady (boss unbeaten or a mini hero locked, 5 min after the last) -> farSpecialFight(nextMini). A won special
+    costs 0.8 - 0.6 p of the army, joins (elite at the taming chance), a lost one kills the shaman.
+  - Live: step 3b walks to the mini's side gate / lair (AdventureMode.guardSpot / guardUnit / guardRespawnLeft),
+    empty 20 s -> paper fight or wait for its respawn; dangerousPack skips own-zone elites (eliteFair) and minis
+    (miniReady); pickPrey takes an own-zone elite at fair odds with its army 80%+ healthy, whatever the ratio.
+- SaveData.BALANCE 7.
+- Tune 2 (build/bench/tune2.log, packs <= 10, elites 1-1): zone 1 packs by size (44-73%); zones 2+ all 8-10 with
+  wild x1.5-x8.6 (entries x4.2-x8.6). Report shows many 0% / 100%: see Key facts (cliff). Exploders failed.
+- Paper smoke SMK1 (40 min, tune-1 numbers): no exceptions, bots fight elites at 51-62% odds, win and lose some.
+- User, 2026-12-07 (after tune 2): measure live luck and put it in the sim (Recommended option); exploders take
+  their neighbours' strength (geometric mean of the wild health of the regular species before / after in the zone);
+  shaman one-shot from level 12 -> soften: the extra strength of capped packs goes into wild health only (CSV
+  wild_hp, column 21, AnimalType.wildHp), not damage; specials keep fix_wild on both stats.
+- Luck test setup (code done): -Djn.fairOdds=<odds> lowers the bots' special-fight threshold (default 0.45, patience
+  0.25); every live fight with an own-zone elite / mini / boss (pack on, within 7 tiles) logs
+  "[LUCK] name kind id zone N ratio R odds P win|loss|left|other" (R = power / refPower at its start);
+  tools/bench/luck.sh <runs> bins and fits P(win) = Phi((ln R - mu) / sigma). Sim: -Dsim.luck / -Dsim.luckShift
+  multiply each fight's foes by e^N(shift, luck) (stat log; power ~ stat^1.5, so luck = sigma / 1.5). Calibration
+  (duel) has no luck.
+- Tune 3 done (build/bench/tune3.log, now in creatures.csv): wild health x1.4-x73 in zones 2-10 (most x2-x15;
+  ice_slime x36, wyvern x73), entries x13-x38; all 6 exploders hit the bound with health only -> neighbours'
+  x2.2-x15. Shaman: 6-14 hits at its level, 1-5 one level above (was 0-1). Entries with a copy 18-27%.
+- First luck run (bots in start zones 1-9, fairOdds 0.05) stopped after 12 min: 0 [LUCK] lines. Bots starting
+  past zone 1 were wiped at the entrance (tanky aggressive entry packs) and never reached elites.
+- Bot walk-back (the bot part of #20, done now because the ladder is unplayable for bots without it):
+  canFarm(z) = beats an average pack of weakestOf(z) within FIGHT_RATIO 0.7 (paper rule, Rally + War Cry, full
+  health; natives(z) was wrong: Stags also live in zone 3). farmZone() = highest zone <= its own it can farm, back
+  through open route gates only. wantsNextZone also needs canFarm(zone + 1). bossAgain(): its beaten boss again
+  (5 min after the last defeat, fair odds) while it cannot farm the next zone: copies stack. Paper: travels to the
+  grounds of farmSpecies(fz); live step 4b "walking back to zone N". gearFor (late start in zone z): army of z-1's
+  strongest + heroes of z-1's elites / minis / boss + boss copies until canFarm(z) (max 8).
+- Late-start bots (gearFor) find the gates behind them shut in a fresh world, so after a death they could not walk
+  back (smoke WB3: stuck at the entrance). User, 2026-12-07: "Respawn with start gear" -> BotShaman.startArmy(z)
+  (full army of z-1's strongest + boss copies until canFarm(z), max 8), used by gearFor and after each death while
+  cutOff() (home zone > 0, back in it, gate home-1 shut). Done, not yet tested live.
+- Luck run LK1-16 (all from zone 1, fairOdds 0.1, 150 min): 1060 elite wins / 36 losses, minis 13-0, bosses 4-0.
+  Elites by ratio (power / refPower): 0.42-0.50 78%, 0.50-0.59 93%, 0.84-1.00 98% (sim: 50% at 1.00). Fit with
+  ratio >= 0.1: even at 0.24, sigma 0.53 (ln power). Live specials are far easier than the sim at "ratio 1".
+  Checked, not the cause: the sim's 240 s cap (no fight cut); abilities (the zone-1 reference has War Cry + Bolt,
+  Vit 5, Lead 3, 11 creatures, level 5; LK bots after 2 h: Vit 8, Lead 4, counted in power()). The ratio metric is
+  crude (linear sum of sqrt(hp) x dps, refPower without Vitality), so a constant shift from it is not trusted.
+- Direct calibration instead (code done): every [LUCK] line now carries the fight's setup ("set=S:level:maxHp:hp:
+  dmg:cry:bolt|M:id:maxHp:hp:dmg|H:...|F:..." before the outcome); `BalanceSim luckcal <logs>` replays each fight
+  in the sim, finds its margin (ln of the foes' stat multiplier where the sim wins half) and fits
+  P(live win) = 0.02 + 0.96 Phi((margin - mu) / sigma) -> -Dsim.luckShift = mu, -Dsim.luck = sigma directly.
+  -Djn.luckDare=<lo>,<hi> (luckrun.sh env DARE): each bot fights specials from its own ratio (log-uniform) up, so
+  fights spread over the curve. luck.sh: fixed 20% / 33% labels (were the 80% / 67% points), lapse L added.
+- Luck run LD1-16 (DARE=0.12,1.2, all from zone 1, 150 min): 787 fights replayed (778 elites, 4 minis, 5 bosses).
+  luckcal: live wins half where the sim's margin is -0.72, spread 0.29 (stat log): at the sim's even point live
+  won 98% (354 fights). Not a cliff any more with luck: 1/2, 1/3, 1/5 ~ 20-30% of power apart.
+  Cause, half: the sim's melee slots (3 + 3 x size per target): most of a big army idles around a lone elite.
+  -Dsim.slotsMul 1.5 / 2 / 100 -> shift -0.45 / -0.37 / -0.35. By species (slots x100): meadow_lynx -0.11,
+  hornet_queen -0.40, thornback_hare -1.39 (9 losses only). Rest unexplained (checked: venom, flyer, damage path).
+- User, 2026-12-07: "Fix limit + measured rest" -> BalanceSim defaults SLOTS_MUL 2 (not the Phoenix: legends 1),
+  LUCK 0.28, LUCK_SHIFT -0.37, luck only in fights with an elite / mini / zone boss, off in luckcal. Check: luckcal
+  again -> shift -0.38 (as measured); probe meadow_lynx x1 now 97% (live 98%), x2 28%.
+- Paper odds now the live curve: Phi(z(target) + ln(power / ref) / ODDS_SPREAD 0.5) (was target x ratio^4).
+- Tune 4 done (build/bench/tune4.log, in creatures.csv; tune 3 CSV in scratchpad lk/tune3.csv): elites 44-60%,
+  minis 30-41%, bosses 13-25%, entries with a copy 16-27%, without 0%; 3 copies + hero 53-98%; shaman + hero
+  alone 0-1%. Wild elites ~2-3x tune 3 against their copy; regular species: 4 of 93 moved > 10-15% (noise).
+- Docs done for tune 4: MECHANICS specials section + Packs wild-health ranges, README-LARGE balance targets.
+- Paper P4 (48 bots, 380 min, tune 4): zone 1 left at a median 214 min (baseline PA 40), zone 3 reached by 21/48,
+  zone 4 by none. Zone 1: deaths 15.5 a bot (1.3), special fights 50 a bot (2.1). Level 5 at ~55 min (PA ~40).
+  Time goes into hero hunting: elites met one per ~6 min (ELITES_PER_MINUTE 0.16), fought ~33 times a bot in
+  zone 1 (won ~83%), minis ~16 (won ~58%), Rat King ~5.7 (won ~51%, copies after the first). No exceptions.
+  Expected by the handoff ("expect the whole game to slow down a lot", report the pace).
+- Live L4 running (48 bots, 380 min, ~3 h, snapshots taken): then luckcal on its logs (shift should be ~0).
+- User, 2026-12-07 after P4 (the fix for rare elites): **fixed elite spots**, like boss / mini boss spots:
+  one spot per elite species (3 a zone, each always the same elite), back 5 min after a kill (like minis),
+  random elites in packs kept (1 in 25 by day, 1 in 12.5 at night), clearings off the road like the lairs (past
+  the zone's first quarter, on the minimap).
+- NEXT: commit the ladder as v4.16.0 (paper check; L4's live results go into the next milestone) -> elite spots
+  (world, spawner, minimap, save, bots live + paper) -> paper then live bench -> commit.
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.
@@ -65,6 +149,15 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   rung met at L has 40 x rungMul(rung of L) = 2.5 rungs more (x3.17). So the new Bolt = ~8% of that skirmisher's
   health without Vitality (old: 8% + 48 flat), and ~0.3% of a boss (old 2%). Stronger when over-levelled.
 - Bots starting in zone 2 get campRank(u, 0) of every upgrade: 320 essence buys the Spirit Bolt (300).
+- CLIFF (tune 2 probes, `-Dsim.from/to/step probe <id>`): a sim fight's win rate goes ~100% -> ~0% within +-5-15%
+  of foe strength (zone 1 elite Meadow Lynx: x0.92 72%, x0.98 57%, x1.05 31%, x1.12 2%; zone 5 boss: x0.92 58%,
+  x0.98 24%, x1.05 0%; capped regulars: x0.99 100%, x1.39 0%). Big armies + <= 10 foes = little luck. So the sim's
+  1/2, 1/3, 1/5 are a few % of strength apart; the report's 0% / 100% rows are the even point +- rounding.
+- Exploders (wild ones die in their blast, <= 4 targets each): 8-10 of them cannot beat a big army at any
+  strength: spore_imp, fire_beetle, kobold_bomber tuned to x12472 (search bound). Wisp (zone 3, small army) can.
+- Copies stack: "with 3 copies and its hero" 100% for every mini boss and boss (user keeps it).
+- Shaman table: from level 12, a creature one level above needs 0-1 hits on the shaman (capped packs = each
+  creature much stronger).
 
 ## What works
 

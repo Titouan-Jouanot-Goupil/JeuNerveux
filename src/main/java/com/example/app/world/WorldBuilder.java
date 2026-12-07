@@ -29,10 +29,11 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 5;
+    public static final int VERSION = 6;
     /**
      * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
-     * gates while it stays the same (4 only added the merchant roosts and 5 cleared the islets, so it is still 3).
+     * gates while it stays the same (4 only added the merchant roosts, 5 cleared the islets and 6 added the mini boss
+     * lairs, so it is still 3).
      */
     public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
@@ -203,6 +204,7 @@ public final class WorldBuilder {
         info.rows = rows;
         finishGates(info);
         placeRoosts(info);
+        placeLairs(info);
         writeRoadWaypoints(info);
         WorldStore.save(info, ground, decor, obstacle, tzone);
         progress.step("Done", 1.0);
@@ -2073,6 +2075,92 @@ public final class WorldBuilder {
      * and the start (25 tiles or more when the zone has room), cleared to a radius of 4.
      */
     private void placeRoosts(WorldInfo info) {
+        int[] dist = awayField(info, List.of());
+        info.roosts = new int[zones][][];
+        Random pick = new Random(sourceHashSeed(info.layoutHash));
+        for (int z = 0; z < zones; z++) {
+            List<int[]> chosen = pickClearings(z, ROOSTS, ROOST_AWAY, ROOST_APART, dist, pick);
+            info.roosts[z] = chosen.toArray(new int[0][]);
+            for (int[] s : chosen) {
+                clearCircle(s[0], s[1], 4);
+                report.add(String.format("Roost zone %d: %d,%d (%d tiles from the road)", z + 1, s[0], s[1], dist[idx(s[0], s[1])]));
+            }
+        }
+    }
+
+    /** Mini bosses per zone (all but the last zone), how far a lair stands from the road and everything above, and apart. */
+    public static final int LAIR_MINIS = 2, LAIR_AWAY = 15, LAIR_APART = 30, LAIR_CLEAR = 6;
+
+    /**
+     * Mini boss lairs (4.16.0): a zone with fewer side gates than {@link #LAIR_MINIS} gets a clearing per missing mini
+     * boss, 15 tiles or more from the road, the gates, the bosses, the start, the gate guards and the roosts when the
+     * zone has room, cleared to a radius of 6 for the fight.
+     */
+    private void placeLairs(WorldInfo info) {
+        List<int[]> roosts = new ArrayList<>();
+        for (int[][] zr : info.roosts) {
+            roosts.addAll(Arrays.asList(zr));
+        }
+        int[] dist = awayField(info, roosts);
+        Random pick = new Random(sourceHashSeed(info.layoutHash) * 13 + 5);
+        for (int z = 0; z < zones - 1; z++) {
+            int missing = LAIR_MINIS - info.sideGatesOf(z);
+            if (missing <= 0) {
+                continue;
+            }
+            for (int[] s : pickClearings(z, missing, LAIR_AWAY, LAIR_APART, dist, pick)) {
+                info.addLair(z, s[0], s[1]);
+                clearCircle(s[0], s[1], LAIR_CLEAR);
+                report.add(String.format("Lair zone %d: %d,%d (%d tiles from the road)", z + 1, s[0], s[1], dist[idx(s[0], s[1])]));
+            }
+        }
+    }
+
+    /**
+     * Clearings of zone z: walkable spots at least {@code away} tiles from everything in the field (less when the zone
+     * has no room, down to 6), {@code apart} tiles from each other when possible.
+     */
+    private List<int[]> pickClearings(int z, int count, int away, int apart0, int[] dist, Random pick) {
+        int n = cols * rows;
+        List<Integer> cand = new ArrayList<>();
+        int need = away;
+        while (true) {
+            cand.clear();
+            for (int i = 0; i < n; i++) {
+                if ((tzone[i] & 255) == z && tcls[i] == LAND && dist[i] >= need && roostable(i)) {
+                    cand.add(i);
+                }
+            }
+            if (cand.size() >= 60 || need <= 8) {
+                break;
+            }
+            need -= 4;
+        }
+        Collections.shuffle(cand, pick);
+        List<int[]> chosen = new ArrayList<>();
+        for (int apart = apart0; apart >= 0 && chosen.size() < count; apart -= 10) {
+            for (int i : cand) {
+                if (chosen.size() >= count) {
+                    break;
+                }
+                int c = i % cols, r = i / cols;
+                boolean ok = true;
+                for (int[] o : chosen) {
+                    if (Math.hypot(o[0] - c, o[1] - r) < Math.max(1, apart)) {
+                        ok = false;
+                        break;
+                    }
+                }
+                if (ok) {
+                    chosen.add(new int[]{c, r});
+                }
+            }
+        }
+        return chosen;
+    }
+
+    /** Grid distance (tiles) of every tile to the road, the gates, the start, the bosses, the gate guards and more. */
+    private int[] awayField(WorldInfo info, List<int[]> more) {
         int n = cols * rows;
         int[] dist = new int[n];
         Arrays.fill(dist, -1);
@@ -2084,7 +2172,7 @@ public final class WorldBuilder {
                 queue[tail++] = i;
             }
         }
-        List<int[]> spots = new ArrayList<>();
+        List<int[]> spots = new ArrayList<>(more);
         spots.add(new int[]{info.startCol, info.startRow});
         for (int[] b : info.boss) {
             if (b != null) {
@@ -2114,49 +2202,7 @@ public final class WorldBuilder {
                 }
             }
         }
-        info.roosts = new int[zones][][];
-        Random pick = new Random(sourceHashSeed(info.layoutHash));
-        for (int z = 0; z < zones; z++) {
-            List<Integer> cand = new ArrayList<>();
-            int need = ROOST_AWAY;
-            while (true) {
-                cand.clear();
-                for (int i = 0; i < n; i++) {
-                    if ((tzone[i] & 255) == z && tcls[i] == LAND && dist[i] >= need && roostable(i)) {
-                        cand.add(i);
-                    }
-                }
-                if (cand.size() >= 60 || need <= 8) {
-                    break;
-                }
-                need -= 4;
-            }
-            Collections.shuffle(cand, pick);
-            List<int[]> chosen = new ArrayList<>();
-            for (int apart = ROOST_APART; apart >= 0 && chosen.size() < ROOSTS; apart -= 10) {
-                for (int i : cand) {
-                    if (chosen.size() >= ROOSTS) {
-                        break;
-                    }
-                    int c = i % cols, r = i / cols;
-                    boolean ok = true;
-                    for (int[] o : chosen) {
-                        if (Math.hypot(o[0] - c, o[1] - r) < Math.max(1, apart)) {
-                            ok = false;
-                            break;
-                        }
-                    }
-                    if (ok) {
-                        chosen.add(new int[]{c, r});
-                    }
-                }
-            }
-            info.roosts[z] = chosen.toArray(new int[0][]);
-            for (int[] s : chosen) {
-                clearCircle(s[0], s[1], 4);
-                report.add(String.format("Roost zone %d: %d,%d (%d tiles from the road)", z + 1, s[0], s[1], dist[idx(s[0], s[1])]));
-            }
-        }
+        return dist;
     }
 
     /** A clearing spot: the tile and its 8 neighbours are walkable with no obstacle. */

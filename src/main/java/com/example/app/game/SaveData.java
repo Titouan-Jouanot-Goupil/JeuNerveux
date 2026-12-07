@@ -28,11 +28,12 @@ public final class SaveData {
     /**
      * Balance version: 2 = species ladder (3.2.0), 3 = elite species and one-rung zone gap (3.4.0: the golden elites
      * are gone), 4 = boss copies 3 times the zone's strongest species (3.4.1), 5 = power is sqrt(health) x damage per
-     * second, health and damage x1.59 per rung (4.0.0), 6 = camp upgrades x1.5 to x3 per rank, all ranks refunded (4.1.0).
+     * second, health and damage x1.59 per rung (4.0.0), 6 = camp upgrades x1.5 to x3 per rank, all ranks refunded (4.1.0),
+     * 7 = the difficulty ladder: slow steps in a zone, capped packs, stronger specials (4.16.0).
      * Older saves get their removed upgrades
      * refunded and their tamed creatures the current species stats.
      */
-    public static final int BALANCE = 6;
+    public static final int BALANCE = 7;
     private static SaveData current;
     private static boolean migrated;
 

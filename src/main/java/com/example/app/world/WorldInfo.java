@@ -44,6 +44,8 @@ public final class WorldInfo {
         public final int id, a, b;
         public final boolean route;
         public int[] center, guard;
+        /** A mini boss lair (4.16.0): no tiles to open, a == b, the mini boss stands on {@code guard}. */
+        public boolean lair;
 
         public Gate(int id, int a, int b, boolean route) {
             this.id = id;
@@ -53,9 +55,21 @@ public final class WorldInfo {
         }
     }
 
-    /** Gate by id, or null. */
+    /**
+     * Mini boss lairs (4.16.0): a zone with fewer side gates than mini bosses gets one lair per missing mini boss, a
+     * clearing off the road chosen by the builder ({@code zone.<z>.lair.<k>}). Each is a {@link Gate} with no tiles
+     * (a == b) and an id after every gate's, so the guard code treats it as a side gate that opens nothing.
+     */
+    public final java.util.List<Gate> lairs = new java.util.ArrayList<>();
+
+    /** Gate or lair by id, or null. */
     public Gate gateById(int id) {
         for (Gate g : gates) {
+            if (g.id == id) {
+                return g;
+            }
+        }
+        for (Gate g : lairs) {
             if (g.id == id) {
                 return g;
             }
@@ -63,9 +77,32 @@ public final class WorldInfo {
         return null;
     }
 
-    /** Side gates only. */
+    /** Side gates, then the lairs (a zone's mini bosses stand in this order). */
     public java.util.List<Gate> sideGates() {
-        return gates.stream().filter(g -> !g.route).toList();
+        java.util.List<Gate> list = new java.util.ArrayList<>(gates.stream().filter(g -> !g.route).toList());
+        list.addAll(lairs);
+        return java.util.List.copyOf(list);
+    }
+
+    /** Side gates of zone z (its mini bosses stand there, in zone z). */
+    public int sideGatesOf(int z) {
+        return (int) gates.stream().filter(g -> !g.route && g.a == z).count();
+    }
+
+    /** Add a lair in zone z on that tile, with the next free id. */
+    public Gate addLair(int z, int col, int row) {
+        int id = 0;
+        for (Gate g : gates) {
+            id = Math.max(id, g.id + 1);
+        }
+        for (Gate g : lairs) {
+            id = Math.max(id, g.id + 1);
+        }
+        Gate lair = new Gate(id, z, z, false);
+        lair.lair = true;
+        lair.guard = new int[]{col, row};
+        lairs.add(lair);
+        return lair;
     }
 
     public WorldInfo(Path dir) {
@@ -140,6 +177,15 @@ public final class WorldInfo {
             }
             w.roosts[z] = list.toArray(new int[0][]);
         }
+        for (int z = 0; z < w.zones; z++) {
+            for (int k = 0; ; k++) {
+                int[] l = pair(p.getProperty("zone." + z + ".lair." + k));
+                if (l == null) {
+                    break;
+                }
+                w.addLair(z, l[0], l[1]);
+            }
+        }
         return w;
     }
 
@@ -179,6 +225,10 @@ public final class WorldInfo {
             for (int k = 0; roosts[z] != null && k < roosts[z].length; k++) {
                 p.setProperty("zone." + z + ".roost." + k, pair(roosts[z][k]));
             }
+        }
+        int[] lairsIn = new int[Math.max(1, zones)];
+        for (Gate l : lairs) {
+            p.setProperty("zone." + l.a + ".lair." + lairsIn[l.a]++, pair(l.guard));
         }
         Files.createDirectories(dir);
         try (OutputStream out = Files.newOutputStream(dir.resolve("world.properties"))) {

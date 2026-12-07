@@ -3,6 +3,7 @@ package com.example.app.game.bots;
 import com.example.app.game.Abilities;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
+import com.example.app.game.Progression;
 import com.example.app.game.Unit;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
@@ -391,6 +392,15 @@ public final class BotBrain {
         }
         WildPack danger = dangerousPack(w, u);
         armyFell(w, u);
+        // 4.16.0: the [LUCK] log of its fights with its zone's elites, mini bosses and boss
+        b.checkLuck(THINK);
+        for (WildPack p : w.packs) {
+            Unit l = p.leader();
+            if (l != null && p.aggro && (l.type.isElite() || l.boss) && !l.type.isLegend() && l.type.zone == b.zone && l.distanceTo(u) < ts * 7) {
+                b.noteSpecialFight(l);
+                break;
+            }
+        }
         if (sacrifice && sacrificeStep(w, u)) {
             return;
         }
@@ -526,7 +536,7 @@ public final class BotBrain {
         // 3. Boss
         int z = b.zone;
         WorldInfo info = b.adv.info();
-        if (b.bossReady() && z < info.boss.length && info.boss[z] != null) {
+        if ((b.bossReady() || b.bossAgain()) && z < info.boss.length && info.boss[z] != null) {
             double lx = (info.boss[z][0] + 0.5) * ts, ly = (info.boss[z][1] + 0.5) * ts;
             Unit boss = bossNear(w, lx, ly);
             if (boss != null) {
@@ -544,6 +554,34 @@ public final class BotBrain {
             }
             setGoal(lx, ly + ts * 3, ts * 2, "going to the boss of zone " + (z + 1));
             return;
+        }
+        // 3b. Mini boss (4.16.0): at fair odds, the one it has beaten least, at its side gate or lair
+        if (b.miniReady()) {
+            AnimalType mini = b.nextMini();
+            int[] spot = b.adv.guardSpot(z, mini);
+            if (spot != null) {
+                double mx = (spot[1] + 0.5) * ts, my = (spot[2] + 0.8) * ts;
+                Unit g = b.adv.guardUnit(spot[0]);
+                if (g != null && Math.hypot(g.x - mx, g.y - my) < ts * 20) {
+                    setGoal(g.x, g.y, u.reach, "fighting " + g.type.displayName);
+                    return;
+                }
+                if (Math.hypot(mx - u.x, my - u.y) < ts * 8) {
+                    lairWait += THINK;
+                    if (lairWait > 20) {
+                        lairWait = 0;
+                        double left = b.adv.guardRespawnLeft(spot[0]);
+                        if (left > 0) {
+                            b.miniLater(left);      // beaten by someone else: back later
+                        } else {
+                            b.farSpecialFight(mini, b.miniOdds(z));   // it does not appear: settled on paper, like a boss
+                        }
+                        return;
+                    }
+                }
+                setGoal(mx, my + ts * 3, ts * 2, "going to " + mini.displayName);
+                return;
+            }
         }
         // 4. Travel to the next zone
         if (b.wantsNextZone()) {
@@ -570,6 +608,17 @@ public final class BotBrain {
             return;
         }
         resting = false;
+        // 4b. (4.16.0) Nothing in its zone it can farm (back at a waystone without the boss copies): it walks back to
+        // the grounds of the strongest species it beats in the nearest zone before (the user's #20)
+        int fz = b.farmZone();
+        if (fz < z) {
+            AnimalType back = b.farmSpecies(fz, LIVE_FIGHT_RATIO, PASSIVE_FIGHT_RATIO);
+            int[] g = b.adv.groundsOf(back, fz);
+            if (g != null) {
+                setGoal((g[0] + 0.5) * ts, (g[1] + 0.8) * ts, ts * 4, "walking back to zone " + (fz + 1));
+                return;
+            }
+        }
         // 5. Hunt
         // 4.11.1: picked again at every thought out of a fight (the best one changes as it walks)
         // Species live along the zone's road, the weakest at its entrance: like a player it walks on to the grounds of
@@ -585,7 +634,7 @@ public final class BotBrain {
         // rungs: a rat pack 1.5 rungs under the frogs kept it among the mice and rats); a pack after it is fought
         boolean poor = prey != null && !(prey.aggro && prey.angryAtPlayer)
                 && preyValue < 0.25 * Math.max(1, Math.round(want.averagePack())) * creatureValue(want, b.army.minions.size() < b.armyCap(), weakestPower());
-        if (prey != null && !(farFromGrounds && (poor || prey.type.rung < want.rung - 1.5))) {
+        if (prey != null && !(farFromGrounds && (poor || prey.type.rung < want.rung - 1.5 * Progression.meanStep(z)))) {
             Unit leader = prey.leader();
             double ld = leader.distanceTo(u);
             // Gather first (4.11.1): its creatures string out behind it on the way, and the first to arrive took the
@@ -669,6 +718,7 @@ public final class BotBrain {
         preyValue = 0;
         WildPack best = null;
         double bestScore = 0;
+        boolean eliteOk = b.eliteFair();    // 4.16.0: an elite of its zone at fair odds is fought whatever the ratio says
         for (WildPack p : w.packs) {
             Unit l = p.leader();
             if (l == null || p.returning || !p.roams || l.boss) {
@@ -696,7 +746,8 @@ public final class BotBrain {
             // A calm passive pack alone (no neighbour joins, it does not come at it) is fought on its own terms, with its
             // army gathered and healthy: a higher ratio (4.11.1)
             double limit = calm && ah >= 0.8 ? PASSIVE_FIGHT_RATIO : LIVE_FIGHT_RATIO;
-            if (foes.ratio(mine, u) > limit) {
+            boolean elite = eliteOk && l.type.isElite() && l.type.zone == b.zone && ah >= 0.8;
+            if (foes.ratio(mine, u) > limit && !elite) {
                 continue;
             }
             // 4.11.1: worth = what the fight brings (tamed power over its weakest creature, experience), not the pack's
@@ -850,10 +901,13 @@ public final class BotBrain {
         WildPack best = null;
         double bestD = Double.MAX_VALUE;
         avoidCount = 0;
-        AnimalType ownBoss = b.bossReady() ? AnimalType.bossOfZone(b.zone) : null;
+        AnimalType ownBoss = b.bossReady() || b.bossAgain() ? AnimalType.bossOfZone(b.zone) : null;
+        // 4.16.0: its zone's elites and mini bosses are prey, not danger, once its odds against them are fair
+        boolean eliteOk = b.eliteFair(), miniOk = b.miniReady();
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l == null || p.returning || p == prey || (ownBoss != null && l.type == ownBoss)) {
+            if (l == null || p.returning || p == prey || (ownBoss != null && l.type == ownBoss)
+                    || l.type.zone == b.zone && (eliteOk && l.type.isElite() || miniOk && l.type.isMiniBoss())) {
                 continue;
             }
             double d = l.distanceTo(u);

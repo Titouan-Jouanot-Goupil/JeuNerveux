@@ -121,7 +121,7 @@ public final class BestiaryPanel {
             int lv = w.levelOf(t);
             Gui.text(g2, String.valueOf(lv), col[2], ty, Gui.SMALL_BOLD, levelColor(lv, w.level));
             double strength = strength(t, base);
-            Gui.text(g2, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Gui.num(strength)), col[3], ty, Gui.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), Progression.zoneSize(page)));
+            Gui.text(g2, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Gui.num(strength)), col[3], ty, Gui.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), page));
             Gui.text(g2, Gui.num(t.hp), col[4], ty, Gui.SMALL_BOLD, WILD_TEXT);
             Gui.text(g2, Gui.num(t.dmg), col[5], ty, Gui.SMALL_BOLD, WILD_TEXT);
             Gui.text(g2, Gui.num(t.tamedHp), col[6], ty, Gui.SMALL_BOLD, ARMY_TEXT);
@@ -196,10 +196,10 @@ public final class BestiaryPanel {
 
     /**
      * Power (sqrt(health) x damage per second) of the wild species compared with the zone's weakest one: doubles per rung for
-     * regular species and elites (every role has the same power on a rung); bosses from their actual stats.
+     * regular species (every role has the same power on a rung); elites, mini bosses and bosses from their actual stats.
      */
     private static double strength(AnimalType t, double base) {
-        if (!t.boss) {
+        if (t.isRegular()) {
             return Math.pow(2, t.rung - base);
         }
         double m = Progression.rungMul(base);
@@ -207,8 +207,9 @@ public final class BestiaryPanel {
         return t.power() / ref;
     }
 
-    private static Color strengthColor(double rel, int zoneSize) {
-        double r = Math.max(0, Math.min(1, rel / Math.max(1, zoneSize - 1)));
+    /** Colour of a strength: green for the zone's weakest species, red from its strongest one up (4.16.0: by rungs). */
+    private static Color strengthColor(double rel, int zone) {
+        double r = Math.max(0, Math.min(1, rel / Math.max(1e-6, Progression.topRung(zone) - Progression.baseRung(zone))));
         return new Color((int) (140 + 115 * r), (int) (220 - 120 * r), (int) (140 - 70 * r));
     }
 

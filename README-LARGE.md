@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.15.0.jar
+java -jar build\libs\JeuNerveux-4.16.0.jar
 ```
 
 ### Launch options
@@ -94,7 +94,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.respawn=<seconds>` | Debug: seconds before a defeated boss comes back (default 300) |
 | `-Djn.packs=<n>` | Debug: packs kept around the shaman (default 18) |
 | `-Djn.infight=false` | Debug: wild species no longer fight each other |
-| `-Djn.startGuard=<gate id>` | Debug: a new run starts a few tiles from that side gate's mini boss (ids in `world.properties`) |
+| `-Djn.startGuard=<gate id>` | Debug: a new run starts a few tiles from that side gate's or lair's mini boss (side gate ids in `world.properties`, lairs after them, 4.16.0) |
 | `-Djn.weakGuards=true` | Debug: side gate mini bosses have 2 % of their health and damage |
 | `-Djn.gold=<n>` | Debug: the save's gold is raised to n at the start of an Adventure run |
 | `-Djn.season=<seconds>` | Debug: length of a season (default 2880 = 2 days) |
@@ -137,6 +137,8 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.hpLag=<n>` | Debug: the shaman's health is the one of n levels below his own (default 1, 4.1.0; 0 = his own level) |
 | `-Djn.roadTiles=<t>` / `-Djn.roadRatio=<r>` / `-Djn.roadStuck=<s>` | Debug: a live bot walks to a goal over t tiles away (default 20) along the road when the road is at most r times the straight way (default 1.3; 0 = only when stuck), or after s seconds without getting closer (default 10; 0 = always by road) (4.14.1) |
 | `-Djn.longPath=false` | Debug: a live bot stuck on the road walk no longer searches a long path (4.14.2, to compare) |
+| `-Djn.fairOdds=<odds>` | Test: the lowest win odds at which bots take an elite, mini boss or boss fight (default 0.45). Each live fight with one logs a `[LUCK]` line with both sides' setup, read by `tools.BalanceSim luckcal` and `tools/bench/luck.sh` (4.16.0) |
+| `-Djn.luckDare=<lo>,<hi>` | Test (the luck test, `tools/bench/luckrun.sh` with `DARE=`): each bot takes special fights from its own share of BalanceSim's reference power up, drawn between lo and hi, so the logged fights cover every strength (4.16.0) |
 | `-Djn.campTiles=<t>` / `-Djn.campEvery=<s>` | Debug: a live bot walks to its camp for ranks from within t tiles along the road (default 70), or from anywhere s seconds after its last visit (default 240) |
 | `-Djn.dieToCamp=1` | Debug: a live bot past zone 1 far from its camp with ranks to buy lets a strong pack kill its shaman, to come back at the camp at once (the user's idea, 4.14.1; off: with working walks it died twice as often for no gain). `=2`: only with its army at half its cap or less |
 
@@ -184,16 +186,19 @@ buy, wins a boss's first defeat only about a quarter of the time.
 ### Creatures
 
 - 152 species, one line each in `creatures.csv`: zones, role, behavior, body plan, size, 4 colors, look features,
-  aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`) and
+  aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`), wild health (`wild_hp`, 4.16.0) and
   **kind**:
-  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (each one twice as strong
-    as the one before; a zone's weakest species sits one rung above the strongest of the zone before);
-  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, packs of 1-2,
-    anywhere in their zone but near its entrance) between the zone's strongest regular species; tameable like the others, worth 2 packs
-    of rewards;
-  - **18 mini bosses** (2 per zone, zones 1-9): weaker than their zone boss, they guard the **side gates** (the
-    gates between two neighbouring zones that do not follow each other) from the weaker zone, and appear in
-    Endless waves;
+  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (4.16.0: each one x1.25 as
+    strong as the one before at the zone's entrance, up to x2 for its strongest; a zone's weakest species is twice
+    as strong as the strongest of the zone before). Packs hold **at most 10** creatures: where more would be
+    needed they hold 8-10 tankier ones (more health, not more damage);
+  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, **one elite a pack**,
+    anywhere in their zone but near its entrance), their army copy 2 to 4 times the zone's strongest regular
+    species; tameable like the others, worth 2 packs of rewards;
+  - **18 mini bosses** (2 per zone, zones 1-9, copy x2.5 and x3.5 the zone's strongest elite): they
+    guard the **side gates** (the gates between two neighbouring zones that do not follow each other) from the
+    weaker zone, or a **lair** (a clearing off the road, 4.16.0) in a zone with fewer side gates than mini bosses,
+    and appear in Endless waves;
   - **10 zone bosses**: Rat King, Alpha Fox, Bog Hydra, Sand Wyrm, Canyon Behemoth, Wolf Alpha, Frost Mammoth,
     Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
   - **1 legend**: the **Ashborn Phoenix**, which lives on the islets of the sea (see below).
@@ -203,8 +208,9 @@ buy, wins a boss's first defeat only about a quarter of the time.
 - Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.59 each per rung,
   so its power (square root of health times damage per second, `Progression.power`, since 4.0.0) doubles; the role
   (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves that power between health
-  and damage. Bosses use `AnimalType.BOSS_HP` / `BOSS_DMG` (mini bosses 60 % of them, then their own
-  correction). The corrections are measured by `tools.BalanceSim tune`.
+  and damage. Special kinds (4.16.0) sit at their army copy's power (boss copy x3 the strongest mini boss), their wild
+  state has more health (elite x3, mini boss x8, boss x10) and its own correction. The corrections, pack sizes and
+  wild health are measured by `tools.BalanceSim tune`.
 - Behaviors (kept when tamed): **ranged** (straight shots, 4.14.0: they aim where the target is heading and miss if it turns; steps back), **flyer** (crosses water, bog and lava),
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
   wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
@@ -420,11 +426,15 @@ meet them anywhere.
   2. avoid an aggressive pack it cannot beat before it is noticed;
   3. stay in a fight it started;
   4. camp: buy ranks and deploy heroes at its nearest camp;
-  5. boss: go to its zone boss when strong enough;
-  6. travel to the next zone once its boss is beaten;
+  5. boss: go to its zone boss when strong enough; then (4.16.0) a mini boss of its zone at its side gate or lair
+     when its odds are fair (its boss not beaten yet, or a mini boss hero still locked, 5 minutes after the last);
+  6. travel to the next zone once its boss is beaten and (4.16.0) it beats the next zone's entrance packs (its
+     weakest species at a fight ratio of 0.7, Rally and War Cry counted); until then it fights its zone's boss again
+     every 5 minutes at fair odds, for one more copy each time; with nothing it can farm in its zone (back at a
+     waystone without the copies) it walks back through open gates to the zone before (the user's #20);
   7. rest until its health comes back;
   8. hunt the best pack its army beats easily (the packs around it count), or alone the small packs its shaman
-     beats;
+     beats; an elite of its zone at fair odds (4.16.0), whatever the fight ratio, with its army 80% healthy;
   9. roam (near its camp while it has no army).
   It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs.
 - **Full reality** (4.11.0): a toggle on the rivals screen of a new game ("Rivals far from you: played on paper /
@@ -454,11 +464,15 @@ meet them anywhere.
 - **Far from the player** (beyond 32 tiles) a bot is simulated on paper (`BotShaman.farUpdate`): 0.9 packs a minute
   (4.11.0, was 3.2: about a human's pace, 40-90K power at 30 minutes)
   of the best species of its zone it beats at a fight ratio of at most 0.7 (each creature falls with half the
-  fight's health cost), with their xp, essence, gold and captures, camp purchases, and boss
-  attempts at win odds 0.25 × (power / reference power)^4 (taken when the odds pass 45%, or 25% after 20 minutes in
-  the zone once its power stops growing). A won fight costs 70% of its army; a lost one is a death. Its paper
-  fights count its shaman's abilities as a live fight has them (4.13.0): Rally (+25% health) and, once bought, War
-  Cry over a 7 s fight (x1.69 damage), or a 30 s boss fight (power x1.30). It goes on to the next zone once its
+  fight's health cost), with their xp, essence, gold and captures, camp purchases, and special
+  fights (4.16.0) at the win odds the live fights showed: Φ(z(target) + ln(power / reference power) / 0.5), so
+  the target at the reference power and a smooth climb around it; the reference is the simulator's setup (a full army
+  of the zone's strongest species, plus the elite heroes at a mini boss, the elite and mini boss heroes at the
+  boss), the target the user's (elite 1/2, mini boss 1/3, boss 1/5). It meets an elite as often as a player sees one
+  (about every 6 minutes) and fights a mini boss when it wants one, taking each when the odds pass 45%, or 25% after
+  20 minutes in the zone once its power stops growing. A won elite or mini boss fight costs 0.8 - 0.6 × odds of its
+  army, a won boss fight 70%; a lost one is a death. Its pack fights count its shaman's abilities as a live fight has
+  them (4.13.0): Rally (+25% health) and, once bought, War Cry over a 7 s fight (x1.69 damage). It goes on to the next zone once its
   boss is beaten, from one level under the next zone's entry level (two under once its army is full again).
   Measured over 48 paper bots (4.13.0): all reach zone 5 by 200 game minutes, median 153; median minutes per
   zone 39 / 51 / 27 / 26 for zones 1-4 (zone 2: a level-5 plateau on Forest Sprites before Goblin Archers). It wanders over its zone while it farms, so it can be met
@@ -492,32 +506,28 @@ gold star and date when earned). Progress already made in a save counts as soon 
 
 Work log of the difficulty rework (new ladder, real-play targets, tests, from 4.15.0): `FEATURE-DIFFICULTY.md`.
 
-Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). The shaman is at the
-level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone before for
-its species, in the zone itself for its boss and mini bosses (Leadership 3 in zone 1 to 7 in zone 10):
+Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)), tune 4 (4.16.0). The
+shaman is at the level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone
+before for its species, at the zone's end for its specials (Leadership 3 in zone 1 to 7 in zone 10). The targets are
+the user's, for real play: special fights carry the luck measured on live bots (MECHANICS, "Luck and the
+simulator"), so a target is a win rate, not the edge of a cliff.
 
 | Fight | Army | Target | Result |
 |---|---|---|---|
-| A species inside its zone | The species just below | ~50% wins (shaman alone on rung 0: ~75%) | 38-63% (shaman alone: 100% against packs of 2-3 mice) |
-| Same | Two species below | 10% or less | 0-6%, but about 50% against the 4 exploder species of zones 5-10 (their blasts decide the fight by killing the shaman) |
-| A zone's weakest species | The zone before's strongest | 25% or less without the boss's hero | 0-6% |
-| Same | + the zone before's boss hero and 3 copies | ~65% | 52-77% |
-| Zone boss, first defeat | The zone's strongest, 20-minute Leadership (no heroes) | ~25% (15-25%) | 13-47% (eight of ten 13-34%) |
-| Mini boss, first defeat | Same | ~40% (25-40%) | 16-53% |
-| Boss or mini boss, first defeat | One Leadership rank less | Clearly lower | 0-38% (zone bosses 0-15%) |
-| Boss or mini boss, 2nd and 3rd defeats | + 1 or 2 of its copies | Above 15% / 25% | 8-45% |
-| Boss or mini boss again | + its hero and 3 copies | 60% / 75% or less while the defeats before stay above 15% / 25% | 36-91% |
-| Wild boss or mini boss | Its own army copy | At least 10 / 6 times as powerful | x8 (Rat King) to x44 |
-| Any boss or mini boss win | Share of the zone's strongest species killed | 60% or more | 55-86% on the first defeat, up to 99% later |
-| Boss or mini boss | The shaman and its hero alone, even after 3000 defeats | Never | 0% |
+| A species inside its zone | The species just below | ~50% (shaman alone against the first species: ~75%) | 35-63%, mean 49% (shaman alone: 100% against packs of 3-4 mice); the 6 exploder species 100% (they take their neighbours' strength) |
+| An elite | A full army of the zone's strongest species, no heroes | 1 in 2 | 44-60% |
+| A mini boss, first defeat | + the zone's elite heroes | 1 in 3 | 30-41% |
+| The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 1 in 5 | 13-25% |
+| The next zone's weakest species | The boss fight's setup + one boss copy | ~1 in 5 | 16-27% |
+| Same | Without the copy | 5% or less | 0% |
+| Boss or mini boss again | + 3 of its copies and its hero | Copies stack (the user keeps it) | 53-98% |
+| Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | Never | 0-1% |
 
-Boss fights flip from lost to won within a few percent of boss strength, so the cap with the boss hero and the
-losses give way to keeping the defeats before the hero possible. Bosses and mini bosses go for the weakest
-creature in reach first, so a win costs most of the zone's strongest species: farm them back before the next
-fight. A boss copy fights like 3 creatures of the zone's strongest species (mini bosses 2), its hero starts with
-the copy's stats, and the wild guard keeps at least 5.6 times the power of that species (mini bosses 3.8; x4 to x61 in
-practice) and never grows after a defeat. The simulator ignores regular heroes, abilities, potions and
-summons, so real fights are easier than these numbers.
+Bosses and mini bosses go for the weakest creature in reach first, so a win costs most of the zone's strongest
+species: farm them back before the next fight. Elites are 2 to 4 times the zone's strongest species as army copies,
+mini bosses 2.5 and 3.5 times its strongest elite, the boss 3 times its strongest mini boss; in the wild they are
+much stronger (x3 / x8 / x10 health, then tuned) and never grow after a defeat. Regular heroes, potions and items
+are not in these numbers.
 
 ## The world
 
@@ -717,7 +727,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes) |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes) |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

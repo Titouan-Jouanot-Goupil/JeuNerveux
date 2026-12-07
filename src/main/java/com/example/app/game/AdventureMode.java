@@ -32,7 +32,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private OpenWorldSpawner spawner;
     private int playerZone = -1;
     private int startZone;
-    /** Spawn choice: species within this many rungs of the road target, gaussian weight of this spread. */
+    /** Spawn choice: species within this many species of the road target, gaussian weight of this spread (x the zone's mean step in rungs, 4.16.0). */
     public static final double SPAWN_RUNG_RANGE = 2.5, SPAWN_RUNG_SPREAD = 0.7;
     private RoadProgress road;
     private double bannerTimer;
@@ -521,6 +521,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (guard >= 0) {
             spawner.onGuardKilled(guard);
             w.gc.tileM.openGate(spawner.sideGates.get(guard).id);
+            bot.onMiniDefeated();
             return;
         }
         int zone = spawner.zoneOfBoss(victim);
@@ -724,7 +725,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
      */
     public int[] groundsOf(AnimalType s, int z) {
         int t = tier(z);
-        double p = (s.rung - Progression.baseRung(t)) / Math.max(1, Progression.zoneSize(t) - 1);
+        double p = Progression.shareOfRung(t, s.rung);
         return road != null ? road.point(z, p) : null;
     }
 
@@ -779,8 +780,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 return elite;
             }
         }
-        double target = Progression.baseRung(t) + p * (Progression.zoneSize(t) - 1);
-        return AnimalType.pickNear(ZONE_POOLS[t], target, SPAWN_RUNG_RANGE, SPAWN_RUNG_SPREAD);
+        double target = Progression.rungAtShare(t, p), step = Progression.meanStep(t);
+        return AnimalType.pickNear(ZONE_POOLS[t], target, SPAWN_RUNG_RANGE * step, SPAWN_RUNG_SPREAD * step);
     }
 
     @Override
@@ -798,11 +799,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /**
-     * Mini boss of a side gate: a mini boss of the gate's lower zone (each side gate of a zone gets the next one of
-     * that zone's list), with 2 escorts.
+     * The mini boss of a side gate or lair: one of its zone's (each side gate of a zone gets the next one of that
+     * zone's list, then each lair), or null.
      */
-    @Override
-    public Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
+    private AnimalType miniOf(WorldInfo.Gate gate) {
         List<AnimalType> minis = AnimalType.miniBossesOf(tier(gate.a));
         if (minis.isEmpty()) {
             return null;
@@ -816,7 +816,51 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 nth++;
             }
         }
-        AnimalType mini = minis.get(nth % minis.size());
+        return minis.get(nth % minis.size());
+    }
+
+    /**
+     * For a bot (4.16.0): the side gate or lair of zone z where that mini boss stands (else the zone's first one):
+     * {guard index, col, row}, or null.
+     */
+    public int[] guardSpot(int z, AnimalType mini) {
+        int[] first = null;
+        for (int k = 0; k < spawner.sideGates.size(); k++) {
+            WorldInfo.Gate g = spawner.sideGates.get(k);
+            if (g.guard == null || tier(g.a) != z) {
+                continue;
+            }
+            int[] spot = {k, g.guard[0], g.guard[1]};
+            if (miniOf(g) == mini) {
+                return spot;
+            }
+            if (first == null) {
+                first = spot;
+            }
+        }
+        return first;
+    }
+
+    /** The mini boss standing at guard index k now, or null. */
+    public Unit guardUnit(int k) {
+        Unit u = spawner.guards[k];
+        return u == null || u.dead ? null : u;
+    }
+
+    /** Seconds before the mini boss of guard index k is back (0: it is there or can appear). */
+    public double guardRespawnLeft(int k) {
+        return spawner.guardRespawnLeft(k);
+    }
+
+    /**
+     * Mini boss of a side gate or lair (see {@link #miniOf}), with 2 escorts.
+     */
+    @Override
+    public Unit spawnGuard(WorldInfo.Gate gate, double x, double y) {
+        AnimalType mini = miniOf(gate);
+        if (mini == null) {
+            return null;
+        }
         WildPack pack = w.spawnPack(mini, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = gate.a;
         Unit u = pack.members.getFirst();
@@ -974,7 +1018,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.save();
     }
 
-    /** A side gate's mini boss fell: the first defeat opens that gate for good; it comes back after 5 minutes. */
+    /**
+     * A side gate's mini boss fell: the first defeat opens that gate for good (a lair opens nothing); it comes back
+     * after 5 minutes.
+     */
     private void onGuardKilled(Unit victim, int k) {
         WorldInfo.Gate gate = spawner.sideGates.get(k);
         spawner.onGuardKilled(k);
@@ -988,6 +1035,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         save.sideGateOpen[gate.id] = true;
         w.gc.tileM.openGate(gate.id);
+        if (gate.lair) {
+            save.save();        // a lair opens nothing: its first defeat is only kept (the mini boss is back 5 min later)
+            return;
+        }
         int other = playerZone == gate.b ? gate.a : gate.b;
         banner("A side gate opens!", "Way to " + info.names[other], 4);
         if (gate.center != null) {

@@ -4,11 +4,13 @@ package com.example.app.game;
  * The species ladder and the expected progression through the 10 zones, shared by the game and the balance
  * simulator.
  * <ul>
- *   <li>Every species sits on a <b>rung</b>: inside a zone each species is twice as powerful as the one before it.
- *   Power is {@link #power}: the square root of the health times the damage per second, so health and damage both
- *   grow by {@link #RUNG_STAT} per rung (each role keeps its own split, see AnimalType).</li>
- *   <li>The weakest species of a zone sits one rung above the strongest of the previous zone ({@link #ZONE_OVERLAP}
- *   = 0): an army of the previous zone's strongest species needs the zone boss's hero to beat it.</li>
+ *   <li>Every species sits on a <b>rung</b>, a measure of power: one rung up doubles it. Power is {@link #power}: the
+ *   square root of the health times the damage per second, so health and damage both grow by {@link #RUNG_STAT} per
+ *   rung (each role keeps its own split, see AnimalType).</li>
+ *   <li>4.16.0, the user's new ladder: inside a zone each species is a little stronger than the one before it
+ *   ({@link #stepPower}, x1.25 at the zone's start to x2 at its top); the zone's weakest species is
+ *   {@link #ENTRY_STEP} times the zone before's strongest (a hard step: it needs the zone boss's copy or hero).
+ *   Elites, mini bosses and the boss sit above the zone's top (see AnimalType.layout).</li>
  *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
  *   the rung he is expected to fight) and the army size.</li>
  * </ul>
@@ -34,11 +36,31 @@ public final class Progression {
     public static double statMulOfPower(double ratio) {
         return Math.pow(ratio, 1 / 1.5);
     }
-    /** The next zone starts this many rungs early (0: its weakest species is one rung above the zone's strongest). */
-    public static final double ZONE_OVERLAP = 0;
 
-    /** First rung of each zone; BASE[ZONES] is where an eleventh zone would start. */
-    private static final double[] BASE = new double[ZONES + 1];
+    /** Rungs of a power ratio (log2). */
+    public static double rungsOf(double powerRatio) {
+        return Math.log(powerRatio) / Math.log(2);
+    }
+
+    /**
+     * Power of a zone's species over the one before it (4.16.0, the user: x1.1 to x2.5, slow steps inside a zone):
+     * STEP_FIRST between its two weakest species, rising evenly to STEP_LAST between its two strongest.
+     */
+    public static final double STEP_FIRST = 1.25, STEP_LAST = 2.0;
+    /** Power of a zone's weakest species over the zone before's strongest (4.16.0; was 2, one rung). */
+    public static final double ENTRY_STEP = 2.0;
+
+    /** Power of species `index` (1 to n-1) of a zone of n species over species index-1. */
+    public static double stepPower(int zone, int index, int n) {
+        if (n <= 2) {
+            return STEP_LAST;
+        }
+        double f = (index - 1) / (double) (n - 2);
+        return STEP_FIRST + (STEP_LAST - STEP_FIRST) * f;
+    }
+
+    /** First and last rung of each zone's regular species; BASE[ZONES] is where an eleventh zone would start. */
+    private static final double[] BASE = new double[ZONES + 1], TOP = new double[ZONES];
     private static final int[] SIZE = new int[ZONES];
 
     static {
@@ -50,15 +72,31 @@ public final class Progression {
     private Progression() {
     }
 
+    /** Rung of species `index` of zone z (its weakest is index 0), on a zone of SIZE[z] species starting at `base`. */
+    private static double rungIn(int z, double base, int index) {
+        double r = base;
+        for (int i = 1; i <= index; i++) {
+            r += rungsOf(stepPower(z, i, SIZE[z]));
+        }
+        return r;
+    }
+
     /** Called by {@link AnimalType} with the number of species native to each zone (first zone in creatures.csv). */
     static void setZoneSizes(int[] natives) {
         double b = 0;
         for (int z = 0; z < ZONES; z++) {
             SIZE[z] = Math.max(1, z < natives.length ? natives[z] : 1);
             BASE[z] = b;
-            b += SIZE[z] - ZONE_OVERLAP;
+            TOP[z] = rungIn(z, b, SIZE[z] - 1);
+            b = TOP[z] + rungsOf(ENTRY_STEP);
         }
         BASE[ZONES] = b;
+    }
+
+    /** Rung of the regular species of zone z with this index (0 = its weakest). */
+    public static double speciesRung(int z, int index) {
+        z = clampZone(z);
+        return rungIn(z, BASE[z], Math.max(0, Math.min(SIZE[z] - 1, index)));
     }
 
     private static int clampZone(int z) {
@@ -72,8 +110,37 @@ public final class Progression {
 
     /** Rung of the strongest species of zone z. */
     public static double topRung(int z) {
+        return TOP[clampZone(z)];
+    }
+
+    /** Average rungs between two neighbouring species of zone z (spawn spreads are counted in species). */
+    public static double meanStep(int z) {
         z = clampZone(z);
-        return BASE[z] + SIZE[z] - 1;
+        return SIZE[z] > 1 ? (TOP[z] - BASE[z]) / (SIZE[z] - 1) : 1;
+    }
+
+    /** Rung at a share p (0..1) of the way from zone z's weakest species to its strongest, counted in species. */
+    public static double rungAtShare(int z, double p) {
+        z = clampZone(z);
+        double idx = Math.max(0, Math.min(1, p)) * (SIZE[z] - 1);
+        int i = (int) Math.floor(idx);
+        double a = speciesRung(z, i), b = speciesRung(z, Math.min(SIZE[z] - 1, i + 1));
+        return a + (b - a) * (idx - i);
+    }
+
+    /** Share (0..1) of the way from zone z's weakest species to its strongest of rung v, counted in species. */
+    public static double shareOfRung(int z, double v) {
+        z = clampZone(z);
+        if (SIZE[z] <= 1) {
+            return 0.5;
+        }
+        for (int i = 1; i < SIZE[z]; i++) {
+            double a = speciesRung(z, i - 1), b = speciesRung(z, i);
+            if (v <= b + 1e-9) {
+                return Math.max(0, (i - 1 + (v - a) / Math.max(1e-9, b - a)) / (SIZE[z] - 1));
+            }
+        }
+        return 1;
     }
 
     public static int zoneSize(int z) {

@@ -9,31 +9,34 @@ numbers used by the game (version 3.7.0). The source of each rule is given in `c
 Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalType.place`):
 
 - A creature's **power** is **the square root of its health times its damage per second** (since 4.0.0,
-  `Progression.power`; it was health x damage before).
-- From one rung to the next the power **doubles**: health and damage are both **x1.59** (2 to the power 2/3, since
-  the square root of 1.59 x 1.59 = 2). Each species then puts that power more into health or more into damage
-  through its role (a tank, a golem or a slime has a lot of health and little damage, an assassin or a bomber the
-  opposite).
-- Inside a zone, each species is one rung above the previous one, from the weakest to the strongest.
-- The weakest species of a zone sits **one rung above the strongest of the zone before**: to get in, you need the
-  zone boss's hero and the boss copies tamed on the way (see [Bosses](#elites-mini-bosses-and-bosses)).
+  `Progression.power`; it was health x damage before). One **rung** doubles the power: health and damage both
+  **x1.59** (2 to the power 2/3).
+- **Slow steps inside a zone** (4.16.0, the user's ladder): from one species to the next the power grows **x1.25**
+  at the zone's entrance up to **x2** for its strongest species (evenly in between, `Progression.stepPower`), so the
+  first species of a zone are close together and the last ones far apart. Each species then puts that power more
+  into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
+  damage, an assassin or a bomber the opposite).
+- **Hard entry:** the weakest species of a zone is **twice as powerful** as the strongest of the zone before
+  (`Progression.ENTRY_STEP`), and its packs are made much tankier (see [Packs](#packs-at-most-10-creatures)): you
+  need the zone boss's copy and the zone's elite and mini boss heroes to get in (see
+  [Bosses](#elites-mini-bosses-and-bosses)).
 
 | Zone | Regular species | Rungs | Power of its strongest vs the weakest mouse |
 |---|---|---|---|
-| 1 Whisper Meadow | 10 | 0 - 9 | x512 |
-| 2 Thornwood Forest | 9 | 10 - 18 | x2.6e5 |
-| 3 Mirefen Swamp | 10 | 19 - 28 | x2.7e8 |
-| 4 Sunscorch Dunes | 10 | 29 - 38 | x2.7e11 |
-| 5 Redrock Canyon | 10 | 39 - 48 | x2.8e14 |
-| 6 Howling Peaks | 8 | 49 - 56 | x7.2e16 |
-| 7 Frostveil Tundra | 10 | 57 - 66 | x7.4e19 |
-| 8 Glimmer Grotto | 9 | 67 - 75 | x3.8e22 |
-| 9 Ashen Wastes | 10 | 76 - 85 | x3.9e25 |
-| 10 Dragon's Maw | 7 | 86 - 92 | x4.9e27 |
+| 1 Whisper Meadow | 10 | 0 - 6.2 | x72 |
+| 2 Thornwood Forest | 9 | 7.2 - 12.6 | x6.3e3 |
+| 3 Mirefen Swamp | 10 | 13.6 - 19.8 | x9.0e5 |
+| 4 Sunscorch Dunes | 10 | 20.8 - 26.9 | x1.3e8 |
+| 5 Redrock Canyon | 10 | 27.9 - 34.1 | x1.8e10 |
+| 6 Howling Peaks | 8 | 35.1 - 39.9 | x1.0e12 |
+| 7 Frostveil Tundra | 10 | 40.9 - 47.0 | x1.4e14 |
+| 8 Glimmer Grotto | 9 | 48.0 - 53.5 | x1.3e16 |
+| 9 Ashen Wastes | 10 | 54.5 - 60.7 | x1.8e18 |
+| 10 Dragon's Maw | 7 | 61.7 - 65.8 | x6.2e19 |
 
 Stats of a species on rung r:
 
-- health = 40 x 1.59^r x role shape x correction
+- health = 40 x 1.59^r x role shape x correction (x wild health in the wild, see Packs)
 - damage per hit = 5 x 1.59^r x role shape x correction
 
 The **role** (swarm, tank, assassin...) only moves strength between health and damage: every role has the same
@@ -45,6 +48,21 @@ every species really fights like its rung. Wild and tamed creatures have their o
 army of the species just below it, so you climb the ladder one capture at a time. Nothing else (levels, camp)
 makes the army hit harder.
 
+### Packs: at most 10 creatures
+
+A pack holds **at most 10 creatures** (4.16.0, the user). The pack sizes are tuned so that an army of the species
+just below wins about half of the time (`tools.BalanceSim tune`): in zone 1 by the number of creatures (3-7 a pack);
+past it, where more than 10 would be needed, packs hold **8-10** and their creatures get more **health only**
+(`wild_hp` in `creatures.csv`, `AnimalType.wildHp`): their damage stays that of their rung, so each hit on the
+shaman lands like a normal creature's and it survives several. Wild health (tune 4) rises with the zone: x1.4-x2.2
+in zone 2, x2-x3 in zone 3, x3-x8 in zones 4-5, x5-x12 in zones 6-8, x9-x19 in zones 9-10. Each zone's **first**
+species is the tankiest (x13 in zone 2 up to x44 in zone 9: its entrance needs the zone boss's copy), and two are
+high for their behaviour (Ice Slime x36, Wyvern x73).
+
+**Exploders** die in their own blast, so no amount of health lets 8-10 of them beat a big army: an exploder species
+takes the wild health of the regular species around it in its zone (the geometric mean of the one before and the
+one after, the user's rule). Its packs are easy to beat, but each blast still hits up to 4 creatures.
+
 On screen, each species has a **fixed size** (since 4.0.0, `World.drawScale`): its place in **its own zone**
 (where it lives), from x0.8 for the zone's weakest species to x1.2 for its strongest, and it keeps that size in
 every other zone (a zone 1 Mole met in zone 3 is still drawn at x1.2). Only the drawing changes, not the hitbox. The **Bestiary** (key B) shows each known species' health,
@@ -55,111 +73,154 @@ damage and strength compared with the zone's weakest species.
 ## Elites, mini bosses and bosses
 
 Besides its regular species, each zone has special species of its own (`AnimalType.Kind`, column `kind` of
-`creatures.csv`), each with its own name and look:
+`creatures.csv`), each with its own name and look. Since 4.16.0 (the user's ladder) each kind sits above the one
+before it: elites over the zone's strongest regular species, mini bosses over its strongest elite, the boss on top.
 
-| Kind | Per zone | Where | Strength | Taming | Hero after |
-|---|---|---|---|---|---|
-| **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | 50% (+5% per Taming rank) | 8 kills |
-| **Elite** | 3 | **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), packs of 1-2, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | Rungs top - 2.5, top - 1.5, top - 0.5 (between the zone's strongest species) | 50% (+5% per Taming rank) | 3 kills |
-| **Mini boss** | 2 (zones 1-9) | Guard the **side gates** (Adventure): the weaker zone's mini boss stands about 12 tiles in front of each one, its first defeat opens the gate for good, back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | 60% of its zone boss's multipliers, then its own correction | **Always** | 3 kills |
-| **Zone boss** | 1 | Near the gate to the next zone | The strongest of the zone | **Always** | 3 kills |
+| Kind | Per zone | Where | Army copy (power) | Wild | Taming | Hero after |
+|---|---|---|---|---|---|---|
+| **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | Its rung (packs of at most 10, see [Packs](#packs-at-most-10-creatures)) | 50% (+5% per Taming rank) | 8 kills |
+| **Elite** | 3 | **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **2 to 4 times** the zone's strongest regular species (weakest elite x2, strongest x4) | x3 health, then tuned (`fix_wild`) | 50% (+5% per Taming rank) | 3 kills |
+| **Mini boss** | 2 (zones 1-9) | At a **side gate** (its first defeat opens the gate for good) or, in a zone with fewer side gates than mini bosses, at a **lair** (a clearing off the road, `WorldInfo.lairs`, a mini boss dot on the minimap until beaten); back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | **x2.5 and x3.5** the zone's strongest elite | x8 health, then tuned | **Always** | 3 kills |
+| **Zone boss** | 1 | Near the gate to the next zone | **x3** the zone's strongest mini boss (zone 10: strongest elite) | x10 health, then tuned | **Always** | 3 kills |
 
-A boss or mini boss species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
+A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
 
-1. **Army copy**: the creature you get every time you defeat it (taming is certain; a full army swaps out its
-   weakest creature for it). A boss copy fights like **3 creatures of the zone's strongest species** (it is
-   measured against them, 1.58 rungs above), a mini boss copy like 2 (1 rung). Its power is only x0.5 to x1.3 theirs: its boss behaviors (cleave, slam, charge, enrage below 30% health) make up the rest. Drawn at 55%
-   of the wild size with a **silver crown**.
+1. **Army copy**: the creature you get when you tame it (elites at the taming chance; bosses and mini bosses
+   always, a full army swaps out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
+   wild size with a **silver crown**. Every defeat adds one more copy (they stack).
 2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (x1.3 size, gold crown) and grows with every
    further defeat like every hero (x1.82 health and damage after 100 defeats, x2.79 after 3000).
-3. **Wild** guard: at least **5.6 times** the power of the zone's strongest species (mini bosses 3.8 times: the
-   strength the old rule of 10 and 6 times health x damage gave), and in practice much more (x4 to x61), because it is tuned against a whole army. **The shaman and its hero alone
-   never beat it**: 0% in the simulator in every zone, even with a hero after 3000 defeats.
+3. **Wild**: the copy with more health (elite x3, mini boss x8, boss x10, `AnimalType.*_TANK`), then health and
+   damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
+   after a defeat.**
+
+**The fights the tuning aims at** (the user's targets for real play, `tools.BalanceSim tune`): the shaman at the
+level of the zone's end with the Leadership and Vitality 20 minutes of its essence buy (and War Cry and Spirit
+Bolt), a full army of the zone's strongest regular species (80% to 100% of its size), and:
+
+| Fight | Heroes deployed (just unlocked) | Target |
+|---|---|---|
+| An elite | none | 1 in 2 |
+| A mini boss, first defeat | the zone's elites | 1 in 3 |
+| The zone boss, first defeat | the zone's elites and mini bosses (the strongest 5) | 1 in 5 |
+| The next zone's weakest species | the same, plus one boss copy | about 1 in 5; 5% or less without the copy |
+
+**Luck and the simulator** (4.16.0). A simulated fight alone is nearly sure: a big army against a few strong foes
+flips from won to lost within a few percent of strength, so 1 in 2, 1 in 3 and 1 in 5 would be almost the same
+strength. Real fights are not. Live bots took special fights at every strength (`-Djn.luckDare`), each logged with
+both sides as it started (`[LUCK]`), and `tools.BalanceSim luckcal` replayed all 787 of them (nearly all elites) in
+the simulator:
+
+- Real fights were **much easier** than the simulator said: where it gave even odds, the bots won 98%. Half of it
+  was the simulator letting only 3 + 3 x size melee creatures hit one foe at once (most of a big army stood idle
+  around a lone elite); it now lets twice as many (`BalanceSim.SLOTS_MUL` 2; the Phoenix keeps 1).
+- The rest is measured, not explained: real fights were won half the time where the simulator's foe was 0.69 times
+  as strong (natural log -0.37), give or take a spread of 0.28 (the luck).
+
+So every simulated fight with an elite, mini boss or boss draws its foes' health and damage x e^N(-0.37, 0.28)
+(`BalanceSim.LUCK_SHIFT`, `LUCK`; `-Dsim.luckShift` / `-Dsim.luck` override them). With it a win rate grows
+smoothly with strength, and the three targets are different strengths: each about 20% of power above the next. Regular
+pack fights have no luck (it was not measured on them). Bots on paper use the same curve
+(`BotShaman.odds`: the target at the reference power, spread 0.5 on the log of power).
 
 **Every win costs most of the army.** A wild boss or mini boss goes for the **weakest creature within 4 tiles**
-first (lowest max health, `World.BOSS_PICK_TILES`), never the shaman while a creature is near: it cuts through
-the army's regular creatures, while its copies and heroes last. Beating it leaves few creatures of the zone's
-strongest species alive, so the next fight means farming that species again. It never comes back stronger after
-a defeat.
+first (lowest max health, `World.BOSS_PICK_TILES`), never the shaman while a creature is near.
 
-Balance (`tools.BalanceSim`, 160 simulated fights each): the expected level at the end of the zone and the army
-size with the Leadership that 20 minutes of that zone's essence buy (camp table below), an army of the zone's
-strongest species **without heroes** for the first defeat, then with 1 and 2 army copies in
-it, then with 3 copies and the boss's hero (just unlocked). Each cell gives the win rate and, in brackets, the
-share of the zone's strongest species killed in the fights won. **Power** = square root of the health times the damage
-per second of one creature. "One Leadership rank less": the first defeat with one creature fewer (the Sand Wyrm
-was retuned after that column was measured).
+Tune 4 (`build/bench/tune4.log`; 160 simulated fights each, so +-6%). **Elites** against a full army of the zone's
+strongest species (no heroes). "Copy vs strongest species": the elite's army copy against that species in the
+simulator (power); its behaviour moves it off the 2 to 4 it is drawn at (the Meadow Lynx, an assassin, fights like
+5.4):
 
-| Zone | Guard | Level | Army | Army of | 1st defeat | 1st, one Leadership rank less | 2nd (1 copy) | 3rd (2 copies) | With 3 copies and its hero | Wild vs the strongest species (power) | Wild vs its army copy |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Old Grey Badger (mini) | 5 | 11 | Mole | 39% (55%) | 6% | 36% (73%) | 16% (89%) | 56% (98%) | x7 | x10.3 |
-| 1 | Hive Mother (mini) | 5 | 11 | Mole | 40% (62%) | 4% | 27% (75%) | 13% (96%) | 47% (98%) | x6 | x11.3 |
-| 1 | Rat King | 5 | 11 | Mole | 34% (62%) | 0% | 23% (83%) | 10% (98%) | 91% (99%) | x8 | x8.0 |
-| 2 | Elder Stag (mini) | 9 | 15 | Stag | 34% (65%) | 20% | 23% (75%) | 23% (78%) | 49% (92%) | x9 | x12.8 |
-| 2 | Goblin Chief (mini) | 9 | 15 | Stag | 30% (66%) | 15% | 34% (79%) | 16% (86%) | 43% (97%) | x10 | x12.9 |
-| 2 | Alpha Fox | 9 | 15 | Stag | 18% (76%) | 1% | 12% (87%) | 8% (96%) | 66% (99%) | x11 | x10.0 |
-| 3 | Mire Ogre (mini) | 13 | 20 | Crocodile | 33% (72%) | 19% | 28% (81%) | 17% (86%) | 36% (97%) | x13 | x17.5 |
-| 3 | Leech Mother (mini) | 13 | 20 | Crocodile | 53% (66%) | 38% | 38% (73%) | 33% (86%) | 43% (93%) | x10 | x18.0 |
-| 3 | Bog Hydra | 13 | 20 | Crocodile | 20% (74%) | 4% | 25% (84%) | 21% (90%) | 67% (96%) | x12 | x14.1 |
-| 4 | Bandit King (mini) | 17 | 24 | Sandworm | 43% (73%) | 26% | 34% (80%) | 32% (86%) | 41% (89%) | x15 | x19.6 |
-| 4 | Sandstorm Scorpion (mini) | 17 | 24 | Sandworm | 44% (75%) | 21% | 35% (83%) | 24% (85%) | 43% (92%) | x12 | x20.8 |
-| 4 | Sand Wyrm | 17 | 24 | Sandworm | 47% (67%) | - | 42% (75%) | 35% (81%) | 63% (94%) | x19 | x18.0 |
-| 5 | Goblin Warlord (mini) | 21 | 28 | Rock Golem | 27% (76%) | 19% | 36% (80%) | 33% (85%) | 48% (86%) | x20 | x23.3 |
-| 5 | Stone Ram (mini) | 21 | 28 | Rock Golem | 48% (75%) | 18% | 32% (77%) | 40% (83%) | 40% (86%) | x22 | x25.0 |
-| 5 | Canyon Behemoth | 21 | 28 | Rock Golem | 16% (81%) | 1% | 17% (85%) | 19% (93%) | 61% (94%) | x26 | x19.9 |
-| 6 | Harpy Queen (mini) | 25 | 33 | Troll | 36% (79%) | 18% | 34% (84%) | 36% (84%) | 69% (87%) | x22 | x25.6 |
-| 6 | Avalanche Troll (mini) | 25 | 33 | Troll | 31% (80%) | 17% | 34% (82%) | 45% (84%) | 57% (85%) | x28 | x31.3 |
-| 6 | Wolf Alpha | 25 | 33 | Troll | 13% (86%) | 1% | 17% (89%) | 35% (91%) | 66% (93%) | x28 | x20.9 |
-| 7 | Ice Wyrm (mini) | 29 | 37 | Mammoth | 16% (82%) | 6% | 26% (83%) | 28% (86%) | 51% (91%) | x30 | x33.6 |
-| 7 | Yeti Chieftain (mini) | 29 | 37 | Mammoth | 33% (79%) | 18% | 38% (81%) | 39% (84%) | 67% (87%) | x28 | x30.0 |
-| 7 | Frost Mammoth | 29 | 37 | Mammoth | 21% (83%) | 5% | 28% (84%) | 34% (87%) | 63% (88%) | x36 | x26.3 |
-| 8 | Myconid Elder (mini) | 33 | 42 | Crystal Golem | 29% (83%) | 20% | 37% (86%) | 44% (88%) | 52% (89%) | x27 | x31.9 |
-| 8 | Deep Worm (mini) | 33 | 42 | Crystal Golem | 27% (78%) | 21% | 39% (81%) | 40% (84%) | 53% (89%) | x35 | x41.0 |
-| 8 | Crystal Queen | 33 | 42 | Crystal Golem | 18% (84%) | 14% | 36% (86%) | 41% (89%) | 67% (90%) | x26 | x27.0 |
-| 9 | Hellhound Alpha (mini) | 37 | 46 | Magma Golem | 32% (81%) | 27% | 40% (83%) | 40% (86%) | 67% (85%) | x31 | x36.4 |
-| 9 | Fire Giant (mini) | 37 | 46 | Magma Golem | 23% (84%) | 21% | 35% (85%) | 33% (86%) | 51% (87%) | x35 | x39.6 |
-| 9 | Magma Titan | 37 | 46 | Magma Golem | 14% (83%) | 4% | 24% (87%) | 21% (89%) | 44% (89%) | x43 | x33.0 |
-| 10 | Ember Dragon | 41 | 51 | Obsidian Knight | 24% (81%) | 15% | 20% (82%) | 38% (82%) | 49% (84%) | x55 | x43.9 |
+| Zone | Elite | Copy vs strongest species | Wild vs copy | Wild HP | Wild damage | Army of the strongest species (target 50%) |
+|---|---|---|---|---|---|---|
+| 1 | Thornback Hare | x2.2 | x20.1 | 16.8K | 700 | 57% |
+| 1 | Hornet Queen | x2.3 | x20.7 | 14.9K | 799 | 48% |
+| 1 | Meadow Lynx | x5.4 | x13.7 | 12.8K | 1208 | 57% |
+| 2 | Thorn Wolf | x2.4 | x36.5 | 496K | 20.7K | 48% |
+| 2 | Shadow Owl | x3.6 | x25.0 | 424K | 22.7K | 51% |
+| 2 | Bark Golem | x3.3 | x13.6 | 855K | 11.4K | 48% |
+| 3 | Venom Eel | x2.2 | x70.6 | 10.5M | 987K | 60% |
+| 3 | Gloom Moth | x3.6 | x25.7 | 11.7M | 631K | 46% |
+| 3 | Snapjaw Turtle | x3.4 | x17.6 | 28.1M | 376K | 54% |
+| 4 | Mirage Djinn | x2.2 | x72.4 | 595M | 39.0M | 44% |
+| 4 | Sun Scarab | x2.3 | x33.7 | 928M | 12.4M | 53% |
+| 4 | Dune Stalker | x6.0 | x40.6 | 394M | 36.9M | 46% |
+| 5 | Copperback Lizard | x2.9 | x57.3 | 13.6B | 569M | 52% |
+| 5 | Thunder Hawk | x4.3 | x45.0 | 12.7B | 683M | 53% |
+| 5 | Cliff Ogre | x5.4 | x38.5 | 20.7B | 764M | 49% |
+| 6 | Wind Spirit | x2.6 | x54.7 | 195B | 12.7B | 56% |
+| 6 | Storm Griffin | x4.4 | x62.0 | 230B | 12.3B | 49% |
+| 6 | Rockhide Yak | x3.8 | x35.6 | 465B | 6.24B | 46% |
+| 7 | Ice Serpent | x2.8 | x90.7 | 3.66T | 343B | 56% |
+| 7 | Aurora Stag | x3.6 | x69.1 | 8.86T | 325B | 53% |
+| 7 | Frost Giant | x4.3 | x35.7 | 13.2T | 177B | 55% |
+| 8 | Lantern Wisp | x1.7 | x25.4 | 73.9T | 2.30T | 49% |
+| 8 | Amethyst Spider | x3.7 | x73.5 | 79.7T | 7.48T | 53% |
+| 8 | Cave Basilisk | x5.4 | x46.3 | 184T | 6.78T | 51% |
+| 9 | Cinder Wraith | x2.6 | x99.9 | 4.32Qa | 282T | 54% |
+| 9 | Ember Lynx | x5.1 | x62.0 | 2.42Qa | 227T | 50% |
+| 9 | Slag Brute | x5.4 | x46.0 | 5.02Qa | 184T | 51% |
+| 10 | Dragon Priest | x1.7 | x31.7 | 24.5Qa | 768T | 51% |
+| 10 | Lava Drake | x4.3 | x63.8 | 36.3Qa | 1.94Qa | 44% |
+| 10 | Kobold Warlord | x5.4 | x45.7 | 52.5Qa | 1.93Qa | 51% |
 
-The tuning (`BalanceSim.tuneGuard`, 4.1.0) aims the first defeat at about 25% (mini bosses 40%), keeps the
-defeats before the hero above 15% (mini bosses 25%), then makes the boss stronger until every win kills at least 60%
-of the zone's strongest species and the fights with its hero are won 60% or less (mini bosses 75%). The wild state is
-also at least **10 times as powerful as its own army copy** (mini bosses 6 times; the Rat King 8 times, as 10 left
-the small zone 1 army no chance even with its hero). Boss fights flip from won to lost within a few percent of boss
-strength (the Leech Mother goes from 87% to 1% between x0.92 and x1.05, the Sand Wyrm from 51% to 7% between x0.994
-and x1), so the win rates spread around their targets; four guards were set by hand from `BalanceSim probe` (Rat
-King, Sand Wyrm, Leech Mother, Bandit King). Results: first defeats of zone bosses 13-47% (eight of ten at 13-34%),
-of mini bosses 16-53%; with one Leadership rank less 0-38% (zone bosses 0-15%); with 1 or 2 copies 8-45%; with the
-hero 36-91%. Every first win kills 55-86% of the zone's strongest species. Wild guards are x6 to x55 the power of
-that species and x8 to x44 the power of their army copy. In the small armies of zones 1-2
-a copy replaces one of the zone's strongest species and adds little against a boss that kills the weakest first,
-so the 2nd and 3rd defeats there are no easier than the first. Regular heroes, abilities and potions are not in
-these numbers.
+**Mini bosses and bosses**, first defeat with the heroes above, then with 3 army copies of it and its own hero:
 
-In the game, a shaman several levels above the zone (for example level 9, the end of zone 2, back at the Rat
-King) has enough health to keep the boss in the fight: the boss kills the lone hero first, but the hero comes back
-30 s later and the boss, which never heals while it fights, falls after about 2 minutes (tested with a 3000-kill
-hero). At the expected level (tested at level 5) the shaman has to run, the boss goes home and heals, and the hero
-alone loses.
+| Zone | Mini boss / boss | Level | Army | Heroes | First defeat (target 33% / 20%) | With 3 copies and its hero | Copy vs strongest species | Wild vs copy |
+|---|---|---|---|---|---|---|---|---|
+| 1 | Old Grey Badger (mini) | 5 | 11 | 3 | 33% | 87% | x6.0 | x9.6 |
+| 1 | Hive Mother (mini) | 5 | 11 | 3 | 34% | 94% | x6.1 | x7.2 |
+| 1 | Rat King | 5 | 11 | 5 | 17% | 98% | x24.5 | x4.2 |
+| 2 | Elder Stag (mini) | 9 | 15 | 3 | 34% | 91% | x6.4 | x9.5 |
+| 2 | Goblin Chief (mini) | 9 | 15 | 3 | 32% | 95% | x9.3 | x7.0 |
+| 2 | Alpha Fox | 9 | 15 | 5 | 25% | 98% | x26.9 | x4.2 |
+| 3 | Mire Ogre (mini) | 13 | 20 | 3 | 41% | 88% | x6.8 | x11.5 |
+| 3 | Leech Mother (mini) | 13 | 20 | 3 | 31% | 94% | x7.0 | x9.1 |
+| 3 | Bog Hydra | 13 | 20 | 5 | 22% | 98% | x20.9 | x5.6 |
+| 4 | Bandit King (mini) | 17 | 24 | 3 | 34% | 79% | x6.6 | x15.5 |
+| 4 | Sandstorm Scorpion (mini) | 17 | 24 | 3 | 37% | 92% | x6.8 | x12.0 |
+| 4 | Sand Wyrm | 17 | 24 | 5 | 17% | 94% | x26.9 | x6.7 |
+| 5 | Goblin Warlord (mini) | 21 | 28 | 3 | 40% | 79% | x7.8 | x15.5 |
+| 5 | Stone Ram (mini) | 21 | 28 | 3 | 39% | 90% | x10.8 | x11.3 |
+| 5 | Canyon Behemoth | 21 | 28 | 5 | 13% | 97% | x32.4 | x7.2 |
+| 6 | Harpy Queen (mini) | 25 | 33 | 3 | 33% | 82% | x7.9 | x17.5 |
+| 6 | Avalanche Troll (mini) | 25 | 33 | 3 | 33% | 79% | x10.9 | x13.0 |
+| 6 | Wolf Alpha | 25 | 33 | 5 | 19% | 94% | x33.0 | x7.6 |
+| 7 | Ice Wyrm (mini) | 29 | 37 | 3 | 36% | 79% | x8.2 | x20.8 |
+| 7 | Yeti Chieftain (mini) | 29 | 37 | 3 | 36% | 82% | x11.9 | x14.4 |
+| 7 | Frost Mammoth | 29 | 37 | 5 | 21% | 91% | x34.4 | x8.6 |
+| 8 | Myconid Elder (mini) | 33 | 42 | 3 | 30% | 70% | x8.0 | x22.1 |
+| 8 | Deep Worm (mini) | 33 | 42 | 3 | 31% | 81% | x10.8 | x17.7 |
+| 8 | Crystal Queen | 33 | 42 | 5 | 23% | 93% | x24.6 | x9.3 |
+| 9 | Hellhound Alpha (mini) | 37 | 46 | 3 | 39% | 74% | x7.7 | x24.2 |
+| 9 | Fire Giant (mini) | 37 | 46 | 3 | 32% | 84% | x11.2 | x18.1 |
+| 9 | Magma Titan | 37 | 46 | 5 | 25% | 87% | x33.7 | x9.9 |
+| 10 | Ember Dragon | 41 | 51 | 3 | 24% | 53% | x9.3 | x35.6 |
 
-**Zone entrance**: an army of the zone before's strongest species against a pack of the next zone's weakest:
+The shaman and one boss hero alone never beat a wild mini boss or boss at the expected level: 0-1% in every zone,
+even with a hero after 3000 defeats (`BalanceSim solo`). In 4.1.0 a shaman several levels above the zone (level 9
+back at the Rat King) with a 3000-kill hero won the long way: the boss kills the hero first, but the hero comes back
+30 s later and the boss, which never heals while it fights, fell after about 2 minutes. Not re-checked since the
+4.16.0 ladder made bosses stronger.
 
-| Zone | Next zone's weakest | Army of the zone's strongest alone | + 3 boss copies | + 3 copies and the boss hero |
-|---|---|---|---|---|
-| 1 | Fox | 0% | 21% | 71% |
-| 2 | Leech | 0% | 28% | 68% |
-| 3 | Fire Ant Swarm | 9% | 38% | 60% |
-| 4 | Coyote | 0% | 28% | 63% |
-| 5 | Wolf | 0% | 34% | 61% |
-| 6 | Snow Owl | 1% | 36% | 64% |
-| 7 | Spore Shooter | 2% | 34% | 63% |
-| 8 | Fire Imp | 1% | 32% | 68% |
-| 9 | Dragon Whelp | 1% | 31% | 62% |
+**Zone entrance**: the boss fight's setup against a pack of the next zone's weakest species:
 
-**Respawn**: a defeated boss comes back **5 minutes** of run time later (`OpenWorldSpawner.BOSS_RESPAWN`), and 5
-minutes into every new run once beaten, so it can be fought again for its copies and its hero. Only the
-**first** defeat opens the zone's gates, moves the waystone and shows the banner; the timers are kept when the
-run is saved.
+| Zone | Next zone's weakest | Pack | One boss copy + heroes (target 20%) | Heroes, no copy (at most 5%) | Army alone |
+|---|---|---|---|---|---|
+| 1 | Fox | 8-10 | 19% | 0% | 0% |
+| 2 | Leech | 8-10 | 27% | 0% | 0% |
+| 3 | Fire Ant Swarm | 8-10 | 23% | 0% | 0% |
+| 4 | Coyote | 8-10 | 21% | 0% | 0% |
+| 5 | Wolf | 8-10 | 20% | 0% | 0% |
+| 6 | Snow Owl | 8-10 | 23% | 0% | 0% |
+| 7 | Spore Shooter | 8-10 | 16% | 0% | 0% |
+| 8 | Fire Imp | 8-10 | 18% | 0% | 0% |
+| 9 | Dragon Whelp | 8-10 | 21% | 0% | 0% |
+
+**Respawn**: a defeated boss or mini boss comes back **5 minutes** of run time later
+(`OpenWorldSpawner.BOSS_RESPAWN`), and 5 minutes into every new run once beaten. Only the **first** defeat of a
+boss opens the zone's gates, moves the waystone and shows the banner; a side gate's mini boss opens its gate; a
+lair opens nothing. The timers are kept when the run is saved.
 
 **Ember Dragon**: its first defeat **wins the cycle** (+300 essence, "Victory!" banner) but the run goes on. When
 that run ends (death, abandon, or "End run" in the pause menu) the next cycle starts: enemies +50% health and
@@ -396,7 +457,7 @@ reward packs (elites 2, mini bosses 4, bosses 8) and the cycle's reward bonus. P
 | Zone entrance | A zone's weakest species is one rung above the zone before's strongest: an army of that species loses without the boss's hero and copies (0-9% in the simulator) and wins about 60-71% with them |
 | Elites | 1 pack in 25 is an elite species of the zone (packs of 1-2, near the top of the zone), **twice as many at night** |
 | Night | A day lasts 24 minutes of play (`World.DAY_SECONDS`). Adventure: the clock is the save's calendar, so it goes on across runs and deaths (4.14.0, was 8:00 every run); other modes: 8:00 when a run starts. From 19:30 to 6:30 the screen darkens outside a light around the shaman and elite packs are twice as common |
-| Roaming packs | Every pack but a boss's walks around on its own (`World.roamPack`) and, once angry, chases whatever it can see up to 12 tiles away with no leash, into other zones too; it then looks 4 s where it lost you and roams on from there. Strong species can follow you into a weaker zone, and the other way round. Packs never walk into the 12 tiles around the start and the run's waystone (`AdventureMode.SAFE_TILES`). Bosses and their escort keep a 10-tile leash and go home to heal |
+| Roaming packs | Every pack but a boss's walks around on its own (`World.roamPack`) and, once angry, chases whatever it can see up to 12 tiles away with no leash, into other zones too; it then looks 4 s where it lost you and roams on from there. Strong species can follow you into a weaker zone, and the other way round. Packs never walk into the 12 tiles around the start and the run's waystone (`AdventureMode.SAFE_TILES`). Bosses, mini bosses and their escort keep a 7-tile leash (`AdventureMode.BOSS_LEASH_TILES`) and go home to heal |
 | Who they attack | A wild creature goes for the nearest member of your party it can see (shaman, army or hero). Once fighting, it switches to another one that is clearly closer (within 75% of the distance, `World.wildBehaviour`), so the shaman is no longer chased through his army after being hit first. Bosses and mini bosses go for the weakest creature within 4 tiles instead |
 | Species fights | In Adventure, an aggressive creature attacks another species' roaming pack within **5 tiles** (`World.RIVAL_TILES`), its whole pack joins in (8 tiles once angry; passive species only fight back), and a pack only angry at another species does not look for you farther than usual. A strong species dragged into a weaker zone clears it; creatures killed by another species give no XP, essence or taming. Bosses, mini bosses, their escorts and Endless waves stay out of it (`World.isRival`) |
 | Packs around you | **18 packs** (225 creatures at most) in a 24-42 tile ring around the shaman, refilled as they die or fall behind (`OpenWorldSpawner.TARGET_PACKS`): you meet packs 1.5x as often as in 3.5.0 (12 packs) |
@@ -447,20 +508,20 @@ Up to five rival shamans per save (0 to 5, one per personality, chosen with the 
 
 | Rule | Value |
 |---|---|
-| Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2 to N geared (N chosen at new game, 1 to 9, default 5: `bots.maxStartZone`, 4.10.0): entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species |
+| Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2 to N geared (N chosen at new game, 1 to 9, default 5: `bots.maxStartZone`, 4.10.0): entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species. 4.16.0 (the new ladder): the heroes of the zone before's elites, mini bosses and boss too, and a full army of the zone before's strongest species with as many of its boss's copies as it takes to farm the zone's entrance (at most 8) |
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
 | Camp purchases | Weights Leadership 3, Vitality 2, Taming 1.5, War Cry 4 (4.11.1: it ends real fights before they cost creatures; 4.13.0: on paper too, was 1.1), the others 1: it buys the best weight per essence it can afford. A live bot walks back to its camp from anywhere in its zone when new heroes would add a fifth of its power, or 4 minutes after its last visit with ranks to buy (4.11.1) |
 | Real unit | Within 24 tiles of the player; stored on paper beyond 32 tiles (4.9.0, it was 48 and 64: the bots near you kept falling to the roaming rats of the start and never grew); always real with full reality (new-game toggle, `bots.alwaysReal`, 4.11.0): the world spawns around every live shaman as around the player |
 | Paper farming | 0.9 packs a minute (4.11.0, was 3.2: a human's pace, 40-90K power at 30 minutes) of the strongest species of its zone whose average pack has a fight ratio (their total health × damage per second over its own) of at most 0.7, with their rewards and captures; each of its creatures falls with half the fight's health cost (1 - √(1 - ratio)); elites the same way. Its side counts its shaman's abilities as a live fight has them (4.13.0): health ×1.25 (one Rally), damage × War Cry over a 7 s fight once bought (×1.69: live bots' real fights last 7 s); without them most rungs past zone 1 were out of reach of a full army of the rung below (Forest Sprite → Goblin Archer: ratio 1.33) |
-| Boss attempt on paper | Win odds 0.25 × (its power / the reference power)^4, its power ×1.30 for one Rally and one War Cry in a 30 s boss fight (4.13.0: the reference leaves abilities out, and live bots won all their Rat King fights); tried at 45%, or at 25% after 20 minutes in the zone once its power stops growing (4.13.0: under 10% in 5 minutes); a win costs 70% of its army |
-| Next zone | Once its boss is beaten and it is one level under the next zone's entry level, or two under with a full army again (4.13.0); 48 paper bots: all in zone 5 by 200 game minutes, median 153, zones 1-4 in 39 / 51 / 27 / 26 minutes (median) |
+| Special fights on paper (4.16.0) | It meets an elite of its zone as often as a player sees one (one pack in 25 at 4 packs a minute: one every ~6 minutes) and fights a mini boss of its zone (the one it has beaten least) while its boss is unbeaten or a mini boss hero is locked, then its zone boss. Win odds Φ(z(target) + ln(its power / the reference power) / 0.5): the user's target (elite 1/2, mini boss 1/3, boss 1/5) at the reference power (`BotShaman.refPower`: a full army of the zone's strongest species at the next zone's entry level, plus the elite heroes at a mini boss, the elite and mini boss heroes at the boss), and the slope of the live fights. Taken at 45%, or at 25% after 20 minutes in the zone once its power stops growing (under 10% in 5 minutes). A won elite or mini boss fight costs 0.8 - 0.6 × odds of its army, a won boss fight 70%; a lost one is a death. Its beaten boss again (copies) every 5 minutes while it cannot farm the next zone. Was (4.13.0) the boss only, at 0.25 × (power / reference)^4 |
+| Next zone | Once its boss is beaten, it is one level under the next zone's entry level (or two under with a full army again, 4.13.0), and (4.16.0) it beats an average pack of the next zone's weakest species within its fight ratio (`canFarm`); 48 paper bots (4.16.0): zone 1 left at a median 214 minutes, zone 3 reached by 21 of 48 in 380 minutes (4.14.2: zones 1-4 in 40 / 52 / 27 / 26 minutes, zone 5 at a median 150) |
 | Hunting near the player | Packs at a fight ratio of at most 0.6 against its live side, current health (4.11.1, was 0.4), 0.65 for a calm passive pack alone with its army over 80% health; the packs within 9 tiles count. It takes the fight worth the most per distance: captures (chance × tamed power, into a free slot or over its weakest creature) plus experience (4.11.1, was the pack's power: it hunted the nearest mice and rats). It walks along the road to the grounds of the strongest species it beats when what is around is worth under a quarter of a pack there; alone (only then) it kites melee packs slower than it, counted at 40% of their strongest member's damage |
 | With its army (4.11.1) | Its shaman stands half a tile beyond its reach from the foe its creatures fight (2 tiles under 70% health), so its whole formation is in the fight; hit hard (dead in under 6 s, or under 60% health), it steps behind its creatures, at least 4 tiles from its attackers. It stays while any creature fights or was hit in the last 3 s. Out of a fight it walks at half pace while a quarter of its creatures trail over 6 tiles (4 s at most), and waits for them before a calm pack. It keeps 9.5-10 tiles from packs at a ratio over 0.45 (elites 14) and away from an aggressive pack its quick fight estimate (`FightSim`) says it loses to |
 | Retreat | Health under 35% with no potion, or a fight ratio over 1.2 against what is within 6 tiles, only when its creatures outrun their chasers, alone, or at 3 times its side (4.11.1: slow creatures falling back died from behind); it runs along the most open direction away from every hostile unit within 10 tiles, a little toward its camp, and dashes when caught (4.11.0) |
 | Rest | Under 45% health it waits out of combat until 80% (the shaman's regeneration); its army under 60% health, until Rally brings it to 75% |
 | Dodging (4.14.0) | When a foe shot (they fly straight) would hit its shaman on its way, it takes the free way of 16 (or stands) that the fewest shots would hit, the closest to its way (`BotBrain.dodge`) |
 | Walking (4.14.1, 4.14.2) | Its path search sees 40 tiles around it. A goal over 20 tiles away is walked to along the zone's road (aiming 12 tiles ahead on it) when the road is at most 1.3 times the straight way, or once it got no tile closer walking straight for 10 s (then for that goal from anywhere). Its nearest camp and the length of a camp trip count along the road. Travelling to the next zone ends on the entrance tile itself (it used to stop on the near side of the border). Standing still as long again on the road (within 6 tiles), it searches a path over the area around it and its goal (80 tiles around both, at most 200 from it) and follows it while the goal is over 20 tiles away (4.14.2: a bot in a pocket of zone 3 was 76 tiles from its camp in a straight line, 310 by the way out). Before, bots stood against the walls of zones 3 and 4 for up to an hour; every far goal by road made zone 1 20 minutes slower (`BotBrain.roadNeeded`, `BotBrain.longPath`, `AdventureMode.roadVia`) |
-| Death | Back after 10 s (4.14.1, was 60) in the zone of its furthest waystone (or its first zone), where its weakest species live, at its own level (4.14.0: a death keeps it, like the player's; the zone's entry level if higher), with its camp companions; past zone 1 with a full army of the zone before's strongest species, like the player's new run at a waystone (4.13.1, was 2 companions); keeps essence, camp ranks and heroes |
+| Death | Back after 10 s (4.14.1, was 60) in the zone of its furthest waystone (or its first zone), where its weakest species live, at its own level (4.14.0: a death keeps it, like the player's; the zone's entry level if higher), with its camp companions; past zone 1 with a full army of the zone before's strongest species, like the player's new run at a waystone (4.13.1, was 2 companions); keeps essence, camp ranks and heroes. A bot that started in a later zone and finds the gate back to the zone before still shut gets its start army again (4.16.0: that full army plus boss copies of the zone before until it can farm its zone, at most 8) |
 | Shaman fights | Only between hostile sides: a hit makes both sides hostile for 25 s |
 
 A boss beaten by a bot opens its gates for everyone. Bots never make any creature stronger.

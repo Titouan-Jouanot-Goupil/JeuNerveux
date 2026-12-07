@@ -373,6 +373,16 @@ public final class Minimap {
                     g2.fillOval(mx - 3, my - 3, 6, 6);
                 }
             }
+            // Mini boss lairs once seen (4.16.0), orange until the first defeat
+            for (WorldInfo.Gate g : info.lairs) {
+                if (!tm.isGateOpen(g.id) && (w.fog == null || w.fog.isExploredTile(g.guard[0], g.guard[1]))) {
+                    int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
+                    g2.setColor(MINI_BOSS);
+                    g2.fillOval(mx - 3, my - 3, 6, 6);
+                    g2.setColor(Color.BLACK);
+                    g2.drawOval(mx - 3, my - 3, 6, 6);
+                }
+            }
             for (int z = 0; z < info.zones; z++) {
                 int[] b = info.boss[z];
                 if (b == null) {

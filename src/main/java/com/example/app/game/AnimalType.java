@@ -28,18 +28,27 @@ public final class AnimalType {
     public static final double PACK_XP = 10;
     /** Spirit Essence of a whole pack in zone 1, x ZONE_ESSENCE per zone. */
     public static final double PACK_ESSENCE = 4, ZONE_ESSENCE = 1.6;
-    /** Rewards of a creature in packs of its rung: a zone boss 8 packs of its zone's strongest species, a mini boss 4,
-     * an elite 2 (an elite pack of 1-2 is worth two regular packs). */
+    /** Rewards of a creature in packs of its zone's strongest species: a zone boss 8 packs, a mini boss 4, an elite 2
+     * (an elite pack of 1-2 is worth two regular packs). */
     public static final double BOSS_REWARD_PACKS = 8, MINI_REWARD_PACKS = 4, ELITE_REWARD_PACKS = 2;
-    /** A mini boss has this share of its zone boss's multipliers (then its own fix_wild, tuned). */
-    public static final double MINI_SHARE = 0.6;
+    /**
+     * 4.16.0, the user's new ladder: army copies (tamed state; heroes start from them) of the special kinds. A zone's
+     * elites have ELITE_COPY_MIN to ELITE_COPY_MAX times the power of its strongest regular species (spread evenly,
+     * weakest elite first); its mini bosses MINI_COPY times its strongest elite (one value per mini boss, weakest
+     * first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: its strongest elite).
+     */
+    public static final double ELITE_COPY_MIN = 2, ELITE_COPY_MAX = 4, BOSS_COPY = 3;
+    public static final double[] MINI_COPY = {2.5, 3.5};
+    /**
+     * Wild state of the special kinds: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this many
+     * times more health (bosses keep long fights rather than one-shot wipes, as their old 25-90 x health, 2-5 x damage
+     * did).
+     */
+    public static final double ELITE_TANK = 3, MINI_TANK = 8, BOSS_TANK = 10;
     /** A legend has these multipliers over its zone boss (the Ember Dragon), then its own fix_wild (tuned), and twice its rewards. */
     public static final double LEGEND_HP = 1.3, LEGEND_DMG = 1.2, LEGEND_REWARD = 2;
     /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
     public static final double BOSS_TAMED_SIZE = 0.55;
-    /** Boss multipliers over a skirmisher on the rung of its zone's strongest species (tuned with the balance simulator). */
-    public static double[] BOSS_HP = {25.3, 26.2, 27.7, 40.1, 44, 47.1, 54.2, 46.7, 65.5, 86.7};
-    public static double[] BOSS_DMG = {2.28, 2.18, 2.2, 3.1, 3.27, 3.4, 3.83, 3.19, 4.42, 4.94};
 
     /**
      * Role profile: hp, damage, seconds between attacks, speed, reach (tiles). Hp and damage are rescaled to the same
@@ -101,6 +110,8 @@ public final class AnimalType {
     private final double hpShape, dmgShape;
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
+    /** Index of a regular species among its zone's (0 = the weakest; -1 for the special kinds). */
+    public int zoneIndex = -1;
     /** Gold of one creature (Adventure): like essence, PACK_GOLD a pack in zone 1, x ZONE_GOLD per zone. */
     public double gold;
     /**
@@ -110,6 +121,12 @@ public final class AnimalType {
      * in the wild and in the army.
      */
     public double fixWild = 1, fixTamed = 1;
+    /**
+     * Wild health only (CSV column wild_hp, 4.16.0, tools/BalanceSim tune): packs hold at most 10 creatures (the
+     * user), so a regular species that would need more is made tankier instead; the extra strength goes into health,
+     * not damage (the user), so each hit lands like a creature of its rung and the shaman survives a few.
+     */
+    public double wildHp = 1;
     public final boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
     public final boolean boss;
@@ -152,6 +169,7 @@ public final class AnimalType {
         tint = tintHex == null ? null : new Color(Integer.parseInt(tintHex, 16));
         fixWild = parseOr(opt(f, 18), 1);
         fixTamed = parseOr(opt(f, 19), 1);
+        wildHp = parseOr(opt(f, 21), 1);
         String k = opt(f, 20);
         kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
         boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;
@@ -166,22 +184,43 @@ public final class AnimalType {
         reach = r.reach();
     }
 
-    /** Stats of a creature on its ladder rung (second pass, once every species is known). */
-    private void place(double rung) {
+    /**
+     * Stats of a creature on its ladder rung (second pass, once every species is known). Regular species: the rung
+     * of their wild and tamed state, each with its correction. Elites, mini bosses and bosses (4.16.0): the rung of their
+     * army copy; their wild state is fix_wild times the copy (and its kind's TANK times more health). Rewards follow
+     * `rewardRung` (special kinds: their zone's strongest species).
+     */
+    private void place(double rung, double rewardRung) {
         this.rung = rung;
         double mul = Progression.rungMul(rung);
-        int bz = Math.min(zone, BOSS_HP.length - 1);
-        double share = kind == Kind.MINIBOSS ? MINI_SHARE : 1;
-        double hpMul = boss ? BOSS_HP[bz] * share : hpShape;
-        double dmgMul = boss ? BOSS_DMG[bz] * share : dmgShape;
-        if (kind == Kind.LEGEND) {
-            hpMul *= LEGEND_HP;
-            dmgMul *= LEGEND_DMG;
-        }
-        hp = BASE_HP * mul * hpMul * fixWild;
-        dmg = BASE_DMG * mul * dmgMul * fixWild;
-        tamedHp = BASE_HP * mul * hpMul * fixTamed;
-        tamedDmg = BASE_DMG * mul * dmgMul * fixTamed;
+        double tank = switch (kind) {
+            case ELITE -> ELITE_TANK;
+            case MINIBOSS -> MINI_TANK;
+            case BOSS -> BOSS_TANK;
+            default -> 1;
+        };
+        hp = BASE_HP * mul * hpShape * fixWild * tank * wildHp;
+        dmg = BASE_DMG * mul * dmgShape * fixWild;
+        tamedHp = BASE_HP * mul * hpShape * fixTamed;
+        tamedDmg = BASE_DMG * mul * dmgShape * fixTamed;
+        rewards(rewardRung);
+    }
+
+    /**
+     * A legend: its zone boss's stats (wild and tamed) times LEGEND_HP / LEGEND_DMG, then its own corrections (4.16.0:
+     * relative to the boss's, fix_wild 0.75 and fix_tamed 0.772 as before).
+     */
+    private void placeLegend(AnimalType ref) {
+        rung = ref.rung;
+        hp = ref.hp * LEGEND_HP * fixWild;
+        dmg = ref.dmg * LEGEND_DMG * fixWild;
+        tamedHp = ref.tamedHp * LEGEND_HP * fixTamed;
+        tamedDmg = ref.tamedDmg * LEGEND_DMG * fixTamed;
+        rewards(Progression.topRung(ref.zone));
+    }
+
+    private void rewards(double rewardRung) {
+        double mul = Progression.rungMul(rewardRung);
         // A whole pack gives the rewards of its rung: big packs give less per creature
         double packs = switch (kind) {
             case BOSS -> BOSS_REWARD_PACKS;
@@ -191,8 +230,8 @@ public final class AnimalType {
             default -> 1;
         };
         xp = PACK_XP * mul * packs / averagePack();
-        essence = PACK_ESSENCE * Math.pow(ZONE_ESSENCE, Progression.zoneFloat(rung)) * packs / averagePack();
-        gold = Item.PACK_GOLD * Math.pow(Item.ZONE_GOLD, Progression.zoneFloat(rung)) * packs / averagePack();
+        essence = PACK_ESSENCE * Math.pow(ZONE_ESSENCE, Progression.zoneFloat(rewardRung)) * packs / averagePack();
+        gold = Item.PACK_GOLD * Math.pow(Item.ZONE_GOLD, Progression.zoneFloat(rewardRung)) * packs / averagePack();
     }
 
     private static double parseOr(String s, double def) {
@@ -228,28 +267,63 @@ public final class AnimalType {
     }
 
     /**
-     * Put every species on its rung and compute its stats. Regular species: CSV order inside their first zone,
-     * weakest first, one rung apart. Elites: between the zone's strongest regular species (the zone's 3 elites on
-     * top - 2.5, top - 1.5 and top - 0.5). Bosses and mini bosses: the zone's top rung with their own multipliers.
+     * Put every species on its rung and compute its stats (4.16.0, the user's new ladder). Regular species: CSV order
+     * inside their first zone, weakest first, Progression.stepPower apart. Then, above the zone's strongest regular
+     * species (its top): elites (army copy ELITE_COPY_MIN to ELITE_COPY_MAX x the top, weakest first in CSV order),
+     * mini bosses (MINI_COPY x the strongest elite), the boss (BOSS_COPY x the strongest mini boss, or elite). A legend
+     * copies its zone boss.
      */
     public static void layout() {
-        int[] natives = new int[Progression.ZONES], elites = new int[Progression.ZONES];
+        int z10 = Progression.ZONES;
+        int[] natives = new int[z10], elites = new int[z10], minis = new int[z10];
         for (AnimalType t : ALL) {
-            int z = Math.min(t.zone, Progression.ZONES - 1);
-            if (t.kind == Kind.REGULAR) {
-                natives[z]++;
-            } else if (t.kind == Kind.ELITE) {
-                elites[z]++;
+            int z = Math.min(t.zone, z10 - 1);
+            switch (t.kind) {
+                case REGULAR -> natives[z]++;
+                case ELITE -> elites[z]++;
+                case MINIBOSS -> minis[z]++;
+                default -> {
+                }
             }
         }
         Progression.setZoneSizes(natives);
-        int[] rank = new int[Progression.ZONES], eliteRank = new int[Progression.ZONES];
+        int[] rank = new int[z10], eliteRank = new int[z10], miniRank = new int[z10];
+        double[] topElite = new double[z10], topMini = new double[z10];
+        for (int z = 0; z < z10; z++) {
+            topElite[z] = topMini[z] = Progression.topRung(z);
+        }
+        for (Kind k : new Kind[]{Kind.REGULAR, Kind.ELITE, Kind.MINIBOSS, Kind.BOSS}) {
+            for (AnimalType t : ALL) {
+                if (t.kind != k) {
+                    continue;
+                }
+                int z = Math.min(t.zone, z10 - 1);
+                double top = Progression.topRung(z);
+                switch (k) {
+                    case REGULAR -> {
+                        t.zoneIndex = rank[z];
+                        double r = Progression.speciesRung(z, rank[z]++);
+                        t.place(r, r);
+                    }
+                    case ELITE -> {
+                        double f = elites[z] > 1 ? eliteRank[z]++ / (double) (elites[z] - 1) : 1;
+                        double r = top + Progression.rungsOf(ELITE_COPY_MIN * Math.pow(ELITE_COPY_MAX / ELITE_COPY_MIN, f));
+                        t.place(r, top);
+                        topElite[z] = topMini[z] = Math.max(topElite[z], r);
+                    }
+                    case MINIBOSS -> {
+                        int i = Math.min(MINI_COPY.length - 1, miniRank[z]++);
+                        double r = topElite[z] + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
+                        t.place(r, top);
+                        topMini[z] = Math.max(topMini[z], r);
+                    }
+                    default -> t.place(topMini[z] + Progression.rungsOf(BOSS_COPY), top);
+                }
+            }
+        }
         for (AnimalType t : ALL) {
-            int z = Math.min(t.zone, Progression.ZONES - 1);
-            switch (t.kind) {
-                case REGULAR -> t.place(Progression.baseRung(z) + rank[z]++);
-                case ELITE -> t.place(Progression.topRung(z) - (elites[z] - 0.5 - eliteRank[z]++));
-                default -> t.place(Progression.topRung(z));
+            if (t.kind == Kind.LEGEND) {
+                t.placeLegend(bossOfZone(Math.min(t.zone, z10 - 1)));
             }
         }
     }
@@ -496,11 +570,12 @@ public final class AnimalType {
     }
 
     /**
-     * Ladder position of the wild creature: its rung for regular species and elites; for bosses and mini bosses the
-     * rung a regular species as strong (sqrt(health) x damage per second) would sit on.
+     * Ladder position of the wild creature: its rung for regular species; for elites, mini bosses and bosses (whose
+     * rung is their army copy's, 4.16.0) the rung a regular species as strong (sqrt(health) x damage per second) would
+     * sit on.
      */
     public double wildRung() {
-        if (!boss) {
+        if (isRegular()) {
             return rung;
         }
         double ref = Progression.power(BASE_HP, BASE_DMG / 0.9);      // a plain skirmisher on rung 0

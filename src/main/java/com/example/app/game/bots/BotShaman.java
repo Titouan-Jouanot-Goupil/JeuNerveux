@@ -123,6 +123,12 @@ public final class BotShaman {
         BotShaman b = new BotShaman(w, adv, index);
         b.personality = p;
         b.name = NAMES[rnd.nextInt(NAMES.length)];
+        String[] dr = System.getProperty("jn.luckDare", "").split(",");
+        if (dr.length == 2) {
+            double lo = Double.parseDouble(dr[0]), hi = Double.parseDouble(dr[1]);
+            b.dare = lo * Math.pow(hi / lo, new java.util.Random(System.nanoTime() + index).nextDouble());
+            System.out.printf(Locale.ROOT, "[DARE] %s takes special fights from ratio %.2f%n", b.name, b.dare);
+        }
         // A bot that never attacks on sight may first appear further on (zones 2 to maxStartZone), geared for that zone; a
         // Traitor always starts in zone 1 from zero, like the player
         int zones = adv.info().zones;
@@ -141,9 +147,11 @@ public final class BotShaman {
 
     /**
      * First appearance in zone z (> 0) as if it had played there: the zone's entry level (where its weakest species
-     * live), the camp ranks of 20 minutes of the zone before, a hero of each zone before (strongest species, up to
-     * 5), a full army of the zone's weakest species, some gold and 2 potions. Its earlier bosses are not marked
-     * beaten (no gate opens for it): its home waystone is this zone.
+     * live), the camp ranks of 20 minutes of the zone before, some gold and 2 potions. 4.16.0 (the new ladder): the
+     * heroes of the zone before's elites, mini bosses and boss (and of the strongest species of the zones before),
+     * a full army of the zone before's strongest species and as many of its boss's copies as it takes to farm this
+     * zone's entrance (at most 8). Its earlier bosses are not marked beaten (no gate opens for it): its home waystone
+     * is this zone.
      */
     void gearFor(int z, java.util.Random rnd) {
         homeZone = z;
@@ -157,14 +165,41 @@ public final class BotShaman {
                 n++;
             }
         }
+        List<AnimalType> specials = new ArrayList<>(refHeroes(z - 1, true));
+        specials.add(AnimalType.bossOfZone(z - 1));
+        for (AnimalType t : specials) {
+            if (t != null) {
+                heroKills[t.ordinal()] = HeroRoster.killsToUnlock(t);
+            }
+        }
         respawnAt(z);
         gold = Math.round(com.example.app.game.Item.goldPerMinute(z - 1) * 10);
         potions = 2;
+        startArmy(z);
+    }
+
+    /**
+     * The army of its first appearance in zone z (> 0): a full army of the zone before's strongest species, then as
+     * many of that zone's boss copies as it takes to farm zone z's entrance (at most 8). Also after each death while
+     * the gate behind its start zone is shut (4.16.0, the user): it cannot walk back to farm the zone before.
+     */
+    void startArmy(int z) {
+        AnimalType top = AnimalType.strongestOf(z - 1), boss = AnimalType.bossOfZone(z - 1);
         stored.clear();
-        AnimalType army0 = AnimalType.weakestOf(z);
-        for (int i = 0; i < armyCap(); i++) {
-            stored.add(army0);
+        for (int i = 0, n = Math.max(rank(Upgrade.COMPANIONS), armyCap()); i < n && top != null; i++) {
+            stored.add(top);
         }
+        for (int copies = 0; copies < 8 && boss != null && !canFarm(z); copies++) {
+            if (!stored.isEmpty()) {
+                stored.removeLast();
+            }
+            stored.addFirst(boss);
+        }
+    }
+
+    /** A late starter whose way back is shut: the gate behind its start zone is still closed (nobody beat that boss). */
+    boolean cutOff() {
+        return homeZone > 0 && zone == homeZone && !w.gc.tileM.isGateOpen(homeZone - 1);
     }
 
     /** Distinct names for the n bots of a new save. */
@@ -313,18 +348,178 @@ public final class BotShaman {
         return unit != null ? army.minions.size() : stored.size();
     }
 
-    /** Win odds of a first boss fight in its zone with this power (about 25% at the 20-minute strength, see BalanceSim). */
-    public double bossOdds(int z) {
+    /** BalanceSim's win targets of the special fights (4.16.0, the user): an elite 1/2, a mini boss 1/3, a boss 1/5. */
+    public static final double ELITE_ODDS = 0.5, MINI_ODDS = 1.0 / 3, BOSS_ODDS = 0.2;
+
+    /**
+     * Power of BalanceSim's reference side at a zone's special fights (4.16.0): the shaman at the next zone's entry
+     * level, a full army of the zone's strongest species and these heroes, just unlocked.
+     */
+    static double refPower(int z, List<AnimalType> heroes) {
         int lvl = Progression.entryLevel(z + 1);
         double ref = Progression.expectedArmy(lvl, z) * tamedPower(AnimalType.strongestOf(z))
                 + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanHpMul(lvl), AdventureMode.SHAMAN_DMG / 0.6);
-        double p = power();
-        if (unit == null) {
-            // On paper (4.13.0): one Rally (a quarter of its health back) and one War Cry in a 30 s boss fight; the 25%
-            // reference (BalanceSim) leaves abilities out, and live bots won all their Rat King fights
-            p *= Math.sqrt(1 + Abilities.RALLY_ARMY_HEAL) * warCryMul(BOSS_FIGHT_SECONDS);
+        for (AnimalType h : heroes) {
+            ref += tamedPower(h);
         }
-        return Math.max(0.01, Math.min(0.95, 0.25 * Math.pow(p / ref, 4)));
+        return ref;
+    }
+
+    /** The heroes BalanceSim deploys at a zone's mini bosses (its elites) or boss (its elites and mini bosses, the strongest 5). */
+    static List<AnimalType> refHeroes(int z, boolean boss) {
+        List<AnimalType> out = new ArrayList<>(AnimalType.elitesOf(z));
+        if (boss) {
+            out.addAll(AnimalType.miniBossesOf(z));
+        }
+        out.sort((a, b) -> Double.compare(b.rung, a.rung));
+        return new ArrayList<>(out.subList(0, Math.min(out.size(), HeroRoster.MAX_DEPLOYED)));
+    }
+
+    /**
+     * Win odds of a special fight with this power (4.16.0): BalanceSim's target at its reference power, then the
+     * live curve: Phi(z(target) + ln(power / reference) / ODDS_SPREAD). Abilities are in the target, so none are
+     * added on paper (before 4.16.0 the reference left them out).
+     */
+    private double odds(double target, double ref) {
+        if (dare > 0) {
+            return power() / ref >= dare ? 0.95 : 0.01;      // the luck test: fair from its daring up
+        }
+        return Math.max(0.01, Math.min(0.95, phi(probit(target) + Math.log(power() / ref) / ODDS_SPREAD)));
+    }
+
+    /**
+     * Spread of live special fights over the power ratio (natural log): 1,096 live elite fights (LK1-16) went from
+     * 20% to 80% won between ratios 0.15 and 0.38 (fit sigma 0.53); the sim's luck alone is 0.28 x 1.5 = 0.42.
+     */
+    static final double ODDS_SPREAD = 0.5;
+
+    /** Standard normal distribution function (Abramowitz-Stegun 7.1.26, error under 1.5e-7). */
+    static double phi(double x) {
+        double t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.sqrt(2));
+        double y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+        return x < 0 ? (1 - y) / 2 : (1 + y) / 2;
+    }
+
+    /** Inverse of phi (bisection; p in 0..1). */
+    static double probit(double p) {
+        double lo = -8, hi = 8;
+        for (int i = 0; i < 50; i++) {
+            double mid = (lo + hi) / 2;
+            if (phi(mid) < p) {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        return (lo + hi) / 2;
+    }
+
+    /** Win odds against one of its zone's elites (the reference: a full army of the zone's strongest species). */
+    public double eliteOdds(int z) {
+        return odds(ELITE_ODDS, refPower(z, List.of()));
+    }
+
+    /** Win odds against one of its zone's mini bosses (the reference adds the zone's elite heroes). */
+    public double miniOdds(int z) {
+        return odds(MINI_ODDS, refPower(z, refHeroes(z, false)));
+    }
+
+    /** Win odds of a boss fight in its zone (the reference adds the zone's elite and mini boss heroes). */
+    public double bossOdds(int z) {
+        return odds(BOSS_ODDS, refPower(z, refHeroes(z, true)));
+    }
+
+    /**
+     * Odds it calls good for a special fight (0.45); -Djn.fairOdds=<odds> lowers it for the luck test (4.16.0: bots
+     * take special fights at every strength, and the [LUCK] log measures how much luck real fights have).
+     */
+    static final double FAIR_ODDS = Double.parseDouble(System.getProperty("jn.fairOdds", "0.45"));
+
+    /**
+     * The luck test's daring (4.16.0, -Djn.luckDare=<lo>,<hi>): each bot takes special fights from its own share of the
+     * reference power up, drawn between lo and hi (evenly on a log scale), so the [LUCK] fights spread over every
+     * strength. 0 = off (the odds above).
+     */
+    private double dare;
+
+    /** Fair odds for a special fight it chooses: good odds, or fair ones after 20 minutes in the zone once its power stops growing. */
+    private boolean fairOdds(double p) {
+        return p >= FAIR_ODDS || (zoneTime > 20 * 60 && p >= Math.min(0.25, FAIR_ODDS) && !powerGrowing());
+    }
+
+    // ------------------------------------------------------------------ luck log (4.16.0)
+
+    /** The elite, mini boss or boss of its zone it fights live, its power over the reference then, and how long it is away. */
+    private Unit luckFoe;
+    private double luckRatio, luckOdds, luckAway;
+    private String luckSetup = "set=";
+
+    /**
+     * Live: a fight with a special of its zone starts (its pack is on, within 7 tiles). The [LUCK] log line at its end
+     * (win, loss, or left) holds its power over BalanceSim's reference then: the sim's luck is measured from it.
+     */
+    void noteSpecialFight(Unit foe) {
+        if (foe == luckFoe) {
+            return;
+        }
+        if (luckFoe != null) {
+            logLuck("left");
+        }
+        luckFoe = foe;
+        luckAway = 0;
+        int z = foe.type.zone;
+        double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
+        luckRatio = power() / ref;
+        luckOdds = foe.type.isElite() ? eliteOdds(z) : foe.type.isMiniBoss() ? miniOdds(z) : bossOdds(z);
+        luckSetup = setupOf(foe);
+    }
+
+    /**
+     * Both sides as the fight starts, for BalanceSim luckcal (it replays the fight): S:level:maxHp:hp:dmg:War Cry:Spirit
+     * Bolt, then M (army), H (heroes) and F (the foe's pack) as id:maxHp:hp:dmg, separated by |.
+     */
+    private String setupOf(Unit foe) {
+        if (unit == null) {
+            return "set=";
+        }
+        StringBuilder s = new StringBuilder("set=");
+        s.append(String.format(Locale.ROOT, "S:%d:%.0f:%.0f:%.1f:%d:%d", level, unit.maxHp, unit.hp, unit.dmg, rank(Upgrade.WAR_CRY), rank(Upgrade.SPIRIT_BOLT)));
+        for (Unit m : army.minions) {
+            s.append(unitTag("M", m));
+        }
+        for (Unit h : army.heroes) {
+            s.append(unitTag("H", h));
+        }
+        for (Unit f : foe.pack != null ? foe.pack.members : List.of(foe)) {
+            if (!f.dead && f.type != null) {
+                s.append(unitTag("F", f));
+            }
+        }
+        return s.toString();
+    }
+
+    private static String unitTag(String side, Unit u) {
+        return String.format(Locale.ROOT, "|%s:%s:%.0f:%.0f:%.2f", side, u.type == null ? "shaman" : u.type.id, u.maxHp, Math.max(0, u.hp), u.dmg);
+    }
+
+    /** Live, every thought: the fight noted ends when the foe falls, or after 20 s with it over 25 tiles away. */
+    void checkLuck(double dt) {
+        if (luckFoe == null) {
+            return;
+        }
+        if (luckFoe.dead) {
+            Unit k = luckFoe.killer;
+            logLuck(k != null && (k == unit || k.bot == this) ? "win" : "other");
+        } else if (unit != null && luckFoe.distanceTo(unit) > w.ts * 25 && (luckAway += dt) > 20) {
+            logLuck("left");
+        }
+    }
+
+    private void logLuck(String outcome) {
+        AnimalType t = luckFoe.type;
+        System.out.printf(Locale.ROOT, "[LUCK] %s %s %s zone %d ratio %.3f odds %.2f %s %s%n", name, t.isElite() ? "elite" : t.isMiniBoss() ? "mini" : "boss",
+                t.id, t.zone + 1, luckRatio, luckOdds, luckSetup, outcome);
+        luckFoe = null;
     }
 
     /** Ready to fight its zone boss: good odds, or fair odds after a long time in the zone once its power stops growing. */
@@ -332,10 +527,53 @@ public final class BotShaman {
         if (zone >= Progression.ZONES || bossBeaten[zone]) {
             return false;
         }
-        double p = bossOdds(zone);
         // 4.13.0: not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a
         // plateau, and a lost one sends it back to the zone's entry level with no army
-        return p >= 0.45 || (zoneTime > 20 * 60 && p >= 0.25 && !powerGrowing());
+        return fairOdds(bossOdds(zone));
+    }
+
+    /** Game time when it may fight a mini boss again (a beaten one is back 5 minutes later). */
+    private double miniAt;
+
+    /**
+     * Ready to fight one of its zone's mini bosses (4.16.0): fair odds, its boss not beaten yet or a mini boss hero
+     * still locked, and none beaten in the last 5 minutes.
+     */
+    public boolean miniReady() {
+        if (zone >= Progression.ZONES || AnimalType.miniBossesOf(zone).isEmpty() || w.time < miniAt) {
+            return false;
+        }
+        boolean wanted = !bossBeaten[zone];
+        for (AnimalType m : AnimalType.miniBossesOf(zone)) {
+            wanted |= !heroUnlocked(m);
+        }
+        return wanted && fairOdds(miniOdds(zone));
+    }
+
+    /** The mini boss of its zone it goes for: the one it has beaten least (its hero comes after 3 defeats). */
+    public AnimalType nextMini() {
+        AnimalType best = null;
+        for (AnimalType m : AnimalType.miniBossesOf(zone)) {
+            if (best == null || heroKills[m.ordinal()] < heroKills[best.ordinal()]) {
+                best = m;
+            }
+        }
+        return best;
+    }
+
+    /** A mini boss fell to it (live or on paper): the next one in 5 minutes. */
+    public void onMiniDefeated() {
+        miniLater(com.example.app.debug.DebugFlags.bossRespawn);
+    }
+
+    /** No mini boss fight for that many seconds (live: the one it went for is not back yet). */
+    public void miniLater(double seconds) {
+        miniAt = Math.max(miniAt, w.time + seconds);
+    }
+
+    /** It takes on its zone's elites now (4.16.0): fair odds against one. */
+    public boolean eliteFair() {
+        return zone < Progression.ZONES && !AnimalType.elitesOf(zone).isEmpty() && fairOdds(eliteOdds(zone));
     }
 
     /** Ready to go on to the next zone: its boss beaten, about the level of the next zone (4.13.0: a level lower once its army is full again). */
@@ -344,7 +582,61 @@ public final class BotShaman {
             return false;
         }
         int need = Progression.entryLevel(zone + 1) - 1;
-        return level >= need || (level >= need - 1 && armySize() >= armyCap());
+        return canFarm(zone + 1) && (level >= need || (level >= need - 1 && armySize() >= armyCap()));
+    }
+
+    /**
+     * It can farm zone z (4.16.0): it beats an average pack of the zone's weakest species within FIGHT_RATIO (the paper
+     * rule with its abilities, its creatures at full health). A zone's entrance species need the zone before's boss
+     * copies and heroes, so a bot back at a waystone without them walks back to farm the zone before (the user's #20).
+     */
+    public boolean canFarm(int z) {
+        if (z <= 0) {
+            return true;
+        }
+        double hp = shamanMaxHp(), dps = AdventureMode.SHAMAN_DMG / 0.6;
+        if (unit != null) {
+            for (Unit m : army.minions) {
+                hp += m.dead ? 0 : m.maxHp;
+                dps += m.dead ? 0 : m.dmg / m.atkInterval;
+            }
+            for (Unit h : army.heroes) {
+                hp += h.dead ? 0 : h.maxHp;
+                dps += h.dead ? 0 : h.dmg / h.atkInterval;
+            }
+        } else {
+            double[] s = side();
+            hp = s[0];
+            dps = s[1];
+        }
+        hp *= 1 + Abilities.RALLY_ARMY_HEAL;
+        dps *= warCryMul(FARM_FIGHT_SECONDS);
+        // The zone's weakest species holds its entrance in tanky packs (wild health x13 and more): beating them is what
+        // it takes (species of earlier zones that also live there do not count)
+        AnimalType t = AnimalType.weakestOf(z);
+        double n = t.averagePack();
+        return fightRatio(hp, dps, t.hp * n, t.dmg / t.atk * n) <= FIGHT_RATIO;
+    }
+
+    /** The zone it farms (4.16.0): its own, or the nearest one before it that it can farm, back through open gates. */
+    public int farmZone() {
+        int z = Math.min(zone, Progression.ZONES - 1);
+        while (z > 0 && !canFarm(z) && w.gc.tileM.isGateOpen(z - 1)) {
+            z--;
+        }
+        return z;
+    }
+
+    /** Game time when its zone's boss is back after its last defeat (5 minutes). */
+    private double bossAgainAt;
+
+    /**
+     * It fights its zone's beaten boss again for one more copy (4.16.0, copies stack): it cannot farm the next zone yet,
+     * the boss is back, and its odds are fair.
+     */
+    public boolean bossAgain() {
+        return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt
+                && !canFarm(zone + 1) && fairOdds(bossOdds(zone));
     }
 
     private double powerBefore, powerNow, powerAt = -1e9;
@@ -589,6 +881,9 @@ public final class BotShaman {
 
     /** Its shaman fell: its army is lost, it comes back after RESPAWN_SECONDS at its furthest waystone. */
     public void die(String by) {
+        if (luckFoe != null) {
+            logLuck("loss");
+        }
         deaths++;
         w.diplomacy.onShamanDeath(team);
         System.out.printf(Locale.ROOT, "[BOT] %s (%s, level %d) fell to %s%n", name, personality.displayName, level, by);
@@ -685,6 +980,7 @@ public final class BotShaman {
         }
         boolean first = !bossBeaten[z];
         bossBeaten[z] = true;
+        bossAgainAt = w.time + com.example.app.debug.DebugFlags.bossRespawn;
         AnimalType boss = AnimalType.bossOfZone(z);
         w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
                 + (first ? ": its gates open" : ""), first ? Gui.GOLD : color);
@@ -714,7 +1010,11 @@ public final class BotShaman {
             respawnTimer -= dt;
             if (respawnTimer <= 0) {
                 respawnAt(furthestWaystone());
-                System.out.printf("[BOT] %s is back at zone %d, level %d%n", name, zone + 1, level);
+                boolean cut = cutOff();
+                if (cut) {
+                    startArmy(zone);
+                }
+                System.out.printf("[BOT] %s is back at zone %d, level %d%s%n", name, zone + 1, level, cut ? " (way back shut: start army)" : "");
             }
             return;
         }
@@ -990,7 +1290,7 @@ public final class BotShaman {
                 x += dx / d * FAR_SPEED * dt;
                 y += dy / d * FAR_SPEED * dt;
             }
-            goal = "travelling to zone " + (zone + 2);
+            goal = "travelling to zone " + (adv.zoneAt(travelX, travelY) + 1);
             return;
         }
         if (canBuy()) {
@@ -999,8 +1299,12 @@ public final class BotShaman {
         if (heroesToDeploy()) {
             deployHeroes();
         }
-        if (bossReady()) {
+        if (bossReady() || bossAgain()) {
             farBossFight(z);
+            return;
+        }
+        if (miniReady()) {
+            farSpecialFight(nextMini(), miniOdds(z));
             return;
         }
         if (wantsNextZone()) {
@@ -1008,6 +1312,16 @@ public final class BotShaman {
             if (e != null) {
                 travelX = (e[0] + 0.5) * w.ts;
                 travelY = (e[1] + 0.8) * w.ts;
+                return;
+            }
+        }
+        // 4.16.0: nothing in its zone it can farm (back at a waystone without the boss copies): back to the zone before
+        int fz = farmZone();
+        if (fz < z) {
+            int[] g = adv.groundsOf(farmSpecies(fz), fz);
+            if (g != null) {
+                travelX = (g[0] + 0.5) * w.ts;
+                travelY = (g[1] + 0.8) * w.ts;
                 return;
             }
         }
@@ -1034,17 +1348,18 @@ public final class BotShaman {
                     tamePaper(t);
                 }
             }
-            if (Math.random() < 0.04) {
-                // An elite pack now and then (their heroes unlock after a few kills)
-                List<AnimalType> elites = AnimalType.elitesOf(z);
-                if (!elites.isEmpty()) {
-                    AnimalType e = elites.get((int) (Math.random() * elites.size()));
-                    if (paperRatio(e, 1) <= FIGHT_RATIO) {
-                        heroKills[e.ordinal()]++;
-                        kills++;
-                        gainXp(e.xp);
-                        essence += e.essence;
-                    }
+        }
+        // An elite now and then, met as often as a player sees one (4.16.0): it fights it at fair odds and walks
+        // around it otherwise (their heroes unlock after 3 defeats, a tamed elite is worth 2-4 of its best species)
+        eliteClock += dt * ELITES_PER_MINUTE / 60;
+        while (eliteClock >= 1) {
+            eliteClock -= 1;
+            List<AnimalType> elites = AnimalType.elitesOf(z);
+            double p = eliteOdds(z);
+            if (!elites.isEmpty() && fairOdds(p)) {
+                farSpecialFight(elites.get((int) (Math.random() * elites.size())), p);
+                if (dead) {
+                    return;
                 }
             }
         }
@@ -1067,6 +1382,42 @@ public final class BotShaman {
         if (weakest >= 0 && tamedPower(stored.get(weakest)) < tamedPower(t)) {
             stored.set(weakest, t);
         }
+    }
+
+    /**
+     * Elite packs a player sees a minute (4.16.0): one pack in World.ELITE_PACK_CHANCE is an elite, at about 4 packs
+     * a minute (BalanceSim's pace of play). Paper bots fight fewer, bigger packs, so the elites are counted apart.
+     */
+    static final double ELITES_PER_MINUTE = World.ELITE_PACK_CHANCE * 4;
+    private double eliteClock;
+
+    /**
+     * An elite or mini boss fight on paper (4.16.0): won at odds p, costing a share of its army that shrinks with the
+     * odds (half at even odds); the creature joins (an elite at the taming chance); lost = its shaman falls.
+     */
+    void farSpecialFight(AnimalType foe, double p) {
+        System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, foe.displayName, p * 100, level, armySize());
+        if (Math.random() >= p) {
+            die(foe.displayName);
+            return;
+        }
+        kills++;
+        heroKills[foe.ordinal()]++;
+        gainXp(foe.xp * World.xpLevelMul(foe.level(), level));
+        essence += foe.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
+        gold += foe.gold;
+        int lose = (int) Math.round(stored.size() * Math.max(0.1, 0.8 - 0.6 * p));
+        java.util.Collections.shuffle(stored);
+        for (int i = 0; i < lose && !stored.isEmpty(); i++) {
+            stored.remove(stored.size() - 1);
+        }
+        if (foe.boss || Math.random() < captureChance()) {
+            tamePaper(foe);
+        }
+        if (foe.isMiniBoss()) {
+            onMiniDefeated();
+        }
+        System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
     }
 
     /** A boss fight on paper: won at bossOdds (most of the army falls), lost = its shaman falls. */

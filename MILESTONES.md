@@ -62,6 +62,7 @@ Each milestone is one commit; the version is in the commit message.
 | M53 | v4.14.1 | Live bots reach zone 5 within 90 minutes a zone: they walk far along the road, 10 s bot respawn | Done |
 | M54 | v4.14.2 | A bot stuck on the road walk searches a long path (out of pockets far from the road) | Done |
 | M55 | v4.15.0 | Spirit Bolt hits every enemy in the blast for 10 % of the shaman's max health | Done |
+| M56 | v4.16.0 | The difficulty ladder: slow steps in a zone, elites < mini bosses < boss above it, real-play odds with measured luck | Done |
 
 ---
 
@@ -1507,6 +1508,46 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M56 — v4.16.0: the difficulty ladder
+
+Second step of the difficulty work (HANDOFF-DIFFICULTY.md, the user's decisions 10-13; FEATURE-DIFFICULTY.md).
+- **Slow steps inside a zone** (`Progression.stepPower`): each species x1.25 power over the one before at the zone's
+  entrance, up to x2 for its strongest (was x2 everywhere); the zone's weakest species twice the zone before's
+  strongest (`ENTRY_STEP`). About 70 rungs in all (was 93). Spawns pick by species share; the bestiary and Endless
+  read the new ladder.
+- **Specials above the zone's top** (`AnimalType`): elite copies 2 to 4 times the zone's strongest regular species,
+  mini boss copies x2.5 / x3.5 the strongest elite, the boss copy x3 the strongest mini boss (zone 10: elite). Wild =
+  the copy with more health (elite x3, mini boss x8, boss x10), then tuned. One elite a pack.
+- **Packs of at most 10** (the user): where a bigger pack was needed, the wild creatures get extra health (`wild_hp`,
+  CSV column 21), not damage (the user: a shaman one-shot from level 12 was softened); the 6 exploders take their
+  neighbours' strength.
+- **Real-play targets** (`BalanceSim tune`, tune 4): elite 1/2 with a full army of the zone's strongest species, mini
+  boss 1/3 with the elite heroes, boss 1/5 with the elite and mini boss heroes, the next zone's weakest species about
+  1/5 with one boss copy too (5% or less without).
+- **Luck in the simulator**: every live special fight logs both sides (`[LUCK]`); `BalanceSim luckcal` replays them.
+  Real fights were much easier than the sim: half was its melee slots (now x2, `SLOTS_MUL`; the Phoenix keeps 1), the
+  rest a measured shift: foes of special fights x e^N(-0.37, 0.28) on health and damage (`LUCK_SHIFT`, `LUCK`).
+- **Mini boss lairs** (`WorldBuilder` VERSION 6, `WorldInfo.lairs`): a mini boss with no side gate of its own gets a
+  clearing off the road in its zone (zones 1, 3, 6: one; 5, 7, 8, 9: two), back 5 minutes after a kill, a minimap
+  dot until beaten; `-Djn.startGuard` takes lair ids too.
+- **Bots**: they hunt own-zone elites at fair odds, mini bosses at their side gate or lair, then the boss, and their
+  beaten boss again for copies while they cannot farm the next zone (`canFarm`). Paper odds follow the live curve
+  Φ(z(target) + ln(power / reference) / 0.5). Back at a waystone without what the zone needs, they walk back to farm
+  the zone before (the bot part of #20). Late starts get the zone before's special heroes and boss copies; after a
+  death with the way back still shut they get that start army again (the user). Test options `jn.fairOdds`,
+  `jn.luckDare`; `tools/bench/luck.sh`, `luckrun.sh`.
+- `SaveData.BALANCE` 7 (old saves don't matter, the user). MECHANICS (ladder, packs, specials, bot rules, boss leash
+  7 tiles), README-LARGE, READMEs (jar).
+
+Checks: tune 4 (160 fights each): elites 44-60%, mini bosses 30-41%, bosses 13-25%, entries with a copy 16-27%,
+without 0%; 3 copies + hero 53-98%; shaman + hero alone 0-1%. Regular species: 4 of 93 corrections moved over
+10-15%. Luck: 787 live fights (luck run LD, bots taking specials at every strength) re-fit on the corrected sim give
+a shift of -0.38 (applied -0.37); meadow lynx at x1: sim 97%, live 98%. Lairs: 11 placed, the hive mother spawns at
+hers. Paper bots (48, 380 game minutes): zone 1 left at a median 214 minutes (v4.14.2: 40), 21 of 48 reach zone 3,
+none zone 4; in zone 1 15.5 deaths a bot (1.3) and 50 special fights (2.1): an elite comes by every ~6 minutes and
+each hero needs 3 defeats. The user answered with fixed elite spots (next milestone). Live check (48 bots) running
+on this version; its results go with the next milestone. No errors.
 
 ## M55 — v4.15.0: Spirit Bolt hits for 10 % of the shaman's health
 

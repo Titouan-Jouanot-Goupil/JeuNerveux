@@ -115,7 +115,7 @@ public class EndlessMode extends GameMode {
                 WildPack p = w.spawnPack(boss, w.tmp[0], w.tmp[1], 1, 999);
                 p.hunting = true;
                 p.aggro = true;
-                double mul = w.enemyMul * Progression.rungMul(rung - 1 - boss.rung) * armyShare;
+                double mul = w.enemyMul * Progression.rungMul(rung - 1 - Progression.topRung(boss.zone)) * armyShare;
                 for (Unit u : p.members) {
                     u.rescale(mul, mul);
                     u.hp = u.maxHp;
