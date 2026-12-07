@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.17.0.jar
+java -jar build\libs\JeuNerveux-4.18.0.jar
 ```
 
 ### Launch options
@@ -423,7 +423,8 @@ meet them anywhere.
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
 - **Near the player** (within 24 tiles, 48 before 4.9.0) a bot is a real unit with its army, driven by `bots.BotBrain` every 0.4 s:
-  1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army;
+  1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army
+     (4.18.0: not in an elite, mini boss or boss fight it chose at fair odds while its army stands: it fights it out);
   2. avoid an aggressive pack it cannot beat before it is noticed;
   3. stay in a fight it started;
   4. camp: buy ranks and deploy heroes at its nearest camp;
@@ -509,7 +510,7 @@ gold star and date when earned). Progress already made in a save counts as soon 
 
 Work log of the difficulty rework (new ladder, real-play targets, tests, from 4.15.0): `FEATURE-DIFFICULTY.md`.
 
-Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)), tune 4 (4.16.0). The
+Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)), tune 5 (4.18.0). The
 shaman is at the level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone
 before for its species, at the zone's end for its specials (Leadership 3 in zone 1 to 7 in zone 10). The targets are
 the user's, for real play: special fights carry the luck measured on live bots (MECHANICS, "Luck and the
@@ -517,14 +518,14 @@ simulator"), so a target is a win rate, not the edge of a cliff.
 
 | Fight | Army | Target | Result |
 |---|---|---|---|
-| A species inside its zone | The species just below | ~50% (shaman alone against the first species: ~75%) | 35-63%, mean 49% (shaman alone: 100% against packs of 3-4 mice); the 6 exploder species 100% (they take their neighbours' strength) |
-| An elite | A full army of the zone's strongest species, no heroes | 1 in 2 | 44-60% |
-| A mini boss, first defeat | + the zone's elite heroes | 1 in 3 | 30-41% |
-| The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 1 in 5 | 13-25% |
-| The next zone's weakest species | The boss fight's setup + one boss copy | ~1 in 5 | 16-27% |
+| A species inside its zone | The species just below | ~50% (shaman alone against the first species: ~75%) | 36-70%, mean 50% (shaman alone: 99% against packs of 3-4 mice); the 6 exploder species 100% (they take their neighbours' strength) |
+| An elite | A full army of the zone's strongest species, no heroes | 1 in 2 | 44-57% |
+| A mini boss, first defeat | + the zone's elite heroes | 1 in 3 | 25-44% |
+| The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 1 in 5 | 16-24% |
+| The next zone's weakest species | The boss fight's setup + one boss copy | ~1 in 5 | 13-26% |
 | Same | Without the copy | 5% or less | 0% |
-| Boss or mini boss again | + 3 of its copies and its hero | Copies stack (the user keeps it) | 53-98% |
-| Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | Never | 0-1% |
+| Boss or mini boss again | + 3 of its copies and its hero | Copies stack (the user keeps it) | 49-97% |
+| Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | Never | 0-3% |
 
 Bosses and mini bosses go for the weakest creature in reach first, so a win costs most of the zone's strongest
 species: farm them back before the next fight. Elites are 2 to 4 times the zone's strongest species as army copies,

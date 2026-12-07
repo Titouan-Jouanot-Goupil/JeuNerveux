@@ -64,6 +64,7 @@ Each milestone is one commit; the version is in the commit message.
 | M55 | v4.15.0 | Spirit Bolt hits every enemy in the blast for 10 % of the shaman's max health | Done |
 | M56 | v4.16.0 | The difficulty ladder: slow steps in a zone, elites < mini bosses < boss above it, real-play odds with measured luck | Done |
 | M57 | v4.17.0 | Elite spots (each elite always at its own clearing), live boss attacks in the simulator, lost fights counted | Done |
+| M58 | v4.18.0 | Bots fight their chosen special fights out; luck measured again; elites, mini bosses and bosses retuned (tune 5) | Done |
 
 ---
 
@@ -1509,6 +1510,35 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M58 — v4.18.0: bots fight it out, specials retuned on measured luck
+
+The 48 live bots of 4.16.0 never left zone 1: they lost their army at the mini bosses (FEATURE-DIFFICULTY.md).
+- **Bots fight their chosen special fights out** (`BotShaman.committed`, `BotBrain` step 1): in an elite, mini boss
+  or boss fight they took at fair odds, no retreat on the fight ratio while their army stands (they still flee
+  under 35% health, and their shaman runs once the army is gone). In 4.16.0 they fell back in 159 of 173 such mini
+  boss fights and their slow creatures were killed from behind; all 3 wins were bots that stayed.
+- **Luck log**: a fight left or ended by someone else after losing 70% of the army it came with is a loss; a pack
+  that despawns (no killer) is "left", not "killed by others". `tools/bench/luckrun.sh` takes env `MORE` (-D
+  options, e.g. an own world cache with `-Duser.home`).
+- **Luck measured again** (luck run LE, 1553 live fights, bots taking specials at every strength, replayed with the
+  live boss attacks): real fights are won half where the simulator's foe is 1.17 times as strong. `BalanceSim`
+  `LUCK_SHIFT` +0.16, `LUCK` 0.35 (was -0.37 and 0.28).
+- **Tune 5** (`creatures.csv`): wild elites, mini bosses and bosses about 40% less health and damage than tune 4
+  (melee mini bosses about 50%: their slam now counts), regular species unchanged; mini boss and boss army copies
+  lower stats for the same strength (their own slam and summons count now). `SaveData.BALANCE` 8.
+- MECHANICS (tune 5 tables, luck and the simulator, bot retreat), README-LARGE (balance targets, bot step 1),
+  READMEs (jar).
+
+Checks: tune 5 (160 fights each): elites 44-57%, mini bosses 25-44%, bosses 16-24%, entries with a copy 13-26%,
+without 0%; 3 copies + hero 49-97%; shaman + hero alone 0-3%. Live bots (48, 380 game minutes): **46 of 48 left
+zone 1** at a median 252 minutes (4.16.0: none; 4.14.2: 48 minutes), 15 reached zone 3 (some early through a side
+gate a mini boss kill opened), none zone 4; the Rat King fell at 165-340 minutes. Live fights the bots took at fair
+odds: mini bosses won 56% (paper odds 53%), bosses 50% (51%), elites 98% (85%). Replayed (6078 fights): mini bosses
++0.22, bosses +0.16 (applied +0.16), elites -0.19: elites are easier live than the 1 in 2 target (open question for
+the user). Elite spots live (luck run): spot elites killed 49 times, bots walk to them. Paper bots (48): zone 1 left
+at a median 199 minutes (paper odds do not see wild strength; tamed copies count less power now), 28 of 48 reach
+zone 3. No errors.
 
 ## M57 — v4.17.0: elite spots
 

@@ -54,7 +54,7 @@ A pack holds **at most 10 creatures** (4.16.0, the user). The pack sizes are tun
 just below wins about half of the time (`tools.BalanceSim tune`): in zone 1 by the number of creatures (3-7 a pack);
 past it, where more than 10 would be needed, packs hold **8-10** and their creatures get more **health only**
 (`wild_hp` in `creatures.csv`, `AnimalType.wildHp`): their damage stays that of their rung, so each hit on the
-shaman lands like a normal creature's and it survives several. Wild health (tune 4) rises with the zone: x1.4-x2.2
+shaman lands like a normal creature's and it survives several. Wild health (tunes 4 and 5) rises with the zone: x1.4-x2.2
 in zone 2, x2-x3 in zone 3, x3-x8 in zones 4-5, x5-x12 in zones 6-8, x9-x19 in zones 9-10. Each zone's **first**
 species is the tankiest (x13 in zone 2 up to x44 in zone 9: its entrance needs the zone boss's copy), and two are
 high for their behaviour (Ice Slime x36, Wyvern x73).
@@ -105,111 +105,113 @@ Bolt), a full army of the zone's strongest regular species (80% to 100% of its s
 | The zone boss, first defeat | the zone's elites and mini bosses (the strongest 5) | 1 in 5 |
 | The next zone's weakest species | the same, plus one boss copy | about 1 in 5; 5% or less without the copy |
 
-**Luck and the simulator** (4.16.0). A simulated fight alone is nearly sure: a big army against a few strong foes
-flips from won to lost within a few percent of strength, so 1 in 2, 1 in 3 and 1 in 5 would be almost the same
-strength. Real fights are not. Live bots took special fights at every strength (`-Djn.luckDare`), each logged with
-both sides as it started (`[LUCK]`), and `tools.BalanceSim luckcal` replayed all 787 of them (nearly all elites) in
-the simulator:
+**Luck and the simulator** (4.16.0, measured again in 4.18.0). A simulated fight alone is nearly sure: a big army
+against a few strong foes flips from won to lost within a few percent of strength, so 1 in 2, 1 in 3 and 1 in 5
+would be almost the same strength. Real fights are not. Live bots take special fights, each logged with both sides as
+it started (`[LUCK]`), and `tools.BalanceSim luckcal` replays them in the simulator:
 
-- Real fights were **much easier** than the simulator said: where it gave even odds, the bots won 98%. Half of it
-  was the simulator letting only 3 + 3 x size melee creatures hit one foe at once (most of a big army stood idle
-  around a lone elite); it now lets twice as many (`BalanceSim.SLOTS_MUL` 2; the Phoenix keeps 1).
-- The rest is measured, not explained: real fights were won half the time where the simulator's foe was 0.69 times
-  as strong (natural log -0.37), give or take a spread of 0.28 (the luck).
+- 4.16.0 (787 fights, nearly all elites): real fights looked much easier than the simulator. Half of it was the
+  simulator letting only 3 + 3 x size melee creatures hit one foe at once (most of a big army stood idle around a
+  lone elite); it now lets twice as many (`BalanceSim.SLOTS_MUL` 2; the Phoenix keeps 1). The rest was drawn as luck:
+  foes x e^N(-0.37, 0.28).
+- 4.17.0: that was wrong. The 48 live bots of 4.16.0 never left zone 1 in 380 minutes: they lost their army at the
+  mini bosses (3 wins in 128 tries at paper odds of 45% or more). Three faults:
+  - A fight a bot left after losing its army (its shaman escaped) was logged "left" and not counted, so live fights
+    looked easier than they are. The `[LUCK]` log now counts it as a loss (70% of the army it came with lost,
+    `BotShaman.LUCK_WIPED`, also when someone else finishes the foe after that) and names the killer of a foe
+    someone else finishes (`other:<killer>`); a pack that despawns is "left".
+  - The simulator lacked the live boss attacks: melee bosses **slam** (1.3 hits on up to 6 creatures around them
+    every 7 s), summoner bosses **call their escort** (2, 3 when enraged, every 9 s, at most 6 alive for 30 s),
+    charger bosses **charge again** (every 4 s, a 0.6 blast on 3 more), and ranged bosses do **not** cleave
+    (many-headed ones shoot two more foes at 0.7). It now has them, on both sides as live (`BalanceSim`).
+  - The bots ran from the fights they chose: in 159 of 173 mini boss fights they took at 45% or more they fell back
+    after a few losses, and their slow creatures were caught and killed while they ran (all 3 wins were bots that
+    stayed). They now fight a special fight they chose at fair odds out, like a player (`BotShaman.committed`).
+- 4.18.0, the luck run with those fixes (1553 live fights from bots taking specials at every strength): real fights
+  are won half the time where the simulator's foe is **1.17 times as strong** (natural log +0.16), give or take a
+  spread of 0.35 (the luck), elites, mini bosses and bosses alike.
 
-So every simulated fight with an elite, mini boss or boss draws its foes' health and damage x e^N(-0.37, 0.28)
+So every simulated fight with an elite, mini boss or boss draws its foes' health and damage x e^N(+0.16, 0.35)
 (`BalanceSim.LUCK_SHIFT`, `LUCK`; `-Dsim.luckShift` / `-Dsim.luck` override them). With it a win rate grows
 smoothly with strength, and the three targets are different strengths: each about 20% of power above the next. Regular
 pack fights have no luck (it was not measured on them). Bots on paper use the same curve
 (`BotShaman.odds`: the target at the reference power, spread 0.5 on the log of power).
 
-**4.17.0: that measurement was wrong for mini bosses and bosses.** The 48 live bots of 4.16.0 never left zone 1 in
-380 minutes: they lost their army at the mini bosses (3 wins in 128 tries at paper odds of 45% or more). Two faults:
-- A fight a bot left after losing its army (its shaman escaped) was logged "left" and not counted, so live fights
-  looked easier than they are. The `[LUCK]` log now counts it as a loss (70% of the army it came with lost,
-  `BotShaman.LUCK_WIPED`) and names the killer when someone else finishes the foe (`other:<killer>`).
-- The simulator lacked the live boss attacks: melee bosses **slam** (1.3 hits on up to 6 creatures around them every
-  7 s), summoner bosses **call their escort** (2, 3 when enraged, every 9 s, at most 6 alive for 30 s), charger
-  bosses **charge again** (every 4 s, a 0.6 blast on 3 more), and ranged bosses do **not** cleave (many-headed
-  ones shoot two more foes at 0.7). It now has them, on both sides as live (`BalanceSim`).
-With both fixed, the live fights of 4.16.0 replayed give one shift again for elites (-0.19) and mini bosses (-0.22),
-all kinds -0.17 with a spread of 0.31 (was -0.37 and 0.28). The creatures are retuned with it next.
-
 **Every win costs most of the army.** A wild boss or mini boss goes for the **weakest creature within 4 tiles**
 first (lowest max health, `World.BOSS_PICK_TILES`), never the shaman while a creature is near.
 
-Tune 4 (`build/bench/tune4.log`; 160 simulated fights each, so +-6%). **Elites** against a full army of the zone's
+Tune 5 (4.18.0, `build/bench/tune5.log`; 160 simulated fights each, so +-6%). **Elites** against a full army of the zone's
 strongest species (no heroes). "Copy vs strongest species": the elite's army copy against that species in the
 simulator (power); its behaviour moves it off the 2 to 4 it is drawn at (the Meadow Lynx, an assassin, fights like
 5.4):
 
 | Zone | Elite | Copy vs strongest species | Wild vs copy | Wild HP | Wild damage | Army of the strongest species (target 50%) |
 |---|---|---|---|---|---|---|
-| 1 | Thornback Hare | x2.2 | x20.1 | 16.8K | 700 | 57% |
-| 1 | Hornet Queen | x2.3 | x20.7 | 14.9K | 799 | 48% |
-| 1 | Meadow Lynx | x5.4 | x13.7 | 12.8K | 1208 | 57% |
-| 2 | Thorn Wolf | x2.4 | x36.5 | 496K | 20.7K | 48% |
-| 2 | Shadow Owl | x3.6 | x25.0 | 424K | 22.7K | 51% |
-| 2 | Bark Golem | x3.3 | x13.6 | 855K | 11.4K | 48% |
-| 3 | Venom Eel | x2.2 | x70.6 | 10.5M | 987K | 60% |
-| 3 | Gloom Moth | x3.6 | x25.7 | 11.7M | 631K | 46% |
-| 3 | Snapjaw Turtle | x3.4 | x17.6 | 28.1M | 376K | 54% |
-| 4 | Mirage Djinn | x2.2 | x72.4 | 595M | 39.0M | 44% |
-| 4 | Sun Scarab | x2.3 | x33.7 | 928M | 12.4M | 53% |
-| 4 | Dune Stalker | x6.0 | x40.6 | 394M | 36.9M | 46% |
-| 5 | Copperback Lizard | x2.9 | x57.3 | 13.6B | 569M | 52% |
-| 5 | Thunder Hawk | x4.3 | x45.0 | 12.7B | 683M | 53% |
-| 5 | Cliff Ogre | x5.4 | x38.5 | 20.7B | 764M | 49% |
-| 6 | Wind Spirit | x2.6 | x54.7 | 195B | 12.7B | 56% |
-| 6 | Storm Griffin | x4.4 | x62.0 | 230B | 12.3B | 49% |
-| 6 | Rockhide Yak | x3.8 | x35.6 | 465B | 6.24B | 46% |
-| 7 | Ice Serpent | x2.8 | x90.7 | 3.66T | 343B | 56% |
-| 7 | Aurora Stag | x3.6 | x69.1 | 8.86T | 325B | 53% |
-| 7 | Frost Giant | x4.3 | x35.7 | 13.2T | 177B | 55% |
-| 8 | Lantern Wisp | x1.7 | x25.4 | 73.9T | 2.30T | 49% |
-| 8 | Amethyst Spider | x3.7 | x73.5 | 79.7T | 7.48T | 53% |
-| 8 | Cave Basilisk | x5.4 | x46.3 | 184T | 6.78T | 51% |
-| 9 | Cinder Wraith | x2.6 | x99.9 | 4.32Qa | 282T | 54% |
-| 9 | Ember Lynx | x5.1 | x62.0 | 2.42Qa | 227T | 50% |
-| 9 | Slag Brute | x5.4 | x46.0 | 5.02Qa | 184T | 51% |
-| 10 | Dragon Priest | x1.7 | x31.7 | 24.5Qa | 768T | 51% |
-| 10 | Lava Drake | x4.3 | x63.8 | 36.3Qa | 1.94Qa | 44% |
-| 10 | Kobold Warlord | x5.4 | x45.7 | 52.5Qa | 1.93Qa | 51% |
+| 1 | Thornback Hare | x2.2 | x9.4 | 10.0K | 421 | 46% |
+| 1 | Hornet Queen | x2.3 | x9.2 | 8695 | 466 | 52% |
+| 1 | Meadow Lynx | x5.4 | x6.3 | 7674 | 719 | 49% |
+| 2 | Thorn Wolf | x2.4 | x16.6 | 293K | 12.2K | 51% |
+| 2 | Shadow Owl | x3.6 | x12.0 | 259K | 13.9K | 46% |
+| 2 | Bark Golem | x3.3 | x6.2 | 506K | 6787 | 49% |
+| 3 | Venom Eel | x2.2 | x31.4 | 6.13M | 575K | 48% |
+| 3 | Gloom Moth | x3.6 | x11.4 | 6.84M | 366K | 46% |
+| 3 | Snapjaw Turtle | x3.4 | x8.1 | 16.7M | 224K | 50% |
+| 4 | Mirage Djinn | x2.2 | x32.0 | 345M | 22.6M | 47% |
+| 4 | Sun Scarab | x2.3 | x15.4 | 551M | 7.38M | 55% |
+| 4 | Dune Stalker | x6.0 | x18.4 | 232M | 21.7M | 55% |
+| 5 | Copperback Lizard | x2.9 | x26.3 | 8.13B | 338M | 44% |
+| 5 | Thunder Hawk | x4.3 | x20.3 | 7.50B | 402M | 48% |
+| 5 | Cliff Ogre | x5.4 | x17.6 | 12.3B | 453M | 51% |
+| 6 | Wind Spirit | x2.6 | x24.4 | 113B | 7.45B | 46% |
+| 6 | Storm Griffin | x4.4 | x28.2 | 136B | 7.31B | 57% |
+| 6 | Rockhide Yak | x3.8 | x15.7 | 269B | 3.60B | 53% |
+| 7 | Ice Serpent | x2.8 | x41.0 | 2.16T | 202B | 53% |
+| 7 | Aurora Stag | x3.6 | x31.9 | 5.30T | 194B | 56% |
+| 7 | Frost Giant | x4.3 | x15.8 | 7.69T | 103B | 50% |
+| 8 | Lantern Wisp | x1.7 | x11.4 | 43.4T | 1.35T | 48% |
+| 8 | Amethyst Spider | x3.7 | x33.5 | 47.3T | 4.43T | 49% |
+| 8 | Cave Basilisk | x5.4 | x20.6 | 107T | 3.95T | 47% |
+| 9 | Cinder Wraith | x2.6 | x46.1 | 2.58Qa | 168T | 57% |
+| 9 | Ember Lynx | x5.1 | x28.4 | 1.44Qa | 135T | 48% |
+| 9 | Slag Brute | x5.4 | x19.9 | 2.87Qa | 105T | 49% |
+| 10 | Dragon Priest | x1.7 | x13.8 | 14.1Qa | 440T | 53% |
+| 10 | Lava Drake | x4.3 | x28.4 | 21.1Qa | 1.13Qa | 46% |
+| 10 | Kobold Warlord | x5.4 | x20.4 | 30.7Qa | 1.13Qa | 47% |
 
 **Mini bosses and bosses**, first defeat with the heroes above, then with 3 army copies of it and its own hero:
 
 | Zone | Mini boss / boss | Level | Army | Heroes | First defeat (target 33% / 20%) | With 3 copies and its hero | Copy vs strongest species | Wild vs copy |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Old Grey Badger (mini) | 5 | 11 | 3 | 33% | 87% | x6.0 | x9.6 |
-| 1 | Hive Mother (mini) | 5 | 11 | 3 | 34% | 94% | x6.1 | x7.2 |
-| 1 | Rat King | 5 | 11 | 5 | 17% | 98% | x24.5 | x4.2 |
-| 2 | Elder Stag (mini) | 9 | 15 | 3 | 34% | 91% | x6.4 | x9.5 |
-| 2 | Goblin Chief (mini) | 9 | 15 | 3 | 32% | 95% | x9.3 | x7.0 |
-| 2 | Alpha Fox | 9 | 15 | 5 | 25% | 98% | x26.9 | x4.2 |
-| 3 | Mire Ogre (mini) | 13 | 20 | 3 | 41% | 88% | x6.8 | x11.5 |
-| 3 | Leech Mother (mini) | 13 | 20 | 3 | 31% | 94% | x7.0 | x9.1 |
-| 3 | Bog Hydra | 13 | 20 | 5 | 22% | 98% | x20.9 | x5.6 |
-| 4 | Bandit King (mini) | 17 | 24 | 3 | 34% | 79% | x6.6 | x15.5 |
-| 4 | Sandstorm Scorpion (mini) | 17 | 24 | 3 | 37% | 92% | x6.8 | x12.0 |
-| 4 | Sand Wyrm | 17 | 24 | 5 | 17% | 94% | x26.9 | x6.7 |
-| 5 | Goblin Warlord (mini) | 21 | 28 | 3 | 40% | 79% | x7.8 | x15.5 |
-| 5 | Stone Ram (mini) | 21 | 28 | 3 | 39% | 90% | x10.8 | x11.3 |
-| 5 | Canyon Behemoth | 21 | 28 | 5 | 13% | 97% | x32.4 | x7.2 |
-| 6 | Harpy Queen (mini) | 25 | 33 | 3 | 33% | 82% | x7.9 | x17.5 |
-| 6 | Avalanche Troll (mini) | 25 | 33 | 3 | 33% | 79% | x10.9 | x13.0 |
-| 6 | Wolf Alpha | 25 | 33 | 5 | 19% | 94% | x33.0 | x7.6 |
-| 7 | Ice Wyrm (mini) | 29 | 37 | 3 | 36% | 79% | x8.2 | x20.8 |
-| 7 | Yeti Chieftain (mini) | 29 | 37 | 3 | 36% | 82% | x11.9 | x14.4 |
-| 7 | Frost Mammoth | 29 | 37 | 5 | 21% | 91% | x34.4 | x8.6 |
-| 8 | Myconid Elder (mini) | 33 | 42 | 3 | 30% | 70% | x8.0 | x22.1 |
-| 8 | Deep Worm (mini) | 33 | 42 | 3 | 31% | 81% | x10.8 | x17.7 |
-| 8 | Crystal Queen | 33 | 42 | 5 | 23% | 93% | x24.6 | x9.3 |
-| 9 | Hellhound Alpha (mini) | 37 | 46 | 3 | 39% | 74% | x7.7 | x24.2 |
-| 9 | Fire Giant (mini) | 37 | 46 | 3 | 32% | 84% | x11.2 | x18.1 |
-| 9 | Magma Titan | 37 | 46 | 5 | 25% | 87% | x33.7 | x9.9 |
-| 10 | Ember Dragon | 41 | 51 | 3 | 24% | 53% | x9.3 | x35.6 |
+| 1 | Old Grey Badger (mini) | 5 | 11 | 3 | 36% | 68% | x3.2 | x6.0 |
+| 1 | Hive Mother (mini) | 5 | 11 | 3 | 35% | 97% | x4.4 | x4.6 |
+| 1 | Rat King | 5 | 11 | 5 | 19% | 97% | x19.5 | x2.6 |
+| 2 | Elder Stag (mini) | 9 | 15 | 3 | 41% | 81% | x5.6 | x4.4 |
+| 2 | Goblin Chief (mini) | 9 | 15 | 3 | 44% | 96% | x7.1 | x4.2 |
+| 2 | Alpha Fox | 9 | 15 | 5 | 18% | 91% | x23.8 | x2.3 |
+| 3 | Mire Ogre (mini) | 13 | 20 | 3 | 38% | 64% | x3.6 | x7.7 |
+| 3 | Leech Mother (mini) | 13 | 20 | 3 | 27% | 91% | x5.0 | x6.0 |
+| 3 | Bog Hydra | 13 | 20 | 5 | 18% | 94% | x20.9 | x2.8 |
+| 4 | Bandit King (mini) | 17 | 24 | 3 | 26% | 87% | x5.1 | x9.4 |
+| 4 | Sandstorm Scorpion (mini) | 17 | 24 | 3 | 37% | 79% | x4.5 | x6.3 |
+| 4 | Sand Wyrm | 17 | 24 | 5 | 22% | 81% | x23.9 | x3.5 |
+| 5 | Goblin Warlord (mini) | 21 | 28 | 3 | 35% | 83% | x6.1 | x9.1 |
+| 5 | Stone Ram (mini) | 21 | 28 | 3 | 35% | 84% | x9.6 | x5.4 |
+| 5 | Canyon Behemoth | 21 | 28 | 5 | 18% | 82% | x28.7 | x3.8 |
+| 6 | Harpy Queen (mini) | 25 | 33 | 3 | 27% | 79% | x8.0 | x8.1 |
+| 6 | Avalanche Troll (mini) | 25 | 33 | 3 | 32% | 71% | x6.0 | x8.2 |
+| 6 | Wolf Alpha | 25 | 33 | 5 | 16% | 96% | x26.5 | x4.6 |
+| 7 | Ice Wyrm (mini) | 29 | 37 | 3 | 35% | 64% | x7.2 | x10.2 |
+| 7 | Yeti Chieftain (mini) | 29 | 37 | 3 | 29% | 94% | x9.3 | x8.4 |
+| 7 | Frost Mammoth | 29 | 37 | 5 | 19% | 74% | x30.2 | x4.5 |
+| 8 | Myconid Elder (mini) | 33 | 42 | 3 | 29% | 86% | x6.2 | x13.3 |
+| 8 | Deep Worm (mini) | 33 | 42 | 3 | 31% | 76% | x9.5 | x8.1 |
+| 8 | Crystal Queen | 33 | 42 | 5 | 24% | 88% | x17.6 | x6.5 |
+| 9 | Hellhound Alpha (mini) | 37 | 46 | 3 | 25% | 61% | x6.7 | x11.7 |
+| 9 | Fire Giant (mini) | 37 | 46 | 3 | 30% | 61% | x6.0 | x11.3 |
+| 9 | Magma Titan | 37 | 46 | 5 | 23% | 71% | x17.9 | x6.1 |
+| 10 | Ember Dragon | 41 | 51 | 3 | 19% | 49% | x9.6 | x17.6 |
 
-The shaman and one boss hero alone never beat a wild mini boss or boss at the expected level: 0-1% in every zone,
+The shaman and one boss hero alone never beat a wild mini boss or boss at the expected level: 0-3% in every zone,
 even with a hero after 3000 defeats (`BalanceSim solo`). In 4.1.0 a shaman several levels above the zone (level 9
 back at the Rat King) with a 3000-kill hero won the long way: the boss kills the hero first, but the hero comes back
 30 s later and the boss, which never heals while it fights, fell after about 2 minutes. Not re-checked since the
@@ -219,15 +221,15 @@ back at the Rat King) with a 3000-kill hero won the long way: the boss kills the
 
 | Zone | Next zone's weakest | Pack | One boss copy + heroes (target 20%) | Heroes, no copy (at most 5%) | Army alone |
 |---|---|---|---|---|---|
-| 1 | Fox | 8-10 | 19% | 0% | 0% |
-| 2 | Leech | 8-10 | 27% | 0% | 0% |
-| 3 | Fire Ant Swarm | 8-10 | 23% | 0% | 0% |
+| 1 | Fox | 8-10 | 13% | 0% | 0% |
+| 2 | Leech | 8-10 | 23% | 0% | 0% |
+| 3 | Fire Ant Swarm | 8-10 | 21% | 0% | 0% |
 | 4 | Coyote | 8-10 | 21% | 0% | 0% |
-| 5 | Wolf | 8-10 | 20% | 0% | 0% |
-| 6 | Snow Owl | 8-10 | 23% | 0% | 0% |
-| 7 | Spore Shooter | 8-10 | 16% | 0% | 0% |
-| 8 | Fire Imp | 8-10 | 18% | 0% | 0% |
-| 9 | Dragon Whelp | 8-10 | 21% | 0% | 0% |
+| 5 | Wolf | 8-10 | 19% | 0% | 0% |
+| 6 | Snow Owl | 8-10 | 15% | 0% | 0% |
+| 7 | Spore Shooter | 8-10 | 26% | 0% | 0% |
+| 8 | Fire Imp | 8-10 | 23% | 0% | 0% |
+| 9 | Dragon Whelp | 8-10 | 24% | 0% | 0% |
 
 **Respawn**: a defeated boss or mini boss comes back **5 minutes** of run time later
 (`OpenWorldSpawner.BOSS_RESPAWN`), and 5 minutes into every new run once beaten. Only the **first** defeat of a
@@ -271,22 +273,22 @@ share a level; bosses from their power). Hits one creature needs to kill a shama
 
 | Level | Shaman HP | Species of that level | Hits they need | Species one level above | Hits they need |
 |---|---|---|---|---|---|
-| 1 | 100 | Mouse - Sparrow | 19 to 7 | Frog - Bee Swarm | 5 to 4 |
-| 2 | 100 | Frog - Bee Swarm | 5 to 4 | Rabbit - Hedgehog | 2 to 1 |
-| 3 | 317 | Rabbit - Hedgehog | 6 to 4 | Beetle - Mole | 2 to 1 |
-| 4 | 1008 | Beetle - Mole | 7 to 3 | Fox - Forest Sprite | 2 to 1 |
-| 5 | 3200 | Fox - Forest Sprite | 6 to 3 | Goblin Archer - Wildcat | 1 to 1 |
-| 6 | 10.1K | Goblin Archer - Wildcat | 3 to 2 | Badger - Boar | 3 to 1 |
-| 7 | 28.7K | Badger - Boar | 8 to 4 | Forest Spider - Stag | 2 to 1 |
-| 8 | 81.2K | Forest Spider - Stag | 6 to 4 | Leech - Toad | 3 to 1 |
-| 12 | 6.55M | Marsh Viper - Crocodile | 4 to 3 | Fire Ant Swarm - Cactling | 2 to 0 |
-| 16 | 665M | Scorpion - Sandworm | 4 to 3 | Coyote - Bat | 2 to 1 |
-| 20 | 67.6B | Ram - Rock Golem | 5 to 5 | Wolf - Harpy | 2 to 1 |
-| 24 | 4.32T | Eagle - Troll | 7 to 7 | Snow Owl - Penguin | 3 to 0 |
-| 28 | 277T | Polar Bear - Mammoth | 5 to 5 | Spore Shooter - Spore Imp | 1 to 0 |
-| 32 | 22.3Qa | Cave Troll - Crystal Golem | 6 to 6 | Fire Imp - Ash Wolf | 2 to 1 |
-| 36 | 1.80Qi | Drake - Magma Golem | 5 to 4 | Dragon Whelp - Kobold Spearman | 2 to 1 |
-| 40 | 91.5Qi | Obsidian Knight | 9 to 9 | - | - |
+| 1 | 100 | Mouse - Frog | 19 to 11 | Bee Swarm - Squirrel | 9 to 3 |
+| 2 | 100 | Bee Swarm - Squirrel | 9 to 3 | Hedgehog - Beetle | 4 to 3 |
+| 3 | 229 | Hedgehog - Beetle | 9 to 6 | Mole | 2 to 2 |
+| 4 | 523 | Mole | 6 to 6 | Fox - Goblin Archer | 4 to 1 |
+| 5 | 1195 | Fox - Goblin Archer | 9 to 3 | Wildcat - Badger | 4 to 3 |
+| 6 | 2731 | Wildcat - Badger | 8 to 6 | Boar - Forest Spider | 4 to 2 |
+| 7 | 5766 | Boar - Forest Spider | 8 to 5 | Stag | 3 to 3 |
+| 8 | 12.1K | Stag | 7 to 7 | Leech - Heron | 5 to 2 |
+| 12 | 283K | Crocodile | 6 to 6 | Fire Ant Swarm - Sand Bandit | 4 to 1 |
+| 16 | 7.74M | Sandworm | 6 to 6 | Coyote - Hawk | 4 to 2 |
+| 20 | 211M | Rock Golem | 9 to 9 | Wolf - Mountain Dog | 4 to 2 |
+| 24 | 4.20B | Troll | 12 to 12 | Snow Owl - Ice Wisp | 5 to 2 |
+| 28 | 83.5B | Mammoth | 9 to 9 | Spore Shooter - Glow Slime | 3 to 2 |
+| 32 | 1.94T | Crystal Golem | 10 to 10 | Fire Imp - Fire Beetle | 3 to 1 |
+| 36 | 45.3T | Magma Golem | 9 to 9 | Dragon Whelp - Kobold Bomber | 3 to 1 |
+| 40 | 768T | Obsidian Knight | 14 to 14 | - | - |
 
 ### Healing
 
@@ -529,7 +531,7 @@ Up to five rival shamans per save (0 to 5, one per personality, chosen with the 
 | Next zone | Once its boss is beaten, it is one level under the next zone's entry level (or two under with a full army again, 4.13.0), and (4.16.0) it beats an average pack of the next zone's weakest species within its fight ratio (`canFarm`); 48 paper bots (4.16.0): zone 1 left at a median 214 minutes, zone 3 reached by 21 of 48 in 380 minutes (4.14.2: zones 1-4 in 40 / 52 / 27 / 26 minutes, zone 5 at a median 150) |
 | Hunting near the player | Packs at a fight ratio of at most 0.6 against its live side, current health (4.11.1, was 0.4), 0.65 for a calm passive pack alone with its army over 80% health; the packs within 9 tiles count. It takes the fight worth the most per distance: captures (chance × tamed power, into a free slot or over its weakest creature) plus experience (4.11.1, was the pack's power: it hunted the nearest mice and rats). It walks along the road to the grounds of the strongest species it beats when what is around is worth under a quarter of a pack there; alone (only then) it kites melee packs slower than it, counted at 40% of their strongest member's damage |
 | With its army (4.11.1) | Its shaman stands half a tile beyond its reach from the foe its creatures fight (2 tiles under 70% health), so its whole formation is in the fight; hit hard (dead in under 6 s, or under 60% health), it steps behind its creatures, at least 4 tiles from its attackers. It stays while any creature fights or was hit in the last 3 s. Out of a fight it walks at half pace while a quarter of its creatures trail over 6 tiles (4 s at most), and waits for them before a calm pack. It keeps 9.5-10 tiles from packs at a ratio over 0.45 (elites 14) and away from an aggressive pack its quick fight estimate (`FightSim`) says it loses to |
-| Retreat | Health under 35% with no potion, or a fight ratio over 1.2 against what is within 6 tiles, only when its creatures outrun their chasers, alone, or at 3 times its side (4.11.1: slow creatures falling back died from behind); it runs along the most open direction away from every hostile unit within 10 tiles, a little toward its camp, and dashes when caught (4.11.0) |
+| Retreat | Health under 35% with no potion, or a fight ratio over 1.2 against what is within 6 tiles, only when its creatures outrun their chasers, alone, or at 3 times its side (4.11.1: slow creatures falling back died from behind); it runs along the most open direction away from every hostile unit within 10 tiles, a little toward its camp, and dashes when caught (4.11.0). Never on the fight ratio in an elite, mini boss or boss fight it chose at fair odds while its army stands (4.18.0, `BotShaman.committed`): it fights it out like a player (in 4.16.0 it ran from 159 of 173 such mini boss fights and lost the army from behind) |
 | Rest | Under 45% health it waits out of combat until 80% (the shaman's regeneration); its army under 60% health, until Rally brings it to 75% |
 | Dodging (4.14.0) | When a foe shot (they fly straight) would hit its shaman on its way, it takes the free way of 16 (or stands) that the fewest shots would hit, the closest to its way (`BotBrain.dodge`) |
 | Walking (4.14.1, 4.14.2) | Its path search sees 40 tiles around it. A goal over 20 tiles away is walked to along the zone's road (aiming 12 tiles ahead on it) when the road is at most 1.3 times the straight way, or once it got no tile closer walking straight for 10 s (then for that goal from anywhere). Its nearest camp and the length of a camp trip count along the road. Travelling to the next zone ends on the entrance tile itself (it used to stop on the near side of the border). Standing still as long again on the road (within 6 tiles), it searches a path over the area around it and its goal (80 tiles around both, at most 200 from it) and follows it while the goal is over 20 tiles away (4.14.2: a bot in a pocket of zone 3 was 76 tiles from its camp in a straight line, 310 by the way out). Before, bots stood against the walls of zones 3 and 4 for up to an hour; every far goal by road made zone 1 20 minutes slower (`BotBrain.roadNeeded`, `BotBrain.longPath`, `AdventureMode.roadVia`) |

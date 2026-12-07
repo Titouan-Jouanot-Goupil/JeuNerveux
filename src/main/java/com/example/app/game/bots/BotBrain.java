@@ -457,7 +457,8 @@ public final class BotBrain {
         boolean alone = b.army.minions.isEmpty() && b.army.heroes.isEmpty();
         // 4.11.1: only when its creatures can outrun what is after them (or it is alone): slow creatures falling back
         // are caught and die without hitting back, so they fight on (its shaman steps back, and runs once they fall)
-        if (tr > RETREAT_RATIO && (alone || tr > 3 || armyOutruns(w, u))) {
+        // 4.17.0: not in a special fight it chose at fair odds while its army stands (it fights it out like a player)
+        if (tr > RETREAT_RATIO && (alone || tr > 3 || armyOutruns(w, u)) && (alone || !b.committed())) {
             retreat(w, u, "retreating");
             useAbilities(w, u);
             return;

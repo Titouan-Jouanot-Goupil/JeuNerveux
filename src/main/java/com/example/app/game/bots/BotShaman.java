@@ -455,6 +455,17 @@ public final class BotShaman {
     private String luckSetup = "set=";
     /** Its army size and creatures lost so far as the fight starts (4.17.0: a fight it leaves with its army gone is lost). */
     private int luckArmy, luckLost0;
+    /** The special fight was one it chose: fair odds as it started (4.17.0). */
+    private boolean luckChosen;
+
+    /**
+     * In a special fight it chose (fair odds as it started) with the foe alive and near (4.17.0): it fights it out like a
+     * player, no retreat on the fight ratio. L4 (4.16.0): bots fell back in 159 of 173 mini boss fights they took at 45%
+     * or more, and their slow creatures were caught and killed while they ran (3 wins, all where they stayed).
+     */
+    boolean committed() {
+        return luckFoe != null && luckChosen && !luckFoe.dead && unit != null && luckFoe.distanceTo(unit) < w.ts * 12;
+    }
 
     /** Share of its army lost in a fight it leaves at which the fight counts as lost (4.17.0). */
     static final double LUCK_WIPED = 0.7;
@@ -478,6 +489,7 @@ public final class BotShaman {
         double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
         luckRatio = power() / ref;
         luckOdds = foe.type.isElite() ? eliteOdds(z) : foe.type.isMiniBoss() ? miniOdds(z) : bossOdds(z);
+        luckChosen = fairOdds(luckOdds);
         luckSetup = setupOf(foe);
     }
 
@@ -516,17 +528,19 @@ public final class BotShaman {
         }
         if (luckFoe.dead) {
             Unit k = luckFoe.killer;
-            // 4.17.0: "other" names the killer (a creature id, "shaman", "bot:<name>" for another bot's side, or "none")
-            logLuck(k != null && (k == unit || k.bot == this) ? "win"
-                    : "other:" + (k == null ? "none" : k.bot != null ? "bot:" + k.bot.name : k.type == null ? "shaman" : k.type.id));
+            // 4.17.0: "other" names the killer (a creature id, "shaman", "bot:<name>" for another bot's side); dead with
+            // no killer = its pack despawned far from everyone (World.removePack): it was left
+            logLuck(k == null ? "left" : k == unit || k.bot == this ? "win"
+                    : "other:" + (k.bot != null ? "bot:" + k.bot.name : k.type == null ? "shaman" : k.type.id));
         } else if (unit != null && luckFoe.distanceTo(unit) > w.ts * 25 && (luckAway += dt) > 20) {
             logLuck("left");
         }
     }
 
     private void logLuck(String outcome) {
-        // 4.17.0: a fight it leaves after losing most of the army it came with is a lost fight (its shaman escaped)
-        if (outcome.equals("left") && luckArmy > 0 && dbgLost - luckLost0 >= luckArmy * LUCK_WIPED) {
+        // 4.17.0: a fight it leaves after losing most of the army it came with is a lost fight (its shaman escaped), and
+        // so is one another side ends after that (a wild pack or another bot finishes the foe its army could not)
+        if ((outcome.equals("left") || outcome.startsWith("other")) && luckArmy > 0 && dbgLost - luckLost0 >= luckArmy * LUCK_WIPED) {
             outcome = "loss";
         }
         AnimalType t = luckFoe.type;

@@ -164,8 +164,46 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   zone 4 none; Z1 deaths 18.5 a bot; 1643 spot fights (916 won). No exceptions.
 - v4.17.0 = elite spots + luck log fix + sim boss attacks (no retune). Live spot check ES4 (4 runs, 12 bots,
   120 min, home1 world) running.
-- Next: tune 5 with LUCK_SHIFT -0.17, LUCK 0.31 (after ES4 shows who the "other" killers are) -> paper P6 ->
-  live L6 (48 bots) -> v4.18.0.
+- v4.17.0 COMMITTED (7b10617, M57). Not pushed.
+- "other" with the army wiped -> loss too (relabel.awk, live logLuck): elites 2201 / 1791, minis 4 / 289; luckcal
+  (new sim): elites -0.08 (0.38), minis -0.26 (0.04) - minis still far below the elite curve (4 wins vs ~40).
+- CAUSE of the mini wall = the bots' retreat rule (fallback.awk): in chosen fights (odds >= 0.45) the bot said
+  "Fall back!" in 159 of 173 mini fights; all 3 wins stayed. Elites: stayed 1501 wins / 446 not, fell back 487 /
+  1424. Retreating slow creatures are caught and die without hitting back; the sim fights to the end.
+  FIX (bot AI, not creatures): BotShaman.committed() - a special fight it chose at fair odds (luckChosen =
+  fairOdds(luckOdds) at its start), foe alive within 12 tiles -> no fight-ratio retreat while its army stands
+  (BotBrain step 1; Survive under 35% health and fleeing alone stay).
+- ES4 (live spots, stopped at ~20 min): spot elites spawn (41 thornback, 35 lynx, 27 hornet appearances in 4 runs,
+  spawn/despawn churn like guards), bots fight them. "other:none" = a pack despawned (World.removePack, no killer)
+  -> now logged "left". "other:hornet_queen" = wild infighting.
+- Luck run LE (DARE 0.12-1.2, committing bots, 48 bots from zone 1, 200 min, home1 world; luckrun.sh MORE passes
+  -D options): no exceptions. Elites 103 wins / 1408 losses (bots stay weak: committed at low dare they lose their
+  army often, ratios mostly 0.1-0.5), minis 0 / 24, bosses 0 / 18. Spots live: 3103 spot-elite appearances
+  (spawn/despawn churn), 49 spot kills, bots walk to spots, 81 paper spot fights.
+  luckcal LE (1553 fights): all kinds +0.16, spread 0.35 (elite +0.16 / 0.35; minis 0/24 all below -0.1 and bosses
+  0/18 below -0.85: consistent with the elite curve). Elite bins: -0.5..-0.25 5%, -0.25..0 24% (67), 0..+0.25 54%
+  (28). Only 95 fights above -0.25 (dare too low): confirm with L6's own [LUCK] lines.
+- BalanceSim LUCK_SHIFT +0.16, LUCK 0.35 (was -0.37, 0.28). Tune 4 CSV saved: scratchpad lk/tune4.csv.
+- Tune 5 done (build/bench/tune5.log, in creatures.csv): elites 44-57%, minis 25-44%, bosses 16-24%, entries
+  with a copy 13-26%, without 0%; 3 copies + hero 49-97%; lone hero 0-3%. Wild stats vs tune 4: elites x0.59,
+  minis x0.56 (melee ones x0.48-0.51: slam), bosses x0.60, regulars x0.99. fix_tamed of minis / bosses lowered
+  (their copies now slam / summon in the sim). SaveData.BALANCE 8 (tamed copies take the new stats).
+- Docs done for tune 5: MECHANICS tables (awk scratchpad tables.awk), luck section rewritten, retreat row;
+  README-LARGE balance targets, bot step 1.
+- Paper P6 (tune 5): zone 1 left at 199 min (P5 170), zone 3 by 28/48 (39); Z1 deaths 22.4. Paper odds do not
+  see wild strength; tamed boss copies count less power now (fix_tamed lower), so paper got a bit slower.
+- LIVE L6 (tune 5, committing bots, 48 bots, 380 min): 46/48 left zone 1 (median 252 min; L4 0/48; v4.14.2 48),
+  15/48 in zone 3 (several early through a side gate a mini boss kill opened, and died there), none zone 4.
+  Rat King beaten at 165-340 min. No exceptions. Live wins at fair odds (>= 0.25) vs mean paper odds: minis 56%
+  vs 53% (296 / 232), bosses 50% vs 51% (219 / 221), elites 98% vs 85% (4558 / 101). luck.sh ratio fits: at the
+  reference power minis ~26% (target 33%), bosses ~5% (target 20%; ratio metric crude), elites ~95% (target 50%).
+  Heroes first seen in setups (mean): elites ~115-122 min, minis ~262-271, Rat King ~297; first boss fight ~157.
+  -> minis / bosses on target live; elites much easier than 1/2 (per-kind luck? ask the user: harder elites = slower).
+  luckcal L6 (6078 fights, normal play): minis +0.22 (0.23), bosses +0.16 (0.11) = the applied +0.16 holds;
+  elites -0.19 (0.28): live elites are e^0.35 = x1.42 easier (stats) than the sim with +0.16.
+- v4.18.0 = committing bots + luck log fixes + LUCK +0.16 / 0.35 + tune 5 + BALANCE 8 (M58).
+- Open for the user: elites per-kind luck (-0.19) -> wild elites ~x1.4 stats to hit 1/2 live (slower zone 1);
+  and the pace (zone 1 ~4 h live vs 48 min in v4.14.2).
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.

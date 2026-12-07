@@ -206,13 +206,15 @@ public final class BalanceSim {
     /**
      * Luck of a real fight (4.16.0): sim fights are nearly sure (a big army against at most 10 foes flips from won to
      * lost within a few percent of strength), real ones are not. Every fight with an elite, mini boss or boss draws
-     * the foes' health and damage x e^N(LUCK_SHIFT, LUCK). Measured by luckcal on 787 live bot fights (LD1-16, nearly
-     * all elites; with SLOTS_MUL 2): real fights won half where the sim's margin was -0.37, spread 0.28, so the sim's
-     * specials are drawn that much weaker on average. -Dsim.luck / -Dsim.luckShift (natural logs of a stat
-     * multiplier) override them.
+     * the foes' health and damage x e^N(LUCK_SHIFT, LUCK). 4.17.0: measured by luckcal on the luck run LE (1553 live
+     * fights, bots fighting their chosen specials out, lost fights counted, the live boss attacks in the sim): real
+     * fights won half where the sim's margin was +0.16, spread 0.35, for elites, mini bosses and bosses alike, so the
+     * sim's specials are drawn that much stronger on average. (4.16.0 had -0.37, 0.28: fights the bots left with their
+     * army wiped were not counted, and the sim lacked the boss attacks.) -Dsim.luck / -Dsim.luckShift (natural logs
+     * of a stat multiplier) override them.
      */
-    static final double LUCK = Double.parseDouble(System.getProperty("sim.luck", "0.28")),
-            LUCK_SHIFT = Double.parseDouble(System.getProperty("sim.luckShift", "-0.37"));
+    static final double LUCK = Double.parseDouble(System.getProperty("sim.luck", "0.35")),
+            LUCK_SHIFT = Double.parseDouble(System.getProperty("sim.luckShift", "0.16"));
     /** luckcal replays fights without luck. */
     private static boolean luckOff;
     /** Longest fight (s): one still on after it is lost. -Dsim.maxTime (dev). */
