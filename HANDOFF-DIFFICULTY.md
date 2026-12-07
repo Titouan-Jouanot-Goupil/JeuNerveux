@@ -19,9 +19,10 @@ pretty good. The problem is that it is easy to go forward and win, it takes time
 we take our time. Make it harder, like the "roulette russe"".
 
 Decisions (the user's answers):
-1. **Every new species gets harder:** each step up the ladder, inside a zone and at a zone entrance.
-2. **Target, in real play** (with abilities, potions and heroes): a full army of the species just below **rarely
-   wins, about 20%**, against the first pack of the next species.
+1. ~~Every new species gets harder~~ **(replaced by decisions 10-11):** the hard fights are now the elites, the
+   mini bosses, the boss and the next zone's first species. Steps inside a zone are tuned between x1.1 and x2.5 (decision 11).
+2. **Real play counts** (with abilities, potions and heroes). The "rarely win, about 20%" idea now applies to the
+   special fights, with the exact targets in decision 11.
 3. **No full army at a waystone start**, for the player and for bots (issue #20):
    - Player: `AdventureMode.java` around line 266, "The army expected at that zone's entrance" fills the army with
      the strongest species of the zone before. Remove it.
@@ -56,17 +57,18 @@ Decisions (the user's answers):
 6. **A camp hut heals the army** (issue #11, the user wants it):
    - Today only the shaman and wild creatures regenerate (the `u.isPlayer || u.team == Unit.TEAM_WILD` test at
      World.java around line 443). Huts heal nothing.
-   - New: near a camp hut (the start and every opened waystone), the army and the heroes heal little by little.
-   - Suggested: within `CampHut.REACH_TILES` (4 tiles, the hero deploy range), at the shaman's rate (1.5% a second
-     after 7 s out of combat). Confirm the rate and the range with the user.
+   - New: near a camp hut (the start and every opened waystone), the army and the heroes heal.
+   - **The user's numbers: 10% of max health a second, within 2 tiles of the hut.** The shaman too (huts heal the
+     party).
+   - No need to wait for the end of a fight: packs keep out of the 12 tiles around the start and the run's waystone
+     (`AdventureMode.SAFE_TILES`), so fights at a hut are rare.
    - Bots too (same rules): a live bot's army heals near a hut.
-7. **Elites are stronger, and no more common** (issue #17):
+7. **Elites are stronger, and no more common** (issue #17; how strong: decision 10, the best species of their zone):
    - Keep how often they come: `World.eliteChance`, 1 pack in 25 by day, 1 in 12.5 at night.
    - Today they sit between the zone's strongest regular rungs: top - 2.5, top - 1.5, top - 0.5
      (`AnimalType.java` around line 251), in packs of 1-2.
-   - How much stronger is an open point (below).
-   - A tamed elite and an elite hero (after 3 kills) come from the same species. Decide with the user whether they
-     get stronger too, or only the wild one (`fix_wild` vs `fix_tamed`, or a wild-only multiplier).
+   - A tamed elite and an elite hero (after 3 kills) come from the same species. The user wants them to be strong
+     allies (decision 10), so they get stronger too; how strong is an open point.
 8. **A death keeps the shaman's level and xp** (confirmed again): do not change it.
 9. **Test order (the user): paper bots first, then live bots**, to measure the difficulty.
    - **Baseline first, on the current build, before any change:**
@@ -79,70 +81,98 @@ Decisions (the user's answers):
    - Bots will be slower, so 380 minutes may no longer reach zone 5. Run longer if needed, and report how far they
      get and when.
    - Compare with `zones.sh -v` (minutes per zone, deaths per zone, where the time goes) and `pw.sh` (power).
-10. **Fewer species per zone, x3 power between species, truly new bosses** (the user's last request:
-    "there is too many species per zone : i want less species / that way you can add truly new species as boss and
-    mini boss (and dont recycle classic species) / you will fine tune with the tests, but is it possible to make x3
-    power between species ?"):
-    - **Fewer regular species per zone.** Today: 10 / 9 / 10 / 10 / 10 / 8 / 10 / 9 / 10 / 7 (zones 1-10, rungs 0-92).
-    - **x3 power per rung** (was x2):
-      - Change one constant: `Progression.RUNG_STAT` = `Math.pow(3, 2.0 / 3)` (health and damage x2.08 a rung).
-        Power = sqrt(health) x damage per second, so stats x m give power x m^1.5.
-      - The user chose x2 over x3 earlier. They now ask for x3, to be fine-tuned with the tests.
-      - With **6 species per zone** (60 rungs), the strongest species ends near today's power:
-        3^59 ≈ 1.4e28, against 2^92 ≈ 4.9e27 today.
-      - The shaman's health stays about x3 per level: 1.5 rungs a level, 2.08^1.5 ≈ 3.0 (today x3.2).
-      - With 5 species per zone the end is 3^49 ≈ 2.4e23; with 7 it is 3^69 ≈ 8e32.
-    - **New species for every boss and mini boss**, not a classic species made bigger:
-      - Today several are copies: the Rat King (rats), Alpha Fox (foxes), Wolf Alpha, Hellhound Alpha, Hive Mother
-        (bees), Goblin Chief / Warlord (goblins).
-      - Bosses are rows with `kind` boss or miniboss in `creatures.csv`. Looks are drawn from `body` + `features` by
-        `PixelSprites` (bodies: quadruped, bird, insect, spider, scorpion, serpent, slime, biped, hopper, wisp,
-        drake, dragon).
-      - "Truly new" may need new bodies or features in `PixelSprites`: ask the user. Original designs only.
-    - **What it touches:** everything tied to rungs.
-      - `creatures.csv` (species rows, pack sizes, corrections) and `Progression` (zone bases, entry levels, shaman
-        health, xp, camp ranks).
-      - `AnimalType.BOSS_HP`, elite placement, the zone sizes on screen, and the bestiary.
-      - Paper bots, then `BalanceSim tune` and a full retune (the user's "retune, keep pace" rule, except for the
-        new harder targets).
-      - Saves store hero kills by species name (`hero.kills.<NAME>`), so removed species lose theirs. Bump
-        `SaveData.BALANCE` (now 6) and ask the user how to treat old saves (last time: refund and reset).
-      - MECHANICS.md and README-LARGE tables (species per zone, rungs, powers).
-    - **Suggested order (confirm with the user):** do the new ladder first (fewer species, x3, new bosses). Then
-      tune the ~20% step on it, then elites, huts and the waystone rule. Tuning targets on the old ladder would be
-      thrown away.
+10. **The new ladder** (the user's "better idea", 2026-12-07; it replaces the "fewer species, x3 power" request
+    made just before). The user's words: "the level between species of the same zone grow slowly (keep the actual
+    number of species, i changed my choice) / killing elites is hard and give you strong allies / killing mini
+    bosses is even harder and give you even better allies / killing the boss requires a full army of the best
+    species and the heroes elites and mini boss / alites are the best species of their zone, just behind mini boss
+    and boss".
+    - **Keep today's species:** 10 / 9 / 10 / 10 / 10 / 8 / 10 / 9 / 10 / 7 regular species in zones 1-10. No x3.
+    - **Inside a zone, species grow slowly:** a smaller step than today's x2 power per rung (`Progression.RUNG_STAT`).
+    - **Strength order in a zone:** regular species (a slow climb) < elites < mini bosses < boss.
+    - **Elites are the best species of their zone,** above its strongest regular species and just below the mini
+      bosses and the boss.
+      - Today they sit between the strongest regular rungs: top - 2.5, top - 1.5, top - 0.5 (`AnimalType.java`
+        around line 251).
+      - Killing one is hard. A tamed elite (50%) and an elite hero (after 3 kills) are strong allies.
+      - They come no more often than today (decision 7).
+    - **Mini bosses are even harder,** and their army copies and heroes are even better allies. Today they have 60%
+      of their zone boss's multipliers.
+    - **The boss needs a full army of the zone's best regular species plus the elite and mini boss heroes.**
+      - Today a full army of the zone's strongest species alone wins the first defeat about 25% of the time.
+      - The hero rules fit: up to 5 heroes can be deployed at once, and a zone has 3 elites and 2 mini bosses
+        (zones 1-9), so exactly 5 heroes. Zone 10 has no mini bosses.
+    - **What it touches:**
+      - Game numbers: `Progression` (the step inside a zone, zone bases, the shaman's health per level, xp, camp
+        ranks), elite placement, `MINI_SHARE`, `AnimalType.BOSS_HP`.
+      - The simulator's targets (`MINI_TARGET`, `BOSS_TARGET`, and new elite targets with and without heroes),
+        then `BalanceSim tune`.
+      - Bots: paper bots and `BotBrain` must hunt elites and mini bosses, deploy those heroes at a hut, then try
+        the boss. Paper boss odds must count the heroes.
+    - **Suggested order (confirm with the user):** build the new ladder first, then tune the targets on it, then
+      huts and the waystone rule.
+11. **The user's answers on the new ladder** (2026-12-07):
+    - **Steps inside a zone:** between x1.1 and x2.5 power from one species to the next, depending on the zone and
+      the species. Fine-tune it with the tests.
+    - **The game's overall growth shrinks:** accepted. There's no need to keep today's end power.
+    - **Win-rate targets, in real play:**
 
-Open points: ask the user, do not guess.
-- **Zone entrances:** today a full army of the zone before's strongest wins 0-6% alone and ~65% with the boss hero
-  and 3 copies. Should the ~20% target apply with the boss hero and copies too?
-- **The first species of the game:** today the shaman alone beats packs of mice 75% of the time
-  (`FIRST_TARGET`). Is it part of "every new species"?
-- **Bosses:** the user's rule is a ~25% first defeat with a full army of the zone's strongest species. Bosses are
-  not part of this request. Keep them as they are in real play unless the user asks (careful: if the simulator
-  starts counting abilities, the boss multipliers it prints change too).
-- **Companions:** are 5 ranks enough now that it replaces the full army?
-- **Elites, how much stronger:** for example, above the zone's strongest regular species, so a full army of
-  that species usually loses to one. Let the user pick the target.
-- **Hut healing:** the rate and the range (suggestion in decision 6).
-- **Species per zone:** how many (6 keeps today's end power with x3), and which species to keep in each zone
-  (propose a set that keeps the roles and behaviours varied).
-- **New bosses:** how new the looks must be (new bodies in `PixelSprites`, or new combinations of today's), and
-  whether the user wants to name or describe them.
-- **Old saves:** refund and reset like 4.1.0, or something else.
-- **Issue #24:** Spirit Bolt "should deal a percentage of our pv". It already deals 8% of each creature's max
-  health (2% on bosses). Does the user mean a % of the shaman's own health, or a bigger % of the enemy's?
+      | Fight | Army (confirmed by the user) | Target |
+      |---|---|---|
+      | Elite pack | A full army of the zone's best regular species | 1/2 |
+      | Mini boss | The same, plus the elite heroes | 1/3 |
+      | Boss | The same, plus the elite and mini boss heroes (the user's rule) | 1/5 |
+      | The next zone's first species | A full army of the zone before's best species plus one boss copy or the boss hero | ~1/5 |
 
-How to get "about 20% in real play" (pick one and say why):
+      - The next zone's first species should be "really hard": without a boss copy in the army or the boss hero,
+        it should be nearly impossible.
+      - These targets replace today's boss rule (about 25% with a full army of the zone's strongest species alone).
+    - **Allies:** a tamed elite has 2x to 4x the power of the species before it (the zone's best regular species).
+      A mini boss copy has 2x to 4x the power of the strongest elite (confirmed). Their heroes start from these copies.
+    - **New boss and mini boss species, not variants:** every boss and mini boss gets a species of its own. Today
+      several are bigger versions of a regular species: the Rat King, Alpha Fox, Wolf Alpha, Hellhound Alpha, Hive
+      Mother, Goblin Chief and Warlord.
+      - Looks come from `body` + `features` in `creatures.csv`, drawn by `PixelSprites`. Truly new creatures may need
+        new bodies or features there. Original designs only.
+      - Ask the user whether they want to name or describe them, or have names and looks proposed.
+12. **The user's last answers** (2026-12-07):
+    - **Zone 10 gets more elites,** since it has no mini bosses. Its boss then counts the elite heroes only: for
+      example 5 elites, for the 5 hero slots. Elite packs stay as rare as elsewhere (decision 7).
+    - **The first mice don't change:** the shaman alone still beats packs of mice 75% of the time (`FIRST_TARGET`).
+    - **Companions stays at 5 ranks.**
+    - **Old saves don't matter** ("there is no important old saves"): bump `SaveData.BALANCE` and reset freely.
+      There's no need to keep replaced bosses' heroes.
+13. **Spirit Bolt deals a share of the shaman's own health** (issue #24). The user's words: "the 3rd capacity is a
+    little explosion that deals a percentage of the enemies pv, now it should be a percentage of our pv that is
+    used as damages (if i have 150k pv this deals 15k damages to the enemies, and dont hurt me)".
+    - **New:** every enemy in the blast takes 10% of the shaman's max health. The shaman takes nothing.
+    - **Today:** 4 x the shaman's damage, plus 8% of each creature's max health (2% on bosses). See `Abilities`:
+      `BOLT_DAMAGE_MUL`, `BOLT_HP_SHARE`, `BOLT_BOSS_SHARE`, and the `w.damage(...)` call around line 89.
+    - The enemy-health share goes. Suggested: drop the flat 4x part too, since it's tiny next to 10% of the
+      shaman's health. The 2% boss cut was there because a share of a boss's huge health was too strong; a share
+      of the shaman's health doesn't have that problem.
+    - Its damage now grows with levels and Vitality, like the shaman's health.
+    - Bots cast it too (`BotBrain` around line 1243). Paper fights leave it out today. Bots buy it with a camp
+      priority of 1.1 (`BotShaman`, around line 400); re-check that priority once the bolt gets stronger.
+
+Open points: none left (the user answered them all on 2026-12-07). Ask before deciding anything new.
+
+How to hit the targets in real play (pick one and say why):
 - **What the simulator does today** (`tools/BalanceSim.java`, lines 72-79):
   - Targets: `TARGET` 0.5 (the species just below), `FIRST_TARGET` 0.75, `WEAKER_MAX` 0.10, `ENTRY_TARGET`
     0.25, `ENTRY_HERO_TARGET` 0.65, `BOSS_TARGET` 0.25.
   - `tunePack` searches pack sizes to hit `TARGET`; `tune` writes `creatures.csv`.
   - It leaves out Rally, War Cry, Spirit Bolt and potions, so real fights are easier than its numbers.
-- **(a) Count the abilities in the simulator, then tune to 0.2.** Paper fights in `BotShaman` already model Rally
+- **(a) Count the abilities in the simulator, then tune to the targets.** Paper fights in `BotShaman` already model Rally
   (+25% health) and War Cry (x1.69 over a 7 s fight) since v4.13.0; reuse that model.
 - **(b) Measure in the real engine:** spawn packs (`-Djn.spawn=<id>:n`) in front of an army of the species just
-  below and count wins, to find the simulator target that gives ~20% in real play.
+  below and count wins, to find the simulator targets that give the real-play targets.
 - **Which lever:**
+  - For the new ladder:
+    - The step inside each zone (x1.1-x2.5, today one `RUNG_STAT` for all).
+    - The elites' rungs, above the zone's top.
+    - `MINI_SHARE` and `AnimalType.BOSS_HP`.
+    - The zone bases, for the entry jump (`Progression`, `ZONE_OVERLAP`).
   - Bigger packs: more xp, essence and taming per pack too.
   - A stronger `fix_wild`: each wild creature is stronger, and tamed copies stay the same (`fix_tamed`).
 - **Expect the whole game to slow down a lot.** The user's zone-1 pace (90K at 30 min, Rat King at about 39) will
@@ -152,7 +182,7 @@ Related issues on GitHub (titles only, no text):
 - #20 no full army past zone 1 (decision 3).
 - #19 Companions useless (it now replaces the full army).
 - #17 elites are not strong enough (decision 7).
-- #24 Spirit Bolt percentage (open point above).
+- #24 Spirit Bolt: a share of the shaman's health (decision 13).
 - #18 bosses pulled out of their zone heal when they go home, because they ignore you.
 - #21 the zone 2 forest is too dense.
 - #12 buy camp upgrades without dying.
@@ -273,10 +303,12 @@ Paper bots and the simulator read the same constants (`BotShaman` uses `shamanHp
 - Optimisation never changes gameplay: no fewer packs and no smaller rings *to save CPU*. Changing them for
   difficulty is a gameplay choice: ask first.
 - Power = square root of health x damage per second. The ladder was x2 power per rung (the user had dropped
-  x3); on 2026-12-07 the user asked for x3 with fewer species per zone (decision 10).
+  x3); on 2026-12-07 the user asked for x3 with fewer species, then dropped it for the new ladder (decision 10:
+  same species, slow steps inside a zone).
 - After a balance change, "retune, keep pace": the same win targets and the same play time, unless the user asks
   otherwise.
-- A boss's first defeat is about 25% with the zone's strongest species (the user chose 25%, not 40% or 50%).
+- Boss first defeat: was ~25% with the zone's strongest species alone. Now 1/5 with a full army of the zone's
+  best species plus the elite and mini boss heroes (decision 11).
 - Camp upgrades are exponential (Leadership x3). Each upgrade gets its own 20 minutes of essence.
 - Shaman health stays one level late (the user's rule, kept in v4.14.1 because dodging was enough).
 - Level 1 health stays 100 (the user reverted 50).
