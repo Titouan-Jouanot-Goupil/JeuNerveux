@@ -240,6 +240,13 @@ public class AutoPilot {
             sentAway = true;
             DevTools.teleportToZone(ps0.world, adv0, Integer.getInteger("jn.autopilot.zone") - 1);
         }
+        String spot = System.getProperty("jn.autopilot.spot");
+        if (!sentAway && t > 3 && spot != null
+                && gc.getScreen() instanceof PlayScreen ps1 && ps1.world.mode instanceof AdventureMode adv1) {
+            // -Djn.autopilot.spot=elite|mini|boss[:zone]: send the player next to that spot after 3 s (shrines, 4.20.16)
+            sentAway = true;
+            DevTools.teleportToSpot(ps1.world, adv1, spot);
+        }
         if (campShotAt > 0 && t >= campShotAt) {
             // The camp screen is shown from the next frame on
             campShotAt = -1;

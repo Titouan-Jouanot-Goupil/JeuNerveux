@@ -162,6 +162,38 @@ public final class DevTools {
         }
     }
 
+    /**
+     * Next to a special spot (dev tests of the shrines, 4.20.16): "elite", "mini" (a lair or a side gate mini boss) or
+     * "boss", optionally ":zone" (1-based, default 1); 2 tiles below the spot, inside its ring.
+     */
+    public static void teleportToSpot(World w, AdventureMode adv, String spec) {
+        String[] p = spec.split(":");
+        int z = p.length > 1 ? Integer.parseInt(p[1].trim()) - 1 : 0;
+        com.example.app.world.WorldInfo info = adv.info();
+        int[] at = null;
+        switch (p[0].trim()) {
+            case "elite" -> {
+                int[][] spots = info.eliteSpotsOf(z);
+                at = spots.length > 0 ? spots[0] : null;
+            }
+            case "boss" -> at = z < info.boss.length ? info.boss[z] : null;
+            default -> {
+                int seen = 0;
+                for (com.example.app.world.WorldInfo.Gate g : info.lairs) {
+                    if (g.guard != null && seen++ == z) {
+                        at = g.guard;
+                    }
+                }
+            }
+        }
+        if (at == null) {
+            System.out.println("[DEBUG] no " + spec + " spot");
+            return;
+        }
+        System.out.printf("[DEBUG] %s spot at tile %d,%d%n", spec, at[0], at[1]);
+        teleport(w, (at[0] + 0.5) * w.ts, (at[1] + 2.5) * w.ts);
+    }
+
     // ------------------------------------------------------------------ bots
 
     /** Puts a bot shaman next to the player (it appears there if it was far). */

@@ -409,8 +409,17 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         lines.add(new String[]{"Gold earned", String.valueOf((int) w.stats.gold)});
     }
 
+    private SpotShrines shrines;
+
     @Override
     public void drawGround(Graphics2D g2, int camX, int camY) {
+        // Little structures around the elite spots, mini bosses and bosses (4.20.16, #27)
+        if (shrines == null && w.gc.tileM.isStreamed()) {
+            shrines = new SpotShrines(w.gc.tileM.regions.info, w.ts);
+        }
+        if (shrines != null) {
+            shrines.draw(g2, w, camX, camY);
+        }
         for (double[] h : huts) {
             if (w.isOnScreen(h[0], h[1] - w.ts, w.ts * 3)) {
                 CampHut.draw(g2, (int) h[0] - camX, (int) h[1] - camY, w.time);

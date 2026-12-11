@@ -73,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.15.jar
+java -jar build\libs\JeuNerveux-4.20.16.jar
 ```
 
 ### Launch options
@@ -126,6 +126,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.botsMode=real\|paper\|auto` | Debug: rival bots always live units, always on paper, or as the save says (default auto) |
 | `-Djn.speed=<n>` | Debug: n fixed game steps per frame (30 game minutes in about 5 wall minutes at 6) |
 | `-Djn.autopilot.zone=<n>` | Debug: the autopilot's shaman is sent to zone n at the start (bot tests, out of the bots' way) |
+| `-Djn.autopilot.spot=elite\|mini\|boss[:n]` | Debug: the autopilot's shaman is sent next to the first elite spot of zone n, the n-th mini boss lair or the boss of zone n, after 3 s (shrine screenshots) |
 | `-Djn.botTrace=<bot index>` | Debug: a `[TRACE]` line every second for that live bot (goal, position, health, army, threat) |
 | `-Djn.watchBot=<bot index>` | Debug: the camera follows that bot while it is a live unit |
 | `-Djn.farPacks=<n>` | Debug: packs a minute a bot farms on paper (default 0.9) |
@@ -368,6 +369,10 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   and drawn as white streaks.
 - **Islets**: open ground of their biome (the world builder clears their forests and rocks but for a few trees),
   with no spawns; the world map shows them once explored.
+- **Shrines** (4.20.16, the user, #27: "i want little structures around the elites spots (same for mini bosses and
+  bosses)", "yes add structures"; `game/SpotShrines`): 5 rune stones with gold runes around each elite spot, 6 taller
+  stones with orange runes and 2 skull totems around each mini boss (lairs and side gates), 8 pillars with red runes
+  and 4 burning braziers around each boss. Decoration only: nothing blocks, a piece whose tile is solid is left out.
 - **Thornwood Forest** (zone 2): thinned in 4.20.14 (the user, #21: "put less trees to allow to move more easily"):
   its trees and rocks cover 25 % of its open land instead of 42 % (the other zones 7 to 29 %; `build_report.txt`,
   "Obstacle cover"). `WorldBuilder.thinForest` cuts them after every placement (pines below a noise of 0.61, was
