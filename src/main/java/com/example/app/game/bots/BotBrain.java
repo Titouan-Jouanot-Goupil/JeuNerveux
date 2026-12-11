@@ -66,6 +66,15 @@ public final class BotBrain {
      * out of the pocket, found with 80 tiles of margin, not 40). `jn.longPath=false` turns it off.
      */
     static final boolean LONG_PATH = Boolean.parseBoolean(System.getProperty("jn.longPath", "true"));
+    /**
+     * 4.18.1: elite spots stand 40-60 tiles off the road, past packs it keeps away from; this many stuck spells in a
+     * row (10 s each, about a minute) on the way to one and it leaves that elite for SPOT_BLOCKED_WAIT seconds instead
+     * of standing there (two bots of 48 stood 10-15 minutes that way).
+     */
+    static final int BLOCKED_SPELLS = 6;
+    static final double SPOT_BLOCKED_WAIT = 300;
+    private int blockedSpells;
+    private double blockedX = Double.NaN, blockedY, blockedGoalX = Double.NaN, blockedGoalY;
     private static final int PATH_R = 200, PATH_MARGIN = 80, PATH_STILL = 6;
     /** Where it stood when its last ROAD_STUCK seconds without a gain began (stood still: within PATH_STILL tiles). */
     private double spellX, spellY;
@@ -588,6 +597,18 @@ public final class BotBrain {
         if (b.spotEliteReady()) {
             AnimalType elite = b.nextSpotElite();
             int[] spot = b.adv.spotOfElite(z, elite);
+            // 4.18.1: packs it keeps away from block every way there (a minute of stuck spells): that elite later
+            if (spot != null && blockedSpells >= BLOCKED_SPELLS
+                    && Math.hypot(blockedGoalX - (spot[1] + 0.5) * ts, blockedGoalY - (spot[2] + 0.8) * ts) < ts * 22) {
+                blockedSpells = 0;
+                b.spotEliteLater(elite, SPOT_BLOCKED_WAIT);
+                if (FIGHT_LOG) {
+                    System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d blocked on the way to %s: back to it in %.0f s%n",
+                            b.name, w.time, b.zone + 1, elite.displayName, SPOT_BLOCKED_WAIT);
+                }
+                elite = b.nextSpotElite();
+                spot = elite != null ? b.adv.spotOfElite(z, elite) : null;
+            }
             if (spot != null) {
                 double ex = (spot[1] + 0.5) * ts, ey = (spot[2] + 0.8) * ts;
                 Unit e = b.adv.spotEliteUnit(spot[0]);
@@ -1521,8 +1542,19 @@ public final class BotBrain {
                     trackT = w.time;
                     return true;
                 }
+                // 4.18.1: stuck spells in a row by the same spot on the way to the same goal (its long path no help)
+                if (Math.hypot(goalX - blockedGoalX, goalY - blockedGoalY) < ts * 3 && Math.hypot(u.x - blockedX, u.y - blockedY) < ts * PATH_STILL) {
+                    blockedSpells++;
+                } else {
+                    blockedSpells = 1;
+                    blockedX = u.x;
+                    blockedY = u.y;
+                    blockedGoalX = goalX;
+                    blockedGoalY = goalY;
+                }
                 longPath(w, u);
-                how = "a path of " + (pathCells.length / 2) + " tiles";
+                int n = pathCells.length / 2;
+                how = "a path of " + n + " tiles to " + pathCells[n * 2 - 2] + "," + pathCells[n * 2 - 1];
             } else {
                 roadGoalX = goalX;
                 roadGoalY = goalY;
@@ -1530,8 +1562,8 @@ public final class BotBrain {
                 how = "the road";
             }
             if (FIGHT_LOG) {
-                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck %.0f tiles from its goal (%s): takes %s%n",
-                        b.name, w.time, b.zone + 1, d / ts, b.goal, how);
+                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck at %d,%d %.0f tiles from its goal %d,%d (%s): takes %s%n",
+                        b.name, w.time, b.zone + 1, (int) (u.x / ts), (int) (u.y / ts), d / ts, (int) (goalX / ts), (int) (goalY / ts), b.goal, how);
             }
         }
         trackT = w.time;

@@ -65,6 +65,7 @@ Each milestone is one commit; the version is in the commit message.
 | M56 | v4.16.0 | The difficulty ladder: slow steps in a zone, elites < mini bosses < boss above it, real-play odds with measured luck | Done |
 | M57 | v4.17.0 | Elite spots (each elite always at its own clearing), live boss attacks in the simulator, lost fights counted | Done |
 | M58 | v4.18.0 | Bots fight their chosen special fights out; luck measured again; elites, mini bosses and bosses retuned (tune 5) | Done |
+| M59 | v4.18.1 | Elite spots 40-60 tiles off the road, out of sight; bots give up a spot blocked by packs for 5 minutes | Done |
 
 ---
 
@@ -1510,6 +1511,33 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M59 — v4.18.1: elite spots out of sight from the road
+
+The user: "the elites tuning is good for now, but there is too many elites around the path, make them have their
+spots further from the road". The user chose 40-60 tiles (the screen is 16 tiles wide) and kept random elites as
+they are (FEATURE-DIFFICULTY.md).
+- **Elite spots further out** (`WorldBuilder` VERSION 8, layout unchanged: saves keep their map and side gates):
+  **40-60 tiles** from the road in a straight line (`ELITE_AWAY` 40, `ELITE_NEAR` 60; was 12-30 counted in grid
+  steps, where a diagonal step counts twice, `straightAway()`) and at most **90 tiles to walk** from the road
+  (`ELITE_WALK`, `roadWalk()`; without it some spots needed 150-250 tiles round a lake). All 30 spots: 40-60
+  straight, 45-89 to walk. The world cache rebuilds by itself; the rest of the world is the same.
+- **Bots** (`BotBrain`): a minute of stuck spells in a row on the way to a spot (packs they keep away from fill the
+  zone's top grounds and block every step) and they leave that elite for 5 minutes (`BLOCKED_SPELLS`,
+  `SPOT_BLOCKED_WAIT`). Stuck lines (`[ROAD]`) now give the bot's tile, its goal's and where its long path ends.
+- **Bench tools** (`tools/bench`): `spots.awk` (spot activity), `elitehero.awk` (elite wins, when bots get the
+  heroes), `stuck.awk` (stuck episodes by goal), `leaks.sh` (bots in a zone whose way in they did not earn),
+  `Dump.java` (the tiles around a point).
+- MECHANICS (elite row), README-LARGE (elites, bot step 5, handoff link), READMEs (jar), `HANDOFF-SPOTS-SIDE-GATE.md`
+  (the next steps: the side gate leak).
+
+Checks: live bots (48, 380 game minutes, against v4.18.0 with the old spots): all 48 left zone 1 at a median 242
+minutes (v4.18.0: 46 at 252), every bot got the three zone 1 elite heroes at about the same time (117-126 minutes,
+was 116-123), spot elites killed live 410 times (653; most elite wins are random packs), no errors. A first run
+without the give-up rule had 2 bots standing 10-15 minutes on the way to a spot; with it no bot stalled there (the
+rule never had to act). **Correction to M58:** its "15 reached zone 3" (and 21-24 in these runs) were bots that
+slipped into zone 3 through the zone 1 side gate (one was seen fleeing the mini boss that guards it); none had
+beaten the zone 2 boss, and no bot beats it within 380 minutes yet. That leak is the next fix.
 
 ## M58 — v4.18.0: bots fight it out, specials retuned on measured luck
 

@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.18.0.jar
+java -jar build\libs\JeuNerveux-4.18.1.jar
 ```
 
 ### Launch options
@@ -194,8 +194,9 @@ buy, wins a boss's first defeat only about a quarter of the time.
     needed they hold 8-10 tankier ones (more health, not more damage);
   - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
-    off the road past the zone's first quarter, a gold square on the minimap, back 5 minutes after a kill), their
-    army copy 2 to 4 times the zone's strongest regular species; tameable like the others, worth 2 packs of rewards;
+    40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold square on
+    the minimap, back 5 minutes after a kill), their army copy 2 to 4 times the zone's strongest regular species;
+    tameable like the others, worth 2 packs of rewards;
   - **18 mini bosses** (2 per zone, zones 1-9, copy x2.5 and x3.5 the zone's strongest elite): they
     guard the **side gates** (the gates between two neighbouring zones that do not follow each other) from the
     weaker zone, or a **lair** (a clearing off the road, 4.16.0) in a zone with fewer side gates than mini bosses,
@@ -431,7 +432,8 @@ meet them anywhere.
   5. boss: go to its zone boss when strong enough; then (4.16.0) a mini boss of its zone at its side gate or lair
      when its odds are fair (its boss not beaten yet, or a mini boss hero still locked, 5 minutes after the last);
      then (4.17.0) an elite of its zone at its elite spot while that elite's hero is locked, at fair odds (the one
-     it has beaten least; back later when the spot is empty);
+     it has beaten least; back later when the spot is empty, or (4.18.1) 5 minutes later when packs it keeps away
+     from block every way there for a minute);
   6. travel to the next zone once its boss is beaten and (4.16.0) it beats the next zone's entrance packs (its
      weakest species at a fight ratio of 0.7, Rally and War Cry counted); until then it fights its zone's boss again
      every 5 minutes at fair odds, for one more copy each time; with nothing it can farm in its zone (back at a
@@ -509,6 +511,7 @@ gold star and date when earned). Progress already made in a save counts as soon 
 ### Balance targets
 
 Work log of the difficulty rework (new ladder, real-play targets, tests, from 4.15.0): `FEATURE-DIFFICULTY.md`.
+Handoff for the next steps (finish the elite spot check, fix the side gate leak): `HANDOFF-SPOTS-SIDE-GATE.md`.
 
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)), tune 5 (4.18.0). The
 shaman is at the level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone

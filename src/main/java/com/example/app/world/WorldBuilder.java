@@ -29,11 +29,11 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 7;
+    public static final int VERSION = 8;
     /**
      * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
      * gates while it stays the same (4 only added the merchant roosts, 5 cleared the islets, 6 added the mini boss
-     * lairs and 7 the elite spots, so it is still 3).
+     * lairs, 7 the elite spots and 8 moved them further from the road, so it is still 3).
      */
     public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
@@ -2122,10 +2122,15 @@ public final class WorldBuilder {
      * above (lairs included), how far apart, the radius cleared for the fight, and the share of the way from the
      * zone's entrance to its boss before the first one (random elites: {@code AdventureMode.ELITE_MIN_PROGRESS}).
      */
-    public static final int ELITE_SPOTS = 3, ELITE_AWAY = 12, ELITE_APART = 25, ELITE_CLEAR = 5;
+    public static final int ELITE_SPOTS = 3, ELITE_AWAY = 40, ELITE_APART = 25, ELITE_CLEAR = 5;
     public static final double ELITE_FROM = 0.25;
-    /** An elite spot stands at most this many tiles from the road when the zone has room (a short detour). */
-    public static final int ELITE_NEAR = 30;
+    /**
+     * An elite spot stands at most this many tiles from the road when the zone has room: 40-60 tiles in a straight line,
+     * out of sight from the road (4.18.1, the user: "too many elites around the path"; was 12-30 grid steps).
+     */
+    public static final int ELITE_NEAR = 60;
+    /** ... and at most this many tiles to walk from the road when the zone has room (no detour round a lake). */
+    public static final int ELITE_WALK = 90;
 
     /**
      * Elite spots (4.17.0, the user): in every zone, {@link #ELITE_SPOTS} clearings off the road where an elite always
@@ -2140,19 +2145,21 @@ public final class WorldBuilder {
         for (WorldInfo.Gate l : info.lairs) {
             more.add(l.guard);
         }
-        int[] dist = awayField(info, more);
+        int[] dist = straightAway(awayField(info, more));
         Random pick = new Random(sourceHashSeed(info.layoutHash) * 17 + 11);
         info.eliteSpots = new int[zones][][];
         for (int z = 0; z < zones; z++) {
             int[] in = z == 0 ? new int[]{info.startCol, info.startRow} : info.gate[z - 1], out = info.boss[z];
             List<int[]> spots = new ArrayList<>();
             if (in != null && out != null) {
-                int[] dIn = zoneDistance(z, in), dOut = zoneDistance(z, out);
+                int[] dIn = zoneDistance(z, in), dOut = zoneDistance(z, out), walk = roadWalk(z);
                 for (int k = 0; k < ELITE_SPOTS; k++) {
                     double lo = ELITE_FROM + (1 - ELITE_FROM) * k / ELITE_SPOTS, hi = ELITE_FROM + (1 - ELITE_FROM) * (k + 1) / ELITE_SPOTS;
-                    // Its third of the way and near the road, else its third, else anywhere past the first quarter
+                    // Its third of the way, 40-60 tiles from the road and a short walk, else its third, else anywhere past
+                    // the first quarter
                     List<int[]> c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick,
-                            i -> dist[i] <= ELITE_NEAR && inShare(i, dIn, dOut, lo, hi) && apart(i, spots, ELITE_APART));
+                            i -> dist[i] <= ELITE_NEAR && walk[i] >= 0 && walk[i] <= ELITE_WALK && inShare(i, dIn, dOut, lo, hi)
+                                    && apart(i, spots, ELITE_APART));
                     if (c.isEmpty()) {
                         c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, lo, hi) && apart(i, spots, ELITE_APART));
                     }
@@ -2163,8 +2170,8 @@ public final class WorldBuilder {
                         int[] s = c.getFirst();
                         spots.add(s);
                         clearCircle(s[0], s[1], ELITE_CLEAR);
-                        report.add(String.format("Elite spot zone %d #%d: %d,%d (%d tiles from the road, %.0f%% of the way)", z + 1, k, s[0], s[1],
-                                dist[idx(s[0], s[1])], 100 * share(idx(s[0], s[1]), dIn, dOut)));
+                        report.add(String.format("Elite spot zone %d #%d: %d,%d (%d tiles from the road, %d to walk, %.0f%% of the way)", z + 1, k,
+                                s[0], s[1], dist[idx(s[0], s[1])], walk[idx(s[0], s[1])], 100 * share(idx(s[0], s[1]), dIn, dOut)));
                     }
                 }
             }
@@ -2194,6 +2201,86 @@ public final class WorldBuilder {
             }
         }
         return dist;
+    }
+
+    /** Walking distance (tiles) inside zone z from its road (the world report's elite spots, 4.18.1), -1 where it cannot go. */
+    private int[] roadWalk(int z) {
+        int n = cols * rows;
+        int[] dist = new int[n];
+        Arrays.fill(dist, -1);
+        int[] queue = new int[n];
+        int head = 0, tail = 0;
+        for (int i = 0; i < n; i++) {
+            if (road[i] && (tzone[i] & 255) == z) {
+                dist[i] = 0;
+                queue[tail++] = i;
+            }
+        }
+        while (head < tail) {
+            int i = queue[head++];
+            int c = i % cols, r = i / cols;
+            int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
+            for (int j : nb) {
+                if (j >= 0 && dist[j] < 0 && walkable(j) && (tzone[j] & 255) == z) {
+                    dist[j] = dist[i] + 1;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        return dist;
+    }
+
+    /**
+     * Straight-line distance (tiles, within about 8%) from every tile to the nearest tile where a grid field is 0
+     * (4.18.1, elite spots: the grid field counts a diagonal step as two, so 40 grid steps can be 28 tiles away).
+     * Chamfer 3-4 in two passes.
+     */
+    private int[] straightAway(int[] grid) {
+        int n = cols * rows, far = Integer.MAX_VALUE / 2;
+        int[] d = new int[n];
+        for (int i = 0; i < n; i++) {
+            d[i] = grid[i] == 0 ? 0 : far;
+        }
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int i = r * cols + c, v = d[i];
+                if (c > 0) {
+                    v = Math.min(v, d[i - 1] + 3);
+                }
+                if (r > 0) {
+                    v = Math.min(v, d[i - cols] + 3);
+                    if (c > 0) {
+                        v = Math.min(v, d[i - cols - 1] + 4);
+                    }
+                    if (c < cols - 1) {
+                        v = Math.min(v, d[i - cols + 1] + 4);
+                    }
+                }
+                d[i] = v;
+            }
+        }
+        for (int r = rows - 1; r >= 0; r--) {
+            for (int c = cols - 1; c >= 0; c--) {
+                int i = r * cols + c, v = d[i];
+                if (c < cols - 1) {
+                    v = Math.min(v, d[i + 1] + 3);
+                }
+                if (r < rows - 1) {
+                    v = Math.min(v, d[i + cols] + 3);
+                    if (c < cols - 1) {
+                        v = Math.min(v, d[i + cols + 1] + 4);
+                    }
+                    if (c > 0) {
+                        v = Math.min(v, d[i + cols - 1] + 4);
+                    }
+                }
+                d[i] = v;
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            d[i] = d[i] >= far ? -1 : (d[i] + 1) / 3;
+        }
+        return d;
     }
 
     /** Share (0..1) of the way from the zone's entrance to its boss at tile i, -1 where either cannot be walked to. */

@@ -202,8 +202,26 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   luckcal L6 (6078 fights, normal play): minis +0.22 (0.23), bosses +0.16 (0.11) = the applied +0.16 holds;
   elites -0.19 (0.28): live elites are e^0.35 = x1.42 easier (stats) than the sim with +0.16.
 - v4.18.0 = committing bots + luck log fixes + LUCK +0.16 / 0.35 + tune 5 + BALANCE 8 (M58).
-- Open for the user: elites per-kind luck (-0.19) -> wild elites ~x1.4 stats to hit 1/2 live (slower zone 1);
-  and the pace (zone 1 ~4 h live vs 48 min in v4.14.2).
+- User, after v4.18.0: "the elites tuning is good for now" (no per-kind luck, elites stay easier than 1/2 live).
+  "too many elites around the path": elite spots 40-60 tiles from the road in a straight line (was 12-30 grid
+  steps, often on screen: the view is 16 tiles wide); random elites unchanged (user chose "Leave them").
+  - WorldBuilder VERSION 8: ELITE_AWAY 40, ELITE_NEAR 60, straightAway() = chamfer 3-4 distance to the road and
+    everything else (roosts, lairs, gates, bosses, guards); report adds the walking distance from the road.
+    Bench world: scratchpad home2 (VERSION 8); home1 keeps VERSION 7 for v4.18.0 comparisons.
+  - First build: straight 40-60 but 41-248 tiles to walk (lakes): ELITE_WALK 90 added -> all 30 spots 40-60
+    straight, 45-89 to walk; rest of the build report identical to VERSION 7.
+  - LIVE L7 (48 bots, 380 min) vs L6: zone 1 left 48/48 at a median 251 min (L6 46/48, 252), zone 3 24/48 (15);
+    elite heroes all 48 bots, first seen ~119-131 min (L6 116-123); live spot kills 436 (L6 653; most elite wins
+    are random packs, ~1300-1600 a zone-1 species); no exceptions. Two bots stood 10-15 min (77-78 stuck spells)
+    on the way to the Thornback Hare spot. L8 (140 min, stuck lines now log the tile): bots stall at ~363,1430 on
+    the way to spot z1 #2 (397,1368) in open meadow = packs they keep away from (avoid zones 9.5-14 tiles) in the
+    zone's top grounds block navStep; long path ignores packs, so it loops. Old spot 2 stood at 352,1428.
+  - Fix: BotBrain BLOCKED_SPELLS 6 (stuck spells in a row within 6 tiles, same goal) on the way to a spot elite ->
+    spotEliteLater 300 s. L9 (48 bots, 380 min): zone 1 left 48/48 at a median 242 min, elite heroes 117-126 min,
+    spot kills 410, no stall on the way to a spot (rule never fired), 21 side gate leaks, no errors: passes.
+  - Seen, not touched: "going to its camp" stalls are larger and older (L6 43 episodes of 6+ spells, 736 spells).
+- Side gate leak (user saw it 2026-12-08: a zone 3 bot with 0 bosses): every "zone 3" bot of L6 (15) and L7 (24) fled
+  through the zone 1 mini boss's open side gate. Next session: HANDOFF-SPOTS-SIDE-GATE.md (finish L9, v4.18.1, the fix).
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.
