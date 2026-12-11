@@ -137,7 +137,7 @@ public class GameCanvas extends Canvas implements Runnable {
         running = true;
         Thread gameThread = new Thread(this, "game-loop");
         gameThread.start();
-        playMusic(Sound.INTRO_SCENE);
+        playMusic(Sound.THEME);
     }
 
     public void setTracked(ITrackable tracked) {
@@ -303,7 +303,7 @@ public class GameCanvas extends Canvas implements Runnable {
         if (keyH.isPressed(com.example.app.handler.Keybinds.Action.MUSIC) && !keyH.capturing) {
             musicOn = !musicOn;
             if (musicOn) {
-                playMusic(Sound.INTRO_SCENE);
+                playMusic(Sound.THEME);
             } else {
                 stopMusic();
             }

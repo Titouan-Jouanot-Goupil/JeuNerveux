@@ -37,7 +37,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
-| Sound | `javax.sound.sampled` (looping WAV music) |
+| Sound | `javax.sound.sampled`: a chiptune made in code (`Chiptune`, 4.20.17), looped |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Build | Gradle 9.0.0 (wrapper), `application` plugin |
 | JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
@@ -73,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.16.jar
+java -jar build\libs\JeuNerveux-4.20.17.jar
 ```
 
 ### Launch options
@@ -167,7 +167,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
 | Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
-| N | Music on / off (one track at a time: a restart closes the clip before, 4.20.5, #26; ignored while typing) |
+| N | Music on / off: the chiptune theme (4.20.17, #26: "make new music", "start with small chiptune"; one track at a time, a restart closes the clip before, 4.20.5; ignored while typing) |
 | F3 | FPS counter |
 | Mouse | Menus |
 
@@ -687,7 +687,7 @@ src/main/resources/
   maps/                   world.png (adventure picture), arena, TitleScenery and the editor maps
   tiles/                  16x16 tile images
   entities/               original PNG illustrations (used with -Djn.classicArt=true)
-  sounds/                 music
+  sounds/                 the first music (introscene.wav, no longer played since 4.20.17)
 ```
 
 ### Rendering and performance
@@ -810,6 +810,10 @@ There is no unit test suite. Three automated checks are used instead:
 
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM (IntelliJ), then reload the Gradle project.
 - **No music**: press N (music may be off), or the system has no audio output.
+- **The music** (4.20.17): `Chiptune` composes it in code, 16 bars in A minor at 132 beats a minute (29 s, looped):
+  a pulse-wave lead, a thinner pulse arpeggio of the chords, a triangle bass and noise drums, rendered once at the
+  start. Change the notes in `Chiptune.LEAD` and `CHORDS`; listen without the game:
+  `java -cp build/classes/java/main com.example.app.Chiptune build/theme.wav` (prints its length and loudest sample).
 - **"The world could not be built"**: the picture in `maps/world.png` could not be read or has no zones; check it
   with the `WorldBuilder` command above, or delete the user-folder copy to go back to the bundled one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/` to force a rebuild.

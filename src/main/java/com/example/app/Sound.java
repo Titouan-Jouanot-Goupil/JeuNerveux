@@ -13,7 +13,12 @@ import java.net.URL;
 public class Sound {
 
     // STATIC
+    /** The first music (until 4.20.16), /sounds/introscene.wav: kept, no longer played. */
     public final static int INTRO_SCENE = 0;
+    /** The chiptune made in code (4.20.17, the user, #26 "make new music", "start with small chiptune"). */
+    public final static int CHIPTUNE = 1;
+    /** The track played on the title and in the game. */
+    public final static int THEME = CHIPTUNE;
     /** Clips open in this game: 0 or 1 (log). */
     private static int openClips;
 
@@ -35,9 +40,14 @@ public class Sound {
         }
         close();
         try {
-            AudioInputStream ais = AudioSystem.getAudioInputStream(soundURL[i]);
             clip = AudioSystem.getClip();
-            clip.open(ais);
+            if (i == CHIPTUNE) {
+                byte[] pcm = Chiptune.pcm();
+                clip.open(Chiptune.FORMAT, pcm, 0, pcm.length);
+            } else {
+                AudioInputStream ais = AudioSystem.getAudioInputStream(soundURL[i]);
+                clip.open(ais);
+            }
             track = i;
             openClips++;
             clip.loop(Clip.LOOP_CONTINUOUSLY);
