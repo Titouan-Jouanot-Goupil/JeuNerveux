@@ -11,7 +11,8 @@ import java.awt.image.BufferedImage;
  * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden.
  * The terrain picture is the map overview (re-read when tiles change). On huge streamed worlds the minimap
  * shows a window around the shaman; the world map shows the whole island with bosses and gates.
- * With a fog of war (Adventure) only the explored parts, the bosses seen and the zones entered are shown.
+ * With a fog of war (Adventure) the explored parts are shown clear, the glimpsed band around them (3 times the sight,
+ * 4.20.15, #25) darkened but visible with its gates, lairs, elite spots and bosses, the rest dark; zone names once entered.
  */
 public final class Minimap {
 
@@ -127,7 +128,10 @@ public final class Minimap {
         return fogged;
     }
 
-    /** Copy the explored terrain pixels of a rectangle (picture pixels), the rest stays dark. */
+    /**
+     * Copy the terrain pixels of a rectangle (picture pixels): explored as they are, glimpsed darkened but visible (the
+     * see-through fog, 4.20.15, #25), the rest dark.
+     */
     private void paintFog(FogMap fog, int tpp, int x0, int y0, int x1, int y1) {
         x0 = Math.max(0, x0);
         y0 = Math.max(0, y0);
@@ -142,12 +146,29 @@ public final class Minimap {
             terrain.getRGB(x0, y, width, 1, row, 0, width);
             int tileRow = y * tpp + tpp / 2;
             for (int x = x0; x < x1; x++) {
-                if (!fog.isExploredTile(x * tpp + tpp / 2, tileRow)) {
-                    row[x - x0] = ((x >> 1) + (y >> 1) & 1) == 0 ? FOG_DARK : FOG_LIGHT;
+                int tileCol = x * tpp + tpp / 2;
+                if (fog.isExploredTile(tileCol, tileRow)) {
+                    continue;
                 }
+                if (fog.isGlimpsedTile(tileCol, tileRow)) {
+                    row[x - x0] = seeThrough(row[x - x0]);
+                    continue;
+                }
+                row[x - x0] = ((x >> 1) + (y >> 1) & 1) == 0 ? FOG_DARK : FOG_LIGHT;
             }
             fogged.setRGB(x0, y, width, 1, row, 0, width);
         }
+    }
+
+    /** Share of the terrain colour kept under the see-through fog (the rest is the fog's dark). */
+    private static final int SEE_THROUGH = 45;
+
+    /** A terrain pixel under the see-through fog. */
+    private static int seeThrough(int rgb) {
+        int r = (rgb >> 16 & 255) * SEE_THROUGH + 0x16 * (100 - SEE_THROUGH);
+        int g = (rgb >> 8 & 255) * SEE_THROUGH + 0x18 * (100 - SEE_THROUGH);
+        int b = (rgb & 255) * SEE_THROUGH + 0x22 * (100 - SEE_THROUGH);
+        return (r / 100) << 16 | (g / 100) << 8 | b / 100;
     }
 
     /** A merchant flock shows on the minimap within this many tiles of the shaman. */
@@ -397,9 +418,9 @@ public final class Minimap {
         if (tm.isStreamed()) {
             WorldInfo info = tm.regions.info;
             SaveData save = SaveData.get();
-            // Gates once seen: route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens
+            // Gates once seen or glimpsed (4.20.15, #25): route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens
             for (WorldInfo.Gate g : info.gates) {
-                if (g.center == null || (w.fog != null && !w.fog.isExploredTile(g.center[0], g.center[1]))) {
+                if (g.center == null || (w.fog != null && !w.fog.isGlimpsedTile(g.center[0], g.center[1]))) {
                     continue;
                 }
                 boolean open = tm.isGateOpen(g.id);
@@ -408,7 +429,7 @@ public final class Minimap {
                 g2.fillRect(gx - 3, gy - 3, 7, 7);
                 g2.setColor(Color.BLACK);
                 g2.drawRect(gx - 3, gy - 3, 7, 7);
-                if (!g.route && !open && g.guard != null && (w.fog == null || w.fog.isExploredTile(g.guard[0], g.guard[1]))) {
+                if (!g.route && !open && g.guard != null && (w.fog == null || w.fog.isGlimpsedTile(g.guard[0], g.guard[1]))) {
                     int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
                     g2.setColor(MINI_BOSS);
                     g2.fillOval(mx - 3, my - 3, 6, 6);
@@ -416,7 +437,7 @@ public final class Minimap {
             }
             // Mini boss lairs once seen (4.16.0), orange until the first defeat
             for (WorldInfo.Gate g : info.lairs) {
-                if (!tm.isGateOpen(g.id) && (w.fog == null || w.fog.isExploredTile(g.guard[0], g.guard[1]))) {
+                if (!tm.isGateOpen(g.id) && (w.fog == null || w.fog.isGlimpsedTile(g.guard[0], g.guard[1]))) {
                     int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
                     g2.setColor(MINI_BOSS);
                     g2.fillOval(mx - 3, my - 3, 6, 6);
@@ -427,7 +448,7 @@ public final class Minimap {
             // Elite spots once seen (4.17.0): an elite always stands there (back 5 minutes after a kill)
             for (int z = 0; z < info.zones; z++) {
                 for (int[] e : info.eliteSpotsOf(z)) {
-                    if (w.fog == null || w.fog.isExploredTile(e[0], e[1])) {
+                    if (w.fog == null || w.fog.isGlimpsedTile(e[0], e[1])) {
                         int ex = ox + (int) (e[0] * scale), ey = oy + (int) (e[1] * scale);
                         g2.setColor(ELITE);
                         g2.fillRect(ex - 2, ey - 2, 5, 5);
@@ -442,8 +463,8 @@ public final class Minimap {
                     continue;
                 }
                 boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
-                if (w.fog != null && !beaten && !w.fog.isExploredTile(b[0], b[1])) {
-                    continue;      // fog of war: bosses appear once their lair has been seen
+                if (w.fog != null && !beaten && !w.fog.isGlimpsedTile(b[0], b[1])) {
+                    continue;      // fog of war: bosses appear once their lair has been seen or glimpsed
                 }
                 boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
                 int bx = ox + (int) (b[0] * scale), by = oy + (int) (b[1] * scale);

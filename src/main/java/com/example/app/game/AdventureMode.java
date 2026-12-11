@@ -300,6 +300,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             fogCellX = cx;
             fogCellY = cy;
             w.fog.reveal(tx, ty, FogMap.VISION);
+            w.fog.glimpse(tx, ty, FogMap.GLIMPSE);     // the see-through fog (4.20.15, #25)
         }
     }
 

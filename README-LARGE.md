@@ -17,7 +17,8 @@ Two independent modes:
   beating the Ember Dragon wins the cycle, and a harder cycle starts when that run ends. The world is streamed:
   only the area around the shaman is loaded and simulated. Up to **6 adventure saves**, each with its own camp,
   heroes, bosses, waystones and run in progress ("Save and quit" continues exactly where you were).
-  **Fog of war**: the map shows only what the shaman has seen, zone and boss names stay "???" until you have
+  **Fog of war**: the map shows clear what the shaman has seen, a darkened band 3 times wider with its gates, lairs,
+  elite spots and bosses, the rest black (4.20.15, #25); zone and boss names stay "???" until you have
   been there, and a species appears in the hero panel only once you have defeated one.
   **Gold, seasons and merchants**: kills give gold, kept in the save even when you fall. Three peaceful flocks of
   merchant birds (Hearth Finches, Saffron Cranes, Storm Albatrosses) each spend a season at a hidden roost of one
@@ -72,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.14.jar
+java -jar build\libs\JeuNerveux-4.20.15.jar
 ```
 
 ### Launch options
@@ -303,9 +304,14 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   closing the window keeps the run in progress (position, level, army, run rewards, boss timers) and "Continue"
   resumes it; the run is also saved every 60 s. Dying, abandoning or ending the run after a victory ends it.
   Delete asks for a confirmation.
-- **Fog of war** (Adventure, per save): the minimap and the world map show only the land seen (18 tiles around
-  the shaman, kept in 4x4-tile cells); wild creatures appear on the minimap only within sight (elites as gold
-  dots); a boss marker appears once its lair has been seen; zone names stay "???" until entered (map, camp
+- **Fog of war** (Adventure, per save), three states (4.20.15, the user, #25: "Black: unexplored; transparent: almost
+  explored, bigger area than the explored, you can view interest points in this transparent fog of war; removed:
+  actually the explored map", the band "3 times the range"): the minimap and the world map show **clear** the land
+  seen (18 tiles around the shaman, kept in 4x4-tile cells), **darkened but visible** the land glimpsed (54 tiles
+  around it, `FogMap.GLIMPSE`) with its interest points (gates, side gate and lair mini bosses, elite spots,
+  bosses), and **black** the rest; a fog saved before 4.20.15 gets its band back around the explored land on
+  loading. Wild creatures appear on the minimap only within sight (elites as gold
+  dots); a boss marker appears once its lair has been seen or glimpsed; zone names stay "???" until entered (map, camp
   waystone, saves screen). A species is known once one is defeated: the hero panel and the bestiary list only
   known species, a boss's health bar and the Endless boss banner say "???" until it has been beaten once, and the
   first kill of a species shows "New species".
@@ -716,7 +722,8 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
   this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.
   Since 4.14.0: the shaman's `level` and `xp` at the end of the last run (a death keeps them; the season `calendar`
   is also the day clock).
-- `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles), tied to the world layout it was explored on
+- `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles; since 4.20.15 "JNF2": explored then glimpsed
+  bits, older "JNFG" files are read), tied to the world layout it was explored on
   (`layoutHash`): a new world picture starts a new fog, a builder change that keeps the layout does not.
 - `records.properties`: Endless best score and wave, last slot played.
 - `keys.properties`: the key mapping (Java key codes, up to 3 per action).
