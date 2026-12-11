@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Overlay (key B): the stats of every species defeated at least once, one page per zone (regular species, then
- * elites, mini bosses and the boss). Strength is the power (health x damage) compared with the weakest species of
+ * elites, mini bosses and the boss). Strength (debug mode only, 4.20.2, #13) is the power compared with the weakest species of
  * the zone: it doubles from one species to the next. Bosses and mini bosses show their wild state (the guard) and
  * their army copy (always tamed when defeated); the hovered line gives the hero's stats.
  * Wild and army columns are grouped under colored headers; Lv is the level of the wild creature (the shaman's level
@@ -82,12 +82,21 @@ public final class BestiaryPanel {
         // Columns: the wild creature (what you fight) and the same species in your army (once tamed) in two groups
         int x0 = px + 14;
         int[] col = {x0, x0 + 34, x0 + 172, x0 + 208, x0 + 268, x0 + 328, x0 + 408, x0 + 468, x0 + 540, x0 + 590, x0 + 650};
+        // Strength (power vs the zone's weakest species) is shown in debug mode only (4.20.2, the user, #13): without it Lv
+        // takes its place and the names get the room
+        boolean strengthShown = com.example.app.debug.DevMode.available();
+        if (!strengthShown) {
+            col[2] = col[3];
+        }
         int hy = py + 136;
         int wildX = col[4] - 8, wildW = col[6] - 22 - wildX, armyX = col[6] - 8, armyW = col[8] - 22 - armyX;
         groupHeader(g2, wildX, hy - 40, wildW, "WILD", "the one you fight", WILD_HEAD, WILD_TEXT);
         groupHeader(g2, armyX, hy - 40, armyW, "IN YOUR ARMY", "once tamed", ARMY_HEAD, ARMY_TEXT);
         String[] head = {"", "Species", "Lv", "Strength", "Health", "Damage", "Health", "Damage", "Pack", "Kills", "Tamed"};
         for (int i = 1; i < head.length; i++) {
+            if (i == 3 && !strengthShown) {
+                continue;
+            }
             Color c = i == 4 || i == 5 ? WILD_TEXT : i == 6 || i == 7 ? ARMY_TEXT : Gui.GOLD;
             Gui.text(g2, head[i], col[i], hy, Gui.SMALL_BOLD, c);
         }
@@ -120,8 +129,10 @@ public final class BestiaryPanel {
             Gui.text(g2, Gui.fit(g2, t.displayName, Gui.SMALL_BOLD, col[2] - col[1] - 6), col[1], ty, Gui.SMALL_BOLD, kind != null ? kind : Gui.TEXT);
             int lv = w.levelOf(t);
             Gui.text(g2, String.valueOf(lv), col[2], ty, Gui.SMALL_BOLD, levelColor(lv, w.level));
-            double strength = strength(t, base);
-            Gui.text(g2, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Gui.num(strength)), col[3], ty, Gui.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), page));
+            if (strengthShown) {
+                double strength = strength(t, base);
+                Gui.text(g2, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Gui.num(strength)), col[3], ty, Gui.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), page));
+            }
             Gui.text(g2, Gui.num(t.hp), col[4], ty, Gui.SMALL_BOLD, WILD_TEXT);
             Gui.text(g2, Gui.num(t.dmg), col[5], ty, Gui.SMALL_BOLD, WILD_TEXT);
             Gui.text(g2, Gui.num(t.tamedHp), col[6], ty, Gui.SMALL_BOLD, ARMY_TEXT);
@@ -160,7 +171,7 @@ public final class BestiaryPanel {
             Gui.text(g2, "Bosses: wild = the gate guard, army = the far weaker copy you get each time you beat it.  Lv: vs yours.",
                     px + 16, dy + 18, Gui.SMALL, Gui.MUTED);
             int lx = px + 16;
-            String s = "Strength: power vs the zone's weakest species.  Names: ";
+            String s = strengthShown ? "Strength: power vs the zone's weakest species.  Names: " : "Names: ";
             Gui.text(g2, s, lx, dy + 36, Gui.SMALL, Gui.MUTED);
             lx += g2.getFontMetrics(Gui.SMALL).stringWidth(s);
             for (AnimalType.Kind k : new AnimalType.Kind[]{AnimalType.Kind.ELITE, AnimalType.Kind.MINIBOSS, AnimalType.Kind.BOSS}) {

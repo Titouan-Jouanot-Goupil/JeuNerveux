@@ -70,6 +70,7 @@ Each milestone is one commit; the version is in the commit message.
 | M61 | v4.19.0 | Wild regular species and elites fight like their army copy (#30, #32); in-game hand tuning of every species (Tune tab) | Done |
 | M62 | v4.20.0 | Zones 1-2 are the user's tuning sandbox and zones 3-10 follow their win rates; elites never above their zone's best species | Done |
 | M63 | v4.20.1 | The rival shamans' leaderboard is debug only (#22) | Done |
+| M64 | v4.20.2 | The bestiary's Strength column is debug only (#13) | Done |
 
 ---
 
@@ -1515,6 +1516,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M64 — v4.20.2: the bestiary's strength is debug only
+
+GitHub issue #13 (the user): "remove power multiple from bestiary -> debug only".
+- `BestiaryPanel`: the Strength column (power against the zone's weakest species) and its legend line are drawn in
+  debug mode only (`DevMode.available()`); without it the Lv column takes its place and species names get the room.
+- README-LARGE (keys table).
+
+Checks (scripted game sessions, a save with one species found, key B):
+- Without debug mode: no Strength column, Lv right after the name, legend "Names: elite mini boss boss".
+- With debug mode: Strength x1.0 shown, legend "Strength: power vs the zone's weakest species".
+- No errors.
 
 ## M63 — v4.20.1: the leaderboard is debug only
 

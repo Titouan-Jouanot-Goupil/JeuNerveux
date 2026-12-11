@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.1.jar
+java -jar build\libs\JeuNerveux-4.20.2.jar
 ```
 
 ### Launch options
@@ -159,7 +159,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
 | L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
-| B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
+| B | Bestiary: every species found with its level, strength in the zone (debug mode only since 4.20.2, #13), **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
