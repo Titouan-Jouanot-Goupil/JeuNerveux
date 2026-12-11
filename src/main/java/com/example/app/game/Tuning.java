@@ -1,0 +1,212 @@
+package com.example.app.game;
+
+import com.example.app.utils.FileUtils;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Hand tuning of the species (4.19.0, the user: "a complete tool that i can use in game while debugging that allows me
+ * to tune in game the health, strength of species and number per pack, along with each variant for wild, heroe and
+ * army"). Per species, six multipliers over its ladder stats (wild health and damage, army copy health and damage,
+ * hero health and damage when just unlocked; heroes still grow with kills) and a wild pack size that replaces the one
+ * of creatures.csv. Set in the debug panel (Tune tab), applied at once to the creatures already in the world, saved in
+ * {@code tuning.csv}: src/main/resources when the game runs from the project folder (it ships with the game), else the
+ * user's game folder (loaded before the packaged one, see FileUtils.loadFile).
+ */
+public final class Tuning {
+
+    public static final String FILE = "tuning.csv";
+    public static final int WILD_HP = 0, WILD_DMG = 1, ARMY_HP = 2, ARMY_DMG = 3, HERO_HP = 4, HERO_DMG = 5;
+    public static final String[] NAMES = {"wild_hp", "wild_dmg", "army_hp", "army_dmg", "hero_hp", "hero_dmg"};
+    /** Off while tools.BalanceSim tune calibrates the ladder (it must not undo the hand tuning). */
+    public static boolean on = true;
+    /** Where the last save went (shown in the debug panel), or the error. */
+    public static String lastSave = "";
+
+    private Tuning() {
+    }
+
+    /** Multiplier i of t (1 when tuning is off). */
+    public static double mul(AnimalType t, int i) {
+        return on ? t.tune[i] : 1;
+    }
+
+    /** True when t has any hand tuning. */
+    public static boolean tuned(AnimalType t) {
+        for (double m : t.tune) {
+            if (m != 1) {
+                return true;
+            }
+        }
+        return t.tunePackMin > 0;
+    }
+
+    /** Read tuning.csv (user game folder first, then the packaged one); missing file = no tuning. */
+    static void load() {
+        try (InputStream in = FileUtils.loadFile("", FILE);
+             BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            int n = 0;
+            while ((line = br.readLine()) != null) {
+                line = line.strip();
+                if (line.isEmpty() || line.startsWith("#") || line.startsWith("id,")) {
+                    continue;
+                }
+                String[] f = line.split(",", -1);
+                AnimalType t;
+                try {
+                    t = AnimalType.byId(f[0].trim());
+                } catch (IllegalArgumentException e) {
+                    System.out.println("[TUNING] unknown species " + f[0] + ", skipped");
+                    continue;
+                }
+                for (int i = 0; i < NAMES.length && i + 1 < f.length; i++) {
+                    if (!f[i + 1].isBlank()) {
+                        t.tune[i] = Double.parseDouble(f[i + 1].trim());
+                    }
+                }
+                if (f.length > 7 && !f[7].isBlank()) {
+                    String[] p = f[7].trim().split("-");
+                    t.tunePackMin = Integer.parseInt(p[0]);
+                    t.tunePackMax = Integer.parseInt(p.length > 1 ? p[1] : p[0]);
+                }
+                n++;
+            }
+            applyPacks();
+            if (n > 0) {
+                System.out.println("[TUNING] " + n + " species tuned by hand (" + FILE + ")");
+            }
+        } catch (java.io.FileNotFoundException e) {
+            // no hand tuning
+        } catch (Exception e) {
+            System.out.println("[TUNING] cannot read " + FILE + ": " + e);
+        }
+    }
+
+    /** Wild pack sizes: the hand-tuned one where set, else the one of creatures.csv. */
+    public static void applyPacks() {
+        for (AnimalType t : AnimalType.values()) {
+            if (on && t.tunePackMin > 0) {
+                t.packMin = t.tunePackMin;
+                t.packMax = Math.max(t.tunePackMin, t.tunePackMax);
+            } else {
+                t.packMin = t.csvPackMin;
+                t.packMax = t.csvPackMax;
+            }
+        }
+    }
+
+    /**
+     * Change multiplier i of t by `factor` (or set it to 1 when factor is 0), recompute every stat and rescale the
+     * creatures of that species already in the world (wild, army and heroes, the bots' too), keeping their health ratio.
+     */
+    public static void change(World w, AnimalType t, int i, double factor) {
+        double[] before = {t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg};
+        t.tune[i] = factor == 0 ? 1 : Math.max(1e-3, Math.min(1e3, t.tune[i] * factor));
+        AnimalType.layout();
+        rescaleLive(w, t, before);
+    }
+
+    /** Every multiplier of t back to 1 and its pack to the one of creatures.csv. */
+    public static void reset(World w, AnimalType t) {
+        double[] before = {t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg};
+        java.util.Arrays.fill(t.tune, 1);
+        t.tunePackMin = t.tunePackMax = 0;
+        AnimalType.layout();
+        applyPacks();
+        rescaleLive(w, t, before);
+    }
+
+    /** Wild pack size of t (min, max; clamped 1-40, max at least min). */
+    public static void setPack(AnimalType t, int min, int max) {
+        t.tunePackMin = Math.max(1, Math.min(40, min));
+        t.tunePackMax = Math.max(t.tunePackMin, Math.min(40, max));
+        applyPacks();
+        System.out.printf(Locale.ROOT, "[TUNING] %s: wild pack %d-%d (creatures.csv %d-%d)%n", t.id, t.packMin, t.packMax, t.csvPackMin, t.csvPackMax);
+    }
+
+    private static void rescaleLive(World w, AnimalType t, double[] before) {
+        int n = 0;
+        for (Unit u : w == null ? List.<Unit>of() : w.units) {
+            if (u.type != t || u.dead) {
+                continue;
+            }
+            int k = u.hero ? 4 : u.team != Unit.TEAM_WILD ? 2 : 0;
+            double now = k == 0 ? t.hp : k == 2 ? t.tamedHp : t.heroHp, nowDmg = k == 0 ? t.dmg : k == 2 ? t.tamedDmg : t.heroDmg;
+            double rh = before[k] > 0 ? now / before[k] : 1, rd = before[k + 1] > 0 ? nowDmg / before[k + 1] : 1;
+            double ratio = u.maxHp > 0 ? u.hp / u.maxHp : 1;
+            u.baseMaxHp *= rh;
+            u.maxHp *= rh;
+            u.hp = u.maxHp * ratio;
+            u.baseDmg *= rd;
+            u.dmg *= rd;
+            n++;
+        }
+        System.out.printf(Locale.ROOT, "[TUNING] %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), x%s; pack %d-%d; %d alive rescaled%n",
+                t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg),
+                String.join(" ", java.util.Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
+                t.packMin, t.packMax, n);
+    }
+
+    private static String num(double v) {
+        return String.format(Locale.ROOT, "%.4g", v);
+    }
+
+    /**
+     * Write every hand-tuned species to tuning.csv: src/main/resources (and build/resources/main) from the project
+     * folder, else the user's game folder. Returns where it went.
+     */
+    public static String save() {
+        List<String> out = new ArrayList<>();
+        out.add("# Hand tuning of the species (4.19.0): written by the debug panel's Tune tab (F12), read when the game starts.");
+        out.add("# Multipliers over each species' ladder stats (1 = untouched): wild health and damage, army copy health and damage,");
+        out.add("# hero health and damage when just unlocked (heroes still grow with kills). pack: wild pack size, min-max (empty = the");
+        out.add("# one of creatures.csv). tools/BalanceSim reports with it and tunes without it.");
+        out.add("id," + String.join(",", NAMES) + ",pack");
+        int n = 0;
+        for (AnimalType t : AnimalType.values()) {
+            if (!tuned(t)) {
+                continue;
+            }
+            StringBuilder sb = new StringBuilder(t.id);
+            for (double m : t.tune) {
+                sb.append(',').append(m == 1 ? "1" : String.format(Locale.ROOT, "%.4g", m));
+            }
+            sb.append(',').append(t.tunePackMin > 0 ? t.tunePackMin + "-" + t.tunePackMax : "");
+            out.add(sb.toString());
+            n++;
+        }
+        try {
+            Path src = Path.of("src", "main", "resources");
+            Path target, user = FileUtils.getUserGameDir().resolve(FILE);
+            String where;
+            if (Files.isDirectory(src)) {
+                target = src.resolve(FILE);
+                where = "src/main/resources/" + FILE + (Files.exists(user) ? " (but " + user + " overrides it: delete that one)" : "");
+                Files.write(target, out, StandardCharsets.UTF_8);
+                Path build = Path.of("build", "resources", "main");
+                if (Files.isDirectory(build)) {
+                    Files.write(build.resolve(FILE), out, StandardCharsets.UTF_8);
+                }
+            } else {
+                target = user;
+                where = "your game folder (.myapp/jeuNerveux/" + FILE + ")";
+                Files.write(target, out, StandardCharsets.UTF_8);
+            }
+            lastSave = n + " species saved: " + where;
+            System.out.println("[TUNING] written to " + target.toAbsolutePath().normalize());
+        } catch (Exception e) {
+            lastSave = "Save failed: " + e.getMessage();
+        }
+        System.out.println("[TUNING] " + lastSave);
+        return lastSave;
+    }
+}

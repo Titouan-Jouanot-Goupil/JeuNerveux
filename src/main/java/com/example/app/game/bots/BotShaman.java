@@ -290,8 +290,8 @@ public final class BotShaman {
             }
             for (AnimalType t : deployed) {
                 double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
-                hp += t.tamedHp * g;
-                dps += t.tamedDmg / t.atk * g;
+                hp += t.heroHp * g;
+                dps += t.heroDmg / t.atk * g;
             }
         }
         return new double[]{hp, dps};
@@ -1271,6 +1271,9 @@ public final class BotShaman {
         h.hero = true;
         h.setSize(t.tamedSize() * HeroRoster.SIZE_MUL, w.ts);
         h.speed = t.speed * HeroRoster.SPEED_MUL;
+        h.baseMaxHp = t.heroHp;     // 4.19.0: the army copy unless tuned by hand (Tuning)
+        h.baseDmg = t.heroDmg;
+        h.maxHp = h.hp = t.heroHp;
         double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
         h.rescale(g * minionHpMul(), g * minionDmgMul());
         h.hp = h.maxHp;

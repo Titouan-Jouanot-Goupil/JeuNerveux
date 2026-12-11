@@ -161,15 +161,15 @@ public class HeroRoster {
         Unit h = new Unit(t, Unit.TEAM_PLAYER, w.ts);
         h.hero = true;
         h.setSize(t.tamedSize() * SIZE_MUL, w.ts);
-        h.baseMaxHp = t.tamedHp;
-        h.baseDmg = t.tamedDmg;
+        h.baseMaxHp = t.heroHp;     // 4.19.0: the army copy unless tuned by hand (Tuning)
+        h.baseDmg = t.heroDmg;
         h.speed = t.speed * SPEED_MUL;
         h.maxHp = 1;
         h.hp = 1;
         applyStats(h, t);
         h.hp = h.maxHp;
-        System.out.printf(java.util.Locale.ROOT, "[HERO] %s x%.2f (%d kills): health %.0f, damage %.1f (tamed %.0f, %.1f)%n", t.id,
-                power(t), kills[t.ordinal()], h.maxHp, h.dmg, t.tamedHp, t.tamedDmg);
+        System.out.printf(java.util.Locale.ROOT, "[HERO] %s x%.2f (%d kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
+                power(t), kills[t.ordinal()], h.maxHp, h.dmg, t.heroHp, t.heroDmg);
         double angle = Math.random() * Math.PI * 2;
         h.setPosition(w.player.x + Math.cos(angle) * w.ts, w.player.y + Math.sin(angle) * w.ts * 0.6);
         if (w.isBlocked(h.x, h.y, h)) {

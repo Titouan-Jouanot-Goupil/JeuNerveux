@@ -67,6 +67,7 @@ Each milestone is one commit; the version is in the commit message.
 | M58 | v4.18.0 | Bots fight their chosen special fights out; luck measured again; elites, mini bosses and bosses retuned (tune 5) | Done |
 | M59 | v4.18.1 | Elite spots 40-60 tiles off the road, out of sight; bots give up a spot blocked by packs for 5 minutes | Done |
 | M60 | v4.18.2 | Bots past an open side gate keep playing the zone they earned and walk back to it | Done |
+| M61 | v4.19.0 | Wild regular species and elites fight like their army copy (#30, #32); in-game hand tuning of every species (Tune tab) | Done |
 
 ---
 
@@ -1512,6 +1513,43 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M61 — v4.19.0: wild = army copy, and hand tuning in game
+
+The user's power rule (issues #30 and #32: "casual species : army = wild = heroe; elite species : army = wild =
+heroe"; "the army version should not change for elites, only the wild version should be weaker to match army
+version"). The simulator then showed the elite rules could not all hold with wild = copy (a full army of a zone's
+weakest species often beats its elites, the user wants it to lose), so the user asked for a tool instead: "Make me a
+complete tool that i can use in game while debugging that allows me to tune in game the health, strength of species
+and number per pack, along with each variant for wild, heroe and army".
+- **Wild = army copy** for the 93 regular species and the 30 elites (`AnimalType.place`): no wild correction, no
+  extra wild health (`ELITE_TANK` and `wild_hp` gone for them; `creatures.csv`: their `fix_wild` = `fix_tamed`,
+  `wild_hp` empty). Army copies unchanged. Mini bosses and bosses keep their own wild state (x8, x10).
+- **Hand tuning** (`game/Tuning.java`, `tuning.csv`): per species six multipliers (health and damage of the wild
+  state, the army copy and the hero) and the wild pack size. Heroes now have their own stats (`AnimalType.heroHp`,
+  `heroDmg`: the copy's unless tuned), used by the player's roster, the bots (live and paper) and the bestiary.
+- **Debug panel, Tune tab** (F12, ninth tab, tabs now on 3 rows): search and pick a species, a table of its wild /
+  army copy / hero health and damage with multipliers and power against the army copy of the zone's strongest
+  species, x0.5 to x2 on a cell or a row, resets, wild pack min / max, Save. Changes rescale at once every creature
+  of that species in the world (bots' too) and log a `[TUNING]` line; Save writes `src/main/resources/tuning.csv`
+  from the project folder, else the user's game folder.
+- **BalanceSim:** reports with the hand tuning, tunes without it (`tune`, new `tuneguards` for mini bosses and
+  bosses only); new `elitewindow` (per elite, the strength range where a full army of the zone's weakest species
+  wins 10% or less and one of its strongest 95% or more); the elite table shows the weakest-species army too.
+- MECHANICS (stats, packs, kinds, three states, "Hand tuning"), README-LARGE (creatures, balance table, debug panel,
+  dev tools), READMEs (jar), FEATURE-DIFFICULTY.md.
+
+Checks:
+- Simulator, 4.18.2 against 4.19.0 (no hand tuning): a species inside its zone against the army of the one below
+  mean 55% -> 95% (zone 1 the same: it had no extra wild health); elites against a full army of the zone's strongest
+  species ~50% -> 100%, against one of its weakest 18-44% in zone 1, 3-65% in zone 2, mostly 50-100% further; mini
+  bosses mean 33% -> 36%; bosses 16-24% (the same); the next zone's weakest species 100% even without the boss copy
+  (was 13-26% with it, 0% without).
+- `elitewindow`: the user's two elite rules both hold for 28 of 30 elites between x0.9 and x12 the copy's stats
+  (zone 1 about x1.15-3.1), never for zone 10's Lava Drake and Kobold Warlord.
+- In game, two scripted sessions (`-Djn.autopilot.clicks`): Mouse wild x2, army x0.5, pack 3-5, saved; 59-69 live
+  mice rescaled each change; after a restart "1 species tuned by hand" and the tab shows the saved values. No
+  errors. Not measured yet: the pace of live bots with wild = copy.
 
 ## M60 — v4.18.2: bots stay in the zone they earned
 

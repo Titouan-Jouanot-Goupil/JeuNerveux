@@ -40,11 +40,11 @@ public final class AnimalType {
     public static final double ELITE_COPY_MIN = 2, ELITE_COPY_MAX = 4, BOSS_COPY = 3;
     public static final double[] MINI_COPY = {2.5, 3.5};
     /**
-     * Wild state of the special kinds: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this many
-     * times more health (bosses keep long fights rather than one-shot wipes, as their old 25-90 x health, 2-5 x damage
-     * did).
+     * Wild state of mini bosses and bosses: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this
+     * many times more health (bosses keep long fights rather than one-shot wipes, as their old 25-90 x health, 2-5 x
+     * damage did). Elites have no wild extra since 4.19.0 (the user: wild = army copy; they had ELITE_TANK 3).
      */
-    public static final double ELITE_TANK = 3, MINI_TANK = 8, BOSS_TANK = 10;
+    public static final double MINI_TANK = 8, BOSS_TANK = 10;
     /** A legend has these multipliers over its zone boss (the Ember Dragon), then its own fix_wild (tuned), and twice its rewards. */
     public static final double LEGEND_HP = 1.3, LEGEND_DMG = 1.2, LEGEND_REWARD = 2;
     /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
@@ -110,6 +110,15 @@ public final class AnimalType {
     private final double hpShape, dmgShape;
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
+    /**
+     * Hero stats when just unlocked (4.19.0): its army copy's ladder stats times the hand tuning (Tuning.HERO_*); the
+     * same as tamedHp / tamedDmg unless tuned. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
+     */
+    public double heroHp, heroDmg;
+    private double baseWildHp, baseWildDmg, baseTamedHp, baseTamedDmg;
+    /** Hand tuning (Tuning, debug panel Tune tab): six multipliers, and a wild pack size (0 = none). */
+    public final double[] tune = {1, 1, 1, 1, 1, 1};
+    public int tunePackMin, tunePackMax;
     /** Index of a regular species among its zone's (0 = the weakest; -1 for the special kinds). */
     public int zoneIndex = -1;
     /** Gold of one creature (Adventure): like essence, PACK_GOLD a pack in zone 1, x ZONE_GOLD per zone. */
@@ -118,13 +127,15 @@ public final class AnimalType {
      * Fighting strength corrections (CSV columns fix_wild, fix_tamed; measured by tools/BalanceSim tune): behaviors
      * make some species stronger or weaker than their stats (exploders die in their blast, healers and splitters
      * last longer...). Hp and damage are multiplied by these so that every species really fights like its rung,
-     * in the wild and in the army.
+     * in the wild and in the army. Since 4.19.0 (the user) regular species and elites use fix_tamed in the wild too:
+     * their fix_wild is left unused.
      */
     public double fixWild = 1, fixTamed = 1;
     /**
      * Wild health only (CSV column wild_hp, 4.16.0, tools/BalanceSim tune): packs hold at most 10 creatures (the
      * user), so a regular species that would need more is made tankier instead; the extra strength goes into health,
      * not damage (the user), so each hit lands like a creature of its rung and the shaman survives a few.
+     * Unused since 4.19.0 (the user: a regular species fights in the wild like its army copy).
      */
     public double wildHp = 1;
     public final boolean aggressive;
@@ -134,6 +145,8 @@ public final class AnimalType {
     public final int main, light, dark, accent;
     public final Set<String> features;
     public int packMin, packMax;
+    /** Pack size of creatures.csv (packMin / packMax may hold a hand-tuned one, see Tuning). */
+    public int csvPackMin, csvPackMax;
     public final int weight;
     public final String baseId, summonId;
     public final Color tint;
@@ -162,6 +175,8 @@ public final class AnimalType {
         String[] pack = f[13].trim().split("-");
         packMin = Integer.parseInt(pack[0]);
         packMax = Integer.parseInt(pack.length > 1 ? pack[1] : pack[0]);
+        csvPackMin = packMin;
+        csvPackMax = packMax;
         weight = Integer.parseInt(f[14].trim());
         baseId = opt(f, 15);
         summonId = opt(f, 16);
@@ -186,23 +201,27 @@ public final class AnimalType {
 
     /**
      * Stats of a creature on its ladder rung (second pass, once every species is known). Regular species: the rung
-     * of their wild and tamed state, each with its correction. Elites, mini bosses and bosses (4.16.0): the rung of their
-     * army copy; their wild state is fix_wild times the copy (and its kind's TANK times more health). Rewards follow
+     * of their army copy; since 4.19.0 (the user) the wild state of a regular species or an elite is its army copy.
+     * Elites, mini bosses and bosses (4.16.0): the rung of their army copy; the wild state of mini bosses and bosses
+     * is fix_wild times the copy (and its kind's TANK times more health). Rewards follow
      * `rewardRung` (special kinds: their zone's strongest species).
      */
     private void place(double rung, double rewardRung) {
         this.rung = rung;
         double mul = Progression.rungMul(rung);
-        double tank = switch (kind) {
-            case ELITE -> ELITE_TANK;
-            case MINIBOSS -> MINI_TANK;
-            case BOSS -> BOSS_TANK;
-            default -> 1;
-        };
-        hp = BASE_HP * mul * hpShape * fixWild * tank * wildHp;
-        dmg = BASE_DMG * mul * dmgShape * fixWild;
-        tamedHp = BASE_HP * mul * hpShape * fixTamed;
-        tamedDmg = BASE_DMG * mul * dmgShape * fixTamed;
+        baseTamedHp = BASE_HP * mul * hpShape * fixTamed;
+        baseTamedDmg = BASE_DMG * mul * dmgShape * fixTamed;
+        if (kind == Kind.REGULAR || kind == Kind.ELITE) {
+            // 4.19.0, the user (#30, #32: "army = wild = heroe ... should be always true"): a regular species or an elite
+            // fights in the wild exactly like its army copy (fix_wild and wild_hp no longer count for them)
+            baseWildHp = baseTamedHp;
+            baseWildDmg = baseTamedDmg;
+        } else {
+            double tank = kind == Kind.BOSS ? BOSS_TANK : MINI_TANK;
+            baseWildHp = BASE_HP * mul * hpShape * fixWild * tank * wildHp;
+            baseWildDmg = BASE_DMG * mul * dmgShape * fixWild;
+        }
+        applyTuning();
         rewards(rewardRung);
     }
 
@@ -212,11 +231,22 @@ public final class AnimalType {
      */
     private void placeLegend(AnimalType ref) {
         rung = ref.rung;
-        hp = ref.hp * LEGEND_HP * fixWild;
-        dmg = ref.dmg * LEGEND_DMG * fixWild;
-        tamedHp = ref.tamedHp * LEGEND_HP * fixTamed;
-        tamedDmg = ref.tamedDmg * LEGEND_DMG * fixTamed;
+        baseWildHp = ref.baseWildHp * LEGEND_HP * fixWild;
+        baseWildDmg = ref.baseWildDmg * LEGEND_DMG * fixWild;
+        baseTamedHp = ref.baseTamedHp * LEGEND_HP * fixTamed;
+        baseTamedDmg = ref.baseTamedDmg * LEGEND_DMG * fixTamed;
+        applyTuning();
         rewards(Progression.topRung(ref.zone));
+    }
+
+    /** Ladder stats times the hand tuning (4.19.0, Tuning): wild, army copy and hero, each on its own. */
+    private void applyTuning() {
+        hp = baseWildHp * Tuning.mul(this, Tuning.WILD_HP);
+        dmg = baseWildDmg * Tuning.mul(this, Tuning.WILD_DMG);
+        tamedHp = baseTamedHp * Tuning.mul(this, Tuning.ARMY_HP);
+        tamedDmg = baseTamedDmg * Tuning.mul(this, Tuning.ARMY_DMG);
+        heroHp = baseTamedHp * Tuning.mul(this, Tuning.HERO_HP);
+        heroDmg = baseTamedDmg * Tuning.mul(this, Tuning.HERO_DMG);
     }
 
     private void rewards(double rewardRung) {
@@ -260,6 +290,7 @@ public final class AnimalType {
                 ALL.add(t);
                 BY_ID.put(t.id, t);
             }
+            Tuning.load();     // 4.19.0: the hand tuning of the debug panel (tuning.csv), if any
             layout();
         } catch (Exception e) {
             throw new IllegalStateException("Cannot read creatures.csv", e);

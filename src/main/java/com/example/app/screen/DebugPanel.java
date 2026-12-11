@@ -9,7 +9,9 @@ import com.example.app.debug.DevTools;
 import com.example.app.debug.LogCapture;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
+import com.example.app.game.Tuning;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.handler.KeyHandler;
@@ -27,7 +29,7 @@ import java.util.Locale;
  */
 public final class DebugPanel {
 
-    public static final String[] TABS = {"Cheats", "Spawn", "World", "Overlays", "Autopilot", "Tools", "Log", "Bots"};
+    public static final String[] TABS = {"Cheats", "Spawn", "World", "Overlays", "Autopilot", "Tools", "Log", "Bots", "Tune"};
     private static int tab;
     /** Spawn tab: species filter, scroll, selection and pack size. */
     private static final StringBuilder search = new StringBuilder();
@@ -108,7 +110,7 @@ public final class DebugPanel {
                 logScroll = 0;
             }
         }
-        int cy = y + 104;
+        int cy = y + 44 + ((TABS.length + 3) / 4) * 30;
         Rect r = new Rect(x + 14, cy, W - 28, h - (cy - y) - 10);
         switch (tab) {
             case 0 -> cheats(gc, g, w, r);
@@ -118,7 +120,8 @@ public final class DebugPanel {
             case 4 -> autopilot(gc, g, w, r);
             case 5 -> tools(gc, g, r);
             case 6 -> lines(g, r, LogCapture.last(400), "Console (last 400 lines, wheel to scroll)");
-            default -> bots(gc, g, w, r);
+            case 7 -> bots(gc, g, w, r);
+            default -> tune(gc, g, w, r);
         }
         wheel = 0;
     }
@@ -237,38 +240,7 @@ public final class DebugPanel {
     }
 
     private static void spawn(GameCanvas gc, Graphics2D g, World w, Rect r) {
-        int y = r.y;
-        // Search box
-        g.setColor(typing ? new Color(60, 70, 95) : Gui.BUTTON);
-        g.fillRoundRect(r.x, y, r.w, 26, 8, 8);
-        Gui.text(g, "Search: " + search + (typing && (System.currentTimeMillis() / 400) % 2 == 0 ? "_" : ""), r.x + 8, y + 18,
-                Gui.SMALL_BOLD, Gui.TEXT);
-        if (Gui.hover(gc, r.x, y, r.w, 26) && gc.mouseH.leftClickClicked) {
-            gc.mouseH.consumeLeftClick();
-            typing = !typing;
-            gc.keyH.capturing = typing;
-        }
-        y += 32;
-        List<AnimalType> list = filtered();
-        int rowH = 20, rows = Math.max(4, (r.h - 200) / rowH);
-        scroll = Math.max(0, Math.min(Math.max(0, list.size() - rows), scroll + wheel * 3));
-        for (int i = 0; i < rows && scroll + i < list.size(); i++) {
-            AnimalType t = list.get(scroll + i);
-            int ry = y + i * rowH;
-            boolean sel = t.ordinal() == selected;
-            if (sel || Gui.hover(gc, r.x, ry, r.w, rowH)) {
-                g.setColor(sel ? new Color(90, 110, 150) : new Color(50, 58, 75));
-                g.fillRect(r.x, ry, r.w, rowH);
-                if (!sel && gc.mouseH.leftClickClicked) {
-                    gc.mouseH.consumeLeftClick();
-                    selected = t.ordinal();
-                }
-            }
-            String kind = t.boss ? (AnimalType.bossOfZone(t.zone) == t ? "boss" : "mini boss") : (t.isElite() ? "elite" : "");
-            Gui.text(g, String.format(Locale.ROOT, "z%d  %s", t.zone + 1, t.displayName), r.x + 6, ry + 15, Gui.SMALL, Gui.TEXT);
-            Gui.textRight(g, kind + "  " + t.id, r.x + r.w - 6, ry + 15, Gui.SMALL, Gui.MUTED);
-        }
-        y += rows * rowH + 8;
+        int y = speciesList(gc, g, r, r.y, Math.max(4, (r.h - 200) / 20), false);
         AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
         label(g, t == null ? "Click a species." : "Selected: " + t.displayName + String.format(Locale.ROOT,
                 "  (wild %s hp, %s dmg)", Gui.num(t.hp), Gui.num(t.dmg)), r.x, y + 4);
@@ -293,6 +265,165 @@ public final class DebugPanel {
         if (button(gc, g, r.x + 2 * (third + 8), y, third, "Gate mini boss") && t != null && alive && w.mode instanceof AdventureMode adv) {
             adv.debugSpawnGuard(t.zone);
         }
+    }
+
+    /**
+     * Search box and species list (Spawn and Tune tabs share the search and the selection): `rows` rows from y, only
+     * the hand-tuned species when tunedOnly. Returns the y below it.
+     */
+    private static int speciesList(GameCanvas gc, Graphics2D g, Rect r, int y, int rows, boolean tunedOnly) {
+        // Search box
+        g.setColor(typing ? new Color(60, 70, 95) : Gui.BUTTON);
+        g.fillRoundRect(r.x, y, r.w, 26, 8, 8);
+        Gui.text(g, "Search: " + search + (typing && (System.currentTimeMillis() / 400) % 2 == 0 ? "_" : ""), r.x + 8, y + 18,
+                Gui.SMALL_BOLD, Gui.TEXT);
+        if (Gui.hover(gc, r.x, y, r.w, 26) && gc.mouseH.leftClickClicked) {
+            gc.mouseH.consumeLeftClick();
+            typing = !typing;
+            gc.keyH.capturing = typing;
+        }
+        y += 32;
+        List<AnimalType> list = filtered();
+        if (tunedOnly) {
+            list.removeIf(t -> !Tuning.tuned(t));
+        }
+        int rowH = 20;
+        scroll = Math.max(0, Math.min(Math.max(0, list.size() - rows), scroll + wheel * 3));
+        for (int i = 0; i < rows && scroll + i < list.size(); i++) {
+            AnimalType t = list.get(scroll + i);
+            int ry = y + i * rowH;
+            boolean sel = t.ordinal() == selected;
+            if (sel || Gui.hover(gc, r.x, ry, r.w, rowH)) {
+                g.setColor(sel ? new Color(90, 110, 150) : new Color(50, 58, 75));
+                g.fillRect(r.x, ry, r.w, rowH);
+                if (!sel && gc.mouseH.leftClickClicked) {
+                    gc.mouseH.consumeLeftClick();
+                    selected = t.ordinal();
+                }
+            }
+            String kind = t.boss ? (AnimalType.bossOfZone(t.zone) == t ? "boss" : "mini boss") : (t.isElite() ? "elite" : "");
+            Gui.text(g, String.format(Locale.ROOT, "z%d  %s", t.zone + 1, t.displayName), r.x + 6, ry + 15, Gui.SMALL, Gui.TEXT);
+            Gui.textRight(g, kind + "  " + t.id, r.x + r.w - 6, ry + 15, Gui.SMALL, Gui.MUTED);
+        }
+        y += rows * rowH + 8;
+        return y;
+    }
+
+    /** Tune tab: selected stat (Tuning.WILD_HP...), health and damage together, only tuned species, unsaved changes. */
+    private static int tuneCell = Tuning.WILD_HP;
+    private static boolean tuneBoth = true, tunedOnly, tuneDirty;
+    private static final double[] FACTORS = {0.5, 0.8, 0.95, 1.05, 1.25, 2};
+    private static final String[] VARIANTS = {"Wild", "Army copy", "Hero"};
+
+    /**
+     * Tune tab (4.19.0, the user): health, damage and wild pack size of the selected species, for its wild state, its
+     * army copy and its hero, by hand. Changes apply at once to the creatures in the world; Save writes tuning.csv.
+     */
+    private static void tune(GameCanvas gc, Graphics2D g, World w, Rect r) {
+        int y = speciesList(gc, g, r, r.y, Math.max(4, Math.min(8, (r.h - 330) / 20)), tunedOnly);
+        AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
+        if (t == null) {
+            label(g, "Click a species to tune it.", r.x, y + 4);
+            y += 14;
+        } else {
+            String kind = t.boss ? (AnimalType.bossOfZone(t.zone) == t ? "boss" : "mini boss") : (t.isElite() ? "elite" : "regular");
+            Gui.text(g, Gui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + ")", Gui.SMALL_BOLD, r.w), r.x, y + 6,
+                    Gui.SMALL_BOLD, Gui.GOLD);
+            y += 14;
+            // Wild / army copy / hero rows: health and damage cells (click to pick), power against the zone's strongest
+            AnimalType top = AnimalType.strongestOf(Math.min(t.zone, 9));
+            double ref = Progression.power(top.tamedHp, top.tamedDmg / top.atk);
+            double[] hps = {t.hp, t.tamedHp, t.heroHp}, dmgs = {t.dmg, t.tamedDmg, t.heroDmg};
+            int c0 = r.x + 74, cw = 104;
+            Gui.text(g, "Health", c0 + 4, y + 8, Gui.SMALL, Gui.MUTED);
+            Gui.text(g, "Damage", c0 + cw + 8, y + 8, Gui.SMALL, Gui.MUTED);
+            Gui.textRight(g, "Power", r.x + r.w - 4, y + 8, Gui.SMALL, Gui.MUTED);
+            y += 12;
+            for (int v = 0; v < 3; v++) {
+                Gui.text(g, VARIANTS[v], r.x, y + 16, Gui.SMALL_BOLD, Gui.TEXT);
+                for (int c = 0; c < 2; c++) {
+                    int cell = v * 2 + c, cx = c0 + c * (cw + 4);
+                    boolean on = cell == tuneCell || (tuneBoth && cell / 2 == tuneCell / 2);
+                    g.setColor(on ? new Color(90, 110, 150) : Gui.BUTTON);
+                    g.fillRoundRect(cx, y, cw, 22, 6, 6);
+                    double m = t.tune[cell];
+                    String s = stat(c == 0 ? hps[v] : dmgs[v]) + String.format(Locale.ROOT, "  x%.2f", m);
+                    Gui.text(g, Gui.fit(g, s, Gui.SMALL, cw - 8), cx + 5, y + 15, Gui.SMALL, m != 1 ? Gui.GOLD : Gui.TEXT);
+                    if (Gui.hover(gc, cx, y, cw, 22) && gc.mouseH.leftClickClicked) {
+                        gc.mouseH.consumeLeftClick();
+                        tuneCell = cell;
+                    }
+                }
+                double p = Progression.power(hps[v], dmgs[v] / t.atk) / ref;
+                Gui.textRight(g, p >= 100 ? String.format(Locale.ROOT, "x%.0f", p) : String.format(Locale.ROOT, "x%.2f", p),
+                        r.x + r.w - 4, y + 15, Gui.SMALL, Gui.TEXT);
+                y += 26;
+            }
+            label(g, "Power vs the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
+            y += 14;
+            tuneBoth = toggle(gc, g, r.x, y, r.w, "Health and damage together", tuneBoth);
+            y += 30;
+            // Multiply the picked cell (or row)
+            int fw = (r.w - 5 * 4) / 6;
+            for (int i = 0; i < FACTORS.length; i++) {
+                if (button(gc, g, r.x + i * (fw + 4), y, fw, "x" + (FACTORS[i] == (int) FACTORS[i] ? String.valueOf((int) FACTORS[i]) : String.valueOf(FACTORS[i])))) {
+                    Tuning.change(w, t, tuneCell, FACTORS[i]);
+                    if (tuneBoth) {
+                        Tuning.change(w, t, tuneCell ^ 1, FACTORS[i]);
+                    }
+                    tuneDirty = true;
+                }
+            }
+            y += 30;
+            int half = (r.w - 8) / 2;
+            if (button(gc, g, r.x, y, half, tuneBoth ? "Reset row" : "Reset cell")) {
+                Tuning.change(w, t, tuneCell, 0);
+                if (tuneBoth) {
+                    Tuning.change(w, t, tuneCell ^ 1, 0);
+                }
+                tuneDirty = true;
+            }
+            if (button(gc, g, r.x + half + 8, y, half, "Reset species")) {
+                Tuning.reset(w, t);
+                tuneDirty = true;
+            }
+            y += 30;
+            // Wild pack size (new packs)
+            boolean packTuned = t.tunePackMin > 0;
+            Gui.text(g, String.format(Locale.ROOT, "Wild pack %d-%d", t.packMin, t.packMax), r.x, y + 16, Gui.SMALL_BOLD,
+                    packTuned ? Gui.GOLD : Gui.TEXT);
+            int bx = r.x + 118;
+            String[] pl = {"min -", "min +", "max -", "max +"};
+            for (int i = 0; i < 4; i++) {
+                if (button(gc, g, bx + i * 56, y, 52, pl[i])) {
+                    int min = t.packMin + (i == 0 ? -1 : i == 1 ? 1 : 0), max = t.packMax + (i == 2 ? -1 : i == 3 ? 1 : 0);
+                    Tuning.setPack(t, min, Math.max(min, max));
+                    tuneDirty = true;
+                }
+            }
+            y += 28;
+            label(g, String.format(Locale.ROOT, "creatures.csv %d-%d; new packs only. Hero: when unlocked.",
+                    t.csvPackMin, t.csvPackMax), r.x, y + 6);
+            y += 16;
+        }
+        int third = (r.w - 16) / 3;
+        if (button(gc, g, r.x, y, third, tuneDirty ? "Save *" : "Save")) {
+            Tuning.save();
+            tuneDirty = false;
+        }
+        tunedOnly = toggle(gc, g, r.x + third + 8, y, third, "Tuned only", tunedOnly);
+        int tuned = 0;
+        for (AnimalType s : AnimalType.values()) {
+            tuned += Tuning.tuned(s) ? 1 : 0;
+        }
+        Gui.textRight(g, tuned + " species tuned", r.x + r.w - 4, y + 17, Gui.SMALL, Gui.MUTED);
+        y += 30;
+        label(g, Tuning.lastSave.isEmpty() ? "Applies at once to creatures alive; Save keeps it (tuning.csv)." : Tuning.lastSave, r.x, y + 6);
+    }
+
+    /** A stat with a decimal under 100 (a mouse hits for 5.2), else the game's short form (1.09K). */
+    private static String stat(double v) {
+        return v < 100 ? String.format(Locale.ROOT, "%.1f", v) : Gui.num(v);
     }
 
     private static void world(GameCanvas gc, Graphics2D g, World w, Rect r) {

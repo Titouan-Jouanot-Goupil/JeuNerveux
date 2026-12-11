@@ -36,19 +36,27 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
 
 Stats of a species on rung r:
 
-- health = 40 x 1.59^r x role shape x correction (x wild health in the wild, see Packs)
+- health = 40 x 1.59^r x role shape x correction (x wild health in the wild, see Packs; since 4.19.0 mini bosses and
+  bosses only)
 - damage per hit = 5 x 1.59^r x role shape x correction
 
 The **role** (swarm, tank, assassin...) only moves strength between health and damage: every role has the same
 power (square root of health times damage per second) on the same rung. The **correction** (`fix_wild`, `fix_tamed` in `creatures.csv`, measured by
 `tools.BalanceSim tune`) compensates for behaviors (an exploder dies in its blast, a healer lasts longer...), so
-every species really fights like its rung. Wild and tamed creatures have their own correction.
+every species really fights like its rung. Wild and tamed creatures had their own correction; since 4.19.0 (the user,
+issues #30 and #32) a regular species or an elite fights in the wild **exactly like its army copy** (`fix_tamed`,
+`AnimalType.place`), only mini bosses and bosses keep a wild state of their own. Hand tuning goes on top (see
+[Hand tuning](#hand-tuning-the-tune-tab)).
 
 **Consequence:** the army's strength comes from *which species* it is made of. To beat a species you need an
 army of the species just below it, so you climb the ladder one capture at a time. Nothing else (levels, camp)
 makes the army hit harder.
 
 ### Packs: at most 10 creatures
+
+**Since 4.19.0** (the user: "casual species : army = wild = heroe") wild creatures have no extra health: a pack of 8-10
+is 8-10 army copies, and the army of the species just below beats a pack of its zone 95% of the time on average in the
+simulator (was 55%; zone 1 unchanged, it had none). The rest of this section is how it was until 4.18.2.
 
 A pack holds **at most 10 creatures** (4.16.0, the user). The pack sizes are tuned so that an army of the species
 just below wins about half of the time (`tools.BalanceSim tune`): in zone 1 by the number of creatures (3-7 a pack);
@@ -59,7 +67,7 @@ in zone 2, x2-x3 in zone 3, x3-x8 in zones 4-5, x5-x12 in zones 6-8, x9-x19 in z
 species is the tankiest (x13 in zone 2 up to x44 in zone 9: its entrance needs the zone boss's copy), and two are
 high for their behaviour (Ice Slime x36, Wyvern x73).
 
-**Exploders** die in their own blast, so no amount of health lets 8-10 of them beat a big army: an exploder species
+Until 4.18.2, **exploders** die in their own blast, so no amount of health lets 8-10 of them beat a big army: an exploder species
 takes the wild health of the regular species around it in its zone (the geometric mean of the one before and the
 one after, the user's rule). Its packs are easy to beat, but each blast still hits up to 4 creatures.
 
@@ -78,8 +86,8 @@ before it: elites over the zone's strongest regular species, mini bosses over it
 
 | Kind | Per zone | Where | Army copy (power) | Wild | Taming | Hero after |
 |---|---|---|---|---|---|---|
-| **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | Its rung (packs of at most 10, see [Packs](#packs-at-most-10-creatures)) | 50% (+5% per Taming rank) | 8 kills |
-| **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold square on the minimap once seen); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **2 to 4 times** the zone's strongest regular species (weakest elite x2, strongest x4) | x3 health, then tuned (`fix_wild`) | 50% (+5% per Taming rank) | 3 kills |
+| **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | = its army copy (4.19.0, the user; packs of at most 10, see [Packs](#packs-at-most-10-creatures)) | 50% (+5% per Taming rank) | 8 kills |
+| **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold square on the minimap once seen); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **2 to 4 times** the zone's strongest regular species (weakest elite x2, strongest x4) | = its army copy (4.19.0, the user, #30; was x3 health, then tuned) | 50% (+5% per Taming rank) | 3 kills |
 | **Mini boss** | 2 (zones 1-9) | At a **side gate** (its first defeat opens the gate for good) or, in a zone with fewer side gates than mini bosses, at a **lair** (a clearing off the road, `WorldInfo.lairs`, a mini boss dot on the minimap until beaten); back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | **x2.5 and x3.5** the zone's strongest elite | x8 health, then tuned | **Always** | 3 kills |
 | **Zone boss** | 1 | Near the gate to the next zone | **x3** the zone's strongest mini boss (zone 10: strongest elite) | x10 health, then tuned | **Always** | 3 kills |
 
@@ -88,9 +96,10 @@ A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster
 1. **Army copy**: the creature you get when you tame it (elites at the taming chance; bosses and mini bosses
    always, a full army swaps out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
    wild size with a **silver crown**. Every defeat adds one more copy (they stack).
-2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (x1.3 size, gold crown) and grows with every
+2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (unless tuned by hand, 4.19.0) (x1.3 size, gold crown) and grows with every
    further defeat like every hero (x1.82 health and damage after 100 defeats, x2.79 after 3000).
-3. **Wild**: the copy with more health (elite x3, mini boss x8, boss x10, `AnimalType.*_TANK`), then health and
+3. **Wild**: elites (4.19.0, the user): the copy itself. Mini bosses and bosses: the copy with more health (mini boss
+   x8, boss x10, `AnimalType.*_TANK`; elites had x3 until 4.18.2), then health and
    damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
    after a defeat.**
 
@@ -100,10 +109,21 @@ Bolt), a full army of the zone's strongest regular species (80% to 100% of its s
 
 | Fight | Heroes deployed (just unlocked) | Target |
 |---|---|---|
-| An elite | none | 1 in 2 |
+| An elite | none | 1 in 2 (4.19.0: wild = copy, won 100%; the user wants a full army of the zone's weakest species to lose: hand tuning) |
 | A mini boss, first defeat | the zone's elites | 1 in 3 |
 | The zone boss, first defeat | the zone's elites and mini bosses (the strongest 5) | 1 in 5 |
-| The next zone's weakest species | the same, plus one boss copy | about 1 in 5; 5% or less without the copy |
+| The next zone's weakest species | the same, plus one boss copy | about 1 in 5; 5% or less without the copy (4.19.0: 100% either way, no extra wild health) |
+
+### Hand tuning (the Tune tab)
+
+Since 4.19.0 (the user: "a complete tool that i can use in game while debugging"), every species can be tuned by
+hand on top of the ladder (`game/Tuning.java`, the debug panel's **Tune** tab, F12): six multipliers, **health and
+damage** of its **wild** state, its **army copy** and its **hero** (when unlocked; a hero still grows with its kills
+from there), each on its own (all 1: wild = army copy = hero for regular species and elites), and its **wild pack
+size** (new packs). A change applies at once to the creatures of that species in the world, wild, tamed and heroes,
+the bots' too (their health ratio kept). They are kept in `tuning.csv` (`id,wild_hp,wild_dmg,army_hp,army_dmg,
+hero_hp,hero_dmg,pack`, read at start: the user's game folder first, then the one shipped in `src/main/resources`).
+`tools.BalanceSim` reports with it and leaves it out while it tunes (`tune`, `tuneguards`), so a tune never undoes it.
 
 **Luck and the simulator** (4.16.0, measured again in 4.18.0). A simulated fight alone is nearly sure: a big army
 against a few strong foes flips from won to lost within a few percent of strength, so 1 in 2, 1 in 3 and 1 in 5

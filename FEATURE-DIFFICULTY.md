@@ -244,10 +244,25 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   at a median 254 min (3 left = run SG11: two rivals stuck at a rock 20 tiles from the start camp all run, "going to
   its camp", 1200 spells); zone 2 deaths 6.5 a bot (L9 3.4: its zone 3 deaths now count in zone 2, total similar).
   No errors: passes, committed v4.18.2 (M60).
-- **Power rule, open conflict** (2026-12-11): asked about "a full army of the worst species isn't even a match", the
-  user chose "The weak army should lose". With wild elite = its army copy (kept), a full zone 1 army (8-10) of the
-  zone's weakest species should win by a Lanchester estimate: wild = army cannot fully hold. Ask the user how before
-  changing anything (e.g. elite copies stronger, or wild elites somewhat above their copy).
+- Power rule, elites (2026-12-11): asked about "a full army of the worst species isn't even a match", the user chose
+  "The weak army should lose". My first estimate (even the weakest army wins) was wrong: a zone's ladder spans x11-x69
+  in power (zone 1: mouse 38, mole 2318; elite copies 5014-12530). Full army ~ N^1.5 x one creature (N = 8 + 4 x zone
+  index at the exit level): with wild elite = copy, the weakest species's army has 0.07-0.45x the best elite in zones
+  1-5 (loses), but from zone 6 big armies (28-44) reach 1-5x the weaker elites: check in BalanceSim, report to the user.
+  Mini boss / boss copies and wild unchanged -> their win ratios stay (attacking armies unchanged). Stat power (no boss
+  abilities) cannot judge #31 or boss << wild: use BalanceSim fights.
+- Wild = copy built (4.19.0): AnimalType.place, regular + elite base wild = base tamed; creatures.csv fix_wild =
+  fix_tamed, wild_hp empty for them; BalanceSim tune keeps it (tuneGuards for minis / bosses only, mode tuneguards).
+  Sim (build/sim/report-before.txt vs report-after.txt): species inside zone 55% -> 95% mean (zone 1 unchanged);
+  elites vs strongest army 100%, vs weakest army 18-44% zone 1, 3-65% zone 2, mostly 51-100% from zone 3; minis
+  33 -> 36%; bosses 16-24% same; next zone's weakest 100% with or without the boss copy (was 13-26% / 0%).
+  elitewindow (build/sim/elitewindow.txt): both elite rules hold between x0.9 and x12 the copy (zone 1 x1.15-3.1),
+  never for Lava Drake and Kobold Warlord -> conflicts with "wild = copy" for elites. Asked which gives way.
+- User, 2026-12-11: "Make me a complete tool that i can use in game while debugging that allows me to tune in game
+  the health, strength of species and number per pack, along with each variant for wild, heroe and army".
+  Built: game/Tuning.java (6 multipliers + pack, tuning.csv, rescales live units, logs [TUNING]), AnimalType.heroHp /
+  heroDmg (roster, bots, bestiary, sim), debug panel Tune tab. Tested with two scripted sessions (TUNE-01..04 ✅).
+  Committed v4.19.0 (M61, not pushed). Next: the user tunes zones 1-2 by hand; then a live bot pace run.
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.
