@@ -81,6 +81,7 @@ Each milestone is one commit; the version is in the commit message.
 | M72 | v4.20.10 | Packs forget you as soon as you are out of their range (#28) | Done |
 | M73 | v4.20.11 | Roaming elites at night only; elite spots day and night (#27, first part) | Done |
 | M74 | v4.20.12 | Bosses and mini bosses fight the nearest creature (#29, first part) | Done |
+| M75 | v4.20.13 | Camp upgrades at a camp hut during a run (#12) | Done |
 
 ---
 
@@ -1526,6 +1527,23 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M75 — v4.20.13: camp upgrades at a camp hut
+
+GitHub issue #12 (the user): "upgrade camp essence without dying"; asked where: "at camp without dying".
+- U (`Keybinds.Action.CAMP`) at a camp hut (within 4 tiles, `AdventureMode.atCampHut`) opens `screen/CampPanel`: the
+  Shaman Camp's rows (`CampScreen.drawUpgradeRows`, shared), the game paused. Escape, U or Close shut it; it closes
+  when the shaman leaves the hut.
+- This run's essence is spent first, then the camp's (`World.spendRunEssence`); the rank applies at once
+  (`World.applyBoughtRank`: Vitality keeps the health ratio, Leadership, Swiftness, abilities...), Companions from the
+  next run; the run is saved after each purchase. The hut prompt reads "[H] Heroes   [U] Camp upgrades".
+- README-LARGE (keys, camp huts, essence), MECHANICS (camp upgrades).
+
+Checks (game, a save with 500 essence, idle at the start hut):
+- U opens the panel; Vitality and Leadership bought: essence 500 -> 460, shaman health 100 -> 112 at once, the
+  panel closes with Escape, the hut prompt shows U. Screenshots.
+- A resumed run with 100 run essence: Vitality rank 2 (30) is paid from it (run 100 -> 70, camp 460 kept).
+- No errors.
 
 ## M74 — v4.20.12: bosses fight the nearest creature
 

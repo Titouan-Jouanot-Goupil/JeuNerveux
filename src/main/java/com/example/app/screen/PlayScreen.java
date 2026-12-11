@@ -26,6 +26,8 @@ public class PlayScreen implements Screen {
     private com.example.app.game.bots.BotShaman talk;
     private boolean leaderboard;
     private boolean achievements;
+    /** Camp upgrades at a camp hut (4.20.13, the user, #12). */
+    private boolean camp;
     /** World map drag: the pointer at the last frame while the left button is held. */
     private boolean dragging;
     private int dragX, dragY;
@@ -46,7 +48,8 @@ public class PlayScreen implements Screen {
         if (!controls.isOpen()) {
             // Escape or the Pause keys: close the open panel, else pause / resume
             if (gc.keyH.backPressed() && !world.ending) {
-                if (heroPanel || bestiary || shop >= 0 || talk != null || leaderboard || achievements) {
+                if (heroPanel || bestiary || shop >= 0 || talk != null || leaderboard || achievements || camp) {
+                    camp = false;
                     achievements = false;
                     leaderboard = false;
                     heroPanel = false;
@@ -77,10 +80,21 @@ public class PlayScreen implements Screen {
             if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
                 shop = -1;
             }
+            if (gc.keyH.isPressed(Action.CAMP)) {
+                if (camp) {
+                    camp = false;
+                } else if (canOpen && !heroPanel && !bestiary && shop < 0 && talk == null
+                        && world.mode instanceof AdventureMode adv && adv.atCampHut()) {
+                    camp = true;
+                }
+            }
+            if (camp && (heroPanel || bestiary || paused || world.ending || !(world.mode instanceof AdventureMode adv && adv.atCampHut()))) {
+                camp = false;
+            }
             if (gc.keyH.isPressed(Action.LEADERBOARD) && hasLeaderboard() && (canOpen || leaderboard)) {
                 leaderboard = !leaderboard;
             }
-            if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || world.ending)) {
+            if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || camp || world.ending)) {
                 leaderboard = false;
             }
             if (gc.keyH.isPressed(Action.RIVALS) && canOpen && !world.bots.isEmpty()) {
@@ -131,8 +145,8 @@ public class PlayScreen implements Screen {
             bestiary = false;
         }
         // The hero panel, the bestiary, the leaderboard and the world map keep the game running (the shaman still
-        // moves and fights); the pause menu, a shop, a talk and the achievements pause it
-        world.paused = paused || shop >= 0 || talk != null || achievements;
+        // moves and fights); the pause menu, a shop, a talk, the camp upgrades and the achievements pause it
+        world.paused = paused || shop >= 0 || talk != null || achievements || camp;
         world.update(dt);
     }
 
@@ -166,6 +180,9 @@ public class PlayScreen implements Screen {
         }
         if (shop >= 0) {
             ShopPanel.draw(gc, g2, world, shop);
+        }
+        if (camp && !paused && !CampPanel.draw(gc, g2, world)) {
+            camp = false;
         }
         if (talk != null && !TalkPanel.draw(gc, g2, world, talk)) {
             talk = null;

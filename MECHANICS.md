@@ -528,6 +528,9 @@ reward packs (elites 2, mini bosses 4, bosses 8) and the cycle's reward bonus. P
 
 ## Camp upgrades at a glance
 
+Bought in the Shaman Camp between runs, or at a camp hut during a run (U, 4.20.13, the user, #12): there this run's
+essence is spent first, then the camp's, and the rank applies at once (Companions from the next run).
+
 | Upgrade | Per rank | Max | First rank (essence) | Each rank costs | Affects |
 |---|---|---|---|---|---|
 | Vitality | +12% health | 25 | 20 | x1.5 | Shaman health |

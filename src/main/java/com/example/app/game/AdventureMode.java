@@ -347,10 +347,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return best;
     }
 
+    /** The shaman stands at a camp hut: heroes are changed and camp upgrades bought there (4.20.13, #12). */
+    public boolean atCampHut() {
+        return nearestHutTiles() <= CampHut.REACH_TILES;
+    }
+
     /** Heroes are deployed and recalled at a camp hut only. */
     @Override
     public boolean canChangeHeroes() {
-        return nearestHutTiles() <= CampHut.REACH_TILES;
+        return atCampHut();
     }
 
     @Override
@@ -1204,9 +1209,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, Merchants.COLORS[flock]);
         }
 
-        // Camp hut: heroes can be changed here
-        if (flock < 0 && !w.ending && !w.minimap.isWorldMap() && w.heroes.unlockedCount() > 0 && canChangeHeroes()) {
-            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] Change heroes at the camp hut";
+        // Camp hut: heroes are changed and camp upgrades bought here (4.20.13, #12)
+        if (flock < 0 && !w.ending && !w.minimap.isWorldMap() && atCampHut()) {
+            String camp = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.CAMP) + "] Camp upgrades";
+            String prompt = w.heroes.unlockedCount() > 0
+                    ? "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] Heroes   " + camp
+                    : camp + " at the camp hut";
             Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
             Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, new Color(140, 220, 140));
         }

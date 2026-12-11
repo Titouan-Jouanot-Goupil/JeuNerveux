@@ -37,6 +37,7 @@ public final class Keybinds {
         RIVALS("Army: attack rival shamans or not", KeyEvent.VK_R),
         LEADERBOARD("Rival shamans leaderboard (debug)", KeyEvent.VK_L),
         HEROES("Hero panel", KeyEvent.VK_H),
+        CAMP("Camp upgrades (at a camp hut)", KeyEvent.VK_U),
         BESTIARY("Bestiary (species stats)", KeyEvent.VK_B),
         MAP("Minimap / world map", KeyEvent.VK_M),
         MAP_ZOOM_IN("World map: zoom in", KeyEvent.VK_ADD, KeyEvent.VK_EQUALS, KeyEvent.VK_PAGE_UP),

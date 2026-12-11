@@ -1335,6 +1335,21 @@ public class World {
 
     /** Apply camp upgrade ranks (indexed by Upgrade.ordinal; all zero for a fresh Endless run). */
     public void applyUpgrades(int[] ranks) {
+        applyRankStats(ranks);
+        int swift = ranks[Upgrade.SWIFTNESS.ordinal()];
+        if (player != null) {
+            player.speed *= 1 + 0.05 * swift;
+            refreshPlayerStats();
+            player.hp = player.maxHp;
+        }
+        updateArmyCap();
+        for (int i = 0; i < ranks[Upgrade.COMPANIONS.ordinal()]; i++) {
+            addStartingMinion(companionType());
+        }
+    }
+
+    /** The run's values of the camp ranks (no shaman speed, health or companions). */
+    private void applyRankStats(int[] ranks) {
         java.util.function.ToIntFunction<Upgrade> s = u -> ranks[u.ordinal()];
         hpUpgradeMul = 1 + 0.12 * s.applyAsInt(Upgrade.VITALITY);
         captureChance = Math.min(1, CAPTURE_CHANCE + 0.05 * s.applyAsInt(Upgrade.TAMING));
@@ -1344,16 +1359,42 @@ public class World {
         abilities.unlocked[Abilities.WAR_CRY] = s.applyAsInt(Upgrade.WAR_CRY) > 0;
         abilities.unlocked[Abilities.SPIRIT_BOLT] = s.applyAsInt(Upgrade.SPIRIT_BOLT) > 0;
         potionChance = POTION_CHANCE + 0.02 * s.applyAsInt(Upgrade.HERBALISM);
-        int swift = s.applyAsInt(Upgrade.SWIFTNESS);
+        dashCooldownMax = DASH_COOLDOWN * (1 - 0.08 * s.applyAsInt(Upgrade.SWIFTNESS));
+    }
+
+    /**
+     * A camp rank bought during the run at a camp hut (4.20.13, the user, #12 "upgrade camp essence without dying"):
+     * it applies at once (Vitality keeps the shaman's health ratio), but Companions, which only fill the army at a
+     * run's start, from the next run. {@code oldRank} is the rank before the purchase.
+     */
+    public void applyBoughtRank(int[] ranks, Upgrade u, int oldRank) {
+        applyRankStats(ranks);
         if (player != null) {
-            player.speed *= 1 + 0.05 * swift;
-            dashCooldownMax = DASH_COOLDOWN * (1 - 0.08 * swift);
+            if (u == Upgrade.SWIFTNESS) {
+                player.speed *= (1 + 0.05 * ranks[u.ordinal()]) / (1 + 0.05 * oldRank);
+            }
             refreshPlayerStats();
-            player.hp = player.maxHp;
         }
         updateArmyCap();
-        for (int i = 0; i < s.applyAsInt(Upgrade.COMPANIONS); i++) {
-            addStartingMinion(companionType());
+        System.out.printf("[CAMP] %s rank %d bought at a camp hut during the run%n", u.displayName, ranks[u.ordinal()]);
+    }
+
+    /**
+     * Essence that can be spent at a camp hut during the run: the camp's plus this run's. {@link #spendRunEssence}
+     * spends this run's first.
+     */
+    public int essenceAtHut(SaveData save) {
+        return save.essence + (int) essenceEarned;
+    }
+
+    /** Moves up to {@code cost} of this run's essence into the camp's, so that the camp can pay it (see buy). */
+    public void spendRunEssence(SaveData save, int cost) {
+        int take = Math.min(cost, (int) essenceEarned);
+        if (take > 0) {
+            essenceEarned -= take;
+            stats.essence = (int) essenceEarned;
+            save.essence += take;
+            save.totalEssence += take;
         }
     }
 

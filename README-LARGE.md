@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.12.jar
+java -jar build\libs\JeuNerveux-4.20.13.jar
 ```
 
 ### Launch options
@@ -159,6 +159,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
 | L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
+| U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
 | B | Bestiary: every species found with its level, strength in the zone (debug mode only since 4.20.2, #13), **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
@@ -273,7 +274,11 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   start and at every opened waystone (it appears when the boss before it falls), marked on the minimap and the
   world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
   shows them, with the distance to the nearest hut. A hero unlocked away from a hut waits in the panel ("Deploy
-  it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
+  it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Heroes   [U] Camp upgrades" is shown. Endless has no huts and no limit.
+  **Camp upgrades at a hut** (4.20.13, the user, #12: "upgrade camp essence without dying", "at camp without dying"):
+  U opens the Shaman Camp's upgrades within 4 tiles of a hut (game paused, `screen/CampPanel`). This run's essence is
+  spent first, then the camp's; a rank applies at once (Vitality keeps the health ratio, Leadership and Swiftness
+  at once), Companions from the next run. The run's essence left is banked when it ends, as before.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s; two
   shockwaves, a burst on each creature and an ember ring under it while the buff lasts, 4.20.8, #16),
   Spirit Bolt (every enemy around you takes 10 % of your max health, 16 s). War Cry and Spirit Bolt are bought in the
@@ -282,7 +287,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 - **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not). Within 2 tiles
   of a camp hut the whole party (shaman, army, heroes) heals 10 % a second, fight or not; rivals too (4.20.7, #11).
 - **Spirit Essence** (Adventure): from every kill, every level and the victory. Kept by the save even when you
-  die or abandon. Spent in the **Shaman Camp** on 10 permanent upgrades: Vitality, Leadership, Companions,
+  die or abandon. Spent in the **Shaman Camp**, or at a camp hut during a run (U, 4.20.13), on 10 permanent upgrades: Vitality, Leadership, Companions,
   Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt. Every rank costs more than the last
   (4.1.0: Leadership **x3** per rank, Vitality x1.5, the others x1.8 to x2.5), so 20 minutes of a zone's essence
   buy a known rank: Leadership 3 in zone 1, 4 in zones 3-5, 7 in zone 10 (table in MECHANICS).
