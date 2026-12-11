@@ -82,6 +82,7 @@ Each milestone is one commit; the version is in the commit message.
 | M73 | v4.20.11 | Roaming elites at night only; elite spots day and night (#27, first part) | Done |
 | M74 | v4.20.12 | Bosses and mini bosses fight the nearest creature (#29, first part) | Done |
 | M75 | v4.20.13 | Camp upgrades at a camp hut during a run (#12) | Done |
+| M76 | v4.20.14 | Fewer trees in the zone 2 forest (#21) | Done |
 
 ---
 
@@ -1527,6 +1528,23 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M76 — v4.20.14: fewer trees in Thornwood Forest
+
+GitHub issue #21 (the user), asked what was meant: "put less trees to allow to move more easily".
+- The forest (zone 2) was 42% trees and rocks on its open land; the other zones 7-29% (new report line "Obstacle cover
+  of the land"). Now 25%: `WorldBuilder.thinForest` keeps pines only above a noise of 0.61 (was 0.55) and leafy trees
+  above 0.68 (0.63), the closed-in clearings the builder had filled included.
+- Done after every placement, without random draws, so roosts, lairs, elite spots, bosses and side gates stay where
+  they were (changing the thresholds in the dressing moved every spot of every zone: rejected). A tree whose cut
+  would open a way into a zone with its gate closed, or leave an unreachable clearing, stays (890).
+- `WorldBuilder.VERSION` 9 (cached worlds rebuilt); `LAYOUT_VERSION` stays 3, so saves keep their explored map.
+- README-LARGE (world).
+
+Checks:
+- World built offline: zone 2 25% (other zones unchanged), "placements identical" to 4.20.13 (roosts, lairs, elite
+  spots, bosses, side gates, road), no warnings. Overview before / after: `build/forest-4.20.14.png`.
+- Game (dev, teleport to zone 2, hunting 70 s): the cached world rebuilt itself (report: 25%), no errors; screenshots.
 
 ## M75 — v4.20.13: camp upgrades at a camp hut
 

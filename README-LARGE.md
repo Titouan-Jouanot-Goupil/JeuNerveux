@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.13.jar
+java -jar build\libs\JeuNerveux-4.20.14.jar
 ```
 
 ### Launch options
@@ -362,6 +362,11 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   and drawn as white streaks.
 - **Islets**: open ground of their biome (the world builder clears their forests and rocks but for a few trees),
   with no spawns; the world map shows them once explored.
+- **Thornwood Forest** (zone 2): thinned in 4.20.14 (the user, #21: "put less trees to allow to move more easily"):
+  its trees and rocks cover 25 % of its open land instead of 42 % (the other zones 7 to 29 %; `build_report.txt`,
+  "Obstacle cover"). `WorldBuilder.thinForest` cuts them after every placement (pines below a noise of 0.61, was
+  0.55), so roosts, lairs and elite spots stay where they were; a tree whose cut would open a way past a closed gate
+  or an unreachable clearing stays. Cached worlds are rebuilt (`WorldBuilder.VERSION` 9); saves keep their map.
 - **Ashborn Phoenix** (`game/Phoenix`, creatures.csv `ashborn_phoenix`, kind `legend`): no zone list, rung, spawn
   pool or gate. Always simulated outside the world's units: perched on an islet for 90 to 180 s, then flying to
   another (far ones preferred) along a curve at 11 tiles a second, flapping and gliding, high in the sky layer

@@ -29,11 +29,11 @@ import static com.example.app.tile.Tiles.*;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 8;
+    public static final int VERSION = 9;
     /**
      * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
      * gates while it stays the same (4 only added the merchant roosts, 5 cleared the islets, 6 added the mini boss
-     * lairs, 7 the elite spots and 8 moved them further from the road, so it is still 3).
+     * lairs, 7 the elite spots, 8 moved them further from the road and 9 thinned the forest, so it is still 3).
      */
     public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
@@ -105,6 +105,8 @@ public final class WorldBuilder {
     private int cols, rows;
     private byte[] tcls, tzone, tbiome, ground, decor, obstacle;
     private boolean[] road;
+    /** Tiles whose tree or rock comes from the biome (its noise in dressLand, or a filled pocket): the only ones thinForest may cut. */
+    private boolean[] grown;
 
     private WorldBuilder(Progress progress, List<String> report) {
         this.progress = progress == null ? (w, f) -> { } : progress;
@@ -207,6 +209,8 @@ public final class WorldBuilder {
         placeLairs(info);
         placeEliteSpots(info);
         writeRoadWaypoints(info);
+        thinForest(info);
+        reportCover();
         WorldStore.save(info, ground, decor, obstacle, tzone);
         progress.step("Done", 1.0);
         return info;
@@ -1314,6 +1318,7 @@ public final class WorldBuilder {
         tgate = new int[n];
         Arrays.fill(tgate, -1);
         road = new boolean[n];
+        grown = new boolean[n];
         double warp = 0.45;
         for (int r = 0; r < rows; r++) {
             for (int c = 0; c < cols; c++) {
@@ -1535,8 +1540,10 @@ public final class WorldBuilder {
         }
         if (n1 > b.thr2() && b.obst2() != 0) {
             obstacle[i] = (byte) b.obst2();
+            grown[i] = true;
         } else if (n1 > b.thr1()) {
             obstacle[i] = (byte) b.obst1();
+            grown[i] = true;
         } else if (b.obst2() == CACTUS && roll < 0.02) {
             obstacle[i] = (byte) CACTUS;
         } else if (roll < b.p1()) {
@@ -1787,10 +1794,86 @@ public final class WorldBuilder {
         for (int i = 0; i < dist.length; i++) {
             if (dist[i] < 0 && walkable(i) && tcls[i] != SEA && tzone[i] != (byte) 255) {
                 obstacle[i] = (byte) STYLE[tbiome[i]].obst1();
+                grown[i] = true;
                 filled++;
             }
         }
         report.add("Filled " + filled + " unreachable tiles");
+    }
+
+    /** Biome of the forest (zone 2, Thornwood Forest) in {@link #STYLE}. */
+    private static final int FOREST = 1;
+    /**
+     * 4.20.14 (the user, GitHub #21: "put less trees to allow to move more easily"): the forest keeps its pines only
+     * where the noise is above 0.61 (0.55 when grown) and its leafy trees above 0.68 (0.63), about 25% of its land
+     * instead of 42%. Done by {@link #thinForest} after every placement, so roosts, lairs and elite spots stay where
+     * they were.
+     */
+    private static final double FOREST_PINE_THR = 0.61, FOREST_TREE_THR = 0.68;
+
+    /** Thins the forest's grown trees (see {@link #FOREST_PINE_THR}); a tree comes back where clearing it would open a way. */
+    private void thinForest(WorldInfo info) {
+        Biome b = STYLE[FOREST];
+        boolean[] cleared = new boolean[obstacle.length];
+        int count = 0;
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int i = idx(c, r);
+                int o = obstacle[i] & 255;
+                if (!grown[i] || tbiome[i] != FOREST || (o != b.obst1() && o != b.obst2())) {
+                    continue;
+                }
+                double n1 = fractal(c, r, 0.11, tbiome[i]);
+                if (n1 <= FOREST_PINE_THR) {
+                    obstacle[i] = 0;
+                    cleared[i] = true;
+                    count++;
+                } else if (n1 <= FOREST_TREE_THR && o == b.obst2()) {
+                    obstacle[i] = (byte) b.obst1();
+                }
+            }
+        }
+        int start = idx(info.startCol, info.startRow), back = 0;
+        // With every gate closed only the first zone is reached: a cleared tree must not open a hole into another
+        int[] closed = reach(start, false);
+        for (int i = 0; i < cleared.length; i++) {
+            int z = tzone[i] & 255;
+            if (cleared[i] && closed[i] >= 0 && z != 255 && z > 0) {
+                obstacle[i] = (byte) b.obst1();
+                cleared[i] = false;
+                back++;
+            }
+        }
+        // Nothing must spawn where no one can go
+        int[] open = reach(start, true);
+        for (int i = 0; i < cleared.length; i++) {
+            if (cleared[i] && open[i] < 0) {
+                obstacle[i] = (byte) b.obst1();
+                back++;
+            }
+        }
+        report.add("Forest thinned: " + (count - back) + " trees cut (" + back + " kept to close a way or a pocket)");
+    }
+
+    /** Report line: share of each zone's open land (not road, not sea) taken by obstacles (trees, rocks...). */
+    private void reportCover() {
+        int[] land = new int[MAX_ZONES], cover = new int[MAX_ZONES];
+        for (int i = 0; i < tzone.length; i++) {
+            int z = tzone[i] & 0xFF;
+            if (z < MAX_ZONES && tcls[i] == LAND && !road[i]) {
+                land[z]++;
+                if (obstacle[i] != 0) {
+                    cover[z]++;
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder("Obstacle cover of the land:");
+        for (int z = 0; z < MAX_ZONES; z++) {
+            if (land[z] > 0) {
+                sb.append(String.format(" zone %d %.0f%%", z + 1, 100.0 * cover[z] / land[z]));
+            }
+        }
+        report.add(sb.toString());
     }
 
     /** Close every spot where two zones touch without a wall (holes), then let the gates be the only ways. */
