@@ -245,7 +245,7 @@ public final class Hud {
         Gui.text(g2, "Kills " + w.stats.kills, x + 10, y + 92, Gui.SMALL, Gui.MUTED);
         Gui.textRight(g2, RunStats.formatTime(w.stats.time), x + width - 10, y + 92, Gui.SMALL_BOLD, Gui.TEXT);
 
-        // Time of day (a day lasts 24 minutes; elites are twice as common at night)
+        // Time of day (a day lasts 24 minutes; roaming elites come out at night only, Adventure)
         if (w.mode.hasDayNight()) {
             double h = w.clockHours();
             boolean night = w.isNight();

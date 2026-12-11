@@ -941,6 +941,15 @@ public class World {
         return ELITE_PACK_CHANCE * (isNight() ? NIGHT_ELITE_MUL : 1);
     }
 
+    /**
+     * Adventure: share of new packs that are a roaming elite, at night only (4.20.11, the user, #27: "natural spawn of
+     * élites at night and they always spawn at their zone too, even when day"): 1 in 12.5 at night, none by day. Each
+     * elite spot keeps its elite day and night.
+     */
+    public double naturalEliteChance() {
+        return isNight() ? ELITE_PACK_CHANCE * NIGHT_ELITE_MUL : 0;
+    }
+
     /** Night: the screen darkens, except for a light around the shaman. */
     private void drawNight(Graphics2D g2, int camX, int camY) {
         double dark = darkness();

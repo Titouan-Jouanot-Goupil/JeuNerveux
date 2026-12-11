@@ -163,7 +163,7 @@ public final class BestiaryPanel {
                     t.heroHp * hp, t.heroDmg * hp, Gui.GOLD);
             String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight, always tamed when defeated"
                     : t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed when defeated" : "Guards a side gate of zone " + zones + ", always tamed when defeated")
-                    : (t.isElite() ? "Rare (twice as common at night), anywhere in zone " : "Lives in zone ") + zones;
+                    : (t.isElite() ? "At its spot day and night; roams at night only, anywhere in zone " : "Lives in zone ") + zones;
             Gui.text(g2, where + "   Level " + w.levelOf(t) + "   XP " + Gui.num(t.xp) + (w.levelOf(t) < w.level ? " (x" + String.format(java.util.Locale.ROOT, "%.2f", World.xpLevelMul(w.levelOf(t), w.level)) + ": below your level)" : ""), px + 16, dy + 36, Gui.SMALL, Gui.MUTED);
         } else {
             Gui.text(g2, "Wild: the creature you meet and fight.  In your army: the same species once you have tamed it.",

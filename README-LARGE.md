@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.10.jar
+java -jar build\libs\JeuNerveux-4.20.11.jar
 ```
 
 ### Launch options
@@ -193,7 +193,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
     strong as the one before at the zone's entrance, up to x2 for its strongest; a zone's weakest species is twice
     as strong as the strongest of the zone before). Packs hold **at most 10** creatures; since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
-  - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, **one elite a pack**,
+  - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 12.5**, 4.20.11, the user, #27; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
     40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold square on
     the minimap, back 5 minutes after a kill), their army copy half to once the zone's strongest regular species

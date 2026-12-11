@@ -79,6 +79,7 @@ Each milestone is one commit; the version is in the commit message.
 | M70 | v4.20.8 | More War Cry animation (#16) | Done |
 | M71 | v4.20.9 | A mercenary's contract ends when its job is done (#9) | Done |
 | M72 | v4.20.10 | Packs forget you as soon as you are out of their range (#28) | Done |
+| M73 | v4.20.11 | Roaming elites at night only; elite spots day and night (#27, first part) | Done |
 
 ---
 
@@ -1524,6 +1525,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M73 — v4.20.11: roaming elites at night only
+
+GitHub issue #27 (the user): "elites only at night" / "for the elites spots, they stay active the day, i want little,
+structures around the elites spots (same for mini bosses and bosses)"; asked: "natural spawn of élites at night and
+they always spawn at their zone too, even when day, yes add structures". The structures come next.
+- `World.naturalEliteChance` (Adventure): a new pack is a roaming elite 1 time in 12.5 at night (as before), never by
+  day (was 1 in 25). Each elite spot keeps its elite day and night (unchanged). Endless keeps 1 in 25, twice at night.
+- Bestiary: "At its spot day and night; roams at night only". README-LARGE (elites), MECHANICS (kinds, elites).
+
+Checks: travel games (dev, speed 16, 150 s): starting at 8:00, 0 roaming elites; starting at 21:00, 13; no errors.
+The spot spawner has no day / night test (code).
 
 ## M72 — v4.20.10: packs forget you once you are out of range
 
