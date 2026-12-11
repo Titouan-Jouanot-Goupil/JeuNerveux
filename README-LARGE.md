@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.9.jar
+java -jar build\libs\JeuNerveux-4.20.10.jar
 ```
 
 ### Launch options
@@ -225,7 +225,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
   weakest creature in reach first. Summoned and split creatures give less XP and essence.
 - **Roaming packs**: wild packs walk around on their own (their leader heads to a new spot 6-14 tiles away every
   so often, the others follow). Angry packs chase whatever they can see up to 12 tiles away, with no leash, into
-  other zones too, and look a few seconds where they lost sight of you before roaming on from there. They never
+  other zones too; once none of your side is in that range (or in sight) they forget you at once and roam on (4.20.10,
+  the user, #28: they used to look 4 s where they lost you; packs fighting another species still do). They never
   walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
   home and heal when dragged too far.
 - **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within

@@ -721,7 +721,11 @@ public class World {
                         break;
                     }
                 }
-                if (!anyTarget && !(roams && pack.searchTimer > 0)) {
+                // 4.20.10 (the user, #28 "they should forgot shaman and their army quickly if they abandon fight", then
+                // "as soon as you are too far away from them they forget you"): a pack angry at a shaman's side forgets it
+                // as soon as none of that side is within its chase range, without searching where it last saw it (a pack
+                // fighting another species still searches)
+                if (!anyTarget && !(roams && pack.searchTimer > 0 && !pack.angryAtPlayer)) {
                     pack.aggro = false;
                     pack.angryAtPlayer = false;
                 }

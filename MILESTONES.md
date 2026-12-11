@@ -78,6 +78,7 @@ Each milestone is one commit; the version is in the commit message.
 | M69 | v4.20.7 | Camp huts heal the whole party, rivals too (#11) | Done |
 | M70 | v4.20.8 | More War Cry animation (#16) | Done |
 | M71 | v4.20.9 | A mercenary's contract ends when its job is done (#9) | Done |
+| M72 | v4.20.10 | Packs forget you as soon as you are out of their range (#28) | Done |
 
 ---
 
@@ -1523,6 +1524,21 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M72 — v4.20.10: packs forget you once you are out of range
+
+GitHub issue #28 (the user): "they should forgot shaman and their army quickly if they abandon fight" ("this is what
+kills the shaman the most and make bots take hours to go to the 2nd zone maybe"); asked about a 5 s delay: "as soon as
+you are too far away from them they forget you".
+- `World.wildBehaviour`: a pack angry at a shaman's side (yours or a rival's) forgets it as soon as no member has one
+  of that side in chase range (12 tiles for roaming packs, 11 for the others) or in sight: no more 4 s search where it
+  last saw you. It then roams on and notices you again only as a calm pack would (5 tiles for aggressive species, or
+  when hit). A pack fighting another species still searches.
+- README-LARGE (wild packs), MECHANICS (roaming packs).
+
+Checks: fast hunting games (dev, speed 8, 90 s), with and without the change: 1-2 deaths and 4-11 kills in each, no
+errors; a temporary log showed packs forgetting only with nobody of your side in sight. Not measured: how much it
+helps the player and the live bots (a long live bot run).
 
 ## M71 — v4.20.9: a mercenary's contract ends when its job is done
 
