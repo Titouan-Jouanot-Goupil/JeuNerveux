@@ -32,6 +32,7 @@ public final class Abilities {
 
     private static final Color HEAL = new Color(120, 255, 150);
     private static final Color CRY = new Color(255, 120, 60);
+    private static final Color CRY_GOLD = new Color(255, 225, 120);
     private static final Color BOLT = new Color(150, 200, 255);
 
     private final World w;
@@ -80,7 +81,15 @@ public final class Abilities {
             case WAR_CRY -> {
                 buff(army.minions);
                 buff(army.heroes);
+                // 4.20.8 (the user, #16): a second, golden shockwave and a burst on every creature it fires up
                 w.effects.ring(p.x, p.y, 8, w.ts * 5, CRY, 0.6);
+                w.effects.ring(p.x, p.y, 4, w.ts * 3.2, CRY_GOLD, 0.45);
+                for (Unit u : army.minions) {
+                    w.effects.ring(u.x, u.y, 2, u.px * 0.9, CRY, 0.5);
+                }
+                for (Unit u : army.heroes) {
+                    w.effects.ring(u.x, u.y, 2, u.px * 1.1, CRY_GOLD, 0.6);
+                }
                 w.effects.text(p.x, p.y - p.px - 6, "War Cry!", CRY, Effects.MEDIUM, 1.2);
             }
             case SPIRIT_BOLT -> {

@@ -235,6 +235,16 @@ public class Unit {
             g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
         }
 
+        // War Cry: a pulsing ember ring under the creature while the buff lasts, fading in its last second (4.20.8,
+        // the user, #16 "more animation for 2 nd ability")
+        if (buffTimer > 0 && buffDmgMul > 1) {
+            double pulse = 0.5 + 0.5 * Math.sin(buffTimer * 9);
+            int grow = 3 + (int) Math.round(4 * pulse);
+            g2.setColor(new Color(255, 110, 40, (int) ((90 + 130 * pulse) * Math.min(1, buffTimer))));
+            g2.setStroke(HERO_STROKE);
+            g2.drawOval(sx - shadowW / 2 - grow, sy - dpx / 14 - grow / 2, shadowW + 2 * grow, shadowH + grow);
+        }
+
         // Hero aura
         if (hero) {
             g2.setColor(HERO_RING);

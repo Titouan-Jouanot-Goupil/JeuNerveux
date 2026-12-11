@@ -76,6 +76,7 @@ Each milestone is one commit; the version is in the commit message.
 | M67 | v4.20.5 | One music clip at a time (#26, the bug part) | Done |
 | M68 | v4.20.6 | Debug: every creature on the minimap and the world map (#10) | Done |
 | M69 | v4.20.7 | Camp huts heal the whole party, rivals too (#11) | Done |
+| M70 | v4.20.8 | More War Cry animation (#16) | Done |
 
 ---
 
@@ -1521,6 +1522,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M70 — v4.20.8: more War Cry animation
+
+GitHub issue #16 (the user): "more animation for 2 nd ability".
+- `Abilities.cast(WAR_CRY)`: a second, golden shockwave after the first, and a burst ring on every creature it fires
+  up (heroes in gold).
+- `Unit.draw`: while the War Cry buff lasts (6 s), a pulsing ember ring under each buffed creature, fading in its last
+  second. Bots' War Cries show the same.
+- README-LARGE (abilities).
+
+Checks: game with War Cry bought and a full army (debug "Fill the army"), key 2: shockwaves, bursts and "War Cry!"
+at the cast, ember rings under the 7 creatures 2 s later, none after the buff; no errors.
 
 ## M69 — v4.20.7: camp huts heal the party
 

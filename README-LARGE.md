@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.7.jar
+java -jar build\libs\JeuNerveux-4.20.8.jar
 ```
 
 ### Launch options
@@ -273,7 +273,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
   shows them, with the distance to the nearest hut. A hero unlocked away from a hut waits in the panel ("Deploy
   it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Change heroes at the camp hut" is shown. Endless has no huts and no limit.
-- **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s),
+- **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s; two
+  shockwaves, a burst on each creature and an ember ring under it while the buff lasts, 4.20.8, #16),
   Spirit Bolt (every enemy around you takes 10 % of your max health, 16 s). War Cry and Spirit Bolt are bought in the
   camp (always unlocked in Endless). Dash: 4 s.
 - **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 %.
