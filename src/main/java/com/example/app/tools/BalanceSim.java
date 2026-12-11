@@ -30,8 +30,9 @@ import java.util.function.DoubleUnaryOperator;
  *   the elite and the mini boss heroes a fifth of the time;</li>
  *   <li>the next zone's weakest species falls to a full army of the zone's strongest species with one army copy of
  *   its boss (and the same heroes) a fifth of the time; without the copy it stays nearly out of reach;</li>
- *   <li>army copies: an elite has 2 to 4 times the power of its zone's strongest species, a mini boss 2.5 or 3.5 times
- *   the strongest elite, the boss 3 times the strongest mini boss (AnimalType.layout); heroes start from them.</li>
+ *   <li>army copies: an elite has 0.5 to 1 times (4.20.0, the user; 2 to 4 before) the power of its zone's strongest species, a mini boss 2.5 or 3.5 times
+ *   4 times the strongest species (where the strongest elite stood until 4.19.0), the boss 3 times the strongest mini
+ *   boss (AnimalType.layout); heroes start from them.</li>
  * </ul>
  * Each side attacks the other; melee attackers need a free slot around their target, ranged ones do not; bosses
  * cleave (not the ranged ones: many-headed ones shoot two more) and enrage, and (4.17.0, as live) melee bosses slam,
@@ -84,13 +85,12 @@ public final class BalanceSim {
     /** Wild bosses and mini bosses attack the weakest creature in reach first (World.bossTarget). */
     private static final boolean WEAKEST_FIRST = !"false".equals(System.getProperty("sim.weakestFirst"));
     private static final int TRIALS = 160;
-    /** Win rate of an army of the species before, and of the shaman alone against the first species (4.16.0: unchanged). */
-    private static final double TARGET = 0.5, FIRST_TARGET = 0.75;
-    /**
-     * 4.16.0, the user's targets in real play: an elite pack, a mini boss (army + elite heroes), a boss (army + elite and
-     * mini boss heroes), the next zone's weakest species (army with one boss copy + the same heroes).
+    /** Win rate of the shaman alone against the first species (zone 1: the sandbox since 4.20.0, never tuned). */
+    private static final double FIRST_TARGET = 0.75;
+    /*
+     * 4.16.0-4.19.0, the user's fixed targets in real play: inside a zone 1/2, an elite 1/2, a mini boss 1/3, a boss 1/5,
+     * the next zone's weakest species 1/5. Since 4.20.0 zones 3-10 take theirs from the sandbox (zones 1-2), see Slope.
      */
-    private static final double ELITE_TARGET = 0.5, MINI_TARGET = 1 / 3.0, BOSS_TARGET = 0.2, ENTRY_TARGET = 0.2;
     /** Most the army may win at the next zone's entrance without a boss copy ("nearly impossible", report only). */
     private static final double ENTRY_NO_COPY_MAX = 0.05;
     /** Share of a pack's creatures inside the Spirit Bolt's 3 tiles (the shaman stands behind its army); elites, mini
@@ -534,7 +534,7 @@ public final class BalanceSim {
 
     /**
      * The species whose army should beat t: the previous regular species of t's zone (about half of the time), or
-     * for a zone's weakest one the strongest of the zone before (25% alone, see ENTRY_TARGET).
+     * for a zone's weakest one the strongest of the zone before.
      */
     private static AnimalType before(AnimalType t) {
         if (t == null || !t.isRegular()) {
@@ -721,6 +721,143 @@ public final class BalanceSim {
         return entryWin(next, min, max, 1, withCopy, withHeroes, trials);
     }
 
+    // ------------------------------------------------------------------ THE SANDBOX'S SLOPE
+
+    /**
+     * 4.20.0, the user: "I will use the zones 1-2 as a tuning sanbox ... Then the auto tuning should use the same
+     * difficulty slope as the one in zones 1-2". The user chose "same win rates" (the same fight at the same place in a
+     * zone is won as often) and "their average" (zones 1 and 2 averaged). Measured on the sandbox as it is (its hand
+     * tuning on), WILD_TRIALS fights each: these are the targets of zones 3-10.
+     */
+    private static final class Slope {
+        /** Per sandbox zone: {place in the zone (0 = its weakest, 1 = its strongest), win} of each regular species but the
+         * zone's weakest, against an army of the species before it. */
+        final List<List<double[]>> inside = new ArrayList<>();
+        /** Per elite place (weakest first): a full army of the zone's weakest species against it (the user: the rate to
+         * match; the strongest species' army follows). */
+        final double[] eliteWeak = new double[3];
+        /** Per mini boss place (weaker first), first defeat; the boss, first defeat. */
+        final double[] mini = new double[2];
+        double boss;
+        /** The step into a zone (army + one boss copy + heroes): only zone 2's lies in the sandbox. */
+        double entry;
+    }
+
+    private static Slope slope;
+
+    /** Mini bosses of zone z, weaker first. */
+    private static List<AnimalType> minisByRung(int z) {
+        List<AnimalType> out = new ArrayList<>(AnimalType.miniBossesOf(z));
+        out.sort((a, b) -> Double.compare(a.rung, b.rung));
+        return out;
+    }
+
+    /** Place of the i-th of n species in its zone: 0 for the weakest, 1 for the strongest. */
+    private static double place(int i, int n) {
+        return n <= 1 ? 1 : i / (double) (n - 1);
+    }
+
+    private static Slope measureSlope() {
+        Slope s = new Slope();
+        int[] eliteN = new int[s.eliteWeak.length], miniN = new int[s.mini.length];
+        for (int z = 0; z < SANDBOX_ZONES; z++) {
+            List<AnimalType> natives = AnimalType.natives(z);
+            List<double[]> curve = new ArrayList<>();
+            for (int i = 1; i < natives.size(); i++) {
+                AnimalType t = natives.get(i);
+                curve.add(new double[]{place(i, natives.size()), winRate(t, t.packMin, t.packMax, WILD_TRIALS)});
+            }
+            s.inside.add(curve);
+            List<AnimalType> elites = AnimalType.elitesOf(z);
+            for (int k = 0; k < Math.min(elites.size(), s.eliteWeak.length); k++) {
+                s.eliteWeak[k] += eliteWin(elites.get(k), 1, WILD_TRIALS, AnimalType.weakestOf(z));
+                eliteN[k]++;
+            }
+            List<AnimalType> minis = minisByRung(z);
+            for (int k = 0; k < Math.min(minis.size(), s.mini.length); k++) {
+                s.mini[k] += guardCost(minis.get(k), 1, 0, false, WILD_TRIALS)[0];
+                miniN[k]++;
+            }
+            s.boss += guardCost(AnimalType.bossOfZone(z), 1, 0, false, WILD_TRIALS)[0] / SANDBOX_ZONES;
+        }
+        for (int k = 0; k < eliteN.length; k++) {
+            s.eliteWeak[k] /= Math.max(1, eliteN[k]);
+        }
+        for (int k = 0; k < miniN.length; k++) {
+            s.mini[k] /= Math.max(1, miniN[k]);
+        }
+        AnimalType next = AnimalType.weakestOf(SANDBOX_ZONES - 1);
+        s.entry = entryWin(next, next.packMin, next.packMax, true, true, WILD_TRIALS);
+
+        System.out.println("Targets of zones 3-10, from the sandbox (zones 1-2 as tuned, " + WILD_TRIALS + " fights each):");
+        for (int z = 0; z < SANDBOX_ZONES; z++) {
+            StringBuilder sb = new StringBuilder();
+            List<AnimalType> natives = AnimalType.natives(z);
+            for (int i = 0; i < s.inside.get(z).size(); i++) {
+                double[] p = s.inside.get(z).get(i);
+                sb.append(String.format(Locale.ROOT, " %s %s (place %.2f)", natives.get(i + 1).id, pct(p[1]), p[0]));
+            }
+            System.out.println("  zone " + (z + 1) + " species against the army of the one before:" + sb);
+        }
+        System.out.printf(Locale.ROOT, "  elites, a full army of the zone's weakest species: %s / %s / %s (weakest elite first)%n",
+                pct(s.eliteWeak[0]), pct(s.eliteWeak[1]), pct(s.eliteWeak[2]));
+        System.out.printf(Locale.ROOT, "  mini bosses, first defeat: %s / %s (weaker first); boss: %s; zone 2's entrance: %s%n",
+                pct(s.mini[0]), pct(s.mini[1]), pct(s.boss), pct(s.entry));
+        System.out.println();
+        return s;
+    }
+
+    private static Slope slope() {
+        if (slope == null) {
+            slope = measureSlope();
+        }
+        return slope;
+    }
+
+    /** Target of a regular species (not a zone's weakest): the sandbox zones' win rates at its place, averaged. */
+    private static double insideTarget(AnimalType t) {
+        List<AnimalType> natives = AnimalType.natives(t.zone);
+        double p = place(natives.indexOf(t), natives.size()), sum = 0;
+        for (List<double[]> curve : slope().inside) {
+            sum += at(curve, p);
+        }
+        return sum / slope().inside.size();
+    }
+
+    /** A curve of {place, win} points read at place p (straight lines between points, flat past the ends). */
+    private static double at(List<double[]> curve, double p) {
+        if (p <= curve.getFirst()[0]) {
+            return curve.getFirst()[1];
+        }
+        for (int i = 1; i < curve.size(); i++) {
+            double[] a = curve.get(i - 1), b = curve.get(i);
+            if (p <= b[0]) {
+                return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]);
+            }
+        }
+        return curve.getLast()[1];
+    }
+
+    /** Target of an elite: the sandbox's elite at its place in the zone (weakest first). */
+    private static double eliteTarget(AnimalType t) {
+        int k = AnimalType.elitesOf(t.zone).indexOf(t);
+        return slope().eliteWeak[Math.max(0, Math.min(k, slope().eliteWeak.length - 1))];
+    }
+
+    /** Target of a mini boss (by its place, weaker first) or a boss, first defeat. */
+    private static double guardTarget(AnimalType t) {
+        if (!t.isMiniBoss()) {
+            return slope().boss;
+        }
+        int k = minisByRung(t.zone).indexOf(t);
+        return slope().mini[Math.max(0, Math.min(k, slope().mini.length - 1))];
+    }
+
+    /** Win rates of 0% or 100% have no single strength: tune to 1% / 99% instead. */
+    private static double reachable(double target) {
+        return Math.max(0.01, Math.min(0.99, target));
+    }
+
     // ------------------------------------------------------------------ TUNING
 
     /** Win rate of some army against packs of min..max creatures, over `trials` fights. */
@@ -777,11 +914,11 @@ public final class BalanceSim {
 
     /**
      * Pack size range and wild strength factor (over the calibrated fix_wild) of a regular species t, not a zone's
-     * weakest (see {@link #tuneEntryPack}): an army of the species before wins ~50%, the shaman alone ~75% against the
+     * weakest (see {@link #tuneEntryPack}): an army of the species before wins `target` (4.20.0: from the sandbox), the shaman alone ~75% against the
      * first species. Packs over PACK_MAX are capped (stronger creatures instead). 4.16.0: no "two species below" cap
      * any more (steps inside a zone are slow, the user's ladder).
      */
-    private static double[] tunePack(AnimalType t) {
+    private static double[] tunePack(AnimalType t, double target) {
         AnimalType prev = before(t);
         if (prev == null) {
             // The first species (the shaman alone): the biggest packs he still beats FIRST_TARGET of the time (the win rate
@@ -795,15 +932,15 @@ public final class BalanceSim {
             }
             return new double[]{ok[0], ok[1], 1};
         }
-        return capped((a, b, n) -> winRate(t, a, b, n), m -> winRate(t, PACK_CAPPED_MIN, PACK_MAX, m, WILD_TRIALS), TARGET);
+        return capped((a, b, n) -> winRate(t, a, b, n), m -> winRate(t, PACK_CAPPED_MIN, PACK_MAX, m, WILD_TRIALS), target);
     }
 
     /**
      * Pack size range and wild strength factor of a zone's weakest species (zones 2-10): the army with one boss copy and
-     * the heroes wins ENTRY_TARGET.
+     * the heroes wins `target` (the sandbox's zone 2 entrance, 4.20.0).
      */
-    private static double[] tuneEntryPack(AnimalType t) {
-        return capped((a, b, n) -> entryWin(t, a, b, true, true, n), m -> entryWin(t, PACK_CAPPED_MIN, PACK_MAX, m, true, true, WILD_TRIALS), ENTRY_TARGET);
+    private static double[] tuneEntryPack(AnimalType t, double target) {
+        return capped((a, b, n) -> entryWin(t, a, b, true, true, n), m -> entryWin(t, PACK_CAPPED_MIN, PACK_MAX, m, true, true, WILD_TRIALS), target);
     }
 
     /** {min, max, wild factor}: the pack search when the target fits in PACK_MAX plain creatures, else a capped stronger pack. */
@@ -1063,6 +1200,14 @@ public final class BalanceSim {
             cost();
             return;
         }
+        if (args.length > 0 && args[0].equals("sandboxguards")) {
+            sandboxGuards();
+            if (args.length > 1 && args[1].equals("tune")) {
+                tune();
+            }
+            report();
+            return;
+        }
         if (args.length > 0 && args[0].equals("tuneguards")) {
             tuneGuardsOnly();
         }
@@ -1078,13 +1223,13 @@ public final class BalanceSim {
 
     /**
      * Mini bosses (with the elite heroes), then bosses (with both): their wild state (fix_wild) so that the zone's
-     * fight wins MINI_TARGET / BOSS_TARGET of the time. Alone ("tuneguards", 4.19.0): after a change that leaves the
+     * fight is won as often as at the same place in the sandbox (4.20.0). Alone ("tuneguards", 4.19.0): after a change that leaves the
      * attacking armies as they are, to keep the win ratios (the user), written to creatures.csv.
      */
     private static void tuneGuards(List<AnimalType> minis, List<AnimalType> bosses) {
         for (List<AnimalType> group : List.of(minis, bosses)) {
             for (AnimalType t : group) {
-                double target = t.isMiniBoss() ? MINI_TARGET : BOSS_TARGET;
+                double target = reachable(guardTarget(t));
                 double s = tuneWild(m -> guardCost(t, m, 0, false, WILD_TRIALS)[0], target);
                 t.fixWild = round3(t.fixWild * s);
                 AnimalType.layout();
@@ -1095,25 +1240,71 @@ public final class BalanceSim {
     }
 
     /**
-     * The hand tuning (Tuning, the debug panel's Tune tab) is left out while tuning: the ladder is calibrated without it
-     * and it applies on top again after (pack sizes written by the tune become the ones of creatures.csv).
+     * Zones 1-2 are the user's tuning sandbox (4.20.0: "the zones 1-2 tuning is mine and should not be affected by the
+     * automatic tuning"): the tune keeps their creatures.csv values and fights against them with their hand tuning on.
+     * The hand tuning of later zones (Tuning, the debug panel's Tune tab) is left out while tuning: the ladder is
+     * calibrated without it and it applies on top again after (pack sizes written by the tune become the ones of
+     * creatures.csv).
      */
+    static final int SANDBOX_ZONES = Tuning.SANDBOX_ZONES;
+
+    /** A species of the user's sandbox (zones 1-2): the auto tune leaves it as it is. */
+    static boolean sandbox(AnimalType t) {
+        return t.zone < SANDBOX_ZONES;
+    }
+
     private static void handTuning(boolean on) {
         if (on) {
             for (AnimalType t : AnimalType.values()) {
+                if (sandbox(t)) {
+                    continue;
+                }
                 t.csvPackMin = t.packMin;
                 t.csvPackMax = t.packMax;
             }
         }
-        Tuning.on = on;
+        Tuning.on = true;
+        Tuning.onBelowZone = on ? Integer.MAX_VALUE : SANDBOX_ZONES;
         Tuning.applyPacks();
         AnimalType.layout();
     }
 
+    /**
+     * Once, on the user's request (2026-12-11, « Tune them back once »): with elites no longer above their zone's best
+     * species, the elite heroes got weaker and the sandbox's mini boss and boss fights harder. Their wild state is tuned
+     * back to the targets they had until then (a mini boss 1 in 3, a boss 1 in 5, first defeat), as the starting point of
+     * the user's own tuning; the rest of the sandbox is left alone. "sandboxguards tune" runs the tune of zones 3-10 after.
+     */
+    private static void sandboxGuards() throws Exception {
+        handTuning(false);   // the sandbox's own hand tuning stays on
+        List<AnimalType> done = new ArrayList<>();
+        for (boolean boss : new boolean[]{false, true}) {
+            for (int z = 0; z < SANDBOX_ZONES; z++) {
+                for (AnimalType t : boss ? List.of(AnimalType.bossOfZone(z)) : minisByRung(z)) {
+                    double target = boss ? 0.2 : 1 / 3.0, before = guardCost(t, 1, 0, false, WILD_TRIALS)[0];
+                    double s = tuneWild(m -> guardCost(t, m, 0, false, WILD_TRIALS)[0], target);
+                    t.fixWild = round3(t.fixWild * s);
+                    AnimalType.layout();
+                    System.out.printf(Locale.ROOT, "%-18s sandbox %s, once: wild fix %.3f (x%.2f), first defeat %s -> %s (target %s)%n", t.id,
+                            boss ? "boss" : "mini boss", t.fixWild, s, pct(before), pct(guardCost(t, 1, 0, false, WILD_TRIALS)[0]), pct(target));
+                    done.add(t);
+                }
+            }
+        }
+        for (AnimalType t : done) {
+            t.packMin = t.csvPackMin;     // creatures.csv keeps its own pack sizes (not a hand-tuned one)
+            t.packMax = t.csvPackMax;
+        }
+        writePacks(done);
+        handTuning(true);
+        System.out.println();
+    }
+
     private static void tuneGuardsOnly() throws Exception {
         handTuning(false);
+        slope = measureSlope();
         List<AnimalType> minis = new ArrayList<>(), bosses = new ArrayList<>();
-        for (int z = 0; z < Progression.ZONES; z++) {
+        for (int z = SANDBOX_ZONES; z < Progression.ZONES; z++) {   // zones 1-2: the user's sandbox
             minis.addAll(AnimalType.miniBossesOf(z));
             bosses.add(AnimalType.bossOfZone(z));
         }
@@ -1213,7 +1404,7 @@ public final class BalanceSim {
     /** Kills of each hero in the late-game setup of the phoenix check. */
     private static final int LATE_KILLS = 30;
 
-    /** Most the army that beats the Ember Dragon BOSS_TARGET of the time may win against the Ashborn Phoenix. */
+    /** Most the army that beats the Ember Dragon at its first defeat may win against the Ashborn Phoenix. */
     private static final double PHOENIX_MAX = 0.35;
 
     /** Win ratio of the shaman and the hero of `boss` after `kills` kills, alone, against the wild boss (x bossMul). */
@@ -1269,10 +1460,14 @@ public final class BalanceSim {
 
     private static void tune() throws Exception {
         handTuning(false);
-        List<AnimalType> ladder = AnimalType.ladder();
-        List<AnimalType> elites = AnimalType.elites();
+        slope = measureSlope();
+        // Zones 1-2 are the user's sandbox: nothing there is tuned or written
+        List<AnimalType> ladder = new ArrayList<>(AnimalType.ladder());
+        ladder.removeIf(BalanceSim::sandbox);
+        List<AnimalType> elites = new ArrayList<>(AnimalType.elites());
+        elites.removeIf(BalanceSim::sandbox);
         List<AnimalType> minis = new ArrayList<>(), bosses = new ArrayList<>();
-        for (int z = 0; z < Progression.ZONES; z++) {
+        for (int z = SANDBOX_ZONES; z < Progression.ZONES; z++) {
             minis.addAll(AnimalType.miniBossesOf(z));
             bosses.add(AnimalType.bossOfZone(z));
         }
@@ -1313,16 +1508,17 @@ public final class BalanceSim {
             specials.get(i).fixTamed = copyFix[i];
         }
         AnimalType.layout();
-        // 2. Pack sizes inside the zones: an army of the species before wins about half of the time
+        // 2. Pack sizes inside the zones: an army of the species before wins as often as at the same place in the sandbox
         for (AnimalType t : ladder) {
             if (isEntry(t)) {
                 continue;
             }
-            double[] r = tunePack(t);
+            double target = insideTarget(t);
+            double[] r = tunePack(t, target);
             t.packMin = (int) r[0];
             t.packMax = (int) r[1];
             t.wildHp = 1; // 4.19.0 (the user): no extra wild health, the pack size alone (at most 10)
-            csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d  wild health x%.2f%n", t.id, t.rung, t.packMin, t.packMax, r[2]));
+            csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d (target %s)%n", t.id, t.rung, t.packMin, t.packMax, pct(target)));
         }
         // 4.19.0: no wild health, so exploders take none from their neighbours
         for (AnimalType t : elites) {
@@ -1332,11 +1528,27 @@ public final class BalanceSim {
         System.out.print(csvLog);
         AnimalType.layout();     // rewards per creature follow the new pack sizes
 
-        // 3. Elites: wild = army copy (4.19.0, the user). Mini bosses (with the elite heroes), then bosses (with both):
-        // the wild state, in fix_wild
+        // 3. Elites (4.20.0, the user): wild = army copy = hero, the three moved together until a full army of the zone's
+        // weakest species wins against it as often as at the same place in the sandbox (the strongest species' army follows).
+        // Then mini bosses (with the elite heroes) and bosses (with both): the wild state, in fix_wild
         for (AnimalType t : elites) {
             t.fixWild = t.fixTamed;
-            System.out.printf(Locale.ROOT, "%-18s elite: copy fix %.3f, wild = copy%n", t.id, t.fixTamed);
+            AnimalType.layout();
+            AnimalType weak = AnimalType.weakestOf(t.zone);
+            double target = reachable(eliteTarget(t));
+            double s = tuneWild(m -> eliteWin(t, m, WILD_TRIALS, weak), target);
+            // 4.20.0, the user: « they are strong but not stronger then the best specie » (army copy, wild and hero): at
+            // most the power of the zone's strongest regular species (power grows as the factor^1.5; 1% under, for rounding)
+            AnimalType best = AnimalType.strongestOf(t.zone);
+            double cap = 0.99 * Math.pow(power(best, "tamed", 0) / power(t, "tamed", 0), 2 / 3.0);
+            boolean capped = s > cap;
+            s = Math.min(s, cap);
+            t.fixTamed = round3(t.fixTamed * s);
+            t.fixWild = t.fixTamed;
+            AnimalType.layout();
+            System.out.printf(Locale.ROOT, "%-18s elite: x%.2f (army copy, wild and hero)%s, fix %.3f, x%.2f the best species; weakest species' army %s (target %s), strongest's %s%n",
+                    t.id, s, capped ? ", capped at the zone's best species" : "", t.fixTamed, power(t, "tamed", 0) / power(best, "tamed", 0),
+                    pct(eliteWin(t, 1, TRIALS, weak)), pct(target), pct(eliteWin(t, 1, TRIALS)));
         }
         tuneGuards(minis, bosses);
         // 4. A zone's weakest species: the boss copy and the heroes make the step into the zone
@@ -1344,7 +1556,7 @@ public final class BalanceSim {
             if (!isEntry(t)) {
                 continue;
             }
-            double[] r = tuneEntryPack(t);
+            double[] r = tuneEntryPack(t, slope().entry);
             t.packMin = (int) r[0];
             t.packMax = (int) r[1];
             t.wildHp = 1; // 4.19.0 (the user): no extra wild health
@@ -1434,54 +1646,58 @@ public final class BalanceSim {
 
 
     private static void report() {
-        System.out.println("| Rung | Species | Zone | Step | HP | Damage | Level | Army | Pack | Army of the species before |");
-        System.out.println("|---|---|---|---|---|---|---|---|---|---|");
+        slope();   // the targets of zones 3-10 (the sandbox, zones 1-2, as tuned)
+        System.out.println("| Rung | Species | Zone | Step | HP | Damage | Level | Army | Pack | Army of the species before | Target |");
+        System.out.println("|---|---|---|---|---|---|---|---|---|---|---|");
         AnimalType last = null;
         for (AnimalType t : AnimalType.ladder()) {
             int[] e = expected(t);
             AnimalType prev = before(t);
             String w1 = isEntry(t) ? "zone entrance, below" : pct(winRate(t, t.packMin, t.packMax, TRIALS));
-            System.out.printf(Locale.ROOT, "| %.2f | %s | %d | %s | %s | %s | %d | %d | %d-%d | %s %s |%n", t.rung, t.displayName, t.zone + 1,
+            String target = sandbox(t) ? "sandbox" : isEntry(t) ? "-" : pct(insideTarget(t));
+            System.out.printf(Locale.ROOT, "| %.2f | %s | %d | %s | %s | %s | %d | %d | %d-%d | %s %s | %s |%n", t.rung, t.displayName, t.zone + 1,
                     last == null ? "-" : String.format(Locale.ROOT, "x%.2f", Math.pow(2, t.rung - last.rung)),
                     com.example.app.ui.Gui.num(t.hp), com.example.app.ui.Gui.num(t.dmg),
-                    e[0], prev == null ? 0 : e[1], t.packMin, t.packMax, prev == null ? "shaman alone" : prev.displayName, w1);
+                    e[0], prev == null ? 0 : e[1], t.packMin, t.packMax, prev == null ? "shaman alone" : prev.displayName, w1, target);
             last = t;
         }
 
         System.out.println();
-        System.out.println("| Zone | Elite | Copy vs strongest species | Wild vs copy | Wild HP | Wild damage | Army of the strongest species (target " + pct(ELITE_TARGET) + ") | Army of the weakest species |");
-        System.out.println("|---|---|---|---|---|---|---|---|");
+        System.out.println("| Zone | Elite | Copy vs strongest species | Wild vs copy | Wild HP | Wild damage | Army of the strongest species | Army of the weakest species | Target |");
+        System.out.println("|---|---|---|---|---|---|---|---|---|");
         for (AnimalType t : AnimalType.elites()) {
             double strongest = power(AnimalType.strongestOf(t.zone), "tamed", 0);
-            System.out.printf(Locale.ROOT, "| %d | %s | x%.1f | x%.1f | %s | %s | %s | %s |%n", t.zone + 1, t.displayName,
+            System.out.printf(Locale.ROOT, "| %d | %s | x%.1f | x%.1f | %s | %s | %s | %s | %s |%n", t.zone + 1, t.displayName,
                     power(t, "tamed", 0) / strongest, power(t, "wild", 0) / power(t, "tamed", 0),
                     com.example.app.ui.Gui.num(t.hp), com.example.app.ui.Gui.num(t.dmg), pct(eliteWin(t, 1, TRIALS)),
-                    pct(eliteWin(t, 1, TRIALS, AnimalType.weakestOf(t.zone))));
+                    pct(eliteWin(t, 1, TRIALS, AnimalType.weakestOf(t.zone))), sandbox(t) ? "sandbox" : pct(eliteTarget(t)));
         }
 
         System.out.println();
-        System.out.println("| Zone | Mini boss / boss | Level | Army | Heroes | First defeat (target " + pct(MINI_TARGET) + " / " + pct(BOSS_TARGET)
-                + ") | With 3 copies and its hero | Copy vs strongest species | Wild vs copy | Lone hero, " + SOLO_KILLS[SOLO_KILLS.length - 1] + " kills |");
-        System.out.println("|---|---|---|---|---|---|---|---|---|---|");
+        System.out.println("| Zone | Mini boss / boss | Level | Army | Heroes | First defeat | Target"
+                + " | With 3 copies and its hero | Copy vs strongest species | Wild vs copy | Lone hero, " + SOLO_KILLS[SOLO_KILLS.length - 1] + " kills |");
+        System.out.println("|---|---|---|---|---|---|---|---|---|---|---|");
         for (int z = 0; z < Progression.ZONES; z++) {
             int[] e = bossFight(z);
             double strongest = power(AnimalType.strongestOf(z), "tamed", 0);
             for (AnimalType boss : guards(z)) {
-                System.out.printf(Locale.ROOT, "| %d | %s%s | %d | %d | %d | %s | %s | x%.1f | x%.1f | %s |%n", z + 1, boss.displayName,
+                System.out.printf(Locale.ROOT, "| %d | %s%s | %d | %d | %d | %s | %s | %s | x%.1f | x%.1f | %s |%n", z + 1, boss.displayName,
                         boss.isMiniBoss() ? " (mini)" : "", e[0], e[1], heroesFor(boss, z).size(), pct(guardCost(boss, 1, 0, false, TRIALS)[0]),
+                        sandbox(boss) ? "sandbox" : pct(guardTarget(boss)),
                         pct(guardCost(boss, 1, COPIES, true, TRIALS)[0]), power(boss, "tamed", 0) / strongest,
                         power(boss, "wild", 0) / power(boss, "tamed", 0), pct(soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], 1, TRIALS)));
             }
         }
 
         System.out.println();
-        System.out.println("| Zone | Next zone's weakest | Pack | One boss copy + heroes (target " + pct(ENTRY_TARGET) + ") | Heroes, no copy (at most "
+        System.out.println("| Zone | Next zone's weakest | Pack | One boss copy + heroes | Target | Heroes, no copy (at most "
                 + pct(ENTRY_NO_COPY_MAX) + ") | Army alone |");
-        System.out.println("|---|---|---|---|---|---|");
+        System.out.println("|---|---|---|---|---|---|---|");
         for (int z = 0; z < Progression.ZONES - 1; z++) {
             AnimalType next = AnimalType.weakestOf(z + 1);
-            System.out.printf(Locale.ROOT, "| %d | %s | %d-%d | %s | %s | %s |%n", z + 1, next.displayName, next.packMin, next.packMax,
-                    pct(entryWin(next, next.packMin, next.packMax, true, true, TRIALS)), pct(entryWin(next, next.packMin, next.packMax, false, true, TRIALS)),
+            System.out.printf(Locale.ROOT, "| %d | %s | %d-%d | %s | %s | %s | %s |%n", z + 1, next.displayName, next.packMin, next.packMax,
+                    pct(entryWin(next, next.packMin, next.packMax, true, true, TRIALS)), sandbox(next) ? "sandbox" : pct(slope().entry),
+                    pct(entryWin(next, next.packMin, next.packMax, false, true, TRIALS)),
                     pct(entryWin(next, next.packMin, next.packMax, false, false, TRIALS)));
         }
         System.out.println();

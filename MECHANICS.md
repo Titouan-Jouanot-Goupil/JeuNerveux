@@ -82,14 +82,15 @@ damage and strength compared with the zone's weakest species.
 
 Besides its regular species, each zone has special species of its own (`AnimalType.Kind`, column `kind` of
 `creatures.csv`), each with its own name and look. Since 4.16.0 (the user's ladder) each kind sits above the one
-before it: elites over the zone's strongest regular species, mini bosses over its strongest elite, the boss on top.
+before it: elites over the zone's strongest regular species (4.20.0, the user: up to it, never above), mini bosses well
+over it, the boss on top.
 
 | Kind | Per zone | Where | Army copy (power) | Wild | Taming | Hero after |
 |---|---|---|---|---|---|---|
 | **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | = its army copy (4.19.0, the user; packs of at most 10, see [Packs](#packs-at-most-10-creatures)) | 50% (+5% per Taming rank) | 8 kills |
-| **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold square on the minimap once seen); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **2 to 4 times** the zone's strongest regular species (weakest elite x2, strongest x4) | = its army copy (4.19.0, the user, #30; was x3 health, then tuned) | 50% (+5% per Taming rank) | 3 kills |
-| **Mini boss** | 2 (zones 1-9) | At a **side gate** (its first defeat opens the gate for good) or, in a zone with fewer side gates than mini bosses, at a **lair** (a clearing off the road, `WorldInfo.lairs`, a mini boss dot on the minimap until beaten); back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | **x2.5 and x3.5** the zone's strongest elite | x8 health, then tuned | **Always** | 3 kills |
-| **Zone boss** | 1 | Near the gate to the next zone | **x3** the zone's strongest mini boss (zone 10: strongest elite) | x10 health, then tuned | **Always** | 3 kills |
+| **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold square on the minimap once seen); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **1 pack in 25** by day, **1 in 12.5 at night** (`World.eliteChance`), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **0.5 to 1 times** the zone's strongest regular species (4.20.0, the user: « strong but not stronger then the best specie »; weakest elite x0.5, strongest x1; 2 to 4 times until 4.19.0); zones 3-10: then tuned, never above x1 | = its army copy (4.19.0, the user, #30; was x3 health, then tuned) | 50% (+5% per Taming rank) | 3 kills |
+| **Mini boss** | 2 (zones 1-9) | At a **side gate** (its first defeat opens the gate for good) or, in a zone with fewer side gates than mini bosses, at a **lair** (a clearing off the road, `WorldInfo.lairs`, a mini boss dot on the minimap until beaten); back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | **x10 and x14** the zone's strongest regular species (x2.5 and x3.5 where its strongest elite stood until 4.19.0) | x8 health, then tuned | **Always** | 3 kills |
+| **Zone boss** | 1 | Near the gate to the next zone | **x3** the zone's strongest mini boss (zone 10: x12 its strongest regular species) | x10 health, then tuned | **Always** | 3 kills |
 
 A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
 
@@ -103,13 +104,14 @@ A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster
    damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
    after a defeat.**
 
-**The fights the tuning aims at** (the user's targets for real play, `tools.BalanceSim tune`): the shaman at the
+**The fights the tuning aims at** (`tools.BalanceSim tune`; until 4.19.0 the user's fixed targets below, since 4.20.0
+**the win rates of the user's sandbox**, zones 1-2, see [Hand tuning](#hand-tuning-the-tune-tab)): the shaman at the
 level of the zone's end with the Leadership and Vitality 20 minutes of its essence buy (and War Cry and Spirit
 Bolt), a full army of the zone's strongest regular species (80% to 100% of its size), and:
 
-| Fight | Heroes deployed (just unlocked) | Target |
+| Fight | Heroes deployed (just unlocked) | Target until 4.18.2 |
 |---|---|---|
-| An elite | none | 1 in 2 (4.19.0: wild = copy, won 100%; the user wants a full army of the zone's weakest species to lose: hand tuning) |
+| An elite | none | 1 in 2 (since 4.20.0 the fight measured is a full army of the zone's **weakest** species, the user: « the weak army should lose ») |
 | A mini boss, first defeat | the zone's elites | 1 in 3 |
 | The zone boss, first defeat | the zone's elites and mini bosses (the strongest 5) | 1 in 5 |
 | The next zone's weakest species | the same, plus one boss copy | about 1 in 5; 5% or less without the copy (4.19.0: 100% either way, no extra wild health) |
@@ -123,7 +125,28 @@ from there), each on its own (all 1: wild = army copy = hero for regular species
 size** (new packs). A change applies at once to the creatures of that species in the world, wild, tamed and heroes,
 the bots' too (their health ratio kept). They are kept in `tuning.csv` (`id,wild_hp,wild_dmg,army_hp,army_dmg,
 hero_hp,hero_dmg,pack`, read at start: the user's game folder first, then the one shipped in `src/main/resources`).
-`tools.BalanceSim` reports with it and leaves it out while it tunes (`tune`, `tuneguards`), so a tune never undoes it.
+`tools.BalanceSim` reports with it; while it tunes (`tune`, `tuneguards`) it leaves out the hand tuning of zones 3-10,
+so a tune never undoes it.
+
+**Zones 1-2 are the user's sandbox** (4.20.0, the user: "the zones 1-2 tuning is mine and should not be affected by the
+automatic tuning. Then the auto tuning should use the same difficulty slope as the one in zones 1-2"). The tune
+never changes zones 1-2 (their `creatures.csv` rows nor their hand tuning) and fights against them as tuned. It
+first measures, there, how often each fight is won (`WILD_TRIALS` = 400 fights each), then gives zones 3-10 the
+same win rates, at the same place in a zone, zones 1 and 2 averaged (the user's choices "same win rates" and
+"their average"):
+
+| Fight in zones 3-10 | Takes the win rate of | Tuned with |
+|---|---|---|
+| A species against an army of the one before | the species at the same place in zones 1 and 2 (0 = the zone's weakest, 1 = its strongest; straight lines between them), averaged | its pack size (at most 10, wild = its army copy: where 10 cannot hold, the zone stays easier; the user: « Leave them easier ») |
+| An elite against a full army of the zone's **weakest** species | the elite of the same rank (weakest first) in zones 1 and 2, averaged | its army copy, wild state and hero together (the user: « Move all three together »; the strongest species' army follows), never above the zone's strongest regular species (the user: « strong but not stronger then the best specie ») |
+| A mini boss, first defeat | the mini boss of the same rank (weaker first) in zones 1 and 2, averaged | its wild state (`fix_wild`) |
+| The boss, first defeat | the bosses of zones 1 and 2, averaged | its wild state |
+| The next zone's weakest species (one boss copy + heroes) | zone 2's entrance (the only one in the sandbox) | its pack size |
+
+Once (4.20.0, the user: « Tune them back once »), after elites dropped to the best species, the sandbox's mini bosses
+and bosses were tuned back to 1 in 3 and 1 in 5 (`BalanceSim sandboxguards`) as the starting point; the rest of the
+sandbox is as it was. A target of 0% or 100% is tuned as 1% or 99%. The loop: tune zones 1-2 in the Tune tab, Save, run the tune (debug
+panel, Tools: tune; about 40 minutes), restart the game. Its report shows each fight's target next to its result.
 
 **Luck and the simulator** (4.16.0, measured again in 4.18.0). A simulated fight alone is nearly sure: a big army
 against a few strong foes flips from won to lost within a few percent of strength, so 1 in 2, 1 in 3 and 1 in 5

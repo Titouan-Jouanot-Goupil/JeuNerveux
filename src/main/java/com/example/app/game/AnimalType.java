@@ -34,10 +34,13 @@ public final class AnimalType {
     /**
      * 4.16.0, the user's new ladder: army copies (tamed state; heroes start from them) of the special kinds. A zone's
      * elites have ELITE_COPY_MIN to ELITE_COPY_MAX times the power of its strongest regular species (spread evenly,
-     * weakest elite first); its mini bosses MINI_COPY times its strongest elite (one value per mini boss, weakest
-     * first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: its strongest elite).
+     * weakest elite first; 4.20.0, the user: « they are strong but not stronger then the best specie », was 2 to 4);
+     * its mini bosses MINI_COPY times SPECIAL_ANCHOR times its strongest regular species (one value per mini boss,
+     * weakest first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: x SPECIAL_ANCHOR).
      */
-    public static final double ELITE_COPY_MIN = 2, ELITE_COPY_MAX = 4, BOSS_COPY = 3;
+    public static final double ELITE_COPY_MIN = 0.5, ELITE_COPY_MAX = 1, BOSS_COPY = 3;
+    /** Where the strongest elite stood until 4.19.0 (x4 the zone's strongest species): mini bosses and bosses keep their place. */
+    public static final double SPECIAL_ANCHOR = 4;
     public static final double[] MINI_COPY = {2.5, 3.5};
     /**
      * Wild state of mini bosses and bosses: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this
@@ -301,7 +304,8 @@ public final class AnimalType {
      * Put every species on its rung and compute its stats (4.16.0, the user's new ladder). Regular species: CSV order
      * inside their first zone, weakest first, Progression.stepPower apart. Then, above the zone's strongest regular
      * species (its top): elites (army copy ELITE_COPY_MIN to ELITE_COPY_MAX x the top, weakest first in CSV order),
-     * mini bosses (MINI_COPY x the strongest elite), the boss (BOSS_COPY x the strongest mini boss, or elite). A legend
+     * mini bosses (MINI_COPY x SPECIAL_ANCHOR x the top), the boss (BOSS_COPY x the strongest mini boss, or x SPECIAL_ANCHOR
+     * x the top in zone 10). A legend
      * copies its zone boss.
      */
     public static void layout() {
@@ -319,9 +323,9 @@ public final class AnimalType {
         }
         Progression.setZoneSizes(natives);
         int[] rank = new int[z10], eliteRank = new int[z10], miniRank = new int[z10];
-        double[] topElite = new double[z10], topMini = new double[z10];
+        double[] topMini = new double[z10];
         for (int z = 0; z < z10; z++) {
-            topElite[z] = topMini[z] = Progression.topRung(z);
+            topMini[z] = Progression.topRung(z) + Progression.rungsOf(SPECIAL_ANCHOR);
         }
         for (Kind k : new Kind[]{Kind.REGULAR, Kind.ELITE, Kind.MINIBOSS, Kind.BOSS}) {
             for (AnimalType t : ALL) {
@@ -340,11 +344,10 @@ public final class AnimalType {
                         double f = elites[z] > 1 ? eliteRank[z]++ / (double) (elites[z] - 1) : 1;
                         double r = top + Progression.rungsOf(ELITE_COPY_MIN * Math.pow(ELITE_COPY_MAX / ELITE_COPY_MIN, f));
                         t.place(r, top);
-                        topElite[z] = topMini[z] = Math.max(topElite[z], r);
                     }
                     case MINIBOSS -> {
                         int i = Math.min(MINI_COPY.length - 1, miniRank[z]++);
-                        double r = topElite[z] + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
+                        double r = top + Progression.rungsOf(SPECIAL_ANCHOR) + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
                         t.place(r, top);
                         topMini[z] = Math.max(topMini[z], r);
                     }

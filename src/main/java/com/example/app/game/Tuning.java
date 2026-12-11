@@ -24,9 +24,19 @@ import java.util.Locale;
 public final class Tuning {
 
     public static final String FILE = "tuning.csv";
+    /**
+     * Zones 1-2 are the user's tuning sandbox (4.20.0): tools.BalanceSim tune never changes them and gives zones 3-10
+     * their win rates ("the same difficulty slope").
+     */
+    public static final int SANDBOX_ZONES = 2;
     public static final int WILD_HP = 0, WILD_DMG = 1, ARMY_HP = 2, ARMY_DMG = 3, HERO_HP = 4, HERO_DMG = 5;
     public static final String[] NAMES = {"wild_hp", "wild_dmg", "army_hp", "army_dmg", "hero_hp", "hero_dmg"};
-    /** Off while tools.BalanceSim tune calibrates the ladder (it must not undo the hand tuning). */
+    /**
+     * tools.BalanceSim tune sets this to 2 while it tunes: the hand tuning of zones 1-2 (the user's sandbox, which the
+     * tune leaves alone and measures) stays on, the one of later zones is left out (it goes on top of the tune after).
+     */
+    public static int onBelowZone = Integer.MAX_VALUE;
+    /** Off: no hand tuning at all. */
     public static boolean on = true;
     /** Where the last save went (shown in the debug panel), or the error. */
     public static String lastSave = "";
@@ -34,9 +44,14 @@ public final class Tuning {
     private Tuning() {
     }
 
-    /** Multiplier i of t (1 when tuning is off). */
+    /** True when the hand tuning of t applies now (see on, onBelowZone). */
+    public static boolean active(AnimalType t) {
+        return on && t.zone < onBelowZone;
+    }
+
+    /** Multiplier i of t (1 when its tuning is off). */
     public static double mul(AnimalType t, int i) {
-        return on ? t.tune[i] : 1;
+        return active(t) ? t.tune[i] : 1;
     }
 
     /** True when t has any hand tuning. */
@@ -94,7 +109,7 @@ public final class Tuning {
     /** Wild pack sizes: the hand-tuned one where set, else the one of creatures.csv. */
     public static void applyPacks() {
         for (AnimalType t : AnimalType.values()) {
-            if (on && t.tunePackMin > 0) {
+            if (active(t) && t.tunePackMin > 0) {
                 t.packMin = t.tunePackMin;
                 t.packMax = Math.max(t.tunePackMin, t.tunePackMax);
             } else {

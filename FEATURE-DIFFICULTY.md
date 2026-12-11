@@ -263,6 +263,33 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   Built: game/Tuning.java (6 multipliers + pack, tuning.csv, rescales live units, logs [TUNING]), AnimalType.heroHp /
   heroDmg (roster, bots, bestiary, sim), debug panel Tune tab. Tested with two scripted sessions (TUNE-01..04 ✅).
   Committed v4.19.0 (M61, not pushed). Next: the user tunes zones 1-2 by hand; then a live bot pace run.
+- User, 2026-12-11: "I will use the zones 1-2 as a tuning sanbox : the zones 1-2 tuning is mine and should not be
+  affected by the automatic tuning. Then the auto tuning should use the same difficulty slope as the one in zones 1-2".
+  Choices: "Same win rates" (same fight, same place in a zone), "Their average" (zones 1 and 2), elites in zones 3-10
+  "Move all three together" (wild = copy = hero, the copy may change), elite aim "The weakest army's rate".
+  Built (BalanceSim): Tuning.onBelowZone (hand tuning of zones 1-2 stays on while tuning, later zones off);
+  tune / tuneguards skip zones 1-2; Slope = measureSlope() at 400 fights: inside curves {place, win} per sandbox zone
+  (place = index / (n-1) among natives, the weakest left out), elite weak-army rate per rank, mini per rank (by rung),
+  boss, zone 2 entrance; insideTarget = curves read at the place and averaged; elites: tuneWild on the wild elite
+  vs a full army of the weakest species, then fix_tamed x s and fix_wild = fix_tamed; targets clamped 1-99%.
+  Report: Target columns. Tune tab: "(zone N kind, sandbox / auto tuned)" and a hint.
+  Run tune1 (scratch copy of creatures.csv, no hand tuning; scratchpad/tune1/tune.log): sandbox rows untouched (31),
+  targets inside 68-85% (zone 1 ~50%, untuned zone 2 ~100%), elites 60/50/11%, minis 36/33%, boss 23%, entry 100%.
+  Results: minis / bosses within 2-8 points, elites within 6, but EVERY inside species of zones 3-10 at 100% (packs
+  8-10, wild = copy: 10 creatures cannot hold against armies of 20-51); elite copies x1.1-8 fix = x4-120 the zone's
+  strongest species, above the zone's mini bosses (#31 broken) and in zones 4, 6, 8-10 above the boss copy. Not
+  applied to the project CSV. Asked the user (regular species knob; elite cap).
+  User: « Leave them easier » (packs ≤10, wild = copy kept); « Élites are no longer better than the best specie per
+  zone : they are strong but not stronger then the best specie ». Done: ladder ELITE_COPY 0.5-1 (was 2-4),
+  SPECIAL_ANCHOR 4 keeps mini bosses / bosses where they were; tune caps elites at 0.99 the best species' power.
+  Run tune2 (copy): elites zones 3-10 x0.8-1.0, the weakest army wins 89-100% (sandbox 100/100/91%); the sandbox's
+  mini bosses / bosses fell (weaker elite heroes): zone 1 3% / 13% / Rat King 9%, zone 2 21% / 13% / 10% (were
+  ~36 / 33 / 23); zones 3-10 follow them (minis 6-18%, bosses 7-15%). Meadow Lynx (zone 1) x1.4 the best species.
+  User: « Tune them back once » (zones 1-2 mini bosses / bosses to 1 in 3 / 1 in 5, once; BalanceSim sandboxguards)
+  and Meadow Lynx « I'll tune it by hand ». Run tune3 = sandboxguards + tune (copy): zones 1-2 guards back to
+  29-35% / 18-24%, only their 6 fix_wild changed; zones 3-10 minis 28-45% (33-35), bosses 19-27% (23), elites 96-100%,
+  species 100%. Lone hero after 3000 defeats now 11-13% at zone 1 minis (was ≤2%): reported. Applied to the project CSV,
+  SaveData.BALANCE 9; 40 s autopilot clean. Prepared as v4.20.0 (M62); asked the user before committing.
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.

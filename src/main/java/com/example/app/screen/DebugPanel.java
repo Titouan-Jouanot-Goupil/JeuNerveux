@@ -327,7 +327,8 @@ public final class DebugPanel {
             y += 14;
         } else {
             String kind = t.boss ? (AnimalType.bossOfZone(t.zone) == t ? "boss" : "mini boss") : (t.isElite() ? "elite" : "regular");
-            Gui.text(g, Gui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + ")", Gui.SMALL_BOLD, r.w), r.x, y + 6,
+            String where = t.zone < Tuning.SANDBOX_ZONES ? ", sandbox" : ", auto tuned";
+            Gui.text(g, Gui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + where + ")", Gui.SMALL_BOLD, r.w), r.x, y + 6,
                     Gui.SMALL_BOLD, Gui.GOLD);
             y += 14;
             // Wild / army copy / hero rows: health and damage cells (click to pick), power against the zone's strongest
@@ -418,7 +419,7 @@ public final class DebugPanel {
         }
         Gui.textRight(g, tuned + " species tuned", r.x + r.w - 4, y + 17, Gui.SMALL, Gui.MUTED);
         y += 30;
-        label(g, Tuning.lastSave.isEmpty() ? "Applies at once to creatures alive; Save keeps it (tuning.csv)." : Tuning.lastSave, r.x, y + 6);
+        label(g, Tuning.lastSave.isEmpty() ? "Zones 1-2 = your sandbox: Save, then Tools > tune." : Tuning.lastSave, r.x, y + 6);
     }
 
     /** A stat with a decimal under 100 (a mouse hits for 5.2), else the game's short form (1.09K). */

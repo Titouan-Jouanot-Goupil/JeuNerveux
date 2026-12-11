@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.19.0.jar
+java -jar build\libs\JeuNerveux-4.20.0.jar
 ```
 
 ### Launch options
@@ -196,10 +196,11 @@ buy, wins a boss's first defeat only about a quarter of the time.
   - **30 elites** (3 per zone): rare species (about **1 pack in 25**, **twice as often at night**, **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
     40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold square on
-    the minimap, back 5 minutes after a kill), their army copy 2 to 4 times the zone's strongest regular species
+    the minimap, back 5 minutes after a kill), their army copy half to once the zone's strongest regular species
+    (4.20.0, the user: « strong but not stronger then the best specie »; 2 to 4 times until 4.19.0)
     and, since 4.19.0 (the user, #30), the wild elite the same as its copy;
     tameable like the others, worth 2 packs of rewards;
-  - **18 mini bosses** (2 per zone, zones 1-9, copy x2.5 and x3.5 the zone's strongest elite): they
+  - **18 mini bosses** (2 per zone, zones 1-9, copy x10 and x14 the zone's strongest regular species): they
     guard the **side gates** (the gates between two neighbouring zones that do not follow each other) from the
     weaker zone, or a **lair** (a clearing off the road, 4.16.0) in a zone with fewer side gates than mini bosses,
     and appear in Endless waves;
@@ -519,30 +520,31 @@ gold star and date when earned). Progress already made in a save counts as soon 
 Work log of the difficulty rework (new ladder, real-play targets, tests, from 4.15.0): `FEATURE-DIFFICULTY.md`.
 Handoff (elite spots and the side gate leak: done; the power rule and hand tuning: 4.19.0): `HANDOFF-SPOTS-SIDE-GATE.md`.
 
-Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)), tune 5 (4.18.0), then (4.19.0,
-the user, issues #30 and #32) regular species and elites fight in the wild like their army copy: their targets below
-no longer hold (results of 4.19.0, before any hand tuning). The
-shaman is at the level expected there, with the Vitality and Leadership that 20 minutes of essence buy: in the zone
-before for its species, at the zone's end for its specials (Leadership 3 in zone 1 to 7 in zone 10). The targets are
-the user's, for real play: special fights carry the luck measured on live bots (MECHANICS, "Luck and the
-simulator"), so a target is a win rate, not the edge of a cliff.
+Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). Since 4.20.0 zones 1-2 are
+the user's **sandbox** (tuned by hand in the debug panel's Tune tab) and the tune gives zones 3-10 the same win rates,
+at the same place in a zone, zones 1 and 2 averaged (MECHANICS, "Hand tuning"); regular species and elites fight in
+the wild like their army copy (4.19.0, the user, #30 and #32), elites are never stronger than their zone's best
+species (4.20.0, the user). The shaman is at the level expected there, with the Vitality and Leadership that 20
+minutes of essence buy: in the zone before for its species, at the zone's end for its specials (Leadership 3 in
+zone 1 to 7 in zone 10). Special fights carry the luck measured on live bots (MECHANICS, "Luck and the simulator"),
+so a target is a win rate, not the edge of a cliff. Results of 4.20.0, before any hand tuning:
 
-| Fight | Army | Target | Result |
-|---|---|---|---|
-| A species inside its zone | The species just below | ~50% (shaman alone against the first species: ~75%) | 4.19.0: 31-100%, mean 95% (was mean 55%): zone 1 unchanged (it had no extra wild health), from zone 2 packs are much easier |
-| An elite | A full army of the zone's strongest species, no heroes | 1 in 2 (4.19.0: the user wants it always won) | 100% (a full army of the zone's **weakest** species: 18-44% in zone 1, 3-65% in zone 2, mostly 50-100% later; the user wants it lost: hand tuning, Tune tab) |
-| A mini boss, first defeat | + the zone's elite heroes | 1 in 3 | 28-48%, mean 36% (4.18.0: 25-44%, mean 33%; their escorts got weaker) |
-| The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 1 in 5 | 16-24% |
-| The next zone's weakest species | The boss fight's setup + one boss copy | ~1 in 5 | 4.19.0: 100% (was 13-26%) |
-| Same | Without the copy | 5% or less | 4.19.0: 100%, the army alone 83-100% (was 0%): the copy is no longer needed to farm the next zone |
-| Boss or mini boss again | + 3 of its copies and its hero | Copies stack (the user keeps it) | 51-96% |
-| Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | Never | 0-1% |
+| Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
+|---|---|---|---|---|
+| A species inside its zone | The species just below | zone 1 36-66% (mean 53%), zone 2 96-100% | 68-85% | 100%: packs of 10 cannot hold against armies of 20-51 (the user: « Leave them easier ») |
+| An elite | A full army of the zone's **weakest** species, no heroes | 84-100% | 88-100% | 96-100% (elites at their zone's best species) |
+| Same | A full army of the zone's strongest species | 100% | - | 100% |
+| A mini boss, first defeat | The strongest species + the zone's elite heroes | 24-34% (tuned back to 1 in 3 once, 4.20.0, the user) | 33-35% | 28-45% |
+| The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 18-24% (tuned back to 1 in 5 once) | 23% | 19-27% |
+| The next zone's weakest species | The boss fight's setup + one boss copy | zone 2: 100% | 100% | 100%; without the copy 100%, the army alone 85-100% |
+| Boss or mini boss again | + 3 of its copies and its hero | 80-99% | - | 61-98% (copies stack, the user keeps it) |
+| Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | zone 1 mini bosses 11% and 13%, the rest 0-5% | never (2% or less) | 0-6% |
 
 Bosses and mini bosses go for the weakest creature in reach first, so a win costs most of the zone's strongest
-species: farm them back before the next fight. Elites are 2 to 4 times the zone's strongest species as army copies,
-mini bosses 2.5 and 3.5 times its strongest elite, the boss 3 times its strongest mini boss; in the wild they are
-much stronger (x3 / x8 / x10 health, then tuned) and never grow after a defeat. Regular heroes, potions and items
-are not in these numbers.
+species: farm them back before the next fight. Elites are half to once the zone's strongest species as army copies
+(4.20.0; 2 to 4 times before), mini bosses 10 and 14 times it, the boss 3 times its strongest mini boss; in the wild
+mini bosses and bosses are much stronger (x8 / x10 health, then tuned; elites are their copy since 4.19.0) and never
+grow after a defeat. Regular heroes, potions and items are not in these numbers.
 
 ## The world
 
@@ -726,7 +728,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
 | Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill, cycle its personality, Ally / End alliance (with its relation). Overlay "Bot goals": each bot's goal line |
-| Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still grow with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Health and damage together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (`src/main/resources` from the project folder, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species |
+| Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still grow with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Health and damage together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (`src/main/resources` from the project folder, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
 
 The launch flags below still work; the debug panel changes the same switches at run time
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
@@ -743,7 +745,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix`, `tools.BalanceSim elitewindow`, `tools.BalanceSim tuneguards` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes); `elitewindow` (4.19.0) gives, per elite, the strength range where a full army of its zone's weakest species wins 10% or less while one of its strongest still wins 95%; `tuneguards` (4.19.0) retunes only the mini bosses and bosses to their targets (written to `creatures.csv`); every mode reports with the hand tuning (`tuning.csv`), `tune` and `tuneguards` tune without it |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix`, `tools.BalanceSim elitewindow`, `tools.BalanceSim tuneguards` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes); since 4.20.0 `tune` and `tuneguards` leave zones 1-2 (the user's sandbox) as they are and tune zones 3-10 to the win rates measured there (printed first, and as a Target column in the report); `sandboxguards [tune]` (4.20.0, run once on the user's request) tuned the sandbox's mini bosses and bosses back to 1 in 3 and 1 in 5 after elites dropped to the best species, then the tune; `elitewindow` (4.19.0) gives, per elite, the strength range where a full army of its zone's weakest species wins 10% or less while one of its strongest still wins 95%; `tuneguards` (4.19.0) retunes only the mini bosses and bosses to their targets (written to `creatures.csv`); every mode reports with the hand tuning (`tuning.csv`), `tune` and `tuneguards` tune without it |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

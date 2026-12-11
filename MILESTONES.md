@@ -68,6 +68,7 @@ Each milestone is one commit; the version is in the commit message.
 | M59 | v4.18.1 | Elite spots 40-60 tiles off the road, out of sight; bots give up a spot blocked by packs for 5 minutes | Done |
 | M60 | v4.18.2 | Bots past an open side gate keep playing the zone they earned and walk back to it | Done |
 | M61 | v4.19.0 | Wild regular species and elites fight like their army copy (#30, #32); in-game hand tuning of every species (Tune tab) | Done |
+| M62 | v4.20.0 | Zones 1-2 are the user's tuning sandbox and zones 3-10 follow their win rates; elites never above their zone's best species | Done |
 
 ---
 
@@ -1513,6 +1514,46 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M62 — v4.20.0: zones 1-2 are the sandbox, zones 3-10 follow; elites at most the best species
+
+The user: "I will use the zones 1-2 as a tuning sanbox : the zones 1-2 tuning is mine and should not be affected by
+the automatic tuning. Then the auto tuning should use the same difficulty slope as the one in zones 1-2". Choices
+asked along the way: "Same win rates", "Their average", elites "Move all three together" and "The weakest army's
+rate"; after a test tune, packs "Leave them easier" and "Élites are no longer better than the best specie per zone :
+they are strong but not stronger then the best specie"; after a second, zones 1-2 guards "Tune them back once" and
+Meadow Lynx "I'll tune it by hand".
+- **The sandbox** (`BalanceSim`, `Tuning.SANDBOX_ZONES`): `tune` and `tuneguards` never change zones 1-2 (their
+  `creatures.csv` rows nor their hand tuning) and fight against them with their hand tuning on (`Tuning.onBelowZone`);
+  the hand tuning of zones 3-10 stays out of the tune and goes on top after.
+- **Zones 3-10 follow the sandbox's win rates** (`Slope`, measured first, 400 fights each): each species against the
+  army of the one before at the same place in its zone, elites against a full army of the zone's weakest species (by
+  rank), mini bosses (by rank) and the boss at their first defeat, the step into the next zone (zone 2's); zones 1 and
+  2 averaged; 0% / 100% tuned as 1% / 99%. Elites: army copy, wild and hero moved together, capped just under the
+  zone's best species. Regular species: pack sizes only (at most 10, wild = army copy), so they stay easier where 10
+  cannot hold. The report shows a Target column (zones 1-2: "sandbox").
+- **Elites at most their zone's best species** (`AnimalType.ELITE_COPY_MIN/MAX` 0.5-1, was 2-4); mini bosses and bosses
+  keep their place (`SPECIAL_ANCHOR` 4: where the strongest elite stood). `SaveData.BALANCE` 9 (saved army copies get
+  the new stats).
+- **Once, on the user's request:** zones 1-2's mini bosses and bosses tuned back to 1 in 3 and 1 in 5 (`BalanceSim
+  sandboxguards`), their elite heroes being weaker; nothing else in the sandbox changed.
+- Tune tab: the title says "sandbox" or "auto tuned"; hint "Zones 1-2 = your sandbox: Save, then Tools > tune."
+- MECHANICS (kinds, the fights the tuning aims at, "Hand tuning": the sandbox), README-LARGE (creatures, balance
+  table, debug panel, dev tools), READMEs (jar), FEATURE-DIFFICULTY.md.
+
+Checks (simulator, `build/sim/tune-4.20.0.log`, no hand tuning yet):
+- Zones 1-2 rows: only the 6 guards' `fix_wild` changed (the one-time pass), the other 25 untouched; 65 rows of
+  zones 3-10 retuned. Test tune before it (tune1, elites not capped): elite copies reached x4-x120 the zone's best
+  species, above its mini bosses (#31) and some bosses; that is what the user corrected.
+- Sandbox targets: species zone 1 ~50%, zone 2 ~100% (average 68-85% by place), elites 100% / 100% / 88%, mini
+  bosses 33% / 35%, boss 23%, zone 2's entrance 100%.
+- Zones 3-10: mini bosses 28-45%, bosses 19-27%, elites 96-100% (x0.7-1.0 the best species), entrances 100%; species
+  100% (packs 8-10 cannot hold, as the user accepted). Mini bosses stay below their boss and above every elite.
+- Sandbox guards after the one-time pass: zone 1 mini bosses 29% / 34%, Rat King 18%; zone 2 31% / 24%, Alpha Fox 24%.
+- ❌ A lone hero after 3000 defeats with the shaman now beats zone 1's mini bosses 11% / 13% (target 2% or less), a
+  few others 3-6% (their wild state is weaker): reported to the user, not changed. Meadow Lynx (zone 1) stays x1.4
+  the best species until the user tunes it.
+- In game: a 40 s autopilot run, no errors. Not measured: live bots' pace.
 
 ## M61 — v4.19.0: wild = army copy, and hand tuning in game
 
