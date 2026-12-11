@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.4.jar
+java -jar build\libs\JeuNerveux-4.20.5.jar
 ```
 
 ### Launch options
@@ -164,7 +164,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
 | Esc or P | Pause menu: resume, save and quit (Adventure) or quit to title (Endless), controls, abandon run. Closes the hero panel and the bestiary. Esc always works, whatever the mapping |
-| N | Music on / off |
+| N | Music on / off (one track at a time: a restart closes the clip before, 4.20.5, #26; ignored while typing) |
 | F3 | FPS counter |
 | Mouse | Menus |
 

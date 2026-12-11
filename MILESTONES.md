@@ -73,6 +73,7 @@ Each milestone is one commit; the version is in the commit message.
 | M64 | v4.20.2 | The bestiary's Strength column is debug only (#13) | Done |
 | M65 | v4.20.3 | The hero panel and the bestiary hide the HUD (#23) | Done |
 | M66 | v4.20.4 | Each rival has one colour: leaderboard, map and name (#14) | Done |
+| M67 | v4.20.5 | One music clip at a time (#26, the bug part) | Done |
 
 ---
 
@@ -1518,6 +1519,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M67 — v4.20.5: one music clip at a time
+
+GitHub issue #26 (the user): "correct bug where multiple music are played at once (it seems)". The other half,
+"make new music", is still open.
+- Cause found: every music restart (N off then on) opened a new clip and only stopped the old one, never closing it,
+  so clips piled up; and N toggled the music even while a key or a text was being typed (debug panel, controls). No
+  path playing two tracks at once was found in one game (there is one track, started once): two games open at the
+  same time would sound like it.
+- `Sound.playLooped` / `close`: opening a track closes the clip before, stopping closes it, a track already playing is
+  not opened again; `[MUSIC]` log lines with the open clip count. N is ignored while typing (`keyH.capturing`).
+- README-LARGE (keys).
+
+Checks: scripted game, N four times: open clips 1, 0, 1, 0, 1; no errors. Not checked by ear.
 
 ## M66 — v4.20.4: one colour per rival
 

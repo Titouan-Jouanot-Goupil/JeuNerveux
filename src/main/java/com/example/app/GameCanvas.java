@@ -299,7 +299,8 @@ public class GameCanvas extends Canvas implements Runnable {
         if (toggle != null && keyH.isPressed(com.example.app.handler.Keybinds.Action.FULLSCREEN) && !keyH.capturing) {
             javax.swing.SwingUtilities.invokeLater(toggle);
         }
-        if (keyH.isPressed(com.example.app.handler.Keybinds.Action.MUSIC)) {
+        // Not while a key or a text is being typed (debug panel, controls), like F11 (4.20.5, #26)
+        if (keyH.isPressed(com.example.app.handler.Keybinds.Action.MUSIC) && !keyH.capturing) {
             musicOn = !musicOn;
             if (musicOn) {
                 playMusic(Sound.INTRO_SCENE);
@@ -417,12 +418,10 @@ public class GameCanvas extends Canvas implements Runnable {
     // ------------------------------------------------------------------ SOUND
 
     public void playMusic(int i){
-        music.setFile(i);
-        music.play();
-        music.loop();
+        music.playLooped(i);
     }
 
     public void stopMusic(){
-        music.stop();
+        music.close();
     }
 }

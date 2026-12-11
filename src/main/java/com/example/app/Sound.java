@@ -1,20 +1,25 @@
 package com.example.app;
 
-import com.example.app.utils.FileUtils;
-
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
-import java.io.IOException;
 import java.net.URL;
 
+/**
+ * The music: one clip at a time (4.20.5, the user, #26 "multiple music are played at once"). Opening a track closes the
+ * one before, stopping closes the clip, and a track already playing is not opened again. Until 4.20.4 every restart
+ * opened a new clip and only stopped the old one, so clips piled up.
+ */
 public class Sound {
 
     // STATIC
     public final static int INTRO_SCENE = 0;
+    /** Clips open in this game: 0 or 1 (log). */
+    private static int openClips;
 
     // CLASS VARIABLES
     Clip clip;
+    private int track = -1;
     URL[] soundURL = new URL[30];
 
 
@@ -23,31 +28,36 @@ public class Sound {
         soundURL[INTRO_SCENE] = getClass().getResource("/sounds/introscene.wav");
     }
 
-    public void setFile(int i){
-        try{
+    /** Opens track i (closing the clip before) and loops it; nothing if it is already playing. */
+    public void playLooped(int i) {
+        if (clip != null && track == i && clip.isRunning()) {
+            return;
+        }
+        close();
+        try {
             AudioInputStream ais = AudioSystem.getAudioInputStream(soundURL[i]);
             clip = AudioSystem.getClip();
             clip.open(ais);
-
+            track = i;
+            openClips++;
+            clip.loop(Clip.LOOP_CONTINUOUSLY);
+            System.out.println("[MUSIC] track " + i + " playing (open clips: " + openClips + ")");
         } catch (Exception e) {
-            e.printStackTrace();
+            clip = null;
+            track = -1;
+            System.out.println("[MUSIC] track " + i + " not played: " + e);
         }
     }
 
-    public void play(){
-
-        clip.start();
+    /** Stops and closes the clip. */
+    public void close() {
+        if (clip != null) {
+            clip.stop();
+            clip.close();
+            clip = null;
+            track = -1;
+            openClips--;
+            System.out.println("[MUSIC] stopped (open clips: " + openClips + ")");
+        }
     }
-
-    public void loop(){
-
-        clip.loop(Clip.LOOP_CONTINUOUSLY);
-    }
-
-    public void stop(){
-
-        clip.stop();
-    }
-
-
 }
