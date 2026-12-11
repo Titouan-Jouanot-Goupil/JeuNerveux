@@ -142,10 +142,15 @@ public class PlayScreen implements Screen {
         if (com.example.app.debug.DevMode.available()) {
             com.example.app.debug.DebugOverlay.draw(g2, gc, world);
         }
-        if (world.mode.showHud()) {
+        // The hero panel (H) and the bestiary (B) hide the HUD behind them: stats, minimap, news, abilities, boss bar
+        // (4.20.3, the user, #23)
+        boolean hudHidden = heroPanel || bestiary;
+        if (world.mode.showHud() && !hudHidden) {
             Hud.draw(g2, world);
         }
-        world.mode.drawHud(g2);
+        if (!hudHidden) {
+            world.mode.drawHud(g2);
+        }
 
         int cx = gc.screenWidth / 2;
         if (world.ending) {

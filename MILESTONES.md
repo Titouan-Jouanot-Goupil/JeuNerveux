@@ -71,6 +71,7 @@ Each milestone is one commit; the version is in the commit message.
 | M62 | v4.20.0 | Zones 1-2 are the user's tuning sandbox and zones 3-10 follow their win rates; elites never above their zone's best species | Done |
 | M63 | v4.20.1 | The rival shamans' leaderboard is debug only (#22) | Done |
 | M64 | v4.20.2 | The bestiary's Strength column is debug only (#13) | Done |
+| M65 | v4.20.3 | The hero panel and the bestiary hide the HUD (#23) | Done |
 
 ---
 
@@ -1516,6 +1517,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M65 — v4.20.3: the hero panel and the bestiary hide the HUD
+
+GitHub issue #23 (the user): "hide uis when we are un h or b".
+- `PlayScreen.draw`: while the hero panel (H) or the bestiary (B) is open, the HUD is not drawn: the stats panel,
+  minimap, news lines, rival order button, abilities and items, boss health bar, prompts. The game still runs behind.
+- README-LARGE (rivals: panels).
+
+Checks (scripted game session, B, B, H, H): HUD gone under both panels, back after each closes; no errors.
 
 ## M64 — v4.20.2: the bestiary's strength is debug only
 

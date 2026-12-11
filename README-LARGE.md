@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.2.jar
+java -jar build\libs\JeuNerveux-4.20.3.jar
 ```
 
 ### Launch options
@@ -423,7 +423,8 @@ meet them anywhere.
   place on the world map with their name and level (4.8.1: a full dot while in sight; out of sight a hollow, faded
   ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu; debug mode only since 4.20.1, the user, #22: hidden with its key in the controls list) ranks you and the rivals
   by bosses beaten, level and power, with kills (of all runs: a death keeps them, 4.14.0), rivals beaten, deaths and
-  relation. The leaderboard and the bestiary are see-through (4.14.0): the game shows behind them.
+  relation. The leaderboard and the bestiary are see-through (4.14.0): the game shows behind them. The hero panel and
+  the bestiary hide the HUD (stats, minimap, news, abilities, boss bar) while they are open (4.20.3, the user, #23).
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
