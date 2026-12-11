@@ -16,7 +16,7 @@ import java.util.List;
 /**
  * The rival shamans' leaderboard (Adventure): the player and the bots (up to 5), ranked by bosses beaten, then level, then
  * power, with their personality, zone, kills, rivals beaten, deaths and their relation with the player. Opened with
- * [L] or from the pause menu; the game keeps running while it is open.
+ * [L] or from the pause menu, in debug mode only (4.20.1, the user, #22); the game keeps running while it is open.
  */
 public final class LeaderboardPanel {
 

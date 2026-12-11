@@ -69,6 +69,7 @@ Each milestone is one commit; the version is in the commit message.
 | M60 | v4.18.2 | Bots past an open side gate keep playing the zone they earned and walk back to it | Done |
 | M61 | v4.19.0 | Wild regular species and elites fight like their army copy (#30, #32); in-game hand tuning of every species (Tune tab) | Done |
 | M62 | v4.20.0 | Zones 1-2 are the user's tuning sandbox and zones 3-10 follow their win rates; elites never above their zone's best species | Done |
+| M63 | v4.20.1 | The rival shamans' leaderboard is debug only (#22) | Done |
 
 ---
 
@@ -1514,6 +1515,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M63 — v4.20.1: the leaderboard is debug only
+
+GitHub issue #22 (the user): "leaderboard = debug only". The user chose to start with the cheapest issue.
+- `PlayScreen.hasLeaderboard()`: the L key and the pause menu's "Rival shamans" button work only in debug mode
+  (`DevMode.available()`: `-Djn.dev=true`, or Ctrl+Alt+Shift+D on the title screen), with rivals in the world.
+- The controls list shows the leaderboard key in debug mode only; its label says "(debug)".
+- READMEs (controls table, rivals), LeaderboardPanel doc.
+
+Checks (scripted game sessions, `-Djn.autopilot.clicks`):
+- Without debug mode: L opens nothing, the pause menu has no "Rival shamans" button (and no gap), the controls list
+  has no leaderboard row.
+- With debug mode: L opens the leaderboard, the pause menu has the button, the controls list has the row.
+- No errors in the four runs.
 
 ## M62 — v4.20.0: zones 1-2 are the sandbox, zones 3-10 follow; elites at most the best species
 

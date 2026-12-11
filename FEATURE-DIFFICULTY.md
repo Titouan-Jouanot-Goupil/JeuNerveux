@@ -289,7 +289,7 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   and Meadow Lynx « I'll tune it by hand ». Run tune3 = sandboxguards + tune (copy): zones 1-2 guards back to
   29-35% / 18-24%, only their 6 fix_wild changed; zones 3-10 minis 28-45% (33-35), bosses 19-27% (23), elites 96-100%,
   species 100%. Lone hero after 3000 defeats now 11-13% at zone 1 minis (was ≤2%): reported. Applied to the project CSV,
-  SaveData.BALANCE 9; 40 s autopilot clean. Prepared as v4.20.0 (M62); asked the user before committing.
+  SaveData.BALANCE 9; 40 s autopilot clean. Committed as v4.20.0 (M62, 1827cfe), not pushed.
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.

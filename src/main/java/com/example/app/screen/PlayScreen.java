@@ -77,7 +77,7 @@ public class PlayScreen implements Screen {
             if (shop >= 0 && (heroPanel || bestiary || paused || world.ending)) {
                 shop = -1;
             }
-            if (gc.keyH.isPressed(Action.LEADERBOARD) && !world.bots.isEmpty() && (canOpen || leaderboard)) {
+            if (gc.keyH.isPressed(Action.LEADERBOARD) && hasLeaderboard() && (canOpen || leaderboard)) {
                 leaderboard = !leaderboard;
             }
             if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || world.ending)) {
@@ -179,8 +179,9 @@ public class PlayScreen implements Screen {
         if (paused && controls.isOpen()) {
             controls.draw(gc, g2);
         } else if (paused) {
+            boolean board = hasLeaderboard();
             Gui.dim(g2, gc.screenWidth, gc.screenHeight, 140);
-            Gui.panel(g2, cx - 170, 110, 340, world.bots.isEmpty() ? 356 : 412);
+            Gui.panel(g2, cx - 170, 110, 340, board ? 412 : 356);
             Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
             if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
                 paused = false;
@@ -214,12 +215,17 @@ public class PlayScreen implements Screen {
                 paused = false;
                 world.endRun(false, "Run abandoned");
             }
-            if (!world.bots.isEmpty() && Gui.button(gc, g2, cx - 130, 414, 260, 44, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true)) {
+            if (board && Gui.button(gc, g2, cx - 130, 414, 260, 44, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true)) {
                 paused = false;
                 leaderboard = true;
             }
             Gui.textCentered(g2, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
-                    cx, (world.bots.isEmpty() ? 438 : 494), Gui.SMALL, Gui.MUTED);
+                    cx, (board ? 494 : 438), Gui.SMALL, Gui.MUTED);
         }
+    }
+
+    /** The rival shamans' leaderboard: debug mode only (4.20.1, the user, #22), and only with rivals in the world. */
+    private boolean hasLeaderboard() {
+        return com.example.app.debug.DevMode.available() && !world.bots.isEmpty();
     }
 }

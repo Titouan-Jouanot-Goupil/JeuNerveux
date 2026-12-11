@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.0.jar
+java -jar build\libs\JeuNerveux-4.20.1.jar
 ```
 
 ### Launch options
@@ -157,7 +157,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
 | T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
-| L | Rival shamans leaderboard (Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
+| L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
 | B | Bestiary: every species found with its level, strength in the zone, **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
@@ -421,7 +421,7 @@ meet them anywhere.
   every 5th level, defeats a shaman or falls to you; alliances, hires, attacks, challenges and grudges about you);
   rivals in sight on the minimap in their colour (ringed green for an ally, red when hostile) and at their last seen
   place on the world map with their name and level (4.8.1: a full dot while in sight; out of sight a hollow, faded
-  ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu) ranks you and the rivals
+  ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu; debug mode only since 4.20.1, the user, #22: hidden with its key in the controls list) ranks you and the rivals
   by bosses beaten, level and power, with kills (of all runs: a death keeps them, 4.14.0), rivals beaten, deaths and
   relation. The leaderboard and the bestiary are see-through (4.14.0): the game shows behind them.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
