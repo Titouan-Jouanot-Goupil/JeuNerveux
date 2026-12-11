@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.5.jar
+java -jar build\libs\JeuNerveux-4.20.6.jar
 ```
 
 ### Launch options
@@ -718,6 +718,9 @@ Every tool used to build and test the game, inside the game, in Adventure and En
   `-Djn.dev=true` to the run configuration's VM options. In a shipped jar it is hidden: press **Ctrl+Alt+Shift+D on
   the title screen** to unlock it for that session ("Debug mode unlocked" shows under the title).
 - **F12** opens / closes the debug panel (right side; the game keeps running); **F10** turns the overlays on and off.
+  With the overlays on, the minimap and the world map show every living creature, whatever the fog (4.20.6, the user,
+  #10): wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures and shamans in their colour,
+  your army green; the world map counts them. Only creatures that exist are shown: packs spawn near the shamans.
   When the debug mode is off nothing changes in play.
 
 | Tab | What it does |

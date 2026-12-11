@@ -74,6 +74,7 @@ Each milestone is one commit; the version is in the commit message.
 | M65 | v4.20.3 | The hero panel and the bestiary hide the HUD (#23) | Done |
 | M66 | v4.20.4 | Each rival has one colour: leaderboard, map and name (#14) | Done |
 | M67 | v4.20.5 | One music clip at a time (#26, the bug part) | Done |
+| M68 | v4.20.6 | Debug: every creature on the minimap and the world map (#10) | Done |
 
 ---
 
@@ -1519,6 +1520,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M68 — v4.20.6: debug, every creature on the map
+
+GitHub issue #10 (the user): "debug mode : allow to see the place of every entities in the map".
+- `Minimap.showAll()` / `drawAllUnits`: in debug mode with the overlays on (F10), the minimap and the world map draw
+  every living creature whatever the fog and the sight range: wild light grey, elites gold, mini bosses orange, bosses
+  red, rivals' creatures in their colour, your army green, every rival shaman with its name (world map); the world map
+  says "Debug (F10): all N creatures shown". It only reads: no sighting is noted. Creatures exist only near the
+  shamans (packs spawn around them), so far areas stay empty.
+- README-LARGE (debug mode).
+
+Checks: debug session, F10 then M and zoom x5: 66 creatures as dots beyond the explored area, on the minimap too; a
+rival (Tamsin) with its name at zoom x1; no errors.
 
 ## M67 — v4.20.5: one music clip at a time
 

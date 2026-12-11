@@ -190,6 +190,44 @@ public final class Minimap {
         }
     }
 
+    /** Debug mode with the overlays on (F10): every creature is on the minimap and the world map, whatever the fog. */
+    public static boolean showAll() {
+        return com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.overlays;
+    }
+
+    /** Wild creature dot on the debug layer. */
+    private static final Color WILD = new Color(230, 230, 230);
+
+    /**
+     * Debug layer (4.20.6, the user, #10 "allow to see the place of every entities in the map"): every living creature
+     * (wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures in their colour, your army green)
+     * and every rival shaman with its name, at x0 + (tile - src) * scale. Reads only: no sighting is noted.
+     */
+    private static int drawAllUnits(Graphics2D g2, World w, int x0, int y0, double scale, double srcX, double srcY, boolean names) {
+        int n = 0;
+        for (Unit u : w.units) {
+            if (u.dead || u.isPlayer) {
+                continue;
+            }
+            int ux = x0 + (int) ((u.x / w.ts - srcX) * scale), uy = y0 + (int) ((u.y / w.ts - srcY) * scale);
+            n++;
+            if (u.boss) {
+                g2.setColor(u.type != null && u.type.isZoneBoss() ? BOSS : MINI_BOSS);
+                g2.fillOval(ux - 3, uy - 3, 7, 7);
+            } else {
+                g2.setColor(u.team == Unit.TEAM_PLAYER ? (u.hero ? HERO : ARMY) : u.bot != null ? u.bot.color : u.elite ? ELITE : WILD);
+                int s = u.elite ? 3 : 2;
+                g2.fillRect(ux - 1, uy - 1, s, s);
+            }
+        }
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            if (b.unit != null && !b.dead) {
+                drawRival(g2, w, b, x0 + (int) ((b.unit.x / w.ts - srcX) * scale), y0 + (int) ((b.unit.y / w.ts - srcY) * scale), names ? 4 : 3, names);
+            }
+        }
+        return n;
+    }
+
     /** "40 s ago", "3 min ago", "2 h ago". */
     private static String ago(double seconds) {
         int s = (int) Math.max(0, seconds);
@@ -297,6 +335,9 @@ public final class Minimap {
                 g2.setColor(new Color(255, 230, 120));
                 g2.fillOval(fx - 2, fy - 2, 4, 4);
             }
+        }
+        if (showAll()) {
+            drawAllUnits(g2, w, x0, y0, scale, srcX, srcY, false);
         }
         int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY();
         g2.setColor(VIEW);
@@ -470,6 +511,10 @@ public final class Minimap {
                     Gui.text(g2, b.name + " Lv " + b.seenLevel + ", seen " + ago(w.time - b.seenAt), rx + 9, ly + 4, Gui.SMALL, faded);
                 }
             }
+        }
+        if (showAll()) {
+            int shown = drawAllUnits(g2, w, ox, oy, scale, 0, 0, true);
+            Gui.text(g2, "Debug (F10): all " + shown + " creatures shown", x0 + 8, y0 + 16, Gui.SMALL_BOLD, Gui.GOLD);
         }
         if (w.player != null && !w.player.dead) {
             int px = ox + (int) (w.player.x / w.ts * scale), py = oy + (int) (w.player.y / w.ts * scale);
