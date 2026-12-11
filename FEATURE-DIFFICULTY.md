@@ -222,6 +222,32 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   - Seen, not touched: "going to its camp" stalls are larger and older (L6 43 episodes of 6+ spells, 736 spells).
 - Side gate leak (user saw it 2026-12-08: a zone 3 bot with 0 bosses): every "zone 3" bot of L6 (15) and L7 (24) fled
   through the zone 1 mini boss's open side gate. Next session: HANDOFF-SPOTS-SIDE-GATE.md (finish L9, v4.18.1, the fix).
+- v4.18.1 committed (`db3a44e`, M59, not pushed). The user approved docs/NEW-SPECIES.md (2026-12-11: "the new species
+  are good").
+- **Power rule (the user, 2026-12-11, issues #30, #31, #32), "should be always true":**
+  - regular species: army = wild = hero; elites: army = wild = hero, the elite army copy keeps its current power,
+    only the wild elite gets weaker; mini bosses: army = hero < wild; bosses: army = hero << wild (much stronger).
+  - Hero growth with kills stays (user chose "Keep the growth": hero = army copy when unlocked).
+  - A zone's mini bosses are weaker than its boss, wild, army and hero alike; keep the mini boss / boss win ratios
+    (1 in 3, 1 in 5). #31: a zone's weakest mini boss stronger than its best elite.
+  - "A full army of the best normal species should always win against elites, a full army of the worst species
+    isn't even a match."
+  - Today (v4.18.1 stats, wild / army power): regular x2.6 (x1.0-8.6, 83 of 93 with extra wild health), elites
+    x21 (x6-46), mini bosses x8 (x4-13), bosses x5 (x2-18): regular and elite wild must drop to x1.
+  - Order (user chose "Side gate first"): side gate leak fix (v4.18.2), then the power rule.
+  - Rules kept in TESTS_METIERS.md (gitignored, POWER-01..12).
+- Side gate fix (4.18.2, in test): BotShaman.earnedZone() = max(homeZone, zone after the furthest boss beaten); the
+  live zone = min(zone it stands in, earned), same on paper arrivals, paperEscape and load (old saves). The brain then
+  plays its earned zone, so it walks back by its normal goals. Logs "[BOT] X strays into zone N (earned: zone M)" /
+  "is back in zone K after S s astray"; `tools/bench/stray.awk` sums them (leaks.sh now counts 0 by construction).
+  SG (48 bots, 380 min, home2): 46 strays (43 into zone 3), all back, median 6 s, max 180 s; zone 1 left 45/48
+  at a median 254 min (3 left = run SG11: two rivals stuck at a rock 20 tiles from the start camp all run, "going to
+  its camp", 1200 spells); zone 2 deaths 6.5 a bot (L9 3.4: its zone 3 deaths now count in zone 2, total similar).
+  No errors: passes, committed v4.18.2 (M60).
+- **Power rule, open conflict** (2026-12-11): asked about "a full army of the worst species isn't even a match", the
+  user chose "The weak army should lose". With wild elite = its army copy (kept), a full zone 1 army (8-10) of the
+  zone's weakest species should win by a Lanchester estimate: wild = army cannot fully hold. Ask the user how before
+  changing anything (e.g. elite copies stronger, or wild elites somewhat above their copy).
 
 ## Test setup
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.

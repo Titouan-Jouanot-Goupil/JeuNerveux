@@ -4,13 +4,14 @@ A brief for a new Claude session. Read it first, then FEATURE-DIFFICULTY.md ("Cu
 
 ## Starter prompt (copy into the new session)
 
-> Read HANDOFF-SPOTS-SIDE-GATE.md first. Fix the side gate leak (bots slipping into a zone they have not earned),
-> measure it with 48 live bots, commit it as v4.18.2, and report the pace. Ask me before deciding anything new.
+> Read HANDOFF-SPOTS-SIDE-GATE.md first. Steps 1 and 2 are done (v4.18.1, v4.18.2). Settle the power rule with me
+> (FEATURE-DIFFICULTY.md "Power rule"), then apply it. Ask me before deciding anything new.
 
 ## Where things stand
 - **Pushed:** v4.18.0 (`136daa8`) is on origin/master. GitHub issues: #24 closed; progress comments on #17
   (elites) and #20 (waystone start), both still open.
-- **Committed, not pushed: v4.18.1** (M59, Step 1 below is done). It holds:
+- **Committed, not pushed: v4.18.1 (M59, Step 1) and v4.18.2 (M60, Step 2: bots play the zone they earned,
+  `BotShaman.earnedZone()`, run SG: 46 strays all back within 3 minutes).** v4.18.1 holds:
   - `WorldBuilder` VERSION 8 (LAYOUT_VERSION stays 3): elite spots **40-60 tiles from the road** in a straight line
     (`ELITE_AWAY` 40, `ELITE_NEAR` 60, `straightAway()` = chamfer 3-4 distance to the road and everything else:
     roosts, lairs, gates, bosses, guards) and **at most 90 tiles to walk** from the road (`ELITE_WALK`,
@@ -64,7 +65,7 @@ more time in zone 2 (3640 bot-minutes against 2958), about the same per minute.
   loops. The old spot #2 stood at 352,1428, right where they now stop.
 - M59 (v4.18.1) has these checks and corrects the "zone 3" count of M58: those bots were side gate leaks.
 
-## Step 2: fix the side gate leak, commit v4.18.2
+## Step 2 (done, committed v4.18.2, M60): the side gate leak
 - **Symptom** (run L915, bot Nyx): fighting the Old Grey Badger, the zone 1 mini boss at the side gate into zone 3,
   it lost its army ("Fall back!", log line ~15129), fled through the open side gate, and from then on counted zone
   3 as its zone: no boss beaten, level 6, "heading to the Leech grounds" 240 tiles away, stuck again and again
@@ -88,7 +89,10 @@ more time in zone 2 (3640 bot-minutes against 2958), about the same per minute.
 - Report the pace plainly: live zone 1 about 4 hours (v4.14.2: 48 minutes); no bot beat the zone 2 boss within
   380 min in L6 or L7. The handoff for the difficulty work expected a big slowdown; the user decides.
 - The user's standing rule after a balance change: "retune, keep pace". These two changes are not balance changes.
-- Next in the agreed order (ask the user before each): camp huts heal 10%/s within 2 tiles, bots too (#11); start
+- **Next: the power rule** (the user, 2026-12-11, issues #30-#32, FEATURE-DIFFICULTY.md "Power rule"): regular species
+  and elites wild = army copy = hero (the elite copy keeps its power), mini bosses army < wild, bosses army << wild,
+  mini bosses weaker than their boss, keep the mini boss / boss win ratios. The user approved docs/NEW-SPECIES.md.
+- Then, in the agreed order (ask the user before each): camp huts heal 10%/s within 2 tiles, bots too (#11); start
   at a waystone with the Companions only, bots walk back (#20, its bot part is done); new species after the user
   approves docs/NEW-SPECIES.md (zone 10 gets 5 elites: `ELITE_SPOTS` may need 5 there); next-species packs roaming
   into the farming grounds.

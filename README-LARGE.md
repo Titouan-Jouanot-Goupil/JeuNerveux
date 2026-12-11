@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.18.1.jar
+java -jar build\libs\JeuNerveux-4.18.2.jar
 ```
 
 ### Launch options
@@ -442,7 +442,10 @@ meet them anywhere.
   8. hunt the best pack its army beats easily (the packs around it count), or alone the small packs its shaman
      beats; an elite of its zone at fair odds (4.16.0), whatever the fight ratio, with its army 80% healthy;
   9. roam (near its camp while it has no army).
-  It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs.
+  It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs. Its zone is the
+  one it earned (4.18.2: its start zone or the zone after the furthest boss it beat): past an open side gate into a
+  zone further on (fleeing a mini boss, say) it still plays its own zone and walks back to it (logged "strays into
+  zone N"; the player's side gates are unchanged).
 - **Full reality** (4.11.0): a toggle on the rivals screen of a new game ("Rivals far from you: played on paper /
   full reality", `bots.alwaysReal`, off on older saves) keeps every rival a live unit everywhere. The world then runs
   around each live shaman as it does around the player (`World.centres`: one grid window per centre in `SpatialGrid`,

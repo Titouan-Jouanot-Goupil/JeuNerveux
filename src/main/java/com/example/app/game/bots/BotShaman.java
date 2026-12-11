@@ -1042,6 +1042,40 @@ public final class BotShaman {
         return z;
     }
 
+    /**
+     * Highest zone it has earned (4.18.2): its start zone, or the zone after the furthest boss it beat. Shared side
+     * gates can lead it further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still
+     * plays this zone, so it walks back to it.
+     */
+    int earnedZone() {
+        int z = homeZone;
+        for (int i = 0; i < Math.min(bossBeaten.length, adv.info().zones - 1); i++) {
+            if (bossBeaten[i]) {
+                z = Math.max(z, i + 1);
+            }
+        }
+        return z;
+    }
+
+    /** The zone where it stands, never above the one it earned (-1 outside every zone). */
+    private int zoneHere() {
+        int z = adv.zoneAt(x, y);
+        return z < 0 ? z : Math.min(z, earnedZone());
+    }
+
+    /** Run time it stepped into a zone it has not earned (NaN while it stands in its own): logged, for the benches. */
+    private double strayAt = Double.NaN;
+
+    private void noteStray(int here, int earned) {
+        if (here > earned && Double.isNaN(strayAt)) {
+            strayAt = w.time;
+            System.out.printf("[BOT] %s strays into zone %d (earned: zone %d): walks back%n", name, here + 1, earned + 1);
+        } else if (here >= 0 && here <= earned && !Double.isNaN(strayAt)) {
+            System.out.printf(java.util.Locale.ROOT, "[BOT] %s is back in zone %d after %.0f s astray%n", name, here + 1, w.time - strayAt);
+            strayAt = Double.NaN;
+        }
+    }
+
     /** It beat the boss of zone z (live or on paper): its first defeat opens the gates for everyone. */
     public void onBossDefeated(int z) {
         if (z < 0 || z >= bossBeaten.length) {
@@ -1110,7 +1144,10 @@ public final class BotShaman {
             if (p != null && !p.dead && unit.distanceTo(p) < com.example.app.game.FogMap.VISION * w.ts) {
                 noteSeen();
             }
-            int z = adv.zoneAt(x, y);
+            int here = adv.zoneAt(x, y), earned = earnedZone();
+            noteStray(here, earned);
+            // 4.18.2: past an open side gate into a zone it has not earned, it still plays its own and walks back
+            int z = Math.min(here, earned);
             if (z >= 0 && z != zone) {
                 zone = z;
                 zoneTime = 0;
@@ -1349,7 +1386,7 @@ public final class BotShaman {
                 x = travelX;
                 y = travelY;
                 travelX = -1;
-                int nz = adv.zoneAt(x, y);
+                int nz = zoneHere();
                 if (nz >= 0 && nz != zone) {
                     zone = nz;
                     noteZone();
@@ -1610,6 +1647,8 @@ public final class BotShaman {
         for (int i = 0; i < Math.min(bosses.length(), b.bossBeaten.length); i++) {
             b.bossBeaten[i] = bosses.charAt(i) == '1';
         }
+        // 4.18.2: a save from before the side gate fix may hold a bot in a zone it has not earned
+        b.zone = Math.min(b.zone, b.earnedZone());
         for (String e : p.getProperty(k + "heroKills", "").split(",")) {
             String[] kv = e.split(":");
             if (kv.length == 2 && AnimalType.byId(kv[0]) != null) {
@@ -1683,7 +1722,7 @@ public final class BotShaman {
         x = camp[0];
         y = camp[1];
         travelX = -1;
-        int z = adv.zoneAt(x, y);
+        int z = zoneHere();
         if (z >= 0) {
             zone = z;
         }

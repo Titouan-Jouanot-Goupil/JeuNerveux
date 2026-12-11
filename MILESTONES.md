@@ -66,6 +66,7 @@ Each milestone is one commit; the version is in the commit message.
 | M57 | v4.17.0 | Elite spots (each elite always at its own clearing), live boss attacks in the simulator, lost fights counted | Done |
 | M58 | v4.18.0 | Bots fight their chosen special fights out; luck measured again; elites, mini bosses and bosses retuned (tune 5) | Done |
 | M59 | v4.18.1 | Elite spots 40-60 tiles off the road, out of sight; bots give up a spot blocked by packs for 5 minutes | Done |
+| M60 | v4.18.2 | Bots past an open side gate keep playing the zone they earned and walk back to it | Done |
 
 ---
 
@@ -1511,6 +1512,30 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M60 — v4.18.2: bots stay in the zone they earned
+
+The user saw a rival in zone 3 with no boss beaten and asked to fix it ("make a handoff to fix this"). Bots fleeing
+the zone 1 mini boss ran through its open side gate into zone 3 and from then on played zone 3: 15-24 of 48 bots a
+run since v4.18.0, dying again and again there.
+- **The zone a bot plays is the one it earned** (`BotShaman.earnedZone()`: its start zone, or the zone after the
+  furthest boss it beat). Past an open gate into a zone further on, it still plays its own zone, so its usual goals
+  walk it back. The same holds on paper (arrivals, escapes) and for saves from before (a bot saved in a zone it has
+  not earned loads in its own). Side gates stay shared and open for everyone; the player is unchanged.
+- **Logs:** "[BOT] <bot> strays into zone N (earned: zone M): walks back" and "is back in zone K after S s astray";
+  new `tools/bench/stray.awk` sums them (`leaks.sh` now counts 0 by construction, its header says so).
+- MECHANICS unchanged; README-LARGE (bot steps).
+
+Checks: 48 live bots, 380 min, same world as M59 (run SG against L9):
+- 46 strays into a zone not earned (43 into zone 3, 3 into zone 2 through a gate opened by another bot), all back:
+  a median 6 s astray, 90% within 76 s, at most 180 s; no bot in zone 3 at all (L9: 21 bots shown there).
+- Zone 1 left by 45/48 at a median 254 min (L9 48/48 at 242, L6 46/48 at 252): the 3 left are the 3 bots of one
+  run, two of them stuck at the start camp the whole run (below). Zone 1 deaths 1.5 a bot (1.6).
+- Zone 2 deaths 6.5 a bot (L9 3.4): the deaths counted in zone 3 in L9 now count in zone 2, the total past zone 1
+  is about the same (292 against 272); boss tries past zone 1 72 (86).
+- No errors. Seen, not touched: in run SG11 two rival bots stood stuck on the same tile at a rock 20 tiles from
+  the start camp, "going to its camp", from 3 minutes in to the end (1200 stuck spells); the other 15 runs had
+  fewer camp stalls than L9 (17 episodes of 6+ spells, 227 spells; L9 33, 510).
 
 ## M59 — v4.18.1: elite spots out of sight from the road
 
