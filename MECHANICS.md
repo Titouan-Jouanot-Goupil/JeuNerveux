@@ -396,7 +396,9 @@ and by the merchants' gear (see Gear below):
 
 ### Healing
 
-The army does **not** regenerate out of combat and potions do not heal it.
+The army does **not** regenerate out of combat and potions do not heal it. **Camp huts heal** (4.20.7, the user, #11):
+a shaman within **2 tiles** of a camp hut (the start or an opened waystone) heals its whole party, itself, its army
+and its heroes, by **10% of max health a second**, in a fight or not; rival shamans too (`World.HUT_HEAL_*`, `[HUT]` log).
 
 | Source | Effect | Where |
 |---|---|---|

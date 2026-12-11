@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.6.jar
+java -jar build\libs\JeuNerveux-4.20.7.jar
 ```
 
 ### Launch options
@@ -277,7 +277,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   Spirit Bolt (every enemy around you takes 10 % of your max health, 16 s). War Cry and Spirit Bolt are bought in the
   camp (always unlocked in Endless). Dash: 4 s.
 - **Potions**: 3.5 % drop chance (+2 % per Herbalism rank), bosses drop 3; heal the shaman 25 %.
-- **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not).
+- **Regeneration**: the shaman regains 1.5 % HP per second after 7 s out of combat (the army does not). Within 2 tiles
+  of a camp hut the whole party (shaman, army, heroes) heals 10 % a second, fight or not; rivals too (4.20.7, #11).
 - **Spirit Essence** (Adventure): from every kill, every level and the victory. Kept by the save even when you
   die or abandon. Spent in the **Shaman Camp** on 10 permanent upgrades: Vitality, Leadership, Companions,
   Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt. Every rank costs more than the last

@@ -75,6 +75,7 @@ Each milestone is one commit; the version is in the commit message.
 | M66 | v4.20.4 | Each rival has one colour: leaderboard, map and name (#14) | Done |
 | M67 | v4.20.5 | One music clip at a time (#26, the bug part) | Done |
 | M68 | v4.20.6 | Debug: every creature on the minimap and the world map (#10) | Done |
+| M69 | v4.20.7 | Camp huts heal the whole party, rivals too (#11) | Done |
 
 ---
 
@@ -1520,6 +1521,21 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M69 — v4.20.7: camp huts heal the party
+
+GitHub issue #11 (the user): "being near the hut should heal progressively the army too". The numbers are the
+user's (HANDOFF-DIFFICULTY.md, decision 6): 10% of max health a second, within 2 tiles of the hut, the shaman too, no
+wait after a fight (packs keep out of the huts' safe area), bots too.
+- `World.hutHealingTeams`: a shaman within `HUT_HEAL_TILES` (2) of a camp hut (the start or an opened waystone) heals
+  its whole party, itself, its army and its heroes, by `HUT_HEAL_RATE` (10%) of max health a second, fight or not.
+  Rival shamans' parties too. `[HUT]` log lines when a party starts and stops healing (creatures, wounded, mean health).
+- "Within 2 tiles" is read for the shaman: its whole party heals while it stands there (the army stands around it).
+- MECHANICS (healing), README-LARGE (regeneration).
+
+Checks: fast hunting game (dev, speed 8, 60 s): "[HUT] Orrik start healing ... mean health 16%" then "stop ... 23%"
+(the rival's shaman alone); your shaman logged at the hut too (full health). A wounded army at a hut was not seen in
+a run: it uses the same team test as the shaman (army units are on their shaman's team). No errors.
 
 ## M68 — v4.20.6: debug, every creature on the map
 

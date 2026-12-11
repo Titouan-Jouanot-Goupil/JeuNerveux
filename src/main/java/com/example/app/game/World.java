@@ -115,6 +115,8 @@ public class World {
     private int nightState = -1;
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
+    public static final double HUT_HEAL_RATE = 0.10;       // camp hut: fraction of max hp per second (4.20.7, #11)
+    public static final double HUT_HEAL_TILES = 2;         // a shaman this close to a hut heals its party
 
     // Progression tunables
     // XP curve: packs of the level's weakest species needed per level (5 at level 1, +12.5 per level, at most 75).
@@ -422,6 +424,7 @@ public class World {
             u.moveSpeedMul = 1;
         }
 
+        boolean[] hutHeal = hutHealingTeams();
         // Combat and timers
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
@@ -439,9 +442,12 @@ public class World {
                     u.buffSpeedMul = 1;
                 }
             }
-            // The shaman and wild creatures heal out of combat; the army only heals with Rally (and tamed healers)
+            // The shaman and wild creatures heal out of combat; the army heals with Rally, tamed healers and at a camp hut
             if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REGEN_RATE * dt);
+            }
+            if (u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] && u.hp < u.maxHp) {
+                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * HUT_HEAL_RATE * dt);
             }
             if (u != player) {
                 Unit t = u.target;
@@ -1609,6 +1615,72 @@ public class World {
     }
 
     /** True while Calming Incense keeps this wild creature from noticing the party (not bosses, not packs hit since). */
+
+    /**
+     * Camp huts heal (4.20.7, the user, #11 and HANDOFF-DIFFICULTY decision 6): a shaman within {@link #HUT_HEAL_TILES}
+     * of a hut (the start or an opened waystone) heals its whole party, itself, its army and its heroes, by
+     * {@link #HUT_HEAL_RATE} of max health a second, in a fight or not (packs keep out of the huts' safe area). Rival
+     * shamans too. Returns, per team, whether its party heals now.
+     */
+    private boolean[] hutHealingTeams() {
+        int n = Unit.FIRST_BOT_TEAM;
+        for (com.example.app.game.bots.BotShaman b : bots) {
+            n = Math.max(n, b.team + 1);
+        }
+        if (hutHeals.length != n) {
+            hutHeals = new boolean[n];
+        }
+        java.util.Arrays.fill(hutHeals, false);
+        if (mode instanceof AdventureMode adv && !adv.huts().isEmpty()) {
+            hutHeals[Unit.TEAM_PLAYER] = nearHut(adv, player);
+            for (com.example.app.game.bots.BotShaman b : bots) {
+                hutHeals[b.team] = !b.dead && nearHut(adv, b.unit);
+            }
+        }
+        for (int t = 0; t < n; t++) {
+            boolean was = t < hutHealsBefore.length && hutHealsBefore[t];
+            if (hutHeals[t] != was) {
+                logHutHeal(t, hutHeals[t]);
+            }
+        }
+        hutHealsBefore = hutHeals.clone();
+        return hutHeals;
+    }
+
+    private boolean[] hutHeals = new boolean[0];
+    private boolean[] hutHealsBefore = new boolean[0];
+
+    /** [HUT] log: a party starts or stops healing at a camp hut, with its wounded creatures and their mean health. */
+    private void logHutHeal(int team, boolean starts) {
+        int all = 0, wounded = 0;
+        double sum = 0;
+        for (Unit u : units) {
+            if (!u.dead && u.team == team) {
+                all++;
+                sum += u.hpRatio();
+                wounded += u.hp < u.maxHp ? 1 : 0;
+            }
+        }
+        com.example.app.game.bots.BotShaman b = botOfTeam(team);
+        System.out.printf(java.util.Locale.ROOT, "[HUT] %s %s healing at a camp hut: %d creatures, %d wounded, mean health %.0f%%%n",
+                team == Unit.TEAM_PLAYER ? "You" : b != null ? b.name : "team " + team, starts ? "start" : "stop", all, wounded,
+                all == 0 ? 100 : 100 * sum / all);
+    }
+
+    private boolean nearHut(AdventureMode adv, Unit shaman) {
+        if (shaman == null || shaman.dead) {
+            return false;
+        }
+        double r = HUT_HEAL_TILES * ts;
+        for (double[] h : adv.huts()) {
+            double dx = shaman.x - h[0], dy = shaman.y - h[1];
+            if (dx * dx + dy * dy <= r * r) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean calmed(Unit u) {
         return calmTimer > 0 && !u.boss && (u.pack == null || !u.pack.angryAtPlayer);
     }
