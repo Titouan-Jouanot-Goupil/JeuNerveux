@@ -72,6 +72,7 @@ Each milestone is one commit; the version is in the commit message.
 | M63 | v4.20.1 | The rival shamans' leaderboard is debug only (#22) | Done |
 | M64 | v4.20.2 | The bestiary's Strength column is debug only (#13) | Done |
 | M65 | v4.20.3 | The hero panel and the bestiary hide the HUD (#23) | Done |
+| M66 | v4.20.4 | Each rival has one colour: leaderboard, map and name (#14) | Done |
 
 ---
 
@@ -1517,6 +1518,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M66 — v4.20.4: one colour per rival
+
+GitHub issue #14 (the user): "the leaderboard color and the map and the name colors are not related for the bots".
+- The leaderboard drew a rival's bar and name in its personality's colour, while the minimap, the world map, the name
+  over its head, its news lines and the talk panel use the rival's own colour (`BotShaman.color`). The leaderboard now
+  uses the rival's own colour too; only the personality word keeps the personality's colour (as in the talk panel).
+- README-LARGE (rivals).
+
+Checks: debug session, L: Elva blue, Toma magenta, Dorn orange, the bots' own colours; the map and the nameplates
+read the same `BotShaman.color` (code). No errors.
 
 ## M65 — v4.20.3: the hero panel and the bestiary hide the HUD
 

@@ -26,7 +26,8 @@ public final class LeaderboardPanel {
     private LeaderboardPanel() {
     }
 
-    private record Row(String name, String personality, Color color, int level, int zone, int bosses, double power,
+    /** color: the shaman's own colour (map, name over its head, news: 4.20.4, #14); personalityColor: its personality's. */
+    private record Row(String name, String personality, Color color, Color personalityColor, int level, int zone, int bosses, double power,
                        int kills, int rivals, String deaths, String relation, boolean you, boolean fallen) {
     }
 
@@ -54,7 +55,7 @@ public final class LeaderboardPanel {
             g2.setColor(r.color);
             g2.fillRoundRect(cx[0] - 8, y + 9, 4, rowH - 24, 2, 2);
             Gui.text(g2, Gui.fit(g2, r.name, Gui.BODY_BOLD, 108), cx[0], ty, Gui.BODY_BOLD, r.fallen ? Gui.MUTED : r.color);
-            Gui.text(g2, r.personality, cx[1], ty, Gui.SMALL_BOLD, r.color);
+            Gui.text(g2, r.personality, cx[1], ty, Gui.SMALL_BOLD, r.personalityColor);
             Gui.text(g2, String.valueOf(r.level), cx[2], ty, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.text(g2, String.valueOf(r.zone + 1), cx[3], ty, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.text(g2, String.valueOf(r.bosses), cx[4], ty, Gui.SMALL_BOLD, Gui.GOLD);
@@ -76,14 +77,14 @@ public final class LeaderboardPanel {
         List<Row> rows = new ArrayList<>();
         SaveData save = SaveData.get();
         int zone = w.mode instanceof AdventureMode adv && w.player != null ? Math.max(0, adv.zoneAt(w.player.x, w.player.y)) : 0;
-        rows.add(new Row("You", "-", Gui.GOLD, w.level, zone, save.bossesDefeated(), w.diplomacy.power(Unit.TEAM_PLAYER),
+        rows.add(new Row("You", "-", Gui.GOLD, Gui.GOLD, w.level, zone, save.bossesDefeated(), w.diplomacy.power(Unit.TEAM_PLAYER),
                 save.totalKills + w.stats.kills, w.rivalsBeaten, "-", "", true, w.player == null || w.player.dead));
         for (BotShaman b : w.bots) {
             int bosses = 0;
             for (boolean x : b.bossBeaten) {
                 bosses += x ? 1 : 0;
             }
-            rows.add(new Row(b.name, b.personality.displayName, b.personality.color, b.level, b.zone, bosses, b.power(), b.kills,
+            rows.add(new Row(b.name, b.personality.displayName, b.color, b.personality.color, b.level, b.zone, bosses, b.power(), b.kills,
                     b.shamanKills, String.valueOf(b.deaths), w.diplomacy.relationWithPlayer(b.team), false, b.dead));
         }
         rows.sort((a, b) -> a.bosses != b.bosses ? b.bosses - a.bosses : a.level != b.level ? b.level - a.level : Double.compare(b.power, a.power));
