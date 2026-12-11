@@ -80,6 +80,7 @@ Each milestone is one commit; the version is in the commit message.
 | M71 | v4.20.9 | A mercenary's contract ends when its job is done (#9) | Done |
 | M72 | v4.20.10 | Packs forget you as soon as you are out of their range (#28) | Done |
 | M73 | v4.20.11 | Roaming elites at night only; elite spots day and night (#27, first part) | Done |
+| M74 | v4.20.12 | Bosses and mini bosses fight the nearest creature (#29, first part) | Done |
 
 ---
 
@@ -1525,6 +1526,23 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M74 — v4.20.12: bosses fight the nearest creature
+
+GitHub issue #29 (the user): "bosses, mini bosses should regenerate slower when they are not attacked also they should
+focus the shaman until they die or are too far away from their spot"; asked about the weakest-first rule of 3.4.2
+(M21): "focus the nearest entity (like other species)". Slower healing (#29, #18) waits on its numbers.
+- `World.wildBehaviour`: wild bosses and mini bosses no longer pick the weakest creature within 4 tiles; they fight
+  the nearest like every species (`weakestNear`, `BOSS_PICK_TILES` removed).
+- `BalanceSim`: the same (bosses pick a target like the others); `-Dsim.weakestFirst=true` brings the old rule back
+  to compare.
+- README-LARGE (bosses, balance), MECHANICS (bosses, who they attack).
+
+Checks (`build/sim/report-4.20.12.log`, the report without hand tuning; before: the 4.20.0 tune):
+- Zone 1-2 mini bosses 30-39% (were 24-34%), bosses harder: Rat King 12% (18%), Alpha Fox 16% (24%); the sandbox's
+  targets become mini bosses 36% / 37%, boss 16% (were 33% / 35%, 23%).
+- Zones 3-10 without a retune: mini bosses 31-41%, bosses 14-25%, still near the new sandbox rates.
+- Fast dev games with the change: no errors.
 
 ## M73 — v4.20.11: roaming elites at night only
 

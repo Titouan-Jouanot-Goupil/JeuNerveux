@@ -92,7 +92,6 @@ public class World {
     public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
     public static final double CHASE_TILES = 11.0;          // pack keeps chasing this far from its target
     /** Wild bosses and mini bosses go for the weakest creature (lowest max health) this close first. */
-    public static final double BOSS_PICK_TILES = 4.0;
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
     /** Roaming packs chase what they can see this far (no leash) and look for it this long once it is out of sight. */
     public static final double SIGHT_TILES = 12.0, SEARCH_SECONDS = 4.0;
@@ -693,14 +692,9 @@ public class World {
                         t = near;
                     }
                 }
-                if (u.boss && t != null) {
-                    // Bosses and mini bosses cut through the army's weakest creatures first (its regular species):
-                    // army copies and heroes last, so beating one costs most of the creatures that came with them
-                    Unit weak = weakestNear(u, BOSS_PICK_TILES * ts);
-                    if (weak != null && weak.maxHp < t.maxHp * 0.99) {
-                        t = weak;
-                    }
-                }
+                // 4.20.12 (the user, #29: "focus the nearest entity (like other species)"): bosses and mini bosses no
+                // longer cut through the army's weakest creatures first (3.4.2 to 4.20.11), they fight the nearest like
+                // every other creature
                 u.target = t;
                 if (pack != null && !pack.hunting && !roams && homeDist > pack.leash) {
                     // Leash (bosses and their escort): the whole pack goes home and heals
@@ -1051,18 +1045,6 @@ public class World {
     private Unit losRefUnit;
     private final java.util.Comparator<Unit> byDistance = (u1, u2) ->
             Double.compare(losRefUnit.distanceTo(u1), losRefUnit.distanceTo(u2));
-
-    /** The army creature or hero (not the shaman) with the lowest max health within range that can be seen. */
-    private Unit weakestNear(Unit from, double range) {
-        grid.queryIn(from.x, from.y, range, hostileMask(Unit.TEAM_WILD), scratch);
-        Unit best = null;
-        for (Unit c : scratch) {
-            if (!c.dead && !c.isPlayer && (best == null || c.maxHp < best.maxHp) && hasLineOfSight(from, c)) {
-                best = c;
-            }
-        }
-        return best;
-    }
 
     /**
      * Teams a unit of this team fights, as a bit mask (bit t = team t): wild creatures fight every shaman side; a

@@ -82,8 +82,9 @@ public final class BalanceSim {
     }
 
     private static final Random RND = new Random(1);
-    /** Wild bosses and mini bosses attack the weakest creature in reach first (World.bossTarget). */
-    private static final boolean WEAKEST_FIRST = !"false".equals(System.getProperty("sim.weakestFirst"));
+    /** Wild bosses and mini bosses attacked the weakest creature first until 4.20.11; since 4.20.12 (the user, #29) they fight
+     *  the nearest like other species: off by default, -Dsim.weakestFirst=true to compare. */
+    private static final boolean WEAKEST_FIRST = Boolean.getBoolean("sim.weakestFirst");
     private static final int TRIALS = 160;
     /** Win rate of the shaman alone against the first species (zone 1: the sandbox since 4.20.0, never tuned). */
     private static final double FIRST_TARGET = 0.75;

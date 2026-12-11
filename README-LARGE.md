@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.11.jar
+java -jar build\libs\JeuNerveux-4.20.12.jar
 ```
 
 ### Launch options
@@ -221,8 +221,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
   wild ones die in it, tamed ones recharge), **splitter** (two smaller copies on death), **summoner** (calls
   helpers in fights; tamed summons last 18 s), **venom** (poison over time). Bosses and mini bosses also cleave,
-  slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too); wild ones go for the
-  weakest creature in reach first. Summoned and split creatures give less XP and essence.
+  slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too); wild ones fight the
+  nearest creature like every other species (4.20.12, the user, #29; the weakest first until 4.20.11). Summoned and split creatures give less XP and essence.
 - **Roaming packs**: wild packs walk around on their own (their leader heads to a new spot 6-14 tiles away every
   so often, the others follow). Angry packs chase whatever they can see up to 12 tiles away, with no leash, into
   other zones too; once none of your side is in that range (or in sight) they forget you at once and roam on (4.20.10,
@@ -546,8 +546,10 @@ so a target is a win rate, not the edge of a cliff. Results of 4.20.0, before an
 | Boss or mini boss again | + 3 of its copies and its hero | 80-99% | - | 61-98% (copies stack, the user keeps it) |
 | Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | zone 1 mini bosses 11% and 13%, the rest 0-5% | never (2% or less) | 0-6% |
 
-Bosses and mini bosses go for the weakest creature in reach first, so a win costs most of the zone's strongest
-species: farm them back before the next fight. Elites are half to once the zone's strongest species as army copies
+Bosses and mini bosses fight the nearest creature like every species (4.20.12, the user, #29; until 4.20.11 they went for
+the weakest first, so a win cost most of the zone's strongest species). With the weakest-first rule gone the zone 1-2
+bosses got harder in the simulator (Rat King 18% -> 12%, Alpha Fox 24% -> 16%; `build/sim/report-4.20.12.log`).
+After a fight, farm the zone's strongest species back before the next one. Elites are half to once the zone's strongest species as army copies
 (4.20.0; 2 to 4 times before), mini bosses 10 and 14 times it, the boss 3 times its strongest mini boss; in the wild
 mini bosses and bosses are much stronger (x8 / x10 health, then tuned; elites are their copy since 4.19.0) and never
 grow after a defeat. Regular heroes, potions and items are not in these numbers.
