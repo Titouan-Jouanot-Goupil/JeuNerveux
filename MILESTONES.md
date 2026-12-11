@@ -77,6 +77,7 @@ Each milestone is one commit; the version is in the commit message.
 | M68 | v4.20.6 | Debug: every creature on the minimap and the world map (#10) | Done |
 | M69 | v4.20.7 | Camp huts heal the whole party, rivals too (#11) | Done |
 | M70 | v4.20.8 | More War Cry animation (#16) | Done |
+| M71 | v4.20.9 | A mercenary's contract ends when its job is done (#9) | Done |
 
 ---
 
@@ -1522,6 +1523,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M71 — v4.20.9: a mercenary's contract ends when its job is done
+
+GitHub issue #9 (the user): "mercenary when done are no longer allies -> neutral"; asked which case: "1:a" (the
+contract ends as soon as the hunt job is done).
+- `Diplomacy`: when a hired mercenary's hunt target falls ("Job done."), the contract ends at once: no longer allied
+  with its employer (neutral), `[BOT] X's contract with Y ends: job done`. It used to stay an ally for the rest of its
+  5 minutes. A guard contract (no target) still runs its 5 minutes.
+- README-LARGE (mercenary).
+
+Checks: build, fast dev games (no errors); the case itself (hire, hunt, target falls) was not met in a short run:
+checked in the code only.
 
 ## M70 — v4.20.8: more War Cry animation
 

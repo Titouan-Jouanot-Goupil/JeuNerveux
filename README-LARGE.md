@@ -72,7 +72,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.8.jar
+java -jar build\libs\JeuNerveux-4.20.9.jar
 ```
 
 ### Launch options
@@ -408,7 +408,8 @@ meet them anywhere.
     income (+5% per level). A rich bot at war hires a mercenary close by, or takes it over by paying half again (checked every second, 4.6.2).
     The player can give it a job (4.9.0): guard him, or hunt a rival named in the talk panel. It takes the hunt only
     if that rival is weaker than itself ("Too strong for me"), then chases it for its 5 minutes, near or on paper,
-    and says "Job done." when it falls.
+    and says "Job done." when it falls: the contract then ends at once, it is no longer your ally (neutral; 4.20.9,
+    the user, #9; it used to stay an ally for the rest of the 5 minutes).
   - Allies (alliances last 5 minutes) never fight; a stray hit between allies is forgiven. Non-Kind allies and hired
     mercenaries share their partner's enemies. A bot allied with the player follows him (within 40 tiles), helps
     against what attacks near him and goes back to its own goals in between.

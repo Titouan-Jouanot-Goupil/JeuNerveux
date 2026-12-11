@@ -398,6 +398,14 @@ public final class Diplomacy {
                     }
                     w.event((jb != null ? jb.name + " fell: " : "") + b.name + "'s job is done", ALLY);
                     huntOrder[t] = -1;
+                    // 4.20.9 (the user, #9 "mercenary when done are no longer allies -> neutral"): the job done, the
+                    // contract ends at once (it used to run out its 5 minutes as an ally)
+                    if (hiredBy[t] >= 0) {
+                        System.out.printf("[BOT] %s's contract with %s ends: job done%n", b.name, name(hiredBy[t]));
+                        allyUntil[t][hiredBy[t]] = allyUntil[hiredBy[t]][t] = 0;
+                        hiredUntil[t] = 0;
+                        hiredBy[t] = -1;
+                    }
                 } else {
                     setHostile(t, huntOrder[t], ATTACK_SECONDS);
                 }
