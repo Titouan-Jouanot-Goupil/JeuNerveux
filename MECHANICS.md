@@ -98,7 +98,7 @@ A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster
    always, a full army swaps out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
    wild size with a **silver crown**. Every defeat adds one more copy (they stack).
 2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (unless tuned by hand, 4.19.0) (x1.3 size, gold crown) and levels
-   up with further defeats like every hero: +5% power a level, x2 at level 20 (261 defeats; see [Heroes](#heroes)).
+   up with further defeats like every hero: +5% health and +5% damage a level, both x2 at level 20 (261 defeats; see [Heroes](#heroes)).
 3. **Wild**: elites (4.19.0, the user): the copy itself. Mini bosses and bosses: the copy with more health (mini boss
    x8, boss x10, `AnimalType.*_TANK`; elites had x3 until 4.18.2), then health and
    damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
@@ -264,10 +264,10 @@ simulator (power); its behaviour moves it off the 2 to 4 it is drawn at (the Mea
 | 9 | Magma Titan | 37 | 46 | 5 | 23% | 71% | x17.9 | x6.1 |
 | 10 | Ember Dragon | 41 | 51 | 3 | 19% | 49% | x9.6 | x17.6 |
 
-The shaman and one boss hero alone, at the expected level (`BalanceSim solo`, 4.20.22): in zones 3-10 they never beat a
-wild mini boss (0-1%) and rarely a boss (0-8%), even with a level 20 hero. In zones 1-2, whose guards were made easier in
-4.20.21, a level 20 hero wins 24-52% against a mini boss and 11-12% against the boss (57-82% and 38-52% in 4.20.21, when
-heroes had no highest level); a hero just unlocked, 5-13% and 0-1%. In 4.1.0 a shaman several levels above the zone (level 9
+The shaman and one boss hero alone, at the expected level (`BalanceSim solo`, 4.20.23): in zones 3-10 they hardly ever
+beat a wild mini boss (0-4%) and rarely a boss (0-11%), even with a level 20 hero. In zones 1-2, whose guards were made easier
+in 4.20.21, a level 20 hero wins 31-64% against a mini boss and 20-25% against the boss (57-82% and 38-52% in 4.20.21, when
+heroes had no highest level); a hero just unlocked, 4-13% and 0-1%. In 4.1.0 a shaman several levels above the zone (level 9
 back at the Rat King) with a 3000-kill hero won the long way: the boss kills the hero first, but the hero comes back
 30 s later and the boss, which never heals while it fights, fell after about 2 minutes. Not re-checked since the
 4.16.0 ladder made bosses stronger.
@@ -427,14 +427,14 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 |---|---|
 | Unlock | Kill **8** creatures of a regular species, **3** of an elite, mini boss or boss (any run, kept in the save). Each species counts its own kills |
 | Base stats | **The species' tamed stats** when unlocked (since 3.4.1), x1.3 size, x1.1 speed, gold crown, outside the army cap |
-| Hero level | **0 to 20** (4.20.22, the user). Level 0 when unlocked; each level adds **+5% power**, so **x2 at level 20**, the last. Power is the square root of health times damage: health and damage each x (1 + 0.05 x level)^(2/3), x1.59 at level 20 (`HeroRoster.growth`) |
+| Hero level | **0 to 20** (4.20.23, the user). Level 0 when unlocked; each level adds **+5% health and +5% damage** of the tamed stats, so **both x2 at level 20**, the last (`HeroRoster.growth`, `LEVEL_STATS`). In power (the square root of health times damage) that is x2.83 at level 20 |
 | Kills per level | Exponential: the total of kills grows **x1.25 a level** from the unlock kills, rounded up (`HeroRoster.killsForLevel`, `LEVEL_KILLS`) |
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked away from a hut waits until you reach one, even with no hero deployed (3.9.1). Endless: anywhere, and a new hero joins at once |
 | Death | Comes back after **30 s** |
 | HUD | Each deployed hero has a row under the main panel: its health, or the seconds before it comes back (`Hud.drawHeroes`) |
 | Shaman's level | Does not count (only the hero's own level changes it) |
-| Where to see it | The hero panel shows its level, its power and the kills for the next level; the bestiary its level; a deployed hero that levels up shows its new level above it |
+| Where to see it | The hero panel shows its level, its health and damage bonus and the kills for the next level; the bestiary its level; a deployed hero that levels up shows its new level above it |
 | Rival shamans | The same rule for their heroes; a new level counts at once (4.20.22; until then at its next deploy or return) |
 | Boosts | War Cry, Rally and tamed healers apply to heroes too |
 
@@ -442,7 +442,8 @@ Total kills of its species for each hero level:
 
 | Hero level | 0 (unlock) | 1 | 2 | 3 | 4 | 5 | 8 | 10 | 12 | 15 | 18 | 20 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Power | x1.00 | x1.05 | x1.10 | x1.15 | x1.20 | x1.25 | x1.40 | x1.50 | x1.60 | x1.75 | x1.90 | x2.00 |
+| Health and damage, each | +0% | +5% | +10% | +15% | +20% | +25% | +40% | +50% | +60% | +75% | +90% | +100% |
+| Power | x1.00 | x1.08 | x1.15 | x1.23 | x1.31 | x1.40 | x1.66 | x1.84 | x2.02 | x2.32 | x2.62 | x2.83 |
 | Regular species | 8 | 10 | 13 | 16 | 20 | 25 | 48 | 75 | 117 | 228 | 445 | 694 |
 | Elite, mini boss, boss | 3 | 4 | 5 | 6 | 8 | 10 | 18 | 28 | 44 | 86 | 167 | 261 |
 
@@ -451,7 +452,8 @@ the one it hunts most (level 20).
 
 Until 4.20.21 heroes had no levels and no limit (power x2.5 after 100 boss defeats, x4.7 after 3000). From 4.0.0 to 4.20.21
 the player's own heroes were also stronger than the panel said: both their health and their damage were multiplied by the
-power shown, so "x1.66" was really x2.15. Rival shamans' heroes had the right numbers.
+power shown, so "x1.66" was really x2.15. Rival shamans' heroes had the right numbers; up to level 20 the new levels follow
+their old growth within 5%. In 4.20.22 a level gave +5% power instead (health and damage x1.59 each at level 20).
 
 The shaman and a lone hero against its wild boss: see [Bosses](#elites-mini-bosses-and-bosses).
 

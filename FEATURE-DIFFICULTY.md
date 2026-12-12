@@ -16,6 +16,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-12, v4.20.23 (user: +5% health and +5% damage a hero level, not +5% power): lone level 20 hero vs zone 1-2 guards 31-64%
+  (mini bosses), 20-25% (bosses). Bots' hero growth within 5% of 4.20.21's, so run V's pace stands (not run again).
 - 2026-12-12, v4.20.22 (user: hero levels, +5% power a level, x2 at level 20): lone level 20 hero vs zone 1-2 guards 24-52% (mini
   bosses) and 11-12% (bosses), was 57-82% and 38-52%. Bots' pace unchanged (run W, 48 bots: both bosses at a median 105 min).
 - 2026-12-12, v4.20.21 (user: zones 1-2, « bots do it in less than 2 hours »): done, median 102 game min for both bosses (run V,

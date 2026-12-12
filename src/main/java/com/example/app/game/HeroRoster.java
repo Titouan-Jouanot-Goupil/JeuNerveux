@@ -6,7 +6,8 @@ import java.awt.Font;
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
  * and bosses) unlocks its hero: it starts at level 0 with the tamed stats of its species, does not count in the army
- * cap and levels up with further kills of that species: +5% power a level, x2 at level 20, its last (see {@link #levelOf}).
+ * cap and levels up with further kills of that species: +5% health and +5% damage a level, both x2 at level 20, its last
+ * (see {@link #levelOf}).
  * At most MAX_DEPLOYED heroes fight at the same time; a dead hero comes back after RESPAWN seconds.
  */
 public class HeroRoster {
@@ -18,12 +19,12 @@ public class HeroRoster {
     public static final double RESPAWN = 30;
 
     /**
-     * Hero levels (4.20.22, the user: "The power of a heroe should increase by 5% every level of the heroe, up to +100%
-     * power at level 20, it is exponential to go from a level to another"): level 0 when unlocked, each level adds
-     * LEVEL_POWER of the tamed power and asks for LEVEL_KILLS times the kills of the level before.
+     * Hero levels (4.20.23, the user: "+100% health and +100% damage at level 20, so +5% each time", exponential from a
+     * level to another): level 0 when unlocked, each level adds LEVEL_STATS of the tamed health and of the tamed damage and
+     * asks for LEVEL_KILLS times the kills of the level before.
      */
     public static final int MAX_LEVEL = 20;
-    public static final double LEVEL_POWER = 0.05;
+    public static final double LEVEL_STATS = 0.05;
     public static final double LEVEL_KILLS = 1.25;
     /** Total kills to reach each level (0 to MAX_LEVEL): regular species, then elites, mini bosses and bosses. */
     private static final int[] REGULAR_KILLS = killTable(UNLOCK_KILLS), SPECIAL_KILLS = killTable(SPECIAL_UNLOCK_KILLS);
@@ -75,11 +76,6 @@ public class HeroRoster {
         return growth(t, kills[t.ordinal()]);
     }
 
-    /** Power of the hero over the tamed species (sqrt(health) x damage per second): x1 at level 0 to x2 at level 20. */
-    public double power(AnimalType t) {
-        return powerAtLevel(level(t));
-    }
-
     /** Total kills of its species a hero of t needs to reach this level (0 to MAX_LEVEL). */
     public static int killsForLevel(AnimalType t, int level) {
         return (t.isRegular() ? REGULAR_KILLS : SPECIAL_KILLS)[level];
@@ -94,14 +90,9 @@ public class HeroRoster {
         return lv;
     }
 
-    /** Power of a hero of this level over the tamed species. */
-    public static double powerAtLevel(int level) {
-        return 1 + LEVEL_POWER * level;
-    }
-
-    /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: the share of its power. */
+    /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: x1 to x2. */
     public static double growth(AnimalType t, int kills) {
-        return Progression.statMulOfPower(powerAtLevel(levelOf(t, kills)));
+        return 1 + LEVEL_STATS * levelOf(t, kills);
     }
 
     public int deployedCount() {
@@ -152,7 +143,7 @@ public class HeroRoster {
             }
         } else if (levelOf(t, kills[i]) > levelOf(t, kills[i] - 1)) {
             Unit h = units[i];
-            System.out.printf(java.util.Locale.ROOT, "[HERO] %s reaches level %d (%d kills): power x%.2f%n", t.id, level(t), kills[i], power(t));
+            System.out.printf(java.util.Locale.ROOT, "[HERO] %s reaches level %d (%d kills): health and damage x%.2f%n", t.id, level(t), kills[i], statMul(t));
             if (h != null && !h.dead) {
                 applyStats(h, t);
                 w.effects.text(h.x, h.y - w.ts * 1.2, t.displayName + " level " + level(t) + (level(t) == MAX_LEVEL ? " (max)" : ""), GOLD, new Font("Dialog", Font.BOLD, 16), 1.5);
@@ -208,8 +199,8 @@ public class HeroRoster {
         h.hp = 1;
         applyStats(h, t);
         h.hp = h.maxHp;
-        System.out.printf(java.util.Locale.ROOT, "[HERO] %s level %d, power x%.2f (%d kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
-                level(t), power(t), kills[t.ordinal()], h.maxHp, h.dmg, t.heroHp, t.heroDmg);
+        System.out.printf(java.util.Locale.ROOT, "[HERO] %s level %d, x%.2f (%d kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
+                level(t), statMul(t), kills[t.ordinal()], h.maxHp, h.dmg, t.heroHp, t.heroDmg);
         double angle = Math.random() * Math.PI * 2;
         h.setPosition(w.player.x + Math.cos(angle) * w.ts, w.player.y + Math.sin(angle) * w.ts * 0.6);
         if (w.isBlocked(h.x, h.y, h)) {
@@ -224,7 +215,7 @@ public class HeroRoster {
 
     /** Recompute a hero's stats from its level (the shaman's level does not count). */
     public void applyStats(Unit h, AnimalType t) {
-        double mul = statMul(t);    // 4.20.22: was power(t) since 4.0.0, so the power grew by more than the panel said
+        double mul = statMul(t);
         h.rescale(w.minionHpMul() * mul, w.minionDmgMul() * mul);
     }
 

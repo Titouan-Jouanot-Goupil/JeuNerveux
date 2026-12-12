@@ -73,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.22.jar
+java -jar build\libs\JeuNerveux-4.20.23.jar
 ```
 
 ### Launch options
@@ -262,7 +262,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
-  **+5% power a level, x2 at level 20**, the last (4.20.22, the user); each level needs 1.25 times the kills of the one
+  **+5% health and +5% damage a level, both x2 at level 20**, the last (4.20.23, the user); each level needs 1.25 times the kills of the one
   before (level 10 at 75 kills, 20 at 694; elites, mini bosses and bosses: 28 and 261). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health (or
@@ -578,7 +578,7 @@ of 4.20.0, still tuned to the sandbox of that time:
 | The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 73-74% (18-24% in 4.20.0) | 23% | 19-27% |
 | The next zone's weakest species | The boss fight's setup + one boss copy | zone 2: 100% | 100% | 100%; without the copy 100%, the army alone 85-100% |
 | Boss or mini boss again | + 3 of its copies and its hero | 97-100% | - | 61-98% (copies stack, the user keeps it) |
-| Boss or mini boss | The shaman and one hero alone, at hero level 20 | mini bosses 24-52%, bosses 11-12%; a hero just unlocked (level 0): 5-13% and 0-1% | never (2% or less) | mini bosses 0-1%, bosses 0-8% (Bog Hydra; 0-3% elsewhere) |
+| Boss or mini boss | The shaman and one hero alone, at hero level 20 | mini bosses 31-64%, bosses 20-25%; a hero just unlocked (level 0): 4-13% and 0-1% | never (2% or less) | mini bosses 0-4%, bosses 0-11% |
 
 Bosses and mini bosses fight the nearest creature like every species (4.20.12, the user, #29; until 4.20.11 they went for
 the weakest first, so a win cost most of the zone's strongest species). With the weakest-first rule gone the zone 1-2

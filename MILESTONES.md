@@ -91,6 +91,7 @@ Each milestone is one commit; the version is in the commit message.
 | M82 | v4.20.20 | Debug panel: raise the shaman's attack | Done |
 | M83 | v4.20.21 | Zones 1-2 tuned so rival bots clear both in under 2 hours | Done |
 | M84 | v4.20.22 | Hero levels: +5% power a level, x2 at level 20 | Done |
+| M85 | v4.20.23 | Hero levels: +5% health and +5% damage a level, both x2 at level 20 | Done |
 
 ---
 
@@ -1536,6 +1537,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M85 — v4.20.23: a hero level gives +5% health and +5% damage
+
+The user, on 4.20.22: "Not +100% power but +100% health and +100% damage at level 20, so +5% each time".
+- Each hero level adds 5% of the tamed health and 5% of the tamed damage (`HeroRoster.LEVEL_STATS`): both x2 at level 20 (power
+  x2.83). Same kills per level as in 4.20.22. Rival bots too.
+- The hero panel shows the bonus ("Lv 8 +40%") instead of the power; `[HERO]` lines show the health and damage multiplier.
+- Against 4.20.21: the player's heroes of 25 to 54 kills have 8-16% less health and damage (the bug fixed in 4.20.22 had made
+  them too strong); bots' heroes grow as they did, within 5% at every level.
+
+Checks: HeroLevels.java, 152 species: +5% of each at every level, x2 at 20, no error. Game of 90 s on a copy of the user's save
+and an Endless one, no errors: Beetle level 8 921 -> 1289 health, 37.0 -> 51.8 damage; a Rat reaches level 20 at 694 kills. Lone level
+20 hero (`BalanceSim solo`): zone 1-2 mini bosses 31-64%, bosses 20-25% (57-82% and 38-52% with 3000 kills in 4.20.21); zones 3-10
+mini bosses 0-4%, bosses 0-11%. The 48 bots were not run again: their hero growth is that of 4.20.21 (median 102 min) within 5%.
 
 ## M84 — v4.20.22: hero levels
 
