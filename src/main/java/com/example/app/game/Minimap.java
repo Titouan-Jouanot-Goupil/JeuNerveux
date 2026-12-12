@@ -201,22 +201,20 @@ public final class Minimap {
     }
 
     /**
-     * The special spots once seen or glimpsed (the see-through fog, 4.20.15, #25): mini boss dots until their first defeat,
-     * elite shrines (always: back 5 minutes after a kill) and boss dots, grey once beaten, with the zone's name on the world
+     * The special spots once seen or glimpsed (the see-through fog, 4.20.15, #25): mini boss skulls until their first defeat,
+     * elite shrines (always: back 5 minutes after a kill) and horned boss skulls, grey once beaten, with the zone's name on the world
      * map. The corner map has them too since 4.20.25 (the user, #27). A tile (col, row) is drawn at (ox + col * scale, ...).
      */
     private static void drawSpots(Graphics2D g2, World w, double ox, double oy, double scale, boolean names) {
         var tm = w.gc.tileM;
         WorldInfo info = tm.regions.info;
-        SaveData save = SaveData.get();
+        if (names) {
+            drawBosses(g2, w, ox, oy, scale, true);      // the zones' names, under every mark
+        }
         for (java.util.List<WorldInfo.Gate> list : java.util.List.of(info.gates, info.lairs)) {
             for (WorldInfo.Gate g : list) {
                 if (!g.route && g.guard != null && !tm.isGateOpen(g.id) && (w.fog == null || w.fog.isGlimpsedTile(g.guard[0], g.guard[1]))) {
-                    int mx = (int) (ox + g.guard[0] * scale), my = (int) (oy + g.guard[1] * scale);
-                    g2.setColor(MINI_BOSS);
-                    g2.fillOval(mx - 3, my - 3, 6, 6);
-                    g2.setColor(Color.BLACK);
-                    g2.drawOval(mx - 3, my - 3, 6, 6);
+                    drawMark(g2, MINI_MARK, (int) (ox + (g.guard[0] + 0.5) * scale), (int) (oy + (g.guard[1] + 0.5) * scale));
                 }
             }
         }
@@ -227,6 +225,13 @@ public final class Minimap {
                 }
             }
         }
+        drawBosses(g2, w, ox, oy, scale, false);
+    }
+
+    /** The bosses' skulls (see {@link #drawSpots}), or only their zones' names. */
+    private static void drawBosses(Graphics2D g2, World w, double ox, double oy, double scale, boolean names) {
+        WorldInfo info = w.gc.tileM.regions.info;
+        SaveData save = SaveData.get();
         for (int z = 0; z < info.zones; z++) {
             int[] b = info.boss[z];
             if (b == null) {
@@ -236,16 +241,71 @@ public final class Minimap {
             if (w.fog != null && !beaten && !w.fog.isGlimpsedTile(b[0], b[1])) {
                 continue;      // fog of war: bosses appear once their lair has been seen or glimpsed
             }
-            int bx = (int) (ox + b[0] * scale), by = (int) (oy + b[1] * scale);
-            g2.setColor(beaten ? Color.GRAY : BOSS);
-            g2.fillOval(bx - 4, by - 4, 9, 9);
-            g2.setColor(Color.BLACK);
-            g2.drawOval(bx - 4, by - 4, 9, 9);
-            if (names) {
+            int bx = (int) (ox + (b[0] + 0.5) * scale), by = (int) (oy + (b[1] + 0.5) * scale);
+            if (!names) {
+                drawMark(g2, beaten ? BEATEN_MARK : BOSS_MARK, bx, by);
+            } else {
                 boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
-                Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+                Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 11, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
             }
         }
+    }
+
+    // Bosses and mini bosses are skulls that grow with the danger (4.20.27, the user: "a better marker on the map for bosses and
+    // mini bosses, we should understand that it is harder than elites spots"; small dots before). # outline, o skull, h horn, y eye
+    private static final String[] MINI_SKULL = {
+            "..#######..",
+            ".#ooooooo#.",
+            "#ooooooooo#",
+            "#ooooooooo#",
+            "#o###o###o#",
+            "#o###o###o#",
+            "#oooo#oooo#",
+            ".#ooooooo#.",
+            "..#o#o#o#..",
+            "..#o#o#o#..",
+            "..#######.."};
+    private static final String[] BOSS_SKULL = {
+            "#...............#",
+            "##.............##",
+            "#h#...........#h#",
+            "#hh#.#######.#hh#",
+            "#hhh#ooooooo#hhh#",
+            ".#hhooooooooohh#.",
+            "..##ooooooooo##..",
+            "...#o###o###o#...",
+            "...#o#y#o#y#o#...",
+            "...#oooo#oooo#...",
+            "....#ooooooo#....",
+            ".....#o#o#o#.....",
+            ".....#o#o#o#.....",
+            ".....#######....."};
+    private static final BufferedImage MINI_MARK = mark(MINI_SKULL, MINI_BOSS, null, null);
+    private static final BufferedImage BOSS_MARK = mark(BOSS_SKULL, BOSS, new Color(250, 235, 195), new Color(255, 235, 90));
+    private static final BufferedImage BEATEN_MARK = mark(BOSS_SKULL, Color.GRAY, Color.LIGHT_GRAY, Color.BLACK);
+
+    private static BufferedImage mark(String[] rows, Color skull, Color horn, Color eye) {
+        BufferedImage img = new BufferedImage(rows[0].length(), rows.length, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < rows.length; y++) {
+            for (int x = 0; x < rows[y].length(); x++) {
+                Color c = switch (rows[y].charAt(x)) {
+                    case '#' -> Color.BLACK;
+                    case 'o' -> skull;
+                    case 'h' -> horn;
+                    case 'y' -> eye;
+                    default -> null;
+                };
+                if (c != null) {
+                    img.setRGB(x, y, c.getRGB());
+                }
+            }
+        }
+        return img;
+    }
+
+    /** A mark centred on (x, y). */
+    private static void drawMark(Graphics2D g2, BufferedImage mark, int x, int y) {
+        g2.drawImage(mark, x - mark.getWidth() / 2, y - mark.getHeight() / 2, null);
     }
 
     private static void drawBirdMark(Graphics2D g2, int x, int y, Color c, int s) {
@@ -390,6 +450,12 @@ public final class Minimap {
                 }
                 g2.setColor(u.bot.color);
                 g2.fillRect(ux - 1, uy - 1, 2, 2);
+            } else if (u.boss && u.type != null && !u.type.isLegend()) {
+                // On its spot while it guards it, so it covers the mark already there (drawSpots)
+                boolean guards = u.pack != null && !u.pack.roams && !u.pack.hunting;
+                double bx = guards ? u.pack.homeX : u.x, by = guards ? u.pack.homeY : u.y;
+                drawMark(g2, u.type.isZoneBoss() ? BOSS_MARK : MINI_MARK,
+                        (int) (x0 + (bx / w.ts - srcX) * scale), (int) (y0 + (by / w.ts - srcY) * scale));
             } else if (u.boss) {
                 g2.setColor(BOSS);
                 g2.fillOval(ux - 3, uy - 3, 7, 7);

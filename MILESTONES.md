@@ -95,6 +95,7 @@ Each milestone is one commit; the version is in the commit message.
 | M86 | v4.20.24 | The bestiary's Strength only while debugging | Done |
 | M87 | v4.20.25 | Elites stay at their stones, the spots on both maps | Done |
 | M88 | v4.20.26 | Packs forget you 2 tiles out of their reach | Done |
+| M89 | v4.20.27 | Skulls for bosses and mini bosses on the maps | Done |
 
 ---
 
@@ -1540,6 +1541,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M89 — v4.20.27: skulls for bosses and mini bosses on the maps
+
+The user: "i want a better marker on the map for bosses and mini bosses, we should understand that it is harder than elites spots".
+They were dots of 9 and 6 pixels, smaller than the elites' gate.
+- Mini bosses: an orange skull (11 pixels), until their first defeat as before. Bosses: a bigger red skull with horns and yellow eyes
+  (17 pixels), grey once beaten. Elite spots keep their gold stone gate. Both maps, see-through fog included (`Minimap.drawSpots`).
+- A boss or mini boss in sight on the corner map is the same skull on its spot (was a red dot for both).
+- The zones' names are drawn under the marks: one hid the mini boss of a side gate.
+
+Checks: screenshots of both maps, zoomed in and out, on copies of a save (boss beaten and not, next to a boss and a mini boss); a short
+Endless game; no errors.
 
 ## M88 — v4.20.26: packs forget you 2 tiles out of their reach
 

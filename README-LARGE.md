@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.26.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.27.jar
 ```
 
 ### Launch options
@@ -319,7 +319,9 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   actually the explored map", the band "3 times the range"): the minimap and the world map show **clear** the land
   seen (18 tiles around the shaman, kept in 4x4-tile cells), **darkened but visible** the land glimpsed (54 tiles
   around it, `FogMap.GLIMPSE`) with its interest points (gates, side gate and lair mini bosses, elite spots,
-  bosses; on both maps since 4.20.25, #27; the gates on the world map only), and **black** the rest; a fog saved before 4.20.15 gets its band back around the explored land on
+  bosses; on both maps since 4.20.25, #27; the gates on the world map only), and **black** the rest.
+  The marks grow with the danger (4.20.27, the user): a gold stone gate for an elite, an orange skull for a mini boss
+  (until its first defeat), a bigger red skull with horns for a boss (grey once beaten); a fog saved before 4.20.15 gets its band back around the explored land on
   loading. Wild creatures appear on the minimap only within sight (elites as gold
   dots); a boss marker appears once its lair has been seen or glimpsed; zone names stay "???" until entered (map, camp
   waystone, saves screen). A species is known once one is defeated: the hero panel and the bestiary list only
