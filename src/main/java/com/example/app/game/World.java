@@ -116,13 +116,13 @@ public class World {
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
     public static final double HUT_HEAL_RATE = 0.10;       // camp hut: fraction of max hp per second (4.20.7, #11)
     /**
-     * 4.20.18 (the user, #29/#18: "The heal of bosses never exceed 10% a second, they heal when they are not attacked
-     * and not attacking and go back to their spot"): a pack walking home past its leash (only bosses, mini bosses and
-     * their escort have one) heals this fast (25% a second, hit or not, until 4.20.17), each creature only once it has
-     * neither hit nor been hit for BOSS_CALM_SECONDS (the slowest attack interval is 1.6 s); the regen out of combat
-     * (REGEN_RATE) does not add to it on the way.
+     * Bosses and mini bosses heal REGEN_RATE (1.5% a second) every time they are not fighting: no target and neither hit
+     * nor been hit for this long (the slowest attack interval is 1.6 s), on their walk home and at their spot (4.20.19,
+     * the user, #29/#18: "I want 1.5% healing a second for every bosses, everytime they are not fighting"). A leashed
+     * pack walking home healed 25% a second, hit or not, until 4.20.17, then 10% in 4.20.18; other creatures (escorts
+     * included) wait REGEN_DELAY.
      */
-    public static final double BOSS_HEAL_RATE = 0.10, BOSS_CALM_SECONDS = 2.0;
+    public static final double BOSS_CALM_SECONDS = 2.0;
     public static final double HUT_HEAL_TILES = 2;         // a shaman this close to a hut heals its party
 
     // Progression tunables
@@ -449,9 +449,11 @@ public class World {
                     u.buffSpeedMul = 1;
                 }
             }
-            // The shaman and wild creatures heal out of combat; the army heals with Rally, tamed healers and at a camp hut
-            if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)
-                    && !(u.pack != null && u.pack.returning)) {
+            // The shaman and wild creatures heal out of combat (a wild boss or mini boss as soon as it is not fighting); the
+            // army heals with Rally, tamed healers and at a camp hut
+            boolean calm = u.boss && u.team == Unit.TEAM_WILD ? u.combatTimer > BOSS_CALM_SECONDS && u.target == null
+                    : u.combatTimer > REGEN_DELAY;
+            if (calm && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REGEN_RATE * dt);
             }
             if (u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] && u.hp < u.maxHp) {
@@ -742,9 +744,6 @@ public class World {
         if (pack != null && pack.returning) {
             u.moveToward(pack.homeX, pack.homeY);
             u.moveSpeedMul = 1.2;
-            if (u.combatTimer > BOSS_CALM_SECONDS) {
-                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * BOSS_HEAL_RATE * dt);
-            }
             if (homeDist < ts * 1.5) {
                 boolean allHome = true;
                 for (Unit m : pack.members) {

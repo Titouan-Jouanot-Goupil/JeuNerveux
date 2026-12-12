@@ -87,6 +87,7 @@ Each milestone is one commit; the version is in the commit message.
 | M78 | v4.20.16 | Shrines around elite spots, mini bosses and bosses (#27, second part) | Done |
 | M79 | v4.20.17 | A small chiptune theme made in code (#26) | Done |
 | M80 | v4.20.18 | Bosses heal at most 10% a second, only out of the fight (#29, #18) | Done |
+| M81 | v4.20.19 | Bosses heal 1.5% a second every time they are not fighting (#29, #18) | Done |
 
 ---
 
@@ -1532,6 +1533,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M81 — v4.20.19: bosses heal 1.5% a second every time they are not fighting
+
+GitHub issues #29 and #18. After 4.20.18 (the walk home lasts about 2 s, so a boss healed little on it, then 1.5% a
+second after 7 s at its spot), the user: "I want 1.5% healing a second for every bosses, everytime they are not
+fighting".
+- A wild boss or mini boss heals **1.5% a second** (`World.REGEN_RATE`) whenever it is not fighting: no target, and
+  neither hit nor been hit for **2 s** (`BOSS_CALM_SECONDS`). On its walk home and at its spot alike; it no longer
+  waits 7 s.
+- The walk home past the leash has no healing of its own any more (25% a second until 4.20.17, 10% in 4.20.18);
+  `BOSS_HEAL_RATE` is gone. Escorts and every other creature still heal 1.5% a second after 7 s out of combat.
+- Dev: the autopilot's 2-second status lines add the nearest wild boss within 40 tiles, `[AP] t=N boss <species> X%
+  health, fighting | walking home | not fighting`.
+- README-LARGE (roaming packs), MECHANICS (healing, roaming packs).
+
+Checks: game in zone 1 (dev, unkillable level 6 shaman with a full army at the Rat King, then the party teleported
+about 15 tiles away): the Rat King fell 100% -> 85.8% while fighting, then once alone 85.3% -> 88.1% -> 91.1% ->
+94.1% -> 97.1% -> 100% at 2 s steps (1.5% a second, from about 2 s after the fight). A run where it kept fighting the
+party: no healing (100% -> 83.5% in 80 s). No errors.
 
 ## M80 — v4.20.18: bosses heal at most 10% a second, only out of the fight
 

@@ -356,6 +356,17 @@ public class AutoPilot {
                         w.rivalKills, zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
                         (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024));
                 System.out.printf("[SHOTS] t=%.0f hits/shots all=%d/%d shamans=%d/%d%n", t, w.behaviors.hits, w.behaviors.shots, w.behaviors.shamanHits, w.behaviors.shamanShots);
+                // The nearest wild boss or mini boss within 40 tiles: its health and whether it fights (boss healing, 4.20.19)
+                Unit nb = null;
+                for (Unit u : w.units) {
+                    if (!u.dead && u.boss && u.team == Unit.TEAM_WILD && (nb == null || u.distanceTo(w.player) < nb.distanceTo(w.player))) {
+                        nb = u;
+                    }
+                }
+                if (nb != null && nb.distanceTo(w.player) < w.ts * 40) {
+                    System.out.printf(java.util.Locale.ROOT, "[AP] t=%.0f boss %s %.1f%% health, %s%n", t, nb.type.id, nb.hp / nb.maxHp * 100,
+                            nb.target != null ? "fighting" : nb.pack != null && nb.pack.returning ? "walking home" : "not fighting");
+                }
                 if (TRAVEL) {
                     System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), wpIndex, waypoints == null ? 0 : waypoints.size());
                 }
