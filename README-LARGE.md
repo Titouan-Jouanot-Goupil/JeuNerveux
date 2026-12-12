@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.24.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.25.jar
 ```
 
 ### Launch options
@@ -201,8 +201,9 @@ buy, wins a boss's first defeat only about a quarter of the time.
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
   - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 12.5**, 4.20.11, the user, #27; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
-    40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold square on
-    the minimap, back 5 minutes after a kill), their army copy half to once the zone's strongest regular species
+    40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold stone
+    gate on both maps, back 5 minutes after a kill; since 4.20.25 it stays there, within 7 tiles, and other wild species
+    leave it alone), their army copy half to once the zone's strongest regular species
     (4.20.0, the user: « strong but not stronger then the best specie »; 2 to 4 times until 4.19.0)
     and, since 4.19.0 (the user, #30), the wild elite the same as its copy;
     tameable like the others, worth 2 packs of rewards;
@@ -317,7 +318,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   actually the explored map", the band "3 times the range"): the minimap and the world map show **clear** the land
   seen (18 tiles around the shaman, kept in 4x4-tile cells), **darkened but visible** the land glimpsed (54 tiles
   around it, `FogMap.GLIMPSE`) with its interest points (gates, side gate and lair mini bosses, elite spots,
-  bosses), and **black** the rest; a fog saved before 4.20.15 gets its band back around the explored land on
+  bosses; on both maps since 4.20.25, #27; the gates on the world map only), and **black** the rest; a fog saved before 4.20.15 gets its band back around the explored land on
   loading. Wild creatures appear on the minimap only within sight (elites as gold
   dots); a boss marker appears once its lair has been seen or glimpsed; zone names stay "???" until entered (map, camp
   waystone, saves screen). A species is known once one is defeated: the hero panel and the bestiary list only

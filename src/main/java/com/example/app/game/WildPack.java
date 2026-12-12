@@ -3,8 +3,8 @@ package com.example.app.game;
 import java.util.ArrayList;
 
 /**
- * A group of wild animals sharing a home, an aggro state and a leash. Roaming packs (every pack but a boss's)
- * walk around on their own: their leader heads to a new spot every so often and the home follows it; once
+ * A group of wild animals sharing a home, an aggro state and a leash. Roaming packs (every pack but a boss's
+ * and the elite of an elite spot) walk around on their own: their leader heads to a new spot every so often and the home follows it; once
  * angry they chase what they see and never go back home (see World.roamPack).
  */
 public class WildPack {
@@ -19,7 +19,7 @@ public class WildPack {
     public double leash;
     public int zone = -1;
     public boolean hunting;   // endless waves: chase the player anywhere, never leash
-    /** Walks around and has no leash (false for a boss and its escort, which guard their gate). */
+    /** Walks around and has no leash (false for a boss and its escort, which guard their gate, and for the elite of a spot). */
     public boolean roams;
     /** Spot the leader walks to (when hasRoamGoal) and seconds before the next pick. */
     public double roamX, roamY, roamTimer;

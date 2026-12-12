@@ -781,7 +781,7 @@ public final class BotBrain {
         boolean eliteOk = b.eliteFair();    // 4.16.0: an elite of its zone at fair odds is fought whatever the ratio says
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l == null || p.returning || !p.roams || l.boss) {
+            if (l == null || p.returning || p.type.boss || l.boss) {
                 continue;
             }
             double d = l.distanceTo(u);

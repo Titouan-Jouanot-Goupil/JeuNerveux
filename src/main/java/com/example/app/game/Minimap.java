@@ -185,6 +185,69 @@ public final class Minimap {
         g2.drawRect(x - s, y - s / 2, s * 2, s + s / 2);
     }
 
+    /**
+     * A shrine: two standing stones and their lintel in the kind's colour, its foot at (x, y + s). 4.20.25 (the user, #27:
+     * "we should see their structures even when they are in the big circle fog"): elite spots were a 5 pixel square.
+     */
+    private static void drawShrineMark(Graphics2D g2, int x, int y, int s, Color c) {
+        g2.setColor(Color.BLACK);
+        g2.fillRect(x - s - 1, y - s - 1, 2 * s + 3, s / 2 + 3);
+        g2.fillRect(x - s, y - s, s / 2 + 3, 2 * s + 2);
+        g2.fillRect(x + s - s / 2 - 2, y - s, s / 2 + 3, 2 * s + 2);
+        g2.setColor(c);
+        g2.fillRect(x - s, y - s, 2 * s + 1, s / 2 + 1);
+        g2.fillRect(x - s + 1, y - s, s / 2 + 1, 2 * s + 1);
+        g2.fillRect(x + s - s / 2 - 1, y - s, s / 2 + 1, 2 * s + 1);
+    }
+
+    /**
+     * The special spots once seen or glimpsed (the see-through fog, 4.20.15, #25): mini boss dots until their first defeat,
+     * elite shrines (always: back 5 minutes after a kill) and boss dots, grey once beaten, with the zone's name on the world
+     * map. The corner map has them too since 4.20.25 (the user, #27). A tile (col, row) is drawn at (ox + col * scale, ...).
+     */
+    private static void drawSpots(Graphics2D g2, World w, double ox, double oy, double scale, boolean names) {
+        var tm = w.gc.tileM;
+        WorldInfo info = tm.regions.info;
+        SaveData save = SaveData.get();
+        for (java.util.List<WorldInfo.Gate> list : java.util.List.of(info.gates, info.lairs)) {
+            for (WorldInfo.Gate g : list) {
+                if (!g.route && g.guard != null && !tm.isGateOpen(g.id) && (w.fog == null || w.fog.isGlimpsedTile(g.guard[0], g.guard[1]))) {
+                    int mx = (int) (ox + g.guard[0] * scale), my = (int) (oy + g.guard[1] * scale);
+                    g2.setColor(MINI_BOSS);
+                    g2.fillOval(mx - 3, my - 3, 6, 6);
+                    g2.setColor(Color.BLACK);
+                    g2.drawOval(mx - 3, my - 3, 6, 6);
+                }
+            }
+        }
+        for (int z = 0; z < info.zones; z++) {
+            for (int[] e : info.eliteSpotsOf(z)) {
+                if (w.fog == null || w.fog.isGlimpsedTile(e[0], e[1])) {
+                    drawShrineMark(g2, (int) (ox + e[0] * scale), (int) (oy + e[1] * scale), 4, ELITE);
+                }
+            }
+        }
+        for (int z = 0; z < info.zones; z++) {
+            int[] b = info.boss[z];
+            if (b == null) {
+                continue;
+            }
+            boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
+            if (w.fog != null && !beaten && !w.fog.isGlimpsedTile(b[0], b[1])) {
+                continue;      // fog of war: bosses appear once their lair has been seen or glimpsed
+            }
+            int bx = (int) (ox + b[0] * scale), by = (int) (oy + b[1] * scale);
+            g2.setColor(beaten ? Color.GRAY : BOSS);
+            g2.fillOval(bx - 4, by - 4, 9, 9);
+            g2.setColor(Color.BLACK);
+            g2.drawOval(bx - 4, by - 4, 9, 9);
+            if (names) {
+                boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
+                Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
+            }
+        }
+    }
+
     private static void drawBirdMark(Graphics2D g2, int x, int y, Color c, int s) {
         g2.setColor(Color.BLACK);
         g2.fillOval(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
@@ -302,6 +365,9 @@ public final class Minimap {
         double k = scale / w.ts;
         Shape oldClip = g2.getClip();
         g2.clipRect(x0, y0, dw, dh);
+        if (tm.isStreamed()) {
+            drawSpots(g2, w, x0 - srcX * scale, y0 - srcY * scale, scale, false);
+        }
         for (com.example.app.game.bots.BotShaman b : w.bots) {
             if (b.unit != null && !b.dead && inSight(w, b.unit)) {
                 drawRival(g2, w, b, x0 + (int) ((b.unit.x / w.ts - srcX) * scale), y0 + (int) ((b.unit.y / w.ts - srcY) * scale), 3, false);
@@ -429,51 +495,8 @@ public final class Minimap {
                 g2.fillRect(gx - 3, gy - 3, 7, 7);
                 g2.setColor(Color.BLACK);
                 g2.drawRect(gx - 3, gy - 3, 7, 7);
-                if (!g.route && !open && g.guard != null && (w.fog == null || w.fog.isGlimpsedTile(g.guard[0], g.guard[1]))) {
-                    int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
-                    g2.setColor(MINI_BOSS);
-                    g2.fillOval(mx - 3, my - 3, 6, 6);
-                }
             }
-            // Mini boss lairs once seen (4.16.0), orange until the first defeat
-            for (WorldInfo.Gate g : info.lairs) {
-                if (!tm.isGateOpen(g.id) && (w.fog == null || w.fog.isGlimpsedTile(g.guard[0], g.guard[1]))) {
-                    int mx = ox + (int) (g.guard[0] * scale), my = oy + (int) (g.guard[1] * scale);
-                    g2.setColor(MINI_BOSS);
-                    g2.fillOval(mx - 3, my - 3, 6, 6);
-                    g2.setColor(Color.BLACK);
-                    g2.drawOval(mx - 3, my - 3, 6, 6);
-                }
-            }
-            // Elite spots once seen (4.17.0): an elite always stands there (back 5 minutes after a kill)
-            for (int z = 0; z < info.zones; z++) {
-                for (int[] e : info.eliteSpotsOf(z)) {
-                    if (w.fog == null || w.fog.isGlimpsedTile(e[0], e[1])) {
-                        int ex = ox + (int) (e[0] * scale), ey = oy + (int) (e[1] * scale);
-                        g2.setColor(ELITE);
-                        g2.fillRect(ex - 2, ey - 2, 5, 5);
-                        g2.setColor(Color.BLACK);
-                        g2.drawRect(ex - 2, ey - 2, 5, 5);
-                    }
-                }
-            }
-            for (int z = 0; z < info.zones; z++) {
-                int[] b = info.boss[z];
-                if (b == null) {
-                    continue;
-                }
-                boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
-                if (w.fog != null && !beaten && !w.fog.isGlimpsedTile(b[0], b[1])) {
-                    continue;      // fog of war: bosses appear once their lair has been seen or glimpsed
-                }
-                boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
-                int bx = ox + (int) (b[0] * scale), by = oy + (int) (b[1] * scale);
-                g2.setColor(beaten ? Color.GRAY : BOSS);
-                g2.fillOval(bx - 4, by - 4, 9, 9);
-                g2.setColor(Color.BLACK);
-                g2.drawOval(bx - 4, by - 4, 9, 9);
-                Gui.text(g2, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 7, by + 4, Gui.SMALL_BOLD, beaten ? Gui.MUTED : Gui.TEXT);
-            }
+            drawSpots(g2, w, ox, oy, scale, true);
             if (w.mode instanceof AdventureMode adv) {
                 // Camp huts (heroes are changed there)
                 for (double[] h : adv.huts()) {

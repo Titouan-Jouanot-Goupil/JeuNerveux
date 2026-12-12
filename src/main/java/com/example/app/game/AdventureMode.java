@@ -916,7 +916,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return elites.get(k % elites.size());
     }
 
-    /** The elite of elite spot k, alone like any elite pack, kept home by the bosses' leash (4.17.0). */
+    /**
+     * The elite of elite spot k, alone like any elite pack, kept home by the bosses' leash (4.17.0). 4.20.25 (the user, #27:
+     * "they don't spawn at their spots too while day"): it roamed off like any pack, died to other wild packs and left its
+     * stones empty; now it stays around them day and night and other wild species leave it alone, like a boss.
+     */
     @Override
     public Unit spawnSpotElite(int zone, int k, double x, double y) {
         AnimalType elite = spotEliteOf(zone, k);
@@ -924,6 +928,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             return null;
         }
         WildPack pack = w.spawnPack(elite, x, y, 1, BOSS_LEASH_TILES);
+        pack.roams = false;
         pack.zone = zone;
         return pack.members.getFirst();
     }

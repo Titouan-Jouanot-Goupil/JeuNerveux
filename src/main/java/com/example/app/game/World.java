@@ -1103,7 +1103,8 @@ public class World {
 
     /**
      * Wild species fight each other (when the mode allows it): a creature of another species from another roaming
-     * pack. Bosses, mini bosses and their escorts (they keep their leash) and Endless hunters stay out of it.
+     * pack. Bosses, mini bosses, their escorts and the elites of the elite spots (they keep their leash) and Endless hunters
+     * stay out of it.
      */
     public boolean isRival(Unit a, Unit b) {
         return a.team == Unit.TEAM_WILD && b.team == Unit.TEAM_WILD && a.type != b.type
@@ -1645,7 +1646,7 @@ public class World {
             case CALMING_INCENSE -> {
                 calmTimer = 30;
                 for (WildPack pack : packs) {
-                    if (pack.roams && !pack.type.boss && pack.aggro) {
+                    if (!pack.type.boss && pack.aggro) {
                         pack.aggro = false;
                         pack.angryAtPlayer = false;
                         for (Unit m : pack.members) {
