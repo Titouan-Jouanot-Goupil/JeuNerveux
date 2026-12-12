@@ -298,6 +298,9 @@ public final class BalanceSim {
                 }
                 continue;
             }
+            if (u.wild && u.type != null && (u.boss || u.type.isElite())) {
+                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * com.example.app.game.World.FIGHT_REGEN * dt);    // 4.20.29, the user, #34
+            }
             boolean newTarget = false;
             if (u.target == null || !u.target.alive()) {
                 u.target = pickTarget(u, foes, guards);

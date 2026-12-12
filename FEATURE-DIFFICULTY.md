@@ -16,6 +16,9 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-12, v4.20.29 (user, #34: wild elites, mini bosses and bosses heal 1% a second always, 10% out of combat): guards harder, see
+  M91. Run AA (48 bots): both zone 1-2 bosses at a median 135 min, 13 of 48 within 120 (run Y: 100 min, 41). Rat King live at fair odds
+  49 wins / 77 losses (54 / 33), Old Grey Badger 101 / 58 and 52 left (80 / 8 and 10). Under-2-hours goal broken; no tune unasked.
 - 2026-12-12, v4.20.25-26 (user: spot elites stay at their stones; packs forget you 2 tiles out of reach): bots' pace unchanged, both
   zone 1-2 bosses at a median 95 and 100 min (runs X and Y, 48 bots each), 41 of 48 within 120 in both.
 - 2026-12-12, v4.20.23 (user: +5% health and +5% damage a hero level, not +5% power): lone level 20 hero vs zone 1-2 guards 31-64%

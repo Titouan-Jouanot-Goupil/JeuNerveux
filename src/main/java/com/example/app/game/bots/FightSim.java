@@ -14,6 +14,8 @@ final class FightSim {
     static final int MAX = 64;
     /** Its creatures (and heroes) and the foes: health and damage per second. */
     final double[] myHp = new double[MAX], myDps = new double[MAX], myPow = new double[MAX], foeHp = new double[MAX], foeDps = new double[MAX];
+    /** Health a foe gets back a second while it fights: elites, mini bosses and bosses (World.FIGHT_REGEN, 4.20.29). */
+    private final double[] foeRegen = new double[MAX];
     final com.example.app.game.AnimalType[] foeType = new com.example.app.game.AnimalType[MAX];
     final boolean[] myHero = new boolean[MAX];
     int mine, foes;
@@ -48,6 +50,7 @@ final class FightSim {
             foeType[foes] = type;
             foeHp[foes] = hp;
             foeDps[foes] = dps;
+            foeRegen[foes] = type != null && type.alwaysTamed ? type.hp * com.example.app.game.World.FIGHT_REGEN : 0;
             foes++;
         }
     }
@@ -86,6 +89,11 @@ final class FightSim {
                 if (fh[t] <= 1e-9) {
                     foeDead[t] = true;
                     killed++;
+                }
+            }
+            for (int i = 0; i < foes; i++) {
+                if (!foeDead[i] && foeRegen[i] > 0) {
+                    fh[i] = Math.min(Math.max(foeHp[i], foeType[i].hp), fh[i] + foeRegen[i] * dt);
                 }
             }
             // Theirs: the weakest creature first, its shaman once none is left

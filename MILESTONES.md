@@ -97,6 +97,7 @@ Each milestone is one commit; the version is in the commit message.
 | M88 | v4.20.26 | Packs forget you 2 tiles out of their reach | Done |
 | M89 | v4.20.27 | Skulls for bosses and mini bosses on the maps | Done |
 | M90 | v4.20.28 | Elites always join when defeated | Done |
+| M91 | v4.20.29 | Wild elites, mini bosses and bosses always heal: 1% a second, 10% out of combat | Done |
 
 ---
 
@@ -1542,6 +1543,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M91 — v4.20.29: wild elites, mini bosses and bosses always heal
+
+The user, #34: "they should always regenerate 1% of their pv every seconds", "while not in combat they should regenerate 10% of their pv
+every seconds (so 9% more)". Until now bosses and mini bosses healed 1.5% a second out of combat and nothing in it, elites 1.5% after 7 s.
+- `World.FIGHT_REGEN` 1%, `CALM_REGEN` 10%, for wild elites, mini bosses and bosses (the Phoenix too). Not in combat, as before: no target
+  and 2 s without hitting or being hit. Other creatures, escorts, army copies and heroes heal as before.
+- The simulator (`BalanceSim`) and the rival bots' fight estimate (`FightSim`) count it. `BalanceSim wins 1 10`: the odds rival bots give
+  every mini boss and boss are measured again (zones 3-10 had the fixed 1/3 and 1/5).
+- No strength changed: mini bosses and bosses are harder to beat. First defeat with the usual army: zones 1-2 mini bosses 84-88% -> 74-82%,
+  bosses 70-83% -> 60-65%; zones 3-9 mini bosses 26-43% -> 11-30%, bosses 13-25% -> 3-14%; dragon 23% -> 12%.
+
+Checks: a game on a copy of a save (build/bench/tmp/RegenWatch.java): two elites, a mini boss, two bosses and the Phoenix heal 1.00% a second
+just hit or fighting, 10.00% once calm for 2 s; a bear 0, then 1.50% after 7 s. 48 live bots, 150 game minutes (run AA, with 4.20.28's
+elites): no errors, but both zone 1-2 bosses beaten at a median 135 min, 13 of 48 within 120 (4.20.26: 100 min, 41 of 48): the bots no
+longer do zones 1-2 in under 2 hours. Not tuned: the user decides.
 
 ## M90 — v4.20.28: elites always join when defeated
 

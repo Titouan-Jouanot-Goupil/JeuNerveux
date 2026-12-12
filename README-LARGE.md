@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.28.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.29.jar
 ```
 
 ### Launch options
@@ -236,10 +236,11 @@ buy, wins a boss's first defeat only about a quarter of the time.
   whole side is more than 2 tiles out of their attack reach (`World.FORGET_TILES`). They then ignore you until you
   attack them or come back within 2 tiles, aggressive species included. Packs fighting another species chase it up to
   12 tiles and look 4 s where they lost it. They never walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
-  home when dragged too far. **Bosses and mini bosses heal 1.5 % a second every time they are not fighting** (no
-  target, and 2 s without hitting or being hit), on the way home and at their spot (4.20.19, the user, #29/#18: "I
-  want 1.5% healing a second for every bosses, everytime they are not fighting"; 25 % a second on the way home, hit or
-  not, until 4.20.17, then 10 % in 4.20.18). Other creatures, escorts included, wait 7 s out of combat.
+  home when dragged too far. **Wild elites, mini bosses and bosses always heal 1 % of their health a second,
+  and 10 % a second while not in combat** (no target, and 2 s without hitting or being hit), on the way home and at their
+  spot (4.20.29, the user, #34: "they should always regenerate 1% of their pv every seconds", "while not in combat they
+  should regenerate 10% of their pv every seconds (so 9% more)"; bosses healed 1.5 % out of combat and nothing in it since
+  4.20.19). Other creatures, escorts included, wait 7 s out of combat.
 - **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within
   5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on. A strong species
   you drag into a weaker zone clears it. Creatures killed by another species give no XP, essence or taming.
@@ -521,8 +522,8 @@ meet them anywhere.
   fights (4.16.0) at the win odds the live fights showed: Φ(z(target) + ln(power / reference power) / 0.5), so
   the target at the reference power and a smooth climb around it; the reference is the simulator's setup (a full army
   of the zone's strongest species, plus the elite heroes at a mini boss, the elite and mini boss heroes at the
-  boss), the target the win rate measured in the simulator (creatures.csv column `win`, zones 1-2's mini bosses and
-  bosses, 4.20.21), else the kind's first one (elite 1/2, mini boss 1/3, boss 1/5). It meets an elite as often as a player sees one
+  boss), the target the win rate measured in the simulator (creatures.csv column `win`, every mini boss and
+  boss since 4.20.29), else the kind's first one (elite 1/2). It meets an elite as often as a player sees one
   (about every 6 minutes) and fights a mini boss when it wants one, taking each when the odds pass 45%, or 25% after
   20 minutes in the zone once its power stops growing. A won elite or mini boss fight costs 0.8 - 0.6 × odds of its
   army, a won boss fight 70%; a lost one is a death. Its pack fights count its shaman's abilities as a live fight has
