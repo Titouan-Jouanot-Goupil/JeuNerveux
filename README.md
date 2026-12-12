@@ -42,15 +42,17 @@ The first Adventure builds the world from `maps/world.png` (a few seconds, then 
 
 ### Prod
 
+In a new terminal, set `JAVA_HOME` first, as in Dev.
+
 ```powershell
 .\gradlew.bat jar
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.23.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.24.jar
 ```
 
-A pre-built `JeuNerveux-4.20.23.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-4.20.24.jar` is also at the root of the repository.
 
 ### Test
 

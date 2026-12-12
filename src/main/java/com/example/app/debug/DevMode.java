@@ -25,6 +25,11 @@ public final class DevMode {
         return unlocked;
     }
 
+    /** The debug mode is being used now: its panel (F12) or its overlays (F10) are on. */
+    public static boolean inUse() {
+        return unlocked && (panel || overlays);
+    }
+
     /** Title screen: the secret combination unlocks the debug mode for this session. */
     public static void checkSecret(GameCanvas gc) {
         if (!unlocked && gc.keyH.isPressed(KeyEvent.VK_D) && gc.keyH.isDown(KeyEvent.VK_CONTROL)

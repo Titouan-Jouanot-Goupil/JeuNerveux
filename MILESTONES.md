@@ -92,6 +92,7 @@ Each milestone is one commit; the version is in the commit message.
 | M83 | v4.20.21 | Zones 1-2 tuned so rival bots clear both in under 2 hours | Done |
 | M84 | v4.20.22 | Hero levels: +5% power a level, x2 at level 20 | Done |
 | M85 | v4.20.23 | Hero levels: +5% health and +5% damage a level, both x2 at level 20 | Done |
+| M86 | v4.20.24 | The bestiary's Strength only while debugging | Done |
 
 ---
 
@@ -1537,6 +1538,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M86 — v4.20.24: the bestiary's Strength only while debugging
+
+The user reopened #13 ("remove power multiple from bestiary -> debug only") without a comment. Likely cause: `gradlew run` always
+has the debug mode available (`jn.dev=true`), so the Strength column showed all the time; the jar hid it.
+- Strength shows only while the debug panel (F12) or the overlays (F10) are on (`DevMode.inUse`), however the game is started.
+- README, README-LARGE: the jar is started with `$env:JAVA_HOME\bin\java` (the user has no `java` command: it failed).
+
+Checks: game on a copied save with the debug mode available: no Strength column, then Strength after F10; the jar starts with the
+README's command in PowerShell; no errors.
 
 ## M85 — v4.20.23: a hero level gives +5% health and +5% damage
 

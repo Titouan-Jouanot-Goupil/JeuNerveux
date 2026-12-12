@@ -68,12 +68,14 @@ builder changes).
 
 ### Prod
 
+In a new terminal, set `JAVA_HOME` first, as in Dev.
+
 ```powershell
 .\gradlew.bat jar
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.23.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.24.jar
 ```
 
 ### Launch options
@@ -163,7 +165,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
 | U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
-| B | Bestiary: every species found with its level, strength in the zone (debug mode only since 4.20.2, #13), **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
+| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |

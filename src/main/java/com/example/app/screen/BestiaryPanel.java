@@ -82,9 +82,10 @@ public final class BestiaryPanel {
         // Columns: the wild creature (what you fight) and the same species in your army (once tamed) in two groups
         int x0 = px + 14;
         int[] col = {x0, x0 + 34, x0 + 172, x0 + 208, x0 + 268, x0 + 328, x0 + 408, x0 + 468, x0 + 540, x0 + 590, x0 + 650};
-        // Strength (power vs the zone's weakest species) is shown in debug mode only (4.20.2, the user, #13): without it Lv
-        // takes its place and the names get the room
-        boolean strengthShown = com.example.app.debug.DevMode.available();
+        // Strength (power vs the zone's weakest species) is for debugging only (4.20.2, the user, #13): shown while the debug
+        // panel (F12) or the overlays (F10) are on (4.20.24: the debug mode is always available with gradlew run, so it
+        // showed all the time). Without it Lv takes its place and the names get the room
+        boolean strengthShown = com.example.app.debug.DevMode.inUse();
         if (!strengthShown) {
             col[2] = col[3];
         }
