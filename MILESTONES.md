@@ -88,6 +88,7 @@ Each milestone is one commit; the version is in the commit message.
 | M79 | v4.20.17 | A small chiptune theme made in code (#26) | Done |
 | M80 | v4.20.18 | Bosses heal at most 10% a second, only out of the fight (#29, #18) | Done |
 | M81 | v4.20.19 | Bosses heal 1.5% a second every time they are not fighting (#29, #18) | Done |
+| M82 | v4.20.20 | Debug panel: raise the shaman's attack | Done |
 
 ---
 
@@ -1533,6 +1534,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M82 — v4.20.20: the shaman's attack in the debug panel
+
+The user: "I want something more for the shaman. In the debug mode I want to be able to increase its attack."
+- Debug panel (F12), Cheats tab, under the level buttons: "Shaman attack: 12.0 per hit" with x0.5, x0.8, x1.25, x2, x10
+  and Reset. Each click multiplies the current value; the line turns gold with its multiplier when changed.
+- Applies at once, stays through level-ups and new runs until the game closes, never saved (a normal game keeps 12).
+  The player's shaman only, not the rivals'; Spirit Bolt still does 10% of his max health.
+- `DebugFlags.shamanAttack`, launch flag `-Djn.shamanAttack=N`; log `[DEBUG] shaman attack xN: D per hit`.
+- README-LARGE (dev options, Cheats tab), MECHANICS (shaman damage).
+
+Checks: zone 1 game against the Rat King (buttons clicked by script): 12 -> 120 -> 240 (kept at level 6) -> 2400 -> 1200
+-> Reset 12 per hit; the Rat King lost about 0.1% in 8 s at 12 and 68% in 8 s at 2400. Launch flag x1000: beaten in
+about 5 s. No errors.
 
 ## M81 — v4.20.19: bosses heal 1.5% a second every time they are not fighting
 

@@ -64,6 +64,13 @@ public final class DevTools {
         System.out.println("[DEBUG] level " + w.level);
     }
 
+    /** Multiplies the shaman's damage per hit by factor, at once (0: back to normal); kept until the game closes. */
+    public static void shamanAttack(World w, double factor) {
+        DebugFlags.shamanAttack = factor == 0 ? 1 : Math.max(0.01, Math.min(1e15, DebugFlags.shamanAttack * factor));
+        w.refreshPlayerStats();
+        System.out.printf(java.util.Locale.ROOT, "[DEBUG] shaman attack x%.4g: %.4g per hit%n", DebugFlags.shamanAttack, w.player.dmg);
+    }
+
     public static void unlockHeroes(World w) {
         int n = 0;
         for (AnimalType t : AnimalType.values()) {

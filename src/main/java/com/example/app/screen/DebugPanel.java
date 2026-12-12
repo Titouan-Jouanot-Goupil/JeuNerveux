@@ -186,6 +186,20 @@ public final class DebugPanel {
         if (button(gc, g, x2, y, half, "+5 levels") && alive) {
             DevTools.levelUp(w, 5);
         }
+        // The shaman's damage per hit (4.20.20)
+        y += 32;
+        double atk = DebugFlags.shamanAttack;
+        Gui.text(g, "Shaman attack" + (alive ? ": " + stat(w.player.dmg) + " per hit" : "")
+                + (atk != 1 ? "  (x" + (atk < 100 ? String.format(Locale.ROOT, "%.2f", atk) : Gui.num(atk)) + ")" : ""), r.x, y + 10,
+                Gui.SMALL_BOLD, atk != 1 ? Gui.GOLD : Gui.TEXT);
+        y += 18;
+        int aw = (r.w - 5 * 4) / 6;
+        for (int i = 0; i < ATTACK_FACTORS.length; i++) {
+            double f = ATTACK_FACTORS[i];
+            if (button(gc, g, r.x + i * (aw + 4), y, aw, f == 0 ? "Reset" : "x" + (f == (int) f ? String.valueOf((int) f) : String.valueOf(f))) && alive) {
+                DevTools.shamanAttack(w, f);
+            }
+        }
         y += 32;
         SaveData save = SaveData.get();
         if (button(gc, g, r.x, y, half, "+1 000 essence (camp)")) {
@@ -313,6 +327,8 @@ public final class DebugPanel {
     private static int tuneCell = Tuning.WILD_HP;
     private static boolean tuneBoth = true, tunedOnly, tuneDirty;
     private static final double[] FACTORS = {0.5, 0.8, 0.95, 1.05, 1.25, 2};
+    /** Cheats tab, shaman attack buttons (0: reset). */
+    private static final double[] ATTACK_FACTORS = {0.5, 0.8, 1.25, 2, 10, 0};
     private static final String[] VARIANTS = {"Wild", "Army copy", "Hero"};
 
     /**

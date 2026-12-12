@@ -346,7 +346,7 @@ share a level; bosses from their power). Hits one creature needs to kill a shama
 
 ### Damage
 
-The shaman's **damage never grows**: 12 per hit at every level. He is a leader, not a fighter.
+The shaman's **damage never grows**: 12 per hit at every level. He is a leader, not a fighter. The debug panel (Cheats tab) can multiply it for tests (`DebugFlags.shamanAttack`, 4.20.20).
 
 | Source | Effect | Where |
 |---|---|---|

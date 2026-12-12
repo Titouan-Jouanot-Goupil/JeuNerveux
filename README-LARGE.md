@@ -73,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.19.jar
+java -jar build\libs\JeuNerveux-4.20.20.jar
 ```
 
 ### Launch options
@@ -92,6 +92,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.openGates=true` | Debug: every zone gate starts open |
 | `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
 | `-Djn.god=true` | Debug: the shaman takes no damage |
+| `-Djn.shamanAttack=10` | Debug: the shaman's hits do 10 times their damage (4.20.20; also in the debug panel, Cheats tab) |
 | `-Djn.respawn=<seconds>` | Debug: seconds before a defeated boss comes back (default 300) |
 | `-Djn.packs=<n>` | Debug: packs kept around the shaman (default 18) |
 | `-Djn.infight=false` | Debug: wild species no longer fight each other |
@@ -756,7 +757,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 
 | Tab | What it does |
 |---|---|
-| Cheats | God mode, hold C to run 4 times faster, heal the shaman and the army, kill the wild creatures within 12 tiles, +1 / +5 levels, +1 000 / +100 000 camp essence, +1 000 gold, unlock every hero, every camp rank at max or 0 (applied at the next run), reveal the whole map, fill the army with the zone's strongest species |
+| Cheats | God mode, hold C to run 4 times faster, heal the shaman and the army, kill the wild creatures within 12 tiles, +1 / +5 levels, the **shaman's attack** (4.20.20, the user: damage per hit x0.5 / x0.8 / x1.25 / x2 / x10 as many times as wanted, Reset; at once, kept until the game closes, never saved; his shaman only, Spirit Bolt follows his health), +1 000 / +100 000 camp essence, +1 000 gold, unlock every hero, every camp rank at max or 0 (applied at the next run), reveal the whole map, fill the army with the zone's strongest species |
 | Spawn | Searchable list of every species (click the search box and type; Enter or Esc ends), pack size 1-40, angry or calm, spawn a pack next to the shaman, the zone boss or a side gate mini boss of the selected species' zone |
 | World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
 | Overlays | Stats line (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |

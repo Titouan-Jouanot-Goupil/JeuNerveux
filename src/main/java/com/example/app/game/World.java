@@ -1575,7 +1575,7 @@ public class World {
             return;
         }
         double mantle = 1 + 0.10 * gear[Item.SHAMANS_MANTLE.ordinal()];
-        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * mantle, 1);
+        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * mantle, com.example.app.debug.DebugFlags.shamanAttack);
     }
 
     /**

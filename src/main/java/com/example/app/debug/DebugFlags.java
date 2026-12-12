@@ -11,6 +11,11 @@ public final class DebugFlags {
 
     /** -Djn.god: the shaman takes no damage (the road travel test turns it on too). */
     public static boolean god = Boolean.getBoolean("jn.god") || "travel".equals(System.getProperty("jn.autopilot.mode"));
+    /**
+     * -Djn.shamanAttack=N: the shaman's hits do N times their damage (4.20.20, the user: "In the debug mode I want to be
+     * able to increase its attack"). The player's shaman only; Spirit Bolt follows his health and does not change.
+     */
+    public static double shamanAttack = Double.parseDouble(System.getProperty("jn.shamanAttack", "1"));
     /** -Djn.weakGuards: side gate mini bosses spawn at 2% strength. */
     public static boolean weakGuards = Boolean.getBoolean("jn.weakGuards");
     /** -Djn.weakPhoenix: the Ashborn Phoenix spawns very weak. */
