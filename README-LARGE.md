@@ -73,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.17.jar
+java -jar build\libs\JeuNerveux-4.20.18.jar
 ```
 
 ### Launch options
@@ -231,7 +231,10 @@ buy, wins a boss's first defeat only about a quarter of the time.
   other zones too; once none of your side is in that range (or in sight) they forget you at once and roam on (4.20.10,
   the user, #28: they used to look 4 s where they lost you; packs fighting another species still do). They never
   walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
-  home and heal when dragged too far.
+  home when dragged too far, healing on the way **at most 10 % a second, and only after 2 s without hitting or being
+  hit** (4.20.18, the user, #29/#18: "The heal of bosses never exceed 10% a second, they heal when they are not
+  attacked and not attacking and go back to their spot"; 25 % a second, hit or not, until 4.20.17). Back at their spot
+  they regain 1.5 % a second after 7 s out of combat, like every wild creature.
 - **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within
   5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on. A strong species
   you drag into a weaker zone clears it. Creatures killed by another species give no XP, essence or taming.

@@ -28,6 +28,8 @@ public class WildPack {
     double stuckX, stuckY, stuckTimer;
     /** Where an angry pack last saw its target, and seconds left to look for it there. */
     public double lastSeenX, lastSeenY, searchTimer;
+    /** World time when the pack started walking home past its leash, and its leader's health share then (log). */
+    public double returnStart, returnHp;
 
     public WildPack(AnimalType type, double homeX, double homeY, double leash) {
         this.type = type;

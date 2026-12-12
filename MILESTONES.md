@@ -83,6 +83,10 @@ Each milestone is one commit; the version is in the commit message.
 | M74 | v4.20.12 | Bosses and mini bosses fight the nearest creature (#29, first part) | Done |
 | M75 | v4.20.13 | Camp upgrades at a camp hut during a run (#12) | Done |
 | M76 | v4.20.14 | Fewer trees in the zone 2 forest (#21) | Done |
+| M77 | v4.20.15 | Fog of war in three states (#25) | Done |
+| M78 | v4.20.16 | Shrines around elite spots, mini bosses and bosses (#27, second part) | Done |
+| M79 | v4.20.17 | A small chiptune theme made in code (#26) | Done |
+| M80 | v4.20.18 | Bosses heal at most 10% a second, only out of the fight (#29, #18) | Done |
 
 ---
 
@@ -1528,6 +1532,71 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M80 — v4.20.18: bosses heal at most 10% a second, only out of the fight
+
+GitHub issues #29 and #18 (the user: "bosses, mini bosses should regenerate slower when they are not attacked"),
+then asked for the numbers: "The heal of bosses never exceed 10% a second, they heal when they are not attacked and
+not attacking and go back to their spot".
+- A boss or mini boss dragged past its 7-tile leash walks home with its escort, as before, but heals on the way at
+  **10% a second** (`World.BOSS_HEAL_RATE`; was 25%), and each creature only once it has neither hit nor been hit for
+  **2 s** (`BOSS_CALM_SECONDS`, just over the slowest attack interval, 1.6 s; it used to heal while being hit). The
+  regen out of combat (1.5% a second after 7 s) no longer adds to it on the way, so 10% is the most.
+- Back at its spot (or when it loses its target inside the leash and wanders back) it regains 1.5% a second after 7 s
+  out of combat, like every wild creature, as before.
+- Only bosses, mini bosses (with their escort) and the Phoenix have a leash: every other pack roams, so the old 25%
+  only ever applied to them.
+- New log lines `[LEASH] <species> walks home past its leash (N% health)` and `... back at its spot after T s: A% ->
+  B% health`.
+- README-LARGE (roaming packs), MECHANICS (healing, roaming packs).
+- Also adds the M77-M79 entries below, left out of 4.20.15-4.20.17.
+
+Checks: game in zone 1 (dev, unkillable shaman at level 11, boss autopilot, a dev teleport every 30 s about 8 tiles
+from the Rat King's spot so it chases past its leash): 4 walks home, each 1.9-2.2 s: 98% -> 98%, 97% -> 100%,
+99% -> 99%, 99% -> 99% (at 25% a second it was full within half a second). The walk home is about as long as the
+2 s without a hit, so a boss heals little or nothing on it, then 1.5% a second at its spot after 7 s. No errors.
+
+## M79 — v4.20.17: a small chiptune theme made in code
+
+GitHub issue #26 (the user: "make new music"), answer "start with small chiptune".
+- `Chiptune` composes the theme in code: 16 bars in A minor at 132 beats a minute (29 s, looped), chords Am F C G /
+  Am F G E / Dm Am F E / Dm Am E Am; a pulse lead (25%, vibrato on long notes), a pulse arpeggio (12.5%), a triangle
+  bass and noise drums (kick, snare, hat); 22 050 Hz, 16-bit, rendered once at the start.
+- Played on the title screen and in the game (`Sound.THEME`); N still turns it on and off. `introscene.wav` is kept
+  but no longer played.
+- Dev: `java -cp build/classes/java/main com.example.app.Chiptune out.wav` writes it to a file.
+- README-LARGE (sound, N key, the music).
+
+Checks: rendered 29.1 s, peak 25 983 of 32 767 (no clipping); the game logs track 1 playing, N toggles one clip at a
+time (1/0/1/0/1), no errors. Not heard here.
+
+## M78 — v4.20.16: shrines around the special spots
+
+GitHub issue #27 (the user: "i want little structures around the elites spots (same for mini bosses and bosses)"),
+answer "yes add structures".
+- `SpotShrines`: 5 rune stones with gold runes around each elite spot (3.2 tiles), 6 taller stones with orange runes
+  and 2 skull totems around each mini boss (lairs and side gates, 4 tiles), 8 pillars with red runes and 4 burning
+  braziers around each boss (6.5 tiles). Laid out the first time a shrine comes near the screen; a piece on a solid
+  tile is left out. Decoration only: nothing blocks.
+- Dev option `-Djn.autopilot.spot=elite|mini|boss[:zone]` (`DevTools.teleportToSpot`): starts next to that spot.
+- README-LARGE (world, dev options).
+
+Checks: one game per kind in zone 1, screenshots (`build/shrine-{elite,mini,boss}-4.20.16.png`), no errors.
+
+## M77 — v4.20.15: fog of war in three states
+
+GitHub issue #25 (the user: "Black: unexplored; transparent: almost explored, bigger area than the explored, you can
+view interest points in this transparent fog of war; removed: actually the explored map"), band "3 times the range".
+- `FogMap`: explored within 18 tiles of where you walked (clear), glimpsed within 54 tiles (`GLIMPSE`, darkened but
+  visible, with its gates, mini bosses, lairs, elite spots and bosses), the rest dark.
+- Fog file `JNF2` (explored then glimpsed bits). Older `JNFG` files are read and get a band rebuilt around the
+  explored land.
+- Minimap and world map draw the three states.
+- README-LARGE (fog, save files).
+
+Checks: travel games from an old save: the fog file was rewritten as JNF2 (168 -> 603 bytes); world map and minimap
+screenshots (`build/fog-4.20.15.png`) show a lair mini boss and an elite spot in the band; no errors. Elite spots,
+40-60 tiles off the road, now often show in the band.
 
 ## M76 — v4.20.14: fewer trees in Thornwood Forest
 

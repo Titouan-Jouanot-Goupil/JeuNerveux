@@ -115,6 +115,14 @@ public class World {
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
     public static final double HUT_HEAL_RATE = 0.10;       // camp hut: fraction of max hp per second (4.20.7, #11)
+    /**
+     * 4.20.18 (the user, #29/#18: "The heal of bosses never exceed 10% a second, they heal when they are not attacked
+     * and not attacking and go back to their spot"): a pack walking home past its leash (only bosses, mini bosses and
+     * their escort have one) heals this fast (25% a second, hit or not, until 4.20.17), each creature only once it has
+     * neither hit nor been hit for BOSS_CALM_SECONDS (the slowest attack interval is 1.6 s); the regen out of combat
+     * (REGEN_RATE) does not add to it on the way.
+     */
+    public static final double BOSS_HEAL_RATE = 0.10, BOSS_CALM_SECONDS = 2.0;
     public static final double HUT_HEAL_TILES = 2;         // a shaman this close to a hut heals its party
 
     // Progression tunables
@@ -442,7 +450,8 @@ public class World {
                 }
             }
             // The shaman and wild creatures heal out of combat; the army heals with Rally, tamed healers and at a camp hut
-            if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
+            if (u.combatTimer > REGEN_DELAY && u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)
+                    && !(u.pack != null && u.pack.returning)) {
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * REGEN_RATE * dt);
             }
             if (u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] && u.hp < u.maxHp) {
@@ -701,6 +710,10 @@ public class World {
                     pack.returning = true;
                     pack.aggro = false;
                     pack.angryAtPlayer = false;
+                    Unit lead = pack.leader();
+                    pack.returnStart = time;
+                    pack.returnHp = lead != null ? lead.hp / lead.maxHp : 0;
+                    System.out.printf("[LEASH] %s walks home past its leash (%.0f%% health)%n", pack.type.id, pack.returnHp * 100);
                     for (Unit m : pack.members) {
                         m.target = null;
                     }
@@ -729,7 +742,9 @@ public class World {
         if (pack != null && pack.returning) {
             u.moveToward(pack.homeX, pack.homeY);
             u.moveSpeedMul = 1.2;
-            u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.25 * dt);
+            if (u.combatTimer > BOSS_CALM_SECONDS) {
+                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * BOSS_HEAL_RATE * dt);
+            }
             if (homeDist < ts * 1.5) {
                 boolean allHome = true;
                 for (Unit m : pack.members) {
@@ -740,6 +755,9 @@ public class World {
                 }
                 if (allHome) {
                     pack.returning = false;
+                    Unit lead = pack.leader();
+                    System.out.printf("[LEASH] %s back at its spot after %.1f s: %.0f%% -> %.0f%% health%n", pack.type.id,
+                            time - pack.returnStart, pack.returnHp * 100, lead != null ? lead.hp / lead.maxHp * 100 : 0);
                 }
                 u.stop();
             }
