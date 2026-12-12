@@ -106,8 +106,9 @@ public final class DevTools {
     public static void spawn(World w, AnimalType t, int count, boolean angry) {
         double angle = Math.random() * Math.PI * 2;
         WildPack p = w.spawnPack(t, w.player.x + Math.cos(angle) * w.ts * 7, w.player.y + Math.sin(angle) * w.ts * 7, count, 12);
-        p.aggro = angry;
-        p.angryAtPlayer = angry;
+        if (angry) {
+            p.angerAtShaman(w.time + 3);
+        }
         System.out.println("[DEBUG] spawned " + count + " " + t.id);
     }
 

@@ -94,6 +94,7 @@ Each milestone is one commit; the version is in the commit message.
 | M85 | v4.20.23 | Hero levels: +5% health and +5% damage a level, both x2 at level 20 | Done |
 | M86 | v4.20.24 | The bestiary's Strength only while debugging | Done |
 | M87 | v4.20.25 | Elites stay at their stones, the spots on both maps | Done |
+| M88 | v4.20.26 | Packs forget you 2 tiles out of their reach | Done |
 
 ---
 
@@ -1540,6 +1541,21 @@ setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot l
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
 
+## M88 — v4.20.26: packs forget you 2 tiles out of their reach
+
+The user reopened #28: "they should forget you sooner : 2 tiles away is fine" (12 tiles since 4.20.10).
+- A pack angry at a shaman's side forgets it once all of that side is more than 2 tiles out of the attack reach of every member
+  (`World.forgetShaman`, `FORGET_TILES`, over 0.6 s, so a fast shaman is a little farther). Before its first contact (it noticed
+  someone at 5 tiles, or was hit from afar) it gives up beyond 7 tiles.
+- It then ignores every shaman's side until attacked or within 2 tiles of one (`WildPack.gaveUp`), aggressive species too.
+- Rival bots and the elites of the elite spots follow the same rule. Bosses, mini bosses and their escorts keep their leash, Endless
+  waves hunt, and another species is still chased up to 12 tiles.
+
+Checks: a pack on a running shaman (build/bench/tmp/ChaseWatch.java): wildcats give up 2.5 tiles out of reach (4.20.25: still at his
+heels after 25 s), goblin archers 3.7; calm 4 s later; they notice him again at 1-2 tiles. With an army, the pack first fights what is
+left of it nearby. Adventure and Endless games, no errors. 48 live bots, 150 game minutes: both zone 1-2 bosses beaten at a median 100
+min, 41 of 48 within 120, no errors (4.20.25: 95 min, 41; 4.20.22: 105 min, 43): the pace does not change.
+
 ## M87 — v4.20.25: elites stay at their stones, the spots on both maps
 
 The user on #27: "they don't spawn at their spots too while day", "they appear on the game but not on the map (should appear on
@@ -1552,8 +1568,8 @@ the large revealed circle)", "we should see their structures even when they are 
   the mini boss and boss dots. Both from the see-through fog on (`Minimap.drawSpots`).
 
 Checks: 240 s by day on copies of the user's save, shaman 30 and 40 tiles away (build/bench/tmp/EliteWatch.java): the elite at most 3
-tiles from its spot, beaten by a rival in one run, alive at the end of the other; screenshots of both maps; no errors. Bots' pace:
-measured with M88.
+tiles from its spot, beaten by a rival in one run, alive at the end of the other; screenshots of both maps; no errors. 48 live bots:
+both zone 1-2 bosses at a median 95 min, 41 of 48 within 120, no errors.
 
 ## M86 — v4.20.24: the bestiary's Strength only while debugging
 

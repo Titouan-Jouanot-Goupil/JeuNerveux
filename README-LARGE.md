@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.25.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.26.jar
 ```
 
 ### Launch options
@@ -231,10 +231,11 @@ buy, wins a boss's first defeat only about a quarter of the time.
   slam or charge harder, and **enrage below 30 % health** (their army copies and heroes too); wild ones fight the
   nearest creature like every other species (4.20.12, the user, #29; the weakest first until 4.20.11). Summoned and split creatures give less XP and essence.
 - **Roaming packs**: wild packs walk around on their own (their leader heads to a new spot 6-14 tiles away every
-  so often, the others follow). Angry packs chase whatever they can see up to 12 tiles away, with no leash, into
-  other zones too; once none of your side is in that range (or in sight) they forget you at once and roam on (4.20.10,
-  the user, #28: they used to look 4 s where they lost you; packs fighting another species still do). They never
-  walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
+  so often, the others follow). Angry packs have no leash and follow into other zones too, but they **forget you quickly**
+  (4.20.26, the user, #28: "they should forget you sooner : 2 tiles away is fine"; 12 tiles before): as soon as your
+  whole side is more than 2 tiles out of their attack reach (`World.FORGET_TILES`). They then ignore you until you
+  attack them or come back within 2 tiles, aggressive species included. Packs fighting another species chase it up to
+  12 tiles and look 4 s where they lost it. They never walk into the 12 tiles around the start and the run's waystone. A boss and its escort keep their leash: they go
   home when dragged too far. **Bosses and mini bosses heal 1.5 % a second every time they are not fighting** (no
   target, and 2 s without hitting or being hit), on the way home and at their spot (4.20.19, the user, #29/#18: "I
   want 1.5% healing a second for every bosses, everytime they are not fighting"; 25 % a second on the way home, hit or

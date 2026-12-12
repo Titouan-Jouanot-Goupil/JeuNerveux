@@ -15,6 +15,13 @@ public class WildPack {
     public boolean aggro;
     /** The pack is angry at the shaman's side (not only fighting another species): it looks for him farther. */
     public boolean angryAtPlayer;
+    /**
+     * Forgetting a shaman's side (4.20.26, the user, #28: "they should forget you sooner : 2 tiles away is fine"): closedIn once
+     * one of that side was within World.FORGET_TILES of the pack's attack reach, nearTime the last time one was near enough to
+     * keep chasing, gaveUp once the pack forgot (it then ignores that side until attacked or within FORGET_TILES of it).
+     */
+    boolean closedIn, gaveUp;
+    double nearTime;
     public boolean returning;
     public double leash;
     public int zone = -1;
@@ -37,6 +44,15 @@ public class WildPack {
         this.homeY = homeY;
         this.leash = leash;
         this.roams = !type.boss;
+    }
+
+    /** A shaman's side was noticed or attacked the pack: it chases them from now (world time `now`). */
+    public void angerAtShaman(double now) {
+        aggro = true;
+        angryAtPlayer = true;
+        closedIn = false;
+        gaveUp = false;
+        nearTime = now;
     }
 
     public boolean isEmpty() {

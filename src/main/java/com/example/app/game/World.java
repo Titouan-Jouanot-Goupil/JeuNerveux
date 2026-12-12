@@ -95,6 +95,9 @@ public class World {
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
     /** Roaming packs chase what they can see this far (no leash) and look for it this long once it is out of sight. */
     public static final double SIGHT_TILES = 12.0, SEARCH_SECONDS = 4.0;
+    // A pack forgets a shaman's side this far out of its attack reach (4.20.26, #28), checked over FORGET_SECONDS (every
+    // member thinks 4 times a second)
+    public static final double FORGET_TILES = Double.parseDouble(System.getProperty("jn.forget", "2")), FORGET_SECONDS = 0.6;
     /** Roaming packs walk to a spot this far away every so often, at this share of their speed. */
     public static final double ROAM_MIN_TILES = 6, ROAM_MAX_TILES = 14, ROAM_SPEED = 0.45;
     /**
@@ -215,8 +218,7 @@ public class World {
             int n = kv.length > 1 ? Integer.parseInt(kv[1]) : 1;
             double angle = i++ * 1.3;
             WildPack p = spawnPack(t, player.x + Math.cos(angle) * ts * 7, player.y + Math.sin(angle) * ts * 7, n, 12);
-            p.aggro = true;
-            p.angryAtPlayer = true;
+            p.angerAtShaman(time + 3);
         }
     }
 
@@ -678,7 +680,8 @@ public class World {
                     boolean alert = hunting || angry || u.type.aggressive;
                     if (alert && !calmed(u)) {
                         double range = hunting ? HUNT_TILES * ts
-                                : angry ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts : AGGRO_TILES * ts;
+                                : angry ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts
+                                : pack != null && pack.gaveUp ? FORGET_TILES * ts + 2 * u.radius : AGGRO_TILES * ts;
                         if (u.boss) {
                             range *= 1.3;
                         }
@@ -690,8 +693,8 @@ public class World {
                     }
                     if (t != null && pack != null) {
                         pack.aggro = true;
-                        if (t.team != Unit.TEAM_WILD) {
-                            pack.angryAtPlayer = true;
+                        if (t.team != Unit.TEAM_WILD && !pack.angryAtPlayer) {
+                            pack.angerAtShaman(time);
                         }
                     }
                 } else if (t.team != Unit.TEAM_WILD && !u.inReach(t)) {
@@ -707,6 +710,9 @@ public class World {
                 // longer cut through the army's weakest creatures first (3.4.2 to 4.20.11), they fight the nearest like
                 // every other creature
                 u.target = t;
+                if (pack != null && pack.angryAtPlayer && !pack.hunting && !pack.type.boss) {
+                    forgetShaman(u, pack);
+                }
                 if (pack != null && !pack.hunting && !roams && homeDist > pack.leash) {
                     // Leash (bosses and their escort): the whole pack goes home and heals
                     pack.returning = true;
@@ -735,6 +741,7 @@ public class World {
                 // as soon as none of that side is within its chase range, without searching where it last saw it (a pack
                 // fighting another species still searches)
                 if (!anyTarget && !(roams && pack.searchTimer > 0 && !pack.angryAtPlayer)) {
+                    pack.gaveUp |= pack.angryAtPlayer && !pack.type.boss && !pack.hunting;
                     pack.aggro = false;
                     pack.angryAtPlayer = false;
                 }
@@ -829,6 +836,38 @@ public class World {
         } else {
             u.hasGoal = false;
             u.stop();
+        }
+    }
+
+    /**
+     * Packs give up a chase quickly (4.20.26, the user, #28: "they should forget you sooner : 2 tiles away is fine"): once one
+     * of a shaman's side has been within FORGET_TILES of the attack reach of a member, the pack forgets that side as soon as
+     * all of it is farther than that from every member (before, while the pack comes at what it noticed or at who hit it,
+     * farther than AGGRO_TILES + FORGET_TILES). It then ignores that side until attacked or within FORGET_TILES of it.
+     * Bosses, mini bosses and their escorts keep their leash, Endless waves hunt. Called by each member when it thinks.
+     */
+    private void forgetShaman(Unit u, WildPack pack) {
+        Unit t = u.target;
+        if (t != null && t.team != Unit.TEAM_WILD) {
+            double d = u.distanceTo(t);
+            if (d - u.reach - u.radius - t.radius <= FORGET_TILES * ts) {
+                pack.closedIn = true;
+                pack.nearTime = Math.max(pack.nearTime, time);
+            } else if (!pack.closedIn && d <= (AGGRO_TILES + FORGET_TILES) * ts) {
+                pack.nearTime = Math.max(pack.nearTime, time);
+            }
+        }
+        if (time - pack.nearTime <= FORGET_SECONDS) {
+            return;
+        }
+        pack.angryAtPlayer = false;
+        pack.gaveUp = true;
+        pack.aggro = false;
+        for (Unit m : pack.members) {
+            if (m.target != null && m.target.team != Unit.TEAM_WILD) {
+                m.target = null;
+            }
+            pack.aggro |= m.target != null;      // still fighting another species
         }
     }
 
@@ -1246,7 +1285,7 @@ public class World {
         if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning) {
             victim.pack.aggro = true;
             if (attacker != null && attacker.team != Unit.TEAM_WILD) {
-                victim.pack.angryAtPlayer = true;
+                victim.pack.angerAtShaman(time);
             }
         }
         if (attacker != null && attacker.team != victim.team && attacker.team != Unit.TEAM_WILD && victim.team != Unit.TEAM_WILD) {
