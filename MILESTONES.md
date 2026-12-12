@@ -98,6 +98,7 @@ Each milestone is one commit; the version is in the commit message.
 | M89 | v4.20.27 | Skulls for bosses and mini bosses on the maps | Done |
 | M90 | v4.20.28 | Elites always join when defeated | Done |
 | M91 | v4.20.29 | Wild elites, mini bosses and bosses always heal: 1% a second, 10% out of combat | Done |
+| M92 | v4.20.30 | Creatures ignore sides and packs too weak to outdo their healing; every wild creature heals 1% a second | Done |
 
 ---
 
@@ -1543,6 +1544,26 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M92 — v4.20.30: too strong creatures ignore the weak
+
+The user, #35: "normal species also regenerate at 1% of their max pv every seconds without conditions", "if the max damage/s of an shaman's
+army + shaman damage/s OR pack is lower than the base regeneration of an entity, this entity ignore them completely : don't attack, don't
+even notice them"; then "any pack too weak and any army too weak when we add up their damages".
+- Every wild creature heals 1% of its health a second, fighting or not (1.5% after 7 s out of combat before); elites, mini bosses and
+  bosses keep their 10% while not in combat.
+- `World.ignores`: a wild creature ignores a side or a pack whose damage a second, all its members added up, is under that 1%. It does
+  not notice them, attack them nor react to their hits, and drops them once they get that weak during a fight. A shaman's side counts its
+  creatures, heroes, shaman, War Cry while it lasts and the Spirit Bolt over its 16 s.
+- Two packs stop fighting as soon as one cannot hurt the other, so a strong species dragged into a weaker zone no longer clears it.
+- The player's army still attacks what ignores it; rival bots' armies do not, and bots leave such creatures out of their plans.
+- Endless waves hunt whoever is there. The simulator and the bots' fight estimate count the healing; win odds measured again (`wins 1 10`).
+
+Checks: a game on a copy of a save (build/bench/tmp/IgnoreWatch.java): a side at 95% of the healing of a wildcat, a Bark Golem and the Rat
+King is ignored, even after hitting them, at 105% they fight it; the Rat King takes on two Kobold Warlords, not one; equal packs fight to
+the death, unequal ones leave each other alone; the bear heals 1.00% a second in and out of combat. Short Adventure and Endless games, no
+errors. Simulator, first defeat: zones 1-2 mini bosses 71-78%, bosses 58-66% (4.20.29: 74-82%, 60-65%). 48 live bots, 150 game minutes
+(run AB): no errors, both zone 1-2 bosses at a median 140 min, 15 of 48 within 120, as in 4.20.29 (135 min, 13).
 
 ## M91 — v4.20.29: wild elites, mini bosses and bosses always heal
 

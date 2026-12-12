@@ -119,12 +119,12 @@ public class World {
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
     public static final double HUT_HEAL_RATE = 0.10;       // camp hut: fraction of max hp per second (4.20.7, #11)
     /**
-     * Wild elites, mini bosses and bosses (the Phoenix too) always heal FIGHT_REGEN of their max health a second, and
-     * CALM_REGEN in all while not in combat (4.20.29, the user, #34: "they should always regenerate 1% of their pv every
-     * seconds", "while not in combat they should regenerate 10% of their pv every seconds (so 9% more)"; bosses healed 1.5%
-     * a second out of combat and nothing in it since 4.20.19). Not in combat: no target and neither hit nor been hit for
-     * CALM_SECONDS (the slowest attack interval is 1.6 s), on their walk home and at their spot. Other creatures (escorts
-     * included) wait REGEN_DELAY, then heal REGEN_RATE.
+     * Every wild creature always heals FIGHT_REGEN of its max health a second (4.20.30, the user, #35: "normal species also
+     * regenerate at 1% of their max pv every seconds without conditions"; 1.5% after REGEN_DELAY before), and elites, mini
+     * bosses and bosses (the Phoenix too) CALM_REGEN in all while not in combat (4.20.29, the user, #34: "they should always
+     * regenerate 1% of their pv every seconds", "while not in combat they should regenerate 10% of their pv every seconds (so
+     * 9% more)"). Not in combat: no target and neither hit nor been hit for CALM_SECONDS (the slowest attack interval is
+     * 1.6 s), on their walk home and at their spot. A creature ignores whoever cannot outdo FIGHT_REGEN (see {@link #ignores}).
      */
     public static final double FIGHT_REGEN = 0.01, CALM_REGEN = 0.10, CALM_SECONDS = 2.0;
     public static final double HUT_HEAL_TILES = 2;         // a shaman this close to a hut heals its party
@@ -378,6 +378,7 @@ public class World {
         diplomacy.update(dt);
 
         // AI
+        countSideDamage();
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
             if (u.dead || u.isPlayer || !u.active) {
@@ -452,11 +453,11 @@ public class World {
                     u.buffSpeedMul = 1;
                 }
             }
-            // The shaman and wild creatures heal out of combat, wild elites, mini bosses and bosses always (more out of combat);
-            // the army heals with Rally, tamed healers and at a camp hut
+            // The shaman heals out of combat, wild creatures always (elites, mini bosses and bosses more out of combat); the
+            // army heals with Rally, tamed healers and at a camp hut
             if (u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
-                double rate = u.elite || u.boss ? (u.target == null && u.combatTimer > CALM_SECONDS ? CALM_REGEN : FIGHT_REGEN)
-                        : u.combatTimer > REGEN_DELAY ? REGEN_RATE : 0;
+                double rate = u.isPlayer ? (u.combatTimer > REGEN_DELAY ? REGEN_RATE : 0)
+                        : (u.elite || u.boss) && u.target == null && u.combatTimer > CALM_SECONDS ? CALM_REGEN : FIGHT_REGEN;
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * rate * dt);
             }
             if (u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] && u.hp < u.maxHp) {
@@ -608,9 +609,10 @@ public class World {
             u.thinkTimer = 0.25;
             Unit t = u.target;
             boolean keep = t != null && !t.dead && t.distanceTo(player) < MINION_LEASH_TILES * ts
-                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && hasLineOfSight(u, t);
+                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && (u.bot == null || !ignores(t, u)) && hasLineOfSight(u, t);
             if (!keep) {
-                u.target = nearestVisibleIn(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
+                u.target = u.bot != null ? nearestFoe(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts)
+                        : nearestVisibleIn(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
             }
             // Way too far: teleport next to the shaman
             if (u.distanceTo(player) > ts * 20) {
@@ -652,6 +654,68 @@ public class World {
         }
     }
 
+    /** Damage a second of each side (by team), all its creatures, heroes and its shaman added up; see {@link #ignores}. */
+    private final double[] sideDps = new double[Integer.SIZE];
+
+    /** Damage a second of one creature: its hits (War Cry while it lasts) and the poison they leave. */
+    private static double damagePerSecond(Unit u) {
+        double hit = u.effectiveDamage();
+        return hit / u.atkInterval + (u.type != null && u.type.has("venom") ? hit * Behaviors.POISON_SHARE : 0);
+    }
+
+    private void countSideDamage() {
+        java.util.Arrays.fill(sideDps, 0);
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.dead || u.team == Unit.TEAM_WILD) {
+                continue;
+            }
+            sideDps[u.team] += damagePerSecond(u);
+            boolean bolt = u == player ? abilities.unlocked[Abilities.SPIRIT_BOLT] : u.bot != null && u == u.bot.unit && u.bot.rank(Upgrade.SPIRIT_BOLT) > 0;
+            if (bolt) {
+                sideDps[u.team] += u.maxHp * Abilities.BOLT_SHAMAN_HP_SHARE / Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
+            }
+        }
+    }
+
+    /**
+     * Too strong to care (4.20.30, the user, #35: "if the max damage/s of an shaman's army + shaman damage/s OR pack is lower
+     * than the base regeneration of an entity, this entity ignore them completely : don't attack, don't even notice them";
+     * "any pack too weak and any army too weak when we add up their damages"): true when everything foe's side (or its wild
+     * pack) deals a second, added up, is less than the wild creature u heals in a second (FIGHT_REGEN). It then does not notice
+     * them, attack them, nor react to their hits. Endless waves hunt whoever is there.
+     */
+    public boolean ignores(Unit u, Unit foe) {
+        if (u.team != Unit.TEAM_WILD || (u.pack != null && u.pack.hunting)) {
+            return false;
+        }
+        double dps = 0;
+        if (foe.team != Unit.TEAM_WILD) {
+            dps = sideDps[foe.team];
+        } else if (foe.pack == null) {
+            dps = damagePerSecond(foe);
+        } else {
+            for (Unit m : foe.pack.members) {
+                dps += m.dead ? 0 : damagePerSecond(m);
+            }
+        }
+        return dps < u.maxHp * FIGHT_REGEN;
+    }
+
+    /** The sides the wild creature u notices: every shaman's side but those it ignores. */
+    private int noticedMask(Unit u) {
+        int mask = hostileMask(Unit.TEAM_WILD);
+        if (u.pack != null && u.pack.hunting) {
+            return mask;
+        }
+        for (int t = 0; t < sideDps.length; t++) {
+            if ((mask >> t & 1) != 0 && sideDps[t] < u.maxHp * FIGHT_REGEN) {
+                mask ^= 1 << t;
+            }
+        }
+        return mask;
+    }
+
     /**
      * Wild animals. Roaming packs walk around behind their leader (see {@link #roamPack}), chase what they can see
      * up to SIGHT_TILES away with no leash (into other zones too), look for a lost target where they last saw it,
@@ -671,7 +735,9 @@ public class World {
             } else {
                 Unit t = u.target;
                 double chase = (pack != null && pack.hunting) ? HUNT_TILES * ts : (roams ? SIGHT_TILES : CHASE_TILES) * ts;
-                if (t != null && (t.dead || u.distanceTo(t) > chase || !hasLineOfSight(u, t))) {
+                // (a species that became too weak for the one it fights stops too: it would bite it for ever)
+                if (t != null && (t.dead || u.distanceTo(t) > chase || ignores(u, t) || t.team == Unit.TEAM_WILD && ignores(t, u)
+                        || !hasLineOfSight(u, t))) {
                     t = null;
                 }
                 if (t == null) {
@@ -686,7 +752,7 @@ public class World {
                         if (u.boss) {
                             range *= 1.3;
                         }
-                        t = nearestVisibleIn(u, range, hostileMask(Unit.TEAM_WILD), null, 0);
+                        t = nearestVisibleIn(u, range, noticedMask(u), null, 0);
                     }
                     if (t == null && roams && mode.wildInfighting() && (u.type.aggressive || pack.aggro)) {
                         // Another species' pack nearby: fight it (passive species only once their pack is angry)
@@ -702,7 +768,7 @@ public class World {
                     // Fight the nearest of the party: switch when another one is clearly closer than the current target
                     // (the shaman, who often leads and is hit first, is no longer chased through his army)
                     double dt0 = u.distanceTo(t);
-                    Unit near = nearestVisibleIn(u, dt0, hostileMask(Unit.TEAM_WILD), null, 0);
+                    Unit near = nearestVisibleIn(u, dt0, noticedMask(u), null, 0);
                     if (near != null && near != t && u.distanceTo(near) < dt0 * 0.75 - ts * 0.3) {
                         t = near;
                     }
@@ -1152,7 +1218,7 @@ public class World {
                 && a.pack.roams && b.pack.roams && !a.pack.hunting && !b.pack.hunting && mode.wildInfighting();
     }
 
-    /** Nearest rival (see {@link #isRival}) within range that can be seen. */
+    /** Nearest rival (see {@link #isRival}) within range that can be seen; not one that ignores it or that it ignores. */
     private Unit nearestRival(Unit from, double range) {
         grid.query(from.x, from.y, range, Unit.TEAM_WILD, scratch);
         Unit best = null;
@@ -1160,13 +1226,30 @@ public class World {
         for (Unit c : scratch) {
             if (!c.dead && isRival(from, c)) {
                 double d = from.distanceTo(c);
-                if (d < bestD && hasLineOfSight(from, c)) {
+                if (d < bestD && !ignores(from, c) && !ignores(c, from) && hasLineOfSight(from, c)) {
                     best = c;
                     bestD = d;
                 }
             }
         }
         return best;
+    }
+
+    /** {@link #nearestVisibleIn} for a rival bot's side: not the wild creatures that ignore it, it cannot hurt them. */
+    public Unit nearestFoe(Unit from, double range, int teamMask, Unit anchor, double leash) {
+        Unit best = nearestVisibleIn(from, range, teamMask, anchor, leash);
+        if (best == null || !ignores(best, from)) {
+            return best;
+        }
+        grid.queryIn(from.x, from.y, range, teamMask, scratch);
+        losRefUnit = from;
+        scratch.sort(byDistance);
+        for (Unit u : scratch) {
+            if (!u.dead && (anchor == null || u.distanceTo(anchor) <= leash) && !ignores(u, from) && hasLineOfSight(from, u)) {
+                return u;
+            }
+        }
+        return null;
     }
 
     /** Nearest unit of a team within range that can be seen (optionally within leash of an anchor unit). */
@@ -1283,7 +1366,8 @@ public class World {
         if (attacker != null) {
             attacker.combatTimer = 0;
         }
-        if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning) {
+        boolean ignored = attacker != null && ignores(victim, attacker);
+        if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning && !ignored) {
             victim.pack.aggro = true;
             if (attacker != null && attacker.team != Unit.TEAM_WILD) {
                 victim.pack.angerAtShaman(time);
@@ -1292,7 +1376,7 @@ public class World {
         if (attacker != null && attacker.team != victim.team && attacker.team != Unit.TEAM_WILD && victim.team != Unit.TEAM_WILD) {
             diplomacy.onAttack(attacker.team, victim.team);
         }
-        if (victim.target == null && attacker != null && !victim.isPlayer) {
+        if (victim.target == null && attacker != null && !victim.isPlayer && !ignored) {
             victim.target = attacker;
         }
         if (victim.hp <= 0 && !victim.reborn && victim.team == Unit.TEAM_WILD && victim.type != null && victim.type.isLegend()) {

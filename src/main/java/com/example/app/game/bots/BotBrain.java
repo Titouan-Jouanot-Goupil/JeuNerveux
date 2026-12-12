@@ -128,7 +128,7 @@ public final class BotBrain {
         }
         World w = b.w;
         // Auto attack: the nearest enemy in reach, like the player's shaman
-        Unit t = w.nearestVisibleIn(u, u.reach + w.ts * 1.2, w.hostileMask(b.team), null, 0);
+        Unit t = w.nearestFoe(u, u.reach + w.ts * 1.2, w.hostileMask(b.team), null, 0);
         u.target = t != null && u.inReach(t) ? t : null;
         if (u.target != null) {
             u.facingLeft = u.target.x < u.x;
@@ -425,7 +425,7 @@ public final class BotBrain {
         }
         if (Integer.getInteger("jn.botTrace", -1) == b.index && ((traceT -= THINK) <= 0 || u.hpRatio() < 0.6)) { // test log: -Djn.botTrace=<bot index>, every second (every thought under 60% health)
             traceT = 1;
-            Unit tn = w.nearestVisibleIn(u, ts * 12, w.hostileMask(b.team), null, 0);
+            Unit tn = w.nearestFoe(u, ts * 12, w.hostileMask(b.team), null, 0);
             System.out.printf(java.util.Locale.ROOT, "[TRACE] t=%.1f %s pos=%.1f,%.1f goal=%.1f,%.1f hp=%.2f army=%d ah=%.2f threat=%.2f near=%s@%.1f side=%.0fx%.0f%n", w.time, b.goal, u.x / ts, u.y / ts, goalX / ts, goalY / ts, u.hpRatio(),
                     b.army.minions.size(), armyHealth(), threatRatio(w, u), tn == null ? "-" : tn.type == null ? "shaman" : tn.type.id,
                     tn == null ? 0 : tn.distanceTo(u) / ts, b.side()[0], b.side()[1]);
@@ -437,7 +437,7 @@ public final class BotBrain {
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
                 w.effects.ring(u.x, u.y, 4, ts * 1.2, new java.awt.Color(120, 255, 150), 0.4);
             } else {
-                Unit threat = w.nearestVisibleIn(u, ts * 8, w.hostileMask(b.team), null, 0);
+                Unit threat = w.nearestFoe(u, ts * 8, w.hostileMask(b.team), null, 0);
                 if (threat != null) {
                     retreat(w, u, "fleeing");
                     useAbilities(w, u);
@@ -499,7 +499,7 @@ public final class BotBrain {
         // off mid-fight (to its camp, to the next hunt): its creatures are leashed after it and die from behind
         Unit near = fightFoe(w, u);
         if (near == null && armyEngaged()) {
-            near = w.nearestVisibleIn(u, ts * 8, w.hostileMask(b.team), null, 0);   // 8 tiles (was 5), its creatures fight up to 8.5 tiles from it
+            near = w.nearestFoe(u, ts * 8, w.hostileMask(b.team), null, 0);   // 8 tiles (was 5), its creatures fight up to 8.5 tiles from it
         }
         if (near != null) {
             // With an army its shaman stays just behind it (the way a player plays), alone it fights in reach.
@@ -522,7 +522,7 @@ public final class BotBrain {
         int lead = dip.following(b);
         Unit ally = lead >= 0 ? dip.shamanUnit(lead) : null;
         if (ally != null) {
-            Unit foeNear = w.nearestVisibleIn(ally, ts * 7, w.hostileMask(b.team), null, 0);
+            Unit foeNear = w.nearestFoe(ally, ts * 7, w.hostileMask(b.team), null, 0);
             if (foeNear != null) {
                 setGoal(foeNear.x, foeNear.y, u.reach, "helping " + dip.name(lead));
                 return;
@@ -658,7 +658,7 @@ public final class BotBrain {
         double ah = armyHealth();
         if (u.hpRatio() < (resting ? 0.8 : 0.45) || ah < (resting ? REST_UNTIL : REST_BELOW)) {
             resting = true;
-            Unit r = w.nearestVisibleIn(u, ts * 9, w.hostileMask(b.team), null, 0);
+            Unit r = w.nearestFoe(u, ts * 9, w.hostileMask(b.team), null, 0);
             if (r != null) {
                 retreat(w, u, "resting");
             } else {
@@ -785,15 +785,15 @@ public final class BotBrain {
                 continue;
             }
             double d = l.distanceTo(u);
-            if (d > w.ts * 28) {
-                continue;
+            if (d > w.ts * 28 || w.ignores(l, u)) {
+                continue;       // (4.20.30: what ignores its side heals faster than it can hurt it)
             }
             double pp = 0;
             boolean calm = !p.aggro;
             foes.reset();
             for (WildPack q : w.packs) {
                 Unit ql = q.leader();
-                if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 9)) {
+                if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 9 && !w.ignores(ql, u))) {
                     calm &= q == p && !ql.type.aggressive && !ql.type.isElite();
                     for (Unit m : q.members) {
                         if (!m.dead) {
@@ -815,7 +815,7 @@ public final class BotBrain {
             double value = 0;
             for (WildPack q : w.packs) {
                 Unit ql = q.leader();
-                if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 9)) {
+                if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 9 && !w.ignores(ql, u))) {
                     for (Unit m : q.members) {
                         if (!m.dead) {
                             value += creatureValue(m.type, room, weakest);
@@ -978,9 +978,12 @@ public final class BotBrain {
             boolean aggressive = l.type.aggressive || (p.aggro && p.angryAtPlayer);
             foes.reset();
             for (Unit m : p.members) {
-                if (!m.dead) {
+                if (!m.dead && !w.ignores(m, u)) {
                     foes.add(m, 1);
                 }
+            }
+            if (foes.hp <= 0) {
+                continue;       // 4.20.30: they ignore its side
             }
             double r = foes.ratio(mine, u);
             if (aggressive && !special && r > 0.3 && r <= 1 && simLoses(u, p)) {
@@ -1098,7 +1101,7 @@ public final class BotBrain {
         w.grid.queryIn(u.x, u.y, w.ts * 6, w.hostileMask(b.team), scratch);
         foes.reset();
         for (Unit c : scratch) {
-            if (!c.dead) {
+            if (!c.dead && !w.ignores(c, u)) {
                 foes.add(c, c.target != null && (c.target == u || c.target.bot == b) ? 1 : 0.5);
             }
         }
@@ -1150,7 +1153,7 @@ public final class BotBrain {
             lastCall = w.time;
             b.say(what.equals("fleeing") ? "Help!" : "Fall back!");
         }
-        Unit threat = w.nearestVisibleIn(u, ts * 9, w.hostileMask(b.team), null, 0);
+        Unit threat = w.nearestFoe(u, ts * 9, w.hostileMask(b.team), null, 0);
         // Caught (something hostile within 2.5 tiles): it dashes away, like the player (4.11.0)
         if (threat != null && threat.distanceTo(u) < ts * 2.5 && b.dashCooldown <= 0) {
             dash(w, u);

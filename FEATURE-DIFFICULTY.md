@@ -16,6 +16,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-12, v4.20.30 (user, #35: every wild creature heals 1% a second; too strong creatures ignore weak sides and packs): pace as in
+  4.20.29. Run AB (48 bots): both zone 1-2 bosses at a median 140 min, 15 of 48 within 120. Zones 1-2 first defeat 71-78% / 58-66%.
 - 2026-12-12, v4.20.29 (user, #34: wild elites, mini bosses and bosses heal 1% a second always, 10% out of combat): guards harder, see
   M91. Run AA (48 bots): both zone 1-2 bosses at a median 135 min, 13 of 48 within 120 (run Y: 100 min, 41). Rat King live at fair odds
   49 wins / 77 losses (54 / 33), Old Grey Badger 101 / 58 and 52 left (80 / 8 and 10). Under-2-hours goal broken; no tune unasked.

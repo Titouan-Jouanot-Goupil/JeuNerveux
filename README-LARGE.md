@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.29.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.30.jar
 ```
 
 ### Launch options
@@ -240,10 +240,16 @@ buy, wins a boss's first defeat only about a quarter of the time.
   and 10 % a second while not in combat** (no target, and 2 s without hitting or being hit), on the way home and at their
   spot (4.20.29, the user, #34: "they should always regenerate 1% of their pv every seconds", "while not in combat they
   should regenerate 10% of their pv every seconds (so 9% more)"; bosses healed 1.5 % out of combat and nothing in it since
-  4.20.19). Other creatures, escorts included, wait 7 s out of combat.
+  4.20.19). Every other wild creature heals 1 % a second too, fighting or not (4.20.30, the user, #35; 1.5 % after 7 s out of
+  combat before).
+- **Too strong to care** (4.20.30, the user, #35: "this entity ignore them completely : don't attack, don't even notice
+  them"): a wild creature ignores every side and every pack whose damage a second, all its members added up (a shaman's
+  army, heroes and himself), is less than the 1 % of health it heals in a second. It does not notice them, attack them nor
+  react to their hits, and drops them as soon as they get that weak in a fight. Your army still attacks it when you
+  stand near. Rival bots leave such creatures alone. Endless waves hunt you whatever you are (`World.ignores`).
 - **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within
-  5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on. A strong species
-  you drag into a weaker zone clears it. Creatures killed by another species give no XP, essence or taming.
+  5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on, unless one of
+  the two is too strong to care about the other (4.20.30), so a strong species you drag into a weaker zone no longer clears it. Creatures killed by another species give no XP, essence or taming.
   Bosses, mini bosses and their escorts stay out of it. You meet packs **1.5x as often** as in 3.5.0 (18 packs
   around the shaman instead of 12).
 - **Day and night**: a day lasts **24 minutes** (one game minute per second; a new save starts on day 1 at 8:00,
