@@ -1169,6 +1169,84 @@ public final class BalanceSim {
         }
     }
 
+
+    /**
+     * reach <zone> <logs...> (4.20.21, "so that bots do zones 1-2 in less than 2 hours"): takes the armies live bots
+     * really had (the setups of their [LUCK] lines, elites included) and finds, for each mini boss and the boss of that
+     * zone (1-10), the strength (x its wild stats today, with 3 escorts) each army beats half of the time live
+     * (the sim's even point less REACH_SHIFT). Prints the quartiles per 10 game minutes since the bot entered the zone.
+     */
+    private static void reach(int z, String[] files) throws Exception {
+        luckOff = true;
+        int trials = Integer.getInteger("sim.calTrials", 24);
+        List<AnimalType> guards = guards(z);
+        java.util.Map<Integer, List<double[]>> bins = new java.util.TreeMap<>();
+        for (String file : files) {
+            double t = 0;
+            java.util.Map<String, Double> entered = new java.util.HashMap<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (String line : Files.readAllLines(Path.of(file), StandardCharsets.UTF_8)) {
+                if (line.startsWith("[AP] t=")) {
+                    t = Double.parseDouble(line.substring(7, line.indexOf(' ', 7)));
+                } else if (line.startsWith("[BOT] ") && line.contains(", zone " + (z + 1) + ", army ")) {
+                    entered.putIfAbsent(line.split(" ")[1], t);
+                } else if (line.startsWith("[LUCK] ")) {
+                    String[] f = line.trim().split(" ");
+                    String set = f[f.length - 2];
+                    double from = z == 0 ? 0 : entered.getOrDefault(f[1], -1.0);
+                    if (!set.startsWith("set=S:") || from < 0) {
+                        continue;
+                    }
+                    int bin = (int) ((t - from) / 600);
+                    if (!f[5].equals(String.valueOf(z + 1)) || !seen.add(f[1] + "|" + bin)) {
+                        continue;    // one setup a bot per 10 minutes, its first
+                    }
+                    List<Spec> specs = new ArrayList<>();
+                    for (String tok : set.substring(4).split("\\|")) {
+                        String[] p = tok.split(":");
+                        if (p[0].equals("S")) {
+                            specs.addFirst(new Spec('S', null, Double.parseDouble(p[2]), Double.parseDouble(p[2]), Double.parseDouble(p[4]),
+                                    Integer.parseInt(p[5]) > 0, Integer.parseInt(p[6]) > 0));
+                        } else if (!p[0].equals("F")) {
+                            specs.add(new Spec(p[0].charAt(0), AnimalType.byId(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[2]),
+                                    Double.parseDouble(p[4]), false, false));
+                        }
+                    }
+                    double[] row = new double[guards.size()];
+                    for (int g = 0; g < row.length; g++) {
+                        AnimalType guard = guards.get(g);
+                        double lo = -4, hi = 4;
+                        for (int it = 0; it < 12; it++) {
+                            double mid = (lo + hi) / 2, wins = 0;
+                            for (int i = 0; i < trials; i++) {
+                                wins += fight(sideOf(specs, false, 1), pack(escort(guard), 3, 3, 1, guard, Math.exp(mid)))[3];
+                            }
+                            if (wins / trials >= 0.5) {
+                                lo = mid;
+                            } else {
+                                hi = mid;
+                            }
+                        }
+                        row[g] = Math.exp((lo + hi) / 2 - REACH_SHIFT);
+                    }
+                    bins.computeIfAbsent(bin, k -> new ArrayList<>()).add(row);
+                }
+            }
+        }
+        System.out.println("zone " + (z + 1) + ": strength (x today's wild stats) bots beat half of the time, 25% / median / 75% of them");
+        for (var e : bins.entrySet()) {
+            StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "%3d-%3d min (%2d bots)", e.getKey() * 10, e.getKey() * 10 + 10, e.getValue().size()));
+            for (int g = 0; g < guards.size(); g++) {
+                final int gi = g;
+                double[] v = e.getValue().stream().mapToDouble(r -> r[gi]).sorted().toArray();
+                sb.append(String.format(Locale.ROOT, " | %s %.2f / %.2f / %.2f", guards.get(g).id, v[v.length / 4], v[v.length / 2], v[v.length * 3 / 4]));
+            }
+            System.out.println(sb);
+        }
+    }
+
+    /** Live fights are won half where the sim's margin is this (natural log of a stat multiplier; luckcal on run T0, 543 guard fights, spread 0.19). */
+    static final double REACH_SHIFT = 0.19;
     // ------------------------------------------------------------------ MAIN
 
     public static void main(String[] args) throws Exception {
@@ -1178,6 +1256,14 @@ public final class BalanceSim {
         }
         if (args.length > 1 && args[0].equals("luckcal")) {
             luckcal(java.util.Arrays.copyOfRange(args, 1, args.length));
+            return;
+        }
+        if (args.length > 1 && args[0].equals("wins")) {
+            writeWins(Integer.parseInt(args[1]), Integer.parseInt(args[args.length - 1]));
+            return;
+        }
+        if (args.length > 2 && args[0].equals("reach")) {
+            reach(Integer.parseInt(args[1]) - 1, java.util.Arrays.copyOfRange(args, 2, args.length));
             return;
         }
         if (args.length > 0 && args[0].equals("camp")) {
@@ -1621,7 +1707,7 @@ public final class BalanceSim {
         for (String line : Files.readAllLines(csv, StandardCharsets.UTF_8)) {
             String[] f = line.split(",", -1);
             if (line.startsWith("id,")) {
-                line = "id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp";
+                line = "id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp,win";
             } else if (!line.startsWith("#") && f.length > 14) {
                 for (AnimalType t : species) {
                     if (t.id.equals(f[0].trim())) {
@@ -1645,6 +1731,43 @@ public final class BalanceSim {
         System.out.println("Pack sizes and strength corrections written to " + csv);
     }
 
+
+    /**
+     * wins <from> <to> (4.20.21, zones 1-10): measures how often the reference army wins the first fight with each mini
+     * boss and boss of these zones and writes it to creatures.csv (column win): rival bots judge their odds with it.
+     */
+    private static void writeWins(int from, int to) throws Exception {
+        handTuning(false);    // the bots add the hand tuning of a guard themselves (BotShaman.oddsAgainst)
+        Tuning.on = false;
+        AnimalType.layout();
+        java.util.Map<String, String> wins = new java.util.HashMap<>();
+        for (AnimalType t : AnimalType.values()) {
+            if (t.zone + 1 < from || t.zone + 1 > to || !(t.isMiniBoss() || t.isZoneBoss())) {
+                continue;
+            }
+            double w = guardCost(t, 1, 0, false, 2 * WILD_TRIALS)[0];
+            wins.put(t.id, String.format(Locale.ROOT, "%.2f", Math.max(0.01, Math.min(0.99, w))));
+            System.out.printf(Locale.ROOT, "zone %d %-18s first defeat %s%n", t.zone + 1, t.id, pct(w));
+        }
+        Path csv = Path.of("src/main/resources/creatures.csv");
+        List<String> out = new ArrayList<>();
+        for (String line : Files.readAllLines(csv, StandardCharsets.UTF_8)) {
+            String[] f = line.split(",", -1);
+            if (line.startsWith("id,") && !line.endsWith(",win")) {
+                line += ",win";
+            } else if (!line.startsWith("#") && wins.containsKey(f[0].trim())) {
+                String[] g = java.util.Arrays.copyOf(f, 23);
+                for (int k = 0; k < g.length; k++) {
+                    g[k] = g[k] == null ? "" : g[k];
+                }
+                g[22] = wins.get(f[0].trim());
+                line = String.join(",", g);
+            }
+            out.add(line);
+        }
+        Files.write(csv, out, StandardCharsets.UTF_8);
+        System.out.println("Win rates written to " + csv);
+    }
 
     private static void report() {
         slope();   // the targets of zones 3-10 (the sandbox, zones 1-2, as tuned)

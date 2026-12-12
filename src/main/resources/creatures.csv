@@ -16,26 +16,28 @@
 # weight: how often it spawns in its zones. base: escort of a boss (fallback). summon: escorts / summons.
 # kind: regular (empty), elite, miniboss or boss (see the sections below).
 # wild_hp: wild health only (4.16.0, unused since 4.19.0: regular species and elites are their army copy in the wild).
-id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp
+# win: mini bosses and bosses, how often the reference army wins the first fight (0-1, 4.20.21; tools/BalanceSim wins writes
+# it). Rival bots judge their odds with it; empty = the kind's first target (mini boss 1/3, boss 1/5).
+id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp,win
 mouse,Mouse,0,swarm,melee,quadruped,0.65,C9B9A6,F2E6D8,9C8C7A,E8A0A0,ears_round tail_thin short_legs,false,3-4,8,,,,1.06,1.06
-rat,Rat,0,swarm,melee,quadruped,0.8,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs,true,6-7,3,,,,1.07,1.07
-sparrow,Sparrow,0,flyer,flyer,bird,0.6,8A6A4A,E8D8C0,4A3A2A,F2B040,small,true,5-6,2,,,,1.03,1.03
-frog,Frog,0,skirmisher,melee,hopper,0.7,5EA040,B8E080,2E6A20,F0E040,spots,false,5-6,2,,,,1,1
-bee,Bee Swarm,0,swarm,flyer,insect,0.55,F2C030,FFF0A0,2A2010,FFFFFF,stinger wings_bug venom stripes,true,5-5,2,,,,0.905,0.905
-rabbit,Rabbit,0|1,skirmisher,melee,quadruped,0.9,D9C3A5,FFF6E8,A89070,E8B0B0,ears_long tail_puff sitting,false,5-5,3,,,,1,1
-squirrel,Squirrel,0|1,ranged,ranged,quadruped,0.75,C0703A,F0D0A0,7A4020,8A5A30,ears_pointy tail_bushy sitting,false,5-6,2,,,,0.938,0.938
-hedgehog,Hedgehog,0,tank,melee,quadruped,0.75,6B5040,C8B090,3E2E24,2A2018,spikes ears_round short_legs,false,4-5,2,,,,0.78,0.78
-beetle,Beetle,0|1,tank,melee,insect,0.7,3E5A8A,6A8AC0,1E2A4A,A0C0F0,horn shell,false,5-6,2,,,,0.78,0.78
-mole,Mole,0,brute,melee,quadruped,0.85,4A3E36,7A6A5E,2A221E,E8A0A0,short_legs snout_long claws,false,4-5,1,,,,0.949,0.949
-fox,Fox,1,skirmisher,melee,quadruped,1.0,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks,true,8-10,3,,,,1,1
-owl,Owl,1,flyer,flyer,bird,0.8,8A6E50,D8C8A8,4A3A2A,F0D040,crest big_eyes,true,8-10,2,,,,1.03,1.03
-sprite,Forest Sprite,1,support,healer,wisp,0.7,A0F0A0,E8FFE8,50A050,FFFFFF,glow,false,8-10,1,,,,0.696,0.696
-goblin_archer,Goblin Archer,1|4,ranged,ranged,biped,0.9,6A9A40,A8D070,3A5A20,8A5A30,bow hood ears_pointy,true,8-10,2,,,,0.938,0.938
-wildcat,Wildcat,1,assassin,melee,quadruped,1.0,9A9AA6,E6E6EE,5E5E6A,E8A0A0,ears_pointy tail_up stripe,true,8-10,2,,,,1.16,1.16
-badger,Badger,1,tank,melee,quadruped,1.0,3A3A3E,E8E8E8,1A1A1E,FFFFFF,ears_round stripe_head short_legs claws,false,8-10,2,,,,0.778,0.778
-boar,Boar,1,brute,charger,quadruped,1.15,5C3E2C,8A6A52,3A2618,F4EEDC,ears_pointy tail_short tusks mane short_legs,true,8-10,2,,,,0.879,0.879
-forest_spider,Forest Spider,1|2,assassin,melee,spider,0.9,3A2A3A,6A5A6A,1A101A,E04040,venom,true,8-10,2,,,,0.929,0.929
-stag,Stag,1,brute,charger,quadruped,1.3,B07846,F0DCC0,7A4E28,8A6440,ears_pointy tail_puff antlers spots long_legs neck_long,false,8-10,1,,,,0.882,0.882
+rat,Rat,0,swarm,melee,quadruped,0.8,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs,true,4-5,3,,,,1.07,1.07
+sparrow,Sparrow,0,flyer,flyer,bird,0.6,8A6A4A,E8D8C0,4A3A2A,F2B040,small,true,4-5,2,,,,1.03,1.03
+frog,Frog,0,skirmisher,melee,hopper,0.7,5EA040,B8E080,2E6A20,F0E040,spots,false,4-5,2,,,,1,1
+bee,Bee Swarm,0,swarm,flyer,insect,0.55,F2C030,FFF0A0,2A2010,FFFFFF,stinger wings_bug venom stripes,true,4-4,2,,,,0.905,0.905
+rabbit,Rabbit,0|1,skirmisher,melee,quadruped,0.9,D9C3A5,FFF6E8,A89070,E8B0B0,ears_long tail_puff sitting,false,4-4,3,,,,1,1
+squirrel,Squirrel,0|1,ranged,ranged,quadruped,0.75,C0703A,F0D0A0,7A4020,8A5A30,ears_pointy tail_bushy sitting,false,4-5,2,,,,0.938,0.938
+hedgehog,Hedgehog,0,tank,melee,quadruped,0.75,6B5040,C8B090,3E2E24,2A2018,spikes ears_round short_legs,false,3-4,2,,,,0.78,0.78
+beetle,Beetle,0|1,tank,melee,insect,0.7,3E5A8A,6A8AC0,1E2A4A,A0C0F0,horn shell,false,4-5,3,,,,0.78,0.78
+mole,Mole,0,brute,melee,quadruped,0.85,4A3E36,7A6A5E,2A221E,E8A0A0,short_legs snout_long claws,false,3-4,5,,,,0.949,0.949
+fox,Fox,1,skirmisher,melee,quadruped,1.0,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks,true,7-8,3,,,,1,1
+owl,Owl,1,flyer,flyer,bird,0.8,8A6E50,D8C8A8,4A3A2A,F0D040,crest big_eyes,true,7-8,2,,,,1.03,1.03
+sprite,Forest Sprite,1,support,healer,wisp,0.7,A0F0A0,E8FFE8,50A050,FFFFFF,glow,false,6-7,1,,,,0.696,0.696
+goblin_archer,Goblin Archer,1|4,ranged,ranged,biped,0.9,6A9A40,A8D070,3A5A20,8A5A30,bow hood ears_pointy,true,6-7,2,,,,0.938,0.938
+wildcat,Wildcat,1,assassin,melee,quadruped,1.0,9A9AA6,E6E6EE,5E5E6A,E8A0A0,ears_pointy tail_up stripe,true,6-7,2,,,,1.16,1.16
+badger,Badger,1,tank,melee,quadruped,1.0,3A3A3E,E8E8E8,1A1A1E,FFFFFF,ears_round stripe_head short_legs claws,false,5-6,2,,,,0.778,0.778
+boar,Boar,1,brute,charger,quadruped,1.15,5C3E2C,8A6A52,3A2618,F4EEDC,ears_pointy tail_short tusks mane short_legs,true,5-6,2,,,,0.879,0.879
+forest_spider,Forest Spider,1|2,assassin,melee,spider,0.9,3A2A3A,6A5A6A,1A101A,E04040,venom,true,5-6,2,,,,0.929,0.929
+stag,Stag,1,brute,charger,quadruped,1.3,B07846,F0DCC0,7A4E28,8A6440,ears_pointy tail_puff antlers spots long_legs neck_long,false,4-5,5,,,,0.882,0.882
 leech,Leech,2,swarm,melee,serpent,0.6,4A2A2A,8A4A4A,2A1414,C06060,worm venom,true,8-10,2,,,,0.905,0.905
 mosquito,Mosquito Swarm,2,swarm,flyer,insect,0.5,4A4A3A,8A8A70,1A1A10,E04040,stinger wings_bug venom,true,8-10,2,,,,0.905,0.905
 toad,Toad,2,brute,melee,hopper,0.9,6A7A3A,A8B870,3A4A1E,C0A040,spots venom,false,8-10,3,,,,0.765,0.765
@@ -147,10 +149,10 @@ kobold_warlord,Kobold Warlord,9,brute,melee,biped,1.2,8A4020,C07040,4A1E0A,D0D0D
 # zone has fewer side gates than mini bosses. Army copy x2.5 and x3.5 the zone's strongest elite (MINI_COPY); wild: x8
 # health (MINI_TANK), then fix_wild. Always tamed when killed; hero after 3 kills; back 5 minutes after a kill.
 # base / summon: their escort.
-old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.564,0.506,miniboss
-hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.479,0.5,miniboss
-elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs neck_long,true,1-1,1,stag,,,0.745,0.685,miniboss
-goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.686,0.64,miniboss
+old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.338,0.506,miniboss,,0.82
+hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.287,0.5,miniboss,,0.85
+elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs neck_long,true,1-1,1,stag,,,0.447,0.685,miniboss,,0.83
+goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.412,0.64,miniboss,,0.85
 mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur,true,1-1,1,lizardman,,,0.894,0.505,miniboss
 leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.695,0.502,miniboss
 bandit_king,Bandit King,3,boss,summoner,biped,1.6,B89058,F0D8A8,5A4428,D0A020,hood bow,true,1-1,1,sand_bandit,sand_bandit,,1.15,0.645,miniboss
@@ -168,8 +170,8 @@ fire_giant,Fire Giant,8,boss,melee,biped,2.4,6A2A1A,B05030,3A1008,FFC040,club fi
 # Zone bosses: guard the gate to the next zone, the strongest creature of their zone. Army copy x3 the zone's strongest
 # mini boss (BOSS_COPY; zone 10: its strongest elite); wild: x10 health (BOSS_TANK), then fix_wild. Always tamed when
 # killed; hero after 3 kills (it starts with the copy's stats); back 5 minutes after a kill.
-rat_king,Rat King,0,boss,summoner,quadruped,1.9,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs crown,true,1-1,1,rat,rat,9640C8,0.466,0.651,boss
-alpha_fox,Alpha Fox,1,boss,charger,quadruped,2.1,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks crown,true,1-1,1,fox,fox,E63C1E,0.487,0.691,boss
+rat_king,Rat King,0,boss,summoner,quadruped,1.9,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs crown,true,1-1,1,rat,rat,9640C8,0.261,0.365,boss,,0.74
+alpha_fox,Alpha Fox,1,boss,charger,quadruped,2.1,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks crown,true,1-1,1,fox,fox,E63C1E,0.273,0.387,boss,,0.80
 bog_hydra,Bog Hydra,2,boss,ranged,serpent,2.6,3E6A3A,8AB070,1E3A1E,E0F040,multi venom,true,1-1,1,viper,toad,,0.511,0.625,boss
 sand_wyrm,Sand Wyrm,3,boss,charger,serpent,3.0,C89A4A,F0D08A,7A5A28,E04040,worm horns,true,1-1,1,sandworm,scorpion,,0.633,0.689,boss
 canyon_behemoth,Canyon Behemoth,4,boss,charger,quadruped,2.8,7A4A2A,B07A50,3A2010,F4EEDC,horns mane hump tail_short,true,1-1,1,bison,ram,,0.698,0.692,boss

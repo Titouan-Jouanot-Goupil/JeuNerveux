@@ -6,6 +6,7 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Progression;
+import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
@@ -414,19 +415,36 @@ public final class BotShaman {
         return (lo + hi) / 2;
     }
 
-    /** Win odds against one of its zone's elites (the reference: a full army of the zone's strongest species). */
-    public double eliteOdds(int z) {
-        return odds(ELITE_ODDS, refPower(z, List.of()));
+    /**
+     * Win odds against this elite, mini boss or boss (4.20.21): from the win rate BalanceSim measured for it (creatures.csv
+     * column win), or its kind's first target where none is. A guard made stronger or weaker by hand (Tune tab) counts too.
+     * Elites keep 1/2 though they are easier: going for them sooner left bots weaker (16K power at 60 minutes against 23K).
+     */
+    public double oddsAgainst(AnimalType foe) {
+        double win = foe.win > 0 ? foe.win : foe.isElite() ? ELITE_ODDS : foe.isMiniBoss() ? MINI_ODDS : BOSS_ODDS;
+        double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG);
+        double ref = foe.isElite() ? refPower(foe.zone, List.of()) : refPower(foe.zone, refHeroes(foe.zone, !foe.isMiniBoss()));
+        return odds(win, ref * byHand);
     }
 
-    /** Win odds against one of its zone's mini bosses (the reference adds the zone's elite heroes). */
+    /** Win odds against the hardest of a zone's elites (the reference: a full army of the zone's strongest species). */
+    public double eliteOdds(int z) {
+        double p = 1;
+        for (AnimalType e : AnimalType.elitesOf(z)) {
+            p = Math.min(p, oddsAgainst(e));
+        }
+        return p;
+    }
+
+    /** Win odds against the mini boss of its zone it goes for next (the reference adds the zone's elite heroes). */
     public double miniOdds(int z) {
-        return odds(MINI_ODDS, refPower(z, refHeroes(z, false)));
+        AnimalType mini = nextMini();
+        return mini == null ? 0 : oddsAgainst(mini);
     }
 
     /** Win odds of a boss fight in its zone (the reference adds the zone's elite and mini boss heroes). */
     public double bossOdds(int z) {
-        return odds(BOSS_ODDS, refPower(z, refHeroes(z, true)));
+        return oddsAgainst(AnimalType.bossOfZone(z));
     }
 
     /**
@@ -488,7 +506,7 @@ public final class BotShaman {
         int z = foe.type.zone;
         double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
         luckRatio = power() / ref;
-        luckOdds = foe.type.isElite() ? eliteOdds(z) : foe.type.isMiniBoss() ? miniOdds(z) : bossOdds(z);
+        luckOdds = oddsAgainst(foe.type);
         luckChosen = fairOdds(luckOdds);
         luckSetup = setupOf(foe);
     }
@@ -606,7 +624,8 @@ public final class BotShaman {
      * zone whose hero is still locked that it has not beaten there in the last 5 minutes.
      */
     public boolean spotEliteReady() {
-        return nextSpotElite() != null && fairOdds(eliteOdds(zone));
+        AnimalType next = nextSpotElite();
+        return next != null && fairOdds(oddsAgainst(next));
     }
 
     /** The elite of its zone it goes for at its spot: its hero locked, back at its spot, the one beaten least; or null. */
@@ -634,7 +653,7 @@ public final class BotShaman {
     /** An elite fight at its spot settled on paper (far, or the elite never appeared live): a win empties the spot. */
     public void farSpotEliteFight(AnimalType elite) {
         System.out.printf(Locale.ROOT, "[BOT] %s takes on %s at its spot%n", name, elite.displayName);
-        farSpecialFight(elite, eliteOdds(zone));
+        farSpecialFight(elite, oddsAgainst(elite));
         if (!dead) {
             spotEliteLater(elite, com.example.app.debug.DebugFlags.bossRespawn);
         }

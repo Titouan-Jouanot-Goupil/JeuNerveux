@@ -16,6 +16,10 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-12, v4.20.21 (user: zones 1-2, « bots do it in less than 2 hours »): done, median 102 game min for both bosses (run V,
+  48 bots). What worked: smaller packs (same xp a pack), guards x0.6 / x0.56, more Moles and Stags, bots no longer stuck on lake
+  shores. What did not: guards alone (nobody in 150 min); elites judged at their real odds (bots weaker at 60 min).
+  Next, when the user asks: tune zones 3-10 to the sandbox, then `BalanceSim wins 3 10`.
 - 2026-12-07, user's answers in this session:
   - Order: 1) Spirit Bolt, 2) new ladder (+ bots hunting elites / mini bosses), 3) huts, 4) waystone rule.
   - New species: Claude proposes names and looks (all 28 bosses / mini bosses + 2 zone-10 elites), user approves.

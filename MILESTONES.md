@@ -89,6 +89,7 @@ Each milestone is one commit; the version is in the commit message.
 | M80 | v4.20.18 | Bosses heal at most 10% a second, only out of the fight (#29, #18) | Done |
 | M81 | v4.20.19 | Bosses heal 1.5% a second every time they are not fighting (#29, #18) | Done |
 | M82 | v4.20.20 | Debug panel: raise the shaman's attack | Done |
+| M83 | v4.20.21 | Zones 1-2 tuned so rival bots clear both in under 2 hours | Done |
 
 ---
 
@@ -1534,6 +1535,31 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M83 — v4.20.21: rival bots clear zones 1 and 2 in under 2 hours
+
+The user: "Try to fine tune the zones 1 and 2  do that bots do it in less than 2 hours". Read as: the median live bot has
+beaten both bosses by 120 game minutes. Asked by the user, so an exception to "zones 1-2 are tuned by hand".
+- creatures.csv, zones 1-2 only: wild mini bosses x0.6, Rat King and Alpha Fox x0.56 (their army copies too, so wild stays
+  x1.9 the copy); packs zone 1 3-5 (was 3-7), zone 2 4-8 (was 8-10); spawn weights Mole 1 -> 5, Beetle 2 -> 3, Stag 1 -> 5.
+- Bots' path search: no way found within 80 tiles, it looks again 300 tiles around (`BotBrain.PATH_WIDE`). Bots stood on the
+  lake shores of zone 2 a third of their time there, and none of 192 ever reached the Goblin Chief. Every zone.
+- Bots walk back to camp for ranks every 12 minutes, not 4 (`jn.campEvery`). Every zone.
+- Bots judge a mini boss or boss by its measured win rate (new column `win`, `BalanceSim wins <from> <to>`), and count the
+  Tune tab's changes to it; empty (zones 3-10) = 1 in 3 and 1 in 5 as before.
+- Tools: `BalanceSim reach <zone> <logs>`, `tools/bench/steps.awk`. SaveData.BALANCE 10 (saved copies take the new stats).
+
+Steps (24 live bots each, minutes both bosses were beaten, median): guards alone x0.72 or x0.6, then with more Moles
+and Stags: nobody in 150; + smaller zone 2 packs and camp every 12 minutes: 116 with guards x0.6; + path fix (bots now also go
+for the Goblin Chief first): 141 with zone 2 guards x0.72, 146 with x0.6 and camp every 4 minutes; + smaller zone 1 packs: 136
+with zone 2 guards x0.72, 100 with x0.6 (kept). Forest Spiders (zones 2-3) and Goblin Archers (zones 2 and 5) are in smaller
+packs too, but never spawn in zones 3 and 5 (too weak for them, 0% at every point of the road): zones 3-10 play as before.
+
+Checks: 48 new live bots, 150 game minutes, no errors: zone 1 done at a median 60 (4.20.20: 218), both bosses beaten at a median
+102 (none in 240), 39 of 48 within 120, 47 by 140; zone 3 entered at a median 122. Simulator: first defeats mini bosses 83-92%,
+bosses 73-74% (were 30-39% and 12-16% in 4.20.12); power rules hold (wild mini bosses x1.2-1.5 their copy, bosses x1.9, mini
+bosses below their boss). Zone 1 game of 200 s on a copy of a 4.20.20 save: balance 9 -> 10, 61 FPS, no errors. Open: a lone
+hero with 3000 kills beats zone 1-2 guards 38-82% of the time (24-53% before), 1-13% with 3 kills.
 
 ## M82 — v4.20.20: the shaman's attack in the debug panel
 

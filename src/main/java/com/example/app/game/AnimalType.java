@@ -141,6 +141,12 @@ public final class AnimalType {
      * Unused since 4.19.0 (the user: a regular species fights in the wild like its army copy).
      */
     public double wildHp = 1;
+    /**
+     * Mini bosses and bosses (CSV column win, 4.20.21, tools/BalanceSim wins): how often the reference army of its fight
+     * (a full army of its zone's strongest species, the heroes due there) beats it the first time. Rival bots judge their
+     * odds with it. 0 = not measured: the first targets of its kind (mini boss 1/3, boss 1/5).
+     */
+    public double win;
     public final boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
     public final boolean boss;
@@ -188,6 +194,7 @@ public final class AnimalType {
         fixWild = parseOr(opt(f, 18), 1);
         fixTamed = parseOr(opt(f, 19), 1);
         wildHp = parseOr(opt(f, 21), 1);
+        win = parseOr(opt(f, 22), 0);
         String k = opt(f, 20);
         kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
         boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;

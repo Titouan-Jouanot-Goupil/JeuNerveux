@@ -76,6 +76,13 @@ public final class BotBrain {
     private int blockedSpells;
     private double blockedX = Double.NaN, blockedY, blockedGoalX = Double.NaN, blockedGoalY;
     private static final int PATH_R = 200, PATH_MARGIN = 80, PATH_STILL = 6;
+    /**
+     * 4.20.21: no way found in that box, it searches again over the box around both plus this many tiles, however far:
+     * the Goblin Chief stands behind a lake (71 tiles straight, the way round goes 160 tiles south first) and the bay
+     * west of zone 2 lies 500 tiles from its camp. Bots stood on those shores for a third of their time in zone 2, and
+     * none of the 192 in the tests before this fought the Goblin Chief.
+     */
+    private static final int PATH_WIDE = 300;
     /** Where it stood when its last ROAD_STUCK seconds without a gain began (stood still: within PATH_STILL tiles). */
     private double spellX, spellY;
     /** That path: tile col, row pairs from where it stood to its goal (or the closest point it could reach). */
@@ -247,9 +254,12 @@ public final class BotBrain {
         return best;
     }
 
-    /** Test switches (goal 2): a camp trip for ranks from within this many tiles, or from anywhere this long after the last. */
+    /**
+     * Test switches (goal 2): a camp trip for ranks from within this many tiles, or from anywhere this long after the last
+     * (12 minutes since 4.20.21, was 4: the camp is up to 1,100 tiles from the far end of zone 2, 8 minutes there and back).
+     */
     static final double CAMP_TILES = Double.parseDouble(System.getProperty("jn.campTiles", "70"));
-    static final double CAMP_EVERY = Double.parseDouble(System.getProperty("jn.campEvery", "240"));
+    static final double CAMP_EVERY = Double.parseDouble(System.getProperty("jn.campEvery", "720"));
 
     // ------------------------------------------------------------------ dodging shots (4.14.0)
 
@@ -527,7 +537,7 @@ public final class BotBrain {
             double[] camp = nearestCamp();
             double cd = camp == null ? Double.MAX_VALUE : camp[2] * ts;   // 4.14.1: along the road
             // 4.11.1: from anywhere in its zone too when the trip is worth it (new heroes adding a fifth of its power, or
-            // ranks to buy 4 minutes after its last visit): far bots on paper deploy and buy at once, live bots
+            // ranks to buy 12 minutes after its last visit): far bots on paper deploy and buy at once, live bots
             // hunting at the far end of zone 1 never went back (rabbit and squirrel heroes left unused)
             boolean worth = cd < ts * CAMP_TILES || b.heroGain() > 0.2 * b.power() || (b.canBuy() && w.time - lastCampVisit > CAMP_EVERY);
             if (camp != null && worth) {
@@ -1572,15 +1582,23 @@ public final class BotBrain {
 
     /**
      * Searches a walkable path (4-way, ignoring the packs it keeps away from) from its tile to its goal's, over the
-     * box around both plus PATH_MARGIN tiles, at most PATH_R tiles from it, and keeps it (pathCells); out of reach,
-     * the path to the closest point it can reach. Rare (once a stuck spell), so its cost does not matter.
+     * box around both plus PATH_MARGIN tiles, at most PATH_R tiles from it, then (4.20.21, no way there) over the box
+     * plus PATH_WIDE tiles, and keeps it (pathCells); out of reach, the path to the closest point it can reach. Rare
+     * (once a stuck spell), so its cost does not matter.
      */
     private void longPath(World w, Unit u) {
+        if (!longPath(w, u, PATH_MARGIN, PATH_R)) {
+            longPath(w, u, PATH_WIDE, Integer.MAX_VALUE / 4);
+        }
+    }
+
+    /** One search of {@link #longPath(World, Unit)}: the box's margin and reach in tiles. True when it reaches its goal. */
+    private boolean longPath(World w, Unit u, int margin, int reach) {
         int ts = w.ts;
         var tm = w.gc.tileM;
         int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts), gc = (int) (goalX / ts), gr = (int) ((goalY - 2) / ts);
-        int x0 = Math.max(pc - PATH_R, Math.min(pc, gc) - PATH_MARGIN), x1 = Math.min(pc + PATH_R, Math.max(pc, gc) + PATH_MARGIN);
-        int y0 = Math.max(pr - PATH_R, Math.min(pr, gr) - PATH_MARGIN), y1 = Math.min(pr + PATH_R, Math.max(pr, gr) + PATH_MARGIN);
+        int x0 = Math.max(pc - reach, Math.min(pc, gc) - margin), x1 = Math.min(pc + reach, Math.max(pc, gc) + margin);
+        int y0 = Math.max(pr - reach, Math.min(pr, gr) - margin), y1 = Math.min(pr + reach, Math.max(pr, gr) + margin);
         int wd = x1 - x0 + 1, ht = y1 - y0 + 1;
         int tx = Math.max(x0, Math.min(x1, gc)) - x0, ty = Math.max(y0, Math.min(y1, gr)) - y0;
         int[] prev = new int[wd * ht], queue = new int[wd * ht];
@@ -1629,6 +1647,8 @@ public final class BotBrain {
         pathIdx = 0;
         pathGoalX = goalX;
         pathGoalY = goalY;
+        // Within 3 tiles counts: the goal tile itself can be solid
+        return Math.abs(x0 + best % wd - gc) + Math.abs(y0 + best / wd - gr) <= 3;
     }
 
     /**

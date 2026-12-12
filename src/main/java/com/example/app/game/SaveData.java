@@ -31,11 +31,12 @@ public final class SaveData {
      * second, health and damage x1.59 per rung (4.0.0), 6 = camp upgrades x1.5 to x3 per rank, all ranks refunded (4.1.0),
      * 7 = the difficulty ladder: slow steps in a zone, capped packs, stronger specials (4.16.0), 8 = specials retuned on
      * the measured live luck with the boss attacks counted: their tamed copies' stats moved (4.18.0), 9 = elites at most
-     * their zone's best species and zones 3-10 tuned to the user's sandbox (zones 1-2): army copies moved (4.20.0).
+     * their zone's best species and zones 3-10 tuned to the user's sandbox (zones 1-2): army copies moved (4.20.0),
+     * 10 = zones 1-2 tuned for rival bots to clear both in under 2 hours: Rat King and Alpha Fox copies x0.56 (4.20.21).
      * Older saves get their removed upgrades
      * refunded and their tamed creatures the current species stats.
      */
-    public static final int BALANCE = 9;
+    public static final int BALANCE = 10;
     private static SaveData current;
     private static boolean migrated;
 
