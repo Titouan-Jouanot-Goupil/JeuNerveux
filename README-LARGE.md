@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.30.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.31.jar
 ```
 
 ### Launch options
@@ -203,7 +203,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
     40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold stone
     gate on both maps, back 5 minutes after a kill; since 4.20.25 it stays there, within 7 tiles, and other wild species
-    leave it alone), their army copy half to once the zone's strongest regular species
+    leave it alone; hungry, it goes hunting and comes back, 4.20.31), their army copy half to once the zone's strongest regular species
     (4.20.0, the user: « strong but not stronger then the best specie »; 2 to 4 times until 4.19.0)
     and, since 4.19.0 (the user, #30), the wild elite the same as its copy;
     tameable like the others, worth 2 packs of rewards;
@@ -247,9 +247,17 @@ buy, wins a boss's first defeat only about a quarter of the time.
   army, heroes and himself), is less than the 1 % of health it heals in a second. It does not notice them, attack them nor
   react to their hits, and drops them as soon as they get that weak in a fight. Your army still attacks it when you
   stand near. Rival bots leave such creatures alone. Endless waves hunt you whatever you are (`World.ignores`).
+- **Hunger** (4.20.31, the user: "species have hunger level and a really angry specie will attack anyway", Adventure): a wild
+  pack that has killed nothing for **12 minutes** is hungry, peaceful species, elites, mini bosses and bosses included. It
+  ignores nobody any more: it attacks you and the rivals when you come near, even far too weak, and goes after the nearest weaker
+  pack within 16 tiles. One kill feeds the whole pack. **Bosses, mini bosses and the elites of the elite spots leave their
+  spot to hunt, then walk home**, bosses and mini bosses after 3 kills; they only go for packs clearly weaker than they are.
+  Away from its spot a boss forgets you like any pack (2 tiles out of reach), and the corner map shows where it is. Packs
+  start anywhere between just fed and nearly hungry (`World.HUNGER_SECONDS`, `GUARD_MEALS`, `hunt`).
 - **Species fight each other** (Adventure): an aggressive creature attacks another species' roaming pack within
   5 tiles, its whole pack joins in (passive species only fight back) and the winners roam on, unless one of
-  the two is too strong to care about the other (4.20.30), so a strong species you drag into a weaker zone no longer clears it. Creatures killed by another species give no XP, essence or taming.
+  the two is too strong to care about the other (4.20.30), so a strong species you drag into a weaker zone only
+  clears it when hungry (4.20.31). Creatures killed by another species give no XP, essence or taming.
   Bosses, mini bosses and their escorts stay out of it. You meet packs **1.5x as often** as in 3.5.0 (18 packs
   around the shaman instead of 12).
 - **Day and night**: a day lasts **24 minutes** (one game minute per second; a new save starts on day 1 at 8:00,

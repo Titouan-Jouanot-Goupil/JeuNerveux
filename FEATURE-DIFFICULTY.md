@@ -16,6 +16,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-12, v4.20.31 (user: hunger, 12 minutes without a kill; bosses and elites hunt, then go home): pace unchanged. Run AC (48 bots):
+  both zone 1-2 bosses at a median 142 min, 13 of 48 within 120. Still broken since 4.20.29 (#34's healing in combat).
 - 2026-12-12, v4.20.30 (user, #35: every wild creature heals 1% a second; too strong creatures ignore weak sides and packs): pace as in
   4.20.29. Run AB (48 bots): both zone 1-2 bosses at a median 140 min, 15 of 48 within 120. Zones 1-2 first defeat 71-78% / 58-66%.
 - 2026-12-12, v4.20.29 (user, #34: wild elites, mini bosses and bosses heal 1% a second always, 10% out of combat): guards harder, see

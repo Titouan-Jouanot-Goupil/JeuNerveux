@@ -99,6 +99,7 @@ Each milestone is one commit; the version is in the commit message.
 | M90 | v4.20.28 | Elites always join when defeated | Done |
 | M91 | v4.20.29 | Wild elites, mini bosses and bosses always heal: 1% a second, 10% out of combat | Done |
 | M92 | v4.20.30 | Creatures ignore sides and packs too weak to outdo their healing; every wild creature heals 1% a second | Done |
+| M93 | v4.20.31 | Hunger: wild packs that have not eaten for 12 minutes attack anyway; bosses and elites leave their spot to hunt, then go home | Done |
 
 ---
 
@@ -1544,6 +1545,26 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M93 — v4.20.31: hunger
+
+The user: "species have hunger level and a really angry specie will attack anyway"; asked: "Packs and shamans", "Every wild creature, when a
+boss has eaten enough species not to be hungry anymore it go back to its spot", "About 12 minutes"; then "bosses leave their spots to hunt
+and then return home, same for elites and mini bosses". Adventure only.
+- `World.isHungry`: 12 minutes after its last kill a wild pack ignores nobody (M92) and notices shamans even when its species is peaceful.
+  It goes after the nearest weaker pack within 16 tiles it can walk straight to. One kill feeds the whole pack, 3 for a boss or a mini
+  boss. New packs start between just fed and nearly hungry.
+- Bosses, mini bosses and the elites of the elite spots leave their spot for prey under 70% of their strength, at most 22 tiles away, then
+  walk home. While out they have no 7-tile leash and forget a shaman's side like any pack. The corner map shows a boss where it is.
+- One killed by another species while out is back at its spot after 5 minutes; nobody gets the victory.
+- A wild boss's wide hit spares its own escort and summons when it fights another species. The boss bar shows only near a boss or when it
+  is angry at a shaman, not when it hunts far away. Rival bots look for a boss up to 24 tiles from its spot.
+
+Checks: a game on a copy of a save (build/bench/tmp/HungerWatch.java): Rat King and Old Grey Badger leave, kill 3 beetles, walk home; Bark Golem
+home after 1 wildcat; 2 wolves spare 4 wildcats fed and attack them hungry; a thorn wolf and the Rat King leave a weak shaman alone fed,
+attack him hungry, leave him alone again once fed. Four Adventure games at 12x hunger and an Endless one (no hunger there): no errors. 48
+live bots, 150 game minutes (run AC, before a last fix: a boss back home notices at its usual range): no errors, both zone 1-2 bosses at a
+median 142 min, 13 of 48 within 120 (4.20.30: 140 min, 15); 2 spot elites killed by other species in the 16 games.
 
 ## M92 — v4.20.30: too strong creatures ignore the weak
 

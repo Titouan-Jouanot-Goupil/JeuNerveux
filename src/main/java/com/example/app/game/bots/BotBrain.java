@@ -582,7 +582,7 @@ public final class BotBrain {
             if (spot != null) {
                 double mx = (spot[1] + 0.5) * ts, my = (spot[2] + 0.8) * ts;
                 Unit g = b.adv.guardUnit(spot[0]);
-                if (g != null && Math.hypot(g.x - mx, g.y - my) < ts * 20) {
+                if (g != null && Math.hypot(g.x - mx, g.y - my) < ts * (World.HUNT_AWAY_TILES + 2)) {
                     setGoal(g.x, g.y, u.reach, "fighting " + g.type.displayName);
                     return;
                 }
@@ -622,7 +622,7 @@ public final class BotBrain {
             if (spot != null) {
                 double ex = (spot[1] + 0.5) * ts, ey = (spot[2] + 0.8) * ts;
                 Unit e = b.adv.spotEliteUnit(spot[0]);
-                if (e != null && Math.hypot(e.x - ex, e.y - ey) < ts * 20) {
+                if (e != null && Math.hypot(e.x - ex, e.y - ey) < ts * (World.HUNT_AWAY_TILES + 2)) {
                     setGoal(e.x, e.y, u.reach, "fighting " + e.type.displayName);
                     return;
                 }
@@ -1308,7 +1308,7 @@ public final class BotBrain {
     }
 
     private Unit bossNear(World w, double lx, double ly) {
-        w.grid.query(lx, ly, w.ts * 14, Unit.TEAM_WILD, scratch);
+        w.grid.query(lx, ly, w.ts * (World.HUNT_AWAY_TILES + 2), Unit.TEAM_WILD, scratch);     // 4.20.31: it may be out hunting
         for (Unit c : scratch) {
             if (c.boss && !c.dead && c.type == AnimalType.bossOfZone(b.zone)) {
                 return c;

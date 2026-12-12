@@ -452,7 +452,7 @@ public final class Minimap {
                 g2.fillRect(ux - 1, uy - 1, 2, 2);
             } else if (u.boss && u.type != null && !u.type.isLegend()) {
                 // On its spot while it guards it, so it covers the mark already there (drawSpots)
-                boolean guards = u.pack != null && !u.pack.roams && !u.pack.hunting;
+                boolean guards = u.pack != null && !u.pack.roams && !u.pack.hunting && !u.pack.away;
                 double bx = guards ? u.pack.homeX : u.x, by = guards ? u.pack.homeY : u.y;
                 drawMark(g2, u.type.isZoneBoss() ? BOSS_MARK : MINI_MARK,
                         (int) (x0 + (bx / w.ts - srcX) * scale), (int) (y0 + (by / w.ts - srcY) * scale));

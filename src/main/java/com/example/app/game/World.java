@@ -259,6 +259,7 @@ public class World {
 
     public WildPack spawnPack(AnimalType type, double x, double y, int count, double leashTiles) {
         WildPack pack = new WildPack(type, x, y, leashTiles * ts);
+        pack.fedAt = time - Math.random() * HUNGER_SECONDS;      // some are nearly hungry, most are not
         addToPack(pack, type, count);
         packs.add(pack);
         return pack;
@@ -393,6 +394,7 @@ public class World {
             behaviors.think(u, dt);
         }
         for (int i = 0; i < packs.size(); i++) {
+            hunt(packs.get(i), dt);
             roamPack(packs.get(i), dt);
         }
 
@@ -654,6 +656,112 @@ public class World {
         }
     }
 
+    /**
+     * Hunger (4.20.31, the user: "species have hunger level and a really angry specie will attack anyway", "every wild
+     * creature"): HUNGER_SECONDS after its last meal a wild pack is hungry. It then ignores nobody, not even packs and
+     * shamans' sides too weak for it, peaceful species included, and goes after the nearest weaker pack within
+     * HUNT_PACK_TILES. One kill feeds the whole pack, GUARD_MEALS a boss's or a mini boss's ("when a boss has eaten enough
+     * species not to be hungry anymore it go back to its spot"). Adventure only: Endless waves hunt anyway.
+     */
+    public static final double HUNGER_SECONDS = Double.parseDouble(System.getProperty("jn.hunger", "720"));
+    public static final int GUARD_MEALS = 3;
+    /** How far a hungry pack looks for prey (a guard: from its spot), and how far from its spot a hunting guard may go. */
+    public static final double HUNT_PACK_TILES = 16, HUNT_AWAY_TILES = 22;
+    /** A guard hunts only packs under this share of its strength: it must come back to its spot alive. */
+    private static final double GUARD_CAUTION = 0.7;
+    /** Seconds a pack keeps after the same prey, and between two looks for one. */
+    private static final double HUNT_SECONDS = 40, HUNT_RETRY = 8;
+
+    public boolean isHungry(WildPack pack) {
+        return pack != null && !pack.hunting && time - pack.fedAt >= HUNGER_SECONDS && mode.wildInfighting();
+    }
+
+    /** Choose and follow a hungry pack's prey; a guard back at its spot gets its leash again. */
+    private void hunt(WildPack pack, double dt) {
+        Unit lead = pack.leader();
+        if (pack.hunting || lead == null || !lead.active) {
+            return;
+        }
+        if (!isHungry(pack)) {
+            pack.prey = null;
+        }
+        if (pack.away && pack.prey == null && !pack.aggro && lead.distanceTo(pack.homeX, pack.homeY) < ts * 2) {
+            pack.away = false;
+            pack.gaveUp &= !pack.type.boss;      // at its spot a boss notices as far as ever
+            System.out.printf("[HUNGER] %s is back at its spot (t=%.0f s)%n", pack.type.id, stats.time);
+        }
+        if (pack.returning || !isHungry(pack)) {
+            return;
+        }
+        pack.huntTimer -= dt;
+        if (pack.prey != null && (pack.prey.leader() == null || pack.huntTimer <= 0 && !pack.aggro)) {
+            pack.prey = null;
+            pack.huntTimer = HUNT_RETRY;
+        }
+        if (pack.prey == null && pack.huntTimer <= 0 && !pack.aggro) {
+            pack.prey = pickPrey(pack, lead);
+            pack.huntTimer = pack.prey != null ? HUNT_SECONDS : HUNT_RETRY;
+            if (pack.prey != null && !pack.roams) {
+                if (!pack.away) {
+                    System.out.printf("[HUNGER] %s leaves its spot to hunt %s (t=%.0f s)%n", pack.type.id, pack.prey.type.id, stats.time);
+                }
+                pack.away = true;
+            }
+        }
+    }
+
+    /** The nearest weaker pack of another species that this one can walk straight to, or null. */
+    private WildPack pickPrey(WildPack pack, Unit lead) {
+        double power = packPower(pack) * (pack.roams ? 1 : GUARD_CAUTION), best = HUNT_PACK_TILES * ts;
+        WildPack prey = null;
+        for (int i = 0; i < packs.size(); i++) {
+            WildPack p = packs.get(i);
+            Unit q = p.leader();
+            if (q == null || p.type == pack.type || !isRival(lead, q)) {
+                continue;
+            }
+            double d = pack.roams ? lead.distanceTo(q) : q.distanceTo(pack.homeX, pack.homeY);
+            if (d < best && packPower(p) < power && !ignores(q, lead) && !mode.isSafeArea(q.x, q.y) && clearLine(lead.x, lead.y, q.x, q.y)) {
+                best = d;
+                prey = p;
+            }
+        }
+        return prey;
+    }
+
+    /** What a pack can do before it dies: each member strikes as long as the health of those that fall before it lasts. */
+    private static double packPower(WildPack pack) {
+        double hp = 0, power = 0;
+        for (Unit m : pack.members) {
+            if (!m.dead) {
+                hp += m.hp;
+                power += hp * damagePerSecond(m);
+            }
+        }
+        return power;
+    }
+
+    /** A creature of this pack killed something: it feeds the whole pack (GUARD_MEALS kills when a guard is hungry). */
+    private void feed(WildPack pack) {
+        boolean hungry = isHungry(pack);
+        if (hungry && ++pack.meals < (pack.type.boss ? GUARD_MEALS : 1)) {
+            return;
+        }
+        pack.fedAt = time;
+        pack.meals = 0;
+        pack.prey = null;
+        if (hungry && !pack.roams) {
+            // Enough: a guard leaves the other wild creatures and walks home (it still answers whoever attacks it)
+            pack.aggro = pack.angryAtPlayer;
+            for (Unit m : pack.members) {
+                if (m.target != null && m.target.team == Unit.TEAM_WILD) {
+                    m.target = null;
+                }
+            }
+            System.out.printf("[HUNGER] %s has eaten enough (t=%.0f s)%n", pack.type.id, stats.time);
+        }
+    }
+
     /** Damage a second of each side (by team), all its creatures, heroes and its shaman added up; see {@link #ignores}. */
     private final double[] sideDps = new double[Integer.SIZE];
 
@@ -683,10 +791,10 @@ public class World {
      * than the base regeneration of an entity, this entity ignore them completely : don't attack, don't even notice them";
      * "any pack too weak and any army too weak when we add up their damages"): true when everything foe's side (or its wild
      * pack) deals a second, added up, is less than the wild creature u heals in a second (FIGHT_REGEN). It then does not notice
-     * them, attack them, nor react to their hits. Endless waves hunt whoever is there.
+     * them, attack them, nor react to their hits. Endless waves and hungry packs (4.20.31) hunt whoever is there.
      */
     public boolean ignores(Unit u, Unit foe) {
-        if (u.team != Unit.TEAM_WILD || (u.pack != null && u.pack.hunting)) {
+        if (u.team != Unit.TEAM_WILD || (u.pack != null && u.pack.hunting) || isHungry(u.pack)) {
             return false;
         }
         double dps = 0;
@@ -705,7 +813,7 @@ public class World {
     /** The sides the wild creature u notices: every shaman's side but those it ignores. */
     private int noticedMask(Unit u) {
         int mask = hostileMask(Unit.TEAM_WILD);
-        if (u.pack != null && u.pack.hunting) {
+        if (u.pack != null && u.pack.hunting || isHungry(u.pack)) {
             return mask;
         }
         for (int t = 0; t < sideDps.length; t++) {
@@ -727,6 +835,7 @@ public class World {
         WildPack pack = u.pack;
         boolean roams = pack != null && pack.roams && !pack.hunting;
         double homeDist = pack != null ? u.distanceTo(pack.homeX, pack.homeY) : 0;
+        boolean hungry = isHungry(pack);
 
         if (u.thinkTimer <= 0) {
             u.thinkTimer = 0.25;
@@ -744,7 +853,7 @@ public class World {
                     boolean hunting = pack != null && pack.hunting;
                     // A pack angry at another species only (not at the shaman's side) keeps its usual alertness
                     boolean angry = pack != null && pack.aggro && pack.angryAtPlayer;
-                    boolean alert = hunting || angry || u.type.aggressive;
+                    boolean alert = hunting || angry || u.type.aggressive || hungry;
                     if (alert && !calmed(u)) {
                         double range = hunting ? HUNT_TILES * ts
                                 : angry ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts
@@ -754,9 +863,11 @@ public class World {
                         }
                         t = nearestVisibleIn(u, range, noticedMask(u), null, 0);
                     }
-                    if (t == null && roams && mode.wildInfighting() && (u.type.aggressive || pack.aggro)) {
-                        // Another species' pack nearby: fight it (passive species only once their pack is angry)
-                        t = nearestRival(u, (pack.aggro ? RIVAL_ANGRY_TILES : RIVAL_TILES) * ts);
+                    if (t == null && pack != null && mode.wildInfighting()
+                            && (roams && (u.type.aggressive || pack.aggro) || pack.prey != null || pack.away && pack.aggro)) {
+                        // Another species' pack nearby: fight it (passive species and guards only once their pack is angry
+                        // or after their prey)
+                        t = nearestRival(u, (pack.aggro || pack.prey != null ? RIVAL_ANGRY_TILES : RIVAL_TILES) * ts);
                     }
                     if (t != null && pack != null) {
                         pack.aggro = true;
@@ -777,12 +888,13 @@ public class World {
                 // longer cut through the army's weakest creatures first (3.4.2 to 4.20.11), they fight the nearest like
                 // every other creature
                 u.target = t;
-                if (pack != null && pack.angryAtPlayer && !pack.hunting && !pack.type.boss) {
+                if (pack != null && pack.angryAtPlayer && !pack.hunting && (!pack.type.boss || pack.away)) {
                     forgetShaman(u, pack);
                 }
-                if (pack != null && !pack.hunting && !roams && homeDist > pack.leash) {
+                if (pack != null && !pack.hunting && !roams && homeDist > (pack.away ? HUNT_AWAY_TILES * ts : pack.leash)) {
                     // Leash (bosses and their escort): the whole pack goes home and heals
                     pack.returning = true;
+                    pack.prey = null;
                     pack.aggro = false;
                     pack.angryAtPlayer = false;
                     Unit lead = pack.leader();
@@ -808,7 +920,7 @@ public class World {
                 // as soon as none of that side is within its chase range, without searching where it last saw it (a pack
                 // fighting another species still searches)
                 if (!anyTarget && !(roams && pack.searchTimer > 0 && !pack.angryAtPlayer)) {
-                    pack.gaveUp |= pack.angryAtPlayer && !pack.type.boss && !pack.hunting;
+                    pack.gaveUp |= pack.angryAtPlayer && (!pack.type.boss || pack.away) && !pack.hunting;
                     pack.aggro = false;
                     pack.angryAtPlayer = false;
                 }
@@ -851,6 +963,19 @@ public class World {
         // Hunters with nobody in sight walk toward the shaman
         if (pack != null && pack.hunting && player != null && !player.dead) {
             u.moveToward(player.x, player.y);
+            return;
+        }
+
+        // Hungry: after its prey; a guard that hunted walks back to its spot
+        if (pack != null && pack.prey != null && !pack.aggro) {
+            Unit q = pack.prey.leader();
+            if (q != null) {
+                u.moveToward(q.x, q.y);
+                return;
+            }
+        }
+        if (pack != null && pack.away && !pack.aggro && homeDist > ts * 1.5) {
+            u.moveToward(pack.homeX, pack.homeY);
             return;
         }
 
@@ -1209,13 +1334,13 @@ public class World {
 
     /**
      * Wild species fight each other (when the mode allows it): a creature of another species from another roaming
-     * pack. Bosses, mini bosses, their escorts and the elites of the elite spots (they keep their leash) and Endless hunters
-     * stay out of it.
+     * pack. Bosses, mini bosses, their escorts and the elites of the elite spots (they keep their leash) stay out of it but
+     * when hunger takes them away from their spot (4.20.31), Endless hunters always.
      */
     public boolean isRival(Unit a, Unit b) {
         return a.team == Unit.TEAM_WILD && b.team == Unit.TEAM_WILD && a.type != b.type
                 && a.pack != null && b.pack != null && a.pack != b.pack
-                && a.pack.roams && b.pack.roams && !a.pack.hunting && !b.pack.hunting && mode.wildInfighting();
+                && (a.pack.roams || a.pack.away || isHungry(a.pack)) && (b.pack.roams || b.pack.away) && !a.pack.hunting && !b.pack.hunting && mode.wildInfighting();
     }
 
     /** Nearest rival (see {@link #isRival}) within range that can be seen; not one that ignores it or that it ignores. */
@@ -1223,8 +1348,10 @@ public class World {
         grid.query(from.x, from.y, range, Unit.TEAM_WILD, scratch);
         Unit best = null;
         double bestD = Double.MAX_VALUE;
+        // A guard out of its spot and a peaceful species only go for their prey and for who fights them
+        boolean any = from.pack.roams && (from.type.aggressive || from.pack.aggro && from.pack.prey == null);
         for (Unit c : scratch) {
-            if (!c.dead && isRival(from, c)) {
+            if (!c.dead && isRival(from, c) && (any || c.pack == from.pack.prey || c.target != null && c.target.pack == from.pack)) {
                 double d = from.distanceTo(c);
                 if (d < bestD && !ignores(from, c) && !ignores(c, from) && hasLineOfSight(from, c)) {
                     best = c;
@@ -1336,6 +1463,9 @@ public class World {
             grid.query(victim.x, victim.y, ts * 1.2, victim.team, scratch);
             int extra = 0;
             for (Unit o : scratch) {
+                if (attacker.team == victim.team && !isRival(attacker, o)) {
+                    continue;       // a guard hunting another species (4.20.31) spares its escort and itself
+                }
                 if (o != victim && extra < 2) {
                     damage(o, attacker.effectiveDamage() * 0.6, attacker);
                     extra++;
@@ -1407,6 +1537,9 @@ public class World {
         for (Unit v : deaths) {
             behaviors.onDeath(v);
             units.remove(v);
+            if (v.killer != null && v.killer.team == Unit.TEAM_WILD && v.killer.pack != null) {
+                feed(v.killer.pack);
+            }
             if (v.pack != null) {
                 v.pack.members.remove(v);
                 if (v.pack.isEmpty()) {
@@ -1433,6 +1566,7 @@ public class World {
                 mode.onWildKilledByBot(v, v.killer.bot);
             } else if (v.killer != null && v.killer.team == Unit.TEAM_WILD) {
                 rivalKills++;
+                mode.onWildKilledByWild(v);
             }
         }
         deaths.clear();

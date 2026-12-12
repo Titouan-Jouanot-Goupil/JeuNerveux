@@ -38,6 +38,17 @@ public class WildPack {
     /** World time when the pack started walking home past its leash, and its leader's health share then (log). */
     public double returnStart, returnHp;
 
+    /**
+     * Hunger (4.20.31, the user: "species have hunger level and a really angry specie will attack anyway"): world time of the
+     * last meal, creatures killed since it is hungry, the pack it goes after and the seconds it keeps after it (or waits for
+     * another look). See {@link World#isHungry}.
+     */
+    double fedAt, huntTimer;
+    int meals;
+    WildPack prey;
+    /** A pack with a spot (boss, mini boss, elite of a spot) left it to hunt: no short leash until it is back. */
+    public boolean away;
+
     public WildPack(AnimalType type, double homeX, double homeY, double leash) {
         this.type = type;
         this.homeX = homeX;

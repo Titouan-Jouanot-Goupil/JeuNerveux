@@ -555,6 +555,21 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
+    /** A guard that hunger led to its death: nobody beat it, it comes back at its spot like any other (5 minutes). */
+    @Override
+    public void onWildKilledByWild(Unit victim) {
+        if (phoenix.isUnit(victim)) {
+            phoenix.onKilled(victim);
+        } else if (!onSpotEliteKilled(victim, "another species") && victim.boss) {
+            int guard = spawner.guardIndexOf(victim), zone = spawner.zoneOfBoss(victim);
+            if (guard >= 0) {
+                spawner.onGuardKilled(guard);
+            } else if (zone >= 0) {
+                spawner.onBossKilled(zone);
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ DEBUG PANEL (F12)
 
     /** Every beaten boss and side gate mini boss comes back now. */
@@ -1198,7 +1213,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         big[big.length - 1] = phoenix.unit();
         for (Unit b : big) {
             if (b != null && !b.dead && w.player != null
-                    && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.aggro))) {
+                    && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.angryAtPlayer))) {
                 int bx = 274, bw = w.gc.screenWidth - bx - 22, by = 18;
                 Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
                 Gui.textCentered(g2, w.nameOf(b.type), bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));

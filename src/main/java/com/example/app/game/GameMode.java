@@ -27,6 +27,10 @@ public abstract class GameMode {
     public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
     }
 
+    /** A wild unit was killed by another species (Adventure, 4.20.31: a guard can die while it hunts). */
+    public void onWildKilledByWild(Unit victim) {
+    }
+
     public void onPlayerDeath() {
     }
 
