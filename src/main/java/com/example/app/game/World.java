@@ -1558,7 +1558,7 @@ public class World {
 
     /**
      * Health multiplier of minions and heroes: levels never make the army stronger, only gear does (Bark Hide; heroes
-     * also grow with their kills, see {@link HeroRoster#power}).
+     * also level up with their kills, see {@link HeroRoster#levelOf}).
      */
     public double minionHpMul() {
         return 1 + 0.08 * gear[Item.BARK_HIDE.ordinal()];

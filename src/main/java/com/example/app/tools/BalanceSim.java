@@ -42,7 +42,7 @@ import java.util.function.DoubleUnaryOperator;
  *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim        (report)
  *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim tune   (writes pack sizes
  *        and strength corrections into src/main/resources/creatures.csv)
- *   java ... BalanceSim solo    (the shaman and a boss hero alone against its wild boss, 3 to 3000 defeats)
+ *   java ... BalanceSim solo    (the shaman and a boss hero alone against its wild boss, hero level 0 to 20)
  *   java ... BalanceSim cost    (every elite, mini boss and boss fight: win rate and share of the army lost in a win)
  *   java -Dsim.from=0.9 -Dsim.to=1.1 -Dsim.step=1.02 ... BalanceSim probe rat_king   (strengths around today's)
  * </pre>
@@ -99,7 +99,7 @@ public final class BalanceSim {
     private static final double BOLT_REACH = 0.5;
     /** The army's health share under which the shaman casts Rally (live bots: 60%), and its own (50%). */
     private static final double RALLY_ARMY_BELOW = 0.6, RALLY_SELF_BELOW = 0.5;
-    /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even after SOLO_KILLS kills (report). */
+    /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even at hero level 20 (report). */
     private static final double SOLO_MAX = 0.02;
     /** Army copies of the boss tamed before its hero is unlocked (one per kill). */
     private static final int COPIES = HeroRoster.SPECIAL_UNLOCK_KILLS;
@@ -1418,14 +1418,14 @@ public final class BalanceSim {
         }
     }
 
-    /** Kill counts at which a lone boss hero is matched against its wild boss. */
-    private static final int[] SOLO_KILLS = {3, 30, 300, 3000};
+    /** Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 5, 10 and 20 (4.20.22). */
+    private static final int[] SOLO_KILLS = {3, 10, 28, 261};
 
     /** The shaman and one boss hero alone (no army) against the wild boss and its escort, per kill count. */
     private static void solo() {
         StringBuilder head = new StringBuilder("| Zone | Boss / mini boss |"), line = new StringBuilder("|---|---|");
         for (int k : SOLO_KILLS) {
-            head.append(" Hero ").append(k).append(" kills |");
+            head.append(" Hero level ").append(HeroRoster.levelOf(AnimalType.bossOfZone(0), k)).append(" (").append(k).append(" kills) |");
             line.append("---|");
         }
         System.out.println(head);
@@ -1799,7 +1799,7 @@ public final class BalanceSim {
 
         System.out.println();
         System.out.println("| Zone | Mini boss / boss | Level | Army | Heroes | First defeat | Target"
-                + " | With 3 copies and its hero | Copy vs strongest species | Wild vs copy | Lone hero, " + SOLO_KILLS[SOLO_KILLS.length - 1] + " kills |");
+                + " | With 3 copies and its hero | Copy vs strongest species | Wild vs copy | Lone hero, level " + HeroRoster.MAX_LEVEL + " |");
         System.out.println("|---|---|---|---|---|---|---|---|---|---|---|");
         for (int z = 0; z < Progression.ZONES; z++) {
             int[] e = bossFight(z);

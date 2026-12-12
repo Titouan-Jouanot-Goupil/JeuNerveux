@@ -73,7 +73,7 @@ builder changes).
 ```
 
 ```powershell
-java -jar build\libs\JeuNerveux-4.20.21.jar
+java -jar build\libs\JeuNerveux-4.20.22.jar
 ```
 
 ### Launch options
@@ -212,8 +212,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
     Crystal Queen, Magma Titan and the **Ember Dragon** (flies, telegraphed fire-breath cone, summons whelps).
   - **1 legend**: the **Ashborn Phoenix**, which lives on the islets of the sea (see below).
 - A boss or mini boss species has **three states**: its **army copy** (always tamed when it is defeated, drawn at a
-  creature's size with a silver crown), its **hero** (after 3 defeats, starts with the copy's stats and grows with
-  every defeat) and the **wild** guard, which the hero alone never beats.
+  creature's size with a silver crown), its **hero** (after 3 defeats, starts with the copy's stats and levels
+  up with further defeats) and the **wild** guard, far stronger.
 - Stats = **rung x role shape x correction**: a skirmisher on rung 0 has 40 HP and 5 damage, x1.59 each per rung,
   so its power (square root of health times damage per second, `Progression.power`, since 4.0.0) doubles; the role
   (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves that power between health
@@ -261,8 +261,9 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   level before his own). Endless keeps the quick 3.4 curve. Levels
   only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
-  with the tamed stats of its species (bigger, crowned) and grows with every kill of that species (health and
-  damage x `p(kills) / p(unlock)`, p(k) = `1 + 0.25 log2(1 + k/3)`: x1.8 after 100 boss defeats). It is outside
+  at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
+  **+5% power a level, x2 at level 20**, the last (4.20.22, the user); each level needs 1.25 times the kills of the one
+  before (level 10 at 75 kills, 20 at 694; elites, mini bosses and bosses: 28 and 261). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health (or
   the seconds before they come back).
@@ -577,7 +578,7 @@ of 4.20.0, still tuned to the sandbox of that time:
 | The zone boss, first defeat | + the zone's elite and mini boss heroes (the strongest 5) | 73-74% (18-24% in 4.20.0) | 23% | 19-27% |
 | The next zone's weakest species | The boss fight's setup + one boss copy | zone 2: 100% | 100% | 100%; without the copy 100%, the army alone 85-100% |
 | Boss or mini boss again | + 3 of its copies and its hero | 97-100% | - | 61-98% (copies stack, the user keeps it) |
-| Boss or mini boss | The shaman and one hero alone, even after 3000 defeats | mini bosses 57-82%, bosses 38-52%; a hero just unlocked (3 defeats): 4-13% and 1% | never (2% or less) | 0-6% |
+| Boss or mini boss | The shaman and one hero alone, at hero level 20 | mini bosses 24-52%, bosses 11-12%; a hero just unlocked (level 0): 5-13% and 0-1% | never (2% or less) | mini bosses 0-1%, bosses 0-8% (Bog Hydra; 0-3% elsewhere) |
 
 Bosses and mini bosses fight the nearest creature like every species (4.20.12, the user, #29; until 4.20.11 they went for
 the weakest first, so a win cost most of the zone's strongest species). With the weakest-first rule gone the zone 1-2
@@ -774,7 +775,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
 | Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill, cycle its personality, Ally / End alliance (with its relation). Overlay "Bot goals": each bot's goal line |
-| Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still grow with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Health and damage together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (`src/main/resources` from the project folder, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
+| Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still level up with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Health and damage together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (`src/main/resources` from the project folder, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
 
 The launch flags below still work; the debug panel changes the same switches at run time
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.

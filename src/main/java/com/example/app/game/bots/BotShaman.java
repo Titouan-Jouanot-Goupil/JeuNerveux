@@ -886,7 +886,14 @@ public final class BotShaman {
         essence += t.essence * v.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
         gold += t.gold * v.rewardMul;
         if (HeroRoster.canBeHero(t)) {
-            heroKills[t.ordinal()]++;
+            int n = ++heroKills[t.ordinal()];
+            if (HeroRoster.levelOf(t, n) > HeroRoster.levelOf(t, n - 1)) {
+                for (Unit h : army.heroes) { // 4.20.22: a hero's level counts at once, like the player's
+                    if (h.type == t && !h.dead) {
+                        applyHeroStats(h, t);
+                    }
+                }
+            }
         }
         if (Math.random() < 0.035 + 0.02 * rank(Upgrade.HERBALISM)) {
             potions++;
@@ -1282,6 +1289,12 @@ public final class BotShaman {
         w.addUnit(m);
     }
 
+    /** Health and damage of one of its heroes: the hero's base x its level x this bot's gear. */
+    private void applyHeroStats(Unit h, AnimalType t) {
+        double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
+        h.rescale(g * minionHpMul(), g * minionDmgMul());
+    }
+
     private void spawnHero(AnimalType t) {
         if (unit == null) {
             return;
@@ -1293,8 +1306,7 @@ public final class BotShaman {
         h.baseMaxHp = t.heroHp;     // 4.19.0: the army copy unless tuned by hand (Tuning)
         h.baseDmg = t.heroDmg;
         h.maxHp = h.hp = t.heroHp;
-        double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
-        h.rescale(g * minionHpMul(), g * minionDmgMul());
+        applyHeroStats(h, t);
         h.hp = h.maxHp;
         h.bot = this;
         h.sideColor = color;

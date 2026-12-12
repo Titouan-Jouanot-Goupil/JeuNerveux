@@ -90,6 +90,7 @@ Each milestone is one commit; the version is in the commit message.
 | M81 | v4.20.19 | Bosses heal 1.5% a second every time they are not fighting (#29, #18) | Done |
 | M82 | v4.20.20 | Debug panel: raise the shaman's attack | Done |
 | M83 | v4.20.21 | Zones 1-2 tuned so rival bots clear both in under 2 hours | Done |
+| M84 | v4.20.22 | Hero levels: +5% power a level, x2 at level 20 | Done |
 
 ---
 
@@ -1535,6 +1536,30 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M84 — v4.20.22: hero levels
+
+The user: "The power of a heroe should increase by 5% every level of the heroe, up to +100% power at level 20, it is
+3xpon3ntial to go from a level to another".
+- Heroes have levels 0 to 20 (`HeroRoster.levelOf`): level 0 when unlocked (hero = army copy, as before), +5% power a level
+  (square root of health times damage, the number of the hero panel), x2 at level 20, the last. They had no limit before (x2.5
+  after 100 boss defeats, x4.7 after 3000).
+- Exponential: the total of kills grows x1.25 a level (`LEVEL_KILLS`): regular species 8 to unlock, level 10 at 75, level 20 at
+  694; elites, mini bosses and bosses 3, 28, 261. Picked from 48 bots' kills after 150 minutes: a median 78 of each species
+  hunted (level 10), 830 of the most hunted one (level 20). Old saves keep their kills: their heroes get the level they give.
+- Fixed: the player's heroes had their health AND their damage multiplied by the power shown since 4.0.0, so "x1.66" was really
+  x2.15. Bots and the simulator had it right. With the new levels, heroes of 25 to 54 kills lose 21-35% of their real power.
+- Bots: the same levels, and a new level counts at once (it waited for the hero's next deploy or return).
+- Shown: hero panel (level, power, kills for the next level), bestiary (level), "Rat level 5" above a deployed hero that levels
+  up, `[HERO]` log lines. BalanceSim solo and report: hero levels 0, 5, 10, 20 instead of 3 to 3000 kills.
+
+Checks: build/bench/tmp/HeroLevels.java, 152 species: +5% at every level, x2 at 20, no error. Games on copies of the user's
+save (150, 120 and 76 s) and an Endless one, no errors: Beetle at level 8, 921 -> 1152 health and 37.0 -> 46.3 damage (x1.40); a
+deployed Rat reaches level 20 at 694 kills and stays there. Lone hero (`BalanceSim solo`), level 20: zone 1-2 mini bosses 24-52%,
+bosses 11-12% (57-82% and 38-52% with 3000 kills in 4.20.21); zones 3-10 mini bosses 0-1%, bosses 0-8%. Phoenix check unchanged
+(0%). First defeats do not change: the reference heroes are just unlocked. 48
+live bots, 150 game minutes, no errors: zone 1 done at a median 60, both bosses beaten at a median 105 (102 in 4.20.21), 43 of 48
+within 120 (39 in 4.20.21).
 
 ## M83 — v4.20.21: rival bots clear zones 1 and 2 in under 2 hours
 

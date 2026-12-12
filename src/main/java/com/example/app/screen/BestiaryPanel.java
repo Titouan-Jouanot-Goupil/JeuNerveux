@@ -159,7 +159,7 @@ public final class BestiaryPanel {
             lx = state(g2, lx, ly, t.isLegend() ? "Wild" : t.boss ? "Wild (gate guard)" : "Wild", t.hp, t.dmg, WILD_TEXT);
             lx = state(g2, lx, ly, t.boss ? "Army copy" : "In your army", t.tamedHp, t.tamedDmg, ARMY_TEXT);
             double hp = w.heroes.statMul(t);
-            state(g2, lx, ly, w.heroes.isUnlocked(t) ? "Hero" : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",
+            state(g2, lx, ly, w.heroes.isUnlocked(t) ? "Hero level " + w.heroes.level(t) : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",
                     t.heroHp * hp, t.heroDmg * hp, Gui.GOLD);
             String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight, always tamed when defeated"
                     : t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed when defeated" : "Guards a side gate of zone " + zones + ", always tamed when defeated")

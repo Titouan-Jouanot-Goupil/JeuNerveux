@@ -16,7 +16,7 @@ import java.util.Locale;
  * Hand tuning of the species (4.19.0, the user: "a complete tool that i can use in game while debugging that allows me
  * to tune in game the health, strength of species and number per pack, along with each variant for wild, heroe and
  * army"). Per species, six multipliers over its ladder stats (wild health and damage, army copy health and damage,
- * hero health and damage when just unlocked; heroes still grow with kills) and a wild pack size that replaces the one
+ * hero health and damage when just unlocked; heroes still level up with kills) and a wild pack size that replaces the one
  * of creatures.csv. Set in the debug panel (Tune tab), applied at once to the creatures already in the world, saved in
  * {@code tuning.csv}: src/main/resources when the game runs from the project folder (it ships with the game), else the
  * user's game folder (loaded before the packaged one, see FileUtils.loadFile).
@@ -183,7 +183,7 @@ public final class Tuning {
         List<String> out = new ArrayList<>();
         out.add("# Hand tuning of the species (4.19.0): written by the debug panel's Tune tab (F12), read when the game starts.");
         out.add("# Multipliers over each species' ladder stats (1 = untouched): wild health and damage, army copy health and damage,");
-        out.add("# hero health and damage when just unlocked (heroes still grow with kills). pack: wild pack size, min-max (empty = the");
+        out.add("# hero health and damage when just unlocked (heroes still level up with kills). pack: wild pack size, min-max (empty = the");
         out.add("# one of creatures.csv). tools/BalanceSim reports with it and tunes without it.");
         out.add("id," + String.join(",", NAMES) + ",pack");
         int n = 0;
