@@ -139,7 +139,7 @@ public class World {
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
     public static final int MAX_ARMY = 60;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
-    public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); bosses and mini bosses: always
+    public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); elites, mini bosses and bosses: always
     /** Share of new packs that are an elite species (1 in 25). */
     public static final double ELITE_PACK_CHANCE = 0.04;
 
@@ -1807,12 +1807,12 @@ public class World {
         if (victim.type == null) {
             return null;
         }
-        // Taming is not guaranteed (the Taming upgrade raises the chance); bosses and mini bosses always join
-        boolean bossKind = victim.type.boss;
-        boolean bell = !bossKind && sureTames > 0;
+        // Taming is not guaranteed (the Taming upgrade raises the chance); elites, mini bosses and bosses always join
+        boolean bossKind = victim.type.boss, always = victim.type.alwaysTamed;
+        boolean bell = !always && sureTames > 0;
         if (bell) {
             sureTames--;     // Taming Bell: this one joins for sure
-        } else if (!bossKind && Math.random() >= captureChance) {
+        } else if (!always && Math.random() >= captureChance) {
             effects.text(victim.x, victim.y - victim.px * 0.6, "fled", ESCAPED_TEXT);
             return null;
         }
@@ -1834,9 +1834,9 @@ public class World {
         m.setPosition(victim.x, victim.y);
 
         if (army.isFull()) {
-            // A full army swaps out its weakest creature for a stronger one; a boss's army copy always gets in
+            // A full army swaps out its weakest creature for a stronger one; an elite or a boss's army copy always gets in
             Unit weakest = army.weakest();
-            if (weakest == null || (!bossKind && Army.power(weakest) >= Army.power(m))) {
+            if (weakest == null || (!always && Army.power(weakest) >= Army.power(m))) {
                 return null;
             }
             weakest.dead = true;
@@ -1847,7 +1847,7 @@ public class World {
         army.minions.add(m);
         army.assignSlots();
         addUnit(m);
-        if (bossKind) {
+        if (always) {
             System.out.printf("[TAME] %s army copy joined (army %d/%d)%n", m.type.id, army.size(), army.cap);
         }
         stats.captures++;

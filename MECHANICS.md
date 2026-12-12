@@ -88,14 +88,14 @@ over it, the boss on top.
 | Kind | Per zone | Where | Army copy (power) | Wild | Taming | Hero after |
 |---|---|---|---|---|---|---|
 | **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | = its army copy (4.19.0, the user; packs of at most 10, see [Packs](#packs-at-most-10-creatures)) | 50% (+5% per Taming rank) | 8 kills |
-| **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold stone gate on both maps once seen or glimpsed, 4.20.25); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **at night only**, **1 in 12.5** (`World.naturalEliteChance`, 4.20.11, the user, #27; was 1 in 25 by day too), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **0.5 to 1 times** the zone's strongest regular species (4.20.0, the user: « strong but not stronger then the best specie »; weakest elite x0.5, strongest x1; 2 to 4 times until 4.19.0); zones 3-10: then tuned, never above x1 | = its army copy (4.19.0, the user, #30; was x3 health, then tuned) | 50% (+5% per Taming rank) | 3 kills |
+| **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold stone gate on both maps once seen or glimpsed, 4.20.25); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **at night only**, **1 in 12.5** (`World.naturalEliteChance`, 4.20.11, the user, #27; was 1 in 25 by day too), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **0.5 to 1 times** the zone's strongest regular species (4.20.0, the user: « strong but not stronger then the best specie »; weakest elite x0.5, strongest x1; 2 to 4 times until 4.19.0); zones 3-10: then tuned, never above x1 | = its army copy (4.19.0, the user, #30; was x3 health, then tuned) | **Always** (4.20.28, the user, #33; was the taming chance) | 3 kills |
 | **Mini boss** | 2 (zones 1-9) | At a **side gate** (its first defeat opens the gate for good) or, in a zone with fewer side gates than mini bosses, at a **lair** (a clearing off the road, `WorldInfo.lairs`, an orange skull on both maps until beaten, 4.20.27); back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | **x10 and x14** the zone's strongest regular species (x2.5 and x3.5 where its strongest elite stood until 4.19.0) | x8 health, then tuned | **Always** | 3 kills |
 | **Zone boss** | 1 | Near the gate to the next zone (a red horned skull on both maps, grey once beaten, 4.20.27) | **x3** the zone's strongest mini boss (zone 10: x12 its strongest regular species) | x10 health, then tuned | **Always** | 3 kills |
 
 A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster`):
 
-1. **Army copy**: the creature you get when you tame it (elites at the taming chance; bosses and mini bosses
-   always, a full army swaps out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
+1. **Army copy**: the creature you get when you tame it (always since 4.20.28, elites too; a full army swaps
+   out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
    wild size with a **silver crown**. Every defeat adds one more copy (they stack).
 2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (unless tuned by hand, 4.19.0) (x1.3 size, gold crown) and levels
    up with further defeats like every hero: +5% health and +5% damage a level, both x2 at level 20 (261 defeats; see [Heroes](#heroes)).
@@ -392,8 +392,8 @@ and by the merchants' gear (see Gear below):
 
 | Mechanic | Effect | Where |
 |---|---|---|
-| **Taming** | A wild creature killed by your team joins you with a **50% chance** (+5% per **Taming** rank, 10 ranks, up to 100%). Elites too. Bosses and mini bosses: **always** (their army copy) | `World.tryCapture`, `CAPTURE_CHANCE` |
-| **Full army** | A new creature replaces your **weakest** one (power = square root of health times damage / attack interval) only if it is stronger; otherwise it is not taken | `World.tryCapture`, `Army.power` |
+| **Taming** | A wild creature killed by your team joins you with a **50% chance** (+5% per **Taming** rank, 10 ranks, up to 100%). Elites (4.20.28, the user, #33: « elites should always be tamed like boss and mini bosses »), mini bosses and bosses: **always** (their army copy), rival bots' too | `World.tryCapture`, `CAPTURE_CHANCE` |
+| **Full army** | A new creature replaces your **weakest** one (power = square root of health times damage / attack interval) only if it is stronger; otherwise it is not taken. An elite, mini boss or boss always takes its place (`AnimalType.alwaysTamed`) | `World.tryCapture`, `Army.power` |
 | **Boss copies** | Each boss defeat adds a copy that fights like a species 1.5 rungs above the zone's strongest (mini bosses 1 rung), even into a full army | `World.tryCapture`, `fix_tamed` |
 | **Splitters** | Their small copies keep their reduced share (35% health, 60% damage) when tamed | `Behaviors.SPLIT_*` |
 | **Companions** (camp, 5 ranks) | +1 creature at the start of a run per rank: the weakest species of zone 1 (from the meadow) or the strongest species of the zone before (waystone start) | `World.companionType` |
@@ -518,7 +518,7 @@ bonus: **no creature, boss or mini boss is made stronger for it**, and the balan
 | Consumable | Effect | Where |
 |---|---|---|
 | **Healing Draught** (key 4) | Shaman +60% of max health, army and heroes +30% | `World.useItem` |
-| **Taming Bell** (key 5) | The next 3 creatures defeated join for sure (not bosses; a full army still keeps its strongest) | `World.tryCapture` |
+| **Taming Bell** (key 5) | The next 3 creatures defeated join for sure (elites and bosses always do and use no charge; a full army still keeps its strongest) | `World.tryCapture` |
 | **Calming Incense** (key 6) | 30 s: wild packs do not go for the party and calm down; bosses, mini bosses and packs you hit still fight | `World.calmed` |
 
 Gold per kill is worked out like Spirit Essence: **5 a pack in zone 1, x1.6 a zone** (`AnimalType.gold`), times the

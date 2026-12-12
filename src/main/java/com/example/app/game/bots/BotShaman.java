@@ -236,6 +236,11 @@ public final class BotShaman {
         return Math.min(1, World.CAPTURE_CHANCE + 0.05 * rank(Upgrade.TAMING));
     }
 
+    /** Its chance to tame a creature of species t: elites, mini bosses and bosses always join (the player's rule). */
+    double captureChance(AnimalType t) {
+        return t.alwaysTamed ? 1 : captureChance();
+    }
+
     public boolean heroUnlocked(AnimalType t) {
         return HeroRoster.canBeHero(t) && heroKills[t.ordinal()] >= HeroRoster.killsToUnlock(t);
     }
@@ -906,10 +911,10 @@ public final class BotShaman {
         }
     }
 
-    /** Taming a wild creature it killed (present): bosses always, others at its capture chance; a full army swaps its weakest. */
+    /** Taming a wild creature it killed (present): elites and bosses always, others at its capture chance; a full army swaps its weakest. */
     private void tameLive(Unit victim) {
-        boolean bossKind = victim.type.boss;
-        if (!bossKind && Math.random() >= captureChance()) {
+        boolean bossKind = victim.type.boss, always = victim.type.alwaysTamed;
+        if (Math.random() >= captureChance(victim.type)) {
             return;
         }
         dbgTamed++;
@@ -930,7 +935,7 @@ public final class BotShaman {
         m.setPosition(victim.x, victim.y);
         if (army.minions.size() >= armyCap()) {
             Unit weakest = army.weakest();
-            if (weakest == null || (!bossKind && Army.power(weakest) >= Army.power(m))) {
+            if (weakest == null || (!always && Army.power(weakest) >= Army.power(m))) {
                 return;
             }
             removeUnit(weakest);
@@ -1488,7 +1493,7 @@ public final class BotShaman {
                 gainXp(t.xp * World.xpLevelMul(t.level(), level));
                 essence += t.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
                 gold += t.gold;
-                if (Math.random() < captureChance()) {
+                if (Math.random() < captureChance(t)) {
                     tamePaper(t);
                 }
             }
@@ -1537,7 +1542,7 @@ public final class BotShaman {
 
     /**
      * An elite or mini boss fight on paper (4.16.0): won at odds p, costing a share of its army that shrinks with the
-     * odds (half at even odds); the creature joins (an elite at the taming chance); lost = its shaman falls.
+     * odds (half at even odds); the creature joins (elites too, always, 4.20.28); lost = its shaman falls.
      */
     void farSpecialFight(AnimalType foe, double p) {
         System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, foe.displayName, p * 100, level, armySize());
@@ -1555,9 +1560,7 @@ public final class BotShaman {
         for (int i = 0; i < lose && !stored.isEmpty(); i++) {
             stored.remove(stored.size() - 1);
         }
-        if (foe.boss || Math.random() < captureChance()) {
-            tamePaper(foe);
-        }
+        tamePaper(foe);
         if (foe.isMiniBoss()) {
             onMiniDefeated();
         }

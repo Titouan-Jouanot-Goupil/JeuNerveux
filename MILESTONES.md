@@ -96,6 +96,7 @@ Each milestone is one commit; the version is in the commit message.
 | M87 | v4.20.25 | Elites stay at their stones, the spots on both maps | Done |
 | M88 | v4.20.26 | Packs forget you 2 tiles out of their reach | Done |
 | M89 | v4.20.27 | Skulls for bosses and mini bosses on the maps | Done |
+| M90 | v4.20.28 | Elites always join when defeated | Done |
 
 ---
 
@@ -1541,6 +1542,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M90 — v4.20.28: elites always join when defeated
+
+The user, #33: "elites should always be tamed like boss and mini bosses" (50% + 5% per Taming rank until now).
+- A defeated elite always joins, as bosses and mini bosses do: a full army gives it its weakest creature's place, even when the elite
+  is weaker (`AnimalType.alwaysTamed`, `World.tryCapture`). It uses no Taming Bell charge. Endless too.
+- Rival bots follow the same rule, near you and on paper, and count on it when they choose their prey.
+- The bestiary says so on the elite's line.
+
+Checks: a game on a copy of a save (build/bench/tmp/TameWatch.java), 50% taming chance: 30 of 30 zone 1 elites joined, 3 of 3 into a full
+army of stronger creatures; regular creatures as before (18 of 40, none of the weaker ones into that army); the Taming Bell keeps its
+charges; 30 of 30 elite species sure for a rival. Picture of the bestiary. No errors. Bots' pace measured with the next version.
 
 ## M89 — v4.20.27: skulls for bosses and mini bosses on the maps
 

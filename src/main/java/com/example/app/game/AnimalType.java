@@ -78,7 +78,7 @@ public final class AnimalType {
     /**
      * Kind of species: regular species sit on the ladder and make the zone's packs; elites are rare strong species
      * (1 pack in 25, anywhere in their zone); a zone boss guards the gate to the next zone; mini bosses guard the
-     * other gates. Elites, mini bosses and bosses are heroes after 3 kills; bosses and mini bosses are always tamed.
+     * other gates. Elites, mini bosses and bosses are heroes after 3 kills and always tamed (elites since 4.20.28).
      * A legend (the Ashborn Phoenix) belongs to no zone list, rung or spawn pool: it lives on its own (see Phoenix).
      */
     public enum Kind { REGULAR, ELITE, MINIBOSS, BOSS, LEGEND }
@@ -150,6 +150,8 @@ public final class AnimalType {
     public final boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
     public final boolean boss;
+    /** Elite, mini boss, boss or legend: always joins when defeated, even a full army (elites since 4.20.28, the user, #33). */
+    public final boolean alwaysTamed;
     public final Kind kind;
     public final int main, light, dark, accent;
     public final Set<String> features;
@@ -198,6 +200,7 @@ public final class AnimalType {
         String k = opt(f, 20);
         kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
         boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;
+        alwaysTamed = boss || kind == Kind.ELITE;
 
         Role r = ROLES.getOrDefault(role, ROLES.get("skirmisher"));
         // Same power for every role: only the split between health and damage changes

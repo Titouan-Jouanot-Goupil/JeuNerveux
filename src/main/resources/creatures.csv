@@ -114,7 +114,7 @@ fire_elemental,Fire Elemental,9,brute,summoner,wisp,1.2,FF6020,FFD060,A02010,FFF
 obsidian_knight,Obsidian Knight,9,tank,melee,biped,1.4,2A2A3A,6A5E8A,10101A,FF4020,shield horns glow_eyes,true,8-10,1,,,,0.778,0.778
 # Elites: rare strong species (about 1 pack in 25, one elite a pack, anywhere in their zone), weakest first per zone.
 # Their army copy is 2 to 4 times the zone's strongest regular species (ELITE_COPY_MIN/MAX); wild: x3 health
-# (ELITE_TANK), then fix_wild. Tameable; hero after 3 kills.
+# (ELITE_TANK), then fix_wild. Always tamed when killed; hero after 3 kills.
 thornback_hare,Thornback Hare,0,skirmisher,melee,quadruped,1.0,A88050,E8D4A8,6A4A28,5A8A3A,ears_long tail_puff spikes,true,1-1,1,,,,1,1,elite
 hornet_queen,Hornet Queen,0,flyer,flyer,insect,0.8,D89818,FFE070,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,,,,0.817,0.817,elite
 meadow_lynx,Meadow Lynx,0,assassin,melee,quadruped,1.0,C8A060,F4E4C0,8A6A38,2A2018,ears_pointy tail_up spots,true,1-1,1,,,,1.16,1.16,elite

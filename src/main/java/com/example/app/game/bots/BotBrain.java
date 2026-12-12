@@ -863,7 +863,7 @@ public final class BotBrain {
         if (t == null) {
             return 0;
         }
-        double tp = BotShaman.tamedPower(t), c = t.boss ? 1 : b.captureChance();
+        double tp = BotShaman.tamedPower(t), c = b.captureChance(t);
         double xp = t.xp * World.xpLevelMul(t.level(), b.level) / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
         return c * (room ? tp : Math.max(0, tp - weakest)) + xp;
     }
@@ -926,14 +926,14 @@ public final class BotBrain {
         if (weakest == Double.MAX_VALUE) {
             weakest = 0;
         }
-        double cc = b.captureChance(), slots = b.armyCap() - (n - sim.lost), tame = 0, xp = 0;
+        double slots = b.armyCap() - (n - sim.lost), tame = 0, xp = 0;
         for (int j = 0; j < sim.foes; j++) {
             AnimalType t = sim.foeType[j];
             if (!sim.foeDead[j] || t == null) {
                 continue;
             }
             xp += t.xp * World.xpLevelMul(t.level(), b.level);
-            double tp = BotShaman.tamedPower(t), c = t.boss ? 1 : cc;
+            double tp = BotShaman.tamedPower(t), c = b.captureChance(t);
             if (slots > 0) {
                 tame += c * tp;
                 slots -= c;

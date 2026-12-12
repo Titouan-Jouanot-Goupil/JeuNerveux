@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.27.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.28.jar
 ```
 
 ### Launch options
@@ -255,8 +255,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
 Every number is in [MECHANICS.md](MECHANICS.md); in short:
 
 - **Taming**: a creature defeated by your team has a **50 % chance** to join the army (+5 % per Taming rank);
-  bosses and mini bosses **always** join. When the army is full, a new creature replaces the weakest one only if it
-  is stronger.
+  elites (4.20.28, the user, #33), mini bosses and bosses **always** join. When the army is full, a new creature
+  replaces the weakest one only if it is stronger; an elite, mini boss or boss always takes its place.
 - **Leveling follows your species**: every species has a level (bestiary), the shaman level it matches (4 levels
   per zone). A level costs packs of that level's species (5 at level 1, +12.5 per level, at most 75) and a species
   below your level gives **half the XP per level** of difference: one level above your best species takes about 5
@@ -355,7 +355,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   | Item | Effect | Most | Price (gold) |
   |---|---|---|---|
   | Healing Draught | Shaman +60% health, army and heroes +30% (key 4) | 5 carried | 40 |
-  | Taming Bell | The next 3 creatures defeated join for sure, bosses aside (key 5) | 3 carried | 40 |
+  | Taming Bell | The next 3 creatures defeated join for sure, elites and bosses aside: they always do (key 5) | 3 carried | 40 |
   | Calming Incense | Wild packs ignore the party for 30 s; bosses and packs you hit still fight (key 6) | 3 carried | 40 |
   | Roost Chart | This season's three roosts on the world map | once a season | 60 |
   | War Paint | Army and heroes +8% damage per rank | 5 ranks | 380, 980, 2520, 6440, 16490 |
