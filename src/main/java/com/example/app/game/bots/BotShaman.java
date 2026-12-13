@@ -359,11 +359,13 @@ public final class BotShaman {
 
     /**
      * Power of BalanceSim's reference side at a zone's special fights (4.16.0): the shaman at the next zone's entry
-     * level, a full army of the zone's strongest species and these heroes, just unlocked.
+     * level, a full army of the zone's strongest species and these heroes, just unlocked. Zones 1-2: of its strongest species
+     * as it was until 4.20.34 (Progression.guardTop), the army their guards' win rates (creatures.csv, win) were measured with.
      */
     static double refPower(int z, List<AnimalType> heroes) {
         int lvl = Progression.entryLevel(z + 1);
-        double ref = Progression.expectedArmy(lvl, z) * tamedPower(AnimalType.strongestOf(z))
+        double top = tamedPower(AnimalType.strongestOf(z)) * Math.pow(2, Progression.guardTop(z) - Progression.topRung(z));
+        double ref = Progression.expectedArmy(lvl, z) * top
                 + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanHpMul(lvl), AdventureMode.SHAMAN_DMG / 0.6);
         for (AnimalType h : heroes) {
             ref += tamedPower(h);

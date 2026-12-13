@@ -13,7 +13,10 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
   **x1.59** (2 to the power 2/3).
 - **Slow steps inside a zone** (4.16.0, the user's ladder): from one species to the next the power grows **x1.25**
   at the zone's entrance up to **x2** for its strongest species (evenly in between, `Progression.stepPower`), so the
-  first species of a zone are close together and the last ones far apart. Each species then puts that power more
+  first species of a zone are close together and the last ones far apart. **Zones 1-2: x2 from each species to the next**
+  (4.20.35, the user: "make every normal species twice as strong as the one before", `Progression.EVEN_ZONES`), the Fox being
+  twice the Mole. Their elites, mini bosses and bosses did not move (health, damage, rewards): the user tunes them by hand, so
+  they stay where the old ladder put them (`Progression.guardTop`). Each species then puts that power more
   into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
   damage, an assassin or a bomber the opposite).
 - **Hard entry:** the weakest species of a zone is **twice as powerful** as the strongest of the zone before
@@ -23,16 +26,16 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
 
 | Zone | Regular species | Rungs | Power of its strongest vs the weakest mouse |
 |---|---|---|---|
-| 1 Whisper Meadow | 10 | 0 - 6.2 | x72 |
-| 2 Thornwood Forest | 9 | 7.2 - 12.6 | x6.3e3 |
-| 3 Mirefen Swamp | 10 | 13.6 - 19.8 | x9.0e5 |
-| 4 Sunscorch Dunes | 10 | 20.8 - 26.9 | x1.3e8 |
-| 5 Redrock Canyon | 10 | 27.9 - 34.1 | x1.8e10 |
-| 6 Howling Peaks | 8 | 35.1 - 39.9 | x1.0e12 |
-| 7 Frostveil Tundra | 10 | 40.9 - 47.0 | x1.4e14 |
-| 8 Glimmer Grotto | 9 | 48.0 - 53.5 | x1.3e16 |
-| 9 Ashen Wastes | 10 | 54.5 - 60.7 | x1.8e18 |
-| 10 Dragon's Maw | 7 | 61.7 - 65.8 | x6.2e19 |
+| 1 Whisper Meadow | 10 | 0 - 9 | x512 |
+| 2 Thornwood Forest | 9 | 10 - 18 | x2.6e5 |
+| 3 Mirefen Swamp | 10 | 19.0 - 25.2 | x3.7e7 |
+| 4 Sunscorch Dunes | 10 | 26.2 - 32.3 | x5.3e9 |
+| 5 Redrock Canyon | 10 | 33.3 - 39.5 | x7.6e11 |
+| 6 Howling Peaks | 8 | 40.5 - 45.3 | x4.2e13 |
+| 7 Frostveil Tundra | 10 | 46.3 - 52.4 | x6.0e15 |
+| 8 Glimmer Grotto | 9 | 53.4 - 58.9 | x5.3e17 |
+| 9 Ashen Wastes | 10 | 59.9 - 66.0 | x7.6e19 |
+| 10 Dragon's Maw | 7 | 67.0 - 71.1 | x2.6e21 |
 
 Stats of a species on rung r:
 

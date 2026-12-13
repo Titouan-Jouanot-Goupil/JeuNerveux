@@ -2090,7 +2090,9 @@ public class World {
             return 1;
         }
         int tier = Math.min(u.type.zone, Progression.ZONES - 1);
-        double base = Progression.baseRung(tier), span = Math.max(1, Progression.topRung(tier) - base);
+        boolean elite = u.type.isElite();      // elites keep their size in zones 1-2 (Progression.guardTop)
+        double base = elite ? Progression.guardBase(tier) : Progression.baseRung(tier);
+        double span = Math.max(1, (elite ? Progression.guardTop(tier) : Progression.topRung(tier)) - base);
         double rel = (u.type.rung - base) / span;
         return Math.max(SCALE_MIN, Math.min(SCALE_MAX, SCALE_WEAKEST + (SCALE_STRONGEST - SCALE_WEAKEST) * rel));
     }

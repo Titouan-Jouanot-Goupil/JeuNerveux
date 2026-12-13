@@ -103,6 +103,7 @@ Each milestone is one commit; the version is in the commit message.
 | M94 | v4.20.32 | Every menu over the game is see-through, the debug panel too (#36) | Done |
 | M95 | v4.20.33 | The army heals wherever the camp hut's prompt shows: 4 tiles, was 2 (#37) | Done |
 | M96 | v4.20.34 | Half as many roaming elites at night, day and night texts up to date (#38) | Done |
+| M97 | v4.20.35 | Zones 1-2: every normal species twice as strong as the one before | Done |
 
 ---
 
@@ -1548,6 +1549,23 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M97 — v4.20.35: zones 1-2, every normal species twice as strong as the one before
+
+The user: "for the two zones 1 and 2 : make every normal species twice as strong as the one before, don't touch elites, bosses and mini
+bosses i will tune them myself".
+- `Progression.EVEN_ZONES`, `EVEN_STEP`: x2 power (health and damage x1.59 each) from each species to the next, Mouse to Mole, then Fox
+  (twice the Mole) to Stag; x1.25 to x2 before. The Mouse is unchanged, the Mole and the Fox are x7.2 stronger than before, the Stag x41.
+- The 12 elites, mini bosses and bosses of zones 1-2 keep their health, damage, size and rewards (`Progression.guardTop`: where the ladder stood
+  until 4.20.34); only the level shown drops. They are now weak next to the normal species, to be tuned by the user.
+- Zones 3-10 start from the new Stag, as before (their weakest species is twice the strongest of the zone before): health, damage and
+  experience x12 for every creature there, guards included, same levels, packs, essence and gold.
+- The shaman's health follows the ladder as always: level 5 x32 (x12 before), level 9 x2300 (x257).
+- Rivals judge zone 1-2 guards as before for the same army power (`BotShaman.refPower`).
+
+Checks: every number of the 152 creatures before and after (build/bench/tmp/Ladder.java, laddiff.awk). The user tests the play. On paper
+(BalanceSim), an army of the species just below wins 16-100% in zone 1 (46-100% before), 100% in zone 2; a full army of the best species beats
+every zone 1-2 guard 100% of the time (58-78% before).
 
 ## M96 — v4.20.34: half as many roaming elites at night
 
