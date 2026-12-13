@@ -26,10 +26,9 @@ public final class CampPanel {
     public static boolean draw(GameCanvas gc, Graphics2D g2, World world) {
         SaveData save = SaveData.get();
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        Gui.dim(g2, sw, sh, 150);
         int rows = Upgrade.values().length, pw = sw - 24, ph = 96 + rows * 31 + 58;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "Camp upgrades", px + 20, py + 38, Gui.H1, Gui.GOLD);
         int run = (int) world.essenceEarned;
         Gui.textRight(g2, "Essence  " + world.essenceAtHut(save), px + pw - 20, py + 38, Gui.H2, Gui.ESSENCE);

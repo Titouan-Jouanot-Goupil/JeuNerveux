@@ -60,9 +60,8 @@ public final class TalkPanel {
     public static boolean draw(GameCanvas gc, Graphics2D g2, World w, BotShaman b) {
         Diplomacy dip = w.diplomacy;
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        Gui.dim(g2, sw, sh, 140);
         int pw = 520, ph = 410, px = (sw - pw) / 2, py = (sh - ph) / 2;
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         g2.setColor(b.color);
         g2.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
         Gui.text(g2, b.name, px + 40, py + 42, Gui.H1, b.color);
@@ -75,7 +74,7 @@ public final class TalkPanel {
         Gui.textRight(g2, "Relation: " + dip.relationWithPlayer(b.team), px + pw - 22, py + 118, Gui.SMALL_BOLD, Gui.TEXT);
 
         // Its answer
-        g2.setColor(new Color(36, 42, 58, 230));
+        g2.setColor(Gui.ROW_SEE);
         g2.fillRoundRect(px + 16, py + 132, pw - 32, 46, 10, 10);
         if (replyFrom == b) {
             Gui.textCentered(g2, "\"" + reply + "\"", sw / 2, py + 161, Gui.BODY_BOLD, b.color);
@@ -118,7 +117,7 @@ public final class TalkPanel {
         }
         y += bh + 10;
         Gui.textCentered(g2, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
-                sw / 2, y + 14, Gui.SMALL, Gui.MUTED);
+                sw / 2, Math.min(y + 14, py + ph - 66), Gui.SMALL, Gui.MUTED);
         if (Gui.button(gc, g2, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true)) {
             return false;
         }

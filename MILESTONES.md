@@ -100,6 +100,7 @@ Each milestone is one commit; the version is in the commit message.
 | M91 | v4.20.29 | Wild elites, mini bosses and bosses always heal: 1% a second, 10% out of combat | Done |
 | M92 | v4.20.30 | Creatures ignore sides and packs too weak to outdo their healing; every wild creature heals 1% a second | Done |
 | M93 | v4.20.31 | Hunger: wild packs that have not eaten for 12 minutes attack anyway; bosses and elites leave their spot to hunt, then go home | Done |
+| M94 | v4.20.32 | Every menu over the game is see-through, the debug panel too (#36) | Done |
 
 ---
 
@@ -1545,6 +1546,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M94 — v4.20.32: see-through menus
+
+GitHub issue #36 (the user): "debug menu transparent", "Like the others menu, ake all menu transparent".
+- Pause, controls, achievements, camp upgrades, heroes, shop, talk, run summary and debug panel: `Gui.PANEL_SEE` with no dark backdrop, as the
+  bestiary and the leaderboard since 4.14.0; their rows and cards are see-through too (`Gui.ROW_SEE`), their buttons are not.
+- The HUD is hidden behind all of them (it was behind the heroes and the bestiary only), and not drawn under the debug panel. On the title
+  screen the controls and the achievements replace the texts.
+- One menu at a time: opening another one closes the achievements, a talk closes the camp upgrades.
+- Small grey texts are a little lighter (190 instead of 160): hard to read on a see-through menu over snow. In the talk menu the line about
+  alliances is no longer covered by the "Leave" button.
+- Not changed: the save and camp screens (no game behind them) and the world map.
+- The user's choice of 2026-12-13, "Keep them hard" (zone 1-2 bosses and mini bosses), is written in README-LARGE and FEATURE-DIFFICULTY.
+
+Checks: pictures of the 11 menus on a copy of a save (build/bench/tmp/MenuShots.java) over the meadow, the dunes and the snow; a game with
+real key presses (pause, achievements, B, H, Esc, F12, Esc); an Adventure and an Endless game; no errors.
 
 ## M93 — v4.20.31: hunger
 

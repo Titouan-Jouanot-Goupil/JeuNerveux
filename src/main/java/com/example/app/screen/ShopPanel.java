@@ -16,7 +16,6 @@ import java.awt.*;
  */
 public final class ShopPanel {
 
-    private static final Color ROW = new Color(36, 42, 58, 220);
     private static final Color PIP_ON = new Color(255, 205, 80);
     private static final Color PIP_OFF = new Color(70, 70, 82);
     private static String flash;
@@ -28,7 +27,6 @@ public final class ShopPanel {
     public static void draw(GameCanvas gc, Graphics2D g2, World world, int flock) {
         SaveData save = SaveData.get();
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        Gui.dim(g2, sw, sh, 150);
         java.util.List<Item> items = new java.util.ArrayList<>();
         for (Item it : Item.values()) {
             if (it.flock == flock) {
@@ -37,7 +35,7 @@ public final class ShopPanel {
         }
         int rowH = 58, pw = 640, ph = 128 + items.size() * rowH + 44;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "The " + Merchants.NAMES[flock], px + 20, py + 38, Gui.H1, Merchants.COLORS[flock]);
         Gui.text(g2, "They sell " + Merchants.WARES[flock] + " for gold. Gear is kept for good.", px + 22, py + 62, Gui.SMALL, Gui.MUTED);
         Gui.textRight(g2, "Gold  " + (int) save.gold, px + pw - 20, py + 38, Gui.H2, Gui.GOLD);
@@ -45,7 +43,7 @@ public final class ShopPanel {
         int y = py + 78;
         for (Item it : items) {
             int x = px + 16, rw = pw - 32;
-            g2.setColor(ROW);
+            g2.setColor(Gui.ROW_SEE);
             g2.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
             Gui.text(g2, it.displayName, x + 10, y + 22, Gui.BODY_BOLD, Gui.TEXT);
             Gui.text(g2, it.description, x + 10, y + 42, Gui.SMALL, Gui.MUTED);

@@ -13,13 +13,13 @@ import java.awt.*;
 
 /**
  * Overlay (key H) to deploy or recall hero animals (Adventure: at a camp hut only), one page per zone: its regular species, then its elites, mini
- * bosses and boss. The game keeps running while it is open (the backdrop is only lightly dimmed).
+ * bosses and boss. The game keeps running while it is open and shows behind it.
  */
 public final class HeroPanel {
 
-    private static final Color LOCKED = new Color(30, 32, 40, 230);
-    private static final Color READY = new Color(48, 56, 74);
-    private static final Color DEPLOYED = new Color(70, 62, 30);
+    private static final Color LOCKED = new Color(30, 32, 40, 120);
+    private static final Color READY = new Color(48, 56, 74, 150);
+    private static final Color DEPLOYED = new Color(70, 62, 30, 170);
     private static final Color ELITE = new Color(255, 200, 60);
     private static final Color MINI_BOSS = new Color(255, 150, 70);
     private static final Color BOSS = new Color(255, 100, 90);
@@ -44,9 +44,8 @@ public final class HeroPanel {
 
     public static void draw(GameCanvas gc, Graphics2D g2, World w) {
         HeroRoster r = w.heroes;
-        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 70);
         int pw = 700, ph = 520, px = (gc.screenWidth - pw) / 2, py = 50;
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.textCentered(g2, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
                 gc.screenWidth / 2, py + 38, Gui.H2, Gui.GOLD);
         // Adventure: heroes are deployed and recalled at a camp hut only (the panel still shows them elsewhere)

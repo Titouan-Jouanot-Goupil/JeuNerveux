@@ -36,6 +36,15 @@ public class TitleScreen implements Screen {
     @Override
     public void draw(Graphics2D g2) {
         world.draw(g2);
+        // The controls and the achievements are see-through (4.20.32, #36): the title's texts are not drawn under them
+        if (controls.isOpen()) {
+            controls.draw(gc, g2);
+            return;
+        }
+        if (achievements) {
+            achievements = AchievementsPanel.draw(gc, g2);
+            return;
+        }
         Gui.dim(g2, gc.screenWidth, gc.screenHeight, 110);
 
         int cx = gc.screenWidth / 2;
@@ -52,14 +61,6 @@ public class TitleScreen implements Screen {
         String version = "v" + com.example.app.utils.GameVersion.get();
         Gui.text(g2, version, gc.screenWidth - 16 - g2.getFontMetrics(Gui.SMALL).stringWidth(version), gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);
 
-        if (controls.isOpen()) {
-            controls.draw(gc, g2);
-            return;
-        }
-        if (achievements) {
-            achievements = AchievementsPanel.draw(gc, g2);
-            return;
-        }
         int bw = 280, bh = 46, x = cx - bw / 2, y = 200;
         if (Gui.button(gc, g2, x, y, bw, bh, "Adventure", true)) {
             gc.setScreen(new SaveSlotsScreen(gc));

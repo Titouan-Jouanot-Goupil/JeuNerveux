@@ -43,11 +43,10 @@ public class RunEndScreen implements Screen {
     @Override
     public void draw(Graphics2D g2) {
         world.draw(g2);
-        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 160);
 
         int cx = gc.screenWidth / 2;
         int pw = 440, ph = 456, px = cx - pw / 2, py = 56;
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Color titleColor = world.victory ? Gui.GOLD : new Color(235, 90, 80);
         Gui.textCentered(g2, world.endTitle, cx, py + 55, Gui.H1, titleColor);
         Gui.textCentered(g2, world.mode.name(), cx, py + 82, Gui.BODY, Gui.MUTED);

@@ -16,13 +16,15 @@ public final class Gui {
     public static final Font SMALL_BOLD = new Font("Dialog", Font.BOLD, 13);
 
     public static final Color PANEL = new Color(18, 22, 30, 215);
-    /** See-through panel (bestiary, leaderboard: the game behind stays visible, 4.14.0). */
+    /** See-through panel: every menu over the game, with no dark backdrop (4.14.0: bestiary and leaderboard; 4.20.32: all, #36). */
     public static final Color PANEL_SEE = new Color(18, 22, 30, 140);
+    /** See-through row or card in those menus. */
+    public static final Color ROW_SEE = new Color(36, 42, 58, 120);
     public static final Color PANEL_BORDER = new Color(200, 170, 90);
     public static final Color GOLD = new Color(255, 210, 80);
     public static final Color ESSENCE = new Color(140, 220, 255);
     public static final Color TEXT = new Color(235, 235, 235);
-    public static final Color MUTED = new Color(160, 160, 170);
+    public static final Color MUTED = new Color(190, 190, 200);     // lighter since 4.20.32: read on a see-through menu over snow
     public static final Color BUTTON = new Color(52, 60, 78);
     public static final Color BUTTON_HOVER = new Color(78, 92, 120);
     public static final Color BUTTON_DISABLED = new Color(40, 42, 48);

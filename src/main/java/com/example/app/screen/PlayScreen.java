@@ -88,7 +88,7 @@ public class PlayScreen implements Screen {
                     camp = true;
                 }
             }
-            if (camp && (heroPanel || bestiary || paused || world.ending || !(world.mode instanceof AdventureMode adv && adv.atCampHut()))) {
+            if (camp && (heroPanel || bestiary || talk != null || paused || world.ending || !(world.mode instanceof AdventureMode adv && adv.atCampHut()))) {
                 camp = false;
             }
             if (gc.keyH.isPressed(Action.LEADERBOARD) && hasLeaderboard() && (canOpen || leaderboard)) {
@@ -112,6 +112,10 @@ public class PlayScreen implements Screen {
             }
             if (talk != null && (heroPanel || bestiary || paused || world.ending || talk.unit == null || talk.dead)) {
                 talk = null;
+            }
+            // One menu at a time: they are see-through, two of them could not be read (4.20.32)
+            if (achievements && (heroPanel || bestiary || shop >= 0 || talk != null || camp || leaderboard || world.ending)) {
+                achievements = false;
             }
             if (gc.keyH.isPressed(Action.MAP)) {
                 world.minimap.cycle();
@@ -157,14 +161,20 @@ public class PlayScreen implements Screen {
             com.example.app.debug.DebugOverlay.draw(g2, gc, world);
         }
         // The hero panel (H) and the bestiary (B) hide the HUD behind them: stats, minimap, news, abilities, boss bar
-        // (4.20.3, the user, #23)
-        boolean hudHidden = heroPanel || bestiary;
+        // (4.20.3, the user, #23). Every other menu too since they are all see-through (4.20.32, #36), but the debug panel
+        boolean hudHidden = heroPanel || bestiary || camp || shop >= 0 || talk != null || achievements || leaderboard || paused;
+        boolean debugPanel = com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused;
+        Shape clip = g2.getClip();
+        if (debugPanel && !world.minimap.isWorldMap()) {
+            g2.clipRect(0, 0, DebugPanel.x(gc), gc.screenHeight);     // no HUD under the see-through debug panel
+        }
         if (world.mode.showHud() && !hudHidden) {
             Hud.draw(g2, world);
         }
         if (!hudHidden) {
             world.mode.drawHud(g2);
         }
+        g2.setClip(clip);
 
         int cx = gc.screenWidth / 2;
         if (world.ending) {
@@ -194,7 +204,7 @@ public class PlayScreen implements Screen {
             achievements = AchievementsPanel.draw(gc, g2);
         }
 
-        if (com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused) {
+        if (debugPanel) {
             DebugPanel.draw(gc, g2, world);
         }
 
@@ -202,8 +212,7 @@ public class PlayScreen implements Screen {
             controls.draw(gc, g2);
         } else if (paused) {
             boolean board = hasLeaderboard();
-            Gui.dim(g2, gc.screenWidth, gc.screenHeight, 140);
-            Gui.panel(g2, cx - 170, 110, 340, board ? 412 : 356);
+            Gui.panel(g2, cx - 170, 110, 340, board ? 412 : 356, Gui.PANEL_SEE);
             Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
             if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
                 paused = false;

@@ -87,7 +87,7 @@ public class CampScreen implements Screen {
         for (Upgrade u : Upgrade.values()) {
             int rank = save.rank(u);
             boolean maxed = rank >= u.maxRank;
-            g2.setColor(ROW);
+            g2.setColor(run != null ? Gui.ROW_SEE : ROW);
             g2.fillRoundRect(x, y, rw, rowH - 4, 8, 8);
             Gui.text(g2, u.displayName, x + 10, y + 20, Gui.BODY_BOLD, Gui.TEXT);
             Gui.text(g2, u.description, x + 116, y + 20, Gui.SMALL, Gui.MUTED);

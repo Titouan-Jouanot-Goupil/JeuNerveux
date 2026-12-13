@@ -70,8 +70,7 @@ public final class ControlsPanel {
         int rowH = Math.min(28, (gc.screenHeight - 20 - 156) / actions.length), slotW = 120, labelW = 250;
         int pw = labelW + Keybinds.SLOTS * (slotW + 8) + 40, ph = 76 + actions.length * rowH + 80;
         int px = (gc.screenWidth - pw) / 2, py = Math.max(10, (gc.screenHeight - ph) / 2);
-        Gui.dim(g2, gc.screenWidth, gc.screenHeight, 120);
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.textCentered(g2, "Controls", gc.screenWidth / 2, py + 38, Gui.H1, Gui.GOLD);
         Gui.textCentered(g2, "Click a key, then press the new one.  Esc: cancel   Backspace: remove",
                 gc.screenWidth / 2, py + 62, Gui.SMALL, Gui.MUTED);

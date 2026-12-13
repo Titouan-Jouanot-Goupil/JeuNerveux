@@ -96,9 +96,8 @@ public final class DebugPanel {
 
     public static void draw(GameCanvas gc, Graphics2D g, World w) {
         int x = x(gc), y = 8, h = gc.screenHeight - 16;
-        g.setColor(new Color(16, 19, 26));
-        g.fillRoundRect(x, y, W, h, 14, 14);
-        Gui.panel(g, x, y, W, h);
+        // 4.20.32 (the user, #36): see-through like the other menus; the HUD is not drawn under it (PlayScreen)
+        Gui.panel(g, x, y, W, h, Gui.PANEL_SEE);
         Gui.text(g, "Debug (F12)   overlays F10", x + 14, y + 24, Gui.BODY_BOLD, new Color(120, 230, 140));
         Gui.textRight(g, gc.getFps() + " FPS", x + W - 14, y + 24, Gui.SMALL_BOLD, Gui.TEXT);
         int bw = (W - 28 - 3 * 6) / 4;

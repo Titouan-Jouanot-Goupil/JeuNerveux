@@ -15,8 +15,8 @@ import java.util.Locale;
  */
 public final class AchievementsPanel {
 
-    private static final Color EARNED = new Color(70, 62, 34, 240);
-    private static final Color LOCKED = new Color(30, 34, 46, 220);
+    private static final Color EARNED = new Color(70, 62, 34, 160);
+    private static final Color LOCKED = new Color(30, 34, 46, 120);
     private static final SimpleDateFormat DATE = new SimpleDateFormat("d MMM yyyy", Locale.ENGLISH);
 
     private AchievementsPanel() {
@@ -25,12 +25,11 @@ public final class AchievementsPanel {
     /** Draws the panel; false once its Close button is clicked. */
     public static boolean draw(GameCanvas gc, Graphics2D g2) {
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        Gui.dim(g2, sw, sh, 160);
         Achievements a = Achievements.get();
         Achievements.Id[] all = Achievements.Id.values();
         int rows = (all.length + 1) / 2, rowH = 42, colW = 352;
         int pw = 2 * colW + 36, ph = 76 + rows * rowH + 56, px = (sw - pw) / 2, py = Math.max(6, (sh - ph) / 2);
-        Gui.panel(g2, px, py, pw, ph);
+        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "Achievements", px + 20, py + 38, Gui.H1, Gui.GOLD);
         Gui.textRight(g2, a.count() + " / " + all.length + " earned (for every save)", px + pw - 20, py + 36, Gui.SMALL_BOLD,
                 a.count() > 0 ? Gui.GOLD : Gui.MUTED);

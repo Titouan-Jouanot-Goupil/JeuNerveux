@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.31.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.32.jar
 ```
 
 ### Launch options
@@ -475,8 +475,12 @@ meet them anywhere.
   ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu; debug mode only since 4.20.1, the user, #22: hidden with its key in the controls list) ranks you and the rivals
   by bosses beaten, level and power (each rival in its own colour, as on the map and over its head, 4.20.4, #14),
   with kills (of all runs: a death keeps them, 4.14.0), rivals beaten, deaths and
-  relation. The leaderboard and the bestiary are see-through (4.14.0): the game shows behind them. The hero panel and
-  the bestiary hide the HUD (stats, minimap, news, abilities, boss bar) while they are open (4.20.3, the user, #23).
+  relation.
+- **Menus** (4.20.32, the user, #36: "make all menu transparent"): every menu over the game is see-through, with no dark backdrop: pause,
+  controls, achievements, camp upgrades, heroes, bestiary, shop, talk, leaderboard, run summary and debug panel (`Gui.PANEL_SEE`;
+  only the bestiary and the leaderboard before, 4.14.0). One menu at a time. They hide the HUD (stats, minimap, news, abilities,
+  boss bar) while open (the hero panel and the bestiary since 4.20.3, the user, #23); the debug panel hides only what is under it. The
+  save and camp screens keep their own background, and the world map its dark one.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
@@ -545,7 +549,8 @@ meet them anywhere.
   boss is beaten, from one level under the next zone's entry level (two under once its army is full again).
   Live bots, 48 of them in the final setup of 4.20.21: zone 1 done at a median 60 game minutes, both bosses of zones 1-2
   beaten at a median 102 (39 of 48 within 2 hours, 47 by 140 minutes), zone 3 entered at a median 122; 4.20.20: zone 1 at 218,
-  no Alpha Fox beaten in 240. `gawk -v zone=2 -f tools/bench/steps.awk <logs>` prints the median minute of each step in a zone.
+  no Alpha Fox beaten in 240. Since the healing in combat of 4.20.29 both bosses take a median 142 (4.20.31, 13 of 48 within
+  2 hours), kept so by the user (« Keep them hard »). `gawk -v zone=2 -f tools/bench/steps.awk <logs>` prints the median minute of each step in a zone.
   Measured over 48 paper bots (4.13.0): all reach zone 5 by 200 game minutes, median 153; median minutes per
   zone 39 / 51 / 27 / 26 for zones 1-4 (zone 2: a level-5 plateau on Forest Sprites before Goblin Archers). It wanders over its zone while it farms, so it can be met
   anywhere there. Work log of the live bots (tests, what worked, what failed, ideas): `FEATURE-LIVE-BOTS.md`.
