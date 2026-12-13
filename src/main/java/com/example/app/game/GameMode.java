@@ -97,6 +97,11 @@ public abstract class GameMode {
         return w.stats.time;
     }
 
+    /** What the stats panel says at night (the moon is beside it). */
+    public String nightLabel() {
+        return "Night: elites x2";
+    }
+
     /** Night fell (true) or day broke (false). */
     public void onNightChange(boolean night) {
         if (w.player != null && !w.player.dead) {

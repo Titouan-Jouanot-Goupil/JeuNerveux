@@ -251,7 +251,7 @@ public final class Hud {
             boolean night = w.isNight();
             drawSky(g2, x + 18, y + 108, night);
             Gui.text(g2, String.format(java.util.Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113, Gui.SMALL_BOLD, Gui.TEXT);
-            Gui.textRight(g2, night ? "Night: elites x2" : "Day", x + width - 10, y + 113, Gui.SMALL, night ? NIGHT_TEXT : Gui.MUTED);
+            Gui.textRight(g2, night ? w.mode.nightLabel() : "Day", x + width - 10, y + 113, Gui.SMALL, night ? NIGHT_TEXT : Gui.MUTED);
         }
 
         // Season and gold (Adventure)

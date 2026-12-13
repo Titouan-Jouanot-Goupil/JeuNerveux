@@ -110,7 +110,7 @@ public class World {
     /** A full day lasts 24 minutes of run time (1 game minute per second); a run starts at START_HOUR (-Djn.clock). */
     public static final double DAY_SECONDS = 24 * 60;
     public static final double START_HOUR = Double.parseDouble(System.getProperty("jn.clock", "8"));
-    /** Elite packs are this many times more common at night. */
+    /** Elite packs are this many times more common at night (not in Adventure, see {@link #naturalEliteChance}). */
     public static final double NIGHT_ELITE_MUL = 2;
     private static final int NIGHT_ALPHA = 195;
     private static final Color NIGHT = new Color(10, 14, 40);
@@ -1179,18 +1179,18 @@ public class World {
         return darkness() >= 0.5;
     }
 
-    /** Share of new packs that are an elite species: 1 in 25 by day, twice that at night. */
+    /** Share of new packs that are an elite species: 1 in 25 by day, twice that at night (Adventure: {@link #naturalEliteChance}). */
     public double eliteChance() {
         return ELITE_PACK_CHANCE * (isNight() ? NIGHT_ELITE_MUL : 1);
     }
 
     /**
      * Adventure: share of new packs that are a roaming elite, at night only (4.20.11, the user, #27: "natural spawn of
-     * élites at night and they always spawn at their zone too, even when day"): 1 in 12.5 at night, none by day. Each
-     * elite spot keeps its elite day and night.
+     * élites at night and they always spawn at their zone too, even when day"): 1 in 25 at night (4.20.34, the user, #38: "too
+     * many night elites"; 1 in 12.5 before), none by day. Each elite spot keeps its elite day and night.
      */
     public double naturalEliteChance() {
-        return isNight() ? ELITE_PACK_CHANCE * NIGHT_ELITE_MUL : 0;
+        return isNight() ? ELITE_PACK_CHANCE : 0;
     }
 
     /** Night: the screen darkens, except for a light around the shaman. */

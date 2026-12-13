@@ -16,6 +16,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-13, v4.20.34 (user, #37 and #38: army heals 4 tiles around a hut, half as many night elites): run AD (48 bots): both zone 1-2 bosses
+  at a median 147 min, 11 of 48 within 120 (run AC: 142, 13). Expected, nothing to tune (next line).
 - 2026-12-13, user decision: « Keep them hard ». Zone 1-2 mini bosses and bosses stay as they are with #34's healing; bots under
   2 hours is no longer a goal. Pace to compare with: median 142 min, 13 of 48 within 120 (run AC, v4.20.31).
 - 2026-12-12, v4.20.31 (user: hunger, 12 minutes without a kill; bosses and elites hunt, then go home): pace unchanged. Run AC (48 bots):

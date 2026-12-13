@@ -102,6 +102,7 @@ Each milestone is one commit; the version is in the commit message.
 | M93 | v4.20.31 | Hunger: wild packs that have not eaten for 12 minutes attack anyway; bosses and elites leave their spot to hunt, then go home | Done |
 | M94 | v4.20.32 | Every menu over the game is see-through, the debug panel too (#36) | Done |
 | M95 | v4.20.33 | The army heals wherever the camp hut's prompt shows: 4 tiles, was 2 (#37) | Done |
+| M96 | v4.20.34 | Half as many roaming elites at night, day and night texts up to date (#38) | Done |
 
 ---
 
@@ -1547,6 +1548,21 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M96 — v4.20.34: half as many roaming elites at night
+
+GitHub issue #38 (the user): "too many night elites", "Also the text when its dat or night is n,ot up to date (about elites)". Asked, the user
+chose half: about 3 met a night.
+- `World.naturalEliteChance`: 1 new pack in 25 at night (1 in 12.5 before), still none by day; the elite spots are unchanged. The elites did not
+  pile up: 5 to 8% of the packs all night long, as the chance says.
+- Texts: "Night falls: Elites roam until dawn" (was "roam twice as often"), "Day breaks: Elites stay at their spots until night" (was "back to
+  1 pack in 25"), "Elites roam" in the stats panel at night (was "Night: elites x2"; `GameMode.nightLabel`).
+- Rivals on paper meet elites at the same rate as a live shaman, averaged over the day (`BotShaman.ELITES_PER_MINUTE` x11/24).
+
+Checks: a shaman who walks a zone's road and kills the regular packs he meets (build/bench/tmp/FarmWatch.java, zones 1, 2, 4, 7): 2.7 elites met a
+night over 12 nights (1 to 6), 5.7 over 11 nights before (3 to 10); pictures at nightfall and at dawn. 48 live bots, 150 game minutes (run
+AD, with M95): no errors, 4664 roaming elites in the 16 games (10152 in 4.20.31), both zone 1-2 bosses at a median 147 min, 11 of 48 within
+120 (142 min, 13).
 
 ## M95 — v4.20.33: the army heals wherever the hut's prompt shows
 

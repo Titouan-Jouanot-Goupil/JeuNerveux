@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.33.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.34.jar
 ```
 
 ### Launch options
@@ -199,7 +199,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
     strong as the one before at the zone's entrance, up to x2 for its strongest; a zone's weakest species is twice
     as strong as the strongest of the zone before). Packs hold **at most 10** creatures; since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
-  - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 12.5**, 4.20.11, the user, #27; **one elite a pack**,
+  - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 25**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
     40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold stone
     gate on both maps, back 5 minutes after a kill; since 4.20.25 it stays there, within 7 tiles, and other wild species
@@ -262,8 +262,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
   around the shaman instead of 12).
 - **Day and night**: a day lasts **24 minutes** (one game minute per second; a new save starts on day 1 at 8:00,
   and in Adventure the clock goes on across runs and deaths, 4.14.0). Night (19:30 to 6:30, with an hour of dusk and dawn)
-  darkens the screen except around the shaman, and **elite packs are twice as common**. The HUD shows the day and
-  the time.
+  darkens the screen except around the shaman, and in Adventure **elites roam** (1 new pack in 25; by day they stay at their
+  spots). The HUD shows the day and the time, and "Elites roam" at night.
 
 ### Progression
 
