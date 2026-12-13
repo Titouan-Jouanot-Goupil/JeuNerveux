@@ -10,7 +10,7 @@ import java.awt.image.BufferedImage;
  */
 public final class CampHut {
 
-    /** Heroes can be changed within this many tiles of a hut. */
+    /** Heroes can be changed, camp upgrades bought and the party healed within this many tiles of a hut. */
     public static final double REACH_TILES = 4;
     private static final int W = 34, H = 30, SCALE = 3;
     private static BufferedImage image;

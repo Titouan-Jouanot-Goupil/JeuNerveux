@@ -101,6 +101,7 @@ Each milestone is one commit; the version is in the commit message.
 | M92 | v4.20.30 | Creatures ignore sides and packs too weak to outdo their healing; every wild creature heals 1% a second | Done |
 | M93 | v4.20.31 | Hunger: wild packs that have not eaten for 12 minutes attack anyway; bosses and elites leave their spot to hunt, then go home | Done |
 | M94 | v4.20.32 | Every menu over the game is see-through, the debug panel too (#36) | Done |
+| M95 | v4.20.33 | The army heals wherever the camp hut's prompt shows: 4 tiles, was 2 (#37) | Done |
 
 ---
 
@@ -1546,6 +1547,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M95 — v4.20.33: the army heals wherever the hut's prompt shows
+
+GitHub issue #37 (the user): "Army regeneration at hut", "Like the shaman, the army regenerate at the hut". The army already healed there
+(M69, #11) but only with the shaman within 2 tiles of the hut, while the hut's prompt shows from 4: measured at 3 and 3.8 tiles, the army
+healed nothing. Asked, the user chose 4 tiles.
+- `World.HUT_HEAL_TILES` = `CampHut.REACH_TILES` (4): heroes, camp upgrades and healing at the same distance. The rate (10% of max health a
+  second), the whole party wherever its members stand, and the rivals are unchanged.
+
+Checks: a game on a copy of a save (build/bench/tmp/HutWatch.java), the shaman 1.5, 3, 3.8, 6 and 12 tiles from the hut: the army heals 10%,
+10%, 10%, 0 and 0 a second (10%, 0, 0, 0, 0 before); no errors.
 
 ## M94 — v4.20.32: see-through menus
 

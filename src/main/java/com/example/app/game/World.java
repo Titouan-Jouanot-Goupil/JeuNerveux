@@ -127,7 +127,8 @@ public class World {
      * 1.6 s), on their walk home and at their spot. A creature ignores whoever cannot outdo FIGHT_REGEN (see {@link #ignores}).
      */
     public static final double FIGHT_REGEN = 0.01, CALM_REGEN = 0.10, CALM_SECONDS = 2.0;
-    public static final double HUT_HEAL_TILES = 2;         // a shaman this close to a hut heals its party
+    /** A shaman this close to a hut heals its party: wherever the camp hut's prompt shows (4.20.33, the user, #37; 2 tiles before). */
+    public static final double HUT_HEAL_TILES = CampHut.REACH_TILES;
 
     // Progression tunables
     // XP curve: packs of the level's weakest species needed per level (5 at level 1, +12.5 per level, at most 75).
