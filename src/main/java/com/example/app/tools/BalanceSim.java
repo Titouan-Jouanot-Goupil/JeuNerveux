@@ -910,11 +910,11 @@ public final class BalanceSim {
     }
 
     /**
-     * Most creatures in a pack (4.16.0, the user: "a pack should contain 10 members max"): a species that would need a
+     * Most creatures in a pack (4.20.37, the user: "make every pack and species to spawn from single to 6 max"; 10 before): a species that would need a
      * bigger pack to hit its target gets PACK_CAPPED_MIN-PACK_MAX creatures, each stronger than its tamed copy
      * (fix_wild).
      */
-    private static final int PACK_MAX = 10, PACK_CAPPED_MIN = 8;
+    private static final int PACK_MAX = 6, PACK_CAPPED_MIN = 1;
 
     /**
      * Pack size range and wild strength factor (over the calibrated fix_wild) of a regular species t, not a zone's
@@ -1607,7 +1607,7 @@ public final class BalanceSim {
             double[] r = tunePack(t, target);
             t.packMin = (int) r[0];
             t.packMax = (int) r[1];
-            t.wildHp = 1; // 4.19.0 (the user): no extra wild health, the pack size alone (at most 10)
+            t.wildHp = 1; // 4.19.0 (the user): no extra wild health, the pack size alone (at most PACK_MAX)
             csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d (target %s)%n", t.id, t.rung, t.packMin, t.packMax, pct(target)));
         }
         // 4.19.0: no wild health, so exploders take none from their neighbours

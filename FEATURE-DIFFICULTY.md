@@ -16,6 +16,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-13, v4.20.37 (user: "make every pack and species to spawn from single to 6 max"): every regular species 1-6 a pack, all zones. Not tested
+  (the user does). Before the next `BalanceSim tune`: it picks pack sizes itself (up to 6); the user wants 1-6 everywhere.
 - 2026-12-13, v4.20.36 (user: "i want a x3 ratio between species now"; "dont test"): x3 instead of x2, the rest as in the next line.
 - 2026-12-13, v4.20.35 (user: zones 1-2, every normal species x2 the one before; elites, mini bosses and bosses untouched, the user tunes them and
   does the testing): on paper a full army of the best species beats every zone 1-2 guard 100%. Zones 3-10 only moved up with the ladder. Do not

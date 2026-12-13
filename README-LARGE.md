@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.36.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.37.jar
 ```
 
 ### Launch options
@@ -197,7 +197,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
   **kind**:
   - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (4.16.0: each one x1.25 as
     strong as the one before at the zone's entrance, up to x2 for its strongest; **zones 1-2: each one 3 times as strong as
-    the one before**, 4.20.36, the user, x2 in 4.20.35; a zone's weakest species is twice as strong as the strongest of the zone before). Packs hold **at most 10** creatures; since 4.19.0 (the user,
+    the one before**, 4.20.36, the user, x2 in 4.20.35; a zone's weakest species is twice as strong as the strongest of the zone before). Packs hold **1 to 6** creatures in every zone (4.20.37, the user; up to 10 before); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
   - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 25**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
@@ -596,7 +596,7 @@ so a target is a win rate, not the edge of a cliff. Zones 1-2 as of 4.20.21 (the
 bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller packs, more Moles, Beetles and Stags), zones 3-10 as
 of 4.20.0, still tuned to the sandbox of that time. Since 4.20.35 zones 1-2 are out of date here: their normal species are far stronger
 (x3 each) and their elites, mini bosses and bosses the same as before, so a full army of the zone's best species wins all these fights
-until the user has tuned them:
+until the user has tuned them. Every pack has 1 to 6 creatures since 4.20.37 (3-8 in zones 1-2 and 8-10 past them in this table):
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

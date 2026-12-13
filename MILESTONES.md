@@ -105,6 +105,7 @@ Each milestone is one commit; the version is in the commit message.
 | M96 | v4.20.34 | Half as many roaming elites at night, day and night texts up to date (#38) | Done |
 | M97 | v4.20.35 | Zones 1-2: every normal species twice as strong as the one before | Done |
 | M98 | v4.20.36 | Zones 1-2: x3 from each normal species to the next | Done |
+| M99 | v4.20.37 | Packs of 1 to 6 creatures for every normal species, in every zone | Done |
 
 ---
 
@@ -1550,6 +1551,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M99 — v4.20.37: packs of 1 to 6 creatures
+
+The user, told that some zone 1 packs may be too hard for an army of the species just below (x3 steps): "for this make every pack and species to
+spawn from single to 6 max".
+- `creatures.csv`, pack column: 1-6 for the 93 regular species of every zone, each size as likely (3-5 in zone 1, 4-8 in zone 2, 8-10 in zones
+  3-10 before). Elites stay one a pack; a boss (3 escorts) and a mini boss (2) were already within 6.
+- An average pack gives the same experience, essence and gold; each creature gives more where packs were bigger (zone 2 x1.29-x2.14, zones 3-10
+  x2.57). Fewer creatures a pack also means fewer kills (heroes) and fewer chances to tame a pack's members from zone 2 on.
+- `BalanceSim tune` keeps packs at 6 at most (`PACK_MAX`).
+
+Checks: every number of the 152 creatures (Ladder.java): 93 species at 1-6, health, damage, elites and guards unchanged. No test run (the user
+does the testing).
 
 ## M98 — v4.20.36: zones 1-2, x3 from each normal species to the next
 
