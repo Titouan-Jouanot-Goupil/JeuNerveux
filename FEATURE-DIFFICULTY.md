@@ -16,6 +16,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-13, v4.20.38 (user, #40): hero level 20 = x9 strength (x2.83 before), +40% a level. Not tested (the user does). A lone level 20 guard hero will
+  beat its wild guard far more often than 4.20.23's 20-64% in zones 1-2 (POWER-14).
 - 2026-12-13, v4.20.37 (user: "make every pack and species to spawn from single to 6 max"): every regular species 1-6 a pack, all zones. Not tested
   (the user does). Before the next `BalanceSim tune`: it picks pack sizes itself (up to 6); the user wants 1-6 everywhere.
 - 2026-12-13, v4.20.36 (user: "i want a x3 ratio between species now"; "dont test"): x3 instead of x2, the rest as in the next line.

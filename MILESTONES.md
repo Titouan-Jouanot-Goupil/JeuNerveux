@@ -106,6 +106,7 @@ Each milestone is one commit; the version is in the commit message.
 | M97 | v4.20.35 | Zones 1-2: every normal species twice as strong as the one before | Done |
 | M98 | v4.20.36 | Zones 1-2: x3 from each normal species to the next | Done |
 | M99 | v4.20.37 | Packs of 1 to 6 creatures for every normal species, in every zone | Done |
+| M100 | v4.20.38 | Hero levels up to x9 strength at level 20 (#40) | Done |
 
 ---
 
@@ -1551,6 +1552,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M100 — v4.20.38: hero levels up to x9 strength
+
+GitHub issue #40 (the user), "heroe max level": "the max level is still 20 but the strength increase is up to x9".
+- `HeroRoster.LEVEL_STRENGTH`: +40% strength a level, x3 at level 5, x5 at level 10, x9 at level 20 (x2.83 before). Strength is the power used for
+  the species (square root of health times damage), so health and damage are x4.33 each at level 20 (x2 before). Same kills a level.
+- Every hero: regular species, elites, mini bosses and bosses, the rivals' too (`BotShaman` uses the same growth, paper and live).
+- Hero panel: "Lv 10  x5.0" (was "Lv 10 +50%"), and its line of text.
+
+Checks: the level table printed by the game's own code (build/bench/tmp/HeroTable.java). No test run (the user does the testing).
 
 ## M99 — v4.20.37: packs of 1 to 6 creatures
 

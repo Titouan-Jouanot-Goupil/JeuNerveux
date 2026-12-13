@@ -6,8 +6,8 @@ import java.awt.Font;
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
  * and bosses) unlocks its hero: it starts at level 0 with the tamed stats of its species, does not count in the army
- * cap and levels up with further kills of that species: +5% health and +5% damage a level, both x2 at level 20, its last
- * (see {@link #levelOf}).
+ * cap and levels up with further kills of that species: +40% strength a level, x9 at level 20, its last (see {@link #levelOf}
+ * and {@link #strength}).
  * At most MAX_DEPLOYED heroes fight at the same time; a dead hero comes back after RESPAWN seconds.
  */
 public class HeroRoster {
@@ -19,12 +19,13 @@ public class HeroRoster {
     public static final double RESPAWN = 30;
 
     /**
-     * Hero levels (4.20.23, the user: "+100% health and +100% damage at level 20, so +5% each time", exponential from a
-     * level to another): level 0 when unlocked, each level adds LEVEL_STATS of the tamed health and of the tamed damage and
-     * asks for LEVEL_KILLS times the kills of the level before.
+     * Hero levels (4.20.38, the user, #40: "the max level is still 20 but the strength increase is up to x9"; +5% health and
+     * damage a level before; kills exponential from a level to another): level 0 when unlocked, each level adds LEVEL_STRENGTH of
+     * the tamed strength (Progression.power, as for the species) and asks for LEVEL_KILLS times the kills of the level before.
      */
     public static final int MAX_LEVEL = 20;
-    public static final double LEVEL_STATS = 0.05;
+    public static final double MAX_STRENGTH = 9;
+    public static final double LEVEL_STRENGTH = (MAX_STRENGTH - 1) / MAX_LEVEL;
     public static final double LEVEL_KILLS = 1.25;
     /** Total kills to reach each level (0 to MAX_LEVEL): regular species, then elites, mini bosses and bosses. */
     private static final int[] REGULAR_KILLS = killTable(UNLOCK_KILLS), SPECIAL_KILLS = killTable(SPECIAL_UNLOCK_KILLS);
@@ -90,9 +91,14 @@ public class HeroRoster {
         return lv;
     }
 
-    /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: x1 to x2. */
+    /** Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL). */
+    public static double strength(int level) {
+        return 1 + LEVEL_STRENGTH * level;
+    }
+
+    /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: x1 to x4.33. */
     public static double growth(AnimalType t, int kills) {
-        return 1 + LEVEL_STATS * levelOf(t, kills);
+        return Progression.statMulOfPower(strength(levelOf(t, kills)));
     }
 
     public int deployedCount() {
@@ -143,7 +149,7 @@ public class HeroRoster {
             }
         } else if (levelOf(t, kills[i]) > levelOf(t, kills[i] - 1)) {
             Unit h = units[i];
-            System.out.printf(java.util.Locale.ROOT, "[HERO] %s reaches level %d (%d kills): health and damage x%.2f%n", t.id, level(t), kills[i], statMul(t));
+            System.out.printf(java.util.Locale.ROOT, "[HERO] %s reaches level %d (%d kills): strength x%.1f, health and damage x%.2f%n", t.id, level(t), kills[i], strength(level(t)), statMul(t));
             if (h != null && !h.dead) {
                 applyStats(h, t);
                 w.effects.text(h.x, h.y - w.ts * 1.2, t.displayName + " level " + level(t) + (level(t) == MAX_LEVEL ? " (max)" : ""), GOLD, new Font("Dialog", Font.BOLD, 16), 1.5);

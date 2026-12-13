@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.37.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.38.jar
 ```
 
 ### Launch options
@@ -596,7 +596,7 @@ so a target is a win rate, not the edge of a cliff. Zones 1-2 as of 4.20.21 (the
 bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller packs, more Moles, Beetles and Stags), zones 3-10 as
 of 4.20.0, still tuned to the sandbox of that time. Since 4.20.35 zones 1-2 are out of date here: their normal species are far stronger
 (x3 each) and their elites, mini bosses and bosses the same as before, so a full army of the zone's best species wins all these fights
-until the user has tuned them. Every pack has 1 to 6 creatures since 4.20.37 (3-8 in zones 1-2 and 8-10 past them in this table):
+until the user has tuned them. Heroes reach x9 strength at level 20 since 4.20.38 (x2.83 in this table). Every pack has 1 to 6 creatures since 4.20.37 (3-8 in zones 1-2 and 8-10 past them in this table):
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

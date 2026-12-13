@@ -106,7 +106,7 @@ A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster
    out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
    wild size with a **silver crown**. Every defeat adds one more copy (they stack).
 2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (unless tuned by hand, 4.19.0) (x1.3 size, gold crown) and levels
-   up with further defeats like every hero: +5% health and +5% damage a level, both x2 at level 20 (261 defeats; see [Heroes](#heroes)).
+   up with further defeats like every hero: +40% strength a level, x9 at level 20 (261 defeats; see [Heroes](#heroes)).
 3. **Wild**: elites (4.19.0, the user): the copy itself. Mini bosses and bosses: the copy with more health (mini boss
    x8, boss x10, `AnimalType.*_TANK`; elites had x3 until 4.18.2), then health and
    damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
@@ -441,14 +441,14 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 |---|---|
 | Unlock | Kill **8** creatures of a regular species, **3** of an elite, mini boss or boss (any run, kept in the save). Each species counts its own kills |
 | Base stats | **The species' tamed stats** when unlocked (since 3.4.1), x1.3 size, x1.1 speed, gold crown, outside the army cap |
-| Hero level | **0 to 20** (4.20.23, the user). Level 0 when unlocked; each level adds **+5% health and +5% damage** of the tamed stats, so **both x2 at level 20**, the last (`HeroRoster.growth`, `LEVEL_STATS`). In power (the square root of health times damage) that is x2.83 at level 20 |
+| Hero level | **0 to 20**. Level 0 when unlocked; each level adds **+40% strength** (power, the square root of health times damage), up to **x9 at level 20**, the last (4.20.38, the user, #40: "the max level is still 20 but the strength increase is up to x9"; `HeroRoster.strength`, `growth`): health and damage x4.33 each. Where each species is x3 the one before (zones 1-2), a level 5 hero is worth the next species and a level 20 one the species after it. Until 4.20.37: +5% health and +5% damage a level, x2.83 in power at level 20 |
 | Kills per level | Exponential: the total of kills grows **x1.25 a level** from the unlock kills, rounded up (`HeroRoster.killsForLevel`, `LEVEL_KILLS`) |
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked away from a hut waits until you reach one, even with no hero deployed (3.9.1). Endless: anywhere, and a new hero joins at once |
 | Death | Comes back after **30 s** |
 | HUD | Each deployed hero has a row under the main panel: its health, or the seconds before it comes back (`Hud.drawHeroes`) |
 | Shaman's level | Does not count (only the hero's own level changes it) |
-| Where to see it | The hero panel shows its level, its health and damage bonus and the kills for the next level; the bestiary its level; a deployed hero that levels up shows its new level above it |
+| Where to see it | The hero panel shows its level, its strength ("Lv 10  x5.0") and the kills for the next level; the bestiary its level; a deployed hero that levels up shows its new level above it |
 | Rival shamans | The same rule for their heroes; a new level counts at once (4.20.22; until then at its next deploy or return) |
 | Boosts | War Cry, Rally and tamed healers apply to heroes too |
 
@@ -456,8 +456,8 @@ Total kills of its species for each hero level:
 
 | Hero level | 0 (unlock) | 1 | 2 | 3 | 4 | 5 | 8 | 10 | 12 | 15 | 18 | 20 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Health and damage, each | +0% | +5% | +10% | +15% | +20% | +25% | +40% | +50% | +60% | +75% | +90% | +100% |
-| Power | x1.00 | x1.08 | x1.15 | x1.23 | x1.31 | x1.40 | x1.66 | x1.84 | x2.02 | x2.32 | x2.62 | x2.83 |
+| Strength (power) | x1 | x1.4 | x1.8 | x2.2 | x2.6 | x3 | x4.2 | x5 | x5.8 | x7 | x8.2 | x9 |
+| Health and damage, each | x1 | x1.25 | x1.48 | x1.69 | x1.89 | x2.08 | x2.60 | x2.92 | x3.23 | x3.66 | x4.07 | x4.33 |
 | Regular species | 8 | 10 | 13 | 16 | 20 | 25 | 48 | 75 | 117 | 228 | 445 | 694 |
 | Elite, mini boss, boss | 3 | 4 | 5 | 6 | 8 | 10 | 18 | 28 | 44 | 86 | 167 | 261 |
 
@@ -466,8 +466,8 @@ the one it hunts most (level 20).
 
 Until 4.20.21 heroes had no levels and no limit (power x2.5 after 100 boss defeats, x4.7 after 3000). From 4.0.0 to 4.20.21
 the player's own heroes were also stronger than the panel said: both their health and their damage were multiplied by the
-power shown, so "x1.66" was really x2.15. Rival shamans' heroes had the right numbers; up to level 20 the new levels follow
-their old growth within 5%. In 4.20.22 a level gave +5% power instead (health and damage x1.59 each at level 20).
+power shown, so "x1.66" was really x2.15. Rival shamans' heroes had the right numbers; up to level 20 the levels of 4.20.23 to 4.20.37
+followed their old growth within 5%. In 4.20.22 a level gave +5% power instead (health and damage x1.59 each at level 20).
 
 The shaman and a lone hero against its wild boss: see [Bosses](#elites-mini-bosses-and-bosses).
 

@@ -53,7 +53,7 @@ public final class HeroPanel {
         String hint = w.mode.heroChangeHint();
         if (hint == null) {
             Gui.textCentered(g2, HeroRoster.UNLOCK_KILLS + " kills unlock a hero (elites and bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS
-                    + "). Each level: +5% health and damage, up to level " + HeroRoster.MAX_LEVEL + ". Click to deploy.",
+                    + "). Each level makes it stronger, up to x" + Math.round(HeroRoster.MAX_STRENGTH) + " at level " + HeroRoster.MAX_LEVEL + ". Click to deploy.",
                     gc.screenWidth / 2, py + 60, Gui.SMALL, Gui.MUTED);
         } else {
             Gui.textCentered(g2, hint, gc.screenWidth / 2, py + 60, Gui.SMALL_BOLD, canChange ? new Color(140, 220, 140) : new Color(255, 170, 110));
@@ -133,7 +133,7 @@ public final class HeroPanel {
                 Gui.text(g2, "Kills " + kills + "/" + HeroRoster.killsToUnlock(t), tx, cy + 50, Gui.SMALL, Gui.MUTED);
                 Gui.text(g2, "Locked", tx, cy + 66, Gui.SMALL, Gui.MUTED);
             } else {
-                Gui.text(g2, String.format(java.util.Locale.ROOT, "Lv %d +%.0f%%", r.level(t), (r.statMul(t) - 1) * 100), tx, cy + 47, Gui.SMALL_BOLD, Gui.GOLD);
+                Gui.text(g2, String.format(java.util.Locale.ROOT, "Lv %d  x%.1f", r.level(t), HeroRoster.strength(r.level(t))), tx, cy + 47, Gui.SMALL_BOLD, Gui.GOLD);
                 int lv = r.level(t);
                 Gui.text(g2, lv < HeroRoster.MAX_LEVEL ? "Kills " + kills + "/" + HeroRoster.killsForLevel(t, lv + 1) : "Max level", tx, cy + 61, Gui.SMALL, Gui.TEXT);
                 String status;
