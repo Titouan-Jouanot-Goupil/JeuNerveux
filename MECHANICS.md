@@ -13,9 +13,9 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
   **x1.59** (2 to the power 2/3).
 - **Slow steps inside a zone** (4.16.0, the user's ladder): from one species to the next the power grows **x1.25**
   at the zone's entrance up to **x2** for its strongest species (evenly in between, `Progression.stepPower`), so the
-  first species of a zone are close together and the last ones far apart. **Zones 1-2: x2 from each species to the next**
-  (4.20.35, the user: "make every normal species twice as strong as the one before", `Progression.EVEN_ZONES`), the Fox being
-  twice the Mole. Their elites, mini bosses and bosses did not move (health, damage, rewards): the user tunes them by hand, so
+  first species of a zone are close together and the last ones far apart. **Zones 1-2: x3 from each species to the next**
+  (4.20.36, the user: "i want a x3 ratio between species now"; x2 in 4.20.35; `Progression.EVEN_ZONES`, `EVEN_STEP`), the Fox being
+  3 times the Mole; zone 3's weakest species stays twice the Stag. Their elites, mini bosses and bosses did not move (health, damage, rewards): the user tunes them by hand, so
   they stay where the old ladder put them (`Progression.guardTop`). Each species then puts that power more
   into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
   damage, an assassin or a bomber the opposite).
@@ -26,16 +26,16 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
 
 | Zone | Regular species | Rungs | Power of its strongest vs the weakest mouse |
 |---|---|---|---|
-| 1 Whisper Meadow | 10 | 0 - 9 | x512 |
-| 2 Thornwood Forest | 9 | 10 - 18 | x2.6e5 |
-| 3 Mirefen Swamp | 10 | 19.0 - 25.2 | x3.7e7 |
-| 4 Sunscorch Dunes | 10 | 26.2 - 32.3 | x5.3e9 |
-| 5 Redrock Canyon | 10 | 33.3 - 39.5 | x7.6e11 |
-| 6 Howling Peaks | 8 | 40.5 - 45.3 | x4.2e13 |
-| 7 Frostveil Tundra | 10 | 46.3 - 52.4 | x6.0e15 |
-| 8 Glimmer Grotto | 9 | 53.4 - 58.9 | x5.3e17 |
-| 9 Ashen Wastes | 10 | 59.9 - 66.0 | x7.6e19 |
-| 10 Dragon's Maw | 7 | 67.0 - 71.1 | x2.6e21 |
+| 1 Whisper Meadow | 10 | 0 - 14.3 | x2.0e4 |
+| 2 Thornwood Forest | 9 | 15.8 - 28.5 | x3.9e8 |
+| 3 Mirefen Swamp | 10 | 29.5 - 35.7 | x5.5e10 |
+| 4 Sunscorch Dunes | 10 | 36.7 - 42.8 | x7.9e12 |
+| 5 Redrock Canyon | 10 | 43.8 - 50.0 | x1.1e15 |
+| 6 Howling Peaks | 8 | 51.0 - 55.8 | x6.2e16 |
+| 7 Frostveil Tundra | 10 | 56.8 - 62.9 | x8.8e18 |
+| 8 Glimmer Grotto | 9 | 63.9 - 69.4 | x7.8e20 |
+| 9 Ashen Wastes | 10 | 70.4 - 76.6 | x1.1e23 |
+| 10 Dragon's Maw | 7 | 77.6 - 81.7 | x3.8e24 |
 
 Stats of a species on rung r:
 
@@ -326,7 +326,7 @@ Base (`AdventureMode.SHAMAN_HP`, `SHAMAN_DMG`, `World.spawnPlayer`): **100 healt
 
 | Source | Effect | Where |
 |---|---|---|
-| **Level** | Health follows the damage of the creatures of the level **before** yours (4.1.0; levels 1 and 2 share 100 hp): x1.59 per rung, about **x3.2 per level** (a zone spans 4 levels and 7 to 10 rungs: x2.2 to x3.2). Level 5 = x32 (3 200 hp), level 8 = x812 (81 200 hp). The species of your level need 2 to 19 hits to kill you (mostly 3 to 8), the species one level above 1 to 5 (table below) | `Progression.shamanHpMul`, `World.refreshPlayerStats` |
+| **Level** | Health follows the damage of the creatures of the level **before** yours (4.1.0; levels 1 and 2 share 100 hp): x1.59 per rung, about **x3.2 per level** (a zone spans 4 levels and 5 to 7 rungs: x2.2 to x2.9; zones 1-2 since 4.20.36, 14 to 16 rungs: x6.2 and x4.9). Level 5 = x243 (24 300 hp), level 8 = x35 800 (3.58M hp). The species of your level need 2 to 19 hits to kill you (mostly 3 to 8), the species one level above 1 to 5 (table below) | `Progression.shamanHpMul`, `World.refreshPlayerStats` |
 | **Vitality** (camp, 25 ranks, x1.5 essence per rank) | **+12% health per rank** (rank 25 = x4; 20 minutes of a zone's essence buy rank 5 in zone 1, 15 in zone 10) | `World.applyUpgrades` |
 | Level up | Fully heals the shaman | `World.gainXp` |
 

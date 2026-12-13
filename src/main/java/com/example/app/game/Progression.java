@@ -8,7 +8,7 @@ package com.example.app.game;
  *   square root of the health times the damage per second, so health and damage both grow by {@link #RUNG_STAT} per
  *   rung (each role keeps its own split, see AnimalType).</li>
  *   <li>4.16.0, the user's new ladder: inside a zone each species is a little stronger than the one before it
- *   ({@link #stepPower}, x1.25 at the zone's start to x2 at its top; zones 1-2: x2 each, 4.20.35, the user); the zone's weakest species is
+ *   ({@link #stepPower}, x1.25 at the zone's start to x2 at its top; zones 1-2: {@link #EVEN_STEP} each, the user); the zone's weakest species is
  *   {@link #ENTRY_STEP} times the zone before's strongest (a hard step: it needs the zone boss's copy or hero).
  *   Elites, mini bosses and the boss sit above the zone's top (see AnimalType.layout).</li>
  *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
@@ -51,11 +51,17 @@ public final class Progression {
     public static final double ENTRY_STEP = 2.0;
 
     /**
-     * 4.20.35, the user, for zones 1 and 2: "make every normal species twice as strong as the one before". Zones 3-10 keep
-     * their own steps and start from there (their weakest species is still ENTRY_STEP times zone 2's strongest).
+     * The user, for zones 1 and 2: "make every normal species twice as strong as the one before" (4.20.35), then "i want a x3
+     * ratio between species now" (4.20.36), zone 2's weakest over zone 1's strongest too. Zones 3-10 keep their own steps and start
+     * from there (zone 3's weakest species is still ENTRY_STEP times zone 2's strongest).
      */
     public static final int EVEN_ZONES = 2;
-    public static final double EVEN_STEP = 2.0;
+    public static final double EVEN_STEP = 3.0;
+
+    /** Power of the weakest species of zone z over the strongest of the zone before. */
+    private static double entryStep(int z) {
+        return z < EVEN_ZONES ? EVEN_STEP : ENTRY_STEP;
+    }
 
     /** Power of species `index` (1 to n-1) of a zone of n species over species index-1. */
     public static double stepPower(int zone, int index, int n) {
@@ -105,7 +111,7 @@ public final class Progression {
             SIZE[z] = Math.max(1, z < natives.length ? natives[z] : 1);
             BASE[z] = b;
             TOP[z] = rungIn(z, b, SIZE[z] - 1);
-            b = TOP[z] + rungsOf(ENTRY_STEP);
+            b = TOP[z] + rungsOf(entryStep(z + 1));
             GUARD_BASE[z] = z < EVEN_ZONES ? guard : BASE[z];
             GUARD_TOP[z] = GUARD_BASE[z];
             for (int i = 1; i < SIZE[z]; i++) {

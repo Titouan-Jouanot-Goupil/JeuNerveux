@@ -1,7 +1,7 @@
 # Creatures of JeuNerveux. One line per creature.
 # Species ladder (see game/AnimalType.java and game/Progression.java, 4.16.0): inside its first zone, each species is
-# a little stronger than the line before it (power x1.25 at the zone's start rising to x2 at its top; zones 0 and 1: x2 from
-# each line to the next, 4.20.35, the user, their elites, mini bosses and bosses staying where they were), so keep each
+# a little stronger than the line before it (power x1.25 at the zone's start rising to x2 at its top; zones 0 and 1: x3 from
+# each line to the next, 4.20.36, the user, their elites, mini bosses and bosses staying where they were), so keep each
 # zone's lines from the weakest to the strongest. The weakest species of a zone is twice as strong as the strongest of
 # the zone before. The role only shapes a species (more health or more damage); every
 # role has the same power on the same rung.

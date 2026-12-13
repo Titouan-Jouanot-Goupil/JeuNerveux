@@ -16,6 +16,7 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-13, v4.20.36 (user: "i want a x3 ratio between species now"; "dont test"): x3 instead of x2, the rest as in the next line.
 - 2026-12-13, v4.20.35 (user: zones 1-2, every normal species x2 the one before; elites, mini bosses and bosses untouched, the user tunes them and
   does the testing): on paper a full army of the best species beats every zone 1-2 guard 100%. Zones 3-10 only moved up with the ladder. Do not
   run `BalanceSim tune` or `wins` before the user is done with the zone 1-2 guards.

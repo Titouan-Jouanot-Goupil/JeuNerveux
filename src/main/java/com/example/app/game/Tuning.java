@@ -36,6 +36,8 @@ public final class Tuning {
      * tune leaves alone and measures) stays on, the one of later zones is left out (it goes on top of the tune after).
      */
     public static int onBelowZone = Integer.MAX_VALUE;
+    /** Range of a multiplier (4.20.36: 1000 at most before, too low for the zone 2 guards now that the Stag is x1555 in health and damage). */
+    public static final double MUL_MIN = 1e-3, MUL_MAX = 1e6;
     /** Off: no hand tuning at all. */
     public static boolean on = true;
     /** Where the last save went (shown in the debug panel), or the error. */
@@ -125,7 +127,7 @@ public final class Tuning {
      */
     public static void change(World w, AnimalType t, int i, double factor) {
         double[] before = {t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg};
-        t.tune[i] = factor == 0 ? 1 : Math.max(1e-3, Math.min(1e3, t.tune[i] * factor));
+        t.tune[i] = factor == 0 ? 1 : Math.max(MUL_MIN, Math.min(MUL_MAX, t.tune[i] * factor));
         AnimalType.layout();
         rescaleLive(w, t, before);
     }

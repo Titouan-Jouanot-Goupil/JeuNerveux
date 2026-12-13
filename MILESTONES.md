@@ -104,6 +104,7 @@ Each milestone is one commit; the version is in the commit message.
 | M95 | v4.20.33 | The army heals wherever the camp hut's prompt shows: 4 tiles, was 2 (#37) | Done |
 | M96 | v4.20.34 | Half as many roaming elites at night, day and night texts up to date (#38) | Done |
 | M97 | v4.20.35 | Zones 1-2: every normal species twice as strong as the one before | Done |
+| M98 | v4.20.36 | Zones 1-2: x3 from each normal species to the next | Done |
 
 ---
 
@@ -1549,6 +1550,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M98 — v4.20.36: zones 1-2, x3 from each normal species to the next
+
+The user: "i want a x3 ratio between species now" (x2 in 4.20.35).
+- `Progression.EVEN_STEP` 3: x3 power (health and damage x2.08 each) from each species to the next, Mouse to Stag, the Fox 3 times the Mole.
+  The Mouse is unchanged; the Mole is x38 and the Stag x1478 stronger than in 4.20.35.
+- The 12 elites, mini bosses and bosses of zones 1-2 still keep every number they had in 4.20.34.
+- Zones 3-10 moved up with the ladder again (zone 3's weakest species stays twice the Stag): health, damage and experience x130, guards
+  included; same levels, packs, essence and gold. The shaman's health follows: level 5 x243 (x32 in 4.20.35), level 9 x174 000 (x2300).
+- The Tune tab's multipliers go up to x1 000 000 (1000 before): putting the zone 2 guards back where they were next to the Stag takes x1554
+  in health and damage (zone 1: x42).
+
+Checks: every number of the 152 creatures (Ladder.java, laddiff.awk): 18 steps of x3, no guard or elite of zones 1-2 changed. No test run, as
+the user asked ("dont test").
 
 ## M97 — v4.20.35: zones 1-2, every normal species twice as strong as the one before
 
