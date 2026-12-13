@@ -79,12 +79,6 @@ public final class Progression {
     /** First and last rung of each zone's regular species; BASE[ZONES] is where an eleventh zone would start. */
     private static final double[] BASE = new double[ZONES + 1], TOP = new double[ZONES];
     private static final int[] SIZE = new int[ZONES];
-    /**
-     * Where each zone's elites, mini bosses and boss are placed from: the rungs its regular species had before EVEN_ZONES. The
-     * user tunes those of zones 1-2 by hand (4.20.35: "don't touch elites, bosses and mini bosses"), so they keep the health
-     * and damage they had. Zones 3-10: the same as BASE and TOP.
-     */
-    private static final double[] GUARD_BASE = new double[ZONES], GUARD_TOP = new double[ZONES];
 
     static {
         int[] defaults = new int[ZONES];
@@ -106,18 +100,12 @@ public final class Progression {
 
     /** Called by {@link AnimalType} with the number of species native to each zone (first zone in creatures.csv). */
     static void setZoneSizes(int[] natives) {
-        double b = 0, guard = 0;
+        double b = 0;
         for (int z = 0; z < ZONES; z++) {
             SIZE[z] = Math.max(1, z < natives.length ? natives[z] : 1);
             BASE[z] = b;
             TOP[z] = rungIn(z, b, SIZE[z] - 1);
             b = TOP[z] + rungsOf(entryStep(z + 1));
-            GUARD_BASE[z] = z < EVEN_ZONES ? guard : BASE[z];
-            GUARD_TOP[z] = GUARD_BASE[z];
-            for (int i = 1; i < SIZE[z]; i++) {
-                GUARD_TOP[z] += rungsOf(slopeStep(i, SIZE[z]));
-            }
-            guard = GUARD_TOP[z] + rungsOf(ENTRY_STEP);
         }
         BASE[ZONES] = b;
     }
@@ -140,22 +128,6 @@ public final class Progression {
     /** Rung of the strongest species of zone z. */
     public static double topRung(int z) {
         return TOP[clampZone(z)];
-    }
-
-    /** Rung the elites, mini bosses and boss of zone z are placed from (see GUARD_TOP); zones 3-10: its strongest species'. */
-    public static double guardTop(int z) {
-        return GUARD_TOP[clampZone(z)];
-    }
-
-    /** Rung of the weakest species of the ladder guardTop belongs to. */
-    public static double guardBase(int z) {
-        return GUARD_BASE[clampZone(z)];
-    }
-
-    /** zoneFloat of guardTop on its own ladder: the essence and gold of a zone's elites, mini bosses and boss follow it. */
-    public static double guardZoneFloat(int z) {
-        double span = guardTop(z) - guardBase(z);
-        return clampZone(z) + span / (span + rungsOf(ENTRY_STEP));
     }
 
     /** Average rungs between two neighbouring species of zone z (spawn spreads are counted in species). */

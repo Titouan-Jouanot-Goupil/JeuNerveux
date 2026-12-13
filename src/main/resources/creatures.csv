@@ -117,12 +117,12 @@ obsidian_knight,Obsidian Knight,9,tank,melee,biped,1.4,2A2A3A,6A5E8A,10101A,FF40
 # Elites: rare strong species (about 1 pack in 25, one elite a pack, anywhere in their zone), weakest first per zone.
 # Their army copy is 2 to 4 times the zone's strongest regular species (ELITE_COPY_MIN/MAX); wild: x3 health
 # (ELITE_TANK), then fix_wild. Always tamed when killed; hero after 3 kills.
-thornback_hare,Thornback Hare,0,skirmisher,melee,quadruped,1.0,A88050,E8D4A8,6A4A28,5A8A3A,ears_long tail_puff spikes,true,1-1,1,,,,1,1,elite
-hornet_queen,Hornet Queen,0,flyer,flyer,insect,0.8,D89818,FFE070,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,,,,0.817,0.817,elite
-meadow_lynx,Meadow Lynx,0,assassin,melee,quadruped,1.0,C8A060,F4E4C0,8A6A38,2A2018,ears_pointy tail_up spots,true,1-1,1,,,,1.16,1.16,elite
-thorn_wolf,Thorn Wolf,1,skirmisher,melee,quadruped,1.15,4E5E3A,8A9A6A,2A3420,C04040,ears_pointy tail_bushy snout_long spikes glow_eyes,true,1-1,1,,,,1,1,elite
-shadow_owl,Shadow Owl,1,flyer,flyer,bird,0.95,3A2E4A,7A6A90,1A1424,F0D040,crest big_eyes glow_eyes,true,1-1,1,,,,1.03,1.03,elite
-bark_golem,Bark Golem,1,tank,melee,biped,1.5,6A4A2A,9A7A50,3A2614,7AC050,golem flower,true,1-1,1,,,,0.77,0.77,elite
+thornback_hare,Thornback Hare,0,skirmisher,melee,quadruped,1.0,A88050,E8D4A8,6A4A28,5A8A3A,ears_long tail_puff spikes,true,1-1,1,,,,1.08,1.08,elite
+hornet_queen,Hornet Queen,0,flyer,flyer,insect,0.8,D89818,FFE070,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,,,,1.13,1.13,elite
+meadow_lynx,Meadow Lynx,0,assassin,melee,quadruped,1.0,C8A060,F4E4C0,8A6A38,2A2018,ears_pointy tail_up spots,true,1-1,1,,,,0.949,0.949,elite
+thorn_wolf,Thorn Wolf,1,skirmisher,melee,quadruped,1.15,4E5E3A,8A9A6A,2A3420,C04040,ears_pointy tail_bushy snout_long spikes glow_eyes,true,1-1,1,,,,1.2,1.2,elite
+shadow_owl,Shadow Owl,1,flyer,flyer,bird,0.95,3A2E4A,7A6A90,1A1424,F0D040,crest big_eyes glow_eyes,true,1-1,1,,,,1.11,1.11,elite
+bark_golem,Bark Golem,1,tank,melee,biped,1.5,6A4A2A,9A7A50,3A2614,7AC050,golem flower,true,1-1,1,,,,0.505,0.505,elite
 venom_eel,Venom Eel,2,assassin,melee,serpent,1.0,2A6A6A,7AC0B0,143A3A,F0E040,venom spots,true,1-1,1,,,,1.38,1.38,elite
 gloom_moth,Gloom Moth,2,flyer,flyer,insect,0.9,6A5A7A,B0A0C0,3A2E44,E0F070,wings_bug glow,true,1-1,1,,,,1.1,1.1,elite
 snapjaw_turtle,Snapjaw Turtle,2,tank,melee,quadruped,1.3,5A6A30,9AA860,30381A,D0C080,short_legs snout_long hump scales,true,1-1,1,,,,0.872,0.872,elite
@@ -151,10 +151,10 @@ kobold_warlord,Kobold Warlord,9,brute,melee,biped,1.2,8A4020,C07040,4A1E0A,D0D0D
 # zone has fewer side gates than mini bosses. Army copy x2.5 and x3.5 the zone's strongest elite (MINI_COPY); wild: x8
 # health (MINI_TANK), then fix_wild. Always tamed when killed; hero after 3 kills; back 5 minutes after a kill.
 # base / summon: their escort.
-old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.338,0.506,miniboss,,0.79
-hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.287,0.5,miniboss,,0.78
-elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs neck_long,true,1-1,1,stag,,,0.447,0.685,miniboss,,0.76
-goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.412,0.64,miniboss,,0.74
+old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.399,0.597,miniboss,,0.68
+hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.341,0.593,miniboss,,0.63
+elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs neck_long,true,1-1,1,stag,,,0.561,0.859,miniboss,,0.57
+goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.514,0.798,miniboss,,0.53
 mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur,true,1-1,1,lizardman,,,0.894,0.505,miniboss,,0.23
 leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.695,0.502,miniboss,,0.30
 bandit_king,Bandit King,3,boss,summoner,biped,1.6,B89058,F0D8A8,5A4428,D0A020,hood bow,true,1-1,1,sand_bandit,sand_bandit,,1.15,0.645,miniboss,,0.25
@@ -172,8 +172,8 @@ fire_giant,Fire Giant,8,boss,melee,biped,2.4,6A2A1A,B05030,3A1008,FFC040,club fi
 # Zone bosses: guard the gate to the next zone, the strongest creature of their zone. Army copy x3 the zone's strongest
 # mini boss (BOSS_COPY; zone 10: its strongest elite); wild: x10 health (BOSS_TANK), then fix_wild. Always tamed when
 # killed; hero after 3 kills (it starts with the copy's stats); back 5 minutes after a kill.
-rat_king,Rat King,0,boss,summoner,quadruped,1.9,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs crown,true,1-1,1,rat,rat,9640C8,0.261,0.365,boss,,0.59
-alpha_fox,Alpha Fox,1,boss,charger,quadruped,2.1,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks crown,true,1-1,1,fox,fox,E63C1E,0.273,0.387,boss,,0.63
+rat_king,Rat King,0,boss,summoner,quadruped,1.9,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs crown,true,1-1,1,rat,rat,9640C8,0.346,0.485,boss,,0.32
+alpha_fox,Alpha Fox,1,boss,charger,quadruped,2.1,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks crown,true,1-1,1,fox,fox,E63C1E,0.384,0.544,boss,,0.34
 bog_hydra,Bog Hydra,2,boss,ranged,serpent,2.6,3E6A3A,8AB070,1E3A1E,E0F040,multi venom,true,1-1,1,viper,toad,,0.511,0.625,boss,,0.10
 sand_wyrm,Sand Wyrm,3,boss,charger,serpent,3.0,C89A4A,F0D08A,7A5A28,E04040,worm horns,true,1-1,1,sandworm,scorpion,,0.633,0.689,boss,,0.09
 canyon_behemoth,Canyon Behemoth,4,boss,charger,quadruped,2.8,7A4A2A,B07A50,3A2010,F4EEDC,horns mane hump tail_short,true,1-1,1,bison,ram,,0.698,0.692,boss,,0.07

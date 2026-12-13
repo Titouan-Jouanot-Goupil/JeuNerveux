@@ -15,8 +15,8 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
   at the zone's entrance up to **x2** for its strongest species (evenly in between, `Progression.stepPower`), so the
   first species of a zone are close together and the last ones far apart. **Zones 1-2: x3 from each species to the next**
   (4.20.36, the user: "i want a x3 ratio between species now"; x2 in 4.20.35; `Progression.EVEN_ZONES`, `EVEN_STEP`), the Fox being
-  3 times the Mole; zone 3's weakest species stays twice the Stag. Their elites, mini bosses and bosses did not move (health, damage, rewards): the user tunes them by hand, so
-  they stay where the old ladder put them (`Progression.guardTop`). Each species then puts that power more
+  3 times the Mole; zone 3's weakest species stays twice the Stag. Their elites, mini bosses and bosses follow since 4.20.39
+  (see [Zones 1-2](#zones-1-2-who-can-beat-the-elites-mini-bosses-and-bosses)). Each species then puts that power more
   into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
   damage, an assassin or a bomber the opposite).
 - **Hard entry:** the weakest species of a zone is **twice as powerful** as the strongest of the zone before
@@ -123,6 +123,36 @@ Bolt), a full army of the zone's strongest regular species (80% to 100% of its s
 | A mini boss, first defeat | the zone's elites | 1 in 3 |
 | The zone boss, first defeat | the zone's elites and mini bosses (the strongest 5) | 1 in 5 |
 | The next zone's weakest species | the same, plus one boss copy | about 1 in 5; 5% or less without the copy (4.19.0: 100% either way, no extra wild health) |
+
+### Zones 1-2: who can beat the elites, mini bosses and bosses
+
+4.20.39, the user: "The elites should not be beatable by species weaker than rabbit for zone 1", "mini bosses and bosses need at least
+a full army of 10 mole to be beaten". Zone 2 gets the same at the same places: elites from the Wildcat up (the 5th strongest
+species, like the Rabbit), mini bosses and boss from a full army of Stags (14). `BalanceSim rules` prints the table below, `rules tune`
+sets the strengths (4000 fights a point, first defeat, hand tuning left out). How often a full army wins:
+
+| Zone 1, 10 creatures | Bee Swarm | Rabbit | Squirrel | Hedgehog | Beetle | Mole | 8 Moles | 5 Moles | 10 Moles + heroes | 5 Moles + heroes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Thornback Hare | 2% | 14% | 73% | 100% | 100% | 100% | 100% | 100% | - | - |
+| Hornet Queen | 1% | 8% | 59% | 97% | 100% | 100% | 100% | 100% | - | - |
+| Meadow Lynx | 6% | 29% | 87% | 100% | 100% | 100% | 100% | 100% | - | - |
+| Old Grey Badger | 0% | 0% | 0% | 0% | 1% | 45% | 23% | 3% | 69% | 21% |
+| Hive Mother | 0% | 0% | 0% | 0% | 0% | 41% | 19% | 1% | 66% | 16% |
+| Rat King | 0% | 0% | 0% | 0% | 0% | 1% | 0% | 0% | 35% | 14% |
+
+| Zone 2, 14 creatures | Goblin Archer | Wildcat | Badger | Boar | Forest Spider | Stag | 12 Stags | 7 Stags | 14 Stags + heroes | 7 Stags + heroes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Thorn Wolf | 2% | 90% | 92% | 100% | 100% | 100% | 100% | 100% | - | - |
+| Shadow Owl | 2% | 90% | 90% | 100% | 100% | 100% | 100% | 100% | - | - |
+| Bark Golem | 0% | 63% | 87% | 100% | 100% | 100% | 100% | 100% | - | - |
+| Elder Stag | 0% | 0% | 0% | 0% | 4% | 44% | 30% | 3% | 62% | 11% |
+| Goblin Chief | 0% | 0% | 0% | 0% | 4% | 38% | 26% | 2% | 56% | 10% |
+| Alpha Fox | 0% | 0% | 0% | 0% | 0% | 2% | 1% | 0% | 33% | 11% |
+
+- Heroes: the zone's elites at a mini boss, its elites and mini bosses at the boss, each just unlocked. The bosses are tuned with them:
+  tuned without, 5 Moles and those heroes beat the Rat King 76% of the time.
+- The Meadow Lynx and the Shadow Owl stop at the power of the Mole and of the Stag: an elite is never above its zone's best species.
+- Mini boss and boss copies and heroes moved with the wild state (a boss is still x1.9 its copy). Rewards follow the ladder like everywhere.
 
 ### Hand tuning (the Tune tab)
 

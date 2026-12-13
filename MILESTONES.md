@@ -107,6 +107,7 @@ Each milestone is one commit; the version is in the commit message.
 | M98 | v4.20.36 | Zones 1-2: x3 from each normal species to the next | Done |
 | M99 | v4.20.37 | Packs of 1 to 6 creatures for every normal species, in every zone | Done |
 | M100 | v4.20.38 | Hero levels up to x9 strength at level 20 (#40) | Done |
+| M101 | v4.20.39 | Zones 1-2: elites, mini bosses and bosses tuned to the user's two rules | Done |
 
 ---
 
@@ -1552,6 +1553,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M101 — v4.20.39: zones 1-2, elites, mini bosses and bosses
+
+The user: "You can fine tune yourself zone 1 and 2": "The elites should not be beatable by species weaker than rabbit for zone 1", "mini bosses
+and bosses need at least a full army of 10 mole to be beaten".
+- They follow the x3 ladder again (`Progression.guardTop` of 4.20.35 removed), then `creatures.csv` fix_wild / fix_tamed set by the new
+  `BalanceSim rules tune`. Zone 2 at the same places: elites from the Wildcat up, mini bosses and boss from a full army of Stags.
+- Elites: a full army of Bee Swarms wins 1-6%, of Rabbits 8-29%, of Squirrels 59-87%. Never above the Mole or the Stag.
+- Mini bosses: 10 Moles win 41-45%, 8 Moles 19-23%, 10 Beetles 0-1%. Rat King: 10 Moles and the zone's heroes 35%, 10 Moles alone 1%.
+- Their rewards follow the ladder; the rival bots' odds (`win` column) measured again.
+
+Checks: simulator only, 4000 fights a number (MECHANICS.md, "Zones 1-2"); of the 152 creatures, only these 12 changed. Still true: wild elite = copy
+= hero; mini boss copy < wild; boss copy x1.9 below its wild state and above the mini bosses' copies. No play test (left to the user).
 
 ## M100 — v4.20.38: hero levels up to x9 strength
 

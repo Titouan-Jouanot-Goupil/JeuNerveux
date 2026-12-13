@@ -217,10 +217,9 @@ public final class AnimalType {
      * of their army copy; since 4.19.0 (the user) the wild state of a regular species or an elite is its army copy.
      * Elites, mini bosses and bosses (4.16.0): the rung of their army copy; the wild state of mini bosses and bosses
      * is fix_wild times the copy (and its kind's TANK times more health). Rewards follow
-     * `rewardRung` and `rewardZone`, its Progression.zoneFloat (special kinds: their zone's strongest species, zones 1-2 as it was
-     * until 4.20.34).
+     * `rewardRung` (special kinds: their zone's strongest species).
      */
-    private void place(double rung, double rewardRung, double rewardZone) {
+    private void place(double rung, double rewardRung) {
         this.rung = rung;
         double mul = Progression.rungMul(rung);
         baseTamedHp = BASE_HP * mul * hpShape * fixTamed;
@@ -236,7 +235,7 @@ public final class AnimalType {
             baseWildDmg = BASE_DMG * mul * dmgShape * fixWild;
         }
         applyTuning();
-        rewards(rewardRung, rewardZone);
+        rewards(rewardRung);
     }
 
     /**
@@ -250,7 +249,7 @@ public final class AnimalType {
         baseTamedHp = ref.baseTamedHp * LEGEND_HP * fixTamed;
         baseTamedDmg = ref.baseTamedDmg * LEGEND_DMG * fixTamed;
         applyTuning();
-        rewards(Progression.guardTop(ref.zone), Progression.guardZoneFloat(ref.zone));
+        rewards(Progression.topRung(ref.zone));
     }
 
     /** Ladder stats times the hand tuning (4.19.0, Tuning): wild, army copy and hero, each on its own. */
@@ -263,7 +262,7 @@ public final class AnimalType {
         heroDmg = baseTamedDmg * Tuning.mul(this, Tuning.HERO_DMG);
     }
 
-    private void rewards(double rewardRung, double rewardZone) {
+    private void rewards(double rewardRung) {
         double mul = Progression.rungMul(rewardRung);
         // A whole pack gives the rewards of its rung: big packs give less per creature
         double packs = switch (kind) {
@@ -274,8 +273,8 @@ public final class AnimalType {
             default -> 1;
         };
         xp = PACK_XP * mul * packs / averagePack();
-        essence = PACK_ESSENCE * Math.pow(ZONE_ESSENCE, rewardZone) * packs / averagePack();
-        gold = Item.PACK_GOLD * Math.pow(Item.ZONE_GOLD, rewardZone) * packs / averagePack();
+        essence = PACK_ESSENCE * Math.pow(ZONE_ESSENCE, Progression.zoneFloat(rewardRung)) * packs / averagePack();
+        gold = Item.PACK_GOLD * Math.pow(Item.ZONE_GOLD, Progression.zoneFloat(rewardRung)) * packs / averagePack();
     }
 
     private static double parseOr(String s, double def) {
@@ -314,7 +313,7 @@ public final class AnimalType {
     /**
      * Put every species on its rung and compute its stats (4.16.0, the user's new ladder). Regular species: CSV order
      * inside their first zone, weakest first, Progression.stepPower apart. Then, above the zone's strongest regular
-     * species (its top; zones 1-2: where it stood until 4.20.34, Progression.guardTop): elites (army copy ELITE_COPY_MIN to ELITE_COPY_MAX x the top, weakest first in CSV order),
+     * species (its top): elites (army copy ELITE_COPY_MIN to ELITE_COPY_MAX x the top, weakest first in CSV order),
      * mini bosses (MINI_COPY x SPECIAL_ANCHOR x the top), the boss (BOSS_COPY x the strongest mini boss, or x SPECIAL_ANCHOR
      * x the top in zone 10). A legend
      * copies its zone boss.
@@ -336,7 +335,7 @@ public final class AnimalType {
         int[] rank = new int[z10], eliteRank = new int[z10], miniRank = new int[z10];
         double[] topMini = new double[z10];
         for (int z = 0; z < z10; z++) {
-            topMini[z] = Progression.guardTop(z) + Progression.rungsOf(SPECIAL_ANCHOR);
+            topMini[z] = Progression.topRung(z) + Progression.rungsOf(SPECIAL_ANCHOR);
         }
         for (Kind k : new Kind[]{Kind.REGULAR, Kind.ELITE, Kind.MINIBOSS, Kind.BOSS}) {
             for (AnimalType t : ALL) {
@@ -344,25 +343,25 @@ public final class AnimalType {
                     continue;
                 }
                 int z = Math.min(t.zone, z10 - 1);
-                double guard = Progression.guardTop(z), zonePos = Progression.guardZoneFloat(z);
+                double top = Progression.topRung(z);
                 switch (k) {
                     case REGULAR -> {
                         t.zoneIndex = rank[z];
                         double r = Progression.speciesRung(z, rank[z]++);
-                        t.place(r, r, Progression.zoneFloat(r));
+                        t.place(r, r);
                     }
                     case ELITE -> {
                         double f = elites[z] > 1 ? eliteRank[z]++ / (double) (elites[z] - 1) : 1;
-                        double r = guard + Progression.rungsOf(ELITE_COPY_MIN * Math.pow(ELITE_COPY_MAX / ELITE_COPY_MIN, f));
-                        t.place(r, guard, zonePos);
+                        double r = top + Progression.rungsOf(ELITE_COPY_MIN * Math.pow(ELITE_COPY_MAX / ELITE_COPY_MIN, f));
+                        t.place(r, top);
                     }
                     case MINIBOSS -> {
                         int i = Math.min(MINI_COPY.length - 1, miniRank[z]++);
-                        double r = guard + Progression.rungsOf(SPECIAL_ANCHOR) + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
-                        t.place(r, guard, zonePos);
+                        double r = top + Progression.rungsOf(SPECIAL_ANCHOR) + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
+                        t.place(r, top);
                         topMini[z] = Math.max(topMini[z], r);
                     }
-                    default -> t.place(topMini[z] + Progression.rungsOf(BOSS_COPY), guard, zonePos);
+                    default -> t.place(topMini[z] + Progression.rungsOf(BOSS_COPY), top);
                 }
             }
         }

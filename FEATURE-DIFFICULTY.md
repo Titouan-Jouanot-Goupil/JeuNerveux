@@ -16,6 +16,12 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-13, v4.20.39 (user: « The elites should not be beatable by species weaker than rabbit for zone 1 », « mini bosses and bosses need at
+  least a full army of 10 mole to be beaten »): zone 1-2 elites and guards back on the new ladder (guardTop removed) and tuned with `BalanceSim
+  rules tune`, then `wins 1 2`. Zone 2 by analogy (Wildcat, 14 Stags), chosen by Claude. Bosses tuned WITH the elite and mini boss heroes: without, 5
+  Moles + heroes beat the Rat King 76%. Level matters a lot for elites: measured one level below the zone's end (4 / 8); at level 5 Bees win 5-28%.
+  Paper only. The user's tuning.csv had 2 rows (Thornback Hare x4.41, Hornet Queen x0.5, made on the old numbers) that break the rules on top.
+  Next: the user plays; then zones 3-10 (`tune` copies these win rates, `wins 3 10`) when they ask.
 - 2026-12-13, v4.20.38 (user, #40): hero level 20 = x9 strength (x2.83 before), +40% a level. Not tested (the user does). A lone level 20 guard hero will
   beat its wild guard far more often than 4.20.23's 20-64% in zones 1-2 (POWER-14).
 - 2026-12-13, v4.20.37 (user: "make every pack and species to spawn from single to 6 max"): every regular species 1-6 a pack, all zones. Not tested

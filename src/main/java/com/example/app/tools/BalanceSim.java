@@ -43,6 +43,7 @@ import java.util.function.DoubleUnaryOperator;
  *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim tune   (writes pack sizes
  *        and strength corrections into src/main/resources/creatures.csv)
  *   java ... BalanceSim solo    (the shaman and a boss hero alone against its wild boss, hero level 0 to 20)
+ *   java ... BalanceSim rules [tune]   (zones 1-2: which armies beat their elites and guards, the user's rules of 4.20.39)
  *   java ... BalanceSim cost    (every elite, mini boss and boss fight: win rate and share of the army lost in a win)
  *   java -Dsim.from=0.9 -Dsim.to=1.1 -Dsim.step=1.02 ... BalanceSim probe rat_king   (strengths around today's)
  * </pre>
@@ -1298,6 +1299,10 @@ public final class BalanceSim {
             report();
             return;
         }
+        if (args.length > 0 && args[0].equals("rules")) {
+            sandboxRules(args.length > 1 && args[1].equals("tune"));
+            return;
+        }
         if (args.length > 0 && args[0].equals("tuneguards")) {
             tuneGuardsOnly();
         }
@@ -1388,6 +1393,117 @@ public final class BalanceSim {
         writePacks(done);
         handTuning(true);
         System.out.println();
+    }
+
+    /**
+     * sandboxRules: how often a full army of the species just too weak for them (the Bee Swarm, one below the Rabbit) beats the elites
+     * of zones 1-2 (weakest first), and one of the zone's strongest species its mini bosses (weaker first) and, with the heroes of its elites and mini bosses, its boss: without
+     * them in the count, half an army and those heroes would beat it 3 times in 4.
+     */
+    private static final double[] RULE_ELITES = {0.02, 0.01, 0.005}, RULE_MINIS = {0.45, 0.40};
+    private static final double RULE_BOSS = 0.35;
+    private static final int RULE_TRIALS = 4000;
+
+    /** A full army of zone 1 or 2 for sandboxRules: 10 creatures in zone 1 (the user), and as close to the most it can be in zone 2 (14). */
+    private static int ruleArmy(int z) {
+        return bossFight(z)[1] - 1;
+    }
+
+    /**
+     * The shaman and n creatures of `species`, with no hero, against the first fight with an elite, mini boss (2 escorts, as live) or
+     * boss (3) whose wild stats are x mul: win ratio. His level: the zone's end at a mini boss or boss, one below at an elite (4 in
+     * zone 1, 8 in zone 2, the first level where ruleArmy is a full army); -Dsim.ruleLevel adds to it.
+     */
+    private static double ruleWin(AnimalType foe, double mul, AnimalType species, int n, int trials) {
+        return ruleWin(foe, mul, species, n, List.of(), trials);
+    }
+
+    /** The same fight with these heroes, just unlocked. */
+    private static double ruleWin(AnimalType foe, double mul, AnimalType species, int n, List<AnimalType> heroes, int trials) {
+        int[] e = bossFight(foe.zone);
+        e[0] += (foe.isElite() ? -1 : 0) + Integer.getInteger("sim.ruleLevel", 0);
+        double wins = 0;
+        for (int i = 0; i < trials; i++) {
+            List<U> foes = foe.isElite() ? pack(foe, 1, 1, mul, null, 1) : pack(escort(foe), foe.isMiniBoss() ? 2 : 3, foe.isMiniBoss() ? 2 : 3, 1, foe, mul);
+            wins += fight(army(e, species, n, null, 0, heroes, COPIES), foes)[3];
+        }
+        return wins / trials;
+    }
+
+    /**
+     * "rules" (4.20.39, the user, for zones 1-2: "The elites should not be beatable by species weaker than rabbit for zone 1",
+     * "mini bosses and bosses need at least a full army of 10 mole to be beaten"): every special fight of zones 1-2 against a full
+     * army of each regular species of its zone. Zone 2 at the same places: its elites from the 5th strongest species up (the
+     * Wildcat, as the Rabbit), its guards from a full army of its strongest (14 Stags). "rules tune" first sets their strength:
+     * the elites' (wild, army copy and hero alike, never over the zone's strongest species) against the species just below that one,
+     * the guards' against the strongest one (their copy and hero move with them, as far below them as before), at the rates of RULE_*,
+     * and writes creatures.csv. The hand tuning (tuning.csv) is left out;
+     * -Dsim.hand=true counts it in the tables.
+     */
+    private static void sandboxRules(boolean tune) throws Exception {
+        Tuning.on = !tune && Boolean.getBoolean("sim.hand");
+        AnimalType.layout();
+        List<AnimalType> done = new ArrayList<>();
+        for (int z = 0; z < SANDBOX_ZONES; z++) {
+            List<AnimalType> natives = AnimalType.natives(z);
+            AnimalType tooWeak = natives.get(natives.size() - 6), top = natives.getLast();
+            int n = ruleArmy(z), i = 0;
+            for (AnimalType t : tune ? AnimalType.elitesOf(z) : List.<AnimalType>of()) {
+                double target = RULE_ELITES[Math.min(i++, RULE_ELITES.length - 1)];
+                double s = tuneWild(m -> ruleWin(t, m, tooWeak, n, RULE_TRIALS), target);
+                double most = Progression.statMulOfPower(power(top, "tamed", 0) / power(t, "tamed", 0));
+                t.fixTamed = t.fixWild = round3(t.fixTamed * Math.min(s, most));
+                AnimalType.layout();
+                System.out.printf(Locale.ROOT, "%-16s elite: fix %.3f (x%.2f%s), x%.2f the power of %s%n", t.id, t.fixTamed, s, s > most ? " capped" : "",
+                        power(t, "tamed", 0) / power(top, "tamed", 0), top.id);
+                done.add(t);
+            }
+            i = 0;
+            List<AnimalType> guards = new ArrayList<>(minisByRung(z));
+            guards.add(AnimalType.bossOfZone(z));
+            for (AnimalType t : tune ? guards : List.<AnimalType>of()) {
+                double target = t.isMiniBoss() ? RULE_MINIS[Math.min(i++, RULE_MINIS.length - 1)] : RULE_BOSS;
+                List<AnimalType> heroes = t.isMiniBoss() ? List.of() : heroesFor(t, z);
+                double s = tuneWild(m -> ruleWin(t, m, top, n, heroes, RULE_TRIALS), target);
+                t.fixWild = round3(t.fixWild * s);
+                t.fixTamed = round3(t.fixTamed * s);
+                AnimalType.layout();
+                System.out.printf(Locale.ROOT, "%-16s %s: wild fix %.3f (x%.2f), wild x%.2f and copy x%.2f the power of %s%n", t.id, t.isMiniBoss() ? "mini boss" : "boss",
+                        t.fixWild, s, power(t, "wild", 0) / power(top, "tamed", 0), power(t, "tamed", 0) / power(top, "tamed", 0), top.id);
+                done.add(t);
+            }
+        }
+        if (tune) {
+            writePacks(done);
+        }
+        for (int z = 0; z < SANDBOX_ZONES; z++) {
+            List<AnimalType> natives = AnimalType.natives(z), foes = new ArrayList<>(AnimalType.elitesOf(z));
+            foes.addAll(minisByRung(z));
+            foes.add(AnimalType.bossOfZone(z));
+            AnimalType top = natives.getLast();
+            int n = ruleArmy(z);
+            StringBuilder head = new StringBuilder(String.format(Locale.ROOT, "%n| Zone %d, %d creatures, no hero |", z + 1, n)), line = new StringBuilder("|---|");
+            natives.forEach(a -> head.append(' ').append(a.displayName).append(" |"));
+            for (int k : new int[]{n - 2, n / 2}) {
+                head.append(' ').append(k).append(' ').append(top.displayName).append(" |");
+            }
+            for (int k : new int[]{n, n - 2, n / 2, 0}) {
+                head.append(' ').append(k).append(' ').append(top.displayName).append(" + heroes |");
+            }
+            line.append("---|".repeat(natives.size() + 6));
+            System.out.println(head + "\n" + line);
+            for (AnimalType t : foes) {
+                StringBuilder row = new StringBuilder("| " + t.displayName + " |");
+                natives.forEach(a -> row.append(' ').append(pct(ruleWin(t, 1, a, n, RULE_TRIALS))).append(" |"));
+                for (int k : new int[]{n - 2, n / 2}) {
+                    row.append(' ').append(pct(ruleWin(t, 1, top, k, RULE_TRIALS))).append(" |");
+                }
+                for (int k : new int[]{n, n - 2, n / 2, 0}) {
+                    row.append(' ').append(t.isElite() ? "-" : pct(ruleWin(t, 1, top, k, heroesFor(t, z), RULE_TRIALS))).append(" |");
+                }
+                System.out.println(row);
+            }
+        }
     }
 
     private static void tuneGuardsOnly() throws Exception {
