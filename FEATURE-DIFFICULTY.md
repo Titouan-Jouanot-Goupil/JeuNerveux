@@ -21,7 +21,17 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   rules tune`, then `wins 1 2`. Zone 2 by analogy (Wildcat, 14 Stags), chosen by Claude. Bosses tuned WITH the elite and mini boss heroes: without, 5
   Moles + heroes beat the Rat King 76%. Level matters a lot for elites: measured one level below the zone's end (4 / 8); at level 5 Bees win 5-28%.
   Paper only. The user's tuning.csv had 2 rows (Thornback Hare x4.41, Hornet Queen x0.5, made on the old numbers) that break the rules on top.
-  Next: the user plays; then zones 3-10 (`tune` copies these win rates, `wins 3 10`) when they ask.
+  The two rows were removed with the user's OK the same day.
+  Runs the user asked for (« you can check the time on paper and real with the bots »), 4.20.34 -> 4.20.39, 0 exceptions:
+  paper (PV -> PW, 24 bots each, 300 min): Rat King at a median 74 -> 82 min, both bosses 131 -> 157, under 120 min 5/24 -> 0/24.
+  live (AD 150 min -> AE 240 min, 48 bots): Rat King 92 -> 107, both 147 -> 187, under 120 min 11/48 -> 0/48, by 150 27 -> 4, by 240 46/48. Deaths a
+  bot 0.4 -> 1.6 in zone 1, 0.6 -> 2.5 in zone 2.
+  Rules in AE's real fights (rules.awk, rules2.awk on [LUCK] lines): every win had heroes. Elites: 26 of 635 zone 1 wins with an army under 10
+  Rabbits. Zone 1 mini bosses: 128 of 249 wins with an army (heroes left out) worth under 10 Moles, only 7 with the heroes counted: 5 levelled
+  heroes are worth ~8 Moles. Rat King 2 of 49, zone 2 guards 4 of 316. Won: Old Grey Badger 48%, Hive Mother 86%, Rat King 32%, Alpha Fox 45%,
+  zone 2 mini bosses 97-98%.
+  User decision, told all this and offered harder zone 1 mini bosses (heroes counted): « Its fine now ». Zones 1-2 stay as in 4.20.39.
+  Next, when the user asks: zones 3-10 (`tune` copies these win rates, then `wins 3 10`); packs must stay 1-6.
 - 2026-12-13, v4.20.38 (user, #40): hero level 20 = x9 strength (x2.83 before), +40% a level. Not tested (the user does). A lone level 20 guard hero will
   beat its wild guard far more often than 4.20.23's 20-64% in zones 1-2 (POWER-14).
 - 2026-12-13, v4.20.37 (user: "make every pack and species to spawn from single to 6 max"): every regular species 1-6 a pack, all zones. Not tested

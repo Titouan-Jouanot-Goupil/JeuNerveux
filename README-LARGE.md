@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.39.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.40.jar
 ```
 
 ### Launch options
@@ -291,7 +291,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 - **Side gates** (Adventure, 3.6.0): 8 cyan-marked gates join neighbouring zones out of order (meadow-swamp,
   forest-canyon, forest-peaks, swamp-ash, dunes-peaks, dunes-grotto, dunes-ash, peaks-grotto). A mini boss of the
   weaker zone stands about 12 tiles in front of each one with 2 escorts; its first defeat opens that gate for good
-  ("A side gate opens!"), then it comes back every 5 minutes like a boss (tamed copy, hero after 3 defeats).
+  ("A side gate opens!"), then it comes back every 5 minutes like a boss (tamed copy, hero after 3 defeats). A gate a
+  rival shaman opens stays open too, after your death as well (4.20.40, #41).
   The world map shows the gates once seen (route gold, side cyan, grey once open) and the mini boss in orange.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
   in the Shaman Camp), at the level you had (a death keeps it, 4.14.0) or the level expected there if higher, with

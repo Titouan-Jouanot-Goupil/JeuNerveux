@@ -108,6 +108,7 @@ Each milestone is one commit; the version is in the commit message.
 | M99 | v4.20.37 | Packs of 1 to 6 creatures for every normal species, in every zone | Done |
 | M100 | v4.20.38 | Hero levels up to x9 strength at level 20 (#40) | Done |
 | M101 | v4.20.39 | Zones 1-2: elites, mini bosses and bosses tuned to the user's two rules | Done |
+| M102 | v4.20.40 | Side gates opened by rivals stay open | Done |
 
 ---
 
@@ -1553,6 +1554,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M102 — v4.20.40: side gates opened by rivals stay open
+
+The user, #41: "The door between zone 1 and 3 was opened by a bot, i saw that i could go to zone 3, but after i died the door was closed again".
+- A side gate whose mini boss a rival beats is now kept open in the save (`AdventureMode.openSideGateShared`); it was open for the run only.
+- The first time you beat the mini boss of a gate a rival opened, it says "defeated!", not "defeated again!".
+- A gate that closed this way before this version opens again the next time anyone beats its mini boss.
+
+Checks: a hidden game (rival beats the guard, death, new run): closed in 4.20.39, open in 4.20.40, 0 exceptions. Lairs are not marked as beaten.
 
 ## M101 — v4.20.39: zones 1-2, elites, mini bosses and bosses
 

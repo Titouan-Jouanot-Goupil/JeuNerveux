@@ -526,6 +526,20 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         banner(who + " opened the way", "The gates to " + info.names[z + 1] + " are open", 4);
     }
 
+    /**
+     * A bot beat the mini boss of a side gate: it opens for everyone and stays open (side gates are shared). 4.20.40 (the user,
+     * #41: "after i died the door was closed again"): kept in the save, it was open for the run only.
+     */
+    private void openSideGateShared(WorldInfo.Gate gate) {
+        w.gc.tileM.openGate(gate.id);
+        SaveData save = SaveData.get();
+        if (!gate.lair && gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id]) {
+            save.sideGateOpen[gate.id] = true;
+            save.save();
+            System.out.printf("[GUARD] gate %d (zones %d-%d) opened by a rival: it stays open%n", gate.id, gate.a, gate.b);
+        }
+    }
+
     @Override
     public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
         if (phoenix.isUnit(victim)) {
@@ -544,7 +558,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         int guard = spawner.guardIndexOf(victim);
         if (guard >= 0) {
             spawner.onGuardKilled(guard);
-            w.gc.tileM.openGate(spawner.sideGates.get(guard).id);
+            openSideGateShared(spawner.sideGates.get(guard));
             bot.onMiniDefeated();
             return;
         }
@@ -1145,7 +1159,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
         System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
                 first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn);
-        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (first ? " defeated!" : " defeated again!"), Gui.GOLD, Effects.LARGE, 3);
+        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (w.heroes.kills[victim.type.ordinal()] > 1 ? " defeated again!" : " defeated!"), Gui.GOLD, Effects.LARGE, 3);
         if (!first) {
             return;
         }

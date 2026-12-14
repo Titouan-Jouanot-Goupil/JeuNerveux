@@ -332,7 +332,8 @@ elite; one of its weakest species wins less against the toughest (Bark Golem 86%
 
 **Respawn**: a defeated boss or mini boss comes back **5 minutes** of run time later
 (`OpenWorldSpawner.BOSS_RESPAWN`), and 5 minutes into every new run once beaten. Only the **first** defeat of a
-boss opens the zone's gates, moves the waystone and shows the banner; a side gate's mini boss opens its gate; a
+boss opens the zone's gates, moves the waystone and shows the banner; a side gate's mini boss opens its gate for good,
+whoever beats it, you or a rival shaman (kept in the save: 4.20.40, #41; a rival's closed again at your death before); a
 lair opens nothing. The timers are kept when the run is saved.
 
 **Ember Dragon**: its first defeat **wins the cycle** (+300 essence, "Victory!" banner) but the run goes on. When
