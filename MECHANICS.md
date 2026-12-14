@@ -20,7 +20,7 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
   into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
   damage, an assassin or a bomber the opposite).
 - **Hard entry:** the weakest species of a zone is **twice as powerful** as the strongest of the zone before
-  (`Progression.ENTRY_STEP`), and its packs are made much tankier (see [Packs](#packs-1-to-6-creatures)): you
+  (`Progression.ENTRY_STEP`), and its packs are made much tankier (see [Packs](#packs-1-to-10-creatures)): you
   need the zone boss's copy and the zone's elite and mini boss heroes to get in (see
   [Bosses](#elites-mini-bosses-and-bosses)).
 
@@ -55,7 +55,25 @@ issues #30 and #32) a regular species or an elite fights in the wild **exactly l
 army of the species just below it, so you climb the ladder one capture at a time. Nothing else (levels, camp)
 makes the army hit harder.
 
-### Packs: 1 to 6 creatures
+### Packs: 1 to 10 creatures
+
+**Zones 1-2, since 4.20.48** (the user: "the zone 2 is too easy, maybe the pack restriction : 1-6 is not good : adapt it, but 10 is the max", "for
+both zone 1 and 2"): the pack grows with the army you have there (4 to 8 creatures in zone 1, 11 to 15 in zone 2). Each size is as likely.
+
+| Species | Pack | The army of the species before wins (1-6 a pack, then now) |
+|---|---|---|
+| Mouse, Rat, Sparrow, Frog | 1-6 | 26-63%, same |
+| Bee Swarm, Rabbit, Squirrel | 1-7 | 25-37%, then 29-34% |
+| Hedgehog, Beetle, Mole | 1-8 | 26-53%, then 26-38% |
+| Fox, Owl | 3-9 | 100%, then 66% (Owl; the Fox with Rat King copies 100%) |
+| Goblin Archer | 3-8 | 100%, then 68% |
+| Forest Sprite, Wildcat, Badger | 4-10 | 100%, then 50-55% |
+| Boar, Stag | 5-10 | 100%, then 51-65% |
+| Forest Spider | 6-10 | 100%, then 79% |
+
+Without heroes (`BalanceSim`); five heroes just unlocked add 1 or 2 creatures to what the army beats. The small packs stay so that you, and the rivals, who
+choose what to hunt by its average pack, have something to start on: with 5-10 and more everywhere a rival never left a species. A full zone 2 army
+of a species still beats 10 of the same species. Elites, mini bosses, bosses and their escorts do not change. Past zone 2 packs stay at 1-6:
 
 **Since 4.20.37** (the user: "make every pack and species to spawn from single to 6 max") a pack of any regular species, in every zone, has
 **1 to 6** creatures, each size as likely (3.5 on average; 3-5 in zone 1, 4-8 in zone 2 and 8-10 past it before). An average pack gives the
@@ -96,7 +114,7 @@ over it, the boss on top.
 
 | Kind | Per zone | Where | Army copy (power) | Wild | Taming | Hero after |
 |---|---|---|---|---|---|---|
-| **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | = its army copy (4.19.0, the user; packs of 1 to 6, see [Packs](#packs-1-to-6-creatures)) | 50% (+5% per Taming rank) | 8 kills |
+| **Regular** | 7 - 10 | Packs along the zone's road, weakest at the entrance, strongest near the boss (`RoadProgress`) | Its rung | = its army copy (4.19.0, the user; packs of 1 to 10, see [Packs](#packs-1-to-10-creatures)) | 50% (+5% per Taming rank) | 8 kills |
 | **Elite** | 3 | **At its elite spot** (4.17.0, the user): one clearing a species **40-60 tiles** off the road (4.18.1, the user: out of sight from the road; was 12-30), past the zone's first quarter, the weakest elite nearest the entrance (`WorldInfo.eliteSpots`, a gold stone gate on both maps once seen or glimpsed, 4.20.25); always there, back **5 minutes** after a kill (`OpenWorldSpawner`), kept home by the bosses' 7-tile leash. Also at random: **at night only**, **1 in 25** (`World.naturalEliteChance`, 4.20.11, the user, #27: none by day; 1 in 12.5 until 4.20.34, the user, #38: "too many night elites"), **one elite a pack**, anywhere in the zone but the first quarter of its road (`AdventureMode.ELITE_MIN_PROGRESS`) | **0.5 to 1 times** the zone's strongest regular species (4.20.0, the user: « strong but not stronger then the best specie »; weakest elite x0.5, strongest x1; 2 to 4 times until 4.19.0); zones 3-10: then tuned, never above x1 | = its army copy (4.19.0, the user, #30; was x3 health, then tuned) | **Always** (4.20.28, the user, #33; was the taming chance) | 3 kills |
 | **Mini boss** | 2 (zones 1-9) | At a **side gate** (its first defeat opens the gate for good) or, in a zone with fewer side gates than mini bosses, at a **lair** (a clearing off the road, `WorldInfo.lairs`, an orange skull on both maps until beaten, 4.20.27); back 5 minutes after each defeat (`OpenWorldSpawner`, `AdventureMode.spawnGuard`); also Endless waves | **x10 and x14** the zone's strongest regular species (x2.5 and x3.5 where its strongest elite stood until 4.19.0) | x8 health, then tuned | **Always** | 3 kills |
 | **Zone boss** | 1 | Near the gate to the next zone (a red horned skull on both maps, grey once beaten, 4.20.27) | **x3** the zone's strongest mini boss (zone 10: x12 its strongest regular species) | x10 health, then tuned | **Always** | 3 kills |

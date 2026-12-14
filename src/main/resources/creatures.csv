@@ -11,8 +11,9 @@
 # body: quadruped, bird, insect, spider, scorpion, serpent, slime, biped, hopper, wisp, drake, dragon
 # colors: main, light, dark, accent (hex). features: look details separated by spaces.
 # fix_wild, fix_tamed: strength corrections for behaviors (exploders, healers, splitters...), so every species really
-# fights like its rung. pack: min-max animals per pack. Both are written by tools/BalanceSim tune. Every regular species: 1-6
-# (4.20.37, the user: "make every pack and species to spawn from single to 6 max"; elites stay one a pack).
+# fights like its rung. pack: min-max animals per pack. Both are written by tools/BalanceSim tune. Zones 2-9: 1-6
+# (4.20.37, the user: "make every pack and species to spawn from single to 6 max"; elites stay one a pack). Zones 0 and 1:
+# growing with the army, 1-6 to 6-10 (4.20.48, the user: "the pack restriction : 1-6 is not good : adapt it, but 10 is the max").
 # Since 4.19.0 (the user) regular species and elites fight in the wild like their army copy: their fix_wild equals
 # fix_tamed and they have no wild_hp; fix_wild and wild_hp only shape mini bosses and bosses.
 # weight: how often it spawns in its zones. base: escort of a boss (fallback). summon: escorts / summons.
@@ -25,21 +26,21 @@ mouse,Mouse,0,swarm,melee,quadruped,0.65,C9B9A6,F2E6D8,9C8C7A,E8A0A0,ears_round 
 rat,Rat,0,swarm,melee,quadruped,0.8,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs,true,1-6,3,,,,1.07,1.07
 sparrow,Sparrow,0,flyer,flyer,bird,0.6,8A6A4A,E8D8C0,4A3A2A,F2B040,small,true,1-6,2,,,,1.03,1.03
 frog,Frog,0,skirmisher,melee,hopper,0.7,5EA040,B8E080,2E6A20,F0E040,spots,false,1-6,2,,,,1,1
-bee,Bee Swarm,0,swarm,flyer,insect,0.55,F2C030,FFF0A0,2A2010,FFFFFF,stinger wings_bug venom stripes,true,1-6,2,,,,0.905,0.905
-rabbit,Rabbit,0|1,skirmisher,melee,quadruped,0.9,D9C3A5,FFF6E8,A89070,E8B0B0,ears_long tail_puff sitting,false,1-6,3,,,,1,1
-squirrel,Squirrel,0|1,ranged,ranged,quadruped,0.75,C0703A,F0D0A0,7A4020,8A5A30,ears_pointy tail_bushy sitting,false,1-6,2,,,,0.938,0.938
-hedgehog,Hedgehog,0,tank,melee,quadruped,0.75,6B5040,C8B090,3E2E24,2A2018,spikes ears_round short_legs,false,1-6,2,,,,0.78,0.78
-beetle,Beetle,0|1,tank,melee,insect,0.7,3E5A8A,6A8AC0,1E2A4A,A0C0F0,horn shell,false,1-6,3,,,,0.78,0.78
-mole,Mole,0,brute,melee,quadruped,0.85,4A3E36,7A6A5E,2A221E,E8A0A0,short_legs snout_long claws,false,1-6,5,,,,0.949,0.949
-fox,Fox,1,skirmisher,melee,quadruped,1.0,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks,true,1-6,3,,,,1,1
-owl,Owl,1,flyer,flyer,bird,0.8,8A6E50,D8C8A8,4A3A2A,F0D040,crest big_eyes,true,1-6,2,,,,1.03,1.03
-sprite,Forest Sprite,1,support,healer,wisp,0.7,A0F0A0,E8FFE8,50A050,FFFFFF,glow,false,1-6,1,,,,0.696,0.696
-goblin_archer,Goblin Archer,1|4,ranged,ranged,biped,0.9,6A9A40,A8D070,3A5A20,8A5A30,bow hood ears_pointy,true,1-6,2,,,,0.938,0.938
-wildcat,Wildcat,1,assassin,melee,quadruped,1.0,9A9AA6,E6E6EE,5E5E6A,E8A0A0,ears_pointy tail_up stripe,true,1-6,2,,,,1.16,1.16
-badger,Badger,1,tank,melee,quadruped,1.0,3A3A3E,E8E8E8,1A1A1E,FFFFFF,ears_round stripe_head short_legs claws,false,1-6,2,,,,0.778,0.778
-boar,Boar,1,brute,charger,quadruped,1.15,5C3E2C,8A6A52,3A2618,F4EEDC,ears_pointy tail_short tusks mane short_legs,true,1-6,2,,,,0.879,0.879
-forest_spider,Forest Spider,1|2,assassin,melee,spider,0.9,3A2A3A,6A5A6A,1A101A,E04040,venom,true,1-6,2,,,,0.929,0.929
-stag,Stag,1,brute,charger,quadruped,1.3,B07846,F0DCC0,7A4E28,8A6440,ears_pointy tail_puff antlers spots long_legs neck_long,false,1-6,5,,,,0.882,0.882
+bee,Bee Swarm,0,swarm,flyer,insect,0.55,F2C030,FFF0A0,2A2010,FFFFFF,stinger wings_bug venom stripes,true,1-7,2,,,,0.905,0.905
+rabbit,Rabbit,0|1,skirmisher,melee,quadruped,0.9,D9C3A5,FFF6E8,A89070,E8B0B0,ears_long tail_puff sitting,false,1-7,3,,,,1,1
+squirrel,Squirrel,0|1,ranged,ranged,quadruped,0.75,C0703A,F0D0A0,7A4020,8A5A30,ears_pointy tail_bushy sitting,false,1-7,2,,,,0.938,0.938
+hedgehog,Hedgehog,0,tank,melee,quadruped,0.75,6B5040,C8B090,3E2E24,2A2018,spikes ears_round short_legs,false,1-8,2,,,,0.78,0.78
+beetle,Beetle,0|1,tank,melee,insect,0.7,3E5A8A,6A8AC0,1E2A4A,A0C0F0,horn shell,false,1-8,3,,,,0.78,0.78
+mole,Mole,0,brute,melee,quadruped,0.85,4A3E36,7A6A5E,2A221E,E8A0A0,short_legs snout_long claws,false,1-8,5,,,,0.949,0.949
+fox,Fox,1,skirmisher,melee,quadruped,1.0,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks,true,3-9,3,,,,1,1
+owl,Owl,1,flyer,flyer,bird,0.8,8A6E50,D8C8A8,4A3A2A,F0D040,crest big_eyes,true,3-9,2,,,,1.03,1.03
+sprite,Forest Sprite,1,support,healer,wisp,0.7,A0F0A0,E8FFE8,50A050,FFFFFF,glow,false,4-10,1,,,,0.696,0.696
+goblin_archer,Goblin Archer,1|4,ranged,ranged,biped,0.9,6A9A40,A8D070,3A5A20,8A5A30,bow hood ears_pointy,true,3-8,2,,,,0.938,0.938
+wildcat,Wildcat,1,assassin,melee,quadruped,1.0,9A9AA6,E6E6EE,5E5E6A,E8A0A0,ears_pointy tail_up stripe,true,4-10,2,,,,1.16,1.16
+badger,Badger,1,tank,melee,quadruped,1.0,3A3A3E,E8E8E8,1A1A1E,FFFFFF,ears_round stripe_head short_legs claws,false,4-10,2,,,,0.778,0.778
+boar,Boar,1,brute,charger,quadruped,1.15,5C3E2C,8A6A52,3A2618,F4EEDC,ears_pointy tail_short tusks mane short_legs,true,5-10,2,,,,0.879,0.879
+forest_spider,Forest Spider,1|2,assassin,melee,spider,0.9,3A2A3A,6A5A6A,1A101A,E04040,venom,true,6-10,2,,,,0.929,0.929
+stag,Stag,1,brute,charger,quadruped,1.3,B07846,F0DCC0,7A4E28,8A6440,ears_pointy tail_puff antlers spots long_legs neck_long,false,5-10,5,,,,0.882,0.882
 leech,Leech,2,swarm,melee,serpent,0.6,4A2A2A,8A4A4A,2A1414,C06060,worm venom,true,1-6,2,,,,0.905,0.905
 mosquito,Mosquito Swarm,2,swarm,flyer,insect,0.5,4A4A3A,8A8A70,1A1A10,E04040,stinger wings_bug venom,true,1-6,2,,,,0.905,0.905
 toad,Toad,2,brute,melee,hopper,0.9,6A7A3A,A8B870,3A4A1E,C0A040,spots venom,false,1-6,3,,,,0.765,0.765

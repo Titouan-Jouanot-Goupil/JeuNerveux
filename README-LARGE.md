@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.47.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.48.jar
 ```
 
 ### Launch options
@@ -197,7 +197,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
   **kind**:
   - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (4.16.0: each one x1.25 as
     strong as the one before at the zone's entrance, up to x2 for its strongest; **zones 1-2: each one 3 times as strong as
-    the one before**, 4.20.36, the user, x2 in 4.20.35; a zone's weakest species is twice as strong as the strongest of the zone before). Packs hold **1 to 6** creatures in every zone (4.20.37, the user; up to 10 before); since 4.19.0 (the user,
+    the one before**, 4.20.36, the user, x2 in 4.20.35; a zone's weakest species is twice as strong as the strongest of the zone before). Packs grow with the army in zones 1-2, from **1-6** to **5-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 6** past them (4.20.37, the user; up to 10 before); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
   - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 25**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
@@ -598,7 +598,7 @@ so a target is a win rate, not the edge of a cliff. Zones 1-2 as of 4.20.21 (the
 bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller packs, more Moles, Beetles and Stags), zones 3-10 as
 of 4.20.0, still tuned to the sandbox of that time. Zones 1-2 are out of date here: their normal species are x3 each since
 4.20.36, and since 4.20.39 their elites lose only to the Rabbit and up (the Wildcat in zone 2), their mini bosses and bosses only to about a full army of
-Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". Heroes reach x9 strength at level 100 since 4.20.43 (at level 20 since 4.20.38; x2.83 in this table). Every pack has 1 to 6 creatures since 4.20.37 (3-8 in zones 1-2 and 8-10 past them in this table):
+Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". Heroes reach x9 strength at level 100 since 4.20.43 (at level 20 since 4.20.38; x2.83 in this table). Packs have 1 to 6 creatures since 4.20.37, and up to 10 in zones 1-2 since 4.20.48 (3-8 in zones 1-2 and 8-10 past them in this table):
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

@@ -16,6 +16,12 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-15, v4.20.48 (user: "the zone 2 is too easy, maybe the pack restriction : 1-6 is not good : adapt it, but 10 is the max", "for both zone 1 and 2"):
+  zone 1 packs 1-6 / 1-7 / 1-8, zone 2 3-9 (Fox, Owl), 3-8 (Archer), 4-10 (Sprite, Wildcat, Badger), 5-10 (Boar, Stag), 6-10 (Spider). Why zone 2 was
+  easy: the army of the species before loses from 3-4 creatures in zone 1 but only from 7-9 in zone 2 (armies of 11-15); now 50-79% a step (100%).
+  First try 5-10 / 6-10 / 8-10 dropped: rivals pick grounds by the average pack (ratio 0.6 live) and stalled on every species. Limit of the average
+  pack with 5 heroes: ~6 Archer, ~7 Owl, 7.7 Wildcat, 8.2 Badger, 9+ others. No 10-pack endangers a full zone 2 army of the same species.
+  Not run: bots (pace unknown, expect slower). BalanceSim PACK_MAX stays 6 (it only writes zones 3-10).
 - 2026-12-15, v4.20.47 (user: "the max number of species in our army should be 20"; 60 before): reached at the end of zone 3. BalanceSim report, 60 -> 20:
   zones 1-3 same; first defeats zone 5 mini 17-19 -> 5-7%, zone 7 17 -> 3%, zone 9 14-30 -> 1-2%, Ember Dragon 13 -> 1% (24 -> 3% with copies and hero);
   zones 3-10 elites and packs still ~100%. Zones 3-10 wait for the user's OK to be tuned.

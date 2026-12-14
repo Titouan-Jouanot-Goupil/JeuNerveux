@@ -116,6 +116,7 @@ Each milestone is one commit; the version is in the commit message.
 | M107 | v4.20.45 | No numbers in fights, all of them with F10 | Done |
 | M108 | v4.20.46 | A hero level every 100 kills | Done |
 | M109 | v4.20.47 | An army of 20 at most | Done |
+| M110 | v4.20.48 | Packs that grow with the army, 10 at most | Done |
 
 ---
 
@@ -1561,6 +1562,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M110 — v4.20.48: packs that grow with the army, 10 at most
+
+The user: "also the zone 2 is too easy, maybe the pack restriction : 1-6 is not good : adapt it, but 10 is the max", then "for both zone 1 and 2".
+- **Why it was easy:** on paper the army of the species before loses to packs of 3 or 4 in zone 1, but only from 7 to 9 in zone 2, where armies are
+  twice as big: with packs of 6 at most it won 100% of the time.
+- **Packs grow with the army, 10 at most.** Zone 1: 1-6 (Mouse to Frog), 1-7 (Bee Swarm, Rabbit, Squirrel), 1-8 (Hedgehog, Beetle, Mole). Zone 2: 3-9 (Fox,
+  Owl), 3-8 (Goblin Archer), 4-10 (Forest Sprite, Wildcat, Badger), 5-10 (Boar, Stag), 6-10 (Forest Spider). Zones 3-10 stay at 1-6.
+- Zone 2 steps won 50-79% of the time on paper (100% before), zone 1 26-49% (25-54%).
+- A pack gives the same experience, essence and gold as before, so a creature of a bigger pack gives less.
+- README-LARGE, MECHANICS.
+
+Checks: BalanceSim report (elites, mini bosses and bosses of zones 1-2 as before); the packs of a hidden game, all within their sizes; what a rival
+hunts with a full army of each species (bigger packs, tried first, stopped them climbing). Not measured: the rivals' pace.
 
 ## M109 — v4.20.47: an army of 20 at most
 
