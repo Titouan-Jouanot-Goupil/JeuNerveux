@@ -30,6 +30,14 @@ public final class DevMode {
         return unlocked && (panel || overlays);
     }
 
+    /**
+     * Every number of the game is shown (F10, 4.20.45, the user): damage dealt and taken, healing, health on the bars, the wild
+     * creatures' stats in the bestiary. Without it a fight shows no number at all.
+     */
+    public static boolean numbers() {
+        return unlocked && overlays;
+    }
+
     /** Title screen: the secret combination unlocks the debug mode for this session. */
     public static void checkSecret(GameCanvas gc) {
         if (!unlocked && gc.keyH.isPressed(KeyEvent.VK_D) && gc.keyH.isDown(KeyEvent.VK_CONTROL)

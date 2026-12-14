@@ -113,6 +113,7 @@ Each milestone is one commit; the version is in the commit message.
 | M104 | v4.20.42 | Call a beaten boss back in 10 seconds | Done |
 | M105 | v4.20.43 | Hero levels up to 100 | Done |
 | M106 | v4.20.44 | The debug panel as a tuning tool | Done |
+| M107 | v4.20.45 | No numbers in fights, all of them with F10 | Done |
 
 ---
 
@@ -1558,6 +1559,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M107 — v4.20.45: no numbers in fights, all of them with F10
+
+The user, 2026-12-15: "in debug mode + f10 we should view all the ancient data also without we should not see any damages value : when you attack,
+when you are attacked, when you are regenerated. But we see everything in debug + f10".
+- **In play:** no value on your hits, on the hits you take, on healers' heals or on potions (the "+25%" of 4.20.41 is gone too). Bars, rings and
+  texts without a value (LEVEL, Rally!, fled...) stay.
+- **With F10** (`DevMode.numbers()`, debug mode only): those values, the health on the shaman's and the heroes' bars, and the bestiary as it was before
+  4.20.41 (wild health and damage, pack size, details of the hovered species). F12 alone does not show them.
+- The F10 stats lines moved to the bottom left: the heroes' rows hid the first one.
+- README-LARGE, MECHANICS.
+
+Checks: every floating text of a fight recorded in a hidden game: no number without F10 nor with F12 alone, hits dealt, hits taken, heals and potion with
+it, none again once off; pictures of both bestiaries, the bars and every menu; 0 exceptions.
 
 ## M106 — v4.20.44: the debug panel as a tuning tool
 

@@ -637,7 +637,7 @@ public final class DebugPanel {
 
     private static void overlays(GameCanvas gc, Graphics2D g, World w, Rect r) {
         int y = r.y;
-        DevMode.overlays = toggle(gc, g, r.x, y, r.w, "Overlays on (F10)", DevMode.overlays);
+        DevMode.overlays = toggle(gc, g, r.x, y, r.w, "Overlays and every number (F10)", DevMode.overlays);
         y += 36;
         String[] names = DebugOverlay.NAMES;
         int half = (r.w - 8) / 2;

@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.44.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.45.jar
 ```
 
 ### Launch options
@@ -165,7 +165,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
 | U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
-| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed), killed and tamed counts; nothing else since 4.20.41 (#43): no wild stats, no pack size, no details (the game keeps running) |
+| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed), killed and tamed counts; nothing else since 4.20.41 (#43); with the debug mode's F10 (4.20.45, the user) the wild stats, the pack size and the details of the hovered line come back (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
@@ -791,6 +791,8 @@ Every tool used to build and test the game, inside the game, in Adventure and En
   `-Djn.dev=true` to the run configuration's VM options. In a shipped jar it is hidden: press **Ctrl+Alt+Shift+D on
   the title screen** to unlock it for that session ("Debug mode unlocked" shows under the title).
 - **F12** opens / closes the debug panel (right side; the game keeps running); **F10** turns the overlays on and off.
+  **F10 also shows every number** (4.20.45, the user; `DevMode.numbers()`): damage dealt and taken, healers' heals, what a potion
+  gives, health on the shaman's and the heroes' bars, and the whole bestiary. Without it a fight shows no number at all.
   With the overlays on, the minimap and the world map show every living creature, whatever the fog (4.20.6, the user,
   #10): wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures and shamans in their colour,
   your army green; the world map counts them. Only creatures that exist are shown: packs spawn near the shamans.
@@ -802,7 +804,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Army | (4.20.44, the user, #39) For the species picked in the list (same search and selection as the Spawn and Tune tabs): **add one** to the army, **fill** its free places or **replace it all** with it; **kill the army**, kill the heroes; its **hero's level** (0, -10, -1, +1, +10, 100: the kills that level takes, kept in the save; a locked hero is unlocked), deploy it on the spot or call it back |
 | Spawn | Searchable list of every species (click the search box and type; Enter or Esc ends), pack size 1-40, angry or calm, spawn a pack next to the shaman, the zone boss or a side gate mini boss of the selected species' zone; **Win chance** (4.20.44, the user, #39): 400 fights of the balance simulator (`BalanceSim.winChance`, away from the game loop, under half a second) between you, your army and your deployed heroes as they are now (level, gear, hero levels, hand tuning even unsaved), all at full health, and that pack (a mini boss comes with its 2 escorts, a boss with its 3); it counts health, damage, attack speed, size and behaviors, not the movement speed |
 | World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
-| Overlays | Stats line (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |
+| Overlays | Overlays and every number on or off (F10), then each overlay: stats lines at the bottom left (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |
 | Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
 | Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |

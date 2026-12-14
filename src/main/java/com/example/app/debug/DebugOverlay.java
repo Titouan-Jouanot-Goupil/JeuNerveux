@@ -140,7 +140,8 @@ public final class DebugOverlay {
         }
         if (on[STATS]) {
             List<String> lines = statsLines(gc, w);
-            int y = 178;
+            // Bottom left: the heroes' rows hid their first line at the top left (4.20.45), and the shaman stays in view
+            int y = gc.screenHeight - 118 - 16 * lines.size();
             g.setColor(new Color(0, 0, 0, 150));
             g.fillRect(6, y - 14, 460, 16 * lines.size() + 8);
             for (String s : lines) {

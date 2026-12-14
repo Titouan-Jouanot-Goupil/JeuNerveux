@@ -482,7 +482,7 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked away from a hut waits until you reach one, even with no hero deployed (3.9.1). Endless: anywhere, and a new hero joins at once |
 | Death | Comes back after **30 s** |
-| HUD | Each deployed hero has a row under the main panel: its health bar (no numbers on any health bar since 4.20.41, the user, #43), or the seconds before it comes back (`Hud.drawHeroes`) |
+| HUD | Each deployed hero has a row under the main panel: its health bar (no numbers on any health bar since 4.20.41, the user, #43, but with the debug mode's F10), or the seconds before it comes back (`Hud.drawHeroes`) |
 | Shaman's level | Does not count (only the hero's own level changes it) |
 | Where to see it | The hero panel shows its level, its strength ("Lv 50  x5.0") and the kills for the next level; a deployed hero that levels up shows its new level above it |
 | Rival shamans | The same rule for their heroes; a new level counts at once (4.20.22; until then at its next deploy or return) |
