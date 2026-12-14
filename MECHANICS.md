@@ -335,7 +335,10 @@ elite; one of its weakest species wins less against the toughest (Bark Golem 86%
 (`OpenWorldSpawner.BOSS_RESPAWN`), and 5 minutes into every new run once beaten. Only the **first** defeat of a
 boss opens the zone's gates, moves the waystone and shows the banner; a side gate's mini boss opens its gate for good,
 whoever beats it, you or a rival shaman (kept in the save: 4.20.40, #41; a rival's closed again at your death before); a
-lair opens nothing. The timers are kept when the run is saved.
+lair opens nothing. The timers are kept when the run is saved. **Calling one back** (4.20.42, the user, #42: "When we stay in the structure of a
+boss, it appears after 10 seconds (show the timer)"; mini bosses too, the user's choice): stay **10 s** inside its ring of stones (6.5 tiles for a
+boss, 4 for a mini boss) while it is beaten and it appears at once (`game/BossCall.java`); a bar shows the seconds at the top, a circle closes on the
+ground. Leaving the ring starts again from 10. Not for elites, and rival shamans do not do it.
 
 **Ember Dragon**: its first defeat **wins the cycle** (+300 essence, "Victory!" banner) but the run goes on. When
 that run ends (death, abandon, or "End run" in the pause menu) the next cycle starts: enemies +50% health and

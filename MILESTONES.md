@@ -110,6 +110,7 @@ Each milestone is one commit; the version is in the commit message.
 | M101 | v4.20.39 | Zones 1-2: elites, mini bosses and bosses tuned to the user's two rules | Done |
 | M102 | v4.20.40 | Side gates opened by rivals stay open | Done |
 | M103 | v4.20.41 | Less information in game | Done |
+| M104 | v4.20.42 | Call a beaten boss back in 10 seconds | Done |
 
 ---
 
@@ -1555,6 +1556,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M104 — v4.20.42: call a beaten boss back in 10 seconds
+
+The user, #42: "When we stay in the structure of a boss, it appears after 10 seconds (show the timer)"; asked, they chose bosses and mini bosses.
+- `game/BossCall.java`: 10 s inside the ring of stones of a beaten boss or mini boss (side gates and lairs) and it appears at its spot, instead of 5
+  minutes after its death. Same creature, same strength. Leaving the ring starts again; elites keep their 5 minutes; rivals do not call.
+- A bar with the seconds where its health bar will be, and a circle that closes on the ground.
+
+Checks: a hidden game, Rat King, Elder Stag (side gate) and Hive Mother (lair): back after 10.0 s with 295 s left to wait, no timer while alive, once
+out or at an elite spot, 0 exceptions; pictures.
 
 ## M103 — v4.20.41: less information in game
 

@@ -19,7 +19,9 @@ import java.util.List;
  */
 public final class SpotShrines {
 
-    private static final int ELITE = 0, MINI = 1, BOSS = 2;
+    static final int ELITE = 0, MINI = 1, BOSS = 2;
+    /** Height of a ring against its width, as drawn. */
+    static final double FLAT = 0.8;
     private static final int STONE = 0, TOTEM = 1, BRAZIER = 2;
     private static final Color[] RUNE = {new Color(255, 215, 90), new Color(255, 150, 60), new Color(255, 70, 50)};
     private static final Color STONE_BODY = new Color(128, 128, 136), STONE_LIGHT = new Color(165, 165, 172),
@@ -72,7 +74,7 @@ public final class SpotShrines {
     }
 
     /** Ring radius in tiles (inside the ground the world builder clears: 5 elite, 5-6 mini boss, 9 boss). */
-    private static double radius(int tier) {
+    static double radius(int tier) {
         return tier == ELITE ? 3.2 : tier == MINI ? 4.0 : 6.5;
     }
 
@@ -85,7 +87,7 @@ public final class SpotShrines {
         double twist = ((s.col * 73856093L ^ s.row * 19349663L) & 1023) / 1023.0 * Math.PI * 2;
         for (int i = 0; i < stones; i++) {
             double a = twist + i * Math.PI * 2 / stones;
-            add(list, w, s.x + Math.cos(a) * r, s.y + Math.sin(a) * r * 0.8, STONE, i * 1.7);
+            add(list, w, s.x + Math.cos(a) * r, s.y + Math.sin(a) * r * FLAT, STONE, i * 1.7);
         }
         if (s.tier == MINI) {
             for (int i = 0; i < 2; i++) {

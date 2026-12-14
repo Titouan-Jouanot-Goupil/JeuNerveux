@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.41.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.42.jar
 ```
 
 ### Launch options
@@ -287,7 +287,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health bar, without numbers like yours since 4.20.41 (#43) (or
   the seconds before they come back).
 - **Bosses**: the first defeat opens the zone's route gate for good and moves the waystone; the boss comes back
-  **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
+  **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero. Stay 10 s inside the
+  stones of a beaten boss or mini boss to call it back at once, with a timer (4.20.42, #42).
 - **Side gates** (Adventure, 3.6.0): 8 cyan-marked gates join neighbouring zones out of order (meadow-swamp,
   forest-canyon, forest-peaks, swamp-ash, dunes-peaks, dunes-grotto, dunes-ash, peaks-grotto). A mini boss of the
   weaker zone stands about 12 tiles in front of each one with 2 escorts; its first defeat opens that gate for good

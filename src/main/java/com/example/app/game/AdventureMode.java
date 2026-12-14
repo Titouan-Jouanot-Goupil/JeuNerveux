@@ -30,6 +30,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     private WorldInfo info;
     private OpenWorldSpawner spawner;
+    private BossCall bossCall;
     private int playerZone = -1;
     private int startZone;
     /** Spawn choice: species within this many species of the road target, gaussian weight of this spread (x the zone's mean step in rungs, 4.16.0). */
@@ -166,6 +167,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         for (int s = 0; s < spawner.eliteSpots.size(); s++) {
             spawner.spotEliteRespawnAt[s] = w.stats.time + (resumed && s < save.run.eliteRespawn.length ? save.run.eliteRespawn[s] : 0);
         }
+        bossCall = new BossCall(w, this, info, spawner);
         initBots(save);
         revealAround();
     }
@@ -418,6 +420,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             shrines = new SpotShrines(w.gc.tileM.regions.info, w.ts);
         }
         if (shrines != null) {
+            bossCall.drawGround(g2, camX, camY);
             shrines.draw(g2, w, camX, camY);
         }
         for (double[] h : huts) {
@@ -859,7 +862,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
      * The mini boss of a side gate or lair: one of its zone's (each side gate of a zone gets the next one of that
      * zone's list, then each lair), or null.
      */
-    private AnimalType miniOf(WorldInfo.Gate gate) {
+    AnimalType miniOf(WorldInfo.Gate gate) {
         List<AnimalType> minis = AnimalType.miniBossesOf(tier(gate.a));
         if (minis.isEmpty()) {
             return null;
@@ -1067,6 +1070,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 saveRun();
             }
         }
+        bossCall.update(dt);
         spawner.update(dt);
         phoenix.update(dt);
         merchants.update(dt, SaveData.get().calendar);
@@ -1230,6 +1234,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         Unit[] big = java.util.Arrays.copyOf(spawner.bosses, spawner.bosses.length + spawner.guards.length + 1);
         System.arraycopy(spawner.guards, 0, big, spawner.bosses.length, spawner.guards.length);
         big[big.length - 1] = phoenix.unit();
+        boolean bar = false;
         for (Unit b : big) {
             if (b != null && !b.dead && w.player != null
                     && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.angryAtPlayer))) {
@@ -1237,8 +1242,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
                 Gui.textCentered(g2, w.nameOf(b.type), bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));
                 Gui.bar(g2, bx, by + 18, bw, 12, b.hpRatio(), new Color(200, 40, 40), new Color(50, 15, 15, 220));
+                bar = true;
                 break;
             }
+        }
+        if (!bar) {
+            bossCall.drawHud(g2);     // the timer of a boss being called back (4.20.42)
         }
 
         if (bannerTimer > 0 && bannerTitle != null) {

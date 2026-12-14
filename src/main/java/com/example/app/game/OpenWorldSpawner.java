@@ -121,6 +121,18 @@ public final class OpenWorldSpawner {
         guardRespawnAt[k] = w.stats.time + respawnSeconds();
     }
 
+    /** The boss of zone z appears now (4.20.42, {@link BossCall}). */
+    void callBoss(int z) {
+        respawnAt[z] = w.stats.time;
+        timer = 0;
+    }
+
+    /** The mini boss of side gate k appears now. */
+    void callGuard(int k) {
+        guardRespawnAt[k] = w.stats.time;
+        timer = 0;
+    }
+
     /** Seconds before the mini boss of side gate k may appear again. */
     public double guardRespawnLeft(int k) {
         return Math.max(0, guardRespawnAt[k] - w.stats.time);
