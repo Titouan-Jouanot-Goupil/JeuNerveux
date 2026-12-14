@@ -193,7 +193,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         int[] ranks = save.upgrades.clone();
         ranks[Upgrade.COMPANIONS.ordinal()] = 0;
         w.applyUpgrades(ranks);
-        for (SaveData.Minion m : r.minions) {
+        List<SaveData.Minion> back = r.minions;
+        if (back.size() > w.army.cap) { // a save from before the limit of 20 (4.20.47): the strongest stay
+            back = back.stream().sorted(java.util.Comparator.comparingDouble(
+                    (SaveData.Minion m) -> -Progression.power(m.baseHp(), m.baseDmg() / m.atkInterval()))).limit(w.army.cap).toList();
+            System.out.println("[RESUME] army of " + r.minions.size() + " cut to its " + back.size() + " strongest");
+        }
+        for (SaveData.Minion m : back) {
             w.restoreMinion(m);
         }
         w.player.hp = Math.max(1, w.player.maxHp * Math.min(1, r.hpRatio));
@@ -201,7 +207,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         playerZone = startZone;
         save.zoneSeen[startZone] = true;
         banner("Welcome back", info.names[startZone], 3);
-        System.out.println("[RESUME] level " + r.level + ", " + r.minions.size() + " creatures, zone " + startZone + ", tile "
+        System.out.println("[RESUME] level " + r.level + ", " + back.size() + " creatures, zone " + startZone + ", tile "
                 + (int) (r.x / w.ts) + "," + (int) (r.y / w.ts) + ", explored cells " + w.fog.exploredCells());
     }
 

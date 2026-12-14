@@ -115,6 +115,7 @@ Each milestone is one commit; the version is in the commit message.
 | M106 | v4.20.44 | The debug panel as a tuning tool | Done |
 | M107 | v4.20.45 | No numbers in fights, all of them with F10 | Done |
 | M108 | v4.20.46 | A hero level every 100 kills | Done |
+| M109 | v4.20.47 | An army of 20 at most | Done |
 
 ---
 
@@ -1560,6 +1561,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M109 — v4.20.47: an army of 20 at most
+
+The user: "the max number of species in our army should be 20".
+- **An army holds 20 creatures at most** (60 before), heroes not counted: 3 + level + Leadership until then, so from around the end of zone 3. Read as
+  creatures, not as different species. The rivals the same; they stop buying Leadership once there, and the camp says "20 at most".
+- A save with more creatures (yours or a rival's) keeps its 20 strongest.
+- README-LARGE, MECHANICS.
+
+Checks: a save with an army of 30 and a rival with 30 in a hidden game (the 5 strongest of yours kept), levels 1 to 200, taming past 20, rivals with
+endless essence; pictures of every menu; 0 exceptions. On paper (BalanceSim report, 60 then 20): zones 1-3 unchanged; from zone 5 on the mini bosses and
+bosses are much harder (first defeat against a mini boss of zone 7: 17% to 3%, the Ember Dragon 13% to 1%). Zones 3-10 not tuned for it.
 
 ## M108 — v4.20.46: a hero level every 100 kills
 

@@ -9,7 +9,7 @@ package com.example.app.game;
 public enum Upgrade {
     //          name           description per rank                       max  base  growth
     VITALITY   ("Vitality",    "+12% shaman health",                       25,  20,   1.50),
-    LEADERSHIP ("Leadership",  "+1 army size",                             10,  20,   3.00),
+    LEADERSHIP ("Leadership",  "+1 army size (" + World.MAX_ARMY + " at most)",                       10,  20,   3.00),
     COMPANIONS ("Companions",  "Start each run with +1 tamed creature",      5,  60,   2.50),
     SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   2.00),
     WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   2.20),

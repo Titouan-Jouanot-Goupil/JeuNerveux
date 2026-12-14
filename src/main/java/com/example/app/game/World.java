@@ -139,7 +139,8 @@ public class World {
     /** XP of a species below the shaman's level: times this for each level of difference. */
     public static final double XP_BELOW_LEVEL = 0.5;
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
-    public static final int MAX_ARMY = 60;
+    /** Most creatures in an army, heroes not counted; the rivals too (4.20.47, the user: "the max number of species in our army should be 20"; 60 before). */
+    public static final int MAX_ARMY = 20;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
     public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); elites, mini bosses and bosses: always
     /** Share of new packs that are an elite species (1 in 25). */

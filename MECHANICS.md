@@ -427,7 +427,13 @@ The shaman's **damage never grows**: 12 per hit at every level. He is a leader, 
 
 ### Size
 
-army size = **3 + level + Leadership rank**, at most **60** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`).
+army size = **3 + level + Leadership rank**, at most **20** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`), heroes not counted (4.20.47, the
+user: "the max number of species in our army should be 20"; 60 before). The rivals follow it too, and stop buying Leadership once there. Reached
+around level 13 with 4 Leadership ranks (the end of zone 3), level 17 without. A save with more creatures keeps its 20 strongest.
+
+On paper (`BalanceSim`, 60 then 20): nothing changes in zones 1-3; past them the same full army meets the same guards with fewer creatures.
+First defeats fall from 17-27% to 4-25% in zones 4-6 for mini bosses, from 14-30% to 0-3% in zones 7-9, from 3-9% to 1-7% for bosses (Ember Dragon
+13% to 1%). With 3 copies and the hero: bosses 37-72% (49-74% before), the Ember Dragon 3% (24%). Zones 3-10 are not tuned for it yet.
 
 | Source | Effect |
 |---|---|
@@ -611,7 +617,7 @@ essence is spent first, then the camp's, and the rank applies at once (Companion
 | Upgrade | Per rank | Max | First rank (essence) | Each rank costs | Affects |
 |---|---|---|---|---|---|
 | Vitality | +12% health | 25 | 20 | x1.5 | Shaman health |
-| Leadership | +1 army size | 10 | 20 | **x3** | Army size |
+| Leadership | +1 army size (20 at most) | 10 | 20 | **x3** | Army size |
 | Companions | +1 starting creature | 5 | 60 | x2.5 | Army at start |
 | Swiftness | +5% speed, -8% dash cooldown | 5 | 30 | x2 | Shaman movement |
 | Wisdom | +10% XP | 5 | 40 | x2.2 | Leveling speed |

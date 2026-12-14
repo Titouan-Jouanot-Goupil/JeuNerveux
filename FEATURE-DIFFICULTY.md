@@ -16,6 +16,9 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-15, v4.20.47 (user: "the max number of species in our army should be 20"; 60 before): reached at the end of zone 3. BalanceSim report, 60 -> 20:
+  zones 1-3 same; first defeats zone 5 mini 17-19 -> 5-7%, zone 7 17 -> 3%, zone 9 14-30 -> 1-2%, Ember Dragon 13 -> 1% (24 -> 3% with copies and hero);
+  zones 3-10 elites and packs still ~100%. Zones 3-10 wait for the user's OK to be tuned.
 - 2026-12-15, v4.20.46 (user): every hero level takes the same 100 kills (38 for the special kinds). Heroes stay near x1 for most of a game: at the 78
   kills a species of a 150 min live bot level 0 (level 31, x3.5 in 4.20.43), its most hunted one (830) level 8 (x1.6). Pace of bots and guard win
   rates not measured since 4.20.39; expect slower ones (their guard wins had heroes). Run them only if the user asks.
