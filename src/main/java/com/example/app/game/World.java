@@ -1829,6 +1829,26 @@ public class World {
         return 1 + 0.08 * gear[Item.WAR_PAINT.ordinal()];
     }
 
+    /** Debug panel (4.20.44, #39): the shaman gets this level, up or down, with full health and no experience towards the next. */
+    public void setLevel(int to) {
+        level = Math.max(1, Math.min(200, to));
+        xp = 0;
+        stats.level = level;
+        refreshPlayerStats();
+        if (player != null && !player.dead) {
+            player.hp = player.maxHp;
+        }
+        updateArmyCap();
+    }
+
+    /** Debug panel: the game speed is at 0 (4.20.44): nothing moves, but what the panel adds appears. */
+    public void whileFrozen() {
+        if (!paused) {
+            flushAdds();
+            processDeaths();
+        }
+    }
+
     /** Levels raise the shaman's health only (it follows the creatures' damage); his damage never grows. */
     public void refreshPlayerStats() {
         if (player == null) {

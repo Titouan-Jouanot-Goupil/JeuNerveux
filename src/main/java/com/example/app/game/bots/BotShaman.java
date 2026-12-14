@@ -427,7 +427,7 @@ public final class BotShaman {
      */
     public double oddsAgainst(AnimalType foe) {
         double win = foe.win > 0 ? foe.win : foe.isElite() ? ELITE_ODDS : foe.isMiniBoss() ? MINI_ODDS : BOSS_ODDS;
-        double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG);
+        double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG) * Tuning.mul(foe, Tuning.ATTACK_SPEED);
         double ref = foe.isElite() ? refPower(foe.zone, List.of()) : refPower(foe.zone, refHeroes(foe.zone, !foe.isMiniBoss()));
         return odds(win, ref * byHand);
     }

@@ -158,12 +158,13 @@ sets the strengths (4000 fights a point, first defeat, hand tuning left out). Ho
 ### Hand tuning (the Tune tab)
 
 Since 4.19.0 (the user: "a complete tool that i can use in game while debugging"), every species can be tuned by
-hand on top of the ladder (`game/Tuning.java`, the debug panel's **Tune** tab, F12): six multipliers, **health and
+hand on top of the ladder (`game/Tuning.java`, the debug panel's **Tune** tab, F12): ten multipliers, **health and
 damage** of its **wild** state, its **army copy** and its **hero** (when unlocked; a hero still levels up with its
-kills from there), each on its own (all 1: wild = army copy = hero for regular species and elites), and its **wild pack
+kills from there), each on its own (all 1: wild = army copy = hero for regular species and elites), its **attack speed, movement speed, reach
+and size** (4.20.44, the user, #39: one each for the three states together), and its **wild pack
 size** (new packs). A change applies at once to the creatures of that species in the world, wild, tamed and heroes,
 the bots' too (their health ratio kept). They are kept in `tuning.csv` (`id,wild_hp,wild_dmg,army_hp,army_dmg,
-hero_hp,hero_dmg,pack`, read at start: the user's game folder first, then the one shipped in `src/main/resources`).
+hero_hp,hero_dmg,pack,attack_speed,speed,reach,size`, files without the last four read the same; read at start: the user's game folder first, then the one shipped in `src/main/resources`).
 `tools.BalanceSim` reports with it; while it tunes (`tune`, `tuneguards`) it leaves out the hand tuning of zones 3-10,
 so a tune never undoes it.
 

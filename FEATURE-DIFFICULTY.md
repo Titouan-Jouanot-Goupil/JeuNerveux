@@ -16,6 +16,11 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-14, v4.20.44 (#39): the debug panel's Win chance (Spawn tab) runs BalanceSim.winChance on the army as it is in the game, live hand tuning included.
+  Same fight model as `rules`, but with the player's real abilities and gear, and the game's escorts (mini boss 2; `rules` and `guardCost` fight 3): 10
+  Moles against the Old Grey Badger 57% in the test save (War Cry and Spirit Bolt), 29-32% without abilities.
+- 2026-12-14, v4.20.43 (#40): heroes x9 at level 100 (10 000 kills, 3 750 for the special kinds): the same kills give a weaker hero than in 4.20.38-42.
+  The bots' times above were measured before it.
 - 2026-12-13, v4.20.39 (user: « The elites should not be beatable by species weaker than rabbit for zone 1 », « mini bosses and bosses need at
   least a full army of 10 mole to be beaten »): zone 1-2 elites and guards back on the new ladder (guardTop removed) and tuned with `BalanceSim
   rules tune`, then `wins 1 2`. Zone 2 by analogy (Wildcat, 14 Stags), chosen by Claude. Bosses tuned WITH the elite and mini boss heroes: without, 5

@@ -55,6 +55,11 @@ public class KeyHandler implements KeyListener {
         rightPressed = isDown(Keybinds.Action.RIGHT);
     }
 
+    /** The keys that went down count for one step only: several steps in this frame (debug game speed, 4.20.44). */
+    public void clearPressed() {
+        java.util.Arrays.fill(pressed, false);
+    }
+
     /** True while one of the keys of the action is held. */
     public boolean isDown(Keybinds.Action a) {
         return Keybinds.anyDown(this, a);

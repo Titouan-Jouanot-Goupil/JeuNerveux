@@ -109,7 +109,9 @@ public final class AnimalType {
     public final int[] zones;
     public final int zone;               // first zone = tier
     public final String role, behavior, body;
-    public final double size, atk, speed, reach;
+    /** Size in tiles, seconds between attacks, speed in pixels a second, reach in tiles: the species' own (base*) times the hand tuning. */
+    public double size, atk, speed, reach;
+    private final double baseSize, baseAtk, baseSpeed, baseReach;
     private final double hpShape, dmgShape;
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
@@ -119,8 +121,8 @@ public final class AnimalType {
      */
     public double heroHp, heroDmg;
     private double baseWildHp, baseWildDmg, baseTamedHp, baseTamedDmg;
-    /** Hand tuning (Tuning, debug panel Tune tab): six multipliers, and a wild pack size (0 = none). */
-    public final double[] tune = {1, 1, 1, 1, 1, 1};
+    /** Hand tuning (Tuning, debug panel Tune tab): ten multipliers (Tuning.NAMES), and a wild pack size (0 = none). */
+    public final double[] tune = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
     public int tunePackMin, tunePackMax;
     /** Index of a regular species among its zone's (0 = the weakest; -1 for the special kinds). */
     public int zoneIndex = -1;
@@ -176,7 +178,7 @@ public final class AnimalType {
         role = f[3].trim();
         behavior = f[4].trim();
         body = f[5].trim();
-        size = Double.parseDouble(f[6].trim());
+        baseSize = size = Double.parseDouble(f[6].trim());
         main = Integer.parseInt(f[7].trim(), 16);
         light = Integer.parseInt(f[8].trim(), 16);
         dark = Integer.parseInt(f[9].trim(), 16);
@@ -207,9 +209,9 @@ public final class AnimalType {
         double shape = boss ? 1 : Progression.statMulOfPower(ROLES.get("skirmisher").power() / r.power());
         hpShape = r.hp() * shape;
         dmgShape = r.dmg() * shape;
-        atk = r.atk();
-        speed = r.speed() * (features.contains("slow") ? 0.75 : 1) * (features.contains("fast") ? 1.25 : 1);
-        reach = r.reach();
+        baseAtk = atk = r.atk();
+        baseSpeed = speed = r.speed() * (features.contains("slow") ? 0.75 : 1) * (features.contains("fast") ? 1.25 : 1);
+        baseReach = reach = r.reach();
     }
 
     /**
@@ -260,6 +262,11 @@ public final class AnimalType {
         tamedDmg = baseTamedDmg * Tuning.mul(this, Tuning.ARMY_DMG);
         heroHp = baseTamedHp * Tuning.mul(this, Tuning.HERO_HP);
         heroDmg = baseTamedDmg * Tuning.mul(this, Tuning.HERO_DMG);
+        // 4.20.44: the same for the three states
+        atk = baseAtk / Tuning.mul(this, Tuning.ATTACK_SPEED);
+        speed = baseSpeed * Tuning.mul(this, Tuning.SPEED);
+        reach = baseReach * Tuning.mul(this, Tuning.REACH);
+        size = baseSize * Tuning.mul(this, Tuning.SIZE);
     }
 
     private void rewards(double rewardRung) {

@@ -24,12 +24,12 @@ import java.util.Locale;
 
 /**
  * Debug panel (F12, development only, see {@link DevMode}): every tool used to build and test the game, at run time.
- * Tabs: cheats, spawning, the world (clock, seasons, bosses, teleport), overlays, the autopilot, the dev tools
+ * Tabs: cheats, the army and its heroes, spawning, the world (clock, seasons, bosses, teleport), overlays, the autopilot, the dev tools
  * (balance simulator, world picture) and the console log. Immediate-mode UI like the other panels.
  */
 public final class DebugPanel {
 
-    public static final String[] TABS = {"Cheats", "Spawn", "World", "Overlays", "Autopilot", "Tools", "Log", "Bots", "Tune"};
+    public static final String[] TABS = {"Cheats", "Army", "Spawn", "World", "Overlays", "Autopilot", "Tools", "Log", "Bots", "Tune"};
     private static int tab;
     /** Spawn tab: species filter, scroll, selection and pack size. */
     private static final StringBuilder search = new StringBuilder();
@@ -113,13 +113,14 @@ public final class DebugPanel {
         Rect r = new Rect(x + 14, cy, W - 28, h - (cy - y) - 10);
         switch (tab) {
             case 0 -> cheats(gc, g, w, r);
-            case 1 -> spawn(gc, g, w, r);
-            case 2 -> world(gc, g, w, r);
-            case 3 -> overlays(gc, g, w, r);
-            case 4 -> autopilot(gc, g, w, r);
-            case 5 -> tools(gc, g, r);
-            case 6 -> lines(g, r, LogCapture.last(400), "Console (last 400 lines, wheel to scroll)");
-            case 7 -> bots(gc, g, w, r);
+            case 1 -> army(gc, g, w, r);
+            case 2 -> spawn(gc, g, w, r);
+            case 3 -> world(gc, g, w, r);
+            case 4 -> overlays(gc, g, w, r);
+            case 5 -> autopilot(gc, g, w, r);
+            case 6 -> tools(gc, g, r);
+            case 7 -> lines(g, r, LogCapture.last(400), "Console (last 400 lines, wheel to scroll)");
+            case 8 -> bots(gc, g, w, r);
             default -> tune(gc, g, w, r);
         }
         wheel = 0;
@@ -132,6 +133,10 @@ public final class DebugPanel {
 
     /** A compact button (small bold font); the current tab and on switches are drawn gold. */
     private static boolean btn(GameCanvas gc, Graphics2D g, int x, int y, int w, String label, boolean enabled) {
+        return btn(gc, g, x, y, w, label, enabled, label.startsWith("[x]") || label.equals(TABS[tab]));
+    }
+
+    private static boolean btn(GameCanvas gc, Graphics2D g, int x, int y, int w, String label, boolean enabled, boolean gold) {
         boolean hover = enabled && Gui.hover(gc, x, y, w, 24);
         g.setColor(!enabled ? Gui.BUTTON_DISABLED : (hover ? Gui.BUTTON_HOVER : Gui.BUTTON));
         g.fillRoundRect(x, y, w, 24, 8, 8);
@@ -141,7 +146,7 @@ public final class DebugPanel {
         g.setFont(f);
         String s = Gui.fit(g, label, f, w - 8);
         FontMetrics fm = g.getFontMetrics();
-        g.setColor(enabled ? (label.startsWith("[x]") || label.equals(TABS[tab]) ? Gui.GOLD : Gui.TEXT) : Gui.MUTED);
+        g.setColor(enabled ? (gold ? Gui.GOLD : Gui.TEXT) : Gui.MUTED);
         g.drawString(s, x + (w - fm.stringWidth(s)) / 2, y + 17);
         if (hover && gc.mouseH.leftClickClicked) {
             gc.mouseH.consumeLeftClick();
@@ -179,11 +184,22 @@ public final class DebugPanel {
             DevTools.killNearby(w, 12);
         }
         y += 32;
-        if (button(gc, g, r.x, y, half, "+1 level") && alive) {
-            DevTools.levelUp(w, 1);
+        // 4.20.44 (the user, #39): the shaman's level goes up and down, and the game's speed
+        Gui.text(g, "Your level " + w.level, r.x, y + 17, Gui.SMALL_BOLD, Gui.TEXT);
+        int lw = (r.w - 92 - 5 * 4) / 6;
+        for (int i = 0; i < LEVEL_STEPS.length; i++) {
+            if (button(gc, g, r.x + 92 + i * (lw + 4), y, lw, (LEVEL_STEPS[i] > 0 ? "+" : "") + LEVEL_STEPS[i]) && alive) {
+                DevTools.changeLevel(w, LEVEL_STEPS[i]);
+            }
         }
-        if (button(gc, g, x2, y, half, "+5 levels") && alive) {
-            DevTools.levelUp(w, 5);
+        y += 32;
+        Gui.text(g, "Game speed", r.x, y + 17, Gui.SMALL_BOLD, DebugFlags.gameSpeed != 1 ? Gui.GOLD : Gui.TEXT);
+        int first = 64, sw = (r.w - 92 - first - 4 * 4) / 4;
+        for (int i = 0; i < SPEEDS.length; i++) {
+            if (btn(gc, g, i == 0 ? r.x + 92 : r.x + 96 + first + (i - 1) * (sw + 4), y, i == 0 ? first : sw, SPEED_NAMES[i], true, DebugFlags.gameSpeed == SPEEDS[i])) {
+                DebugFlags.gameSpeed = SPEEDS[i];
+                System.out.println("[DEBUG] game speed " + SPEED_NAMES[i]);
+            }
         }
         // The shaman's damage per hit (4.20.20)
         y += 32;
@@ -231,14 +247,14 @@ public final class DebugPanel {
         if (button(gc, g, r.x, y, half, "Reveal the whole map") && w.fog != null) {
             DevTools.revealFog(w);
         }
-        if (button(gc, g, x2, y, half, "Fill the army (zone's best)") && alive) {
+        if (button(gc, g, x2, y, half, "Fill army (zone's best)") && alive) {
             DevTools.fillArmy(w);
         }
         y += 40;
-        label(g, String.format(Locale.ROOT, "Level %d   xp %.0f / %.0f   army %d / %d   essence (camp) %d   gold %.0f",
-                w.level, w.xp, w.xpForNext(), w.army.size(), w.army.cap, save.essence, save.gold), r.x, y);
+        label(g, String.format(Locale.ROOT, "xp %s / %s   army %d / %d   essence (camp) %s",
+                Gui.num(w.xp), Gui.num(w.xpForNext()), w.army.size(), w.army.cap, Gui.num(save.essence)), r.x, y);
         y += 18;
-        label(g, "Camp ranks apply when the next run starts. Essence goes to the save slot.", r.x, y);
+        label(g, "Camp ranks apply when the next run starts.", r.x, y);
     }
 
     private static List<AnimalType> filtered() {
@@ -250,6 +266,58 @@ public final class DebugPanel {
             }
         }
         return out;
+    }
+
+    /**
+     * Army tab (4.20.44, the user, #39): "add possibility to kill our army and fill our army with what we want, also add
+     * which specie we want to our army", and the level of its heroes.
+     */
+    private static void army(GameCanvas gc, Graphics2D g, World w, Rect r) {
+        int y = speciesList(gc, g, r, r.y, Math.max(4, (r.h - 250) / 20), false);
+        AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
+        boolean alive = w.player != null && !w.player.dead, can = t != null && alive;
+        long same = t == null ? 0 : w.army.minions.stream().filter(u -> u.type == t).count();
+        label(g, (t == null ? "Click a species." : t.displayName + ": " + same + " in your army.") + "   Army " + w.army.size() + " / " + w.army.cap, r.x, y + 4);
+        y += 14;
+        int third = (r.w - 16) / 3, half = (r.w - 8) / 2;
+        if (btn(gc, g, r.x, y, third, "Add one", can)) {
+            DevTools.addToArmy(w, t, 1);
+        }
+        if (btn(gc, g, r.x + third + 8, y, third, "Fill the army", can)) {
+            DevTools.addToArmy(w, t, Integer.MAX_VALUE);
+        }
+        if (btn(gc, g, r.x + 2 * (third + 8), y, third, "Replace it all", can)) {
+            DevTools.replaceArmy(w, t);
+        }
+        y += 30;
+        if (btn(gc, g, r.x, y, half, "Kill my army", alive)) {
+            DevTools.killArmy(w, false);
+        }
+        if (btn(gc, g, r.x + half + 8, y, half, "Kill my heroes", alive)) {
+            DevTools.killArmy(w, true);
+        }
+        y += 34;
+        boolean unlocked = t != null && w.heroes.isUnlocked(t);
+        int level = unlocked ? w.heroes.level(t) : 0;
+        Gui.text(g, t == null ? "Hero level" : "Hero " + t.displayName + (unlocked ? String.format(Locale.ROOT, ": level %d, strength x%.1f",
+                level, com.example.app.game.HeroRoster.strength(level)) : ": locked"), r.x, y + 12, Gui.SMALL_BOLD, unlocked ? Gui.GOLD : Gui.TEXT);
+        y += 18;
+        int hw = (r.w - 5 * 4) / 6, max = com.example.app.game.HeroRoster.MAX_LEVEL;
+        int[] to = {0, level - 10, level - 1, level + 1, level + 10, max};
+        String[] names = {"0", "-10", "-1", "+1", "+10", String.valueOf(max)};
+        for (int i = 0; i < to.length; i++) {
+            if (btn(gc, g, r.x + i * (hw + 4), y, hw, names[i], can)) {
+                DevTools.heroLevel(w, t, to[i]);
+            }
+        }
+        y += 30;
+        boolean out = t != null && w.heroes.deployed[t.ordinal()];
+        if (btn(gc, g, r.x, y, half, out ? "Call this hero back" : "Deploy this hero", can)) {
+            DevTools.toggleHero(w, t);
+        }
+        Gui.textRight(g, "Heroes " + w.heroes.deployedCount() + " / " + com.example.app.game.HeroRoster.MAX_DEPLOYED, r.x + r.w - 4, y + 17, Gui.SMALL, Gui.MUTED);
+        y += 34;
+        label(g, DevTools.armyNote.isEmpty() ? "Hero levels are kept in your save." : DevTools.armyNote, r.x, y + 8);
     }
 
     private static void spawn(GameCanvas gc, Graphics2D g, World w, Rect r) {
@@ -277,6 +345,21 @@ public final class DebugPanel {
         }
         if (button(gc, g, r.x + 2 * (third + 8), y, third, "Gate mini boss") && t != null && alive && w.mode instanceof AdventureMode adv) {
             adv.debugSpawnGuard(t.zone);
+        }
+        // 4.20.44 (the user, #39): the simulator's odds, without fighting
+        y += 32;
+        if (btn(gc, g, r.x, y, r.w, t == null ? "Win chance (click a species)" : "Win chance: my army against " + packCount + " " + t.displayName,
+                t != null && alive && !DevTools.oddsRunning())) {
+            DevTools.winChance(w, t, packCount);
+        }
+        y += 42;
+        if (!DevTools.oddsTitle.isEmpty()) {
+            Gui.text(g, DevTools.oddsText, r.x, y, Gui.SMALL_BOLD, Gui.GOLD);
+            label(g, DevTools.oddsTitle, r.x, y + 16);
+            label(g, DevTools.oddsSide, r.x, y + 32);
+        } else {
+            label(g, "400 simulated fights, everyone at full health.", r.x, y);
+            label(g, "They do not count the movement speed.", r.x, y + 16);
         }
     }
 
@@ -328,6 +411,12 @@ public final class DebugPanel {
     private static final double[] FACTORS = {0.5, 0.8, 0.95, 1.05, 1.25, 2};
     /** Cheats tab, shaman attack buttons (0: reset). */
     private static final double[] ATTACK_FACTORS = {0.5, 0.8, 1.25, 2, 10, 0};
+    private static final int[] LEVEL_STEPS = {-10, -5, -1, 1, 5, 10};
+    private static final double[] SPEEDS = {0, 0.5, 1, 2, 4};
+    private static final String[] SPEED_NAMES = {"Freeze", "x0.5", "x1", "x2", "x4"};
+    /** Tune tab: the attack speed, speed, reach and size are shown instead of health and damage (4.20.44). */
+    private static boolean tuneBody;
+    private static final String[] BODY_NAMES = {"Attack speed", "Movement speed", "Reach", "Size"};
     private static final String[] VARIANTS = {"Wild", "Army copy", "Hero"};
 
     /**
@@ -346,16 +435,22 @@ public final class DebugPanel {
             Gui.text(g, Gui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + where + ")", Gui.SMALL_BOLD, r.w), r.x, y + 6,
                     Gui.SMALL_BOLD, Gui.GOLD);
             y += 14;
+            int table = y;
+            if (tuneBody) {
+                bodyCells(gc, g, w, t, r, y);
+            }
             // Wild / army copy / hero rows: health and damage cells (click to pick), power against the zone's strongest
             AnimalType top = AnimalType.strongestOf(Math.min(t.zone, 9));
             double ref = Progression.power(top.tamedHp, top.tamedDmg / top.atk);
             double[] hps = {t.hp, t.tamedHp, t.heroHp}, dmgs = {t.dmg, t.tamedDmg, t.heroDmg};
             int c0 = r.x + 74, cw = 104;
-            Gui.text(g, "Health", c0 + 4, y + 8, Gui.SMALL, Gui.MUTED);
-            Gui.text(g, "Damage", c0 + cw + 8, y + 8, Gui.SMALL, Gui.MUTED);
-            Gui.textRight(g, "Power", r.x + r.w - 4, y + 8, Gui.SMALL, Gui.MUTED);
+            if (!tuneBody) {
+                Gui.text(g, "Health", c0 + 4, y + 8, Gui.SMALL, Gui.MUTED);
+                Gui.text(g, "Damage", c0 + cw + 8, y + 8, Gui.SMALL, Gui.MUTED);
+                Gui.textRight(g, "Power", r.x + r.w - 4, y + 8, Gui.SMALL, Gui.MUTED);
+            }
             y += 12;
-            for (int v = 0; v < 3; v++) {
+            for (int v = 0; v < 3 && !tuneBody; v++) {
                 Gui.text(g, VARIANTS[v], r.x, y + 16, Gui.SMALL_BOLD, Gui.TEXT);
                 for (int c = 0; c < 2; c++) {
                     int cell = v * 2 + c, cx = c0 + c * (cw + 4);
@@ -375,26 +470,34 @@ public final class DebugPanel {
                         r.x + r.w - 4, y + 15, Gui.SMALL, Gui.TEXT);
                 y += 26;
             }
-            label(g, "Power vs the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
+            int half = (r.w - 8) / 2;
+            y = table + 90;
+            label(g, tuneBody ? "The same for the wild one, the army copy and the hero." : "Power vs the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
             y += 14;
-            tuneBoth = toggle(gc, g, r.x, y, r.w, "Health and damage together", tuneBoth);
+            if (!tuneBody) {
+                tuneBoth = toggle(gc, g, r.x, y, half, "Both together", tuneBoth);
+            }
+            if (button(gc, g, tuneBody ? r.x : r.x + half + 8, y, tuneBody ? r.w : half, tuneBody ? "Back to health and damage" : "Speeds, reach, size...")) {
+                tuneBody = !tuneBody;
+                tuneCell = tuneBody ? Tuning.ATTACK_SPEED : Tuning.WILD_HP;
+            }
+            boolean pair = tuneBoth && !tuneBody;
             y += 30;
             // Multiply the picked cell (or row)
             int fw = (r.w - 5 * 4) / 6;
             for (int i = 0; i < FACTORS.length; i++) {
                 if (button(gc, g, r.x + i * (fw + 4), y, fw, "x" + (FACTORS[i] == (int) FACTORS[i] ? String.valueOf((int) FACTORS[i]) : String.valueOf(FACTORS[i])))) {
                     Tuning.change(w, t, tuneCell, FACTORS[i]);
-                    if (tuneBoth) {
+                    if (pair) {
                         Tuning.change(w, t, tuneCell ^ 1, FACTORS[i]);
                     }
                     tuneDirty = true;
                 }
             }
             y += 30;
-            int half = (r.w - 8) / 2;
-            if (button(gc, g, r.x, y, half, tuneBoth ? "Reset row" : "Reset cell")) {
+            if (button(gc, g, r.x, y, half, pair ? "Reset row" : "Reset cell")) {
                 Tuning.change(w, t, tuneCell, 0);
-                if (tuneBoth) {
+                if (pair) {
                     Tuning.change(w, t, tuneCell ^ 1, 0);
                 }
                 tuneDirty = true;
@@ -435,6 +538,25 @@ public final class DebugPanel {
         Gui.textRight(g, tuned + " species tuned", r.x + r.w - 4, y + 17, Gui.SMALL, Gui.MUTED);
         y += 30;
         label(g, Tuning.lastSave.isEmpty() ? "Zones 1-2 = your sandbox: Save, then Tools > tune." : Tuning.lastSave, r.x, y + 6);
+    }
+
+    /** Tune tab, second page (4.20.44, the user, #39): attack speed, movement speed, reach and size, one row each (click to pick). */
+    private static void bodyCells(GameCanvas gc, Graphics2D g, World w, AnimalType t, Rect r, int y) {
+        String[] values = {String.format(Locale.ROOT, "a hit every %.2f s", t.atk), String.format(Locale.ROOT, "%.1f tiles a second", t.speed / w.ts),
+                String.format(Locale.ROOT, "%.2f tiles", t.reach), String.format(Locale.ROOT, "%.2f tiles", t.size)};
+        for (int i = 0; i < BODY_NAMES.length; i++) {
+            int cell = Tuning.ATTACK_SPEED + i, ry = y + i * 22;
+            double m = t.tune[cell];
+            g.setColor(cell == tuneCell ? new Color(90, 110, 150) : Gui.BUTTON);
+            g.fillRoundRect(r.x, ry, r.w, 20, 6, 6);
+            Gui.text(g, BODY_NAMES[i], r.x + 6, ry + 14, Gui.SMALL_BOLD, Gui.TEXT);
+            Gui.text(g, values[i], r.x + 126, ry + 14, Gui.SMALL, Gui.TEXT);
+            Gui.textRight(g, String.format(Locale.ROOT, "x%.2f", m), r.x + r.w - 6, ry + 14, Gui.SMALL, m != 1 ? Gui.GOLD : Gui.TEXT);
+            if (Gui.hover(gc, r.x, ry, r.w, 20) && gc.mouseH.leftClickClicked) {
+                gc.mouseH.consumeLeftClick();
+                tuneCell = cell;
+            }
+        }
     }
 
     /** A stat with a decimal under 100 (a mouse hits for 5.2), else the game's short form (1.09K). */

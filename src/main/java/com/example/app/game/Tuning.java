@@ -16,7 +16,8 @@ import java.util.Locale;
  * Hand tuning of the species (4.19.0, the user: "a complete tool that i can use in game while debugging that allows me
  * to tune in game the health, strength of species and number per pack, along with each variant for wild, heroe and
  * army"). Per species, six multipliers over its ladder stats (wild health and damage, army copy health and damage,
- * hero health and damage when just unlocked; heroes still level up with kills) and a wild pack size that replaces the one
+ * hero health and damage when just unlocked; heroes still level up with kills), since 4.20.44 (the user, #39) four more for its
+ * three states together (attack speed, movement speed, reach, size), and a wild pack size that replaces the one
  * of creatures.csv. Set in the debug panel (Tune tab), applied at once to the creatures already in the world, saved in
  * {@code tuning.csv}: src/main/resources when the game runs from the project folder (it ships with the game), else the
  * user's game folder (loaded before the packaged one, see FileUtils.loadFile).
@@ -29,8 +30,13 @@ public final class Tuning {
      * their win rates ("the same difficulty slope").
      */
     public static final int SANDBOX_ZONES = 2;
-    public static final int WILD_HP = 0, WILD_DMG = 1, ARMY_HP = 2, ARMY_DMG = 3, HERO_HP = 4, HERO_DMG = 5;
-    public static final String[] NAMES = {"wild_hp", "wild_dmg", "army_hp", "army_dmg", "hero_hp", "hero_dmg"};
+    public static final int WILD_HP = 0, WILD_DMG = 1, ARMY_HP = 2, ARMY_DMG = 3, HERO_HP = 4, HERO_DMG = 5,
+            ATTACK_SPEED = 6, SPEED = 7, REACH = 8, SIZE = 9;
+    public static final String[] NAMES = {"wild_hp", "wild_dmg", "army_hp", "army_dmg", "hero_hp", "hero_dmg", "attack_speed", "speed", "reach", "size"};
+    /** Multipliers written before the pack column of tuning.csv; the others come after it (files of before 4.20.44 stay valid). */
+    private static final int BEFORE_PACK = 6;
+    /** Range of the attack speed, speed, reach and size multipliers. */
+    public static final double BODY_MIN = 0.1, BODY_MAX = 10, SIZE_MIN = 0.25, SIZE_MAX = 4;
     /**
      * tools.BalanceSim tune sets this to 2 while it tunes: the hand tuning of zones 1-2 (the user's sandbox, which the
      * tune leaves alone and measures) stays on, the one of later zones is left out (it goes on top of the tune after).
@@ -85,9 +91,10 @@ public final class Tuning {
                     System.out.println("[TUNING] unknown species " + f[0] + ", skipped");
                     continue;
                 }
-                for (int i = 0; i < NAMES.length && i + 1 < f.length; i++) {
-                    if (!f[i + 1].isBlank()) {
-                        t.tune[i] = Double.parseDouble(f[i + 1].trim());
+                for (int i = 0; i < NAMES.length; i++) {
+                    int c = i < BEFORE_PACK ? i + 1 : i + 2;
+                    if (c < f.length && !f[c].isBlank()) {
+                        t.tune[i] = Double.parseDouble(f[c].trim());
                     }
                 }
                 if (f.length > 7 && !f[7].isBlank()) {
@@ -126,15 +133,16 @@ public final class Tuning {
      * creatures of that species already in the world (wild, army and heroes, the bots' too), keeping their health ratio.
      */
     public static void change(World w, AnimalType t, int i, double factor) {
-        double[] before = {t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg};
-        t.tune[i] = factor == 0 ? 1 : Math.max(MUL_MIN, Math.min(MUL_MAX, t.tune[i] * factor));
+        double[] before = stats(t);
+        double min = i == SIZE ? SIZE_MIN : i >= ATTACK_SPEED ? BODY_MIN : MUL_MIN, max = i == SIZE ? SIZE_MAX : i >= ATTACK_SPEED ? BODY_MAX : MUL_MAX;
+        t.tune[i] = factor == 0 ? 1 : Math.max(min, Math.min(max, t.tune[i] * factor));
         AnimalType.layout();
         rescaleLive(w, t, before);
     }
 
     /** Every multiplier of t back to 1 and its pack to the one of creatures.csv. */
     public static void reset(World w, AnimalType t) {
-        double[] before = {t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg};
+        double[] before = stats(t);
         java.util.Arrays.fill(t.tune, 1);
         t.tunePackMin = t.tunePackMax = 0;
         AnimalType.layout();
@@ -148,6 +156,11 @@ public final class Tuning {
         t.tunePackMax = Math.max(t.tunePackMin, Math.min(40, max));
         applyPacks();
         System.out.printf(Locale.ROOT, "[TUNING] %s: wild pack %d-%d (creatures.csv %d-%d)%n", t.id, t.packMin, t.packMax, t.csvPackMin, t.csvPackMax);
+    }
+
+    /** Every stat the tuning changes, in the order of NAMES (attack speed: the seconds between attacks). */
+    private static double[] stats(AnimalType t) {
+        return new double[]{t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg, t.atk, t.speed, t.reach, t.size};
     }
 
     private static void rescaleLive(World w, AnimalType t, double[] before) {
@@ -165,10 +178,19 @@ public final class Tuning {
             u.hp = u.maxHp * ratio;
             u.baseDmg *= rd;
             u.dmg *= rd;
+            u.atkInterval *= t.atk / before[ATTACK_SPEED];
+            u.speed *= t.speed / before[SPEED];
+            u.reach *= t.reach / before[REACH];
+            if (t.size != before[SIZE]) {
+                // From the species' own size, so that many small steps never drift; split copies stay smaller than it
+                double old = before[SIZE] * (k == 0 ? 1 : t.tamedSize() / t.size) * (k == 4 ? HeroRoster.SIZE_MUL : 1);
+                double share = u.px / (old * w.ts);
+                u.setSize(old * (Math.abs(share - 1) < 0.1 ? 1 : share) * t.size / before[SIZE], w.ts);
+            }
             n++;
         }
-        System.out.printf(Locale.ROOT, "[TUNING] %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), x%s; pack %d-%d; %d alive rescaled%n",
-                t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg),
+        System.out.printf(Locale.ROOT, "[TUNING] %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
+                t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg), t.atk, t.speed, t.reach, t.size,
                 String.join(" ", java.util.Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
                 t.packMin, t.packMax, n);
     }
@@ -187,17 +209,21 @@ public final class Tuning {
         out.add("# Multipliers over each species' ladder stats (1 = untouched): wild health and damage, army copy health and damage,");
         out.add("# hero health and damage when just unlocked (heroes still level up with kills). pack: wild pack size, min-max (empty = the");
         out.add("# one of creatures.csv). tools/BalanceSim reports with it and tunes without it.");
-        out.add("id," + String.join(",", NAMES) + ",pack");
+        out.add("# Then, for the three states together: attack speed, movement speed, reach and size (4.20.44).");
+        List<String> names = List.of(NAMES);
+        out.add("id," + String.join(",", names.subList(0, BEFORE_PACK)) + ",pack," + String.join(",", names.subList(BEFORE_PACK, NAMES.length)));
         int n = 0;
         for (AnimalType t : AnimalType.values()) {
             if (!tuned(t)) {
                 continue;
             }
             StringBuilder sb = new StringBuilder(t.id);
-            for (double m : t.tune) {
-                sb.append(',').append(m == 1 ? "1" : String.format(Locale.ROOT, "%.4g", m));
+            for (int i = 0; i < NAMES.length; i++) {
+                if (i == BEFORE_PACK) {
+                    sb.append(',').append(t.tunePackMin > 0 ? t.tunePackMin + "-" + t.tunePackMax : "");
+                }
+                sb.append(',').append(t.tune[i] == 1 ? "1" : String.format(Locale.ROOT, "%.4g", t.tune[i]));
             }
-            sb.append(',').append(t.tunePackMin > 0 ? t.tunePackMin + "-" + t.tunePackMax : "");
             out.add(sb.toString());
             n++;
         }

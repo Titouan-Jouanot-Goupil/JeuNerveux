@@ -151,7 +151,17 @@ public class PlayScreen implements Screen {
         // The hero panel, the bestiary, the leaderboard and the world map keep the game running (the shaman still
         // moves and fights); the pause menu, a shop, a talk, the camp upgrades and the achievements pause it
         world.paused = paused || shop >= 0 || talk != null || achievements || camp;
-        world.update(dt);
+        double speed = com.example.app.debug.DevMode.available() ? com.example.app.debug.DebugFlags.gameSpeed : 1;
+        if (speed <= 0) {
+            world.whileFrozen();
+        } else if (speed <= 1) {
+            world.update(dt * speed);
+        } else {
+            for (int i = 0; i < (int) speed; i++) {
+                world.update(dt);      // whole steps, the same simulation only faster
+                gc.keyH.clearPressed();
+            }
+        }
     }
 
     @Override
@@ -177,6 +187,11 @@ public class PlayScreen implements Screen {
         g2.setClip(clip);
 
         int cx = gc.screenWidth / 2;
+        double speed = com.example.app.debug.DebugFlags.gameSpeed;
+        if (speed != 1 && com.example.app.debug.DevMode.available() && !paused) {
+            Gui.text(g2, speed <= 0 ? "Frozen (F12, Cheats)" : "Game speed x" + (speed < 1 ? "0.5" : String.valueOf((int) speed)) + " (F12, Cheats)",
+                    14, gc.screenHeight - 100, Gui.SMALL_BOLD, Gui.GOLD);
+        }
         if (world.ending) {
             Gui.textCentered(g2, world.endTitle, cx, gc.screenHeight / 2 - 40, Gui.TITLE,
                     world.victory ? Gui.GOLD : new Color(235, 90, 80));

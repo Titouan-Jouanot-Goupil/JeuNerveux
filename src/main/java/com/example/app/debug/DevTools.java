@@ -57,11 +57,121 @@ public final class DevTools {
         System.out.println("[DEBUG] killed " + n + " wild creatures");
     }
 
-    public static void levelUp(World w, int levels) {
-        for (int i = 0; i < levels; i++) {
-            w.gainXp((w.xpForNext() - w.xp) / w.xpMul + 0.01);
+    /** The shaman's level, up or down (4.20.44, the user, #39): no essence for it, the army keeps its creatures. */
+    public static void changeLevel(World w, int by) {
+        w.setLevel(w.level + by);
+        System.out.printf(java.util.Locale.ROOT, "[DEBUG] level %d: health %.4g, army %d / %d%n", w.level, w.player.maxHp, w.army.size(), w.army.cap);
+    }
+
+    /** What the last button of the Army tab did. */
+    public static String armyNote = "";
+
+    /** Adds up to `count` army copies of t (as many as there is room for). */
+    public static void addToArmy(World w, AnimalType t, int count) {
+        int n = 0;
+        while (n < count && !w.army.isFull() && w.addStartingMinion(t) != null) {
+            n++;
         }
-        System.out.println("[DEBUG] level " + w.level);
+        armyNote = n > 0 ? "+" + n + " " + t.displayName : "The army is full: replace it, kill it or raise your level.";
+        System.out.println("[DEBUG] army +" + n + " " + t.id + " (" + w.army.size() + " / " + w.army.cap + ")");
+    }
+
+    /** The whole army becomes army copies of t. */
+    public static void replaceArmy(World w, AnimalType t) {
+        for (Unit u : new ArrayList<>(w.army.minions)) {
+            w.removeUnit(u);
+        }
+        addToArmy(w, t, Integer.MAX_VALUE);
+    }
+
+    /** Kills every creature of the army, or every deployed hero (they come back after their usual time). */
+    public static void killArmy(World w, boolean heroes) {
+        int n = 0;
+        for (Unit u : new ArrayList<>(heroes ? w.army.heroes : w.army.minions)) {
+            if (!u.dead) {
+                w.damage(u, u.hp + 1, null);
+                n++;
+            }
+        }
+        armyNote = n + (heroes ? n == 1 ? " hero" : " heroes" : n == 1 ? " creature" : " creatures") + " killed";
+        System.out.println("[DEBUG] army: " + armyNote);
+    }
+
+    /** The hero of t gets this level (0 to 100); a locked one is unlocked. */
+    public static void heroLevel(World w, AnimalType t, int level) {
+        w.heroes.setLevel(t, level);
+        armyNote = "Hero " + t.displayName + ": level " + w.heroes.level(t);
+        System.out.printf(java.util.Locale.ROOT, "[DEBUG] hero %s: level %d, %d kills, x%.2f%n", t.id, w.heroes.level(t), w.heroes.kills[t.ordinal()], HeroRoster.strength(w.heroes.level(t)));
+    }
+
+    /** Deploys the hero of t where the shaman stands (no camp hut needed), or calls it back. */
+    public static void toggleHero(World w, AnimalType t) {
+        if (w.heroes.deployed[t.ordinal()]) {
+            w.heroes.recall(t);
+            armyNote = "Hero " + t.displayName + " called back";
+        } else if (!w.heroes.isUnlocked(t)) {
+            armyNote = "Hero " + t.displayName + " is locked: give it a level first.";
+        } else {
+            armyNote = w.heroes.deploy(t) ? "Hero " + t.displayName + " deployed" : "Already " + HeroRoster.MAX_DEPLOYED + " heroes deployed: call one back.";
+        }
+        System.out.println("[DEBUG] " + armyNote);
+    }
+
+    // ------------------------------------------------------------------ win chance
+
+    private static final int ODDS_FIGHTS = 400;
+    private static volatile boolean oddsRunning;
+    /** The last win chance: against what, with what, and the result. */
+    public static volatile String oddsTitle = "", oddsSide = "", oddsText = "";
+
+    public static boolean oddsRunning() {
+        return oddsRunning;
+    }
+
+    /**
+     * The odds of the shaman, his army and his deployed heroes as they are now (level, gear, hero levels, hand tuning),
+     * all at full health, against `count` wild creatures of t (a mini boss or a boss comes with its usual escort):
+     * 400 fights of the balance simulator, away from the game loop (4.20.44, the user, #39).
+     */
+    public static void winChance(World w, AnimalType t, int count) {
+        if (oddsRunning || w.player == null) {
+            return;
+        }
+        List<com.example.app.tools.BalanceSim.Fighter> side = new ArrayList<>();
+        side.add(new com.example.app.tools.BalanceSim.Fighter(null, false, w.player.maxHp, w.player.dmg, w.player.atkInterval));
+        int heroes = 0;
+        for (Unit u : w.army.minions) {
+            side.add(new com.example.app.tools.BalanceSim.Fighter(u.type, false, u.maxHp, u.dmg, u.atkInterval));
+        }
+        for (Unit u : w.army.heroes) {
+            if (!u.dead) {
+                side.add(new com.example.app.tools.BalanceSim.Fighter(u.type, true, u.maxHp, u.dmg, u.atkInterval));
+                heroes++;
+            }
+        }
+        int escorts = t.isZoneBoss() ? 3 : t.isMiniBoss() ? 2 : 0;
+        boolean cry = w.abilities.unlocked[com.example.app.game.Abilities.WAR_CRY], bolt = w.abilities.unlocked[com.example.app.game.Abilities.SPIRIT_BOLT];
+        double mul = w.enemyMul;
+        oddsTitle = "Against " + count + " " + t.displayName + (escorts > 0 ? " and " + escorts + " escorts" : "");
+        oddsSide = "With you (level " + w.level + "), " + w.army.size() + (w.army.size() == 1 ? " creature" : " creatures") + " and " + heroes + (heroes == 1 ? " hero" : " heroes");
+        oddsText = "Computing...";
+        oddsRunning = true;
+        Thread th = new Thread(() -> {
+            try {
+                long t0 = System.nanoTime();
+                double[] r = com.example.app.tools.BalanceSim.winChance(side, cry, bolt, t, count, escorts, mul, ODDS_FIGHTS);
+                oddsText = String.format(java.util.Locale.ROOT, "Win %.0f%%", 100 * r[0])
+                        + (r[0] > 0 ? String.format(java.util.Locale.ROOT, ", %.0f%% of the army left, %.0f s", 100 * r[1], r[2]) : "");
+                System.out.printf(java.util.Locale.ROOT, "[DEBUG] win chance: %s, %s: %s (%d fights, %d ms)%n", oddsTitle, oddsSide, oddsText, ODDS_FIGHTS, (System.nanoTime() - t0) / 1_000_000);
+            } catch (RuntimeException e) {
+                oddsText = "Failed: " + e;
+                e.printStackTrace();
+            } finally {
+                oddsRunning = false;
+            }
+        }, "win-chance");
+        th.setDaemon(true);
+        th.start();
     }
 
     /** Multiplies the shaman's damage per hit by factor, at once (0: back to normal); kept until the game closes. */

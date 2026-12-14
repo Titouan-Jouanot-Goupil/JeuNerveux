@@ -277,6 +277,51 @@ public final class BalanceSim {
         return new double[]{t, alive / (double) start, Math.max(0, shaman.hp) / shaman.maxHp, won ? 1 : 0};
     }
 
+    /** A fighter of winChance: its species (null: the shaman), and its full health, damage and seconds between attacks in the game. */
+    public record Fighter(AnimalType type, boolean hero, double maxHp, double dmg, double atk) {
+    }
+
+    /**
+     * The debug panel's win chance (4.20.44, the user, #39): this side (the shaman first) against `count` wild foes x foeMul
+     * and, for a mini boss or a boss, its escorts. Returns {win ratio, then over the fights won: share of the creatures
+     * and heroes left, seconds}. Like every fight here it knows health, damage, attack speed, size and behaviors, not the
+     * movement speed. Called from the game: changes nothing of it.
+     */
+    public static double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts, double foeMul, int trials) {
+        AnimalType escort = escorts > 0 ? escort(foe) : null;
+        double wins = 0, left = 0, seconds = 0;
+        for (int i = 0; i < trials; i++) {
+            List<U> side = new ArrayList<>(), foes = new ArrayList<>();
+            for (Fighter f : army) {
+                U u = f.type == null ? shaman(1, 0, 0) : animal(f.type, false, 1, f.hero, 1);
+                u.maxHp = u.hp = f.maxHp;
+                u.dmg = f.dmg;
+                if (!u.bomber) {
+                    u.atk = f.atk;
+                }
+                if (u.shaman) {
+                    u.warCry = warCry;
+                    u.bolt = bolt;
+                }
+                side.add(u);
+            }
+            for (int k = 0; k < count; k++) {
+                foes.add(animal(foe, true, foeMul, false, 1));
+            }
+            for (int k = 0; k < escorts && escort != null && !escort.boss; k++) {
+                foes.add(animal(escort, true, foeMul, false, 1));
+            }
+            List<U> creatures = side.stream().filter(u -> !u.shaman).toList();
+            double[] r = fight(side, foes);
+            if (r[3] > 0) {
+                wins++;
+                left += creatures.isEmpty() ? 1 : creatures.stream().filter(U::alive).count() / (double) creatures.size();
+                seconds += r[0];
+            }
+        }
+        return new double[]{wins / trials, wins > 0 ? left / wins : 0, wins > 0 ? seconds / wins : 0};
+    }
+
     private static void step(List<U> side, List<U> foes, double dt) {
         for (U f : foes) {
             f.busy = 0;

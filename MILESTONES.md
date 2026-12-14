@@ -112,6 +112,7 @@ Each milestone is one commit; the version is in the commit message.
 | M103 | v4.20.41 | Less information in game | Done |
 | M104 | v4.20.42 | Call a beaten boss back in 10 seconds | Done |
 | M105 | v4.20.43 | Hero levels up to 100 | Done |
+| M106 | v4.20.44 | The debug panel as a tuning tool | Done |
 
 ---
 
@@ -1557,6 +1558,27 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M106 — v4.20.44: the debug panel as a tuning tool
+
+The user's issue #39: "Absolute debug. Make the debug mode the ultimate tool to tune the game, add every aspect that is relevant to allow fine
+tuning and easier tuning (ask about features)", with "add possibility to kill our army and fill our army with what we want, also add which specie we
+want to our army" and "ability to set our shaman's level (decrease, increase, ...)". Asked what else, they picked the four proposals: hero levels,
+game speed, more stats to tune, win chance.
+- **Army tab** (new): pick a species, add one, fill the free places or replace the whole army with it; kill the army, kill the heroes; set the level
+  of its hero (0 to 100, the kills it takes), deploy it on the spot or call it back.
+- **Cheats tab:** your level up and down (1 to 200), instead of +1 / +5; the **game speed** (Freeze, x0.5, x1, x2, x4), with a reminder in the game
+  view. Frozen, what the panel adds or kills still shows.
+- **Spawn tab, Win chance:** 400 fights of the balance simulator (`BalanceSim.winChance`) between the army as it is now and the picked pack. The
+  movement speed does not count in it.
+- **Tune tab:** attack speed, movement speed, reach and size per species (`Tuning.ATTACK_SPEED` to `SIZE`), after the pack column of `tuning.csv`:
+  older files read the same. The rivals' odds against a guard follow its tuned attack speed.
+- README-LARGE, MECHANICS.
+
+Checks: a hidden test game, real clicks on the buttons (levels 1 to 200, speeds 0.00 / 0.50 / 1.00 / 2.00 / 3.96, army filled, replaced and killed,
+hero level 0 to 100 with strength x9.00, the four new stats and back to the exact numbers); levels and army back after a restart; `tuning.csv` old and
+new formats, in a separate folder; every species untuned has the same stats as in 4.20.43; pictures of every menu and the ten tabs; 0 exceptions.
+The win chances were not compared with real fights.
 
 ## M105 — v4.20.43: hero levels up to 100
 

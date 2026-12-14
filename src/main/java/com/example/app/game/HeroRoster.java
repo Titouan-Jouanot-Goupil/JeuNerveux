@@ -111,6 +111,15 @@ public class HeroRoster {
         return Progression.statMulOfPower(strength(levelOf(t, kills)));
     }
 
+    /** Debug panel (4.20.44, #39): the hero of t gets this level (0 to MAX_LEVEL) and the kills it takes; a locked one is unlocked. */
+    public void setLevel(AnimalType t, int level) {
+        kills[t.ordinal()] = killsForLevel(t, Math.max(0, Math.min(MAX_LEVEL, level)));
+        Unit h = units[t.ordinal()];
+        if (h != null && !h.dead) {
+            applyStats(h, t);
+        }
+    }
+
     public int deployedCount() {
         int n = 0;
         for (boolean d : deployed) {

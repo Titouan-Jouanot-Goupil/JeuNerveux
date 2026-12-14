@@ -34,6 +34,8 @@ public final class DebugFlags {
     public static boolean fastMove = Boolean.getBoolean("jn.editor");
     /** -Djn.bots=false: no bot shamans in Adventure (read when a run starts). */
     public static boolean bots = !"false".equals(System.getProperty("jn.bots"));
+    /** Game speed of the debug panel (4.20.44, #39): 0 freezes the world, 0.5 slow motion, 2 and 4 faster. */
+    public static double gameSpeed = 1;
     /** Seconds added to the clock of the day (the World tab's clock). */
     public static double clockShift;
 }
