@@ -16,6 +16,9 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-15, v4.20.46 (user): every hero level takes the same 100 kills (38 for the special kinds). Heroes stay near x1 for most of a game: at the 78
+  kills a species of a 150 min live bot level 0 (level 31, x3.5 in 4.20.43), its most hunted one (830) level 8 (x1.6). Pace of bots and guard win
+  rates not measured since 4.20.39; expect slower ones (their guard wins had heroes). Run them only if the user asks.
 - 2026-12-14, v4.20.44 (#39): the debug panel's Win chance (Spawn tab) runs BalanceSim.winChance on the army as it is in the game, live hand tuning included.
   Same fight model as `rules`, but with the player's real abilities and gear, and the game's escorts (mini boss 2; `rules` and `guardCost` fight 3): 10
   Moles against the Old Grey Badger 57% in the test save (War Cry and Spirit Bolt), 29-32% without abilities.

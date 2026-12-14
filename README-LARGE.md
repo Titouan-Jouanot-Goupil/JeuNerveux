@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.45.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.46.jar
 ```
 
 ### Launch options
@@ -281,8 +281,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
-  **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); the kills grow 7.4% a level (level 25 at 48 kills, 50 at 283,
-  100 at 10 000; elites, mini bosses and bosses: 18, 107 and 3 750). It is outside
+  **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); every level takes the same **100 kills**, 10 000 in all
+  (4.20.46, the user; elites, mini bosses and bosses: 38 a level, 3 800 in all). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health bar, without numbers like yours since 4.20.41 (#43) (or
   the seconds before they come back).

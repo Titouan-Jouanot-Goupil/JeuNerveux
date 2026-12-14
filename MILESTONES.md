@@ -114,6 +114,7 @@ Each milestone is one commit; the version is in the commit message.
 | M105 | v4.20.43 | Hero levels up to 100 | Done |
 | M106 | v4.20.44 | The debug panel as a tuning tool | Done |
 | M107 | v4.20.45 | No numbers in fights, all of them with F10 | Done |
+| M108 | v4.20.46 | A hero level every 100 kills | Done |
 
 ---
 
@@ -1559,6 +1560,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M108 — v4.20.46: a hero level every 100 kills
+
+The user: "the number of creatures required killed to increase a level should be the same for every level : 100 kill to unlock one level, for bosses,
+elites and mini bosses its adapted (always the same value in any case)".
+- **A hero level every 100 kills** of its species, counted from the first one: level 1 at 100, level 2 at 200, level 100 at 10 000 (+8% strength a level,
+  x9 at the last, unchanged). Before, each level asked for 7% more kills than the one before.
+- **Elites, mini bosses and bosses: 38 a level**, 3 800 in all (the user chose 3 750 for level 100 in 4.20.43: 37.5 a level, rounded up).
+- The unlock stays at 8 kills (3 for the special kinds). Saved heroes keep their kills and take their new level. Rival shamans the same.
+- The hero panel's hint says it in Endless; README-LARGE, MECHANICS.
+
+Checks: the level of every kill count from 0 to 12 000; kills really made in a hidden game (Mouse up at 100 and 200, Thornback Hare at 38 and 76); the
+debug panel's hero level buttons; a picture of the hero panel; 0 exceptions. The same kills give a much weaker hero (830 kills: x1.6, x6.2 before). Not
+measured: the rivals' pace and the guards' win rates with it.
 
 ## M107 — v4.20.45: no numbers in fights, all of them with F10
 

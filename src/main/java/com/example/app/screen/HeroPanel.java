@@ -52,8 +52,8 @@ public final class HeroPanel {
         boolean canChange = w.mode.canChangeHeroes();
         String hint = w.mode.heroChangeHint();
         if (hint == null) {
-            Gui.textCentered(g2, HeroRoster.UNLOCK_KILLS + " kills unlock a hero (elites and bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS
-                    + "). Each level makes it stronger, up to x" + Math.round(HeroRoster.MAX_STRENGTH) + " at level " + HeroRoster.MAX_LEVEL + ". Click to deploy.",
+            Gui.textCentered(g2, HeroRoster.UNLOCK_KILLS + " kills unlock a hero, every " + HeroRoster.KILLS_PER_LEVEL + " kills give it a level (elites and bosses: "
+                    + HeroRoster.SPECIAL_UNLOCK_KILLS + " and " + HeroRoster.SPECIAL_KILLS_PER_LEVEL + "), up to x" + Math.round(HeroRoster.MAX_STRENGTH) + " at level " + HeroRoster.MAX_LEVEL + ". Click to deploy.",
                     gc.screenWidth / 2, py + 60, Gui.SMALL, Gui.MUTED);
         } else {
             Gui.textCentered(g2, hint, gc.screenWidth / 2, py + 60, Gui.SMALL_BOLD, canChange ? new Color(140, 220, 140) : new Color(255, 170, 110));

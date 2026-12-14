@@ -20,26 +20,21 @@ public class HeroRoster {
 
     /**
      * Hero levels (4.20.43, the user, #40: "now i want 100 levels to reach x9 power, have to kill 10 000 species to reach level
-     * 100"; 20 levels and 694 kills before; kills exponential from a level to another): level 0 when unlocked, each level adds
-     * LEVEL_STRENGTH of the tamed strength (Progression.power, as for the species) and asks for LEVEL_KILLS times the kills of the
-     * level before. Elites, mini bosses and bosses keep their 3 for 8: 3 750 kills (the user's choice). Their first levels come
-     * several at a time.
+     * 100"; 20 levels and 694 kills before): level 0 when unlocked, each level adds LEVEL_STRENGTH of the tamed strength
+     * (Progression.power, as for the species). 4.20.46 (the user: "the number of creatures required killed to increase a level
+     * should be the same for every level : 100 kill to unlock one level"; each level asked for 7% more kills before): a level every
+     * KILLS_PER_LEVEL kills of the species, counted from the first one. Elites, mini bosses and bosses: 38, so 3 800 for the last
+     * level (the user chose 3 750 in 4.20.43, 37.5 a level).
      */
     public static final int MAX_LEVEL = 100;
-    /** Kills of a regular species for its hero's last level. */
-    public static final int MAX_LEVEL_KILLS = 10_000;
+    /** Kills of its species for each level of a hero, the same for every level: regular species, then elites, mini bosses and bosses. */
+    public static final int KILLS_PER_LEVEL = 100, SPECIAL_KILLS_PER_LEVEL = 38;
     public static final double MAX_STRENGTH = 9;
     public static final double LEVEL_STRENGTH = (MAX_STRENGTH - 1) / MAX_LEVEL;
-    public static final double LEVEL_KILLS = Math.pow((double) MAX_LEVEL_KILLS / UNLOCK_KILLS, 1.0 / MAX_LEVEL);
-    /** Total kills to reach each level (0 to MAX_LEVEL): regular species, then elites, mini bosses and bosses. */
-    private static final int[] REGULAR_KILLS = killTable(UNLOCK_KILLS), SPECIAL_KILLS = killTable(SPECIAL_UNLOCK_KILLS);
 
-    private static int[] killTable(int unlock) {
-        int[] k = new int[MAX_LEVEL + 1];
-        for (int lv = 0; lv <= MAX_LEVEL; lv++) {
-            k[lv] = (int) Math.ceil(unlock * Math.pow(LEVEL_KILLS, lv) - 1e-6);
-        }
-        return k;
+    /** Kills of t for each level of its hero. */
+    public static int killsPerLevel(AnimalType t) {
+        return t.isRegular() ? KILLS_PER_LEVEL : SPECIAL_KILLS_PER_LEVEL;
     }
 
     public static final double SIZE_MUL = 1.3;
@@ -83,22 +78,12 @@ public class HeroRoster {
 
     /** Total kills of its species a hero of t needs to reach this level (0 to MAX_LEVEL). */
     public static int killsForLevel(AnimalType t, int level) {
-        return (t.isRegular() ? REGULAR_KILLS : SPECIAL_KILLS)[level];
+        return level <= 0 ? killsToUnlock(t) : level * killsPerLevel(t);
     }
 
     /** Level of a hero of t after this many kills of its species (0 while it is locked). */
     public static int levelOf(AnimalType t, int kills) {
-        int[] table = t.isRegular() ? REGULAR_KILLS : SPECIAL_KILLS;
-        int lv = 0, high = MAX_LEVEL;
-        while (lv < high) {
-            int mid = (lv + high + 1) / 2;
-            if (kills >= table[mid]) {
-                lv = mid;
-            } else {
-                high = mid - 1;
-            }
-        }
-        return lv;
+        return Math.min(MAX_LEVEL, kills / killsPerLevel(t));
     }
 
     /** Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL). */
