@@ -81,8 +81,9 @@ one after, the user's rule). Its packs are easy to beat, but each blast still hi
 
 On screen, each species has a **fixed size** (since 4.0.0, `World.drawScale`): its place in **its own zone**
 (where it lives), from x0.8 for the zone's weakest species to x1.2 for its strongest, and it keeps that size in
-every other zone (a zone 1 Mole met in zone 3 is still drawn at x1.2). Only the drawing changes, not the hitbox. The **Bestiary** (key B) shows each known species' health,
-damage and strength compared with the zone's weakest species.
+every other zone (a zone 1 Mole met in zone 3 is still drawn at x1.2). Only the drawing changes, not the hitbox. The **Bestiary** (key B) shows each known species' level,
+its health and damage once in your army, and how many you killed and tamed (4.20.41); its strength compared with the zone's weakest species in debug
+mode only.
 
 ---
 
@@ -477,9 +478,9 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked away from a hut waits until you reach one, even with no hero deployed (3.9.1). Endless: anywhere, and a new hero joins at once |
 | Death | Comes back after **30 s** |
-| HUD | Each deployed hero has a row under the main panel: its health, or the seconds before it comes back (`Hud.drawHeroes`) |
+| HUD | Each deployed hero has a row under the main panel: its health bar (no numbers on any health bar since 4.20.41, the user, #43), or the seconds before it comes back (`Hud.drawHeroes`) |
 | Shaman's level | Does not count (only the hero's own level changes it) |
-| Where to see it | The hero panel shows its level, its strength ("Lv 10  x5.0") and the kills for the next level; the bestiary its level; a deployed hero that levels up shows its new level above it |
+| Where to see it | The hero panel shows its level, its strength ("Lv 10  x5.0") and the kills for the next level; a deployed hero that levels up shows its new level above it |
 | Rival shamans | The same rule for their heroes; a new level counts at once (4.20.22; until then at its next deploy or return) |
 | Boosts | War Cry, Rally and tamed healers apply to heroes too |
 

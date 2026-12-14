@@ -42,7 +42,7 @@ public final class Hud {
         return PANEL_Y + panelH(w) + (n > 0 ? 6 + n * HERO_ROW + 8 : 0);
     }
 
-    /** Deployed heroes under the panel: portrait, name and health, or the seconds before they come back. */
+    /** Deployed heroes under the panel: portrait, name and health bar, or the seconds before they come back. */
     private static void drawHeroes(Graphics2D g2, World w, int x, int width) {
         HeroRoster roster = w.heroes;
         int n = roster.deployedCount();
@@ -64,7 +64,6 @@ public final class Hud {
             if (alive) {
                 double r = u.hpRatio();
                 Gui.bar(g2, bx, ry + 4, bw, 14, r, r > 0.5 ? HERO_OK : r > 0.25 ? HERO_HURT : HP, HP_BACK);
-                Gui.textCentered(g2, Gui.num(Math.max(0, u.hp)) + " / " + Gui.num(u.maxHp), bx + bw / 2, ry + 16, Gui.SMALL, Color.WHITE);
             } else {
                 double left = roster.respawnLeft(t);
                 Gui.text(g2, left > 0 ? "back in " + (int) Math.ceil(left) + " s" : "-", bx, ry + 16, Gui.SMALL, Gui.MUTED);
@@ -230,9 +229,8 @@ public final class Hud {
         int x = 10, y = PANEL_Y, width = 240;
         Gui.panel(g2, x, y, width, panelH(w));
 
-        // Health
+        // Health: the bar only, never the numbers (4.20.41, the user, #43)
         Gui.bar(g2, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
-        Gui.textCentered(g2, Gui.num(Math.max(0, p.hp)) + " / " + Gui.num(p.maxHp), x + width / 2, y + 23, Gui.SMALL_BOLD, Color.WHITE);
 
         // Level and experience
         Gui.text(g2, "Lv " + w.level, x + 10, y + 46, Gui.BODY_BOLD, Gui.GOLD);

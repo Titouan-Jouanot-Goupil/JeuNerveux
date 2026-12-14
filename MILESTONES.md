@@ -109,6 +109,7 @@ Each milestone is one commit; the version is in the commit message.
 | M100 | v4.20.38 | Hero levels up to x9 strength at level 20 (#40) | Done |
 | M101 | v4.20.39 | Zones 1-2: elites, mini bosses and bosses tuned to the user's two rules | Done |
 | M102 | v4.20.40 | Side gates opened by rivals stay open | Done |
+| M103 | v4.20.41 | Less information in game | Done |
 
 ---
 
@@ -1554,6 +1555,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M103 — v4.20.41: less information in game
+
+The user, #43: "Never show health (keep only the bar), in the bestiary keep only killed and tamed and in your army stats and lvl".
+- The shaman's and the heroes' health bars have no numbers any more; a potion says "+25%" instead of the points. Damage numbers stay.
+- Bestiary: level, health and damage in your army, killed, tamed. Gone: wild stats, pack size and the details of the hovered species.
+  Its Strength column is still there in debug mode only (#13), and the debug panel keeps all its numbers (Tune tab).
+
+Checks: pictures of every menu in a hidden game, 0 exceptions.
 
 ## M102 — v4.20.40: side gates opened by rivals stay open
 

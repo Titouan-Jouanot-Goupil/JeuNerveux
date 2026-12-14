@@ -1222,7 +1222,7 @@ public class World {
                 // Potions heal the shaman only (the army heals with Rally)
                 player.hp = Math.min(player.maxHp, player.hp + player.maxHp * Pickup.SELF_HEAL);
                 effects.ring(player.x, player.y, 4, ts * 1.5, POTION_TEXT, 0.4);
-                effects.text(player.x, player.y - player.px, "+" + Gui.num(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
+                effects.text(player.x, player.y - player.px, "+" + Math.round(Pickup.SELF_HEAL * 100) + "%", POTION_TEXT);
                 pickups.remove(i);
             } else if (pk.life <= 0) {
                 pickups.remove(i);

@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.40.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.41.jar
 ```
 
 ### Launch options
@@ -165,7 +165,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
 | U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
-| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), **wild** stats (the creature you fight) and **army** stats (once tamed) under colored headers, pack size, kills and tamed count; hover a species for its wild, army and hero stats (the game keeps running) |
+| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed), killed and tamed counts; nothing else since 4.20.41 (#43): no wild stats, no pack size, no details (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
@@ -284,7 +284,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   **+5% health and +5% damage a level, both x2 at level 20**, the last (4.20.23, the user); each level needs 1.25 times the kills of the one
   before (level 10 at 75 kills, 20 at 694; elites, mini bosses and bosses: 28 and 261). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
-  heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health (or
+  heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health bar, without numbers like yours since 4.20.41 (#43) (or
   the seconds before they come back).
 - **Bosses**: the first defeat opens the zone's route gate for good and moves the waystone; the boss comes back
   **5 minutes** (run time) after each defeat, and 5 minutes into a new run, to be fought again for its hero.
