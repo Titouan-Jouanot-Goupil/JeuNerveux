@@ -111,6 +111,7 @@ Each milestone is one commit; the version is in the commit message.
 | M102 | v4.20.40 | Side gates opened by rivals stay open | Done |
 | M103 | v4.20.41 | Less information in game | Done |
 | M104 | v4.20.42 | Call a beaten boss back in 10 seconds | Done |
+| M105 | v4.20.43 | Hero levels up to 100 | Done |
 
 ---
 
@@ -1556,6 +1557,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M105 — v4.20.43: hero levels up to 100
+
+The user, #40: "now i want 100 levels to reach x9 power, have to kill 10 000 species to reach level 100".
+- Hero levels 0 to 100, +8% strength each, x9 at level 100 (the same top as level 20 before). Kills exponential as before, x1.074 a level: level 25
+  (x3) at 48 kills, 50 (x5) at 283, 75 (x7) at 1 682, 100 at 10 000.
+- Elites, mini bosses and bosses: 3 750 kills for level 100 (the user's choice), the same 3 for 8 as their unlock.
+- The same kills give a weaker hero than before: 75 kills x3.5 (x5 before), 694 kills x6 (x9 before). Saved heroes keep their kills and take
+  their new level. The same rule for rival shamans.
+- The hero panel writes thousands of kills without the word "Kills" so that they fit.
+
+Checks: table of the levels, the level right for every kill count up to 12 000, picture of the panel. No balance run.
 
 ## M104 — v4.20.42: call a beaten boss back in 10 seconds
 

@@ -100,7 +100,7 @@ public final class BalanceSim {
     private static final double BOLT_REACH = 0.5;
     /** The army's health share under which the shaman casts Rally (live bots: 60%), and its own (50%). */
     private static final double RALLY_ARMY_BELOW = 0.6, RALLY_SELF_BELOW = 0.5;
-    /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even at hero level 20 (report). */
+    /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even at the last hero level (report). */
     private static final double SOLO_MAX = 0.02;
     /** Army copies of the boss tamed before its hero is unlocked (one per kill). */
     private static final int COPIES = HeroRoster.SPECIAL_UNLOCK_KILLS;
@@ -1537,8 +1537,9 @@ public final class BalanceSim {
         }
     }
 
-    /** Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 5, 10 and 20 (4.20.22). */
-    private static final int[] SOLO_KILLS = {3, 10, 28, 261};
+    /** Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 25, 50 and 100 (4.20.43; of 20: 0, 5, 10, 20). */
+    private static final int[] SOLO_KILLS = java.util.stream.IntStream.of(0, 25, 50, 100)
+            .map(lv -> HeroRoster.killsForLevel(AnimalType.bossOfZone(0), lv)).toArray();
 
     /** The shaman and one boss hero alone (no army) against the wild boss and its escort, per kill count. */
     private static void solo() {

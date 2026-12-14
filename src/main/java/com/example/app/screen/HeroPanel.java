@@ -135,7 +135,9 @@ public final class HeroPanel {
             } else {
                 Gui.text(g2, String.format(java.util.Locale.ROOT, "Lv %d  x%.1f", r.level(t), HeroRoster.strength(r.level(t))), tx, cy + 47, Gui.SMALL_BOLD, Gui.GOLD);
                 int lv = r.level(t);
-                Gui.text(g2, lv < HeroRoster.MAX_LEVEL ? "Kills " + kills + "/" + HeroRoster.killsForLevel(t, lv + 1) : "Max level", tx, cy + 61, Gui.SMALL, Gui.TEXT);
+                String next = kills + "/" + HeroRoster.killsForLevel(t, Math.min(HeroRoster.MAX_LEVEL, lv + 1));
+                boolean room = g2.getFontMetrics(Gui.SMALL).stringWidth("Kills " + next) <= cw - 52;      // thousands of kills: the numbers alone
+                Gui.text(g2, lv >= HeroRoster.MAX_LEVEL ? "Max level" : room ? "Kills " + next : next, tx, cy + 61, Gui.SMALL, Gui.TEXT);
                 String status;
                 if (!deployed) {
                     status = "Ready";

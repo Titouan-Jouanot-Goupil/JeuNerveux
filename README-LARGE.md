@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.42.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.43.jar
 ```
 
 ### Launch options
@@ -281,8 +281,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   only give the shaman health and the army size (**3 + level** + Leadership, max 60), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
-  **+5% health and +5% damage a level, both x2 at level 20**, the last (4.20.23, the user); each level needs 1.25 times the kills of the one
-  before (level 10 at 75 kills, 20 at 694; elites, mini bosses and bosses: 28 and 261). It is outside
+  **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); the kills grow 7.4% a level (level 25 at 48 kills, 50 at 283,
+  100 at 10 000; elites, mini bosses and bosses: 18, 107 and 3 750). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health bar, without numbers like yours since 4.20.41 (#43) (or
   the seconds before they come back).
@@ -598,7 +598,7 @@ so a target is a win rate, not the edge of a cliff. Zones 1-2 as of 4.20.21 (the
 bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller packs, more Moles, Beetles and Stags), zones 3-10 as
 of 4.20.0, still tuned to the sandbox of that time. Zones 1-2 are out of date here: their normal species are x3 each since
 4.20.36, and since 4.20.39 their elites lose only to the Rabbit and up (the Wildcat in zone 2), their mini bosses and bosses only to about a full army of
-Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". Heroes reach x9 strength at level 20 since 4.20.38 (x2.83 in this table). Every pack has 1 to 6 creatures since 4.20.37 (3-8 in zones 1-2 and 8-10 past them in this table):
+Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". Heroes reach x9 strength at level 100 since 4.20.43 (at level 20 since 4.20.38; x2.83 in this table). Every pack has 1 to 6 creatures since 4.20.37 (3-8 in zones 1-2 and 8-10 past them in this table):
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

@@ -107,7 +107,7 @@ A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster
    out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
    wild size with a **silver crown**. Every defeat adds one more copy (they stack).
 2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (unless tuned by hand, 4.19.0) (x1.3 size, gold crown) and levels
-   up with further defeats like every hero: +40% strength a level, x9 at level 20 (261 defeats; see [Heroes](#heroes)).
+   up with further defeats like every hero: +8% strength a level, x9 at level 100 (3 750 defeats; see [Heroes](#heroes)).
 3. **Wild**: elites (4.19.0, the user): the copy itself. Mini bosses and bosses: the copy with more health (mini boss
    x8, boss x10, `AnimalType.*_TANK`; elites had x3 until 4.18.2), then health and
    damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
@@ -476,28 +476,31 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 |---|---|
 | Unlock | Kill **8** creatures of a regular species, **3** of an elite, mini boss or boss (any run, kept in the save). Each species counts its own kills |
 | Base stats | **The species' tamed stats** when unlocked (since 3.4.1), x1.3 size, x1.1 speed, gold crown, outside the army cap |
-| Hero level | **0 to 20**. Level 0 when unlocked; each level adds **+40% strength** (power, the square root of health times damage), up to **x9 at level 20**, the last (4.20.38, the user, #40: "the max level is still 20 but the strength increase is up to x9"; `HeroRoster.strength`, `growth`): health and damage x4.33 each. Where each species is x3 the one before (zones 1-2), a level 5 hero is worth the next species and a level 20 one the species after it. Until 4.20.37: +5% health and +5% damage a level, x2.83 in power at level 20 |
-| Kills per level | Exponential: the total of kills grows **x1.25 a level** from the unlock kills, rounded up (`HeroRoster.killsForLevel`, `LEVEL_KILLS`) |
+| Hero level | **0 to 100** (4.20.43, the user, #40: "now i want 100 levels to reach x9 power, have to kill 10 000 species to reach level 100"; 0 to 20 before). Level 0 when unlocked; each level adds **+8% strength** (power, the square root of health times damage), up to **x9 at level 100**, the last: health and damage x4.33 each (`HeroRoster.strength`, `growth`). Where each species is x3 the one before (zones 1-2), a level 25 hero is worth the next species and a level 100 one the species after it |
+| Kills per level | Exponential: the total of kills grows **x1.074 a level** from the unlock kills, rounded up, to **10 000** at level 100; elites, mini bosses and bosses keep their 3 for 8, so **3 750** (the user's choice; `HeroRoster.killsForLevel`, `MAX_LEVEL_KILLS`). Their first levels come several at a time (the 4th kill gives level 4) |
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked away from a hut waits until you reach one, even with no hero deployed (3.9.1). Endless: anywhere, and a new hero joins at once |
 | Death | Comes back after **30 s** |
 | HUD | Each deployed hero has a row under the main panel: its health bar (no numbers on any health bar since 4.20.41, the user, #43), or the seconds before it comes back (`Hud.drawHeroes`) |
 | Shaman's level | Does not count (only the hero's own level changes it) |
-| Where to see it | The hero panel shows its level, its strength ("Lv 10  x5.0") and the kills for the next level; a deployed hero that levels up shows its new level above it |
+| Where to see it | The hero panel shows its level, its strength ("Lv 50  x5.0") and the kills for the next level; a deployed hero that levels up shows its new level above it |
 | Rival shamans | The same rule for their heroes; a new level counts at once (4.20.22; until then at its next deploy or return) |
 | Boosts | War Cry, Rally and tamed healers apply to heroes too |
 
 Total kills of its species for each hero level:
 
-| Hero level | 0 (unlock) | 1 | 2 | 3 | 4 | 5 | 8 | 10 | 12 | 15 | 18 | 20 |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Strength (power) | x1 | x1.4 | x1.8 | x2.2 | x2.6 | x3 | x4.2 | x5 | x5.8 | x7 | x8.2 | x9 |
-| Health and damage, each | x1 | x1.25 | x1.48 | x1.69 | x1.89 | x2.08 | x2.60 | x2.92 | x3.23 | x3.66 | x4.07 | x4.33 |
-| Regular species | 8 | 10 | 13 | 16 | 20 | 25 | 48 | 75 | 117 | 228 | 445 | 694 |
-| Elite, mini boss, boss | 3 | 4 | 5 | 6 | 8 | 10 | 18 | 28 | 44 | 86 | 167 | 261 |
+| Hero level | 0 (unlock) | 5 | 10 | 15 | 20 | 25 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Strength (power) | x1 | x1.4 | x1.8 | x2.2 | x2.6 | x3 | x3.4 | x4.2 | x5 | x5.8 | x6.6 | x7.4 | x8.2 | x9 |
+| Health and damage, each | x1 | x1.25 | x1.48 | x1.69 | x1.89 | x2.08 | x2.26 | x2.60 | x2.92 | x3.23 | x3.52 | x3.80 | x4.07 | x4.33 |
+| Regular species | 8 | 12 | 17 | 24 | 34 | 48 | 68 | 139 | 283 | 578 | 1178 | 2403 | 4902 | 10 000 |
+| Elite, mini boss, boss | 3 | 5 | 7 | 9 | 13 | 18 | 26 | 52 | 107 | 217 | 442 | 901 | 1838 | 3750 |
 
-Pace: after 150 game minutes a rival shaman has killed a median 78 creatures of each species it hunts (level 10) and 830 of
-the one it hunts most (level 20).
+Pace: after 150 game minutes a rival shaman has killed a median 78 creatures of each species it hunts (level 31) and 830 of
+the one it hunts most (level 65).
+
+From 4.20.38 to 4.20.42 there were 20 levels of +40% strength, x9 at level 20 after 694 kills (261 for elites and bosses): the same kills now make a
+weaker hero (75 kills: x5 then, x3.5 now; 694 kills: x9 then, x6 now). Heroes of older saves keep their kills and get their new level from them.
 
 Until 4.20.21 heroes had no levels and no limit (power x2.5 after 100 boss defeats, x4.7 after 3000). From 4.0.0 to 4.20.21
 the player's own heroes were also stronger than the panel said: both their health and their damage were multiplied by the
