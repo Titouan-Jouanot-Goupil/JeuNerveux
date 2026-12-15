@@ -1306,6 +1306,50 @@ public final class BalanceSim {
         }
     }
 
+    /**
+     * steps <from zone> <to zone> (4.20.54, the user: "fine tune up to zone 5 accordingly to the odds in zone 1 and 2"): each zone's own step
+     * between its species (Progression.setZoneStep, the same for all, like x3 in zones 1-2) at which the army of the species before wins as
+     * often on average as at the same places in the sandbox (insideTarget), packs as in creatures.csv (1-10). One step per species was
+     * tried first: the exploders (Will-o-Wisp, Dust Devil: wild ones die in their own blast) needed up to x15. The strength corrections
+     * stay as they are (run tune after it).
+     */
+    private static void steps(int z0, int z1) {
+        handTuning(false);
+        slope = measureSlope();
+        StringBuilder table = new StringBuilder();
+        for (int z = z0; z <= z1; z++) {
+            List<AnimalType> inside = new ArrayList<>(AnimalType.natives(z));
+            inside.removeIf(BalanceSim::isEntry);
+            double target = inside.stream().mapToDouble(BalanceSim::insideTarget).average().orElse(0);
+            double lo = Math.log(2), hi = Math.log(16), before = meanInside(inside, TRIALS);
+            for (int it = 0; it < 14; it++) {
+                double mid = (lo + hi) / 2;
+                Progression.setZoneStep(z, Math.exp(mid));
+                AnimalType.layout();
+                if (meanInside(inside, it < 10 ? TRIALS : 3 * TRIALS) > target) {
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+            double step = Math.round(Math.exp((lo + hi) / 2) * 100) / 100.0;
+            Progression.setZoneStep(z, step);
+            AnimalType.layout();
+            System.out.printf(Locale.ROOT, "zone %d: x%.2f a species, the army of the species before wins %s on average (target %s; x%.0f: %s)%n", z + 1, step,
+                    pct(meanInside(inside, 3 * TRIALS)), pct(target), Progression.STEEP_STEP, pct(before));
+            for (AnimalType t : inside) {
+                System.out.printf(Locale.ROOT, "  %-16s army of %-16s wins %s (target %s)%n", t.id, before(t).id, pct(winRate(t, t.packMin, t.packMax, 1, 3 * TRIALS)),
+                        pct(insideTarget(t)));
+            }
+            table.append("ZONE_STEP[").append(z).append("] = ").append(fmt(step)).append(";\n");
+        }
+        System.out.print(table);
+    }
+
+    private static double meanInside(List<AnimalType> inside, int trials) {
+        return inside.stream().mapToDouble(t -> winRate(t, t.packMin, t.packMax, 1, trials)).average().orElse(0);
+    }
+
     /** Live fights are won half where the sim's margin is this (natural log of a stat multiplier; luckcal on run T0, 543 guard fights, spread 0.19). */
     static final double REACH_SHIFT = 0.19;
     // ------------------------------------------------------------------ MAIN
@@ -1321,6 +1365,10 @@ public final class BalanceSim {
         }
         if (args.length > 1 && args[0].equals("wins")) {
             writeWins(Integer.parseInt(args[1]), Integer.parseInt(args[args.length - 1]));
+            return;
+        }
+        if (args.length > 2 && args[0].equals("steps")) {
+            steps(Integer.parseInt(args[1]) - 1, Integer.parseInt(args[2]) - 1);
             return;
         }
         if (args.length > 2 && args[0].equals("reach")) {

@@ -71,7 +71,23 @@ public final class Progression {
 
     /** Power of species `index` (1 to n-1) of a zone of n species over species index-1. */
     public static double stepPower(int zone, int index, int n) {
-        return zone < EVEN_ZONES ? EVEN_STEP : STEEP_STEP;
+        if (zone < EVEN_ZONES) {
+            return EVEN_STEP;
+        }
+        return ZONE_STEP[zone] > 0 ? ZONE_STEP[zone] : STEEP_STEP;
+    }
+
+    /**
+     * A zone's own step between its species (0: STEEP_STEP; its weakest stays STEEP_STEP over the zone before's strongest). Zones 3-5 (4.20.54,
+     * the user: "fine tune up to zone 5 accordingly to the odds in zone 1 and 2"): set by `tools.BalanceSim steps 3 5` so that the army of the
+     * species before wins as often on average as at the same places in zones 1-2: x5.63, x5.3, x5.27 (x4 before: 53%, 49%, 54% on average,
+     * now 41%, 39%, 38%; the targets 38%). Zones 6-10 keep x4.
+     */
+    private static final double[] ZONE_STEP = {0, 0, 5.63, 5.3, 5.27, 0, 0, 0, 0, 0};
+
+    /** For the balance tool: zone z's step (0 for STEEP_STEP); then AnimalType.layout(). */
+    public static void setZoneStep(int z, double step) {
+        ZONE_STEP[z] = step;
     }
 
     private static double slopeStep(int index, int n) {

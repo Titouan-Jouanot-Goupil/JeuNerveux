@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.53.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.54.jar
 ```
 
 ### Launch options
@@ -196,7 +196,9 @@ buy, wins a boss's first defeat only about a quarter of the time.
   since 4.19.0 both only shape mini bosses and bosses) and
   **kind**:
   - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder**: **zones 3-10: each one 4 times as strong as the one
-    before**, a zone's weakest too (4.20.52, the user: « x4 a species, packs 1-10 »; x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of
+    before**, a zone's weakest too (4.20.52, the user: « x4 a species, packs 1-10 »); **zones 3, 4 and 5: x5.63, x5.30 and x5.27 between their
+    species** since 4.20.54 (the user: « fine tune up to zone 5 accordingly to the odds in zone 1 and 2 »: on average the army of the species before
+    wins as often as at the same places in zones 1-2), their weakest still 4 times the zone before's strongest ( x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of
     the zone before); **zones 1-2: each one 3 times as strong as the one before** (4.20.36, the user, x2 in 4.20.35). Packs grow with the army in
     zones 1-2, from **1-6** to **6-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 10** past them (4.20.52, the user; 1-6 since 4.20.37); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
@@ -614,7 +616,15 @@ Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". 
 **Since 4.20.52** (the user: zones 3-10 « x4 a species, packs 1-10 », then « Army limit 12 »; `BalanceSim tune` then report, no heroes unless
 said): the army of the species before wins on average 38% in zone 1, 46% in zone 2, **48-60% in zones 3-10** (37-88% a species; 83-90% in
 4.20.51). First defeats: mini bosses 34-46% (targets 41-44%), bosses 23-32% (24%), the Ember Dragon 24%. A zone's entrance: the army alone 44-53%
-(100% before), with a boss copy and the heroes 100%. Shaman and lone hero at hero level 100: 49-78% (49-86% in zones 1-2). The table below is older:
+(100% before), with a boss copy and the heroes 100%. Shaman and lone hero at hero level 100: 49-78% (49-86% in zones 1-2).
+
+**Since 4.20.54** (the user: « fine tune up to zone 5 accordingly to the odds in zone 1 and 2 »; `BalanceSim steps 3 5`, then `tune`): zones 3-5
+x5.63, x5.30, x5.27 a species (x4 before). The army of the species before wins on average **44% in zone 3, 39% in zone 4, 40% in zone 5** (29-56% a
+species; 53%, 49%, 54% at x4; zones 1-2 38% and 46%, 24-55% a species). First defeats there: mini bosses 39-51%, bosses 16-26%; elites as before (the
+weakest species' army 1-6%); entrances: the army alone 44-48%, with a copy and the heroes 100%. Zones 6-10 as in 4.20.52. Rivals on paper
+(BotClimb3) need 1-3 more levels on 24 of 74 steps of zones 3-10 (12 in 4.20.52), all the new ones in zones 3-5. Live bots (run AH, 600 minutes)
+are slower in zone 3 than in zones 1-2: from level 10 at its entrance they reach 12.5 in 180 minutes (14.1 at x4), 2 of 24 got to zone 4 (13 of
+24 at x4); at x4 they already spent about 210 minutes in zone 3, like in zones 1 and 2. The table below is older:
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

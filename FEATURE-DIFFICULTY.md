@@ -39,6 +39,7 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   Zone 3 live (AH = 4.20.54 ladder, z3lv.awk): from level 10, after 45 / 90 / 135 / 180 min 10.3 / 11.0 / 12.0 / 12.5 (AG x4: 11.1 / 12.3 / 13.0 /
   14.1); zone 4 by 600 min 2/24 (AG 13/24, its zone 3 a median 210 min, like zones 1-2). Deaths in zone 3 4.2 a bot (3.1). By time, x4 already
   matched zones 1-2; by odds (the user's word) zones 3-5 now do. Asked the user which to keep.
+  Committed: v4.20.53 (bot odds, M115), v4.20.54 (zones 3-5, M116); not pushed.
   v4.20.54 (zones 3-5): one step per zone (`Progression.ZONE_STEP`, `BalanceSim steps 3 5`): x5.63 / x5.30 / x5.27, zone averages 53/49/54% at x4
   -> 41/39/38% (target 38%, the sandbox at the same places); after the tune's recalibration 42/40/41%. One step per species was tried first:
   exploders (Will-o-Wisp x14.8) and swings x3.6-x14.8, dropped. Then `BalanceSim tune` (tune54.log) for the specials.

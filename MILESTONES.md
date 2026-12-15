@@ -122,6 +122,7 @@ Each milestone is one commit; the version is in the commit message.
 | M113 | v4.20.51 | Leadership at half | Done |
 | M114 | v4.20.52 | Zones 3-10: x4 a species, packs 1-10, army of 12 | Done |
 | M115 | v4.20.53 | Live bots judge guard fights with the simulator | Done |
+| M116 | v4.20.54 | Zones 3-5 as hard as zones 1-2 by the odds | Done |
 
 ---
 
@@ -1567,6 +1568,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M116 — v4.20.54: zones 3-5 as hard as zones 1-2 by the odds
+
+The user: "if it is no longer easy to level up in zone 2 like before you can fine tune up to zone 5 accordingly to the odds in zone 1 and 2". Zone 2
+now takes live bots about as long as zone 1 (214 minutes against 225; 83 in 4.20.39), so zones 3-5 follow zones 1-2.
+- **Zones 3, 4 and 5: x5.63, x5.30 and x5.27 between their normal species** (x4 before), one step a zone like zones 1-2's x3: on average the army of
+  the species before wins as often as at the same places in zones 1-2. A zone's weakest species stays x4 the zone before's strongest; zones 6-10
+  keep x4; wild = army copy, packs of 1 to 10 and the army of 12 stay. One step a species was tried first: the exploders needed up to x15.
+- New `BalanceSim steps <from> <to>` finds them; then the auto tune put zones 3-10's elites, mini bosses and bosses back on their targets.
+- On paper the army of the species before wins on average 44% in zone 3, 39% in zone 4, 40% in zone 5 (53%, 49%, 54% before; zone 1 38%, zone 2
+  46%), 29-56% a species. First defeats there: mini bosses 39-51%, bosses 16-26% (targets 41-44%, 24%).
+- README-LARGE, MECHANICS.
+
+Checks: BalanceSim report; rivals on paper (BotClimb3) need 1-3 more levels on 24 of 74 steps of zones 3-10 (12 before), the new ones all in zones
+3-5; a zone 10 game at level 41 (health "9.29Dd"); 0 exceptions. Live bots (run AH, 600 minutes): slower in zone 3 than in zones 1-2, from level 10 at its
+entrance to 12.5 in 180 minutes (14.1 at x4), 2 of 24 reached zone 4 (13 at x4, where zone 3 already took them about 210 minutes like zones 1 and 2).
 
 ## M115 — v4.20.53: live bots judge guard fights with the simulator
 

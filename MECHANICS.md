@@ -12,7 +12,11 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
   `Progression.power`; it was health x damage before). One **rung** doubles the power: health and damage both
   **x1.59** (2 to the power 2/3).
 - **Zones 3-10: x4 from each species to the next** (4.20.52, the user, asked how to make the progression like zone 1:
-  « x4 a species, packs 1-10 », with an army limit of 12; `Progression.STEEP_STEP`, `stepPower`). Before: x1.25 at the zone's
+  « x4 a species, packs 1-10 », with an army limit of 12; `Progression.STEEP_STEP`, `stepPower`). **Zones 3, 4, 5: x5.63, x5.30, x5.27**
+  (4.20.54, the user: « fine tune up to zone 5 accordingly to the odds in zone 1 and 2 »; `Progression.ZONE_STEP`, found by `BalanceSim steps 3 5`:
+  one step a zone so that the army of the species before wins on average as often as at the same places in zones 1-2: 44%, 39%, 40% after the
+  tune, 53%, 49%, 54% at x4; one step a species was tried first, but the exploders needed up to x15); their weakest species stays x4 the zone
+  before's strongest. Before: x1.25 at the zone's
   entrance up to x2 for its strongest species (4.16.0). **Zones 1-2: x3 from each species to the next**
   (4.20.36, the user: "i want a x3 ratio between species now"; x2 in 4.20.35; `Progression.EVEN_ZONES`, `EVEN_STEP`), the Fox being
   3 times the Mole; zone 3's weakest species is 4 times the Stag (twice before 4.20.52). Their elites, mini bosses and bosses follow since 4.20.39
