@@ -227,7 +227,10 @@ public class PlayScreen implements Screen {
             controls.draw(gc, g2);
         } else if (paused) {
             boolean board = hasLeaderboard();
-            Gui.panel(g2, cx - 170, 110, 340, board ? 412 : 356, Gui.PANEL_SEE);
+            // 4.20.49, the user (#44: "I want the total time played in this save shown in the pause menu"): Adventure only (Endless keeps no save)
+            AdventureMode save = world.mode instanceof AdventureMode a ? a : null;
+            int timeH = save != null ? 22 : 0;
+            Gui.panel(g2, cx - 170, 110, 340, (board ? 412 : 356) + timeH, Gui.PANEL_SEE);
             Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
             if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
                 paused = false;
@@ -265,8 +268,11 @@ public class PlayScreen implements Screen {
                 paused = false;
                 leaderboard = true;
             }
+            if (save != null) {
+                Gui.textCentered(g2, "Time played in this save: " + com.example.app.game.RunStats.formatDuration(save.totalPlayTime()), cx, board ? 494 : 438, Gui.SMALL_BOLD, Gui.TEXT);
+            }
             Gui.textCentered(g2, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
-                    cx, (board ? 494 : 438), Gui.SMALL, Gui.MUTED);
+                    cx, (board ? 494 : 438) + timeH, Gui.SMALL, Gui.MUTED);
         }
     }
 

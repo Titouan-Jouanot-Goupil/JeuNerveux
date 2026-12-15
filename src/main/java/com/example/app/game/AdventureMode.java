@@ -689,6 +689,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.save();
     }
 
+    /** Time played in this save, this run included (seconds; 4.20.49, the user, #44: shown in the pause menu). */
+    public double totalPlayTime() {
+        return SaveData.get().playTime + unsavedPlayTime;
+    }
+
     private void flushPlayTime(SaveData save) {
         save.playTime += unsavedPlayTime;
         unsavedPlayTime = 0;

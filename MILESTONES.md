@@ -117,6 +117,7 @@ Each milestone is one commit; the version is in the commit message.
 | M108 | v4.20.46 | A hero level every 100 kills | Done |
 | M109 | v4.20.47 | An army of 20 at most | Done |
 | M110 | v4.20.48 | Packs that grow with the army, 10 at most | Done |
+| M111 | v4.20.49 | Time played in the pause menu | Done |
 
 ---
 
@@ -1562,6 +1563,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M111 — v4.20.49: time played in the pause menu
+
+GitHub #44, the user: "I want the total time played in this save shown in the pause menu".
+- **The pause menu shows "Time played in this save"** under its buttons, in Adventure: the save's time plus this run's, as on the save slots
+  ("30 min", "2 h 05 min"). Endless keeps no save: nothing there.
+- README-LARGE.
+
+Checks: a picture of the pause menu in a hidden game: 30 min for a save of 1 818 s plus 3 s of play; 0 exceptions.
 
 ## M110 — v4.20.48: packs that grow with the army, 10 at most
 
