@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.52.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.53.jar
 ```
 
 ### Launch options
@@ -507,6 +507,16 @@ meet them anywhere.
   8. hunt the best pack its army beats easily (the packs around it count), or alone the small packs its shaman
      beats; an elite of its zone at fair odds (4.16.0), whatever the fight ratio, with its army 80% healthy;
   9. roam (near its camp while it has no army).
+  Its odds at a mini boss or boss (4.20.53, the user: « Fix it »): the debug panel's win chance (`BalanceSim.winChance`, 32 fights) of its
+  shaman, creatures and heroes as they are, their health now, against the guard and the escort it spawns with, kept 15 s, its draws always
+  from the same seed (asked again with fresh draws, a bot waiting below 45% went at its first lucky answer). Fair odds: 45%, or
+  1/3 after 20 minutes in the zone once its power stops growing. Before, the paper formula below: AF's live bots took Elder Stag fights at
+  45-60% and won 17% of them (82 fights), Rat King fights at 25-45% (the 20-minute rule) and won 9% (44); replayed from each fight's setup,
+  the win chance said 12 / 29 / 39 / 50 / 69 / 90% where 8 / 20 / 36 / 49 / 79 / 95% were won (773 fights). Live run AG (fresh draws): fights the
+  bots put at 45-60% won 52% (37% before), Elder Stag 49% (17%), all guard fights 62% (51%), zone 3 reached at a median 405 minutes (443); Rat
+  King fights put at 45-60% only 35%, hence the seed. With it (run AH): 45-60% won 55%, the Rat King 62%; all guard fights 64%, zone 2 at 206
+  minutes. Rat King fights taken at 25-45% after 20 minutes are still won about 1 in 10: the sim's luck is too wide for it (live, the stronger
+  side wins more surely). Elites and far bots keep the formula.
   It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs. Its zone is the
   one it earned (4.18.2: its start zone or the zone after the furthest boss it beat): past an open side gate into a
   zone further on (fleeing a mini boss, say) it still plays its own zone and walks back to it (logged "strays into

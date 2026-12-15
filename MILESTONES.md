@@ -121,6 +121,7 @@ Each milestone is one commit; the version is in the commit message.
 | M112 | v4.20.50 | No power on the leaderboard without F10 | Done |
 | M113 | v4.20.51 | Leadership at half | Done |
 | M114 | v4.20.52 | Zones 3-10: x4 a species, packs 1-10, army of 12 | Done |
+| M115 | v4.20.53 | Live bots judge guard fights with the simulator | Done |
 
 ---
 
@@ -1566,6 +1567,24 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M115 — v4.20.53: live bots judge guard fights with the simulator
+
+The user asked whether bots win every fight because they prepare well; they win 95-96% of pack fights, but live run AF showed them misjudging
+guards: Elder Stag fights they put at 45-60% were won 17% (82 fights), Rat King fights taken at 25-45% after 20 minutes 9% (44). Asked whether to
+make them judge boss and mini boss fights better, the user said "Fix it".
+- **Live bots judge a mini boss or boss fight with the balance simulator** (the debug panel's win chance, 32 fights): their shaman, creatures and
+  heroes as they are, health included, against the guard and the escort it spawns with. Kept 15 game seconds unless the side changes; the
+  draws always start from the same seed, so asking again does not give a new answer (fresh draws let a bot waiting below 45% go at its first
+  lucky answer). Fair odds stay 45%; after 20 minutes in a zone without growing, 1/3 (1/4 before). Elites and paper bots keep the formula.
+- Replayed from AF's 773 guard fights, the simulator said 12 / 29 / 39 / 50 / 69 / 90% where 8 / 20 / 36 / 49 / 79 / 95% were won.
+- README-LARGE, MECHANICS.
+
+Checks: live run AG (24 bots, 600 minutes, fresh draws): fights the bots put at 45-60% won 52% (37% in AF), the Elder Stag 49% (17%), all guard
+fights 62% (51%); zone 2 at a median 204 minutes (225), zone 3 at 405 (443); frame times the same; 0 exceptions. Rat King fights put at 45-60%
+were won 35% (started at 41% on a replay), hence the seed. With the seed (run AH, 24 bots, 600 minutes):
+fights put at 45-60% won 55%, the Rat King 62%; all guard fights 64%; zone 2 at 206 minutes; 0 exceptions. Left: Rat King fights taken at 25-45% after
+20 minutes are won about 1 in 10 (the simulator gives that fight too much luck).
 
 ## M114 — v4.20.52: zones 3-10: x4 a species, packs 1-10, army of 12
 

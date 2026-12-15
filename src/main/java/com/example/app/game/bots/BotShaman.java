@@ -444,12 +444,77 @@ public final class BotShaman {
     /** Win odds against the mini boss of its zone it goes for next (the reference adds the zone's elite heroes). */
     public double miniOdds(int z) {
         AnimalType mini = nextMini();
-        return mini == null ? 0 : oddsAgainst(mini);
+        return mini == null ? 0 : fightOdds(mini);
     }
 
     /** Win odds of a boss fight in its zone (the reference adds the zone's elite and mini boss heroes). */
     public double bossOdds(int z) {
-        return oddsAgainst(AnimalType.bossOfZone(z));
+        return fightOdds(AnimalType.bossOfZone(z));
+    }
+
+    /**
+     * Live bots judge mini boss and boss fights with the balance sim (4.20.53, the user: "Fix it"): the paper formula above
+     * gave 45-60% for Elder Stag fights they won 17% of (AF, 82 fights), and 25-45% for Rat King fights they won 9% of (44).
+     * -Djn.simOdds=false goes back to the formula (to compare).
+     */
+    static final boolean SIM_ODDS = !"false".equals(System.getProperty("jn.simOdds"));
+    /** Sim fights a live estimate runs (about 4 ms). */
+    static final int SIM_ODDS_TRIALS = 32;
+    /** Game seconds a live estimate is kept, unless its level, army or heroes change. */
+    static final double SIM_ODDS_EVERY = 15;
+    /**
+     * Every estimate starts the sim's draws from this seed (4.20.53): with fresh draws each time, a bot waiting below 45% asked
+     * again every 15 s and went at its first lucky answer (AG: Rat King fights it put at 45-60% started at 41% and were won
+     * 35%). Now only a change of its side changes the answer.
+     */
+    static final long SIM_ODDS_SEED = 42053;
+    private final double[] simOddsValue = new double[AnimalType.count()], simOddsAt = new double[AnimalType.count()];
+    private final long[] simOddsKey = new long[AnimalType.count()];
+
+    /** True when the odds of this fight come from the sim: a live bot (not the luck test), a mini boss or a zone boss. */
+    private boolean usesSim(AnimalType foe) {
+        return SIM_ODDS && unit != null && dare <= 0 && foe != null && (foe.isMiniBoss() || foe.isZoneBoss());
+    }
+
+    /** The odds it goes by: {@link #simOdds} for a live bot's mini boss or boss, else the paper formula. */
+    double fightOdds(AnimalType foe) {
+        return usesSim(foe) ? simOdds(foe) : oddsAgainst(foe);
+    }
+
+    /**
+     * BalanceSim's win chance (the debug panel's, with the sim's luck) of its side as it is now, its shaman, creatures and
+     * heroes alive with the health they have, against the guard and the escort it spawns with (3 for a boss, 2 for a mini
+     * boss), x the cycle's enemy strength. AF (773 live mini boss and boss fights, each replayed from its setup as it
+     * started): predicted 12 / 29 / 39 / 50 / 69 / 90%, won 8 / 20 / 36 / 49 / 79 / 95%. Their health now, not full: a
+     * hurt army fights as one (at full health the same fights predicted 39 / 51% were won 22 / 42%), so it heals first.
+     */
+    private double simOdds(AnimalType foe) {
+        int i = foe.ordinal();
+        long key = (((long) level * 64 + army.minions.size()) * 16 + army.heroes.stream().filter(h -> !h.dead).count()) * 16
+                + rank(Upgrade.WAR_CRY) * 4L + rank(Upgrade.SPIRIT_BOLT);
+        if (simOddsAt[i] > 0 && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY) {
+            return simOddsValue[i];
+        }
+        List<com.example.app.tools.BalanceSim.Fighter> side = new ArrayList<>();
+        side.add(new com.example.app.tools.BalanceSim.Fighter(null, false, Math.max(1, unit.hp), unit.dmg, unit.atkInterval));
+        for (Unit m : army.minions) {
+            if (!m.dead) {
+                side.add(new com.example.app.tools.BalanceSim.Fighter(m.type, false, Math.max(1, m.hp), m.dmg, m.atkInterval));
+            }
+        }
+        for (Unit h : army.heroes) {
+            if (!h.dead) {
+                side.add(new com.example.app.tools.BalanceSim.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
+            }
+        }
+        int escorts = foe.isZoneBoss() ? 3 : 2;
+        double p = com.example.app.tools.BalanceSim.winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1, escorts,
+                w.enemyMul, SIM_ODDS_TRIALS, SIM_ODDS_SEED)[0];
+        p = Math.max(0.01, Math.min(0.99, p));
+        simOddsValue[i] = p;
+        simOddsAt[i] = Math.max(1e-9, w.time);
+        simOddsKey[i] = key;
+        return p;
     }
 
     /**
@@ -467,7 +532,21 @@ public final class BotShaman {
 
     /** Fair odds for a special fight it chooses: good odds, or fair ones after 20 minutes in the zone once its power stops growing. */
     private boolean fairOdds(double p) {
-        return p >= FAIR_ODDS || (zoneTime > 20 * 60 && p >= Math.min(0.25, FAIR_ODDS) && !powerGrowing());
+        return fairOdds(p, 0.25);
+    }
+
+    /**
+     * The same for a fight against foe: after 20 minutes a live bot takes a mini boss or boss on the sim's odds from 1/3
+     * (4.20.53; 1/4 on the paper formula, whose 25-45% Rat King fights were won 9% of the time live).
+     */
+    private boolean fairOdds(double p, AnimalType foe) {
+        return fairOdds(p, usesSim(foe) ? PATIENT_SIM_ODDS : 0.25);
+    }
+
+    static final double PATIENT_SIM_ODDS = 1.0 / 3;
+
+    private boolean fairOdds(double p, double patient) {
+        return p >= FAIR_ODDS || (zoneTime > 20 * 60 && p >= Math.min(patient, FAIR_ODDS) && !powerGrowing());
     }
 
     // ------------------------------------------------------------------ luck log (4.16.0)
@@ -511,8 +590,8 @@ public final class BotShaman {
         int z = foe.type.zone;
         double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
         luckRatio = power() / ref;
-        luckOdds = oddsAgainst(foe.type);
-        luckChosen = fairOdds(luckOdds);
+        luckOdds = fightOdds(foe.type);
+        luckChosen = fairOdds(luckOdds, foe.type);
         luckSetup = setupOf(foe);
     }
 
@@ -579,7 +658,7 @@ public final class BotShaman {
         }
         // 4.13.0: not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a
         // plateau, and a lost one sends it back to the zone's entry level with no army
-        return fairOdds(bossOdds(zone));
+        return fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
     /** Game time when it may fight a mini boss again (a beaten one is back 5 minutes later). */
@@ -597,7 +676,7 @@ public final class BotShaman {
         for (AnimalType m : AnimalType.miniBossesOf(zone)) {
             wanted |= !heroUnlocked(m);
         }
-        return wanted && fairOdds(miniOdds(zone));
+        return wanted && fairOdds(miniOdds(zone), nextMini());
     }
 
     /** The mini boss of its zone it goes for: the one it has beaten least (its hero comes after 3 defeats). */
@@ -729,7 +808,7 @@ public final class BotShaman {
      */
     public boolean bossAgain() {
         return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt
-                && !canFarm(zone + 1) && fairOdds(bossOdds(zone));
+                && !canFarm(zone + 1) && fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
     private double powerBefore, powerNow, powerAt = -1e9;

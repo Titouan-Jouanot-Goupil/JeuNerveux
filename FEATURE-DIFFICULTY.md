@@ -16,6 +16,62 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-15, the user: « Fix it » (bots' boss odds) « And if it is no longer easy to level up in zone 2 like before you can fine tune up to zone 5
+  accordingly to the odds in zone 1 and 2 ». Read as: zones 3-5 tuned to zones 1-2's odds (zones 1-2 untouched, 6-10 as they are).
+  v4.20.53 (code done, run AG live 24 bots 600 min on snap v53a): live bots judge mini bosses and bosses by `BalanceSim.winChance` on their army as
+  it is (BotShaman.simOdds, health now, guard + spawn escort, 32 fights, kept 15 s), fair 45% or 1/3 after 20 min (was 1/4). Validation on AF
+  (OddsCheck.java, 773 fights from their setups): predicted 12/29/39/50/69/90%, won 8/20/36/49/79/95%; at full health it over-predicts (39 -> 22%).
+  BalanceSim luckcal on AF: live wins half where the sim's margin is +0.18 (sim luck shift 0.16): the sim's luck still fits. Frame times AG vs AF
+  the same (worst frame median 9 -> 10 ms).
+  AG done (1 h 40 wall, 0 exceptions): zone 2 at a median 204 min (AF 225), zone 3 at 405 (443), zone 4 13/24 by 600 (8/24); minutes in zone 1 / 2 /
+  3: 204 / 209 / 210 (225 / 214 / >end); deaths a bot 1.4 / 2.6 / 3.1 (0.9 / 3.0 / 2.1). Guard fights won 62% (51%). Bots' own odds at the start ->
+  won (zones.sh, odds.awk; build/bench/tmp/out/odds-AF-AG.txt): <25% 15%, 25-35% 26%, 35-45% 37%, 45-60% 52% (AF 37%), 60-80% 82%, 80%+ 97%.
+  Elder Stag 25-45% 34% of 32, 45-60% 49% of 35, 60%+ 96% (AF 5 / 17 / 77%). Rat King still high: 25-45% 18% of 22, 45-60% 35% of 26. OddsCheck
+  per Rat King fight (OddsList.java, ratking-AG.txt): logged 0.53, the same side replayed at the fight's start 0.41, won 0.35. Cause: fresh sim
+  draws every 15 s (32 fights, about ±9%), a bot waiting below 45% asks again and goes at its first lucky answer. Fix: the estimates start
+  from one seed (`BalanceSim.winChance(..., seed)`, `BotShaman.SIM_ODDS_SEED`). Run AH (snap v54v = 4.20.53 + seed + 4.20.54 zones 3-5; zones 1-2
+  creatures unchanged by the tune) to check it.
+  AH done (1 h 40, 0 exceptions): zone 2 at 206 min, zone 3 at 415 (AG 204 / 405, AF 225 / 443); zone 1 / 2: 206 / 215 min. Guard fights won 64%,
+  Brier 0.142 (AG 0.159, AF 0.175). By the bots' odds: <25% 9%, 25-35% 29%, 35-45% 29%, 45-60% 55%, 60-80% 79%, 80%+ 98%. Rat King 45-60% 62% of
+  29 (AG 35%), 60%+ 88%; Elder Stag 37 / 56 / 98%. Left: Rat King 25-45% (the 20-min rule) 9% of 23 (AG 18% of 22), replayed at the start 0.33: the
+  sim's luck is too wide for the Rat King (live outcome steeper: replay 0.46 -> 62%, 0.72 -> 88%), armies alike in both bands (scratchpad
+  z3lv.awk / odds.awk; out/ratking-AH.txt). Alpha Fox the other way (<45%: predicted 19%, won 37%). Not changed: per-guard luck in the sim.
+  Zone 3 live (AH = 4.20.54 ladder, z3lv.awk): from level 10, after 45 / 90 / 135 / 180 min 10.3 / 11.0 / 12.0 / 12.5 (AG x4: 11.1 / 12.3 / 13.0 /
+  14.1); zone 4 by 600 min 2/24 (AG 13/24, its zone 3 a median 210 min, like zones 1-2). Deaths in zone 3 4.2 a bot (3.1). By time, x4 already
+  matched zones 1-2; by odds (the user's word) zones 3-5 now do. Asked the user which to keep.
+  v4.20.54 (zones 3-5): one step per zone (`Progression.ZONE_STEP`, `BalanceSim steps 3 5`): x5.63 / x5.30 / x5.27, zone averages 53/49/54% at x4
+  -> 41/39/38% (target 38%, the sandbox at the same places); after the tune's recalibration 42/40/41%. One step per species was tried first:
+  exploders (Will-o-Wisp x14.8) and swings x3.6-x14.8, dropped. Then `BalanceSim tune` (tune54.log) for the specials.
+  Report (report-v54.txt): zone averages 44 / 39 / 40% (29-56% a species), zone 6 x4 43-66%. First defeats: Mire Ogre 40%, Leech Mother 42%, Bog
+  Hydra 20%; Bandit King 51%, Sandstorm Scorpion 48%, Sand Wyrm 16%; Goblin Warlord 49%, Stone Ram 39%, Canyon Behemoth 26% (targets 44/41/24%).
+  Elites: the weakest species' army 1-6%. Entrances: army alone 44-48%, copy + heroes 100%. Lone hero level 100: 47-73%. BotClimb3 (snap v54u):
+  24 of 74 steps need +1-3 levels (12 in 4.20.52), the new ones 5 / 5 / 7 in zones 3 / 4 / 5; zone 6 fine. BigShot: level 41 health "9.29Dd"
+  with F10 (out/z10-fight-f10.png), 0 exceptions.
+- 2026-12-15, v4.20.52 pushed; the user: « test the real run (and paper run) for zone 1 to 2, collect average win ratio and the time ». Runs: PX paper
+  (48 bots, 420 min, `SNAP=v52t ZONE=10 tools/bench/batch.sh PX paper 420 16`), then AF live (same, `real`). Analysis: `tools/bench/zones.sh`,
+  build/bench/tmp/z12.awk (pack fights won / broke off / died, [LUCK] special fights). Baseline AE (live 4.20.39, 240 min): zone 2 at 108 min,
+  zone 3 at 194 (46/48); pack fights won 95% / 98%; Rat King 49/100 (33%), Old Grey Badger 71%, Alpha Fox 47%, zone 2 minis 97-99%.
+  PX done (0 exceptions): zone 2 at a median 208 min (PW 4.20.39: 84), zone 3 at 353 (159), 46/48 by 420; levels 5 and 9 there (same). Deaths a bot
+  12.3 / 12.5 (12.6 / 11.5). Paper special fights (tries, won): Rat King 109, 44% (PW 55, 44%); Alpha Fox 91, 51% (35, 69%); zone 1 minis and elites
+  64-66% (54-65%); zone 2 55-66% (55-64%). Paper logs have no [FIGHT]/[LUCK] lines: pz12.awk reads "fights X (odds", "defeated", "fell to"
+  CAUSE of the slow pace (when.awk): level 4 at a median 130 min (PW 28), level 5 at 144 (40), first Rat King try 192 (76). Level 3 bots spend about 95%
+  of their time hunting Bee Swarms (below their level: half xp) with an army of 7: Rabbit packs 1-7 (4.20.48) do not fit the paper ratio; PW's level
+  3 bots hunted Squirrels, Hedgehogs, Rabbits with 7-8. Army 7 at level 3 = Leadership at half (4.20.51) and no rank yet.
+  AF live done (24 bots, 600 min, 0 exceptions, 1 h 40 wall): zone 2 at a median 225 min (AE 108), zone 3 at 443 (AE 193), 8/24 by 420, 24/24
+  by 600; levels 6 and 10 there (5 and 10). Minutes in zone 1 / 2: 225 / 214 (108 / 83). Deaths a bot 0.9 / 3.0 (1.6 / 2.5). Levels 4, 5, 6 at
+  53, 87, 204 min (31, 46, 108); army 10 at 129 (42). Pack fights won 95% / 96% (95 / 98), pack at the fight 2.9 / 4.8 (2.6 / 2.7), army 8.3 / 11.5
+  (9.4 / 16.0), creatures lost a fight 0.53 / 1.47 (0.41 / 0.46). [LUCK] wins/(wins+losses): zone 1 elites 99% (99), Hive Mother 86% (97), Old Grey
+  Badger 51% (71), Rat King 25% of 92 (33% of 149); zone 2 elites 96% (99), Goblin Chief 65% (97), Elder Stag 41% of 178 (99%), Alpha Fox 39% of 69
+  (47%). Time: fight 42% in both zones.
+- 2026-12-15, asked: bots do not use the 10 s call (BossCall, player only; my reading in 4.20.42, not the user's). They wait 5 min after a won mini
+  boss (`BotShaman.miniAt`) or boss (`bossAgainAt`); an empty boss lair is settled on paper after 20 s, a mini boss beaten by another is waited for.
+  AF (scratchpad gap.awk on [LUCK]): after a mini win the same bot's next mini try came within 5.5 min 4% of 314, 5.5-7 min 16%, after 10 min 56%,
+  mean 22 min; after a boss win none within 7 min (mean 2.5 h). The wait barely slows them: odds and levels do.
+- 2026-12-15, asked (« bots win every fight because they prepare well? slow but sure best? »). AF [LUCK] by the odds the bot estimated at the start
+  (scratchpad odds.awk): Rat King <25% 0/19, 25-45% 9% of 44 (the 20-min patience rule), 45-60% 62% of 26; Elder Stag 25-45% 5% of 19, 45-60% 17%
+  of 82 (estimate 53%: far too high), 60%+ 77% of 75; Alpha Fox 21% / 52% / 100%; other minis 48% / 45% / 77%. Rat King losses before zone 2 vs
+  minutes to it: 0-1 losses median 206 (5 bots), 2-3 231 (12), 4+ 237 (7). Packs: FEATURE-LIVE-BOTS liveRatio 0.4 kept level-2 bots on rats and mice
+  (much slower), 0.7 no gain over 0.6 and more deaths; less rest worse.
 - 2026-12-15, v4.20.52 (the user: zones 3-10 « x4 a species, packs 1-10 », then « Army limit 12 »): `Progression.STEEP_STEP` 4 (entries too), MAX_ARMY 12,
   packs 1-10 kept by the tune (PACK_MAX 10, inside packs only logged). Tune log build/bench/tmp/out/tune52.log, report report-v52.txt. Zone averages of
   the army of the species before: zone 1 38%, 2 46%, 3-10 48-60%. First defeats: minis 34-46% (targets 41-44%), bosses 23-32% (24%); entrances army

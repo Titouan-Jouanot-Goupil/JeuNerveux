@@ -287,6 +287,18 @@ public final class BalanceSim {
      * and heroes left, seconds}. Like every fight here it knows health, damage, attack speed, size and behaviors, not the
      * movement speed. Called from the game: changes nothing of it.
      */
+    public static double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts, double foeMul, int trials,
+                                     long seed) {
+        synchronized (RND) {
+            RND.setSeed(seed);
+            return winChance(army, warCry, bolt, foe, count, escorts, foeMul, trials);
+        }
+    }
+
+    /**
+     * The same, its draws going on from the last call. The overload above starts them from `seed` (4.20.53, live bots): the
+     * same side then gets the same answer however often it asks, and a side a little stronger mostly a little more.
+     */
     public static double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts, double foeMul, int trials) {
         AnimalType escort = escorts > 0 ? escort(foe) : null;
         double wins = 0, left = 0, seconds = 0;

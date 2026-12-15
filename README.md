@@ -49,10 +49,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.52.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.53.jar
 ```
 
-A pre-built `JeuNerveux-4.20.52.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-4.20.53.jar` is also at the root of the repository.
 
 ### Test
 
