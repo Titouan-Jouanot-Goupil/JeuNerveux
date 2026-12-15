@@ -217,7 +217,7 @@ public final class BotShaman {
     }
 
     public int armyCap() {
-        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + rank(Upgrade.LEADERSHIP));
+        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + rank(Upgrade.LEADERSHIP) / World.LEADERSHIP_RANKS);
     }
 
     public double shamanMaxHp() {

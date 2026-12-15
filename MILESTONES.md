@@ -119,6 +119,7 @@ Each milestone is one commit; the version is in the commit message.
 | M110 | v4.20.48 | Packs that grow with the army, 10 at most | Done |
 | M111 | v4.20.49 | Time played in the pause menu | Done |
 | M112 | v4.20.50 | No power on the leaderboard without F10 | Done |
+| M113 | v4.20.51 | Leadership at half | Done |
 
 ---
 
@@ -1564,6 +1565,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M113 — v4.20.51: leadership at half
+
+The user, asked how to make zone 2 play like zone 1 (its army of the species before won 53-87% on paper, zone 1 26-49%), chose "Leadership at half".
+- **Leadership gives one more creature every 2 ranks** (every rank before): 3 + level + Leadership rank / 2, at most 20. Rank 10 gives 5. The rivals
+  the same. The camp says "+1 army size every 2 ranks (20 at most)". Ranks already bought stay, and count half.
+- Zone 2 on paper: the army of the species before wins 30-53% (zone 1: 26-49%).
+- README-LARGE, MECHANICS.
+
+Checks: the army limit at levels 1 to 200 and the rivals' with 10 ranks in a hidden game; the rivals still climb every zone 2 species (paper rule);
+pictures of every menu; 0 exceptions. Not measured: the rivals' pace.
 
 ## M112 — v4.20.50: no power on the leaderboard without F10
 

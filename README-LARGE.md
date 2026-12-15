@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.50.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.51.jar
 ```
 
 ### Launch options
@@ -278,7 +278,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   minutes of farming, two levels a long grind, so you level up by taming stronger species. The species of your
   level need 2 to 19 hits to kill the shaman (mostly 3 to 8), the next level's 1 to 5 (4.1.0: his health follows the
   level before his own). Endless keeps the quick 3.4 curve. Levels
-  only give the shaman health and the army size (**3 + level** + Leadership, **20 at most**, heroes not counted: 4.20.47, the user, 60 before), never army strength.
+  only give the shaman health and the army size (**3 + level** + one for every 2 Leadership ranks (4.20.51, the user; one a rank before), **20 at most**, heroes not counted: 4.20.47, the user, 60 before), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
   **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); every level takes the same **100 kills**, 10 000 in all

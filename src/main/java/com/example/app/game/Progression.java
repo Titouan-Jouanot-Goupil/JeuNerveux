@@ -254,6 +254,6 @@ public final class Progression {
 
     /** Army size expected at a level with the Leadership of 20 minutes in zone `campZone` (-1: none). */
     public static int expectedArmy(int level, int campZone) {
-        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + tierRanks(campZone)[1]);
+        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + tierRanks(campZone)[1] / World.LEADERSHIP_RANKS);
     }
 }

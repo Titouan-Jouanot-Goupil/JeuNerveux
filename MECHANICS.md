@@ -445,7 +445,8 @@ The shaman's **damage never grows**: 12 per hit at every level. He is a leader, 
 
 ### Size
 
-army size = **3 + level + Leadership rank**, at most **20** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`), heroes not counted (4.20.47, the
+army size = **3 + level + Leadership rank / 2** (rounded down; 4.20.51, the user chose "Leadership at half" so that zone 2 plays like
+zone 1: the army of the species before wins 30-53% there on paper, 53-87% with a creature a rank), at most **20** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`), heroes not counted (4.20.47, the
 user: "the max number of species in our army should be 20"; 60 before). The rivals follow it too, and stop buying Leadership once there. Reached
 around level 13 with 4 Leadership ranks (the end of zone 3), level 17 without. A save with more creatures keeps its 20 strongest.
 
@@ -456,7 +457,7 @@ First defeats fall from 17-27% to 4-25% in zones 4-6 for mini bosses, from 14-30
 | Source | Effect |
 |---|---|
 | **Level** | +1 creature per level |
-| **Leadership** (camp, 10 ranks, x3 essence per rank) | +1 creature per rank (20 minutes of a zone's essence buy rank 3 in zone 1, 7 in zone 10) |
+| **Leadership** (camp, 10 ranks, x3 essence per rank) | +1 creature every 2 ranks since 4.20.51, so 5 at rank 10 (20 minutes of a zone's essence buy rank 3 in zone 1, 7 in zone 10) |
 
 ### Strength: the species you tame
 
@@ -635,7 +636,7 @@ essence is spent first, then the camp's, and the rank applies at once (Companion
 | Upgrade | Per rank | Max | First rank (essence) | Each rank costs | Affects |
 |---|---|---|---|---|---|
 | Vitality | +12% health | 25 | 20 | x1.5 | Shaman health |
-| Leadership | +1 army size (20 at most) | 10 | 20 | **x3** | Army size |
+| Leadership | +1 army size every 2 ranks (20 at most) | 10 | 20 | **x3** | Army size |
 | Companions | +1 starting creature | 5 | 60 | x2.5 | Army at start |
 | Swiftness | +5% speed, -8% dash cooldown | 5 | 30 | x2 | Shaman movement |
 | Wisdom | +10% XP | 5 | 40 | x2.2 | Leveling speed |

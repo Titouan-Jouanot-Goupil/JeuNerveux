@@ -16,6 +16,9 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-15, the user's choices (options from Levers.java, Zone2.java): zones 3-10 each species x4 the one before, packs 1-10, army limit 20 (simulator
+  28-68%); zone 2: Leadership +1 army every 2 ranks (40-57%). Zone 1: 26-49% (army of the species before, no heroes). Then auto tune of zones 3-10's
+  elites, guards and entrances (inside packs fixed at 1-10, not tuned). Doing it as 4.20.51 (Leadership) and 4.20.52 (ladder).
 - 2026-12-15, v4.20.48 (user: "the zone 2 is too easy, maybe the pack restriction : 1-6 is not good : adapt it, but 10 is the max", "for both zone 1 and 2"):
   zone 1 packs 1-6 / 1-7 / 1-8, zone 2 3-9 (Fox, Owl), 3-8 (Archer), 4-10 (Sprite, Wildcat, Badger), 5-10 (Boar, Stag), 6-10 (Spider). Why zone 2 was
   easy: the army of the species before loses from 3-4 creatures in zone 1 but only from 7-9 in zone 2 (armies of 11-15); now 50-79% a step (100%).

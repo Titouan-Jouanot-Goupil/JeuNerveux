@@ -139,6 +139,8 @@ public class World {
     /** XP of a species below the shaman's level: times this for each level of difference. */
     public static final double XP_BELOW_LEVEL = 0.5;
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
+    /** Leadership ranks for one more creature (4.20.51, the user chose « Leadership at half » to make zone 2 like zone 1; 1 before). */
+    public static final int LEADERSHIP_RANKS = 2;
     /** Most creatures in an army, heroes not counted; the rivals too (4.20.47, the user: "the max number of species in our army should be 20"; 60 before). */
     public static final int MAX_ARMY = 20;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
@@ -2024,7 +2026,7 @@ public class World {
     }
 
     public void updateArmyCap() {
-        army.cap = Math.min(MAX_ARMY, BASE_ARMY + level + capBonus);
+        army.cap = Math.min(MAX_ARMY, BASE_ARMY + level + capBonus / LEADERSHIP_RANKS);
     }
 
     /** Remove a whole wild pack without rewards (despawned far from the shaman). */
