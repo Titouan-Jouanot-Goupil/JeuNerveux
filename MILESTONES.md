@@ -120,6 +120,7 @@ Each milestone is one commit; the version is in the commit message.
 | M111 | v4.20.49 | Time played in the pause menu | Done |
 | M112 | v4.20.50 | No power on the leaderboard without F10 | Done |
 | M113 | v4.20.51 | Leadership at half | Done |
+| M114 | v4.20.52 | Zones 3-10: x4 a species, packs 1-10, army of 12 | Done |
 
 ---
 
@@ -1565,6 +1566,27 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M114 — v4.20.52: zones 3-10: x4 a species, packs 1-10, army of 12
+
+The user, asked how to make zones 3-10 play like zone 1, chose "x4 a species, packs 1-10"; my first estimate for it was wrong (on the real ladder the
+army of the species before still won 65-90%), so they asked for other levers and chose "Army limit 12".
+- **Zones 3-10: each normal species 4 times as strong as the one before**, a zone's weakest too (x1.25 to x2 inside a zone and x2 into it before).
+  Zones 1-2 keep x3. Numbers get very large (the Ember Dragon about 10^39 health): new short names after Dc, from Ud to Vg (10^63).
+- **Packs of 1 to 10** for every normal species of zones 3-10 (1-6 before). The auto tune keeps them.
+- **An army holds 12 creatures at most** (20 before), heroes not counted, the rivals' too; reached at level 9, the start of zone 3. Older saves
+  keep their 12 strongest.
+- **Auto tune of zones 3-10** to the sandbox's win rates: elites, mini bosses, bosses (wild state and army copies). Zones 1-2 untouched.
+- On paper: the army of the species before wins 48-60% on average in zones 3-10 (zone 1: 38%, zone 2: 46%; 83-90% before). First defeats: mini bosses
+  34-46%, bosses 23-32%. A zone's entrance: the army alone wins 44-53% (100% before). Shaman and lone hero at hero level 100: 49-78%.
+- Fixed with it: a rival's experience was saved as a whole number and read back capped at 2.1 billion (zone 3 needs a billion a level now); the F10
+  debug line showed the shaman's health in full digits.
+- README-LARGE, MECHANICS.
+
+Checks: BalanceSim report; 1 660 packs really spawned in zones 3-10, all 1-10; a rival's experience of 10^38 saved and read back; a zone 10 game
+at level 41 (army 12/12, health "42.2Ud") with and without F10; pictures of every menu, the camp says "12 at most"; rivals with the species
+before as heroes climb 62 of 74 steps of zones 3-10 at the expected level, the other 12 with 1-3 more levels (paper rule); 0 exceptions.
+Not measured: live bots, the rivals' pace, play time.
 
 ## M113 — v4.20.51: leadership at half
 

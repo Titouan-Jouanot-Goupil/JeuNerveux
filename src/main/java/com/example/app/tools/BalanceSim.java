@@ -960,7 +960,7 @@ public final class BalanceSim {
      * bigger pack to hit its target gets PACK_CAPPED_MIN-PACK_MAX creatures, each stronger than its tamed copy
      * (fix_wild).
      */
-    private static final int PACK_MAX = 6, PACK_CAPPED_MIN = 1;
+    private static final int PACK_MAX = 10, PACK_CAPPED_MIN = 1;     // 10 since 4.20.52 (the user: packs 1-10 in zones 3-10)
 
     /**
      * Pack size range and wild strength factor (over the calibrated fix_wild) of a regular species t, not a zone's
@@ -1760,17 +1760,16 @@ public final class BalanceSim {
             specials.get(i).fixTamed = copyFix[i];
         }
         AnimalType.layout();
-        // 2. Pack sizes inside the zones: an army of the species before wins as often as at the same place in the sandbox
+        // 2. Pack sizes inside the zones: 4.20.52 (the user chose « x4 a species, packs 1-10 »): creatures.csv's 1-10, not tuned; the log
+        // shows how often an army of the species before wins against the sandbox's rate at the same place (before: the pack tuned to it)
         for (AnimalType t : ladder) {
             if (isEntry(t)) {
                 continue;
             }
             double target = insideTarget(t);
-            double[] r = tunePack(t, target);
-            t.packMin = (int) r[0];
-            t.packMax = (int) r[1];
-            t.wildHp = 1; // 4.19.0 (the user): no extra wild health, the pack size alone (at most PACK_MAX)
-            csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d (target %s)%n", t.id, t.rung, t.packMin, t.packMax, pct(target)));
+            t.wildHp = 1; // 4.19.0 (the user): no extra wild health
+            csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d kept: %s (sandbox %s)%n", t.id, t.rung, t.packMin, t.packMax,
+                    pct(winRate(t, t.packMin, t.packMax, TRIALS)), pct(target)));
         }
         // 4.19.0: no wild health, so exploders take none from their neighbours
         for (AnimalType t : elites) {

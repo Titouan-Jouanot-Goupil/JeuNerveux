@@ -141,8 +141,11 @@ public class World {
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
     /** Leadership ranks for one more creature (4.20.51, the user chose « Leadership at half » to make zone 2 like zone 1; 1 before). */
     public static final int LEADERSHIP_RANKS = 2;
-    /** Most creatures in an army, heroes not counted; the rivals too (4.20.47, the user: "the max number of species in our army should be 20"; 60 before). */
-    public static final int MAX_ARMY = 20;
+    /**
+     * Most creatures in an army, heroes not counted; the rivals too (4.20.47, the user: "the max number of species in our army should be 20"; 60
+     * before). 12 since 4.20.52: the user chose « Army limit 12 » with species x4 a step in zones 3-10, to make them about as hard as zones 1-2.
+     */
+    public static final int MAX_ARMY = 12;
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
     public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); elites, mini bosses and bosses: always
     /** Share of new packs that are an elite species (1 in 25). */

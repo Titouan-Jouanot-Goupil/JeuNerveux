@@ -43,8 +43,9 @@ public final class DebugOverlay {
                 w.gc.tileM.isStreamed() ? w.gc.tileM.regions.loadedRegions() : 0));
         if (w.player != null) {
             int zone = w.mode instanceof AdventureMode adv ? adv.zoneAt(w.player.x, w.player.y) : -1;
-            out.add(String.format(Locale.ROOT, "level %d, army %d/%d, heroes %d, hp %.0f/%.0f, kills %d, rival kills %d",
-                    w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills, w.rivalKills));
+            out.add(String.format(Locale.ROOT, "level %d, army %d/%d, heroes %d, hp %s/%s, kills %d, rival kills %d",
+                    w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), com.example.app.ui.Gui.num(w.player.hp),
+                    com.example.app.ui.Gui.num(w.player.maxHp), w.stats.kills, w.rivalKills));
             out.add(String.format(Locale.ROOT, "tile %d,%d, zone %d, time %.0f s, clock %02d:%02d",
                     (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), zone + 1, w.stats.time,
                     (int) w.clockHours(), (int) (w.clockHours() * 60) % 60));

@@ -11,16 +11,16 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
 - A creature's **power** is **the square root of its health times its damage per second** (since 4.0.0,
   `Progression.power`; it was health x damage before). One **rung** doubles the power: health and damage both
   **x1.59** (2 to the power 2/3).
-- **Slow steps inside a zone** (4.16.0, the user's ladder): from one species to the next the power grows **x1.25**
-  at the zone's entrance up to **x2** for its strongest species (evenly in between, `Progression.stepPower`), so the
-  first species of a zone are close together and the last ones far apart. **Zones 1-2: x3 from each species to the next**
+- **Zones 3-10: x4 from each species to the next** (4.20.52, the user, asked how to make the progression like zone 1:
+  « x4 a species, packs 1-10 », with an army limit of 12; `Progression.STEEP_STEP`, `stepPower`). Before: x1.25 at the zone's
+  entrance up to x2 for its strongest species (4.16.0). **Zones 1-2: x3 from each species to the next**
   (4.20.36, the user: "i want a x3 ratio between species now"; x2 in 4.20.35; `Progression.EVEN_ZONES`, `EVEN_STEP`), the Fox being
-  3 times the Mole; zone 3's weakest species stays twice the Stag. Their elites, mini bosses and bosses follow since 4.20.39
+  3 times the Mole; zone 3's weakest species is 4 times the Stag (twice before 4.20.52). Their elites, mini bosses and bosses follow since 4.20.39
   (see [Zones 1-2](#zones-1-2-who-can-beat-the-elites-mini-bosses-and-bosses)). Each species then puts that power more
   into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
   damage, an assassin or a bomber the opposite).
-- **Hard entry:** the weakest species of a zone is **twice as powerful** as the strongest of the zone before
-  (`Progression.ENTRY_STEP`), and its packs are made much tankier (see [Packs](#packs-1-to-10-creatures)): you
+- **Entry:** the weakest species of a zone is **4 times as powerful** as the strongest of the zone before in zones 3-10 (the same
+  step as inside them, 4.20.52; twice before, `Progression.ENTRY_STEP` no longer used), 3 times in zone 2, and its packs were made much tankier (see [Packs](#packs-1-to-10-creatures)): you
   need the zone boss's copy and the zone's elite and mini boss heroes to get in (see
   [Bosses](#elites-mini-bosses-and-bosses)).
 
@@ -28,14 +28,17 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
 |---|---|---|---|
 | 1 Whisper Meadow | 10 | 0 - 14.3 | x2.0e4 |
 | 2 Thornwood Forest | 9 | 15.8 - 28.5 | x3.9e8 |
-| 3 Mirefen Swamp | 10 | 29.5 - 35.7 | x5.5e10 |
-| 4 Sunscorch Dunes | 10 | 36.7 - 42.8 | x7.9e12 |
-| 5 Redrock Canyon | 10 | 43.8 - 50.0 | x1.1e15 |
-| 6 Howling Peaks | 8 | 51.0 - 55.8 | x6.2e16 |
-| 7 Frostveil Tundra | 10 | 56.8 - 62.9 | x8.8e18 |
-| 8 Glimmer Grotto | 9 | 63.9 - 69.4 | x7.8e20 |
-| 9 Ashen Wastes | 10 | 70.4 - 76.6 | x1.1e23 |
-| 10 Dragon's Maw | 7 | 77.6 - 81.7 | x3.8e24 |
+| 3 Mirefen Swamp | 10 | 30.5 - 48.5 | x4.1e14 |
+| 4 Sunscorch Dunes | 10 | 50.5 - 68.5 | x4.3e20 |
+| 5 Redrock Canyon | 10 | 70.5 - 88.5 | x4.5e26 |
+| 6 Howling Peaks | 8 | 90.5 - 104.5 | x2.9e31 |
+| 7 Frostveil Tundra | 10 | 106.5 - 124.5 | x3.1e37 |
+| 8 Glimmer Grotto | 9 | 126.5 - 142.5 | x8.0e42 |
+| 9 Ashen Wastes | 10 | 144.5 - 162.5 | x8.4e48 |
+| 10 Dragon's Maw | 7 | 164.5 - 176.5 | x1.4e53 |
+
+Since 4.20.52 (x4 in zones 3-10) the numbers get very large: the Ember Dragon has about 10^39 health. They are shown with
+the short names after Dc (decillion, 10^33): Ud, Dd, Td, Qad, Qid, Sxd, Spd, Ocd, Nod, Vg (10^63).
 
 Stats of a species on rung r:
 
@@ -73,7 +76,11 @@ both zone 1 and 2"): the pack grows with the army you have there (4 to 8 creatur
 
 Without heroes (`BalanceSim`); five heroes just unlocked add 1 or 2 creatures to what the army beats. The small packs stay so that you, and the rivals, who
 choose what to hunt by its average pack, have something to start on: with 5-10 and more everywhere a rival never left a species. A full zone 2 army
-of a species still beats 10 of the same species. Elites, mini bosses, bosses and their escorts do not change. Past zone 2 packs stay at 1-6:
+of a species still beats 10 of the same species. Elites, mini bosses, bosses and their escorts do not change.
+
+**Zones 3-10, since 4.20.52** (the user: « x4 a species, packs 1-10 »): every regular species has packs of **1 to 10**, each size as likely
+(5.5 on average), the zone's entrance species too. `BalanceSim tune` keeps them (it only logs how often the army of the species before wins).
+Before, as below, 1-6:
 
 **Since 4.20.37** (the user: "make every pack and species to spawn from single to 6 max") a pack of any regular species, in every zone, has
 **1 to 6** creatures, each size as likely (3.5 on average; 3-5 in zone 1, 4-8 in zone 2 and 8-10 past it before). An average pack gives the
@@ -446,9 +453,10 @@ The shaman's **damage never grows**: 12 per hit at every level. He is a leader, 
 ### Size
 
 army size = **3 + level + Leadership rank / 2** (rounded down; 4.20.51, the user chose "Leadership at half" so that zone 2 plays like
-zone 1: the army of the species before wins 30-53% there on paper, 53-87% with a creature a rank), at most **20** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`), heroes not counted (4.20.47, the
-user: "the max number of species in our army should be 20"; 60 before). The rivals follow it too, and stop buying Leadership once there. Reached
-around level 13 with 4 Leadership ranks (the end of zone 3), level 17 without. A save with more creatures keeps its 20 strongest.
+zone 1: the army of the species before wins 30-53% there on paper, 53-87% with a creature a rank), at most **12** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`), heroes not counted
+(4.20.52, the user chose « Army limit 12 » with x4 a species in zones 3-10, to make them about as hard as zones 1-2; 20 in 4.20.47, the user: "the max
+number of species in our army should be 20"; 60 before). The rivals follow it too, and stop buying Leadership once there. Reached at level 9 (the start
+of zone 3), level 8 with 2 Leadership ranks: from zone 3 on every army has 12 creatures and the heroes. A save with more creatures keeps its 12 strongest.
 
 On paper (`BalanceSim`, 60 then 20): nothing changes in zones 1-3; past them the same full army meets the same guards with fewer creatures.
 First defeats fall from 17-27% to 4-25% in zones 4-6 for mini bosses, from 14-30% to 0-3% in zones 7-9, from 3-9% to 1-7% for bosses (Ember Dragon
@@ -636,7 +644,7 @@ essence is spent first, then the camp's, and the rank applies at once (Companion
 | Upgrade | Per rank | Max | First rank (essence) | Each rank costs | Affects |
 |---|---|---|---|---|---|
 | Vitality | +12% health | 25 | 20 | x1.5 | Shaman health |
-| Leadership | +1 army size every 2 ranks (20 at most) | 10 | 20 | **x3** | Army size |
+| Leadership | +1 army size every 2 ranks (12 at most) | 10 | 20 | **x3** | Army size |
 | Companions | +1 starting creature | 5 | 60 | x2.5 | Army at start |
 | Swiftness | +5% speed, -8% dash cooldown | 5 | 30 | x2 | Shaman movement |
 | Wisdom | +10% XP | 5 | 40 | x2.2 | Leveling speed |

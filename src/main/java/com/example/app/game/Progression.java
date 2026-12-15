@@ -57,15 +57,21 @@ public final class Progression {
      */
     public static final int EVEN_ZONES = 2;
     public static final double EVEN_STEP = 3.0;
+    /**
+     * Zones 3-10 (4.20.52, the user, asked how to make the progression like zone 1, chose « x4 a species, packs 1-10 »; x1.25-x2 inside a zone and
+     * ENTRY_STEP into it before): each species, a zone's weakest too, is this much stronger than the one before. With armies of 20 and packs of
+     * 1 to 10 the army of the species before wins about as often as in zone 1.
+     */
+    public static final double STEEP_STEP = 4.0;
 
     /** Power of the weakest species of zone z over the strongest of the zone before. */
     private static double entryStep(int z) {
-        return z < EVEN_ZONES ? EVEN_STEP : ENTRY_STEP;
+        return z < EVEN_ZONES ? EVEN_STEP : STEEP_STEP;
     }
 
     /** Power of species `index` (1 to n-1) of a zone of n species over species index-1. */
     public static double stepPower(int zone, int index, int n) {
-        return zone < EVEN_ZONES ? EVEN_STEP : slopeStep(index, n);
+        return zone < EVEN_ZONES ? EVEN_STEP : STEEP_STEP;
     }
 
     private static double slopeStep(int index, int n) {

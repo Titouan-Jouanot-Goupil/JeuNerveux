@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.51.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.52.jar
 ```
 
 ### Launch options
@@ -195,9 +195,10 @@ buy, wins a boss's first defeat only about a quarter of the time.
   aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`), wild health (`wild_hp`, 4.16.0;
   since 4.19.0 both only shape mini bosses and bosses) and
   **kind**:
-  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder** (4.16.0: each one x1.25 as
-    strong as the one before at the zone's entrance, up to x2 for its strongest; **zones 1-2: each one 3 times as strong as
-    the one before**, 4.20.36, the user, x2 in 4.20.35; a zone's weakest species is twice as strong as the strongest of the zone before). Packs grow with the army in zones 1-2, from **1-6** to **5-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 6** past them (4.20.37, the user; up to 10 before); since 4.19.0 (the user,
+  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder**: **zones 3-10: each one 4 times as strong as the one
+    before**, a zone's weakest too (4.20.52, the user: « x4 a species, packs 1-10 »; x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of
+    the zone before); **zones 1-2: each one 3 times as strong as the one before** (4.20.36, the user, x2 in 4.20.35). Packs grow with the army in
+    zones 1-2, from **1-6** to **6-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 10** past them (4.20.52, the user; 1-6 since 4.20.37); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
   - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 25**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
@@ -278,7 +279,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   minutes of farming, two levels a long grind, so you level up by taming stronger species. The species of your
   level need 2 to 19 hits to kill the shaman (mostly 3 to 8), the next level's 1 to 5 (4.1.0: his health follows the
   level before his own). Endless keeps the quick 3.4 curve. Levels
-  only give the shaman health and the army size (**3 + level** + one for every 2 Leadership ranks (4.20.51, the user; one a rank before), **20 at most**, heroes not counted: 4.20.47, the user, 60 before), never army strength.
+  only give the shaman health and the army size (**3 + level** + one for every 2 Leadership ranks (4.20.51, the user; one a rank before), **12 at most**, heroes not counted: 4.20.52, the user chose « Army limit 12 » with x4 a species in zones 3-10; 20 in 4.20.47, 60 before), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
   **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); every level takes the same **100 kills**, 10 000 in all
@@ -599,6 +600,11 @@ bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller pack
 of 4.20.0, still tuned to the sandbox of that time. Zones 1-2 are out of date here: their normal species are x3 each since
 4.20.36, and since 4.20.39 their elites lose only to the Rabbit and up (the Wildcat in zone 2), their mini bosses and bosses only to about a full army of
 Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". Heroes reach x9 strength at level 100 since 4.20.43 (at level 20 since 4.20.38; x2.83 in this table). Packs have 1 to 6 creatures since 4.20.37, and up to 10 in zones 1-2 since 4.20.48 (3-8 in zones 1-2 and 8-10 past them in this table):
+
+**Since 4.20.52** (the user: zones 3-10 « x4 a species, packs 1-10 », then « Army limit 12 »; `BalanceSim tune` then report, no heroes unless
+said): the army of the species before wins on average 38% in zone 1, 46% in zone 2, **48-60% in zones 3-10** (37-88% a species; 83-90% in
+4.20.51). First defeats: mini bosses 34-46% (targets 41-44%), bosses 23-32% (24%), the Ember Dragon 24%. A zone's entrance: the army alone 44-53%
+(100% before), with a boss copy and the heroes 100%. Shaman and lone hero at hero level 100: 49-78% (49-86% in zones 1-2). The table below is older:
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

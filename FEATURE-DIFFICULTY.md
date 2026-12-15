@@ -16,9 +16,15 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
-- 2026-12-15, the user's choices (options from Levers.java, Zone2.java): zones 3-10 each species x4 the one before, packs 1-10, army limit 20 (simulator
-  28-68%); zone 2: Leadership +1 army every 2 ranks (40-57%). Zone 1: 26-49% (army of the species before, no heroes). Then auto tune of zones 3-10's
-  elites, guards and entrances (inside packs fixed at 1-10, not tuned). Doing it as 4.20.51 (Leadership) and 4.20.52 (ladder).
+- 2026-12-15, v4.20.52 (the user: zones 3-10 « x4 a species, packs 1-10 », then « Army limit 12 »): `Progression.STEEP_STEP` 4 (entries too), MAX_ARMY 12,
+  packs 1-10 kept by the tune (PACK_MAX 10, inside packs only logged). Tune log build/bench/tmp/out/tune52.log, report report-v52.txt. Zone averages of
+  the army of the species before: zone 1 38%, 2 46%, 3-10 48-60%. First defeats: minis 34-46% (targets 41-44%), bosses 23-32% (24%); entrances army
+  alone 44-53% (100% before). Lone hero level 100: 49-78%. Rivals (BotClimb3, paper): 62/74 steps at the expected level, the rest +1-3 levels.
+  Not run: live bots, pace. Lever tests (Lever2.java, x4 ladder): army 15 64-74%, 12 46-59%, 10 40-47% (zone 2 34%), packs 3-10 60-89%, no Spirit
+  Bolt / War Cry / shaman health: little change, zone 2 breaks (15-40%). x5/x6/x8 with army 20: 61-76 / 49-66 / 40-55%.
+- 2026-12-15, v4.20.51: Leadership +1 army every 2 ranks (the user: « Leadership at half »): zone 2 30-53%.
+- Mistake to remember: the x4 option was first measured by making the next species stronger in health only (power grows as health^0.5, so x4
+  health = x2 power): it said 28-68%, the real ladder gave 65-90%. Measure options on the real ladder (a test copy with the constant changed).
 - 2026-12-15, v4.20.48 (user: "the zone 2 is too easy, maybe the pack restriction : 1-6 is not good : adapt it, but 10 is the max", "for both zone 1 and 2"):
   zone 1 packs 1-6 / 1-7 / 1-8, zone 2 3-9 (Fox, Owl), 3-8 (Archer), 4-10 (Sprite, Wildcat, Badger), 5-10 (Boar, Stag), 6-10 (Spider). Why zone 2 was
   easy: the army of the species before loses from 3-4 creatures in zone 1 but only from 7-9 in zone 2 (armies of 11-15); now 50-79% a step (100%).
@@ -51,11 +57,11 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   heroes are worth ~8 Moles. Rat King 2 of 49, zone 2 guards 4 of 316. Won: Old Grey Badger 48%, Hive Mother 86%, Rat King 32%, Alpha Fox 45%,
   zone 2 mini bosses 97-98%.
   User decision, told all this and offered harder zone 1 mini bosses (heroes counted): « Its fine now ». Zones 1-2 stay as in 4.20.39.
-  Next, when the user asks: zones 3-10 (`tune` copies these win rates, then `wins 3 10`); packs must stay 1-6.
+  Next, when the user asks: zones 3-10 (`tune` copies these win rates, then `wins 3 10`); packs must stay 1-6 (1-10 since 4.20.52).
 - 2026-12-13, v4.20.38 (user, #40): hero level 20 = x9 strength (x2.83 before), +40% a level. Not tested (the user does). A lone level 20 guard hero will
   beat its wild guard far more often than 4.20.23's 20-64% in zones 1-2 (POWER-14).
 - 2026-12-13, v4.20.37 (user: "make every pack and species to spawn from single to 6 max"): every regular species 1-6 a pack, all zones. Not tested
-  (the user does). Before the next `BalanceSim tune`: it picks pack sizes itself (up to 6); the user wants 1-6 everywhere.
+  (the user does). Before the next `BalanceSim tune`: it picks pack sizes itself (up to 6); the user wants 1-6 everywhere (since 4.20.52: 1-10 in zones 3-10, the tune keeps them).
 - 2026-12-13, v4.20.36 (user: "i want a x3 ratio between species now"; "dont test"): x3 instead of x2, the rest as in the next line.
 - 2026-12-13, v4.20.35 (user: zones 1-2, every normal species x2 the one before; elites, mini bosses and bosses untouched, the user tunes them and
   does the testing): on paper a full army of the best species beats every zone 1-2 guard 100%. Zones 3-10 only moved up with the ladder. Do not

@@ -1600,7 +1600,7 @@ public final class BotShaman {
         p.setProperty(k + "personality", personality.name());
         p.setProperty(k + "level", String.valueOf(level));
         p.setProperty(k + "home", String.valueOf(homeZone));
-        p.setProperty(k + "xp", String.valueOf(Math.round(xp)));
+        p.setProperty(k + "xp", String.valueOf(xp));   // 4.20.52: the full number (rounded to a long, then read as an int, before)
         p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
         p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
         p.setProperty(k + "potions", String.valueOf(potions));
@@ -1656,7 +1656,7 @@ public final class BotShaman {
         b.personality = Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE);
         b.level = Math.max(1, num(p, k + "level", 1));
         b.homeZone = num(p, k + "home", 0);
-        b.xp = num(p, k + "xp", 0);
+        b.xp = Math.max(0, real(p, k + "xp"));
         b.essence = num(p, k + "essence", 0);
         b.gold = num(p, k + "gold", 0);
         b.potions = num(p, k + "potions", 0);
@@ -1714,6 +1714,16 @@ public final class BotShaman {
             b.stored.subList(b.army.cap, b.stored.size()).clear();
         }
         return b;
+    }
+
+    /** A saved number kept whole (4.20.52: a rival's experience passes 10^9 in zone 3 and 10^38 in zone 10; num cut it at 2.1 billion). */
+    private static double real(Properties p, String key) {
+        try {
+            double v = Double.parseDouble(p.getProperty(key, "0"));
+            return Double.isFinite(v) ? v : 0;
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private static int num(Properties p, String key, int def) {

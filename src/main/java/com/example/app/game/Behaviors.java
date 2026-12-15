@@ -525,7 +525,7 @@ public final class Behaviors {
                 } else if (Math.hypot(a.x - p.x, a.y - a.px * 0.35 - p.y) < a.radius + p.radius + 6) {
                     a.hp = Math.min(a.maxHp, a.hp + p.damage);
                     if (com.example.app.debug.DevMode.numbers()) {
-                        w.effects.text(a.x, a.y - a.px, "+" + Math.round(p.damage), HEAL_COLOR);
+                        w.effects.text(a.x, a.y - a.px, "+" + com.example.app.ui.Gui.num(p.damage), HEAL_COLOR);
                     }
                     projectiles.remove(i);
                 }
