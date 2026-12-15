@@ -38,11 +38,21 @@ public final class LeaderboardPanel {
         int rowH = 42, pw = 740, ph = 112 + rows.size() * rowH + 40, px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "Rival shamans", px + 20, py + 38, Gui.H1, Gui.GOLD);
-        Gui.textRight(g2, "Ranked by bosses beaten, level, power", px + pw - 20, py + 36, Gui.SMALL, Gui.MUTED);
+        // 4.20.50, the user: "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as since 4.20.45
+        boolean power = com.example.app.debug.DevMode.numbers();
+        Gui.textRight(g2, power ? "Ranked by bosses beaten, level, power" : "Ranked by bosses beaten, then level", px + pw - 20, py + 36, Gui.SMALL, Gui.MUTED);
         int[] cx = {px + 46, px + 160, px + 262, px + 296, px + 342, px + 402, px + 470, px + 520, px + 574, px + 634};
+        if (!power) {
+            for (int i = 6; i < cx.length; i++) {
+                cx[i] -= 68;      // no Power column: the next ones move left
+            }
+        }
         String[] head = {"Shaman", "Personality", "Lv", "Zone", "Bosses", "Power", "Kills", "Rivals", "Deaths", "Relation"};
         int y = py + 70;
         for (int i = 0; i < head.length; i++) {
+            if (i == 5 && !power) {
+                continue;
+            }
             Gui.text(g2, head[i], cx[i], y, Gui.SMALL_BOLD, Gui.MUTED);
         }
         y += 10;
@@ -59,7 +69,9 @@ public final class LeaderboardPanel {
             Gui.text(g2, String.valueOf(r.level), cx[2], ty, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.text(g2, String.valueOf(r.zone + 1), cx[3], ty, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.text(g2, String.valueOf(r.bosses), cx[4], ty, Gui.SMALL_BOLD, Gui.GOLD);
-            Gui.text(g2, Gui.num(r.power), cx[5], ty, Gui.SMALL_BOLD, Gui.TEXT);
+            if (power) {
+                Gui.text(g2, Gui.num(r.power), cx[5], ty, Gui.SMALL_BOLD, Gui.TEXT);
+            }
             Gui.text(g2, String.valueOf(r.kills), cx[6], ty, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.text(g2, String.valueOf(r.rivals), cx[7], ty, Gui.SMALL_BOLD, Gui.TEXT);
             Gui.text(g2, r.deaths, cx[8], ty, Gui.SMALL_BOLD, Gui.TEXT);

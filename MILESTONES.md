@@ -118,6 +118,7 @@ Each milestone is one commit; the version is in the commit message.
 | M109 | v4.20.47 | An army of 20 at most | Done |
 | M110 | v4.20.48 | Packs that grow with the army, 10 at most | Done |
 | M111 | v4.20.49 | Time played in the pause menu | Done |
+| M112 | v4.20.50 | No power on the leaderboard without F10 | Done |
 
 ---
 
@@ -1563,6 +1564,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M112 — v4.20.50: no power on the leaderboard without F10
+
+The user: "The leader board should not show total power in game (only in debug)".
+- **The leaderboard's Power column shows only with F10**, the debug mode's numbers (as every number since 4.20.45); without it the columns after it move
+  left and the header says "Ranked by bosses beaten, then level". The leaderboard still opens in debug mode only.
+- README-LARGE.
+
+Checks: pictures of the leaderboard without and with F10 in a hidden game; 0 exceptions. The talk window with a rival still shows both powers.
 
 ## M111 — v4.20.49: time played in the pause menu
 

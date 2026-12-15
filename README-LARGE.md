@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.49.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.50.jar
 ```
 
 ### Launch options
@@ -162,7 +162,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
 | T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
-| L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running) |
+| L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running). Its Power column only with F10 (4.20.50, the user) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
 | U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
 | B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed), killed and tamed counts; nothing else since 4.20.41 (#43); with the debug mode's F10 (4.20.45, the user) the wild stats, the pack size and the details of the hovered line come back (the game keeps running) |
