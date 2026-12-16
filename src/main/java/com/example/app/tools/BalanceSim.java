@@ -30,7 +30,7 @@ import java.util.function.DoubleUnaryOperator;
  *   the elite and the mini boss heroes a fifth of the time;</li>
  *   <li>the next zone's weakest species falls to a full army of the zone's strongest species with one army copy of
  *   its boss (and the same heroes) a fifth of the time; without the copy it stays nearly out of reach;</li>
- *   <li>army copies: an elite has 0.5 to 1 times (4.20.0, the user; 2 to 4 before) the power of its zone's strongest species, a mini boss 2.5 or 3.5 times
+ *   <li>army copies: an elite has 0.4 to 7 times (4.20.55, the user: "You can make elites stronger than the best species"; at most 1 from 4.20.0, 2 to 4 before) the power of its zone's strongest species, a mini boss 2.5 or 3.5 times
  *   4 times the strongest species (where the strongest elite stood until 4.19.0), the boss 3 times the strongest mini
  *   boss (AnimalType.layout); heroes start from them.</li>
  * </ul>
@@ -899,6 +899,9 @@ public final class BalanceSim {
         }
         return curve.getLast()[1];
     }
+
+    /** An elite is never so strong that a full army of its zone's strongest species wins less often than this (4.20.55, POWER-07). */
+    private static final double STRONGEST_BEATS_ELITE = 0.95;
 
     /** Target of an elite: the sandbox's elite at its place in the zone (weakest first). */
     private static double eliteTarget(AnimalType t) {
@@ -1848,17 +1851,18 @@ public final class BalanceSim {
             AnimalType weak = AnimalType.weakestOf(t.zone);
             double target = reachable(eliteTarget(t));
             double s = tuneWild(m -> eliteWin(t, m, WILD_TRIALS, weak), target);
-            // 4.20.0, the user: « they are strong but not stronger then the best specie » (army copy, wild and hero): at
-            // most the power of the zone's strongest regular species (power grows as the factor^1.5; 1% under, for rounding)
+            // 4.20.55, the user: "You can make elites stronger than the best species" (asked: with armies of up to 30 the weakest species'
+            // army beat elites held at the zone's best species; 4.20.0-4.20.54 capped them there). They may now pass it, but a full army of
+            // the zone's strongest species must still win (POWER-07, "always"): at most the strength at which it wins 95%
             AnimalType best = AnimalType.strongestOf(t.zone);
-            double cap = 0.99 * Math.pow(power(best, "tamed", 0) / power(t, "tamed", 0), 2 / 3.0);
+            double cap = tuneWild(m -> eliteWin(t, m, WILD_TRIALS), STRONGEST_BEATS_ELITE);
             boolean capped = s > cap;
             s = Math.min(s, cap);
             t.fixTamed = round3(t.fixTamed * s);
             t.fixWild = t.fixTamed;
             AnimalType.layout();
             System.out.printf(Locale.ROOT, "%-18s elite: x%.2f (army copy, wild and hero)%s, fix %.3f, x%.2f the best species; weakest species' army %s (target %s), strongest's %s%n",
-                    t.id, s, capped ? ", capped at the zone's best species" : "", t.fixTamed, power(t, "tamed", 0) / power(best, "tamed", 0),
+                    t.id, s, capped ? ", capped where the strongest species' army wins " + pct(STRONGEST_BEATS_ELITE) : "", t.fixTamed, power(t, "tamed", 0) / power(best, "tamed", 0),
                     pct(eliteWin(t, 1, TRIALS, weak)), pct(target), pct(eliteWin(t, 1, TRIALS)));
         }
         tuneGuards(minis, bosses);
@@ -1879,6 +1883,9 @@ public final class BalanceSim {
         List<AnimalType> all = new ArrayList<>(ladder);
         all.addAll(specials);
         writePacks(all);
+        // 4.20.55: the win column of zones 3-10's guards with them (rival bots judge their odds on paper with it; untouched since
+        // 4.20.30, it put Bog Hydra at 10% when the tune left it at 24%, and paper bots waited in zone 3)
+        writeWins(SANDBOX_ZONES + 1, Progression.ZONES);
         handTuning(true);
         System.out.println();
     }

@@ -32,11 +32,13 @@ public final class SaveData {
      * 7 = the difficulty ladder: slow steps in a zone, capped packs, stronger specials (4.16.0), 8 = specials retuned on
      * the measured live luck with the boss attacks counted: their tamed copies' stats moved (4.18.0), 9 = elites at most
      * their zone's best species and zones 3-10 tuned to the user's sandbox (zones 1-2): army copies moved (4.20.0),
-     * 10 = zones 1-2 tuned for rival bots to clear both in under 2 hours: Rat King and Alpha Fox copies x0.56 (4.20.21).
+     * 10 = zones 1-2 tuned for rival bots to clear both in under 2 hours: Rat King and Alpha Fox copies x0.56 (4.20.21),
+     * 11 = zones 3-10 x3 a species and Leadership past its 3rd rank cheaper (4.20.55): Leadership ranks stay, the essence paid above the new
+     * prices comes back.
      * Older saves get their removed upgrades
      * refunded and their tamed creatures the current species stats.
      */
-    public static final int BALANCE = 10;
+    public static final int BALANCE = 11;
     private static SaveData current;
     private static boolean migrated;
 
@@ -415,6 +417,18 @@ public final class SaveData {
             d.essence = (int) Math.min(Integer.MAX_VALUE, d.essence + back);
             if (back > 0) {
                 System.out.println("[SAVE] slot " + slot + ": camp upgrades reset to the 4.1.0 prices, +" + back + " essence");
+            }
+        }
+        if (intOf(props, "balance") >= 6 && intOf(props, "balance") < 11) {
+            // 4.20.55: Leadership past its 3rd rank is cheaper; the ranks stay (a reset could have cut the army), the difference comes back
+            int ranks = d.upgrades[Upgrade.LEADERSHIP.ordinal()];
+            long back = 0;
+            for (int r = 0; r < ranks; r++) {
+                back += Math.max(0, Upgrade.LEADERSHIP.oldCost(r) - Upgrade.LEADERSHIP.cost(r));
+            }
+            d.essence = (int) Math.min(Integer.MAX_VALUE, d.essence + back);
+            if (back > 0) {
+                System.out.println("[SAVE] slot " + slot + ": Leadership at the 4.20.55 prices, +" + back + " essence");
             }
         }
         Map<String, AnimalType> byName = new HashMap<>();

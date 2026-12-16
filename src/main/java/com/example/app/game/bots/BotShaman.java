@@ -217,7 +217,7 @@ public final class BotShaman {
     }
 
     public int armyCap() {
-        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + rank(Upgrade.LEADERSHIP) / World.LEADERSHIP_RANKS);
+        return World.armyCap(level, rank(Upgrade.LEADERSHIP));
     }
 
     public double shamanMaxHp() {
@@ -850,7 +850,7 @@ public final class BotShaman {
         double bestScore = Double.MAX_VALUE;
         for (Upgrade u : Upgrade.values()) {
             int r = rank(u);
-            if (r >= u.maxRank || u == Upgrade.LEADERSHIP && armyCap() >= World.MAX_ARMY) { // 4.20.47: no rank that adds nothing
+            if (r >= u.maxRank || u == Upgrade.LEADERSHIP && armyCap() >= World.armyLimit(level)) { // 4.20.47: no rank that adds nothing (4.20.55: at its level's limit)
                 continue;
             }
             double weight = switch (u) {
@@ -1788,7 +1788,7 @@ public final class BotShaman {
             b.respawnTimer = deadLeft;
         }
         b.army.cap = b.armyCap();
-        if (b.stored.size() > b.army.cap) { // a save from before the limit of 20 (4.20.47): the strongest stay
+        if (b.stored.size() > b.army.cap) { // a save from before the limit of 20 (4.20.47) or 12 (4.20.52): the strongest stay
             b.stored.sort(java.util.Comparator.comparingDouble(t -> -tamedPower(t)));
             b.stored.subList(b.army.cap, b.stored.size()).clear();
         }

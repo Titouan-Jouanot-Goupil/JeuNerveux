@@ -58,11 +58,12 @@ public final class Progression {
     public static final int EVEN_ZONES = 2;
     public static final double EVEN_STEP = 3.0;
     /**
-     * Zones 3-10 (4.20.52, the user, asked how to make the progression like zone 1, chose « x4 a species, packs 1-10 »; x1.25-x2 inside a zone and
-     * ENTRY_STEP into it before): each species, a zone's weakest too, is this much stronger than the one before. With armies of 20 and packs of
-     * 1 to 10 the army of the species before wins about as often as in zone 1.
+     * Zones 3-10: each species, a zone's weakest too, is this much stronger than the one before. x3 since 4.20.55, like zones 1-2 (the user:
+     * "less than x4 between every species", with an army growing to 30 by zone 10, World.armyCap). x4 in 4.20.52 (the user, asked how to make the
+     * progression like zone 1, chose « x4 a species, packs 1-10 »), x5.3-5.6 in zones 3-5 in 4.20.54; x1.25-x2 inside a zone and ENTRY_STEP
+     * into it before.
      */
-    public static final double STEEP_STEP = 4.0;
+    public static final double STEEP_STEP = 3.0;
 
     /** Power of the weakest species of zone z over the strongest of the zone before. */
     private static double entryStep(int z) {
@@ -78,12 +79,11 @@ public final class Progression {
     }
 
     /**
-     * A zone's own step between its species (0: STEEP_STEP; its weakest stays STEEP_STEP over the zone before's strongest). Zones 3-5 (4.20.54,
-     * the user: "fine tune up to zone 5 accordingly to the odds in zone 1 and 2"): set by `tools.BalanceSim steps 3 5` so that the army of the
-     * species before wins as often on average as at the same places in zones 1-2: x5.63, x5.3, x5.27 (x4 before: 53%, 49%, 54% on average,
-     * now 41%, 39%, 38%; the targets 38%). Zones 6-10 keep x4.
+     * A zone's own step between its species (0: STEEP_STEP; its weakest stays STEEP_STEP over the zone before's strongest), for
+     * `tools.BalanceSim steps`. 4.20.54 had x5.63, x5.3, x5.27 in zones 3-5 (the user: "fine tune up to zone 5 accordingly to the odds in zone 1
+     * and 2"); none since 4.20.55 (the user: "less than x4 between every species").
      */
-    private static final double[] ZONE_STEP = {0, 0, 5.63, 5.3, 5.27, 0, 0, 0, 0, 0};
+    private static final double[] ZONE_STEP = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
     /** For the balance tool: zone z's step (0 for STEEP_STEP); then AnimalType.layout(). */
     public static void setZoneStep(int z, double step) {
@@ -276,6 +276,6 @@ public final class Progression {
 
     /** Army size expected at a level with the Leadership of 20 minutes in zone `campZone` (-1: none). */
     public static int expectedArmy(int level, int campZone) {
-        return Math.min(World.MAX_ARMY, World.BASE_ARMY + level + tierRanks(campZone)[1] / World.LEADERSHIP_RANKS);
+        return World.armyCap(level, tierRanks(campZone)[1]);
     }
 }

@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.54.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.55.jar
 ```
 
 ### Launch options
@@ -195,11 +195,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
   aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`), wild health (`wild_hp`, 4.16.0;
   since 4.19.0 both only shape mini bosses and bosses) and
   **kind**:
-  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder**: **zones 3-10: each one 4 times as strong as the one
-    before**, a zone's weakest too (4.20.52, the user: « x4 a species, packs 1-10 »); **zones 3, 4 and 5: x5.63, x5.30 and x5.27 between their
-    species** since 4.20.54 (the user: « fine tune up to zone 5 accordingly to the odds in zone 1 and 2 »: on average the army of the species before
-    wins as often as at the same places in zones 1-2), their weakest still 4 times the zone before's strongest ( x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of
-    the zone before); **zones 1-2: each one 3 times as strong as the one before** (4.20.36, the user, x2 in 4.20.35). Packs grow with the army in
+  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder**: **zones 3-10: each one 3 times as strong as the one before**, a zone's weakest too (4.20.55, the user: « less than x4 between every species »,
+    with armies growing to 30; x4 in 4.20.52, zones 3-5 x5.27 to x5.63 in 4.20.54, x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of the zone before); **zones 1-2: each one 3 times as strong as the one before** (4.20.36, the user, x2 in 4.20.35). Packs grow with the army in
     zones 1-2, from **1-6** to **6-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 10** past them (4.20.52, the user; 1-6 since 4.20.37); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
   - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 25**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38; **one elite a pack**,
@@ -207,7 +204,8 @@ buy, wins a boss's first defeat only about a quarter of the time.
     40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold stone
     gate on both maps, back 5 minutes after a kill; since 4.20.25 it stays there, within 7 tiles, and other wild species
     leave it alone; hungry, it goes hunting and comes back, 4.20.31), their army copy half to once the zone's strongest regular species
-    (4.20.0, the user: « strong but not stronger then the best specie »; 2 to 4 times until 4.19.0)
+    (4.20.0, the user: « strong but not stronger then the best specie »; 2 to 4 times until 4.19.0); in zones 3-10 **0.4 to 7 times** since 4.20.55
+    (the user: « You can make elites stronger than the best species », as armies of up to 30 of the weakest species beat them)
     and, since 4.19.0 (the user, #30), the wild elite the same as its copy;
     tameable like the others, worth 2 packs of rewards;
   - **18 mini bosses** (2 per zone, zones 1-9, copy x10 and x14 the zone's strongest regular species): they
@@ -281,7 +279,10 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   minutes of farming, two levels a long grind, so you level up by taming stronger species. The species of your
   level need 2 to 19 hits to kill the shaman (mostly 3 to 8), the next level's 1 to 5 (4.1.0: his health follows the
   level before his own). Endless keeps the quick 3.4 curve. Levels
-  only give the shaman health and the army size (**3 + level** + one for every 2 Leadership ranks (4.20.51, the user; one a rank before), **12 at most**, heroes not counted: 4.20.52, the user chose « Army limit 12 » with x4 a species in zones 3-10; 20 in 4.20.47, 60 before), never army strength.
+  only give the shaman health and the army size (**3 + level** + one for every 2 Leadership ranks, 12 at most, below level 9 (4.20.51, the user; one a rank before); **from level 9: 12 + one a Leadership rank past the 2nd**,
+  up to a limit rising with the level from 12 at level 9 to **30 at level 37**, zone 10's entrance: 12, 15, 17, 20, 22, 25, 27, 30 at the entrances of zones 3 to 10 (4.20.55, the user:
+  « at most 30 entities in its army when it reach zone 10 (linear progression for army count) », « Reintroduce leadership (still 30 max and +2.6 average per zone) »);
+  heroes not counted; 12 in 4.20.52, 20 in 4.20.47, 60 before), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
   **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); every level takes the same **100 kills**, 10 000 in all
@@ -321,8 +322,9 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
 - **Spirit Essence** (Adventure): from every kill, every level and the victory. Kept by the save even when you
   die or abandon. Spent in the **Shaman Camp**, or at a camp hut during a run (U, 4.20.13), on 10 permanent upgrades: Vitality, Leadership, Companions,
   Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt. Every rank costs more than the last
-  (4.1.0: Leadership **x3** per rank, Vitality x1.5, the others x1.8 to x2.5), so 20 minutes of a zone's essence
-  buy a known rank: Leadership 3 in zone 1, 4 in zones 3-5, 7 in zone 10 (table in MECHANICS).
+  (4.1.0: Leadership **x3** per rank, Vitality x1.5, the others x1.8 to x2.5; since 4.20.55 Leadership has 20 ranks, x3 up to its 3rd (180 essence),
+  then 180 again and x1.122 a rank, 1135 for the 20th), so 20 minutes of a zone's essence buy a known rank: Leadership 3 in zone 1, 5 in zone 3, 10 in zone 5,
+  20 from zone 9 (table in MECHANICS).
 - **Cycles**: defeating the Ember Dragon wins the cycle (+300 essence) but the run goes on; when that run ends
   (death, abandon, or "End run" in the pause menu) cycle N+1 starts: enemies +50 % per cycle, rewards +25 %,
   bosses, side gates and waystones reset.
@@ -603,10 +605,8 @@ Handoff (elite spots and the side gate leak: done; the power rule and hand tunin
 Checked and tuned with `tools/BalanceSim` (full tables in [MECHANICS.md](MECHANICS.md)). Since 4.20.0 zones 1-2 are
 the user's **sandbox** (tuned by hand in the debug panel's Tune tab) and the tune gives zones 3-10 the same win rates,
 at the same place in a zone, zones 1 and 2 averaged (MECHANICS, "Hand tuning"); regular species and elites fight in
-the wild like their army copy (4.19.0, the user, #30 and #32), elites are never stronger than their zone's best
-species (4.20.0, the user). The shaman is at the level expected there, with the Vitality and Leadership that 20
-minutes of essence buy: in the zone before for its species, at the zone's end for its specials (Leadership 3 in
-zone 1 to 7 in zone 10). Special fights carry the luck measured on live bots (MECHANICS, "Luck and the simulator"),
+the wild like their army copy (4.19.0, the user, #30 and #32), elites were never stronger than their zone's best species from 4.20.0 to 4.20.54 (the user; since 4.20.55 they may be, the user: « You can make elites stronger than the best species »). The shaman is at the level expected there, with the Vitality and Leadership that 20
+minutes of essence buy: in the zone before for its species, at the zone's end for its specials (Leadership 3 in zone 1 to 20 in zones 9-10 since 4.20.55, 7 in zone 10 before). Special fights carry the luck measured on live bots (MECHANICS, "Luck and the simulator"),
 so a target is a win rate, not the edge of a cliff. Zones 1-2 as of 4.20.21 (the user: « fine tune the zones 1 and 2 ...
 bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller packs, more Moles, Beetles and Stags), zones 3-10 as
 of 4.20.0, still tuned to the sandbox of that time. Zones 1-2 are out of date here: their normal species are x3 each since
@@ -624,7 +624,19 @@ species; 53%, 49%, 54% at x4; zones 1-2 38% and 46%, 24-55% a species). First de
 weakest species' army 1-6%); entrances: the army alone 44-48%, with a copy and the heroes 100%. Zones 6-10 as in 4.20.52. Rivals on paper
 (BotClimb3) need 1-3 more levels on 24 of 74 steps of zones 3-10 (12 in 4.20.52), all the new ones in zones 3-5. Live bots (run AH, 600 minutes)
 are slower in zone 3 than in zones 1-2: from level 10 at its entrance they reach 12.5 in 180 minutes (14.1 at x4), 2 of 24 got to zone 4 (13 of
-24 at x4); at x4 they already spent about 210 minutes in zone 3, like in zones 1 and 2. The table below is older:
+24 at x4); at x4 they already spent about 210 minutes in zone 3, like in zones 1 and 2.
+
+**Since 4.20.55** (the user: « the same odds », armies of « at most 30 » by zone 10 « (linear progression for army count) », « less than x4 between
+every species », « Reintroduce leadership », then « You can make elites stronger than the best species »; `BalanceSim tune`): x3 between every
+species of zones 3-10, a zone's weakest too; armies of 12, 15, 17, 20, 22, 25, 27 and 30 at the entrances of zones 3-10 (Leadership, 20 ranks).
+The army of the species before wins packs 35% in zone 1, 44% in zone 2, **77%, 85%, 94% in zones 3-5 and 99-100% in zones 6-10** (a full army may beat
+the next species easily, as the user accepted). First defeats: mini bosses 36-48% (targets 44-45%), bosses 18-25% (24%), the Ember Dragon 19%.
+Elites are 0.4 to 7.1 times their zone's best species: the weakest species' army wins 0-3%, the strongest's 100%. Entrances: the army alone
+71-100%, with a boss copy and the heroes 100%. Shaman and lone hero at hero level 100: 17-55%, the Ember Dragon 3%. Rivals on paper (BotClimb55,
+each zone's Leadership) need 2 more levels on 1 of 74 steps (24 in 4.20.54). Live bots (run AI, 24 bots, 600 minutes): zone 1 in 196 minutes,
+zone 2 in 214, **zone 3 in 127** (23 of 24 left it; 2 in 4.20.54), level 13.3 after 90 minutes in zone 3 (11.0), 60 fps throughout. Paper bots
+(run PZ, 48 bots, once the guards' `win` column, untouched since 4.20.30, was rewritten): zones 1-2 in 193 and 130 minutes, zone 3 in 209 (37 of
+48 left it; 2 of 48 with the old column). The table below is older:
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|
@@ -852,7 +864,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix`, `tools.BalanceSim elitewindow`, `tools.BalanceSim tuneguards`, `tools.BalanceSim wins <from> <to>`, `tools.BalanceSim reach <zone> <logs>`, `tools.BalanceSim rules [tune]` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes); since 4.20.0 `tune` and `tuneguards` leave zones 1-2 (the user's sandbox) as they are and tune zones 3-10 to the win rates measured there (printed first, and as a Target column in the report); `sandboxguards [tune]` (4.20.0, run once on the user's request) tuned the sandbox's mini bosses and bosses back to 1 in 3 and 1 in 5 after elites dropped to the best species, then the tune; `elitewindow` (4.19.0) gives, per elite, the strength range where a full army of its zone's weakest species wins 10% or less while one of its strongest still wins 95%; `tuneguards` (4.19.0) retunes only the mini bosses and bosses to their targets (written to `creatures.csv`); `wins` (4.20.21) measures how often the reference army wins the first fight with each mini boss and boss of these zones and writes it to the `win` column, which the rival bots judge their odds with (run it after changing a guard's strength); `rules` (4.20.39) prints how often a full army of each species of zones 1-2 beats their elites, mini bosses and bosses (`-Dsim.hand=true` with the hand tuning), and `rules tune` sets their strength to the user's two rules (then run `wins 1 2`); `reach` (4.20.21) takes the armies live bots really had in a zone and prints, per 10 minutes, the guard strength they beat half the time; every mode reports with the hand tuning (`tuning.csv`), `tune` and `tuneguards` tune without it |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix`, `tools.BalanceSim elitewindow`, `tools.BalanceSim tuneguards`, `tools.BalanceSim wins <from> <to>`, `tools.BalanceSim reach <zone> <logs>`, `tools.BalanceSim rules [tune]` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes); since 4.20.0 `tune` and `tuneguards` leave zones 1-2 (the user's sandbox) as they are and tune zones 3-10 to the win rates measured there (printed first, and as a Target column in the report); `sandboxguards [tune]` (4.20.0, run once on the user's request) tuned the sandbox's mini bosses and bosses back to 1 in 3 and 1 in 5 after elites dropped to the best species, then the tune; `elitewindow` (4.19.0) gives, per elite, the strength range where a full army of its zone's weakest species wins 10% or less while one of its strongest still wins 95%; `tuneguards` (4.19.0) retunes only the mini bosses and bosses to their targets (written to `creatures.csv`); `wins` (4.20.21) measures how often the reference army wins the first fight with each mini boss and boss of these zones and writes it to the `win` column, which the rival bots judge their odds with (run it after changing a guard's strength; since 4.20.55 `tune` runs it for zones 3-10 when it ends); `rules` (4.20.39) prints how often a full army of each species of zones 1-2 beats their elites, mini bosses and bosses (`-Dsim.hand=true` with the hand tuning), and `rules tune` sets their strength to the user's two rules (then run `wins 1 2`); `reach` (4.20.21) takes the armies live bots really had in a zone and prints, per 10 minutes, the guard strength they beat half the time; every mode reports with the hand tuning (`tuning.csv`), `tune` and `tuneguards` tune without it |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

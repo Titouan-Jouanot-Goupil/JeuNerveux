@@ -123,6 +123,7 @@ Each milestone is one commit; the version is in the commit message.
 | M114 | v4.20.52 | Zones 3-10: x4 a species, packs 1-10, army of 12 | Done |
 | M115 | v4.20.53 | Live bots judge guard fights with the simulator | Done |
 | M116 | v4.20.54 | Zones 3-5 as hard as zones 1-2 by the odds | Done |
+| M117 | v4.20.55 | Army to 30, x3 species, Leadership back, strong elites | Done |
 
 ---
 
@@ -1568,6 +1569,33 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M117 — v4.20.55: army to 30, x3 species, Leadership back, strong elites
+
+The user: "I want : - the same odds - the ability for the shaman to have at most 30 entities in its army when it reach zone 10 (linear progression
+for army count) - less than x4 between every species", then "Reintroduce leadership (still 30 max and +2.6 average per zone)", "not a problem, a
+full army is strong and may kill the next specie easily", "Do it, then test on paper and then on real" and "You can make elites stronger than the
+best species".
+- **x3 between every species of zones 3-10**, a zone's weakest x3 the zone before's strongest (x4 in 4.20.52, x5.3-5.6 in zones 3-5 in 4.20.54);
+  wild = army copy = hero, packs of 1 to 10 kept.
+- **Army limit by level: 12 at level 9, 30 at level 37** (zone 10's entrance), linear; below level 9 as before (3 + level + 1 every 2 Leadership
+  ranks, 12 at most). From level 9 the army holds 12 + the Leadership ranks past the 2nd, up to that limit: 12, 15, 17, 20, 22, 25, 27, 30 at the
+  entrances of zones 3-10 (+2.6 a zone). Heroes on top; rivals the same, and they stop buying Leadership at their limit.
+- **Leadership: 20 ranks**, ranks 1-3 as before (20, 60, 180), then 180 and x1.122 a rank (9,226 essence in all). Old saves keep their ranks and
+  get back what they paid above the new prices (the plan said reset: a reset would trim armies on load).
+- **Elites may be stronger than their zone's best species** (0.4 to 7.1 times): the tune stops an elite only where a full army of the zone's
+  strongest species still wins 95%; the weakest species' army wins 0-3%.
+- Auto tune of zones 3-10 (zones 1-2 untouched): packs 77%, 85%, 94% in zones 3-5 and 99-100% in zones 6-10 for the army of the species before
+  (35% / 44% in zones 1-2), first defeats of mini bosses 36-48%, bosses 18-25%, the Ember Dragon 19%; entrances 71-100% for the army alone.
+- Fix: the guards' `win` column, which rival bots judge their odds with on paper, had stayed at 4.20.30's values (Bog Hydra 10% when the tune
+  left it at 24%); rewritten for zones 3-10, and `BalanceSim tune` now writes it when it ends.
+- README-LARGE, MECHANICS.
+
+Checks: ArmyCap55 (limits, prices, a save with 5 ranks, rivals buying Leadership), the camp text (picture), a zone 10 game at 30/30 (frames 3.9-4.7 ms,
+99% 11-12 ms), rivals on paper with each zone's Leadership: 1 of 74 steps needs 2 more levels (24 in 4.20.54); 0 exceptions. Live bots (run AI, 24
+bots, 600 minutes): zone 1 196 minutes, zone 2 214, zone 3 127 (23 of 24 left it, 2 in 4.20.54); guard fights they put at 45-60% won 55%; 60 fps
+throughout, the worst frames slower from minute 400 (median 17-18 ms against 13, more creatures). Paper bots (run PZ, 48 bots): zones 1-2 193 and
+130 minutes, zone 3 209 (37 of 48 left it; 2 of 48 with the old `win` column). Left: Rat King fights taken at 25-45% still won about 1 in 20.
 
 ## M116 — v4.20.54: zones 3-5 as hard as zones 1-2 by the odds
 

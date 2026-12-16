@@ -139,13 +139,45 @@ public class World {
     /** XP of a species below the shaman's level: times this for each level of difference. */
     public static final double XP_BELOW_LEVEL = 0.5;
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
-    /** Leadership ranks for one more creature (4.20.51, the user chose « Leadership at half » to make zone 2 like zone 1; 1 before). */
+    /** Leadership ranks for one more creature below LEADERSHIP_LEVEL (4.20.51, the user chose « Leadership at half » to make zone 2 like zone 1; 1 before). */
     public static final int LEADERSHIP_RANKS = 2;
     /**
      * Most creatures in an army, heroes not counted; the rivals too (4.20.47, the user: "the max number of species in our army should be 20"; 60
-     * before). 12 since 4.20.52: the user chose « Army limit 12 » with species x4 a step in zones 3-10, to make them about as hard as zones 1-2.
+     * before; 12 from 4.20.52). 30 since 4.20.55, reached at zone 10's entrance (the user: "the ability for the shaman to have at most 30 entities
+     * in its army when it reach zone 10 (linear progression for army count)", then "Reintroduce leadership (still 30 max and +2.6 average per
+     * zone)"): see {@link #armyCap}.
      */
-    public static final int MAX_ARMY = 12;
+    public static final int MAX_ARMY = 30;
+    /** The army limit below LEADERSHIP_LEVEL (zones 1-2; 4.20.52's limit). */
+    public static final int EARLY_ARMY = 12;
+    /** From this level (zone 3's entrance) Leadership, not the level, grows the army (4.20.55). */
+    public static final int LEADERSHIP_LEVEL = 9;
+    /** Level at which the limit reaches MAX_ARMY: zone 10's entrance (Progression.entryLevel(9)). */
+    public static final int FULL_ARMY_LEVEL = 37;
+
+    /**
+     * The army limit at a level (4.20.55): EARLY_ARMY up to LEADERSHIP_LEVEL, then rising evenly with the level to MAX_ARMY at
+     * FULL_ARMY_LEVEL, about +2.6 a zone (12, 15, 17, 20, 22, 25, 27, 30 at the entrances of zones 3 to 10).
+     */
+    public static int armyLimit(int level) {
+        if (level <= LEADERSHIP_LEVEL) {
+            return EARLY_ARMY;
+        }
+        double step = (MAX_ARMY - EARLY_ARMY) / (double) (FULL_ARMY_LEVEL - LEADERSHIP_LEVEL);
+        return (int) Math.min(MAX_ARMY, Math.round(EARLY_ARMY + (level - LEADERSHIP_LEVEL) * step));
+    }
+
+    /**
+     * Creatures an army holds at a level with `leadership` Leadership ranks, the player's and the rivals' (4.20.55). Below LEADERSHIP_LEVEL as
+     * before: 3 + level + 1 every 2 ranks, EARLY_ARMY at most. From it: 12, plus 1 for each rank past the 2nd, up to {@link #armyLimit}: 20
+     * ranks fill the 30 of zone 10. Leadership's prices (Upgrade) are set so that 20 minutes of each zone's essence keep up with the limit.
+     */
+    public static int armyCap(int level, int leadership) {
+        if (level < LEADERSHIP_LEVEL) {
+            return Math.min(EARLY_ARMY, BASE_ARMY + level + leadership / LEADERSHIP_RANKS);
+        }
+        return Math.min(armyLimit(level), EARLY_ARMY + Math.max(0, leadership - 2));
+    }
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
     public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); elites, mini bosses and bosses: always
     /** Share of new packs that are an elite species (1 in 25). */
@@ -2029,7 +2061,7 @@ public class World {
     }
 
     public void updateArmyCap() {
-        army.cap = Math.min(MAX_ARMY, BASE_ARMY + level + capBonus / LEADERSHIP_RANKS);
+        army.cap = armyCap(level, capBonus);
     }
 
     /** Remove a whole wild pack without rewards (despawned far from the shaman). */

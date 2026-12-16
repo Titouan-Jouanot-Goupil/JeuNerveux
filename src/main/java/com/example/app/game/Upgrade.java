@@ -9,7 +9,7 @@ package com.example.app.game;
 public enum Upgrade {
     //          name           description per rank                       max  base  growth
     VITALITY   ("Vitality",    "+12% shaman health",                       25,  20,   1.50),
-    LEADERSHIP ("Leadership",  "+1 army size every 2 ranks (" + World.MAX_ARMY + " at most)",                       10,  20,   3.00),
+    LEADERSHIP ("Leadership",  "+1 army every 2 ranks; from level " + World.LEADERSHIP_LEVEL + ", +1 a rank", 20,  20,   3.00),
     COMPANIONS ("Companions",  "Start each run with +1 tamed creature",      5,  60,   2.50),
     SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   2.00),
     WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   2.20),
@@ -33,8 +33,24 @@ public enum Upgrade {
         this.growth = growth;
     }
 
+    /**
+     * Leadership past its 3rd rank (4.20.55, the user: "Reintroduce leadership (still 30 max and +2.6 average per zone)"): the 4th costs as
+     * much as the 3rd (180, 540 before), each next one this much more, so that 20 minutes of each zone's essence (x1.6 a zone) buy what the
+     * army limit adds there (World.armyCap): 4, 5, 7, 10, 12, 15, 19, 20 ranks in zones 2 to 9. At x3 a rank they bought half a rank a zone.
+     */
+    public static final int LEADERSHIP_BEND = 3;
+    public static final double LEADERSHIP_LATE_GROWTH = 1.122;
+
     /** Cost of buying the next rank when the current rank is `rank`. */
     public int cost(int rank) {
+        if (this == LEADERSHIP && rank >= LEADERSHIP_BEND) {
+            return (int) Math.round(baseCost * Math.pow(growth, LEADERSHIP_BEND - 1) * Math.pow(LEADERSHIP_LATE_GROWTH, rank - LEADERSHIP_BEND));
+        }
+        return (int) Math.round(baseCost * Math.pow(growth, rank));
+    }
+
+    /** Cost of the next rank at the prices before 4.20.55 (a rank cost `growth` times the one before), for old saves. */
+    public int oldCost(int rank) {
         return (int) Math.round(baseCost * Math.pow(growth, rank));
     }
 

@@ -11,15 +11,15 @@ Every regular species sits on a **rung** of one ladder (`Progression`, `AnimalTy
 - A creature's **power** is **the square root of its health times its damage per second** (since 4.0.0,
   `Progression.power`; it was health x damage before). One **rung** doubles the power: health and damage both
   **x1.59** (2 to the power 2/3).
-- **Zones 3-10: x4 from each species to the next** (4.20.52, the user, asked how to make the progression like zone 1:
+- **Zones 3-10: x3 from each species to the next since 4.20.55** (the user: « I don't like a lot the x4 or more between species », then « less than x4
+  between every species », with armies growing to 30 and Leadership back; `Progression.STEEP_STEP` 3, `ZONE_STEP` all 0), the zone's weakest x3 the zone
+  before's strongest too. Before: **x4** (4.20.52, the user, asked how to make the progression like zone 1:
   « x4 a species, packs 1-10 », with an army limit of 12; `Progression.STEEP_STEP`, `stepPower`). **Zones 3, 4, 5: x5.63, x5.30, x5.27**
   (4.20.54, the user: « fine tune up to zone 5 accordingly to the odds in zone 1 and 2 »; `Progression.ZONE_STEP`, found by `BalanceSim steps 3 5`:
   one step a zone so that the army of the species before wins on average as often as at the same places in zones 1-2: 44%, 39%, 40% after the
-  tune, 53%, 49%, 54% at x4; one step a species was tried first, but the exploders needed up to x15); their weakest species stays x4 the zone
-  before's strongest. Before: x1.25 at the zone's
-  entrance up to x2 for its strongest species (4.16.0). **Zones 1-2: x3 from each species to the next**
+  tune, 53%, 49%, 54% at x4; one step a species was tried first, but the exploders needed up to x15); their weakest species stays x4 the zone before's strongest. Earlier: x1.25 at the zone's entrance up to x2 for its strongest species (4.16.0). **Zones 1-2: x3 from each species to the next**
   (4.20.36, the user: "i want a x3 ratio between species now"; x2 in 4.20.35; `Progression.EVEN_ZONES`, `EVEN_STEP`), the Fox being
-  3 times the Mole; zone 3's weakest species is 4 times the Stag (twice before 4.20.52). Their elites, mini bosses and bosses follow since 4.20.39
+  3 times the Mole; zone 3's weakest species is 3 times the Stag (4 in 4.20.52-4.20.54, twice before). Their elites, mini bosses and bosses follow since 4.20.39
   (see [Zones 1-2](#zones-1-2-who-can-beat-the-elites-mini-bosses-and-bosses)). Each species then puts that power more
   into health or more into damage through its role (a tank, a golem or a slime has a lot of health and little
   damage, an assassin or a bomber the opposite).
@@ -82,7 +82,7 @@ Without heroes (`BalanceSim`); five heroes just unlocked add 1 or 2 creatures to
 choose what to hunt by its average pack, have something to start on: with 5-10 and more everywhere a rival never left a species. A full zone 2 army
 of a species still beats 10 of the same species. Elites, mini bosses, bosses and their escorts do not change.
 
-**Zones 3-10, since 4.20.52** (the user: « x4 a species, packs 1-10 »): every regular species has packs of **1 to 10**, each size as likely
+**Zones 3-10, since 4.20.52** (the user: « x4 a species, packs 1-10 », kept at x3 in 4.20.55): every regular species has packs of **1 to 10**, each size as likely
 (5.5 on average), the zone's entrance species too. `BalanceSim tune` keeps them (it only logs how often the army of the species before wins).
 Before, as below, 1-6:
 
@@ -207,7 +207,7 @@ same win rates, at the same place in a zone, zones 1 and 2 averaged (the user's 
 | Fight in zones 3-10 | Takes the win rate of | Tuned with |
 |---|---|---|
 | A species against an army of the one before | the species at the same place in zones 1 and 2 (0 = the zone's weakest, 1 = its strongest; straight lines between them), averaged | its pack size (at most 6 since 4.20.37, 10 before, wild = its army copy: where that cannot hold, the zone stays easier; the user: « Leave them easier ») |
-| An elite against a full army of the zone's **weakest** species | the elite of the same rank (weakest first) in zones 1 and 2, averaged | its army copy, wild state and hero together (the user: « Move all three together »; the strongest species' army follows), never above the zone's strongest regular species (the user: « strong but not stronger then the best specie ») |
+| An elite against a full army of the zone's **weakest** species | the elite of the same rank (weakest first) in zones 1 and 2, averaged | its army copy, wild state and hero together (the user: « Move all three together »; the strongest species' army follows), never above the zone's strongest regular species (the user: « strong but not stronger then the best specie »; until 4.20.54); since 4.20.55 (the user: « You can make elites stronger than the best species ») only so strong that a full army of the zone's strongest species still wins 95% (`STRONGEST_BEATS_ELITE`): zones 3-10 0.4 to 7 times their best species  |
 | A mini boss, first defeat | the mini boss of the same rank (weaker first) in zones 1 and 2, averaged | its wild state (`fix_wild`) |
 | The boss, first defeat | the bosses of zones 1 and 2, averaged | its wild state |
 | The next zone's weakest species (one boss copy + heroes) | zone 2's entrance (the only one in the sandbox) | its pack size |
@@ -223,7 +223,10 @@ bosses x0.6 and bosses x0.56 (the Rat King's and Alpha Fox's army copies x0.56 t
 weights Mole 1 -> 5, Beetle 2 -> 3, Stag 1 -> 5 (bots walked to Mole grounds with hardly a Mole). First defeats in the
 simulator: mini bosses 83-92%, bosses 73-74%. Live, 48 bots: both bosses beaten at a median 102 game minutes, 39 of 48 within
 2 hours (4.20.20: none in 240). Zones 3-10 are unchanged: the next tune will aim them at these easier rates; run
-`BalanceSim wins 3 10` after it, or bots keep judging their guards at 1 in 3 and 1 in 5.
+`BalanceSim wins 3 10` after it, or bots keep judging their guards at 1 in 3 and 1 in 5. The tunes of 4.20.52 and
+4.20.54 left it out: paper bots judged zones 3-10's guards on 4.20.30's rates (Bog Hydra 10% when the tune left it at 24%,
+the mini bosses 13-30% instead of 42-48%), and in a paper run of 4.20.55 46 of 48 bots waited in zone 3. Since 4.20.55
+`tune` writes the column of zones 3-10 itself when it ends.
 
 **Luck and the simulator** (4.16.0, measured again in 4.18.0). A simulated fight alone is nearly sure: a big army
 against a few strong foes flips from won to lost within a few percent of strength, so 1 in 2, 1 in 3 and 1 in 5
@@ -456,11 +459,24 @@ The shaman's **damage never grows**: 12 per hit at every level. He is a leader, 
 
 ### Size
 
-army size = **3 + level + Leadership rank / 2** (rounded down; 4.20.51, the user chose "Leadership at half" so that zone 2 plays like
-zone 1: the army of the species before wins 30-53% there on paper, 53-87% with a creature a rank), at most **12** (`World.updateArmyCap`, `BASE_ARMY`, `MAX_ARMY`), heroes not counted
-(4.20.52, the user chose « Army limit 12 » with x4 a species in zones 3-10, to make them about as hard as zones 1-2; 20 in 4.20.47, the user: "the max
-number of species in our army should be 20"; 60 before). The rivals follow it too, and stop buying Leadership once there. Reached at level 9 (the start
-of zone 3), level 8 with 2 Leadership ranks: from zone 3 on every army has 12 creatures and the heroes. A save with more creatures keeps its 12 strongest.
+Since 4.20.55 (the user: « the ability for the shaman to have at most 30 entities in its army when it reach zone 10 (linear progression for army count) »,
+then « Reintroduce leadership (still 30 max and +2.6 average per zone) »; `World.armyCap`, `armyLimit`, heroes not counted):
+
+- **below level 9**: **3 + level + Leadership rank / 2** (rounded down), at most **12** (`EARLY_ARMY`; 4.20.51, the user chose "Leadership at half" so
+  that zone 2 plays like zone 1);
+- **from level 9** (`LEADERSHIP_LEVEL`, zone 3's entrance): **12 + one a Leadership rank past the 2nd**, at most a **limit rising with the level**
+  from 12 at level 9 to **30 at level 37** (`FULL_ARMY_LEVEL`, zone 10's entrance; `MAX_ARMY`), 9/14 of a creature a level, rounded.
+
+| Zone entrance | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|
+| Level | 9 | 13 | 17 | 21 | 25 | 29 | 33 | 37 |
+| Limit | 12 | 15 | 17 | 20 | 22 | 25 | 27 | 30 |
+| Leadership ranks to reach it | 2 | 5 | 7 | 10 | 12 | 15 | 17 | 20 |
+| Ranks 20 minutes of the zone before buy (camp model) | 4 | 5 | 7 | 10 | 12 | 15 | 19 | 20 |
+
+So the expected army is the limit at every entrance: +2.6 a zone on average. The rivals follow the same rules and stop buying
+Leadership once at their limit. A save with more creatures keeps its strongest. Before: at most 12 (4.20.52, the user chose « Army limit 12 »
+with x4 a species in zones 3-10; 20 in 4.20.47, the user: "the max number of species in our army should be 20"; 60 before).
 
 On paper (`BalanceSim`, 60 then 20): nothing changes in zones 1-3; past them the same full army meets the same guards with fewer creatures.
 First defeats fall from 17-27% to 4-25% in zones 4-6 for mini bosses, from 14-30% to 0-3% in zones 7-9, from 3-9% to 1-7% for bosses (Ember Dragon
@@ -468,8 +484,8 @@ First defeats fall from 17-27% to 4-25% in zones 4-6 for mini bosses, from 14-30
 
 | Source | Effect |
 |---|---|
-| **Level** | +1 creature per level |
-| **Leadership** (camp, 10 ranks, x3 essence per rank) | +1 creature every 2 ranks since 4.20.51, so 5 at rank 10 (20 minutes of a zone's essence buy rank 3 in zone 1, 7 in zone 10) |
+| **Level** | +1 creature per level below level 9; from level 9 it raises the limit (12 to 30 at level 37) |
+| **Leadership** (camp, 20 ranks since 4.20.55) | +1 creature every 2 ranks below level 9 (4.20.51); from level 9, +1 a rank past the 2nd, up to the level's limit (20 minutes of a zone's essence buy rank 3 in zone 1, 20 from zone 9) |
 
 ### Strength: the species you tame
 
@@ -648,7 +664,7 @@ essence is spent first, then the camp's, and the rank applies at once (Companion
 | Upgrade | Per rank | Max | First rank (essence) | Each rank costs | Affects |
 |---|---|---|---|---|---|
 | Vitality | +12% health | 25 | 20 | x1.5 | Shaman health |
-| Leadership | +1 army size every 2 ranks (12 at most) | 10 | 20 | **x3** | Army size |
+| Leadership | +1 army every 2 ranks; from level 9, +1 a rank past the 2nd (12 to 30 by level) | 20 | 20 | **x3** to rank 3 (180), then 180 and x1.122 (1135 at rank 20, 9226 in all) | Army size |
 | Companions | +1 starting creature | 5 | 60 | x2.5 | Army at start |
 | Swiftness | +5% speed, -8% dash cooldown | 5 | 30 | x2 | Shaman movement |
 | Wisdom | +10% XP | 5 | 40 | x2.2 | Leveling speed |
@@ -667,17 +683,17 @@ mini bosses the ranks of 20 minutes in that zone:
 | Zone | Essence in 20 min | Vitality | Leadership | Companions | Swiftness | Wisdom | Fortune | Herbalism | Taming |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 320 | 5 | 3 | 2 | 3 | 2 | 2 | 3 | 3 |
-| 2 | 512 | 6 | 3 | 2 | 4 | 3 | 3 | 3 | 4 |
-| 3 | 819 | 7 | 4 | 3 | 4 | 4 | 3 | 4 | 5 |
-| 4 | 1311 | 8 | 4 | 3 | 5 | 4 | 4 | 5 | 6 |
-| 5 | 2097 | 9 | 4 | 4 | 5 | 5 | 4 | 5 | 6 |
-| 6 | 3355 | 10 | 5 | 4 | 5 | 5 | 5 | 5 | 7 |
-| 7 | 5369 | 12 | 5 | 5 | 5 | 5 | 5 | 5 | 8 |
-| 8 | 8590 | 13 | 6 | 5 | 5 | 5 | 5 | 5 | 9 |
-| 9 | 13744 | 14 | 6 | 5 | 5 | 5 | 5 | 5 | 10 |
-| 10 | 21990 | 15 | 7 | 5 | 5 | 5 | 5 | 5 | 10 |
+| 2 | 512 | 6 | 4 | 2 | 4 | 3 | 3 | 3 | 4 |
+| 3 | 819 | 7 | 5 | 3 | 4 | 4 | 3 | 4 | 5 |
+| 4 | 1311 | 8 | 7 | 3 | 5 | 4 | 4 | 5 | 6 |
+| 5 | 2097 | 9 | 10 | 4 | 5 | 5 | 4 | 5 | 6 |
+| 6 | 3355 | 10 | 12 | 4 | 5 | 5 | 5 | 5 | 7 |
+| 7 | 5369 | 12 | 15 | 5 | 5 | 5 | 5 | 5 | 8 |
+| 8 | 8590 | 13 | 19 | 5 | 5 | 5 | 5 | 5 | 9 |
+| 9 | 13744 | 14 | 20 | 5 | 5 | 5 | 5 | 5 | 10 |
+| 10 | 21990 | 15 | 20 | 5 | 5 | 5 | 5 | 5 | 10 |
 
-Saves from before 4.1.0 get every rank refunded at the old prices and reset to 0 (save balance 6). Endless runs use no camp upgrades (War
+Saves from before 4.1.0 get every rank refunded at the old prices and reset to 0 (save balance 6). Saves of 4.1.0 to 4.20.54 keep their Leadership ranks and get back what they paid above the 4.20.55 prices (save balance 11; 1778 essence for 5 ranks). Endless runs use no camp upgrades (War
 Cry and Spirit Bolt are unlocked there from the start).
 
 ## Bot shamans (Adventure, 4.3.0)

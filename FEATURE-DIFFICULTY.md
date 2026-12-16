@@ -16,6 +16,46 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
 - Done when: each change measured (paper bots first, then live, 48 bots) and committed as a milestone.
 
 ## Current state
+- 2026-12-16, the user: « Do it, then test on paper and then on real » (v4.20.55). Built: `World.armyCap(level, ranks)`, `armyLimit(level)`:
+  below level 9 3 + level + ranks / 2, 12 at most; from level 9 12 + max(0, ranks - 2) (not 10 + ranks: it would shrink an army without
+  Leadership at level 9), under 12 -> 30 by level 9 -> 37; Leadership 20 ranks, rank 4 180 then x1.122 (9 226 in all, `Upgrade.cost`,
+  `oldCost`); old saves keep their ranks and get back the price difference (save balance 11; the plan said reset: a reset would trim armies);
+  STEEP_STEP 3, ZONE_STEP 0; bots stop buying Leadership at their limit. Tune (out/tune55.log): zones 3-10 packs 78/85/93/100% (zones 1-2
+  35/44% unchanged), minis 35-50%, bosses 20-28%, Ember Dragon 23%, entrances alone 67-100%; elites of zones 6-10: the weakest species' army
+  wins 11-98% (target 1%), capped at the best species (POWER-13 vs POWER-07: asked). Paper checks (snap v55d): ArmyCap55 ✅, camp text shortened
+  to fit, BigShot55 zone 10 at 30/30 (frames 30 vs 40 whelps median 3.9-4.7 ms, 99% 11-12 ms, 12: 3.4-4.2 / 8-11), BotClimb55 1 of 74 steps
+  stuck (24 in 4.20.54). The user then: « You can make elites stronger than the best species »: the cap at the best species is gone, an elite
+  stops only where the strongest species' army wins 95% (`BalanceSim.STRONGEST_BEATS_ELITE`). Tune again (out/tune55b.log, snap v55f): elites
+  x0.4-x7.1 the best species, weakest army 0-3%, strongest 100%; minis 36-48%, bosses 18-25%, Ember Dragon 19%; lone hero 17-55% (dragon 3%);
+  BotClimb55 still 1 of 74. Paper bot run PY (v55f, 48 bots, 600 min, 0 exceptions): zone 1 200 min, zone 2 130 (PX 4.20.52: 208 / 144),
+  but only 2 of 48 left zone 3 (258 min), the rest at level 13 with 15/15 Crocodiles: the `win` column of zones 3-10's guards had not been
+  rewritten since 4.20.30 (4.20.52 and 4.20.54 left out `wins 3 10`): paper bots put Bog Hydra at 10% (tune: 24%) and waited for 25%.
+  Fixed: `BalanceSim wins 3 10` (out/wins55.log: minis 42-48%, bosses 20-26%), and `tune` now runs it when it ends. Snap v55g, BotClimb55
+  1 of 74. Live run AI (v55f, 24 bots, 600 min, 0 exceptions): zones 1-2 196 / 214 min (AH 206 / 216), zone 3 127 min, 23 of 24 left it
+  (AH 2), deaths 143 (199), guard fights put at 45-60% won 55% (AH 55%), Rat King at 25-45% still 5%; 60 fps, worst frames from minute 400
+  median 17-18 ms (AH 13) with 750-810 units (670-690). Paper run PZ (v55g, 48 bots): zones 1-2 193 / 130 min, zone 3 209 min, 37 of 48 left
+  it. Next: commit v4.20.55 (not pushed), ask to push 4.20.53-55.
+- 2026-12-16, the user: « I want : the same odds; the ability for the shaman to have at most 30 entities in its army when it reach zone 10
+  (linear progression for army count); less than x4 between every species », then « Give a plan ». Measured (Lever3.java, snap opt, army 12 at
+  level 9 -> 30 at level 37, out/options30.txt): with packs of at most 10 the pack odds cannot stay (x3 packs 1-10 95%, 6-10 91%, zones 6-10
+  100%; even x12 packs 1-10 gives zone 9 62%); packs growing with the army would (x3 packs 0.45N-0.75N 49%, 0.5N-0.8N 36%: zone 10 packs 15-24).
+  The user then: « not a problem, a full army is strong and may kill the next specie easily ». Plan sent (v4.20.55): army limit by level 12 -> 30,
+  x3 between every species of zones 3-10 (entries too), packs 1-10 kept, auto tune of zones 3-10's guards with the new armies, paper checks,
+  frame times at zone 10. Rules ARMY-03, POWER-20, POWER-21 in TESTS_METIERS (planned). Waiting for the go-ahead.
+  The user then: « Reintroduce leadership (still 30 max and +2.6 average per zone) ». Leadership ranks cost x3 while essence grows x1.6 a zone:
+  0.43 rank a zone, so prices must change. Fits (scratchpad lead*.pl, camp model = 20 min of one zone's essence, 320, x1.6 a zone): +1 army every 2
+  ranks needs 36 ranks, even growth only with rank 4 cheaper than rank 3 (84 then x1.078); with rank 4 >= 254 growth is uneven (+1 early, +4
+  late). Chosen for the plan (lead5.pl, error 9): below level 9 as now; from level 9 army = 10 + ranks, under a limit 12 -> 30 by level
+  (12 + (level - 9) x 18/28); ranks 1-3 20/60/180, from rank 4 180 then x1.122 a rank, 20 ranks (10 501 essence in all, rank 20 1 135): the 20
+  minutes of zones 2-9 buy 4, 5, 7, 10, 12, 15, 19, 21 ranks, armies 12, 15, 17, 20, 22, 25, 27, 30 meeting zones 3-10. Side effect: rank 4
+  costs 180 (540 before), so in zone 2 it may come sooner (+1 creature there, the 12 cap unchanged).
+- 2026-12-16, the user: « I don't like a lot the x4 or more between species, is there another option to have the same result ? » (4.20.53-54
+  committed, not pushed). Measured (build/bench/tmp/Lever2.java on snap `opt` = src with STEEP_STEP from -Djn.step, entries too, ZONE_STEP 0;
+  no retune; out/options-sum.txt): zone 3-10 average of « army of the species before wins », target about 40% (zones 1-2 35-46%, 4.20.54 zones
+  3-5 41/41/39%). Army 12: x3 packs 1-10 70%, 3-10 62%, 4-10 57%, 5-10 49%, 6-10 39% (zones 3-10 35-51%), 7-10 25%; x2.5 packs 7-10 51%; x2 packs
+  7-10 82%; x3.5 packs 4-10 44%; x4 packs 1-10 53%, 3-10 42%. Army 10: x3 packs 4-10 39%, x2.5 5-10 46%. Army 8: x2 packs 5-10 43%. A lower army
+  limit also hits zone 2 (12 is reached at its end: zone 2 46% -> 34% at 10, 16% at 8). Biggest number: x3 about 10^32, x4 10^38, 4.20.54 10^40.
+  Answer given: x3 like zones 1-2 with packs of 6 to 10 (army 12 kept) gives the same odds; asked the user. Time per zone not measured.
 - 2026-12-15, the user: « Fix it » (bots' boss odds) « And if it is no longer easy to level up in zone 2 like before you can fine tune up to zone 5
   accordingly to the odds in zone 1 and 2 ». Read as: zones 3-5 tuned to zones 1-2's odds (zones 1-2 untouched, 6-10 as they are).
   v4.20.53 (code done, run AG live 24 bots 600 min on snap v53a): live bots judge mini bosses and bosses by `BalanceSim.winChance` on their army as
