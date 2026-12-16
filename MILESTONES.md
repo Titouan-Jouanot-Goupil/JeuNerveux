@@ -124,6 +124,7 @@ Each milestone is one commit; the version is in the commit message.
 | M115 | v4.20.53 | Live bots judge guard fights with the simulator | Done |
 | M116 | v4.20.54 | Zones 3-5 as hard as zones 1-2 by the odds | Done |
 | M117 | v4.20.55 | Army to 30, x3 species, Leadership back, strong elites | Done |
+| M118 | v4.20.56 | Companions of your level | Done |
 
 ---
 
@@ -1569,6 +1570,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M118 — v4.20.56: companions of your level
+
+The user, #19: "start with +1 tamed creature useless"; asked what Companions should give at the world's start, they chose "Match your level".
+- **Companions give creatures of your level at the world's start**: each rank (5) one creature of the strongest zone 1 species a shaman of that
+  level is expected to have met: the mouse at level 1, the sparrow at 2, the rabbit at 3, the hedgehog at 4, the mole from 5 (always the mouse
+  before, even for a shaman of level 4 back after a death). At a waystone it stays the zone before's strongest species. Rivals the same.
+- The camp says "Start each run with +1 creature of your level".
+- README-LARGE, MECHANICS.
+
+Checks: fresh runs at the world's start with 3 ranks: 3 mice at level 1, 3 rabbits at level 3, 3 moles at level 5; a rival back in zone 1 at level 4
+with 3 ranks: 3 hedgehogs; the camp text fits (picture); 0 exceptions. Waystone starts unchanged here (#20 next).
 
 ## M117 — v4.20.55: army to 30, x3 species, Leadership back, strong elites
 

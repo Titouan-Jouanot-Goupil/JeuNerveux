@@ -1101,7 +1101,7 @@ public final class BotShaman {
         x = spot[0];
         y = spot[1];
         stored.clear();
-        AnimalType companion = z <= 0 ? AnimalType.weakestOf(0) : AnimalType.strongestOf(z - 1);
+        AnimalType companion = Progression.startCompanion(Math.max(0, z), level);   // 4.20.56 (#19): its level's in zone 1
         // 4.13.1: the player's new run at a waystone past zone 1 starts with "the army expected at that zone's entrance"
         // (AdventureMode); a bot had only its camp companions, 2 among packs of 9 foxes, and fell again and again
         int n = z > 0 ? Math.max(rank(Upgrade.COMPANIONS), armyCap()) : rank(Upgrade.COMPANIONS);

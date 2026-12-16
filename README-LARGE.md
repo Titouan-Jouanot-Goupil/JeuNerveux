@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.55.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.56.jar
 ```
 
 ### Launch options
@@ -324,7 +324,9 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   Swiftness, Wisdom, Fortune, Herbalism, Taming, War Cry, Spirit Bolt. Every rank costs more than the last
   (4.1.0: Leadership **x3** per rank, Vitality x1.5, the others x1.8 to x2.5; since 4.20.55 Leadership has 20 ranks, x3 up to its 3rd (180 essence),
   then 180 again and x1.122 a rank, 1135 for the 20th), so 20 minutes of a zone's essence buy a known rank: Leadership 3 in zone 1, 5 in zone 3, 10 in zone 5,
-  20 from zone 9 (table in MECHANICS).
+  20 from zone 9 (table in MECHANICS). **Companions** (5 ranks) start each run with one creature a rank: at the world's start the strongest
+  zone 1 species of your level (4.20.56, the user, #19 « start with +1 tamed creature useless », chose « Match your level »: the mouse at level 1,
+  the rabbit at 3, the mole from 5; always the mouse before), at a waystone the zone before's strongest; rivals the same.
 - **Cycles**: defeating the Ember Dragon wins the cycle (+300 essence) but the run goes on; when that run ends
   (death, abandon, or "End run" in the pause menu) cycle N+1 starts: enemies +50 % per cycle, rewards +25 %,
   bosses, side gates and waystones reset.
@@ -575,7 +577,7 @@ meet them anywhere.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
 - **Death:** a bot follows the player's rules. It comes back after 10 s (4.14.1, was 60) at its furthest waystone, at its own level
-  (4.14.0: a death keeps it; that zone's entry level if higher), with its starting companions (past zone 1 a full army of the zone before's strongest species, like your
+  (4.14.0: a death keeps it; that zone's entry level if higher), with its starting companions (in zone 1 the species of its level since 4.20.56; past zone 1 a full army of the zone before's strongest species, like your
   new run at a waystone, 4.13.1); it keeps its essence, camp ranks and heroes.
 - **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
   army's rings and bars in the same colour.

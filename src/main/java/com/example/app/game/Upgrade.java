@@ -10,7 +10,7 @@ public enum Upgrade {
     //          name           description per rank                       max  base  growth
     VITALITY   ("Vitality",    "+12% shaman health",                       25,  20,   1.50),
     LEADERSHIP ("Leadership",  "+1 army every 2 ranks; from level " + World.LEADERSHIP_LEVEL + ", +1 a rank", 20,  20,   3.00),
-    COMPANIONS ("Companions",  "Start each run with +1 tamed creature",      5,  60,   2.50),
+    COMPANIONS ("Companions",  "Start each run with +1 creature of your level", 5, 60, 2.50),
     SWIFTNESS  ("Swiftness",   "+5% move speed, faster dash",               5,  30,   2.00),
     WISDOM     ("Wisdom",      "+10% experience",                           5,  40,   2.20),
     FORTUNE    ("Fortune",     "+10% Spirit Essence",                       5,  50,   2.20),

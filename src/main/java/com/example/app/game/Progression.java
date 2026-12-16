@@ -213,6 +213,26 @@ public final class Progression {
         return 1 + LEVELS_PER_ZONE * zoneFloat(v);
     }
 
+    /**
+     * The species of the Companions camp upgrade, one creature a rank at a run's start (4.20.56, the user, #19 "start with
+     * +1 tamed creature useless", chose "Match your level"): at the zone 1 start the strongest zone 1 species a shaman of
+     * this level is expected to have met ({@link #levelAtRung}: the mouse at level 1, the rabbit at 3, the mole from 4.6;
+     * always the mouse before), at a waystone (zone > 0) the zone before's strongest. Rivals the same.
+     */
+    public static AnimalType startCompanion(int zone, int level) {
+        if (zone > 0) {
+            AnimalType top = AnimalType.strongestOf(zone - 1);
+            return top != null ? top : AnimalType.MOUSE;
+        }
+        AnimalType best = null;
+        for (AnimalType t : AnimalType.natives(0)) {      // weakest first
+            if (best == null || levelAtRung(t.rung) <= level + 1e-9) {
+                best = t;
+            }
+        }
+        return best != null ? best : AnimalType.MOUSE;
+    }
+
     /** Rung of the species the shaman is expected to fight at this level (continuous, keeps growing past zone 10). */
     public static double rungAtLevel(double level) {
         double zf = Math.max(0, (level - 1) / LEVELS_PER_ZONE);

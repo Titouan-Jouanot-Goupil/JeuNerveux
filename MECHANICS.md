@@ -499,7 +499,7 @@ and by the merchants' gear (see Gear below):
 | **Full army** | A new creature replaces your **weakest** one (power = square root of health times damage / attack interval) only if it is stronger; otherwise it is not taken. An elite, mini boss or boss always takes its place (`AnimalType.alwaysTamed`) | `World.tryCapture`, `Army.power` |
 | **Boss copies** | Each boss defeat adds a copy that fights like a species 1.5 rungs above the zone's strongest (mini bosses 1 rung), even into a full army | `World.tryCapture`, `fix_tamed` |
 | **Splitters** | Their small copies keep their reduced share (35% health, 60% damage) when tamed | `Behaviors.SPLIT_*` |
-| **Companions** (camp, 5 ranks) | +1 creature at the start of a run per rank: the weakest species of zone 1 (from the meadow) or the strongest species of the zone before (waystone start) | `World.companionType` |
+| **Companions** (camp, 5 ranks) | +1 creature at the start of a run per rank: from the meadow the strongest zone 1 species of the shaman's level (4.20.56, #19, the user chose « Match your level »: `levelAtRung` at or below its level, the mouse at 1, the rabbit at 3, the hedgehog at 4, the mole from 5; the mouse before), at a waystone the strongest species of the zone before; rivals the same | `Progression.startCompanion`, `World.companionType` |
 | **Waystone start** | A run started at a zone's entrance begins with a **full army of the strongest species of the zone before** | `AdventureMode` |
 | **Endless start** | 3 creatures of the weakest species, then calm packs of the two weakest species to tame | `EndlessMode` |
 

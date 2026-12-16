@@ -1717,13 +1717,15 @@ public class World {
         }
     }
 
-    /** Zone whose previous zone gives the starting companions (waystone starts); 0 = the weakest species. */
+    /** Zone whose previous zone gives the starting companions (waystone starts); 0 = the zone 1 species of the shaman's level. */
     public int companionZone;
 
-    /** Starting companions: the weakest species at the very start, else the strongest species of the zone before. */
+    /**
+     * Starting companions: at the world's start the strongest zone 1 species of the shaman's level (4.20.56, #19; the
+     * mouse before), at a waystone the strongest species of the zone before ({@link Progression#startCompanion}).
+     */
     public AnimalType companionType() {
-        AnimalType t = companionZone <= 0 ? AnimalType.weakestOf(0) : AnimalType.strongestOf(companionZone - 1);
-        return t != null ? t : AnimalType.MOUSE;
+        return Progression.startCompanion(Math.max(0, companionZone), level);
     }
 
     /** A tamed animal next to the shaman at the start of a run. */
