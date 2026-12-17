@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.5.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.6.jar
 ```
 
 ### Launch options
@@ -885,6 +885,7 @@ src/main/resources/
 - 5.0.5: the world builder works on `core.Pixels` (size and colours); reading and writing PNG files is the platform's
   (`Pixels.png`, the desktop's `ui.AwtPng` with ImageIO, set in `Main`). The rules' compiled classes no longer name any
   Swing or AWT class.
+- 5.0.6: the rules avoid the list calls of Java 21 (`getFirst`, `getLast`...), which Android has only from Android 15.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

@@ -837,7 +837,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         AnimalType boss = bossOf(zone);
         WildPack pack = w.spawnPack(boss, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = zone;
-        Unit u = pack.members.getFirst();
+        Unit u = pack.members.get(0);
         // Escorts: creatures the boss commands (capturable)
         AnimalType escort = boss.summonType() != null ? boss.summonType() : boss.baseType();
         if (escort != null && !escort.boss) {
@@ -916,7 +916,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         WildPack pack = w.spawnPack(mini, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = gate.a;
-        Unit u = pack.members.getFirst();
+        Unit u = pack.members.get(0);
         if (com.example.app.debug.DebugFlags.weakGuards) {
             u.rescale(0.02, 0.02);     // debug: -Djn.weakGuards makes side gate mini bosses easy to beat
             u.hp = u.maxHp;
@@ -955,7 +955,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         WildPack pack = w.spawnPack(elite, x, y, 1, BOSS_LEASH_TILES);
         pack.roams = false;
         pack.zone = zone;
-        return pack.members.getFirst();
+        return pack.members.get(0);
     }
 
     /** An elite fell at its spot (by the player's side or a bot's): it is back after 5 minutes. False: not a spot elite. */

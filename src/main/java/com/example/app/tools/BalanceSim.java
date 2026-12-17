@@ -243,7 +243,7 @@ public final class BalanceSim {
             }
         }
         double dt = 0.05, t = 0;
-        U shaman = player.getFirst();
+        U shaman = player.get(0);
         int start = player.size();
         fights++;
         while (t < MAX_TIME) {
@@ -542,7 +542,7 @@ public final class BalanceSim {
         }
         if (u.boss && u.wild && WEAKEST_FIRST) {
             // Wild bosses and mini bosses go for the weakest creatures first (lowest health)
-            double low = free.getFirst().maxHp;
+            double low = free.get(0).maxHp;
             for (U f : free) {
                 low = Math.min(low, f.maxHp);
             }
@@ -765,9 +765,9 @@ public final class BalanceSim {
         List<AnimalType> heroes = heroesFor(guard, z);
         if (ownHero) {
             if (heroes.size() >= HeroRoster.MAX_DEPLOYED) {
-                heroes.removeLast();
+                heroes.remove(heroes.size() - 1);
             }
-            heroes.addFirst(guard);
+            heroes.add(0, guard);
         }
         double wins = 0, lost = 0;
         for (int i = 0; i < trials; i++) {
@@ -908,8 +908,8 @@ public final class BalanceSim {
 
     /** A curve of {place, win} points read at place p (straight lines between points, flat past the ends). */
     private static double at(List<double[]> curve, double p) {
-        if (p <= curve.getFirst()[0]) {
-            return curve.getFirst()[1];
+        if (p <= curve.get(0)[0]) {
+            return curve.get(0)[1];
         }
         for (int i = 1; i < curve.size(); i++) {
             double[] a = curve.get(i - 1), b = curve.get(i);
@@ -917,7 +917,7 @@ public final class BalanceSim {
                 return a[1] + (b[1] - a[1]) * (p - a[0]) / (b[0] - a[0]);
             }
         }
-        return curve.getLast()[1];
+        return curve.get(curve.size() - 1)[1];
     }
 
     /** An elite is never so strong that a full army of its zone's strongest species wins less often than this (4.20.55, POWER-07). */
@@ -1207,7 +1207,7 @@ public final class BalanceSim {
                     String[] p = tok.split(":");
                     try {
                         if (p[0].equals("S")) {
-                            specs.addFirst(new Spec('S', null, Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4]),
+                            specs.add(0, new Spec('S', null, Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4]),
                                     Integer.parseInt(p[5]) > 0, Integer.parseInt(p[6]) > 0));
                         } else {
                             specs.add(new Spec(p[0].charAt(0), AnimalType.byId(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[3]),
@@ -1289,7 +1289,7 @@ public final class BalanceSim {
                     for (String tok : set.substring(4).split("\\|")) {
                         String[] p = tok.split(":");
                         if (p[0].equals("S")) {
-                            specs.addFirst(new Spec('S', null, Double.parseDouble(p[2]), Double.parseDouble(p[2]), Double.parseDouble(p[4]),
+                            specs.add(0, new Spec('S', null, Double.parseDouble(p[2]), Double.parseDouble(p[2]), Double.parseDouble(p[4]),
                                     Integer.parseInt(p[5]) > 0, Integer.parseInt(p[6]) > 0));
                         } else if (!p[0].equals("F")) {
                             specs.add(new Spec(p[0].charAt(0), AnimalType.byId(p[1]), Double.parseDouble(p[2]), Double.parseDouble(p[2]),
@@ -1574,7 +1574,7 @@ public final class BalanceSim {
         List<AnimalType> done = new ArrayList<>();
         for (int z = 0; z < SANDBOX_ZONES; z++) {
             List<AnimalType> natives = AnimalType.natives(z);
-            AnimalType tooWeak = natives.get(natives.size() - 6), top = natives.getLast();
+            AnimalType tooWeak = natives.get(natives.size() - 6), top = natives.get(natives.size() - 1);
             int n = ruleArmy(z), i = 0;
             for (AnimalType t : tune ? AnimalType.elitesOf(z) : List.<AnimalType>of()) {
                 double target = RULE_ELITES[Math.min(i++, RULE_ELITES.length - 1)];
@@ -1608,7 +1608,7 @@ public final class BalanceSim {
             List<AnimalType> natives = AnimalType.natives(z), foes = new ArrayList<>(AnimalType.elitesOf(z));
             foes.addAll(minisByRung(z));
             foes.add(AnimalType.bossOfZone(z));
-            AnimalType top = natives.getLast();
+            AnimalType top = natives.get(natives.size() - 1);
             int n = ruleArmy(z);
             StringBuilder head = new StringBuilder(String.format(Locale.ROOT, "%n| Zone %d, %d creatures, no hero |", z + 1, n)), line = new StringBuilder("|---|");
             natives.forEach(a -> head.append(' ').append(a.displayName).append(" |"));
@@ -1722,9 +1722,9 @@ public final class BalanceSim {
         double vsPhoenix = 0, late = 0;
         List<AnimalType> lateHeroes = new ArrayList<>(heroes);
         if (lateHeroes.size() >= HeroRoster.MAX_DEPLOYED) {
-            lateHeroes.removeLast();
+            lateHeroes.remove(lateHeroes.size() - 1);
         }
-        lateHeroes.addFirst(dragon);
+        lateHeroes.add(0, dragon);
         for (int i = 0; i < TRIALS; i++) {
             vsPhoenix += fight(army(e, top, armyAt(e[1]), null, 0, heroes, COPIES), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
             late += fight(army(e, top, armyAt(e[1]), dragon, COPIES, lateHeroes, LATE_KILLS), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;

@@ -2249,7 +2249,7 @@ public final class WorldBuilder {
                         c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, ELITE_FROM, 1) && apart(i, spots, ELITE_APART / 2));
                     }
                     if (!c.isEmpty()) {
-                        int[] s = c.getFirst();
+                        int[] s = c.get(0);
                         spots.add(s);
                         clearCircle(s[0], s[1], ELITE_CLEAR);
                         report.add(String.format("Elite spot zone %d #%d: %d,%d (%d tiles from the road, %d to walk, %.0f%% of the way)", z + 1, k,

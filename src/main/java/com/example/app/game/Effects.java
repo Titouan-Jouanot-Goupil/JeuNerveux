@@ -32,7 +32,7 @@ public final class Effects {
 
     public void text(double x, double y, String text, Rgb color, TextStyle style, double life) {
         if (texts.size() >= MAX_TEXTS) {
-            texts.removeFirst();
+            texts.remove(0);
         }
         FloatText t = new FloatText();
         t.x = x;

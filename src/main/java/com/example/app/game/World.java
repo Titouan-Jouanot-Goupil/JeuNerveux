@@ -6,7 +6,6 @@ import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
 
-import java.awt.*;
 import java.util.ArrayList;
 
 /**

@@ -556,17 +556,17 @@ public final class AnimalType {
                 return t;
             }
         }
-        return pool.isEmpty() ? null : pool.getLast();
+        return pool.isEmpty() ? null : pool.get(pool.size() - 1);
     }
 
     public static AnimalType weakestOf(int z) {
         List<AnimalType> n = natives(z);
-        return n.isEmpty() ? null : n.getFirst();
+        return n.isEmpty() ? null : n.get(0);
     }
 
     public static AnimalType strongestOf(int z) {
         List<AnimalType> n = natives(z);
-        return n.isEmpty() ? null : n.getLast();
+        return n.isEmpty() ? null : n.get(n.size() - 1);
     }
 
     public double averagePack() {

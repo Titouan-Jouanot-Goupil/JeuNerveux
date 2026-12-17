@@ -91,7 +91,8 @@ public class EndlessMode extends GameMode {
         w.stats.wave = wave;
         // Waves climb the species ladder; past its strongest species they keep growing x2 per rung
         double rung = rungOf(wave);
-        double top = AnimalType.ladder().getLast().rung;
+        List<AnimalType> ladder = AnimalType.ladder();
+        double top = ladder.get(ladder.size() - 1).rung;
         w.enemyMul = Progression.rungMul(Math.max(0, rung - top));
         waveTimer = WAVE_TIME;
         clearTimer = -1;

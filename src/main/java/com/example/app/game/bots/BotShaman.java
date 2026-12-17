@@ -197,9 +197,9 @@ public final class BotShaman {
         }
         for (int copies = 0; copies < 8 && boss != null && !canFarm(z); copies++) {
             if (!stored.isEmpty()) {
-                stored.removeLast();
+                stored.remove(stored.size() - 1);
             }
-            stored.addFirst(boss);
+            stored.add(0, boss);
         }
     }
 

@@ -20,7 +20,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   commit every time": 5.0.2 = step 1d (drawing out of the rule classes; done before 1c, since the drawing is what uses the
   window's screen size most). 5.0.3 = step 1c (the rules no longer hold the window, keys or screens). 5.0.4 = step
   1e (the rules no longer name a sprite maker). 5.0.5 = step 1f (world pictures as core pixels: no Swing left in the
-  rules' compiled classes). Next: 1g, 1h (HANDOFF-PHONE.md "Step 1: what is left").
+  rules' compiled classes). 5.0.6 = step 1g (no Java 21 list calls in the core). Next: 1h (HANDOFF-PHONE.md "Step 1:
+  what is left").
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -61,8 +62,16 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      `ui.AwtPng` up by name, so `world.WorldBuilder <png> <dir>` still works). WorldBuilder reads the picture and writes
      its debug pictures as Pixels; `WorldStore.overview` makes Pixels; `WorldFormat.overviewFile(dir)` names the file and
      the desktop's `TileRenderer` reads it with ImageIO.
-   - 1g. Java 21 APIs phones may lack: `getFirst`/`getLast` (26 uses; Android has them from Android 15); check records (14)
-     and instanceof patterns (32) with the iOS toolchain early.
+   - 1g. Java 21 APIs phones may lack. DONE 5.0.6: the core's list calls of Java 21 (`getFirst`, `getLast`,
+     `removeFirst`, `removeLast`, `addFirst` on Lists: Android has them from Android 15) written the classic way, 25
+     calls in AdventureMode, Phoenix, AnimalType, BotShaman, Effects, EndlessMode, WorldBuilder, BalanceSim; `World.events`
+     is an ArrayDeque (its addLast/removeFirst are old Deque methods: kept). Desktop-only code (BestiaryPanel, LogCapture,
+     dev tools) left as is. Still in the core, for the minSdk decision (ask; D8 desugaring may cover some): `Stream.toList`
+     (5 lines), `HexFormat` (1), `InputStream.readAllBytes` (1), `String.repeat` (2), `strip`/`isBlank`/`lines` (9),
+     `List.of`/`Map.of`/`Set.of`/`copyOf`/`Map.entry` (24). Records (11) and instanceof patterns: to test with the iOS
+     toolchain early (step 4). Checked: three bench scenarios identical to 5.0.1; `BalanceSim solo` and `steps 1 3`
+     print the same on 5.0.5 and 5.0.6 (`bsim2.sh`). Found, not fixed (exists before 1g): `BalanceSim steps` stops with
+     a NullPointerException after zone 1 (`before(...)` returns null, BalanceSim.java:1364).
    - 1h. Gradle modules: `core` (no `java.awt` / `javax.swing`: the build fails if one comes back), `desktop-swing` (today's game).
 2. libGDX desktop build next to Swing (branch `phone`), the same world drawn; fps bench against Swing (same save, seed).
 3. Android: launcher, touch controls, menus for small screens, speed on a real phone.

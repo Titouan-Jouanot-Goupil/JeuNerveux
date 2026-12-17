@@ -34,11 +34,11 @@ Decided:
 4. **The game must not be slower than Swing** on PC: measured with the fps bench before Swing is retired.
 5. **Nothing changes for players** during step 1: same simulation (same `[SIM]` hash with the same seed), same pictures.
 
-## Where things stand (updated 2026-12-18, after 5.0.5)
-- **Git:** GitHub has up to 5.0.0 (`19c8913`). **5.0.1 (`6754282`), 5.0.2 (`8c87f73`), 5.0.3 (`d8b5763`), 5.0.4 (`2bf2542`) and 5.0.5 are
+## Where things stand (updated 2026-12-18, after 5.0.6)
+- **Git:** GitHub has up to 5.0.0 (`19c8913`). **5.0.1 (`6754282`), 5.0.2 (`8c87f73`), 5.0.3 (`d8b5763`), 5.0.4 (`2bf2542`), 5.0.5 (`4a5d169`) and 5.0.6 are
   committed on master, not pushed**: push only after the user says so for the versions named.
 - **The user's current order:** "Do every step of step 1 and commit every time" (and earlier: "As long as the game is
-  the same as before its fine"). So: 1g, 1h, each its own 5.0.x commit and milestone, without asking again,
+  the same as before its fine"). So: 1h, then the handoff for step 2, each its own 5.0.x commit and milestone, without asking again,
   except where a step needs a new decision (marked **(ask)**).
 - 5.0.0 (1a): `core.Rgb`, a colour type free of any drawing library; `ui.AwtColor.of` turns it into a `java.awt.Color`
   once and keeps it in `Rgb.platform`.
@@ -62,6 +62,9 @@ Decided:
   the desktop's `ui.AwtPng` with ImageIO, set in `Main`; a command that set none, like `world.WorldBuilder`, looks it up
   by name). Worlds built by 5.0.4 and 5.0.5 from the same picture: identical files (by the command with debug pictures,
   and in game from fresh saves) but the date line of world.properties; three bench scenarios identical to 5.0.1.
+- 5.0.6 (1g): the core's Java 21 list calls (`getFirst`, `getLast`, `removeFirst`, `removeLast`, `addFirst` on Lists, 25)
+  written the classic way; `World.events` (an ArrayDeque) kept. Same games and same balance simulator output. Other
+  newer Java calls left in the core for the minSdk decision: FEATURE-PHONE.md, step 1g.
 - After 5.0.5, `awtscan.sh` finds no AWT, Swing or ImageIO name and no desktop class in the compiled rules (game,
   game/bots, world, tile, core; renderers and display classes aside). Everything else the rules reference (DebugFlags, DevMode, DevSeed, Camera,
   ITrackable, utils lists, FileUtils, tools/BalanceSim, which BotShaman uses for win odds) has no AWT and goes to the core.
@@ -70,9 +73,7 @@ Decided:
 - **1e sprites.** DONE 5.0.4 (see above). Tell the user: the phone-side choice, **(ask)** bake the sprites into a PNG
   atlas at build time or rewrite the generators on int arrays, belongs to the `phone` branch (step 2).
 - **1f world building.** DONE 5.0.5 (see above).
-- **1g Java level.** 22 uses of `getFirst()`/`getLast()` (grep on 2026-12-17): Android has them only from Android 15:
-  replace with `get(0)` / `get(size() - 1)` (for a `Deque`: `peekFirst`/`peekLast` or `getFirst` of the Deque interface,
-  which Android has had for long; check each type). Same simulation hash expected.
+- **1g Java level.** DONE 5.0.6 (see above).
 - **1h build check.** Make the build fail if Swing comes back in the rules. Planned: a `core` source set
   (`src/core/java`, the same packages; split packages are fine on the classpath), compiled first without `java.desktop`
   (`--limit-modules java.base` or `--release` plus a module limit), then the desktop set on top. If moving files is too
@@ -175,7 +176,7 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   it once rewrote words inside a string (`DevKeys`, fixed by hand); read every moved file's diff.
 - `unblank.pl <files>` removes lone blank lines a change added; `impsort.pl <files>` puts added imports in order;
   `tidy.pl` only removes unused imports now (its blank-line rule misfired and was taken out).
-- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M133),
+- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M134),
   `bash build/bench/tmp/rel3.sh <old> <new>` (version, jar from tracked files only: `git add` new files first),
   `bash build/bench/tmp/commit.sh <message file>` (`git add -u`; refuses personal data and `tuning.csv`). Doc edits:
   `build/bench/tmp/subs.pl` `sub1(file, old, new)`.

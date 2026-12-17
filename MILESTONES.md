@@ -139,6 +139,7 @@ Each milestone is one commit; the version is in the commit message.
 | M130 | v5.0.3 | Port step 1c: the rules no longer hold the game window | Done |
 | M131 | v5.0.4 | Port step 1e: the rules no longer name a sprite maker | Done |
 | M132 | v5.0.5 | Port step 1f: world pictures without Swing | Done |
+| M133 | v5.0.6 | Port step 1g: no Java 21 list calls in the rules | Done |
 
 ---
 
@@ -1584,6 +1585,21 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M133 — v5.0.6: port step 1g: no Java 21 list calls in the rules
+
+Step 1g of the port to every platform (the user: "Do every step of step 1 and commit every time").
+- **No Java 21 list calls in the rules.** `getFirst`, `getLast`, `removeFirst`, `removeLast` and `addFirst` on lists
+  arrived with Java 21 and exist on Android only from Android 15: the rules' 25 calls are written the classic way
+  (`get(0)`, `get(size() - 1)`, `remove(0)`, `add(0, ...)`). The news list is a queue whose methods Android has had for
+  long: kept. An unused Swing import left in `World` is removed (found by step 1h's check).
+- Other newer Java calls still in the rules are listed in FEATURE-PHONE.md for the choice of the oldest Android to support.
+- Found, not fixed (it was there before): the balance simulator's `steps` command stops with an error after zone 1.
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: against 5.0.1 built with the same version label, three seeded games (idle in zone 4, next to a boss lair, idle in
+zone 1): 48/48 pictures and 135/135 simulation fingerprints identical; the balance simulator's `solo` and `steps 1 3`
+print the same on 5.0.5 and 5.0.6. 0 exceptions in the games.
 
 ## M132 — v5.0.5: port step 1f: world pictures without Swing
 

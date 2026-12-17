@@ -216,7 +216,7 @@ public final class Phoenix {
     private void spawnUnit() {
         WildPack pack = w.spawnPack(type, x, y, 1, LEASH_TILES);
         pack.zone = type.zone;
-        unit = pack.members.getFirst();
+        unit = pack.members.get(0);
         if (com.example.app.debug.DebugFlags.weakPhoenix) {
             unit.rescale(300 / unit.maxHp, 0.01);
         }
