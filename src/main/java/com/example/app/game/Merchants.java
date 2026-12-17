@@ -30,6 +30,9 @@ public final class Merchants {
     private long season = -1;
     double time;
 
+    /** Ground poses of a roosting bird (5.0.x: the rules' numbers; the desktop's SkyArt draws them). */
+    public static final int STAND = 0, PECK = 1, HOP = 2, FLAP = 3;
+
     static final class Flock {
         final int id;
         double x, y;                  // roost or current flight position (feet, pixels)
@@ -148,7 +151,7 @@ public final class Merchants {
             fl.bx[i] = Math.cos(a) * r;
             fl.by[i] = Math.sin(a) * r * 0.6;
             fl.left[i] = Math.random() < 0.5;
-            fl.pose[i] = SkyArt.STAND;
+            fl.pose[i] = STAND;
             fl.poseTimer[i] = Math.random() * 2;
         }
     }
@@ -158,25 +161,25 @@ public final class Merchants {
         for (int i = 0; i < ON_GROUND; i++) {
             fl.poseTimer[i] -= dt;
             if (fl.poseTimer[i] > 0) {
-                if (fl.pose[i] == SkyArt.HOP) {
+                if (fl.pose[i] == HOP) {
                     fl.bx[i] += (fl.left[i] ? -1 : 1) * w.ts * 0.9 * dt;
                 }
                 continue;
             }
             double r = Math.random();
             if (r < 0.40) {
-                fl.pose[i] = SkyArt.PECK;
+                fl.pose[i] = PECK;
                 fl.poseTimer[i] = 0.3 + Math.random() * 0.5;
             } else if (r < 0.62) {
-                fl.pose[i] = SkyArt.HOP;
+                fl.pose[i] = HOP;
                 fl.poseTimer[i] = 0.18;
                 // hop back toward the middle of the roost
                 fl.left[i] = fl.bx[i] > 0 ? Math.random() < 0.75 : Math.random() < 0.25;
             } else if (r < 0.70) {
-                fl.pose[i] = SkyArt.FLAP;
+                fl.pose[i] = FLAP;
                 fl.poseTimer[i] = 0.35;
             } else {
-                fl.pose[i] = SkyArt.STAND;
+                fl.pose[i] = STAND;
                 fl.poseTimer[i] = 0.8 + Math.random() * 2.2;
                 if (Math.random() < 0.3) {
                     fl.left[i] = !fl.left[i];

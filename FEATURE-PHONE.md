@@ -18,8 +18,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   longer use Swing), pushed. 5.0.1 = step 1b (the user: "Go for it. As long as the game is the same as before its fine"):
   effects, news lines, rival, flock, projectile and side colours, effect fonts. Then the user: "Do every step of step 1 and
   commit every time": 5.0.2 = step 1d (drawing out of the rule classes; done before 1c, since the drawing is what uses the
-  window's screen size most). 5.0.3 = step 1c (the rules no longer hold the window, keys or screens). Next: 1e, 1f,
-  1g, 1h (HANDOFF-PHONE.md "Step 1: what is left").
+  window's screen size most). 5.0.3 = step 1c (the rules no longer hold the window, keys or screens). 5.0.4 = step
+  1e (the rules no longer name a sprite maker). Next: 1f, 1g, 1h (HANDOFF-PHONE.md "Step 1: what is left").
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -50,9 +50,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      and Endless draw). `tile/TileRenderer`: chunk cache, tile pictures, overview; `TileManager.Listener` tells it of changed
      tiles at the points that dropped cached chunks before; `Tile` keeps colour code and collision only. Display-only
      classes stay whole on the desktop side: Hud, Minimap, Camera?, SkyArt, PixelSprites, SpriteFactory, Assets.
-   - 1e. Sprites: `PixelSprites`, `SpriteFactory`, `SkyArt`, `CampHut`, `Assets` draw sprites with Graphics2D while the game
-     runs. Options (the user to choose): bake them all into a PNG atlas on desktop at build time (phones load it, no AWT),
-     or redo the generators on a small pixel canvas.
+   - 1e. Sprites. DONE 5.0.4: the sprite makers (`PixelSprites`, `SpriteFactory`, `SkyArt`, `Assets`,
+     `CampHutRenderer`) stay whole on the desktop side for step 1; the rules' last link to them was the bird ground poses
+     (`SkyArt.STAND/PECK/HOP/FLAP`), now `Merchants.STAND...` (SkyArt reads them). For the phone (step 2, `phone` branch,
+     the user to choose): bake every sprite into a PNG atlas on desktop at build time (phones load it, no AWT), or redo
+     the generators on a small pixel canvas.
    - 1f. World building (`WorldBuilder`, `WorldFormat`, `WorldStore`: the world picture and overview PNGs) on pixel arrays,
      PNG reading/writing behind an interface.
    - 1g. Java 21 APIs phones may lack: `getFirst`/`getLast` (26 uses; Android has them from Android 15); check records (14)

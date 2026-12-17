@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.3.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.4.jar
 ```
 
 ### Launch options
@@ -880,6 +880,8 @@ src/main/resources/
   the camera to follow, the player's controls as `core.Input`, two hooks: run ended, map loaded); `GameCanvas` makes it.
   The actions (`core.Action`) are the rules'; the keys bound to them stay the desktop's (`handler.Keybinds`). The minimap
   is kept by the desktop (`Minimap.of(world)`).
+- 5.0.4: the rules no longer name a sprite maker (the birds' ground poses are `Merchants`' numbers); the sprite makers
+  stay on the desktop side until the phone build (atlas or pixel canvas: the user's choice then).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

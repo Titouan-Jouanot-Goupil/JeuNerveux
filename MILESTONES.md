@@ -137,6 +137,7 @@ Each milestone is one commit; the version is in the commit message.
 | M128 | v5.0.1 | Port step 1b: effects, news and rival colours free of Swing | Done |
 | M129 | v5.0.2 | Port step 1d: the rule classes no longer draw | Done |
 | M130 | v5.0.3 | Port step 1c: the rules no longer hold the game window | Done |
+| M131 | v5.0.4 | Port step 1e: the rules no longer name a sprite maker | Done |
 
 ---
 
@@ -1582,6 +1583,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M131 — v5.0.4: port step 1e: the rules no longer name a sprite maker
+
+Step 1e of the port to every platform (the user: "Do every step of step 1 and commit every time").
+- **The rules no longer name a sprite maker.** Their last link was the birds' ground poses (stand, peck, hop, flap),
+  numbers the merchant flocks took from the bird sprite maker: they are now `Merchants`' own, and the sprite maker reads
+  them there.
+- The sprite makers (creatures, birds, huts, sprite caches) stay whole on the desktop side for step 1. For the phone
+  build the user will choose later: bake every sprite into a picture sheet at build time, or rewrite the makers on a
+  small pixel canvas.
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: 5.0.4 against 5.0.1 built with the same version label, the seeded 90 s bench with a picture every 6 s: 16/16
+pictures and 45/45 simulation fingerprints identical, 0 exceptions.
 
 ## M130 — v5.0.3: port step 1c: the rules no longer hold the game window
 

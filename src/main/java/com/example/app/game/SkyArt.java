@@ -17,8 +17,8 @@ public final class SkyArt {
 
     /** Flap frames in a cycle; frame GLIDE is the glide pose. */
     public static final int FLAP_FRAMES = 8, GLIDE = 8;
-    /** Ground poses. */
-    public static final int STAND = 0, PECK = 1, HOP = 2, FLAP = 3;
+    /** Ground poses (the rules' numbers, Merchants). */
+    public static final int STAND = Merchants.STAND, PECK = Merchants.PECK, HOP = Merchants.HOP, FLAP = Merchants.FLAP;
 
     /** Hearth Finch, Saffron Crane, Storm Albatross. */
     private static final int[][] COLORS = {
