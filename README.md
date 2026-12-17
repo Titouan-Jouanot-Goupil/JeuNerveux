@@ -4,8 +4,9 @@ A top-down action game inspired by Wild Tamer: you play a shaman who tames the c
 army and heroes, and crosses a huge island of 10 zones (152 species: 93 regular, 30 rare elites, 18 mini bosses,
 10 zone bosses and a legend) up to the Ember Dragon. Zone bosses open the road to the next zone, and mini bosses guard side
 gates between neighbouring zones. Defeated bosses always join your army and come back 5 minutes later; 3 defeats
-unlock their hero. Kills give gold, spent at three flocks of merchant birds hidden in the zones; they migrate
-with the seasons (48 minutes each) and sell potions, bells, incense and gear.
+unlock their hero. Kills give gold, spent at four flocks of merchant birds hidden in the zones; they migrate
+with the seasons (48 minutes each) and sell potions, bells, incense, travel gear, and each zone's armor and staff
+(20 levels each at a camp hut).
 Heroes are chosen at camp huts, at the start and at every waystone opened.
 Wind Feathers let the party fly over the sea, where a clockwise wind carries it to the islets and the Ashborn
 Phoenix, a legend stronger than the dragon, flies from islet to islet.
@@ -49,10 +50,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.61.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.62.jar
 ```
 
-A pre-built `JeuNerveux-4.20.61.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-4.20.62.jar` is also at the root of the repository.
 
 ### Test
 

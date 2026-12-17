@@ -1,6 +1,8 @@
 package com.example.app.screen;
 
 import com.example.app.GameCanvas;
+import com.example.app.game.AnimalType;
+import com.example.app.game.Equipment;
 import com.example.app.game.SaveData;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
@@ -13,20 +15,84 @@ import java.awt.*;
  * The camp upgrades during a run, at a camp hut (4.20.13, the user, GitHub #12: "upgrade camp essence without dying",
  * answer "at camp without dying"). The same rows as the Shaman Camp; this run's essence is spent first, then the
  * camp's. A rank applies at once (Companions from the next run). The game is paused while it is open.
+ * 4.20.62: the armor and staff get their levels here, for gold ({@link Equipment}).
  */
 public final class CampPanel {
 
     private static String flash;
     private static double flashUntil;
 
+    private static final Color PIP_ON = new Color(255, 205, 80);
+    /** Height of the armor and staff section: a title line and two rows. */
+    private static final int EQUIP_H = 22 + 2 * 31;
+
     private CampPanel() {
+    }
+
+    /** The armor and staff rows (4.20.62): the piece worn, its level, what it gives now, and its next level for gold. */
+    private static String drawEquipmentRows(GameCanvas gc, Graphics2D g2, int x, int y, int rw, World world, SaveData save) {
+        Gui.text(g2, "Armor and staff: levels for gold", x + 4, y + 14, Gui.SMALL_BOLD, Gui.GOLD);
+        Gui.textRight(g2, "Gold  " + (int) save.gold, x + rw - 4, y + 14, Gui.SMALL_BOLD, Gui.GOLD);
+        y += 22;
+        Equipment e = save.equipment;
+        String done = null;
+        for (Equipment.Kind k : Equipment.Kind.values()) {
+            int rowH = 31, z = e.zone(k), lv = e.level(k);
+            g2.setColor(Gui.ROW_SEE);
+            g2.fillRoundRect(x, y, rw, rowH - 4, 8, 8);
+            int bw = 124, bx = x + rw - bw - 5, pipX = bx - 70;
+            String title = z < 0 ? (k == Equipment.Kind.ARMOR ? "Armor" : "Staff") : Equipment.name(k, z);
+            Gui.text(g2, title, x + 10, y + 20, Gui.SMALL_BOLD, Gui.TEXT);
+            int tx = x + 18 + g2.getFontMetrics(Gui.SMALL_BOLD).stringWidth(title);
+            Gui.text(g2, Gui.fit(g2, describe(k, z, lv), Gui.SMALL, pipX - 10 - tx), tx, y + 20, Gui.SMALL, Gui.MUTED);
+            if (z >= 0) {
+                Gui.text(g2, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, Gui.SMALL_BOLD, lv >= Equipment.MAX_LEVEL ? PIP_ON : Gui.TEXT);
+            }
+            int price = e.nextLevelPrice(k);
+            String label = z < 0 ? "Birds sell it" : price < 0 ? "Max" : price + " gold";
+            if (Gui.button(gc, g2, bx, y + 3, bw, rowH - 10, label, price > 0 && save.gold >= price) && upgradePiece(world, save, k)) {
+                done = Equipment.name(k, z) + " level " + e.level(k) + "!";
+            }
+            y += rowH;
+        }
+        return done;
+    }
+
+    /** The next level of the piece worn, for gold (false when there is none or not enough gold). */
+    public static boolean upgradePiece(World world, SaveData save, Equipment.Kind k) {
+        Equipment e = save.equipment;
+        int price = e.nextLevelPrice(k);
+        if (price < 0 || save.gold < price) {
+            return false;
+        }
+        save.gold -= price;
+        e.upgrade(k);
+        world.applyGear(save.items);
+        save.save();
+        System.out.printf("[CAMP] %s %s level %d for %d gold (%d gold left)%n", k, Equipment.name(k, e.zone(k)), e.level(k), price, (int) save.gold);
+        return true;
+    }
+
+    /** What the piece worn gives now (after its name), without health or damage numbers (UI-10, UI-11). */
+    static String describe(Equipment.Kind k, int z, int lv) {
+        if (z < 0) {
+            return "none yet: the birds sell one in every zone";
+        }
+        int army = (int) Math.round(100 * Equipment.armyBonus(z, lv));
+        if (k == Equipment.Kind.ARMOR) {
+            return "shaman +" + Math.round(Equipment.SHAMAN_ARMOR * army) + "%, army +" + army + "% health";
+        }
+        AnimalType best = AnimalType.strongestOf(z);
+        int share = (int) Math.round(100 * Equipment.staffDamage(z, lv) / Math.max(1e-9, Equipment.creatureDamage(z)));
+        String name = best == null ? "creature" : best.displayName;
+        return "army +" + army + "% damage, shaman hits " + share + "% of " + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name;
     }
 
     /** Draws the panel; returns false when it is closed this frame. */
     public static boolean draw(GameCanvas gc, Graphics2D g2, World world) {
         SaveData save = SaveData.get();
         int sw = gc.screenWidth, sh = gc.screenHeight;
-        int rows = Upgrade.values().length, pw = sw - 24, ph = 96 + rows * 31 + 58;
+        int rows = Upgrade.values().length, pw = sw - 24, ph = 96 + rows * 31 + 58 + EQUIP_H;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "Camp upgrades", px + 20, py + 38, Gui.H1, Gui.GOLD);
@@ -36,10 +102,15 @@ public final class CampPanel {
                 + "). Ranks apply at once; Companions from the next run.", px + 22, py + 62, Gui.SMALL, Gui.MUTED);
 
         Upgrade bought = CampScreen.drawUpgradeRows(gc, g2, px + 8, py + 76, pw - 16, world);
+        String upgraded = drawEquipmentRows(gc, g2, px + 8, py + 76 + rows * 31 + 4, pw - 16, world, save);
         double now = System.nanoTime() / 1e9;
         if (bought != null) {
             flash = bought.displayName + " rank " + save.rank(bought) + "!"
                     + (bought == Upgrade.COMPANIONS ? " (from the next run)" : "");
+            flashUntil = now + 1.5;
+        }
+        if (upgraded != null) {
+            flash = upgraded;
             flashUntil = now + 1.5;
         }
         int by = py + ph - 48;

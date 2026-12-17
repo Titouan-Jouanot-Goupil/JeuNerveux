@@ -4,6 +4,8 @@ package com.example.app.game;
  * Items sold by the merchant flocks for gold (Adventure). Consumables are kept in the save and used with the
  * item keys (4, 5, 6); gear ranks are permanent. Gear is a pure bonus: no creature or boss is made stronger for it.
  * Prices are set in minutes of play ({@link #INCOME_PACKS_PER_MINUTE} packs a minute, see {@link #goldPerMinute}).
+ * 4.20.62: War Paint, Bark Hide and Shaman's Mantle (the Saffron Cranes' army gear) left the shop for the armor and staff
+ * ({@link Equipment}, the user chose "Replace them"); a save that had ranks gets the gold back ({@link #oldGearRefund}).
  */
 public enum Item {
     //               name               description                                              flock kind        max  slot
@@ -11,9 +13,6 @@ public enum Item {
     TAMING_BELL     ("Taming Bell",     "The next 3 creatures defeated join the army for sure",    0, Kind.CONSUMABLE, 3, 1),
     CALMING_INCENSE ("Calming Incense", "Wild packs ignore the party for 30 s (not bosses)",       0, Kind.CONSUMABLE, 3, 2),
     ROOST_CHART     ("Roost Chart",     "Shows this season's three roosts on the world map",       0, Kind.INSTANT,    1, -1),
-    WAR_PAINT       ("War Paint",       "Army and heroes +8% damage per rank",                     1, Kind.GEAR,       5, -1),
-    BARK_HIDE       ("Bark Hide",       "Army and heroes +8% health per rank",                     1, Kind.GEAR,       5, -1),
-    SHAMANS_MANTLE  ("Shaman's Mantle", "Shaman +10% health per rank",                             1, Kind.GEAR,       3, -1),
     SPIRIT_LANTERN  ("Spirit Lantern",  "The night light around the shaman twice as wide",         2, Kind.GEAR,       1, -1),
     SWIFT_SANDALS   ("Swift Sandals",   "Shaman, army and heroes +6% speed per rank",              2, Kind.GEAR,       3, -1),
     WIND_FEATHERS   ("Wind Feathers",   "The party flies over water; the sea wind carries it",      2, Kind.GEAR,       1, -1);
@@ -84,11 +83,29 @@ public enum Item {
                 yield GEAR_MINUTES * goldPerMinute(Math.min(9, 2 * r - 1));
             }
         };
-        double rounded = minutes < 100 ? Math.round(minutes / 5) * 5 : Math.round(minutes / 10) * 10;
-        return (int) Math.max(5, rounded);
+        return roundPrice(minutes);
     }
 
     public boolean isGear() {
         return kind == Kind.GEAR;
+    }
+
+    /** Prices rounded to 5 gold under 100, to 10 above (at least 5). */
+    public static int roundPrice(double gold) {
+        double rounded = gold < 100 ? Math.round(gold / 5) * 5 : Math.round(gold / 10) * 10;
+        return (int) Math.max(5, rounded);
+    }
+
+    /** The army gear removed in 4.20.62, with its last rank, and the gold its ranks cost (the Saffron Cranes' price list). */
+    public static final String[] OLD_GEAR = {"WAR_PAINT", "BARK_HIDE", "SHAMANS_MANTLE"};
+    public static final int[] OLD_GEAR_MAX = {5, 5, 3};
+
+    /** Gold paid for the first `ranks` ranks of one of OLD_GEAR: rank r cost 12 minutes of zone 2r's income. */
+    public static int oldGearRefund(int ranks) {
+        int gold = 0;
+        for (int r = 0; r < ranks; r++) {
+            gold += roundPrice(GEAR_MINUTES * goldPerMinute(Math.min(9, 2 * (r + 1) - 1)));
+        }
+        return gold;
     }
 }

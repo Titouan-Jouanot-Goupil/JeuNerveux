@@ -56,6 +56,10 @@ public final class SaveData {
     public double totalGold;
     /** Consumables carried, or the gear rank bought (index = Item.ordinal). */
     public final int[] items = new int[Item.values().length];
+    /** The shaman's armor and staff (4.20.62), kept across deaths and cycles like the gear. */
+    public final Equipment equipment = new Equipment();
+    /** Gold given back on loading for the army gear removed in 4.20.62 (0 when none; shown once in the log). */
+    public int gearRefund;
     /** Seconds of Adventure play on the season calendar (across runs). */
     public double calendar;
     /** Roosts seen (bit = flock) during the season {@link #roostSeason} (absolute season number). */
@@ -296,7 +300,7 @@ public final class SaveData {
 
     /** True if the item can be bought now (room left, enough gold; a Roost Chart once a season). */
     public boolean canBuy(Item it) {
-        boolean room = it.kind == Item.Kind.INSTANT ? roostSeen != 7 : count(it) < it.max;
+        boolean room = it.kind == Item.Kind.INSTANT ? roostSeen != Merchants.ALL_SEEN : count(it) < it.max;
         return room && gold >= price(it);
     }
 
@@ -469,6 +473,16 @@ public final class SaveData {
         for (Item it : Item.values()) {
             d.items[it.ordinal()] = Math.max(0, Math.min(it.max, intOf(props, (it.isGear() ? "item." : "inv.") + it.name())));
         }
+        d.equipment.load(props, "gear.");
+        // 4.20.62: War Paint, Bark Hide and Shaman's Mantle left the shop; their ranks are paid back once (the keys are not saved again)
+        for (int i = 0; i < Item.OLD_GEAR.length; i++) {
+            int ranks = Math.max(0, Math.min(Item.OLD_GEAR_MAX[i], intOf(props, "item." + Item.OLD_GEAR[i])));
+            d.gearRefund += Item.oldGearRefund(ranks);
+        }
+        if (d.gearRefund > 0) {
+            d.gold += d.gearRefund;
+            System.out.printf("[SHOP] the army gear left the shop: %d gold given back%n", d.gearRefund);
+        }
         d.victories = intOf(props, "victories");
         d.cycle = intOf(props, "cycle");
         d.waystone = intOf(props, "waystone");
@@ -617,6 +631,7 @@ public final class SaveData {
                 props.setProperty((it.isGear() ? "item." : "inv.") + it.name(), String.valueOf(items[it.ordinal()]));
             }
         }
+        equipment.save(props, "gear.");
         props.setProperty("victories", String.valueOf(victories));
         props.setProperty("cycle", String.valueOf(cycle));
         props.setProperty("waystone", String.valueOf(waystone));

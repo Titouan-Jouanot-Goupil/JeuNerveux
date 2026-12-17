@@ -101,6 +101,9 @@ public final class BotBrain {
     private WildPack prey;
     private final ArrayList<Unit> scratch = new ArrayList<>();
     private double roamTimer, gatherTime, lastCampVisit;
+    /** 4.20.62: when it set off to a flock (-1: not on the way), and when it may try again after giving up. */
+    private double shopSince = -1, shopRetry;
+    static final double SHOP_GIVE_UP = 300;
     /** Its creatures and heroes at its last thought (4.11.1: a rival that wipes them out beats it). */
     private int lastArmy;
     private boolean resting;
@@ -552,6 +555,30 @@ public final class BotBrain {
                     return;
                 }
             }
+        }
+        // 2b. Armor and staff (4.20.62): a flock roosting in its zone sells a piece it wants and can pay for; it gives up
+        // after SHOP_GIVE_UP seconds on the way (a roost it cannot reach) and tries again later
+        int shop = w.time < shopRetry ? -1 : b.shopFlock();
+        if (shop >= 0) {
+            com.example.app.game.Merchants m = b.adv.merchants();
+            double fx = m.x(shop), fy = m.y(shop);
+            if (u.distanceTo(fx, fy) < com.example.app.game.Merchants.TRADE_TILES * ts) {
+                b.buyPieces(b.zone);
+                shopSince = -1;
+            } else {
+                if (shopSince < 0) {
+                    shopSince = w.time;
+                }
+                if (w.time - shopSince < SHOP_GIVE_UP) {
+                    setGoal(fx, fy, ts * 2, "going to the " + com.example.app.game.Merchants.NAMES[shop]);
+                    return;
+                }
+                System.out.printf("[BOT] %s gave up reaching the %s%n", b.name, com.example.app.game.Merchants.NAMES[shop]);
+                shopSince = -1;
+                shopRetry = w.time + SHOP_GIVE_UP * 3;
+            }
+        } else {
+            shopSince = -1;
         }
         // 3. Boss
         int z = b.zone;

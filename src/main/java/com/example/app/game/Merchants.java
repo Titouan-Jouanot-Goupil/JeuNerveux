@@ -14,12 +14,16 @@ import java.awt.image.BufferedImage;
  */
 public final class Merchants {
 
-    public static final String[] NAMES = {"Hearth Finches", "Saffron Cranes", "Storm Albatrosses"};
-    public static final String[] WARES = {"consumables", "army gear", "travel gear"};
+    // 4.20.62: every flock also sells the armor and staff of the zone it roosts in ({@link Equipment}); the Ash Ravens (zones
+    // 7 to 10, the user chose "A fourth flock") sell only those, so zones 9 and 10 have theirs. The Saffron Cranes' army gear left.
+    public static final String[] NAMES = {"Hearth Finches", "Saffron Cranes", "Storm Albatrosses", "Ash Ravens"};
+    public static final String[] WARES = {"consumables", "no wares of their own", "travel gear", "no wares of their own"};
     /** Zone (0-based) of each flock in spring, summer, autumn and winter. */
-    public static final int[][] ROUTES = {{0, 2, 1, 3}, {2, 4, 5, 3}, {5, 7, 6, 4}};
-    public static final Color[] COLORS = {new Color(230, 120, 60), new Color(255, 190, 70), new Color(170, 200, 235)};
-    public static final int FLOCKS = 3, ON_GROUND = 5, IN_FLIGHT = 7;
+    public static final int[][] ROUTES = {{0, 2, 1, 3}, {2, 4, 5, 3}, {5, 7, 6, 4}, {7, 9, 8, 6}};
+    public static final Color[] COLORS = {new Color(230, 120, 60), new Color(255, 190, 70), new Color(170, 200, 235), new Color(196, 140, 240)};
+    public static final int FLOCKS = 4, ON_GROUND = 5, IN_FLIGHT = 7;
+    /** SaveData.roostSeen when every flock's roost is known this season (a Roost Chart). */
+    public static final int ALL_SEEN = (1 << FLOCKS) - 1;
     public static final double FLIGHT_TILES = 8, TRADE_TILES = 3, SEEN_TILES = 12, ALTITUDE_TILES = 3.5;
 
     private final World w;
@@ -243,7 +247,7 @@ public final class Merchants {
             if (fl.flying) {
                 forEachInFlight(fl, (bx, by, i) -> {
                     if (w.isOnScreen(bx, by, ts * 2)) {
-                        int s = fl.id == 0 ? 8 : fl.id == 1 ? 16 : 20;
+                        int s = fl.id == 0 ? 8 : fl.id == 1 ? 16 : fl.id == 3 ? 12 : 20;
                         g2.setColor(SHADOW);
                         g2.fillOval((int) bx - camX - s / 2, (int) by - camY - s / 4, s, s / 2);
                     }
@@ -291,7 +295,7 @@ public final class Merchants {
                 }
                 // each bird flaps for a while, then glides
                 double cycle = time + i * 0.37;
-                int frame = (cycle % 3.2) < 2.0 ? (int) (cycle * (fl.id == 2 ? 7 : fl.id == 1 ? 9 : 14)) % SkyArt.FLAP_FRAMES : SkyArt.GLIDE;
+                int frame = (cycle % 3.2) < 2.0 ? (int) (cycle * (fl.id == 2 ? 7 : fl.id == 1 ? 9 : fl.id == 3 ? 11 : 14)) % SkyArt.FLAP_FRAMES : SkyArt.GLIDE;
                 BufferedImage img = SkyArt.flying(fl.id, frame, left);
                 g2.drawImage(img, (int) bx - camX - img.getWidth() / 2, (int) ay - camY - img.getHeight() / 2, null);
             });
@@ -306,7 +310,7 @@ public final class Merchants {
     private void forEachInFlight(Flock fl, BirdSpot out) {
         double dx = fl.toX - fl.fromX, dy = fl.toY - fl.fromY, len = Math.max(1, Math.hypot(dx, dy));
         double ux = dx / len, uy = dy / len;
-        double gap = w.ts * (fl.id == 0 ? 0.9 : fl.id == 1 ? 1.5 : 1.9);
+        double gap = w.ts * (fl.id == 0 ? 0.9 : fl.id == 1 ? 1.5 : fl.id == 3 ? 1.2 : 1.9);
         for (int i = 0; i < IN_FLIGHT; i++) {
             int row = (i + 1) / 2;
             int side = i == 0 ? 0 : (i % 2 == 0 ? 1 : -1);

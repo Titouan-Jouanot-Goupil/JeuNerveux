@@ -4,7 +4,9 @@ import com.example.app.game.Abilities;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
+import com.example.app.game.Equipment;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.Merchants;
 import com.example.app.game.Progression;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
@@ -76,6 +78,8 @@ public final class BotShaman {
     public double xp, essence, gold;
     public int potions;
     public final int[] ranks = new int[Upgrade.values().length];
+    /** Its armor and staff (4.20.62, the user chose "Yes, like you"): bought from the flock roosting in its zone, levels at a camp. */
+    public final Equipment equipment = new Equipment();
     public final int[] heroKills = new int[AnimalType.count()];
     public final boolean[] bossBeaten = new boolean[Progression.ZONES];
     public int kills, deaths, bossKills, shamanKills;
@@ -221,15 +225,25 @@ public final class BotShaman {
     }
 
     public double shamanMaxHp() {
-        return AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * rank(Upgrade.VITALITY));
+        return AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * rank(Upgrade.VITALITY)) * equipment.shamanHpMul();
+    }
+
+    /** Its shaman's hit: 12, plus its staff (4.20.62). */
+    public double shamanDmg() {
+        return equipment.shamanDamage();
     }
 
     public double minionHpMul() {
-        return 1;
+        return equipment.armyHpMul();
     }
 
     public double minionDmgMul() {
-        return 1;
+        return equipment.armyDmgMul();
+    }
+
+    /** Power of a creature or hero on paper x its armor and staff (power = sqrt(health) x damage). */
+    double gearPowerMul() {
+        return Math.sqrt(minionHpMul()) * minionDmgMul();
     }
 
     public double captureChance() {
@@ -289,15 +303,16 @@ public final class BotShaman {
             }
         } else {
             hp += shamanMaxHp();
-            dps += AdventureMode.SHAMAN_DMG / 0.6;
+            dps += shamanDmg() / 0.6;
+            double hm = minionHpMul(), dm = minionDmgMul();
             for (AnimalType t : stored) {
-                hp += t.tamedHp;
-                dps += t.tamedDmg / t.atk;
+                hp += t.tamedHp * hm;
+                dps += t.tamedDmg / t.atk * dm;
             }
             for (AnimalType t : deployed) {
                 double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
-                hp += t.heroHp * g;
-                dps += t.heroDmg / t.atk * g;
+                hp += t.heroHp * g * hm;
+                dps += t.heroDmg / t.atk * g * dm;
             }
         }
         return new double[]{hp, dps};
@@ -326,7 +341,7 @@ public final class BotShaman {
     }
 
     double shamanPower() {
-        return Progression.power(shamanMaxHp(), AdventureMode.SHAMAN_DMG / 0.6);
+        return Progression.power(shamanMaxHp(), shamanDmg() / 0.6);
     }
 
     /** Total power: the shaman, the army and the heroes (live units when present, the paper army when far). */
@@ -340,11 +355,12 @@ public final class BotShaman {
                 p += Army.power(h);
             }
         } else {
+            double g = gearPowerMul();       // 4.20.62: its armor and staff
             for (AnimalType t : stored) {
-                p += tamedPower(t);
+                p += tamedPower(t) * g;
             }
             for (AnimalType t : deployed) {
-                p += heroPower(t);
+                p += heroPower(t) * g;
             }
         }
         return p;
@@ -492,6 +508,8 @@ public final class BotShaman {
         int i = foe.ordinal();
         long key = (((long) level * 64 + army.minions.size()) * 16 + army.heroes.stream().filter(h -> !h.dead).count()) * 16
                 + rank(Upgrade.WAR_CRY) * 4L + rank(Upgrade.SPIRIT_BOLT);
+        // 4.20.62: its armor and staff (zone and level of each)
+        key = key * 53361 + ((equipment.armorZone + 1) * 21L + equipment.armorLevel) * 231 + (equipment.staffZone + 1) * 21L + equipment.staffLevel;
         if (simOddsAt[i] > 0 && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY) {
             return simOddsValue[i];
         }
@@ -766,7 +784,7 @@ public final class BotShaman {
         if (z <= 0) {
             return true;
         }
-        double hp = shamanMaxHp(), dps = AdventureMode.SHAMAN_DMG / 0.6;
+        double hp = shamanMaxHp(), dps = shamanDmg() / 0.6;
         if (unit != null) {
             for (Unit m : army.minions) {
                 hp += m.dead ? 0 : m.maxHp;
@@ -878,12 +896,13 @@ public final class BotShaman {
         return best;
     }
 
+    /** A camp rank it can afford, or a level of its armor or staff (4.20.62). */
     public boolean canBuy() {
         Upgrade u = nextPurchase();
-        return u != null && essence >= u.cost(rank(u));
+        return u != null && essence >= u.cost(rank(u)) || nextLevel() != null;
     }
 
-    /** Spends its essence at a camp: every rank it can afford, in its order. */
+    /** Spends its essence at a camp: every rank it can afford, in its order; then its gold on armor and staff levels. */
     public void buyUpgrades() {
         Upgrade u;
         while ((u = nextPurchase()) != null && essence >= u.cost(rank(u))) {
@@ -891,12 +910,117 @@ public final class BotShaman {
             ranks[u.ordinal()]++;
             System.out.printf("[BOT] %s bought %s rank %d (essence left %.0f)%n", name, u.name(), rank(u), essence);
         }
+        buyLevels();
         army.cap = armyCap();
         if (unit != null) {
             unit.baseMaxHp = shamanMaxHp();
             double r = unit.hpRatio();
             unit.maxHp = unit.baseMaxHp;
             unit.hp = unit.maxHp * r;
+        }
+    }
+
+    // ------------------------------------------------------------------ armor and staff (4.20.62)
+
+    /** A flock roosting in its zone this season with a piece it wants and can pay for, or -1. */
+    public int shopFlock() {
+        Merchants m = adv.merchants();
+        if (m == null || !wantsPiece(zone)) {
+            return -1;
+        }
+        for (int f = 0; f < Merchants.FLOCKS; f++) {
+            if (m.isPlaced(f) && !m.isFlying(f) && m.zone(f) == zone) {
+                return f;
+            }
+        }
+        return -1;
+    }
+
+    /** It wants zone z's armor or staff: later than its own, and it has the gold. */
+    boolean wantsPiece(int z) {
+        for (Equipment.Kind k : Equipment.Kind.values()) {
+            if (equipment.canBuy(k, z) && gold >= Equipment.buyPrice(z)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Buys zone z's armor and staff, those it can pay for (the armor first). */
+    public void buyPieces(int z) {
+        for (Equipment.Kind k : Equipment.Kind.values()) {
+            int price = Equipment.buyPrice(z);
+            if (equipment.canBuy(k, z) && gold >= price) {
+                gold -= price;
+                equipment.buy(k, z);
+                System.out.printf("[BOT] %s bought %s %s (zone %d) for %d gold (gold left %.0f)%n", name, k, Equipment.name(k, z), z + 1, price, gold);
+            }
+        }
+        refreshGear();
+    }
+
+    /** Gold it keeps for its zone's pieces it has not bought yet (a flock may come any season). */
+    double gearReserve() {
+        double r = 0;
+        for (Equipment.Kind k : Equipment.Kind.values()) {
+            if (zone >= 0 && zone < Equipment.ZONES && equipment.zone(k) < zone) {
+                r += Equipment.buyPrice(zone);
+            }
+        }
+        return r;
+    }
+
+    /** The next level it buys at a camp: the cheaper of its two pieces, if it keeps its reserve; or null. */
+    Equipment.Kind nextLevel() {
+        Equipment.Kind best = null;
+        int bestPrice = Integer.MAX_VALUE;
+        for (Equipment.Kind k : Equipment.Kind.values()) {
+            int p = equipment.nextLevelPrice(k);
+            if (p > 0 && p < bestPrice) {
+                best = k;
+                bestPrice = p;
+            }
+        }
+        return best != null && gold - bestPrice >= gearReserve() ? best : null;
+    }
+
+    /** Spends its gold on levels of its armor and staff (at a camp). */
+    void buyLevels() {
+        Equipment.Kind k;
+        boolean any = false;
+        while ((k = nextLevel()) != null) {
+            gold -= equipment.nextLevelPrice(k);
+            equipment.upgrade(k);
+            any = true;
+        }
+        if (any) {
+            System.out.printf("[BOT] %s armor %s level %d, staff %s level %d (gold left %.0f)%n", name,
+                    equipment.armorZone < 0 ? "none" : "zone " + (equipment.armorZone + 1), equipment.armorLevel,
+                    equipment.staffZone < 0 ? "none" : "zone " + (equipment.staffZone + 1), equipment.staffLevel, gold);
+            refreshGear();
+        }
+    }
+
+    /** Its live shaman, creatures and heroes take its armor and staff as they are now. */
+    void refreshGear() {
+        if (unit == null) {
+            return;
+        }
+        double r = unit.hpRatio();
+        unit.baseMaxHp = shamanMaxHp();
+        unit.maxHp = unit.baseMaxHp;
+        unit.hp = unit.maxHp * r;
+        unit.baseDmg = shamanDmg();
+        unit.dmg = unit.baseDmg;
+        for (Unit m : army.minions) {
+            if (!m.dead) {
+                m.rescale(minionHpMul(), minionDmgMul());
+            }
+        }
+        for (Unit h : army.heroes) {
+            if (!h.dead) {
+                applyHeroStats(h, h.type);
+            }
         }
     }
 
@@ -1300,10 +1424,10 @@ public final class BotShaman {
         s.setSize(1.6, w.ts);
         s.radius = w.ts * 0.32;
         s.baseMaxHp = shamanMaxHp();
-        s.baseDmg = AdventureMode.SHAMAN_DMG;
+        s.baseDmg = shamanDmg();          // 4.20.62: with its staff
         s.maxHp = s.baseMaxHp;
         s.hp = s.maxHp;
-        s.dmg = AdventureMode.SHAMAN_DMG;
+        s.dmg = shamanDmg();
         s.atkInterval = 0.6;
         s.speed = 215 * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
         s.reach = w.ts * 1.0;
@@ -1521,6 +1645,10 @@ public final class BotShaman {
             goal = "travelling to zone " + (adv.zoneAt(travelX, travelY) + 1);
             return;
         }
+        // 4.20.62: on paper it reaches a flock roosting in its zone at once, like its camp
+        if (shopFlock() >= 0) {
+            buyPieces(zone);
+        }
         if (canBuy()) {
             buyUpgrades();
         }
@@ -1686,6 +1814,7 @@ public final class BotShaman {
         p.setProperty(k + "xp", String.valueOf(xp));   // 4.20.52: the full number (rounded to a long, then read as an int, before)
         p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
         p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
+        equipment.save(p, k + "gear.");
         p.setProperty(k + "potions", String.valueOf(potions));
         p.setProperty(k + "x", String.valueOf(Math.round(x)));
         p.setProperty(k + "y", String.valueOf(Math.round(y)));
@@ -1742,6 +1871,7 @@ public final class BotShaman {
         b.xp = Math.max(0, real(p, k + "xp"));
         b.essence = num(p, k + "essence", 0);
         b.gold = num(p, k + "gold", 0);
+        b.equipment.load(p, k + "gear.");
         b.potions = num(p, k + "potions", 0);
         b.x = num(p, k + "x", 0);
         b.y = num(p, k + "y", 0);

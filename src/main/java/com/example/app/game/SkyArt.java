@@ -26,9 +26,11 @@ public final class SkyArt {
             {0xB4532A, 0xF2C27A, 0x5A2E1A, 0xF2C230, 0x6A4A30},
             {0xEFEBE0, 0xFFFFFF, 0x2A2A2E, 0xF4A62A, 0x3A3A3A},
             {0xF0F2F4, 0xFFFFFF, 0x46505E, 0xF0C850, 0xC8A090},
+            // 4.20.62: the Ash Ravens (armor and staves, zones 7-10), drawn with the finches' shape
+            {0x2E2A30, 0x4A4250, 0x1A161C, 0xE8642A, 0x3A3036},
     };
     /** Canvas size (small pixels) in flight and on the ground. */
-    private static final int[] FLY_CANVAS = {12, 22, 28}, GROUND_CANVAS = {10, 20, 17};
+    private static final int[] FLY_CANVAS = {12, 22, 28, 18}, GROUND_CANVAS = {10, 20, 17, 15};
 
     private static final Map<String, BufferedImage> CACHE = new HashMap<>();
 
@@ -43,6 +45,11 @@ public final class SkyArt {
     /** Ground pose of a flock's bird. */
     public static BufferedImage ground(int flock, int pose, boolean left) {
         return get("g", flock, pose, left);
+    }
+
+    /** Shape of a flock's birds: finch, crane, albatross; the Ash Ravens (3) are drawn as big dark finches. */
+    private static int shape(int flock) {
+        return flock == 3 ? 0 : flock;
     }
 
     private static BufferedImage get(String what, int flock, int frame, boolean left) {
@@ -183,6 +190,7 @@ public final class SkyArt {
 
     private static void drawFlying(Graphics2D g, int flock, int frame) {
         int[] k = COLORS[flock];
+        flock = shape(flock);
         double a = lift(frame);
         // proportions per species: wing length, body length, neck
         double wing = flock == 0 ? 0.36 : flock == 1 ? 0.40 : 0.46;
@@ -281,6 +289,7 @@ public final class SkyArt {
 
     private static void drawGround(Graphics2D g, int flock, int pose) {
         int[] k = COLORS[flock];
+        flock = shape(flock);
         double up = pose == HOP ? 0.10 : 0;
         boolean peck = pose == PECK;
         double ground = 0.97;

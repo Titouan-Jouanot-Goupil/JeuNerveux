@@ -121,11 +121,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             startFresh(save);
         }
 
+        w.equipment = save.equipment;      // 4.20.62: the shop and the hut change the save's armor and staff
         w.applyGear(save.items);
         if (com.example.app.debug.DebugFlags.feathers) {
             int[] ranks = save.items.clone();
             ranks[Item.WIND_FEATHERS.ordinal()] = 1;
             w.applyGear(ranks);
+        }
+        if (save.gearRefund > 0) {
+            w.event("The army gear left the shop: " + save.gearRefund + " gold given back", Gui.GOLD);
+            save.gearRefund = 0;
         }
         if (resumed) {
             phoenix.start(save.run.phoenixRespawn, save.run.phoenixIslet);

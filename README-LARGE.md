@@ -20,9 +20,9 @@ Two independent modes:
   **Fog of war**: the map shows clear what the shaman has seen, a darkened band 3 times wider with its gates, lairs,
   elite spots and bosses, the rest black (4.20.15, #25); zone and boss names stay "???" until you have
   been there, and a species appears in the hero panel only once you have defeated one.
-  **Gold, seasons and merchants**: kills give gold, kept in the save even when you fall. Three peaceful flocks of
-  merchant birds (Hearth Finches, Saffron Cranes, Storm Albatrosses) each spend a season at a hidden roost of one
-  zone and sell consumables, army gear and travel gear. Seasons last 48 minutes of play; when one ends, the flocks
+  **Gold, seasons and merchants**: kills give gold, kept in the save even when you fall. Four peaceful flocks of
+  merchant birds (Hearth Finches, Saffron Cranes, Storm Albatrosses, Ash Ravens) each spend a season at a hidden roost of one
+  zone and sell consumables and travel gear, and every flock the armor and staff of the zone it roosts in (4.20.62). Seasons last 48 minutes of play; when one ends, the flocks
   fly to their next roosts.
   **The sea**: Wind Feathers (from the Storm Albatrosses) let the shaman, the army and the heroes fly over water;
   over the open sea the mistral, a wind turning clockwise around the island, carries them. The islets of the sea
@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.61.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.62.jar
 ```
 
 ### Launch options
@@ -316,7 +316,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   shows them, with the distance to the nearest hut. A hero unlocked away from a hut waits in the panel ("Deploy
   it at a camp hut"), even with no hero deployed; unlocked at a hut, it joins at once if a slot is free (3.9.1). Near a hut, "[H] Heroes   [U] Camp upgrades" is shown. Endless has no huts and no limit.
   **Camp upgrades at a hut** (4.20.13, the user, #12: "upgrade camp essence without dying", "at camp without dying"):
-  U opens the Shaman Camp's upgrades within 4 tiles of a hut (game paused, `screen/CampPanel`). This run's essence is
+  U opens the Shaman Camp's upgrades within 4 tiles of a hut (game paused, `screen/CampPanel`); since 4.20.62 also
+  the armor's and the staff's levels, for gold. This run's essence is
   spent first, then the camp's; a rank applies at once (Vitality keeps the health ratio, Leadership and Swiftness
   at once), Companions from the next run. The run's essence left is banked when it ends, as before.
 - **Abilities**: Rally (army +25 % HP, shaman +15 %, 30 s), War Cry (army +50 % damage for 6 s, 40 s; two
@@ -372,17 +373,18 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   fireflies at night; falling leaves; snow), at most 60 at a time.
 - **Merchant flocks** (`game/Merchants`, art in `game/SkyArt`):
 
-  | Flock | Wares | Zones (spring, summer, autumn, winter) |
+  | Flock | Wares (and the zone's armor and staff, 4.20.62) | Zones (spring, summer, autumn, winter) |
   |---|---|---|
   | Hearth Finches | Healing Draught, Taming Bell, Calming Incense, Roost Chart | 1, 3, 2, 4 |
-  | Saffron Cranes | War Paint, Bark Hide, Shaman's Mantle | 3, 5, 6, 4 |
+  | Saffron Cranes | armor and staff only (War Paint, Bark Hide and Shaman's Mantle until 4.20.61) | 3, 5, 6, 4 |
   | Storm Albatrosses | Spirit Lantern, Swift Sandals, Wind Feathers | 6, 8, 7, 5 |
+  | Ash Ravens (4.20.62) | armor and staff only | 8, 10, 9, 7 |
 
   Each zone has 3 hidden roosts chosen by the world builder (25 tiles or more from roads, gates, bosses and the
   start); a flock uses roost (year + flock) % 3 of its zone. No pack spawns or roams within 10 tiles of a roost.
   When a season ends the flocks fly to their next roost in V formation (8 tiles a second, drawn above the night
   with shadows on the ground); a flock in flight does not trade. The minimap shows a flock within 40 tiles, the
-  world map the roosts found this season (or all three after a Roost Chart).
+  world map the roosts found this season (or all four after a Roost Chart).
 - **Items** (`game/Item`, shop `screen/ShopPanel`):
 
   | Item | Effect | Most | Price (gold) |
@@ -390,10 +392,7 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   | Healing Draught | Shaman +60% health, army and heroes +30% (key 4) | 5 carried | 40 |
   | Taming Bell | The next 3 creatures defeated join for sure, elites and bosses aside: they always do (key 5) | 3 carried | 40 |
   | Calming Incense | Wild packs ignore the party for 30 s; bosses and packs you hit still fight (key 6) | 3 carried | 40 |
-  | Roost Chart | This season's three roosts on the world map | once a season | 60 |
-  | War Paint | Army and heroes +8% damage per rank | 5 ranks | 380, 980, 2520, 6440, 16490 |
-  | Bark Hide | Army and heroes +8% health per rank | 5 ranks | same |
-  | Shaman's Mantle | Shaman +10% health per rank | 3 ranks | 380, 980, 2520 |
+  | Roost Chart | This season's four roosts on the world map | once a season | 60 |
   | Spirit Lantern | Night light around the shaman twice as wide | 1 | 2520 |
   | Swift Sandals | Shaman, army and heroes +6% speed per rank | 3 ranks | 2520, 6440, 16490 |
   | Wind Feathers | The shaman, the army and the heroes fly over water; the sea wind carries them | 1 | 8390 |
@@ -402,6 +401,38 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   income, gear rank r 12 minutes of zone 2r income (the Storm Albatrosses' gear 2 ranks up), Wind Feathers 40 minutes
   of zone 6 income. Gear is a pure bonus
   for players who struggle: no creature or boss is made stronger for it.
+- **Armor and staff** (4.20.62, the user: "armor for the shaman -> give more health", "staff -> give more strength
+  to the shaman", "these new equipements have 20 levels max", "one new armor per zone and one new staff per zone,
+  everytime sold by birds"; `game/Equipment`): every flock sells the armor and the staff of the zone it roosts in
+  this season (so a Roost Chart is worth a lot); one of each is worn, a later zone's replaces it and starts at level 0.
+  Levels 1 to 20 are bought for gold at a camp hut (U, under the camp upgrades). Zone z's piece at level l gives the
+  army and the heroes 10% x (z - 1) + 2% + 0.4% x l: +2% for zone 1's at level 0, +100% for zone 10's at level 20,
+  a bit more than the zone before's at 20. The armor gives that much health to the army and the heroes and twice it to
+  the shaman (+200% at the end); the staff that much damage, and the shaman's own hit grows from the zone before's
+  strongest tamed creature's damage (12 in zone 1) to this zone's at level 20: at its last level the shaman hits like
+  one creature of the zone's strongest species. A piece costs 30 minutes of its zone's gold, its 20 levels 90 minutes
+  in all (each x1.08 the one before):
+
+  | Zone | Armor | Staff | Piece (gold) | Level 1, level 20, all 20 levels (gold) |
+  |---|---|---|---|---|
+  | 1 | Woven Grass Vest | Willow Stick | 600 | 40, 170, 1 805 |
+  | 2 | Bark Jerkin | Thorn Staff | 960 | 65, 270, 2 895 |
+  | 3 | Reed Scale Coat | Bogwood Staff | 1 540 | 100, 430, 4 600 |
+  | 4 | Sandhide Robe | Sunbleached Staff | 2 460 | 160, 700, 7 390 |
+  | 5 | Redstone Mail | Canyon Totem | 3 930 | 260, 1 110, 11 800 |
+  | 6 | Wolfpelt Cloak | Stormpeak Staff | 6 290 | 410, 1 780, 18 870 |
+  | 7 | Frostweave Mantle | Rime Staff | 10 070 | 660, 2 850, 30 190 |
+  | 8 | Crystal Plate | Glimmer Rod | 16 110 | 1 060, 4 560, 48 330 |
+  | 9 | Cinder Hauberk | Ember Staff | 25 770 | 1 690, 7 290, 77 310 |
+  | 10 | Dragonscale Armor | Dragonbone Staff | 41 230 | 2 700, 11 670, 123 690 |
+
+  The shop shows a piece's effect from level 0 to 20 in percentages, the hut its level and what it gives now
+  (the shaman's hit as a share of the zone's strongest creature; numbers only with F10). War Paint, Bark Hide and
+  Shaman's Mantle left the shop: a save that had them gets their gold back once when loaded ("The army gear left
+  the shop: N gold given back"). A pure bonus like the gear before: no creature or boss is tuned for it.
+  Rivals buy them too: a rival walks to a flock roosting in its zone when it has a piece's gold (on paper it buys
+  at once; it gives up after 5 minutes on the way), and buys levels at its camp (the cheaper piece first) while
+  keeping the gold of its zone's pieces it has not bought yet. Work log: `FEATURE-GEAR.md`.
 
 ### The sea, Wind Feathers and the Ashborn Phoenix (Adventure, 3.8.0)
 
@@ -590,7 +621,7 @@ meet them anywhere.
 - **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
   army's rings and bars in the same colour.
 - **Saved** in the slot under `bot.N.*` keys (name, personality, level, xp, zone, position, essence, gold, potions,
-  ranks, hero kills, deployed heroes, army, beaten bosses, stats), every 10 s and at the end of a run.
+  ranks, hero kills, deployed heroes, army, beaten bosses, stats, armor and staff `bot.N.gear.*` since 4.20.62), every 10 s and at the end of a run.
 - `-Djn.bots=false` (or the debug Bots tab) turns them off for the next run. `-Djn.botPersonalities=TRAITOR,KIND,...`
   forces the personalities of new bots (tests); the debug Bots tab also cycles a bot's personality and allies it.
 
@@ -831,8 +862,8 @@ In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
   position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
   essence of its removed Strength and Pack Bond ranks back, and its saved army takes the new species stats; the same for a saved army from before 4.0.0). Since
   3.3.0 it also keeps how many creatures of each species were tamed (`tamed.*`, bestiary). Since 3.7.0: `gold`,
-  `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`) and the roosts found
-  this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.
+  `totalGold`, the season `calendar`, consumables carried (`inv.*`), gear ranks (`item.*`), the armor and staff (`gear.armor.zone`, `gear.armor.level`,
+  `gear.staff.zone`, `gear.staff.level`, 4.20.62; zone -1: none) and the roosts found this season (`roosts.season`, `roosts.seen`). Since 3.8.0 the run also keeps the phoenix's timer and islet.
   Since 4.14.0: the shaman's `level` and `xp` at the end of the last run (a death keeps them; the season `calendar`
   is also the day clock).
 - `slotN.fog`: the explored map (compressed bits, one per 4x4 tiles; since 4.20.15 "JNF2": explored then glimpsed
@@ -889,7 +920,7 @@ Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAV
 |---|---|
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints the report, writes a preview |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws the default 10-zone world picture |
-| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix`, `tools.BalanceSim elitewindow`, `tools.BalanceSim tuneguards`, `tools.BalanceSim wins <from> <to>`, `tools.BalanceSim reach <zone> <logs>`, `tools.BalanceSim rules [tune]` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income; `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes); since 4.20.0 `tune` and `tuneguards` leave zones 1-2 (the user's sandbox) as they are and tune zones 3-10 to the win rates measured there (printed first, and as a Target column in the report); `sandboxguards [tune]` (4.20.0, run once on the user's request) tuned the sandbox's mini bosses and bosses back to 1 in 3 and 1 in 5 after elites dropped to the best species, then the tune; `elitewindow` (4.19.0) gives, per elite, the strength range where a full army of its zone's weakest species wins 10% or less while one of its strongest still wins 95%; `tuneguards` (4.19.0) retunes only the mini bosses and bosses to their targets (written to `creatures.csv`); `wins` (4.20.21) measures how often the reference army wins the first fight with each mini boss and boss of these zones and writes it to the `win` column, which the rival bots judge their odds with (run it after changing a guard's strength; since 4.20.55 `tune` runs it for zones 3-10 when it ends); `rules` (4.20.39) prints how often a full army of each species of zones 1-2 beats their elites, mini bosses and bosses (`-Dsim.hand=true` with the hand tuning), and `rules tune` sets their strength to the user's two rules (then run `wins 1 2`); `reach` (4.20.21) takes the armies live bots really had in a zone and prints, per 10 minutes, the guard strength they beat half the time; every mode reports with the hand tuning (`tuning.csv`), `tune` and `tuneguards` tune without it |
+| `tools.BalanceSim [tune]`, `tools.BalanceSim probe <id>`, `tools.BalanceSim luckcal <logs>`, `tools.BalanceSim solo`, `tools.BalanceSim cost`, `tools.BalanceSim gold`, `tools.BalanceSim phoenix`, `tools.BalanceSim elitewindow`, `tools.BalanceSim tuneguards`, `tools.BalanceSim wins <from> <to>`, `tools.BalanceSim reach <zone> <logs>`, `tools.BalanceSim rules [tune]` | Checks the species ladder, the zone entrances and the bosses; `tune` measures the strength corrections (army copies of bosses included), tunes pack sizes and mini boss strength (written to `creatures.csv`) and prints the boss multipliers; `probe` shows win rates over pack sizes or boss strengths (`-Dsim.from/to/step` for boss strengths); `luckcal <logs>` replays the live bots' `[LUCK]` fights in the sim and fits how much luck real fights have (`-Dsim.luck` / `-Dsim.luckShift`, 4.16.0); `cost` shows every boss fight's win rate and the share of the zone's strongest species lost in a win; `solo` shows the shaman and a boss hero alone against the wild boss after 3 to 3000 defeats; `gold` shows gold per pack and per minute in each zone and every item's prices in minutes of income (since 4.20.62 also each zone's armor and staff and their levels); `phoenix` matches the Ashborn Phoenix against the army that beats the Ember Dragon (and that army with the dragon's copies and hero, with full gear, and a late-game army of heroes); since 4.20.0 `tune` and `tuneguards` leave zones 1-2 (the user's sandbox) as they are and tune zones 3-10 to the win rates measured there (printed first, and as a Target column in the report); `sandboxguards [tune]` (4.20.0, run once on the user's request) tuned the sandbox's mini bosses and bosses back to 1 in 3 and 1 in 5 after elites dropped to the best species, then the tune; `elitewindow` (4.19.0) gives, per elite, the strength range where a full army of its zone's weakest species wins 10% or less while one of its strongest still wins 95%; `tuneguards` (4.19.0) retunes only the mini bosses and bosses to their targets (written to `creatures.csv`); `wins` (4.20.21) measures how often the reference army wins the first fight with each mini boss and boss of these zones and writes it to the `win` column, which the rival bots judge their odds with (run it after changing a guard's strength; since 4.20.55 `tune` runs it for zones 3-10 when it ends); `rules` (4.20.39) prints how often a full army of each species of zones 1-2 beats their elites, mini bosses and bosses (`-Dsim.hand=true` with the hand tuning), and `rules tune` sets their strength to the user's two rules (then run `wins 1 2`); `reach` (4.20.21) takes the armies live bots really had in a zone and prints, per 10 minutes, the guard strength they beat half the time; every mode reports with the hand tuning (`tuning.csv`), `tune` and `tuneguards` tune without it |
 | `tools.SpriteSheet <out.png> [frame]` | Contact sheet of every creature (one row per zone, bosses last) |
 | `tools.TileGenerator <tiles dir>` | Re-draws the generated tiles (biomes, roads, gates) |
 | `tools.MapGenerator <maps dir>` | Re-generates the Endless `arena` map (seeded) |

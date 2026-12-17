@@ -195,6 +195,8 @@ public class World {
     private boolean committed;
     /** Gear ranks (index = Item.ordinal, consumables 0), set by {@link #applyGear}. */
     public final int[] gear = new int[Item.values().length];
+    /** The shaman's armor and staff (4.20.62): the save's in Adventure, none elsewhere. */
+    public Equipment equipment = new Equipment();
     /** Party speed (Swift Sandals) and night light (Spirit Lantern) multipliers. */
     public double partySpeedMul = 1, lanternMul = 1;
     /** Wind Feathers: the shaman, the army and the heroes cross water (and the sea wind carries them). */
@@ -1861,16 +1863,16 @@ public class World {
     }
 
     /**
-     * Health multiplier of minions and heroes: levels never make the army stronger, only gear does (Bark Hide; heroes
-     * also level up with their kills, see {@link HeroRoster#levelOf}).
+     * Health multiplier of minions and heroes: levels never make the army stronger, only the shaman's armor does (4.20.62;
+     * Bark Hide before; heroes also level up with their kills, see {@link HeroRoster#levelOf}).
      */
     public double minionHpMul() {
-        return 1 + 0.08 * gear[Item.BARK_HIDE.ordinal()];
+        return equipment.armyHpMul();
     }
 
-    /** Damage multiplier of minions and heroes: 1, +8% per War Paint rank. */
+    /** Damage multiplier of minions and heroes: the shaman's staff (4.20.62; War Paint before). */
     public double minionDmgMul() {
-        return 1 + 0.08 * gear[Item.WAR_PAINT.ordinal()];
+        return equipment.armyDmgMul();
     }
 
     /** Debug panel (4.20.44, #39): the shaman gets this level, up or down, with full health and no experience towards the next. */
@@ -1893,13 +1895,16 @@ public class World {
         }
     }
 
-    /** Levels raise the shaman's health only (it follows the creatures' damage); his damage never grows. */
+    /**
+     * Levels raise the shaman's health only (it follows the creatures' damage). His armor adds health and his staff damage
+     * (4.20.62: until then his damage never grew; Shaman's Mantle before).
+     */
     public void refreshPlayerStats() {
         if (player == null) {
             return;
         }
-        double mantle = 1 + 0.10 * gear[Item.SHAMANS_MANTLE.ordinal()];
-        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * mantle, com.example.app.debug.DebugFlags.shamanAttack);
+        double staff = equipment.shamanDamage() / AdventureMode.SHAMAN_DMG;
+        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * equipment.shamanHpMul(), staff * com.example.app.debug.DebugFlags.shamanAttack);
     }
 
     /**
@@ -1921,8 +1926,8 @@ public class World {
         }
         heroes.refreshAll();
         if (player != null) {
-            System.out.printf(java.util.Locale.ROOT, "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f, speed x%.2f, night light x%.0f, flight %s%n",
-                    minionHpMul(), minionDmgMul(), player.maxHp, partySpeedMul, lanternMul, partyFlight);
+            System.out.printf(java.util.Locale.ROOT, "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f damage %.0f, speed x%.2f, night light x%.0f, flight %s%n",
+                    minionHpMul(), minionDmgMul(), player.maxHp, player.dmg, partySpeedMul, lanternMul, partyFlight);
         }
     }
 

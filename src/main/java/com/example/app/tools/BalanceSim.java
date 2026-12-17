@@ -2178,7 +2178,8 @@ public final class BalanceSim {
 
     /**
      * Gold (3.7.0): gold per pack of each zone's species and per minute at Item.INCOME_PACKS_PER_MINUTE, then every
-     * item's price per rank in minutes of zone 1 income (consumables) or of the zone the price is set on (gear).
+     * item's price per rank in minutes of zone 1 income (consumables) or of the zone the price is set on (gear);
+     * since 4.20.62 each zone's armor and staff and their 20 levels.
      */
     private static void gold() {
         System.out.println();
@@ -2205,6 +2206,21 @@ public final class BalanceSim {
                 minutes.append(r == 0 ? "" : ", ").append(String.format(Locale.ROOT, "%.1f in zone %d", price / com.example.app.game.Item.goldPerMinute(zone), zone + 1));
             }
             System.out.printf(Locale.ROOT, "| %s | %s | %s | %s |%n", it.displayName, com.example.app.game.Merchants.NAMES[it.flock], prices, minutes);
+        }
+        // 4.20.62: each zone's armor and staff (the same prices), bought from a flock, levels at a camp hut
+        System.out.println();
+        System.out.println("| Zone | Armor | Staff | Piece (gold, minutes) | Level 1, level 20, all 20 levels (gold) | Minutes for the 20 levels |");
+        System.out.println("|---|---|---|---|---|---|");
+        for (int z = 0; z < com.example.app.game.Equipment.ZONES; z++) {
+            int all = 0;
+            for (int l = 1; l <= com.example.app.game.Equipment.MAX_LEVEL; l++) {
+                all += com.example.app.game.Equipment.levelPrice(z, l);
+            }
+            int buy = com.example.app.game.Equipment.buyPrice(z);
+            double gpm = com.example.app.game.Item.goldPerMinute(z);
+            System.out.printf(Locale.ROOT, "| %d | %s | %s | %d (%.0f) | %d, %d, %d | %.0f |%n", z + 1,
+                    com.example.app.game.Equipment.name(com.example.app.game.Equipment.Kind.ARMOR, z), com.example.app.game.Equipment.name(com.example.app.game.Equipment.Kind.STAFF, z),
+                    buy, buy / gpm, com.example.app.game.Equipment.levelPrice(z, 1), com.example.app.game.Equipment.levelPrice(z, com.example.app.game.Equipment.MAX_LEVEL), all, all / gpm);
         }
     }
 }

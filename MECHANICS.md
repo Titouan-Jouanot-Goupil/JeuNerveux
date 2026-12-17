@@ -385,7 +385,7 @@ burn, every 8 s) and **one rebirth per fight** at half health (x1.09 the dragon'
 dragon's XP, essence and gold; its army copy always joins and its hero comes after 3 defeats. It comes back 5
 minutes after its death on another islet, **never stronger**. `tools.BalanceSim phoenix`: the army that beats the
 dragon 91% of the time (4.0.0) wins 0% (target: at most 35%), and so does that army with the dragon's 3 copies and hero;
-with War Paint and Bark Hide 5 on top it wins 100%. A late army with the copies, the hero and 5 zone 10 heroes but
+with War Paint and Bark Hide 5 on top it won 100% (both left the shop in 4.20.62). A late army with the copies, the hero and 5 zone 10 heroes but
 no gear still loses.
 
 ---
@@ -438,7 +438,8 @@ share a level; bosses from their power). Hits one creature needs to kill a shama
 
 ### Damage
 
-The shaman's **damage never grows**: 12 per hit at every level. He is a leader, not a fighter. The debug panel (Cheats tab) can multiply it for tests (`DebugFlags.shamanAttack`, 4.20.20).
+The shaman's **damage never grows with levels**: 12 per hit at every level. He is a leader, not a fighter. Only his staff
+raises it (4.20.62, see Gear): from the zone before's strongest tamed creature's hit to the staff zone's at level 20. The debug panel (Cheats tab) can multiply it for tests (`DebugFlags.shamanAttack`, 4.20.20).
 
 | Source | Effect | Where |
 |---|---|---|
@@ -608,18 +609,37 @@ mice and rats (level 1); before 3.5.0 the same play was level 4 after 4 minutes.
 
 ## Gear and items (merchants, Adventure)
 
-Bought with **gold** from the three merchant flocks (`Item`, `ShopPanel`). Gear ranks are permanent and apply at
+Bought with **gold** from the four merchant flocks (`Item`, `ShopPanel`; the Ash Ravens since 4.20.62). Gear ranks are permanent and apply at
 once (`World.applyGear` rescales the shaman, the army and the heroes, keeping their health ratio). Gear is a pure
 bonus: **no creature, boss or mini boss is made stronger for it**, and the balance tables above do not count it.
 
 | Gear | Effect per rank | Ranks | Where |
 |---|---|---|---|
-| **War Paint** | Army and heroes **+8% damage** | 5 (x1.40) | `World.minionDmgMul` |
-| **Bark Hide** | Army and heroes **+8% health** | 5 (x1.40) | `World.minionHpMul` |
-| **Shaman's Mantle** | Shaman **+10% health** (with levels and Vitality) | 3 (x1.30) | `World.refreshPlayerStats` |
+| ~~War Paint~~ (until 4.20.61) | Army and heroes +8% damage | 5 (x1.40) | gold paid back once (`Item.oldGearRefund`) |
+| ~~Bark Hide~~ (until 4.20.61) | Army and heroes +8% health | 5 (x1.40) | gold paid back once |
+| ~~Shaman's Mantle~~ (until 4.20.61) | Shaman +10% health | 3 (x1.30) | gold paid back once |
 | **Swift Sandals** | Shaman, army and heroes **+6% speed** | 3 (x1.18) | `World.partySpeedMul` |
 | **Spirit Lantern** | Night light around the shaman twice as wide | 1 | `World.lanternMul` |
 | **Wind Feathers** | The shaman, the army and the heroes fly over water; over the open sea the mistral (2.6 tiles a second, gusts x0.6 to x1.4) carries them | 1 | `World.partyFlight`, `game/Mistral` |
+
+**Armor and staff** (4.20.62, `game/Equipment`; the user: "armor for the shaman -> give more health", "staff -> give
+more strength to the shaman", "armor give a percentage of health improvement to the army too", "staff give a
+percentage of strength improvement to the army too", "these new equipements have 20 levels max", "one new armor per
+zone and one new staff per zone, everytime sold by birds"). One of each is worn; a flock sells the pieces of the zone it
+roosts in; a later zone's piece replaces the worn one at level 0; levels 1-20 at a camp hut.
+With b = 10% x (zone - 1) + 2% + 0.4% x level (zone 1-10, level 0-20: 2% to 100%):
+
+| Piece | Effect | Where |
+|---|---|---|
+| **Armor** | Army and heroes **+b health**, the shaman **+2b** (with levels and Vitality) | `World.minionHpMul`, `World.refreshPlayerStats` |
+| **Staff** | Army and heroes **+b damage**; the shaman hits 12 + low + (high - low) x (level + 1) / 21, low the zone before's strongest tamed creature's damage (0 for zone 1), high the staff zone's: like one of them at level 20 | `World.minionDmgMul`, `Equipment.shamanDamage` |
+
+Prices: a piece 30 minutes of its zone's gold (`Item.goldPerMinute`), level n (90 x 0.08 / (1.08^20 - 1)) x 1.08^(n-1)
+minutes, 90 minutes for the 20 (`tools.BalanceSim gold`). A pure bonus, like the gear: nothing is tuned for it (the
+user chose "No, a pure bonus"). Rivals buy them like the player (`BotShaman.shopFlock`, `buyPieces`, `buyLevels`): a
+piece when a flock roosts in their zone and they have its gold (live: they walk there, giving up after 5 minutes),
+levels at their camp, the cheaper piece first, keeping the gold of their zone's pieces not bought yet. Their
+power (`power`, `side`, `simOdds`) counts them; the reference power of their odds does not.
 
 | Consumable | Effect | Where |
 |---|---|---|
@@ -704,6 +724,7 @@ Up to five rival shamans per save (0 to 5, one per personality, chosen with the 
 |---|---|
 | Start | Zone 1 where the mice live (first fifth of the road, 15-45 tiles from the camp), level 1; or (not a Traitor, 1 chance in 2) zones 2 to N geared (N chosen at new game, 1 to 9, default 5: `bots.maxStartZone`, 4.10.0): entry level, the ranks of 20 minutes of the zone before, a hero per earlier zone (up to 5), a full army of the zone's weakest species. 4.16.0 (the new ladder): the heroes of the zone before's elites, mini bosses and boss too, and a full army of the zone before's strongest species with as many of its boss's copies as it takes to farm the zone's entrance (at most 8) |
 | Health, army size, xp | The player's formulas (`Progression`), with its own camp ranks |
+| Armor and staff (4.20.62) | Bought with its gold like the player: a piece from a flock roosting in its zone (live it walks there, giving up after 5 minutes; on paper at once), levels at its camp (the cheaper piece first) while it keeps the gold of its zone's pieces not bought yet; a camp visit counts levels to buy as ranks to buy |
 | Camp purchases | Weights Leadership 3, Companions 3 (4.20.61, the user: "it is a really good upgrade now", chose "Buy it first"; 0.8 before: rank 1 now after 190 essence, 1 550 before), Vitality 2, Taming 1.5, Wisdom 1.2, Spirit Bolt 1.1, Fortune 1, Swiftness 0.8, Herbalism 0.6, War Cry 4 (4.11.1: it ends real fights before they cost creatures; 4.13.0: on paper too, was 1.1): it buys the best weight per essence it can afford. A live bot walks back to its camp from anywhere in its zone when new heroes would add a fifth of its power, or 12 minutes after its last visit with ranks to buy (4.20.21, was 4: from the far end of zone 2 the trip takes about 8 minutes there and back) |
 | Real unit | Within 24 tiles of the player; stored on paper beyond 32 tiles (4.9.0, it was 48 and 64: the bots near you kept falling to the roaming rats of the start and never grew); always real with full reality (new-game toggle, `bots.alwaysReal`, 4.11.0): the world spawns around every live shaman as around the player |
 | Paper farming | 0.9 packs a minute (4.11.0, was 3.2: a human's pace, 40-90K power at 30 minutes) of the strongest species of its zone whose average pack has a fight ratio (their total health × damage per second over its own) of at most 0.7, with their rewards and captures; each of its creatures falls with half the fight's health cost (1 - √(1 - ratio)); elites the same way. Its side counts its shaman's abilities as a live fight has them (4.13.0): health ×1.25 (one Rally), damage × War Cry over a 7 s fight once bought (×1.69: live bots' real fights last 7 s); without them most rungs past zone 1 were out of reach of a full army of the rung below (Forest Sprite → Goblin Archer: ratio 1.33) |

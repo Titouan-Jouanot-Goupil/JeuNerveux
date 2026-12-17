@@ -130,6 +130,7 @@ Each milestone is one commit; the version is in the commit message.
 | M121 | v4.20.59 | Logarithmic hero levels | Done |
 | M122 | v4.20.60 | Heroes x3 at 500 kills | Done |
 | M123 | v4.20.61 | Rivals buy Companions first | Done |
+| M124 | v4.20.62 | Armor and staff for gold | Done |
 
 ---
 
@@ -1575,6 +1576,41 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M124 — v4.20.62: armor and staff for gold
+
+The user: "now the gold will be used for two new things : armor for the shaman -> give more health [...] staff -> give
+more strength to the shaman [...] these new equipements have 20 levels max [...] one new armor per zone and one new staff
+per zone, everytime sold by birds", then answered three rounds of questions.
+- **Armor and staff** (`game/Equipment`): one of each is worn. Every flock sells the pieces of the zone it roosts in this
+  season, so a Roost Chart is worth a lot. A later zone's piece replaces the worn one and starts at level 0.
+- **Levels 1 to 20** are bought with gold at a camp hut (U, under the camp upgrades).
+- **Bonus** of zone z's piece at level l: 10% x (z - 1) + 2% + 0.4% x l, from +2% (zone 1, level 0) to +100% (zone 10,
+  level 20). A new piece at level 0 is a bit better than the zone before's at 20.
+- **Armor**: the army and heroes get that much health, the shaman twice it (+200% at the end).
+- **Staff**: the army and heroes get that much damage. The shaman's hit grows from the zone before's strongest tamed
+  creature's to this zone's at level 20, so at its last level he hits like one of them. 12 before, at every level.
+- **Prices**: a piece costs 30 minutes of its zone's gold (600 in zone 1, 41 230 in zone 10). Its 20 levels cost 90 minutes
+  (each x1.08 the one before).
+- **Ash Ravens**: a fourth flock roosts in zones 8, 10, 9, 7 by season and sells only armor and staff. The Saffron Cranes
+  now sell only armor and staff too.
+- **Old gear removed**: War Paint, Bark Hide and Shaman's Mantle left the shop. A save that had them gets their gold back
+  once when loaded.
+- **Rivals buy them like the player**: a piece when a flock roosts in their zone and they have its gold (live they walk
+  there; on paper they buy at once), and levels at their camp. They keep the gold of their zone's pieces not bought yet.
+- A pure bonus: nothing is tuned for it (the user chose "No, a pure bonus").
+- `tools.BalanceSim gold` prints the price table.
+- README, README-LARGE, MECHANICS, FEATURE-GEAR.md.
+
+Checks (0 exceptions everywhere):
+- Old save with War Paint 2, Bark Hide 1 and Mantle 3: 5 620 gold given back, and the old keys gone after saving.
+- Zone 3's pieces bought for 2 x 1 540 gold, a second one refused. At level 0 the shaman has x1.44 health and the army x1.22
+  (a Heron 346.7M -> 422.9M). The shaman hits 196M; zone 3's Crocodile hits 4.06B.
+- 20 armor levels for 4 600 gold, then refused. Pictures of the shop and the hut (zone 10 too) fit.
+- The Ash Ravens on their roost; four roosts on the world map.
+- A live rival walks to the Hearth Finches and buys both pieces in 4 s. A zone 1 rival on paper buys both and their 40 levels.
+
+No bot run (not asked).
 
 ## M123 — v4.20.61: rivals buy Companions first
 
