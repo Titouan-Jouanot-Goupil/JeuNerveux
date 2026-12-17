@@ -1,5 +1,8 @@
 package com.example.app.game;
 
+import com.example.app.ui.AwtColor;
+import com.example.app.core.Rgb;
+
 import java.awt.*;
 
 /**
@@ -20,12 +23,12 @@ public final class Projectile {
     public Unit target;
     public final double damage;
     public final boolean venom, heal;
-    public final Color color;
+    public final Rgb color;
     public final double radius;
     public double life = 2.2;
     public boolean done;
 
-    public Projectile(Unit source, Unit target, double damage, double speed, Color color, double radius, boolean venom, boolean heal) {
+    public Projectile(Unit source, Unit target, double damage, double speed, Rgb color, double radius, boolean venom, boolean heal) {
         this.source = source;
         this.target = target;
         this.team = source.team;
@@ -91,9 +94,9 @@ public final class Projectile {
         int r = (int) Math.max(3, radius);
         g2.setColor(new Color(0, 0, 0, 70));
         g2.fillOval(sx - r, sy - r + r * 3, r * 2, r);
-        g2.setColor(color.darker().darker());
+        g2.setColor(AwtColor.of(color).darker().darker());
         g2.fillOval(sx - r - 1, sy - r - 1, r * 2 + 2, r * 2 + 2);
-        g2.setColor(color);
+        g2.setColor(AwtColor.of(color));
         g2.fillOval(sx - r, sy - r, r * 2, r * 2);
         g2.setColor(Color.WHITE);
         g2.fillRect(sx - 1, sy - 1, 2, 2);

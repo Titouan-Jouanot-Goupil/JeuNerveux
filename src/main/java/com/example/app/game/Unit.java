@@ -1,5 +1,8 @@
 package com.example.app.game;
 
+import com.example.app.ui.AwtColor;
+import com.example.app.core.Rgb;
+
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
@@ -16,7 +19,7 @@ public class Unit {
     /** Bot shaman owning this unit (its shaman, army and heroes), or null. */
     public com.example.app.game.bots.BotShaman bot;
     /** Colour of a bot side (feet ring, health bar), or null. */
-    public Color sideColor;
+    public Rgb sideColor;
 
     private static int nextId = 0;
 
@@ -219,9 +222,9 @@ public class Unit {
         if (sideColor != null) {
             // A bot side: its colour under its shaman and its creatures
             int sw = isPlayer ? shadowW + 10 : shadowW, sh = isPlayer ? shadowH + 4 : shadowH;
-            g2.setColor(new Color(sideColor.getRed(), sideColor.getGreen(), sideColor.getBlue(), 90));
+            g2.setColor(new Color(sideColor.red(), sideColor.green(), sideColor.blue(), 90));
             g2.fillOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
-            g2.setColor(sideColor);
+            g2.setColor(AwtColor.of(sideColor));
             g2.setStroke(isPlayer ? HERO_STROKE : THIN);
             g2.drawOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
         } else if (team == TEAM_PLAYER && !isPlayer) {
@@ -349,7 +352,7 @@ public class Unit {
         int sy = (int) y - camY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
-        g2.setColor(sideColor != null ? sideColor : team == TEAM_PLAYER ? (hero ? HERO_RING : BAR_ALLY) : (elite ? Assets.ELITE_TINT : BAR_ENEMY));
+        g2.setColor(sideColor != null ? AwtColor.of(sideColor) : team == TEAM_PLAYER ? (hero ? HERO_RING : BAR_ALLY) : (elite ? Assets.ELITE_TINT : BAR_ENEMY));
         g2.fillRect(sx, sy, (int) (w * hpRatio()), h);
     }
 

@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Palette;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.ui.Gui;
 
@@ -100,7 +101,7 @@ public final class Achievements {
         s.save();
         System.out.printf("[ACHIEVEMENT] %s: %s%n", a.title, a.description);
         if (w != null) {
-            w.event("Achievement: " + a.title, Gui.GOLD);
+            w.event("Achievement: " + a.title, Palette.GOLD);
             if (w.mode instanceof AdventureMode adv) {
                 adv.banner("Achievement unlocked: " + a.title, a.description, 4);
             }

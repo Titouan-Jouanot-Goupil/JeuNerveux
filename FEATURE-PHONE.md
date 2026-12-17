@@ -15,7 +15,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 
 ## Current state
 - 2026-12-17: step 1 started on master. 5.0.0 = step 1a (own colour type `core.Rgb`; `Personality` and `AnimalType` no
-  longer use Swing). Next: step 1b (rivals' colours and the effects API).
+  longer use Swing), pushed. 5.0.1 = step 1b (the user: "Go for it. As long as the game is the same as before its fine"):
+  effects, news lines, rival, flock, projectile and side colours, effect fonts. Next: step 1c (`GameCanvas` out of the rules).
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -25,7 +26,12 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 1. Separate the rules from Swing, on master, nothing visible changes (each a 5.0.x version):
    - 1a. `core.Rgb` colour type, platform colour cached in it (`ui.AwtColor.of`): `Personality`, `AnimalType.tint`. DONE 5.0.0
    - 1b. Rivals' colours (`BotShaman.color`, `Diplomacy`, `BotBrain`), the effects API (`Effects.ring/text/...`, `World.event`)
-     and the effect colours of `Abilities`, `Achievements`, `HeroRoster`; fonts of effects as a core text style.
+     and the effect colours of `Abilities`, `Achievements`, `HeroRoster`; fonts of effects as a core text style. DONE 5.0.1:
+     `core.TextStyle` (+ `ui.AwtFont.of`), `core.Palette` (GOLD, MUTED, WHITE, LIGHT_GRAY; `Gui.GOLD`/`MUTED` made from it);
+     `Effects` stores Rgb + TextStyle (still draws itself until 1d), `World.Event` Rgb, `BotShaman.COLORS/color`,
+     `Merchants.COLORS`, `Unit.sideColor`, `Projectile.color`, the effect colour constants of World, Behaviors, Abilities,
+     BossCall, Diplomacy, HeroRoster. Swing-free now: Abilities, Achievements, HeroRoster, BotBrain, BotShaman, Diplomacy,
+     Personality, AnimalType.
    - 1c. `GameCanvas` out of the rules: `World.gc` (screen size, tile size, key handler, tile manager) behind a small host
      interface; key labels (`Keybinds.first`) behind it too.
    - 1d. Drawing out of the rule classes into a desktop render package, one or two classes a version: `Unit`, `Projectile`,
@@ -48,6 +54,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Same simulation: `bash build/bench/tmp/fps.sh <snap> <name> 180 -Djn.fps=60` (AJ1 bench save, full reality, seed 1,
   add-opens set) then `bash build/bench/tmp/fpsstat.sh <names>`: the `[SIM]` hash must be the same before and after.
 - Same pictures: the converted colours compared pixel by pixel (tinted creature sprites, personality colours).
+- Whole frames: `fps.sh` with `-Djn.shots=<abs folder>` saves a frame every 6 game s; two runs of one build give identical
+  PNG files (checked 5.0.0, 16 frames of 90 s), so frames of two builds compare byte for byte.
+- Constants: `build/bench/tmp/out/cd/ColorDump.java` prints every converted colour and font (java.awt or core type) on a
+  build: diff two builds. Source: every changed diff hunk keeps the same numbers (perl check over `git diff -U0`).
+- Menus over a live game (`MenuShots`, tool.sh) are not seeded: not comparable pixel by pixel.
 - Swing uses per class: read from compiled classes (`java/awt/...`, `javax/swing/...` strings in the .class files; no
   jdeps in the JBR), list in `build/bench/tmp/awt-uses.txt`.
 
@@ -69,6 +80,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   0c4f7a94321dec59), 0 exceptions; PixCheck: 16 tinted sprites and 5 personality colours identical.
 - `core.Rgb` with an `Object platform` slot: the desktop keeps its `java.awt.Color` there (made once), so no lookup or
   allocation per frame, and no AWT import in the rules.
+
+- 5.0.1 checked: 5.0.0 and 5.0.1, seed 1, 90 game s, a frame every 6 s: 45 `[SIM]` hashes identical, 15 of 16 frames
+  identical, the 16th only by the version label; ColorDump: 32 constants identical; 0 exceptions.
 
 ## What didn't work
 

@@ -217,7 +217,7 @@ public final class Hud {
                 continue;
             }
             int a = (int) (255 * Math.min(1, (10 - age) / 2));
-            Color c = new Color(e.color().getRed(), e.color().getGreen(), e.color().getBlue(), a);
+            Color c = new Color(e.color().red(), e.color().green(), e.color().blue(), a);
             Gui.textRight(g2, e.text(), w.gc.screenWidth - 13, y + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, a * 2 / 3));
             Gui.textRight(g2, e.text(), w.gc.screenWidth - 14, y, Gui.SMALL_BOLD, c);
             y -= 17;

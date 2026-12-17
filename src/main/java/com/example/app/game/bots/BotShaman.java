@@ -1,5 +1,7 @@
 package com.example.app.game.bots;
 
+import com.example.app.core.Rgb;
+import com.example.app.core.Palette;
 import com.example.app.game.Abilities;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
@@ -14,7 +16,6 @@ import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.ui.Gui;
 
-import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -59,8 +60,8 @@ public final class BotShaman {
     public static final double LATE_START_CHANCE = 0.5;
     /** Paper farming: the strongest species whose average pack is worth at most this share of its power (4.9.0: 1.4, it was 0.8 and bots never climbed past the weak species). */
     public static final double FARM_RATIO = 1.4;
-    public static final Color[] COLORS = {new Color(80, 170, 255), new Color(255, 150, 50), new Color(225, 90, 210),
-            new Color(70, 215, 200), new Color(160, 130, 255)};
+    public static final Rgb[] COLORS = {Rgb.of(80, 170, 255), Rgb.of(255, 150, 50), Rgb.of(225, 90, 210),
+            Rgb.of(70, 215, 200), Rgb.of(160, 130, 255)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
             "Garn", "Seren", "Toma", "Ruk", "Elva", "Dorn", "Nyx", "Halde"};
 
@@ -69,7 +70,7 @@ public final class BotShaman {
     public final int index, team;
     public String name;
     public Personality personality;
-    public Color color;
+    public Rgb color;
 
     /** The shaman unit while present (null when far or fallen). */
     public Unit unit;
@@ -1177,7 +1178,7 @@ public final class BotShaman {
             if (k != null && k.team == Unit.TEAM_PLAYER) {
                 w.rivalsBeaten++;
                 com.example.app.game.Achievements.onRivalDefeated(w, this, w.diplomacy.challengeOf(team) == Unit.TEAM_PLAYER);
-                w.event("You defeated " + name + " (" + personality.displayName + ")", Gui.GOLD);
+                w.event("You defeated " + name + " (" + personality.displayName + ")", Palette.GOLD);
             }
             die(by);
             return;
@@ -1332,7 +1333,7 @@ public final class BotShaman {
         bossAgainAt = w.time + com.example.app.debug.DebugFlags.bossRespawn;
         AnimalType boss = AnimalType.bossOfZone(z);
         w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
-                + (first ? ": its gates open" : ""), first ? Gui.GOLD : color);
+                + (first ? ": its gates open" : ""), first ? Palette.GOLD : color);
         say(first ? "Boss down!" : "Again!");
         System.out.printf("[BOT] %s defeated the boss of zone %d%s%n", name, z + 1, first ? " (first time)" : "");
         if (first) {

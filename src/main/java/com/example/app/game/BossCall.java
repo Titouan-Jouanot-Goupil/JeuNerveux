@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.ui.AwtColor;
+import com.example.app.core.Rgb;
 import com.example.app.ui.Gui;
 import com.example.app.world.WorldInfo;
 
@@ -16,7 +18,7 @@ import java.util.List;
 final class BossCall {
 
     static final double SECONDS = 10;
-    private static final Color BOSS = new Color(255, 70, 50), MINI = new Color(255, 150, 60);
+    private static final Rgb BOSS = Rgb.of(255, 70, 50), MINI = Rgb.of(255, 150, 60);
 
     /** A spot: a zone's boss (zone = index) or the mini boss of a side gate or lair (index in OpenWorldSpawner.sideGates). */
     private record Spot(boolean boss, int index, double x, double y, double radius) {
@@ -107,7 +109,7 @@ final class BossCall {
         if (at == null) {
             return;
         }
-        Color c = at.boss() ? BOSS : MINI;
+        Color c = AwtColor.of(at.boss() ? BOSS : MINI);
         int rx = (int) at.radius(), ry = (int) (at.radius() * SpotShrines.FLAT), x = (int) at.x() - camX, y = (int) at.y() - camY;
         g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 28));
         g2.fillOval(x - rx, y - ry, 2 * rx, 2 * ry);
@@ -125,7 +127,7 @@ final class BossCall {
         double left = left();
         int bx = 274, bw = w.gc.screenWidth - bx - 22, by = 18;
         Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
-        Gui.textCentered(g2, w.nameOf(type(at)) + " appears in " + (int) Math.ceil(left) + " s", bx + bw / 2, by + 12, Gui.BODY_BOLD, at.boss() ? new Color(255, 140, 120) : MINI);
-        Gui.bar(g2, bx, by + 18, bw, 12, 1 - left / SECONDS, at.boss() ? BOSS : MINI, new Color(50, 25, 15, 220));
+        Gui.textCentered(g2, w.nameOf(type(at)) + " appears in " + (int) Math.ceil(left) + " s", bx + bw / 2, by + 12, Gui.BODY_BOLD, at.boss() ? new Color(255, 140, 120) : AwtColor.of(MINI));
+        Gui.bar(g2, bx, by + 18, bw, 12, 1 - left / SECONDS, AwtColor.of(at.boss() ? BOSS : MINI), new Color(50, 25, 15, 220));
     }
 }

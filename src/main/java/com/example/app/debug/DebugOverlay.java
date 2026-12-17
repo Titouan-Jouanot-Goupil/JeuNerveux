@@ -1,5 +1,6 @@
 package com.example.app.debug;
 
+import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.Unit;
@@ -124,9 +125,9 @@ public final class DebugOverlay {
         if (on[BOT_GOALS]) {
             for (com.example.app.game.bots.BotShaman b : w.bots) {
                 if (b.unit != null && !Double.isNaN(b.brain.goalX)) {
-                    g.setColor(b.color);
+                    g.setColor(AwtColor.of(b.color));
                     g.drawLine((int) b.unit.x - camX, (int) b.unit.y - camY, (int) b.brain.goalX - camX, (int) b.brain.goalY - camY);
-                    Gui.text(g, b.goal, (int) b.unit.x - camX + 14, (int) b.unit.y - camY + 14, Gui.SMALL, b.color);
+                    Gui.text(g, b.goal, (int) b.unit.x - camX + 14, (int) b.unit.y - camY + 14, Gui.SMALL, AwtColor.of(b.color));
                 }
             }
         }

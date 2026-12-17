@@ -1,5 +1,9 @@
 package com.example.app.game;
 
+import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+import com.example.app.ui.AwtFont;
+
 import java.awt.*;
 import java.util.ArrayList;
 
@@ -11,23 +15,24 @@ public final class Effects {
     private static final class FloatText {
         double x, y, life, maxLife;
         String text;
-        Color color;
-        Font font;
+        Rgb color;
+        TextStyle style;
     }
 
     private static final class Ring {
         double x, y, r0, r1, life, maxLife;
-        Color color;
+        Rgb color;
     }
 
     private final ArrayList<FloatText> texts = new ArrayList<>();
     private final ArrayList<Ring> rings = new ArrayList<>();
 
-    public static final Font SMALL = new Font("Dialog", Font.BOLD, 13);
-    public static final Font MEDIUM = new Font("Dialog", Font.BOLD, 17);
-    public static final Font LARGE = new Font("Dialog", Font.BOLD, 24);
+    // Text sizes of floating texts (5.0.1: rules text styles, drawn with ui.AwtFont on desktop)
+    public static final TextStyle SMALL = TextStyle.bold(13);
+    public static final TextStyle MEDIUM = TextStyle.bold(17);
+    public static final TextStyle LARGE = TextStyle.bold(24);
 
-    public void text(double x, double y, String text, Color color, Font font, double life) {
+    public void text(double x, double y, String text, Rgb color, TextStyle style, double life) {
         if (texts.size() >= MAX_TEXTS) {
             texts.removeFirst();
         }
@@ -36,17 +41,17 @@ public final class Effects {
         t.y = y;
         t.text = text;
         t.color = color;
-        t.font = font;
+        t.style = style;
         t.life = life;
         t.maxLife = life;
         texts.add(t);
     }
 
-    public void text(double x, double y, String text, Color color) {
+    public void text(double x, double y, String text, Rgb color) {
         text(x, y, text, color, SMALL, 0.9);
     }
 
-    public void ring(double x, double y, double r0, double r1, Color color, double life) {
+    public void ring(double x, double y, double r0, double r1, Rgb color, double life) {
         Ring r = new Ring();
         r.x = x;
         r.y = y;
@@ -88,7 +93,7 @@ public final class Effects {
             double k = 1 - r.life / r.maxLife;
             double radius = r.r0 + (r.r1 - r.r0) * k;
             int alpha = (int) (220 * (1 - k));
-            g2.setColor(new Color(r.color.getRed(), r.color.getGreen(), r.color.getBlue(), Math.max(0, alpha)));
+            g2.setColor(new Color(r.color.red(), r.color.green(), r.color.blue(), Math.max(0, alpha)));
             g2.drawOval((int) (r.x - radius) - camX, (int) (r.y - radius * 0.6) - camY, (int) (radius * 2), (int) (radius * 1.2));
         }
         g2.setStroke(old);
@@ -97,14 +102,14 @@ public final class Effects {
     public void drawTop(Graphics2D g2, int camX, int camY) {
         for (FloatText t : texts) {
             float a = (float) Math.min(1, t.life / (t.maxLife * 0.5));
-            g2.setFont(t.font);
+            g2.setFont(AwtFont.of(t.style));
             FontMetrics fm = g2.getFontMetrics();
             int w = fm.stringWidth(t.text);
             int sx = (int) t.x - camX - w / 2;
             int sy = (int) t.y - camY;
             g2.setColor(new Color(0, 0, 0, (int) (180 * a)));
             g2.drawString(t.text, sx + 1, sy + 1);
-            g2.setColor(new Color(t.color.getRed(), t.color.getGreen(), t.color.getBlue(), (int) (255 * a)));
+            g2.setColor(new Color(t.color.red(), t.color.green(), t.color.blue(), (int) (255 * a)));
             g2.drawString(t.text, sx, sy);
         }
     }

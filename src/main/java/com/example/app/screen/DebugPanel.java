@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.debug.AutoPilot;
 import com.example.app.debug.DebugFlags;
@@ -750,7 +751,7 @@ public final class DebugPanel {
         }
         int bw = (r.w - 4 * 6) / 5;
         for (com.example.app.game.bots.BotShaman b : w.bots.subList(botPage, Math.min(w.bots.size(), botPage + 3))) {
-            g.setColor(b.color);
+            g.setColor(AwtColor.of(b.color));
             g.fillRect(r.x, y + 2, 6, 30);
             label(g, "   " + b.name + " (" + b.personality.displayName + ") " + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1) + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);
             label(g, "   power " + Gui.num(b.power()) + ", essence " + Gui.num(b.essence) + ", kills " + b.kills + ", deaths " + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);

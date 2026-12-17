@@ -1,5 +1,6 @@
 package com.example.app.game.bots;
 
+import com.example.app.core.Rgb;
 import com.example.app.game.Army;
 import com.example.app.game.Item;
 import com.example.app.game.SaveData;
@@ -35,8 +36,8 @@ public final class Diplomacy {
     /** Shamans closer than this (tiles) notice each other (attacks, offers, challenges). */
     public static final double ENCOUNTER_TILES = 20;
     public static final double DECIDE_SECONDS = 1;
-    private static final java.awt.Color ALLY = new java.awt.Color(130, 230, 140), DANGER = new java.awt.Color(255, 110, 90),
-            NEWS = new java.awt.Color(220, 220, 230);
+    private static final Rgb ALLY = Rgb.of(130, 230, 140), DANGER = Rgb.of(255, 110, 90),
+            NEWS = Rgb.of(220, 220, 230);
     /** The player's attack order reaches the rivals this close (tiles). */
     public static final double ORDER_TILES = 12;
 

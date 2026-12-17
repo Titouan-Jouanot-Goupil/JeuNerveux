@@ -1,5 +1,8 @@
 package com.example.app.game;
 
+import com.example.app.ui.AwtColor;
+import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
 import com.example.app.ui.Gui;
 import com.example.app.world.WorldInfo;
 import com.example.app.world.WorldStore;
@@ -129,7 +132,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             w.applyGear(ranks);
         }
         if (save.gearRefund > 0) {
-            w.event("The army gear left the shop: " + save.gearRefund + " gold given back", Gui.GOLD);
+            w.event("The army gear left the shop: " + save.gearRefund + " gold given back", Palette.GOLD);
             save.gearRefund = 0;
         }
         if (resumed) {
@@ -1148,14 +1151,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
         if (!first) {
             // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
-            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Gui.GOLD, Effects.LARGE, 3);
+            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Palette.GOLD, Effects.LARGE, 3);
             return;
         }
         save.bossDefeated[zone] = true;
         // The next run starts at the new waystone (the camp can pick an earlier one)
         save.waystone = Math.min(info.zones - 1, zone + 1);
         refreshHuts();     // a camp hut at the new waystone
-        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
+        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
             // The cycle is won; the run goes on and the next cycle starts when it ends
             w.addEssence(300);
@@ -1166,7 +1169,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
             int[] g = info.gate[zone];
             if (g != null) {
-                w.effects.ring(g[0] * w.ts, g[1] * w.ts, 10, w.ts * 4, Gui.GOLD, 1.0);
+                w.effects.ring(g[0] * w.ts, g[1] * w.ts, 10, w.ts * 4, Palette.GOLD, 1.0);
             }
         }
         save.save();
@@ -1183,7 +1186,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
         System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
                 first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn);
-        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (w.heroes.kills[victim.type.ordinal()] > 1 ? " defeated again!" : " defeated!"), Gui.GOLD, Effects.LARGE, 3);
+        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (w.heroes.kills[victim.type.ordinal()] > 1 ? " defeated again!" : " defeated!"), Palette.GOLD, Effects.LARGE, 3);
         if (!first) {
             return;
         }
@@ -1196,7 +1199,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         int other = playerZone == gate.b ? gate.a : gate.b;
         banner("A side gate opens!", "Way to " + info.names[other], 4);
         if (gate.center != null) {
-            w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, new Color(80, 230, 255), 1.0);
+            w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, Rgb.of(80, 230, 255), 1.0);
         }
         save.save();
     }
@@ -1284,7 +1287,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (flock >= 0 && !w.ending && !w.minimap.isWorldMap()) {
             String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
             Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
-            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, Merchants.COLORS[flock]);
+            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, AwtColor.of(Merchants.COLORS[flock]));
         }
 
         // Camp hut: heroes are changed and camp upgrades bought here (4.20.13, #12)

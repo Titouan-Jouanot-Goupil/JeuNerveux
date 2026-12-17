@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.1.jar
 ```
 
 ### Launch options
@@ -795,7 +795,7 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 ```
 src/main/java/com/example/app/
   Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
-  core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours)
+  core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette)
   GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
                           draws into a 768x576 picture scaled to the window in fullscreen
   screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
@@ -866,6 +866,9 @@ src/main/resources/
   desktop build (timed against Swing), Android, iPhone, Swing retired.
 - 5.0.0: `core.Rgb`, a colour of the rules; the desktop turns it into a `java.awt.Color` once (`ui.AwtColor.of`) and keeps
   it. Personality colours and creature tints use it.
+- 5.0.1 (the user: « As long as the game is the same as before its fine »): `core.TextStyle` (fonts, `ui.AwtFont.of`) and
+  `core.Palette` (colours shared with the menus); floating texts, rings, news lines, rival, flock, shot and side colours
+  use them. The rival classes, abilities, achievements and heroes no longer use Swing.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

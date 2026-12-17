@@ -97,7 +97,7 @@ public final class LeaderboardPanel {
             for (boolean x : b.bossBeaten) {
                 bosses += x ? 1 : 0;
             }
-            rows.add(new Row(b.name, b.personality.displayName, b.color, AwtColor.of(b.personality.color), b.level, b.zone, bosses, b.power(), b.kills,
+            rows.add(new Row(b.name, b.personality.displayName, AwtColor.of(b.color), AwtColor.of(b.personality.color), b.level, b.zone, bosses, b.power(), b.kills,
                     b.shamanKills, String.valueOf(b.deaths), w.diplomacy.relationWithPlayer(b.team), false, b.dead));
         }
         rows.sort((a, b) -> a.bosses != b.bosses ? b.bosses - a.bosses : a.level != b.level ? b.level - a.level : Double.compare(b.power, a.power));

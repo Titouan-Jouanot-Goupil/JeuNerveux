@@ -63,9 +63,9 @@ public final class TalkPanel {
         int sw = gc.screenWidth, sh = gc.screenHeight;
         int pw = 520, ph = 410, px = (sw - pw) / 2, py = (sh - ph) / 2;
         Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
-        g2.setColor(b.color);
+        g2.setColor(AwtColor.of(b.color));
         g2.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
-        Gui.text(g2, b.name, px + 40, py + 42, Gui.H1, b.color);
+        Gui.text(g2, b.name, px + 40, py + 42, Gui.H1, AwtColor.of(b.color));
         Gui.textRight(g2, "Level " + b.level + ", zone " + (b.zone + 1), px + pw - 20, py + 40, Gui.BODY_BOLD, Gui.GOLD);
         Gui.text(g2, b.personality.displayName, px + 22, py + 72, Gui.BODY_BOLD, AwtColor.of(b.personality.color));
         Gui.text(g2, Gui.fit(g2, b.personality.description, Gui.SMALL, pw - 44), px + 22, py + 92, Gui.SMALL, Gui.MUTED);
@@ -78,7 +78,7 @@ public final class TalkPanel {
         g2.setColor(Gui.ROW_SEE);
         g2.fillRoundRect(px + 16, py + 132, pw - 32, 46, 10, 10);
         if (replyFrom == b) {
-            Gui.textCentered(g2, "\"" + reply + "\"", sw / 2, py + 161, Gui.BODY_BOLD, b.color);
+            Gui.textCentered(g2, "\"" + reply + "\"", sw / 2, py + 161, Gui.BODY_BOLD, AwtColor.of(b.color));
         }
 
         boolean allied = dip.allied(b.team, Unit.TEAM_PLAYER);

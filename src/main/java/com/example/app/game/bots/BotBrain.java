@@ -1,5 +1,6 @@
 package com.example.app.game.bots;
 
+import com.example.app.core.Rgb;
 import com.example.app.game.Abilities;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
@@ -460,7 +461,7 @@ public final class BotBrain {
             if (b.potions > 0) {
                 b.potions--;
                 u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
-                w.effects.ring(u.x, u.y, 4, ts * 1.2, new java.awt.Color(120, 255, 150), 0.4);
+                w.effects.ring(u.x, u.y, 4, ts * 1.2, Rgb.of(120, 255, 150), 0.4);
             } else {
                 Unit threat = w.nearestFoe(u, ts * 8, w.hostileMask(b.team), null, 0);
                 if (threat != null) {
@@ -1244,7 +1245,7 @@ public final class BotBrain {
     private void dash(World w, Unit u) {
         b.dashTimer = 0.2;
         b.dashCooldown = World.DASH_COOLDOWN * (1 - 0.08 * b.rank(com.example.app.game.Upgrade.SWIFTNESS));
-        w.effects.ring(u.x, u.y, 4, w.ts * 0.9, new java.awt.Color(200, 230, 255), 0.3);
+        w.effects.ring(u.x, u.y, 4, w.ts * 0.9, Rgb.of(200, 230, 255), 0.3);
     }
 
     /** Damage per second of the hostile units hitting its shaman now (in reach of it and after it). */

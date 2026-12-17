@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Palette;
 import com.example.app.ui.Gui;
 
 import java.awt.*;
@@ -197,7 +198,7 @@ public class EndlessMode extends GameMode {
     public void onWildKilled(Unit victim, Unit killer) {
         if (victim.boss) {
             w.stats.bossesKilled++;
-            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Gui.GOLD, Effects.LARGE, 3);
+            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
         }
     }
 

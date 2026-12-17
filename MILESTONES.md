@@ -134,6 +134,7 @@ Each milestone is one commit; the version is in the commit message.
 | M125 | v4.20.63 | Live rivals never fight on paper | Done |
 | M126 | v4.20.64 | Rivals no longer dither between hunting and the grounds | Done |
 | M127 | v5.0.0 | Port to every platform, step 1: rules colours free of Swing | Done |
+| M128 | v5.0.1 | Port step 1b: effects, news and rival colours free of Swing | Done |
 
 ---
 
@@ -1579,6 +1580,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M128 — v5.0.1: port step 1b: effects, news and rival colours free of Swing
+
+The user: "Go for it. As long as the game is the same as before its fine" (step 1b of the port to every platform).
+- **Text styles and shared colours**: `core.TextStyle` (family, bold, size; the desktop makes its font once with
+  `ui.AwtFont.of`) and `core.Palette` (gold, muted grey, white, light grey; the menus' `Gui.GOLD` and `Gui.MUTED` are made
+  from it, so both stay the same).
+- **Floating texts and rings** (`Effects`) take rules colours and text styles; they still draw themselves until step 1d.
+- **News lines** (`World.event`), **rival colours** (`BotShaman.COLORS`, `color`), **flock colours**, a unit's **side
+  colour**, **shot colours** and every effect colour constant (World, Behaviors, Abilities, BossCall, Diplomacy,
+  HeroRoster) are rules colours; drawing code turns them into Swing colours with `ui.AwtColor.of`.
+- No longer using Swing: Abilities, Achievements, HeroRoster and the four rival classes (BotBrain, BotShaman, Diplomacy,
+  Personality).
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: 5.0.0 and 5.0.1 played the same seeded game (bench save, full reality, 90 game seconds, a picture every 6 s): all
+45 simulation fingerprints identical, 15 of 16 pictures identical byte for byte and the 16th only by its version label
+(two runs of 5.0.0 gave identical pictures, so pictures compare exactly). Every converted colour and font constant (32)
+has the same value on both builds, and every changed source line keeps its numbers. 0 exceptions.
 
 ## M127 — v5.0.0: port to every platform, step 1: rules colours free of Swing
 

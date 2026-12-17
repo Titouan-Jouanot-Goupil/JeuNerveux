@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.debug.DevMode;
 import com.example.app.game.AdventureMode;
@@ -43,7 +44,7 @@ public final class ShopPanel {
         int rowH = 58, pw = 720, ph = 128 + (items.size() + pieces) * rowH + 44;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
-        Gui.text(g2, "The " + Merchants.NAMES[flock], px + 20, py + 38, Gui.H1, Merchants.COLORS[flock]);
+        Gui.text(g2, "The " + Merchants.NAMES[flock], px + 20, py + 38, Gui.H1, AwtColor.of(Merchants.COLORS[flock]));
         String wares = items.isEmpty() ? "They sell" : "They sell " + Merchants.WARES[flock] + " and";
         Gui.text(g2, wares + " the armor and staff of the zone they roost in, for gold. Gear is kept for good.", px + 22, py + 62,
                 Gui.SMALL, Gui.MUTED);

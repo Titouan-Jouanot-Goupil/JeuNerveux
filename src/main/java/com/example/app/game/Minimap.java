@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.ui.AwtColor;
 import com.example.app.handler.Keybinds;
 import com.example.app.ui.Gui;
 import com.example.app.world.WorldInfo;
@@ -322,7 +323,7 @@ public final class Minimap {
     private static void drawRival(Graphics2D g2, World w, com.example.app.game.bots.BotShaman b, int x, int y, int r, boolean name) {
         g2.setColor(Color.BLACK);
         g2.fillOval(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
-        g2.setColor(b.color);
+        g2.setColor(AwtColor.of(b.color));
         g2.fillOval(x - r, y - r, 2 * r + 1, 2 * r + 1);
         boolean ally = w.diplomacy.allied(b.team, Unit.TEAM_PLAYER), hostile = w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER);
         if (ally || hostile) {
@@ -330,7 +331,7 @@ public final class Minimap {
             g2.drawOval(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6);
         }
         if (name) {
-            Gui.text(g2, b.name + " Lv " + b.level, x + r + 5, y + 4, Gui.SMALL, b.color);
+            Gui.text(g2, b.name + " Lv " + b.level, x + r + 5, y + 4, Gui.SMALL, AwtColor.of(b.color));
         }
     }
 
@@ -359,7 +360,7 @@ public final class Minimap {
                 g2.setColor(u.type != null && u.type.isZoneBoss() ? BOSS : MINI_BOSS);
                 g2.fillOval(ux - 3, uy - 3, 7, 7);
             } else {
-                g2.setColor(u.team == Unit.TEAM_PLAYER ? (u.hero ? HERO : ARMY) : u.bot != null ? u.bot.color : u.elite ? ELITE : WILD);
+                g2.setColor(u.team == Unit.TEAM_PLAYER ? (u.hero ? HERO : ARMY) : u.bot != null ? AwtColor.of(u.bot.color) : u.elite ? ELITE : WILD);
                 int s = u.elite ? 3 : 2;
                 g2.fillRect(ux - 1, uy - 1, s, s);
             }
@@ -448,7 +449,7 @@ public final class Minimap {
                 if (u.isPlayer) {
                     continue;
                 }
-                g2.setColor(u.bot.color);
+                g2.setColor(AwtColor.of(u.bot.color));
                 g2.fillRect(ux - 1, uy - 1, 2, 2);
             } else if (u.boss && u.type != null && !u.type.isLegend()) {
                 // On its spot while it guards it, so it covers the mark already there (drawSpots)
@@ -477,7 +478,7 @@ public final class Minimap {
                     continue;
                 }
                 int fx = x0 + (int) ((m.x(f) / w.ts - srcX) * scale), fy = y0 + (int) ((m.y(f) / w.ts - srcY) * scale);
-                drawBirdMark(g2, fx, fy, Merchants.COLORS[f], 4);
+                drawBirdMark(g2, fx, fy, AwtColor.of(Merchants.COLORS[f]), 4);
             }
             // The Ashborn Phoenix close by: a flame dot
             Phoenix ph = adv.phoenix();
@@ -582,8 +583,8 @@ public final class Minimap {
                         continue;
                     }
                     int rx = ox + (int) (r[2] * scale), ry = oy + (int) (r[3] * scale);
-                    drawBirdMark(g2, rx, ry, Merchants.COLORS[f], 6);
-                    Gui.text(g2, Merchants.NAMES[f] + (m.isFlying(f) ? " (on the way)" : ""), rx + 9, ry + 4, Gui.SMALL, Merchants.COLORS[f]);
+                    drawBirdMark(g2, rx, ry, AwtColor.of(Merchants.COLORS[f]), 6);
+                    Gui.text(g2, Merchants.NAMES[f] + (m.isFlying(f) ? " (on the way)" : ""), rx + 9, ry + 4, Gui.SMALL, AwtColor.of(Merchants.COLORS[f]));
                 }
             }
         }
@@ -609,10 +610,10 @@ public final class Minimap {
                 labels.add(new int[]{rx, ly});
                 if (live) {
                     drawRival(g2, w, b, rx, ry, 4, false);
-                    Gui.text(g2, b.name + " Lv " + b.level, rx + 9, ly + 4, Gui.SMALL, b.color);
+                    Gui.text(g2, b.name + " Lv " + b.level, rx + 9, ly + 4, Gui.SMALL, AwtColor.of(b.color));
                 } else {
                     // An old sighting: a hollow, faded marker with its age
-                    Color faded = new Color(b.color.getRed(), b.color.getGreen(), b.color.getBlue(), 150);
+                    Color faded = new Color(b.color.red(), b.color.green(), b.color.blue(), 150);
                     g2.setColor(new Color(0, 0, 0, 150));
                     g2.drawOval(rx - 5, ry - 5, 10, 10);
                     g2.setColor(faded);

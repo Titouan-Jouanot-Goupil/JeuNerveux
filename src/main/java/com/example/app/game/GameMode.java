@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
 import com.example.app.ui.Gui;
 
 import java.awt.Graphics2D;
@@ -106,7 +108,7 @@ public abstract class GameMode {
     public void onNightChange(boolean night) {
         if (w.player != null && !w.player.dead) {
             w.effects.text(w.player.x, w.player.y - w.ts * 2.2, night ? "Night falls: more elites" : "Day breaks",
-                    night ? new java.awt.Color(150, 170, 255) : Gui.GOLD, Effects.LARGE, 2.5);
+                    night ? Rgb.of(150, 170, 255) : Palette.GOLD, Effects.LARGE, 2.5);
         }
     }
 

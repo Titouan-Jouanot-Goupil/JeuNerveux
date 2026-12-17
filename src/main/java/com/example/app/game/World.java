@@ -1,5 +1,8 @@
 package com.example.app.game;
 
+import com.example.app.ui.AwtColor;
+import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
 import com.example.app.handler.Keybinds;
 import com.example.app.GameCanvas;
 import com.example.app.ui.Gui;
@@ -57,12 +60,12 @@ public class World {
     }
 
     /** Recent news of the world (rival shamans), shown above the minimap for a few seconds. */
-    public record Event(String text, Color color, double time) {
+    public record Event(String text, Rgb color, double time) {
     }
 
     public final java.util.ArrayDeque<Event> events = new java.util.ArrayDeque<>();
 
-    public void event(String text, Color color) {
+    public void event(String text, Rgb color) {
         events.addLast(new Event(text, color, time));
         while (events.size() > 5) {
             events.removeFirst();
@@ -218,13 +221,13 @@ public class World {
     public final HeroRoster heroes;
     public final Behaviors behaviors;
 
-    private static final Color CAPTURE_TEXT = new Color(140, 255, 150);
-    private static final Color LEVEL_TEXT = new Color(255, 225, 90);
-    private static final Color ESCAPED_TEXT = new Color(170, 170, 180);
-    private static final Color DISCOVERY_TEXT = new Color(150, 210, 255);
-    private static final Color POTION_TEXT = new Color(255, 120, 140);
-    private static final Color DMG_TAKEN = new Color(255, 90, 80);
-    private static final Color DMG_DEALT = new Color(255, 245, 210);
+    private static final Rgb CAPTURE_TEXT = Rgb.of(140, 255, 150);
+    private static final Rgb LEVEL_TEXT = Rgb.of(255, 225, 90);
+    private static final Rgb ESCAPED_TEXT = Rgb.of(170, 170, 180);
+    private static final Rgb DISCOVERY_TEXT = Rgb.of(150, 210, 255);
+    private static final Rgb POTION_TEXT = Rgb.of(255, 120, 140);
+    private static final Rgb DMG_TAKEN = Rgb.of(255, 90, 80);
+    private static final Rgb DMG_DEALT = Rgb.of(255, 245, 210);
 
     public World(GameCanvas gc, GameMode mode) {
         this.gc = gc;
@@ -628,7 +631,7 @@ public class World {
         } else if (gc.keyH.isPressed(Keybinds.Action.DASH) && dashCooldown <= 0) {
             dashTimer = 0.2;
             dashCooldown = dashCooldownMax;
-            effects.ring(p.x, p.y, 4, ts * 0.9, new Color(200, 230, 255), 0.3);
+            effects.ring(p.x, p.y, 4, ts * 0.9, Rgb.of(200, 230, 255), 0.3);
         }
 
         // Auto attack the nearest enemy in reach
@@ -1559,8 +1562,8 @@ public class World {
             victim.reborn = true;
             victim.hp = victim.maxHp * Phoenix.REBIRTH_HP;
             victim.poisonTime = 0;
-            effects.text(victim.x, victim.y - victim.px, "Reborn from its ashes!", new Color(255, 170, 60), Effects.LARGE, 2.5);
-            effects.ring(victim.x, victim.y, 12, ts * 4, new Color(255, 120, 30), 1.0);
+            effects.text(victim.x, victim.y - victim.px, "Reborn from its ashes!", Rgb.of(255, 170, 60), Effects.LARGE, 2.5);
+            effects.ring(victim.x, victim.y, 12, ts * 4, Rgb.of(255, 120, 30), 1.0);
             behaviors.flameNova(victim);
             System.out.printf("[PHOENIX] rebirth at %.0f health (t=%.0f s)%n", victim.hp, stats.time);
             return;
@@ -1942,7 +1945,7 @@ public class World {
 
     // ------------------------------------------------------------------ ITEMS
 
-    private static final Color DRAUGHT = new Color(255, 120, 140), BELL = new Color(255, 215, 120), INCENSE = new Color(200, 170, 255);
+    private static final Rgb DRAUGHT = Rgb.of(255, 120, 140), BELL = Rgb.of(255, 215, 120), INCENSE = Rgb.of(200, 170, 255);
 
     /** Use the consumable of a key slot (4, 5, 6): false when none is carried or it would do nothing. */
     public boolean useItem(int slot) {
@@ -1952,7 +1955,7 @@ public class World {
         }
         SaveData save = SaveData.get();
         if (save.count(it) <= 0) {
-            effects.text(player.x, player.y - player.px - 20, "No " + it.displayName, Gui.MUTED);
+            effects.text(player.x, player.y - player.px - 20, "No " + it.displayName, Palette.MUTED);
             return false;
         }
         switch (it) {
@@ -1991,7 +1994,7 @@ public class World {
             }
         }
         save.items[it.ordinal()]--;
-        effects.text(player.x, player.y - player.px - 20, it.displayName + "!", Gui.GOLD, Effects.MEDIUM, 1.6);
+        effects.text(player.x, player.y - player.px - 20, it.displayName + "!", Palette.GOLD, Effects.MEDIUM, 1.6);
         System.out.printf("[ITEM] %s used (%d left)%n", it.name(), save.count(it));
         return true;
     }
@@ -2131,7 +2134,7 @@ public class World {
             weakest.dead = true;
             units.remove(weakest);
             army.remove(weakest);
-            effects.ring(weakest.x, weakest.y, 4, ts * 0.8, Color.LIGHT_GRAY, 0.4);
+            effects.ring(weakest.x, weakest.y, 4, ts * 0.8, Palette.LIGHT_GRAY, 0.4);
         }
         army.minions.add(m);
         army.assignSlots();
@@ -2141,7 +2144,7 @@ public class World {
         }
         stats.captures++;
         tamed[m.type.ordinal()]++;
-        effects.ring(m.x, m.y, 4, ts, new Color(120, 255, 140), 0.45);
+        effects.ring(m.x, m.y, 4, ts, Rgb.of(120, 255, 140), 0.45);
         return m;
     }
 
@@ -2211,9 +2214,9 @@ public class World {
                 int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
                 String tag = b.name + "  Lv " + b.level;
                 Gui.textCentered(g2, tag, nx + 1, ny + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, 160));
-                Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, b.color);
+                Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, AwtColor.of(b.color));
                 if (b.bubble != null && time < b.bubbleUntil) {
-                    drawBubble(g2, b.bubble, nx, ny - 28, b.color);
+                    drawBubble(g2, b.bubble, nx, ny - 28, AwtColor.of(b.color));
                 }
                 String rel = diplomacy.relationWithPlayer(b.team);
                 if (!rel.equals("neutral")) {

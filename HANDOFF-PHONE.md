@@ -33,6 +33,8 @@ Decided:
 ## Where things stand
 - 5.0.0: `core.Rgb`, a colour type free of any drawing library; `ui.AwtColor.of` turns it into a `java.awt.Color` once and
   keeps it in `Rgb.platform`. `Personality.color` and `AnimalType.tint` use it: both classes no longer touch Swing.
+- 5.0.1: `core.TextStyle`, `core.Palette`; effects, news lines and every colour the rules pass around use the core types;
+  Swing-free: Abilities, Achievements, HeroRoster, BotBrain, BotShaman, Diplomacy, Personality, AnimalType.
 - Inventory of Swing in the rules (63 files of `game`, `game/bots`, `world`, `tile`; 37 use AWT or Swing) and the
   ordered sub-steps 1b-1h: in `FEATURE-PHONE.md`, "Plan" and "Key facts". The per-class list read from compiled classes:
   `build/bench/tmp/awt-uses.txt` (regenerate it: see "Tools").

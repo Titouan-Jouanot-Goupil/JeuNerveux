@@ -1,6 +1,8 @@
 package com.example.app.game;
 
-import java.awt.*;
+import com.example.app.core.Rgb;
+import com.example.app.core.Palette;
+
 import java.util.ArrayList;
 
 /**
@@ -30,10 +32,10 @@ public final class Abilities {
      */
     public static final double BOLT_SHAMAN_HP_SHARE = 0.10;
 
-    private static final Color HEAL = new Color(120, 255, 150);
-    private static final Color CRY = new Color(255, 120, 60);
-    private static final Color CRY_GOLD = new Color(255, 225, 120);
-    private static final Color BOLT = new Color(150, 200, 255);
+    private static final Rgb HEAL = Rgb.of(120, 255, 150);
+    private static final Rgb CRY = Rgb.of(255, 120, 60);
+    private static final Rgb CRY_GOLD = Rgb.of(255, 225, 120);
+    private static final Rgb BOLT = Rgb.of(150, 200, 255);
 
     private final World w;
     public final boolean[] unlocked = {true, false, false};
@@ -102,7 +104,7 @@ public final class Abilities {
                     }
                 }
                 w.effects.ring(p.x, p.y, 6, radius, BOLT, 0.45);
-                w.effects.ring(p.x, p.y, 6, radius * 0.6, Color.WHITE, 0.3);
+                w.effects.ring(p.x, p.y, 6, radius * 0.6, Palette.WHITE, 0.3);
             }
             default -> {
             }

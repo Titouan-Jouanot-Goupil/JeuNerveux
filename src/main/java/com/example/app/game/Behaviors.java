@@ -1,5 +1,8 @@
 package com.example.app.game;
 
+import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
+
 import java.awt.*;
 import java.awt.geom.Arc2D;
 import java.util.ArrayList;
@@ -52,11 +55,11 @@ public final class Behaviors {
     public static final double NOVA_TILES = 2.6, NOVA_DMG = 0.5, NOVA_COOLDOWN = 8, NOVA_ENRAGED = 6;
     public static final int NOVA_TARGETS = 4;
 
-    private static final Color HEAL_COLOR = new Color(120, 255, 140);
-    private static final Color VENOM_COLOR = new Color(150, 230, 60);
-    private static final Color FIRE_COLOR = new Color(255, 140, 40);
-    private static final Color BLAST_COLOR = new Color(255, 170, 60);
-    private static final Color ENRAGE_COLOR = new Color(255, 80, 60);
+    private static final Rgb HEAL_COLOR = Rgb.of(120, 255, 140);
+    private static final Rgb VENOM_COLOR = Rgb.of(150, 230, 60);
+    private static final Rgb FIRE_COLOR = Rgb.of(255, 140, 40);
+    private static final Rgb BLAST_COLOR = Rgb.of(255, 170, 60);
+    private static final Rgb ENRAGE_COLOR = Rgb.of(255, 80, 60);
 
     private final World w;
     private final int ts;
@@ -94,14 +97,14 @@ public final class Behaviors {
         return w.hostileMask(u.team);
     }
 
-    private static Color colorOf(Unit u) {
+    private static Rgb colorOf(Unit u) {
         if (u.type.has("fire")) {
             return FIRE_COLOR;
         }
         if (u.type.has("venom")) {
             return VENOM_COLOR;
         }
-        return new Color(u.type.accent);
+        return Rgb.ofRgb(u.type.accent);
     }
 
     // ------------------------------------------------------------------ THINK (after the AI picked a move)
@@ -181,7 +184,7 @@ public final class Behaviors {
                 if (u.boss) {
                     blastAround(u, t.x, t.y, ts * 1.5, dmg * 0.6, t, BOSS_CHARGE_TARGETS);
                 }
-                w.effects.ring(t.x, t.y, 4, ts * 1.2, Color.WHITE, 0.3);
+                w.effects.ring(t.x, t.y, 4, ts * 1.2, Palette.WHITE, 0.3);
             }
             return;
         }
@@ -191,7 +194,7 @@ public final class Behaviors {
                 u.dashTime = DASH_TIME;
                 u.dashHit = false;
                 u.specialTimer = u.boss ? BOSS_DASH_COOLDOWN : DASH_COOLDOWN;
-                w.effects.text(u.x, u.y - u.px, "!", Color.WHITE);
+                w.effects.text(u.x, u.y - u.px, "!", Palette.WHITE);
             }
         }
     }
@@ -217,7 +220,7 @@ public final class Behaviors {
         u.specialTimer = SLAM_COOLDOWN;
         u.attackAnimTimer = 0.3;
         blastAround(u, u.x, u.y, ts * SLAM_TILES, u.effectiveDamage() * SLAM_DMG, null, SLAM_TARGETS);
-        w.effects.ring(u.x, u.y, 8, ts * SLAM_TILES, new Color(200, 160, 110), 0.5);
+        w.effects.ring(u.x, u.y, 8, ts * SLAM_TILES, Rgb.of(200, 160, 110), 0.5);
     }
 
     private void dragon(Unit u, Unit t, boolean hasTarget, double dt, boolean summons) {
@@ -255,7 +258,7 @@ public final class Behaviors {
             }
         }
         w.effects.ring(u.x, u.y, 8, r, FIRE_COLOR, 0.55);
-        w.effects.ring(u.x, u.y, 4, r * 0.6, new Color(255, 230, 120), 0.4);
+        w.effects.ring(u.x, u.y, 4, r * 0.6, Rgb.of(255, 230, 120), 0.4);
     }
 
     private void breathe(Unit u) {
@@ -293,7 +296,7 @@ public final class Behaviors {
                 if (v.type == null) {
                     shamanShots++;
                 }
-                Color c = a.kind == HEALER ? new Color(200, 230, 255) : colorOf(a);
+                Rgb c = a.kind == HEALER ? Rgb.of(200, 230, 255) : colorOf(a);
                 projectiles.add(new Projectile(a, v, dmg, ts * PROJECTILE_SPEED, c, ts * (a.boss ? 0.2 : 0.1), a.type.has("venom"), false));
                 if (a.boss && a.type.has("multi")) {
                     // Many heads: extra shots at other enemies
@@ -345,7 +348,7 @@ public final class Behaviors {
         double r = ts * BLAST_TILES + u.radius;
         blastAround(u, u.x, u.y, r, u.effectiveDamage(), null, BLAST_TARGETS);
         w.effects.ring(u.x, u.y, 6, r, BLAST_COLOR, 0.5);
-        w.effects.ring(u.x, u.y, 2, r * 0.6, Color.WHITE, 0.3);
+        w.effects.ring(u.x, u.y, 2, r * 0.6, Palette.WHITE, 0.3);
         if (u.team == Unit.TEAM_WILD) {
             w.damage(u, u.hp + u.maxHp, null);     // gone in the blast: no reward
         } else {
@@ -397,7 +400,7 @@ public final class Behaviors {
             spawnHelper(u, type, type.size, wild ? type.hp : type.tamedHp, wild ? type.dmg : type.tamedDmg,
                     wild ? WILD_SUMMON_LIFE : TAMED_SUMMON_LIFE, SUMMON_REWARD);
         }
-        w.effects.ring(u.x, u.y, 4, ts * 1.6, new Color(190, 140, 255), 0.5);
+        w.effects.ring(u.x, u.y, 4, ts * 1.6, Rgb.of(190, 140, 255), 0.5);
     }
 
     /** A creature died: splitters split, summon counters go down. Called before it leaves its pack. */
@@ -414,7 +417,7 @@ public final class Behaviors {
                 c.summoner = null;
                 v.summons = 0;
             }
-            w.effects.ring(v.x, v.y, 4, ts, new Color(v.type.light), 0.4);
+            w.effects.ring(v.x, v.y, 4, ts, Rgb.ofRgb(v.type.light), 0.4);
         }
     }
 
@@ -468,7 +471,7 @@ public final class Behaviors {
                 w.packs.remove(u.pack);
             }
         }
-        w.effects.ring(u.x, u.y, 3, ts * 0.7, new Color(190, 140, 255), 0.35);
+        w.effects.ring(u.x, u.y, 3, ts * 0.7, Rgb.of(190, 140, 255), 0.35);
     }
 
     // ------------------------------------------------------------------ UPDATE (status effects, projectiles)

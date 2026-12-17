@@ -1,7 +1,7 @@
 package com.example.app.game;
 
-import java.awt.Color;
-import java.awt.Font;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Rgb;
 
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
@@ -63,7 +63,8 @@ public class HeroRoster {
     public static final double SIZE_MUL = 1.3;
     public static final double SPEED_MUL = 1.1;
 
-    private static final Color GOLD = new Color(255, 215, 60);
+    private static final Rgb GOLD = Rgb.of(255, 215, 60);
+    private static final TextStyle HERO_UNLOCKED = TextStyle.bold(20), HERO_LEVEL = TextStyle.bold(16);
 
     private final World w;
     public final int[] kills = new int[AnimalType.values().length];
@@ -178,7 +179,7 @@ public class HeroRoster {
             boolean here = w.mode.canChangeHeroes();
             if (w.player != null) {
                 w.effects.text(w.player.x, w.player.y - w.ts * 2.2, "Hero " + t.displayName + " unlocked!" + (here ? "" : " Deploy it at a camp hut"),
-                        GOLD, new Font("Dialog", Font.BOLD, 20), here ? 2.5 : 3.5);
+                        GOLD, HERO_UNLOCKED, here ? 2.5 : 3.5);
             }
             if (here && deployedCount() < MAX_DEPLOYED) {
                 deploy(t);
@@ -188,7 +189,7 @@ public class HeroRoster {
             System.out.printf(java.util.Locale.ROOT, "[HERO] %s reaches level %d (%d kills): strength x%.1f, health and damage x%.2f%n", t.id, level(t), kills[i], strength(level(t)), statMul(t));
             if (h != null && !h.dead) {
                 applyStats(h, t);
-                w.effects.text(h.x, h.y - w.ts * 1.2, t.displayName + " level " + level(t) + (level(t) == MAX_LEVEL ? " (max)" : ""), GOLD, new Font("Dialog", Font.BOLD, 16), 1.5);
+                w.effects.text(h.x, h.y - w.ts * 1.2, t.displayName + " level " + level(t) + (level(t) == MAX_LEVEL ? " (max)" : ""), GOLD, HERO_LEVEL, 1.5);
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Rgb;
 import com.example.app.world.WorldInfo;
 
 import java.awt.*;
@@ -20,7 +21,7 @@ public final class Merchants {
     public static final String[] WARES = {"consumables", "no wares of their own", "travel gear", "no wares of their own"};
     /** Zone (0-based) of each flock in spring, summer, autumn and winter. */
     public static final int[][] ROUTES = {{0, 2, 1, 3}, {2, 4, 5, 3}, {5, 7, 6, 4}, {7, 9, 8, 6}};
-    public static final Color[] COLORS = {new Color(230, 120, 60), new Color(255, 190, 70), new Color(170, 200, 235), new Color(196, 140, 240)};
+    public static final Rgb[] COLORS = {Rgb.of(230, 120, 60), Rgb.of(255, 190, 70), Rgb.of(170, 200, 235), Rgb.of(196, 140, 240)};
     public static final int FLOCKS = 4, ON_GROUND = 5, IN_FLIGHT = 7;
     /** SaveData.roostSeen when every flock's roost is known this season (a Roost Chart). */
     public static final int ALL_SEEN = (1 << FLOCKS) - 1;
