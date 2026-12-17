@@ -129,6 +129,7 @@ Each milestone is one commit; the version is in the commit message.
 | M120 | v4.20.58 | Twice the frames | Done |
 | M121 | v4.20.59 | Logarithmic hero levels | Done |
 | M122 | v4.20.60 | Heroes x3 at 500 kills | Done |
+| M123 | v4.20.61 | Rivals buy Companions first | Done |
 
 ---
 
@@ -1574,6 +1575,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M123 — v4.20.61: rivals buy Companions first
+
+The user: "Are the rivals buying companions upgrade at the camp ? Because it is a really good upgrade now", then chose "Buy it
+first".
+- **Rivals buy Companions first**: same priority as Leadership (weight 3, 0.8 before). Since 4.20.56-57 its creatures match
+  the shaman's level at every start and are the only army at a waystone start.
+- A fresh rival now buys rank 1 after 190 essence (1 550 before), rank 2 after 760 (4 610), rank 3 after 4 240 (8 510). In live
+  run AJ (4.20.57) rank 1 came after 70 to 100 minutes and rank 5 after 7 to 9 hours.
+- MECHANICS.
+
+Checks: a fresh rival's buying order as it earns essence 10 at a time (BotBuy61), on 4.20.60 and 4.20.61. No errors. No bot
+run (not asked).
 
 ## M122 — v4.20.60: heroes x3 at 500 kills
 

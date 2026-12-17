@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.60.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.61.jar
 ```
 
 ### Launch options

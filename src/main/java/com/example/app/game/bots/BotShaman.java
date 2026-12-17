@@ -855,6 +855,9 @@ public final class BotShaman {
             }
             double weight = switch (u) {
                 case LEADERSHIP -> 3;
+                // 4.20.61 (the user: "it is a really good upgrade now", chose "Buy it first"): its creatures of the shaman's level at
+                // every start (4.20.56) and the only army at a waystone start (4.20.57); 0.8 before, rank 1 after 70-100 min
+                case COMPANIONS -> 3;
                 case VITALITY -> 2;
                 case TAMING -> 1.5;
                 case WISDOM -> 1.2;
@@ -863,7 +866,7 @@ public final class BotShaman {
                 case WAR_CRY -> 4;
                 case SPIRIT_BOLT -> 1.1;
                 case FORTUNE -> 1;
-                case SWIFTNESS, COMPANIONS -> 0.8;
+                case SWIFTNESS -> 0.8;
                 default -> 0.6;
             };
             double score = u.cost(r) / weight;
