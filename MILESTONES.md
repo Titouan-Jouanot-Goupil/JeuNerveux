@@ -133,6 +133,7 @@ Each milestone is one commit; the version is in the commit message.
 | M124 | v4.20.62 | Armor and staff for gold | Done |
 | M125 | v4.20.63 | Live rivals never fight on paper | Done |
 | M126 | v4.20.64 | Rivals no longer dither between hunting and the grounds | Done |
+| M127 | v5.0.0 | Port to every platform, step 1: rules colours free of Swing | Done |
 
 ---
 
@@ -1578,6 +1579,30 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M127 — v5.0.0: port to every platform, step 1: rules colours free of Swing
+
+The user, about a phone version: "What would be the best straregy to port the game to phone with best compatibility ?",
+"is there an architecture compatible with both linux, Windows and phone ?", "will libGDX be as efficient as spring (the
+game not slower ?)", then "You can start step 1 (we will go to version 5.0.0 because we change the lib)" and "If the
+plan is not enough you will write a handoff to make the compatibility for evry platformes too".
+- **The plan**: libGDX (Java, OpenGL ES), one codebase for Windows, Linux, macOS, Android and iPhone. Step 1 on master in
+  small 5.0.x versions: the rules stop using Swing, nothing changes for players. Then a `phone` branch: a libGDX desktop
+  build timed against Swing, Android, iPhone, Swing retired.
+- **Inventory**: of the rules' 63 files (`game`, `game/bots`, `world`, `tile`), 37 use AWT or Swing, read from the
+  compiled classes: colours almost everywhere, fonts in effects, drawing inside 18 rule classes, sprites generated with
+  Graphics2D, and the Swing canvas, keys and `Gui` called from the rules. Ordered sub-steps 1a-1h in `FEATURE-PHONE.md`.
+- **First step (1a)**: `core.Rgb`, a colour of the rules free of any drawing library; the desktop turns it into a
+  `java.awt.Color` once (`ui.AwtColor.of`) and keeps it. `Personality.color` and `AnimalType.tint` use it: both classes
+  no longer touch Swing.
+- **Handoff** for a new session, platform by platform (desktop, Android, iPhone, web), with the user's open decisions
+  (fonts, sprites, oldest Android, screen shape, touch controls, packaging): `HANDOFF-PHONE.md`.
+- README-LARGE (architecture, port), FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: 4.20.64 and 5.0.0 played the same seeded game (bench save, full reality, 180 game seconds): all 90 simulation
+fingerprints identical (t=180 0c4f7a94321dec59), 0 exceptions. Every tinted creature sprite (2 species, 16 images) and
+the 5 personality colours identical pixel for pixel. `Personality`, `AnimalType` and `core.Rgb` compiled with no Swing
+name in them.
 
 ## M126 — v4.20.64: rivals no longer dither between hunting and the grounds
 

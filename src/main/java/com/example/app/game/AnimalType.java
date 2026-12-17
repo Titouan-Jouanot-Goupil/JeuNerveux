@@ -2,7 +2,7 @@ package com.example.app.game;
 
 import com.example.app.utils.FileUtils;
 
-import java.awt.Color;
+import com.example.app.core.Rgb;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -162,7 +162,7 @@ public final class AnimalType {
     public int csvPackMin, csvPackMax;
     public final int weight;
     public final String baseId, summonId;
-    public final Color tint;
+    public final Rgb tint;
 
     private AnimalType(int index, String[] f) {
         this.index = index;
@@ -194,7 +194,7 @@ public final class AnimalType {
         baseId = opt(f, 15);
         summonId = opt(f, 16);
         String tintHex = opt(f, 17);
-        tint = tintHex == null ? null : new Color(Integer.parseInt(tintHex, 16));
+        tint = tintHex == null ? null : Rgb.ofRgb(Integer.parseInt(tintHex, 16));
         fixWild = parseOr(opt(f, 18), 1);
         fixTamed = parseOr(opt(f, 19), 1);
         wildHp = parseOr(opt(f, 21), 1);

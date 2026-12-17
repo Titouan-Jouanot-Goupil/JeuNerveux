@@ -84,7 +84,7 @@ public final class Assets {
                     base = left ? flipped(right) : right;
                 }
                 if (type.tint != null) {
-                    base = tinted(base, type.tint, 0.45f);
+                    base = tinted(base, com.example.app.ui.AwtColor.of(type.tint), 0.45f);
                 }
             }
             image = base;

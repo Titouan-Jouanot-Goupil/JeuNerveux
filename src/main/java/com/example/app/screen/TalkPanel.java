@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
@@ -66,7 +67,7 @@ public final class TalkPanel {
         g2.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
         Gui.text(g2, b.name, px + 40, py + 42, Gui.H1, b.color);
         Gui.textRight(g2, "Level " + b.level + ", zone " + (b.zone + 1), px + pw - 20, py + 40, Gui.BODY_BOLD, Gui.GOLD);
-        Gui.text(g2, b.personality.displayName, px + 22, py + 72, Gui.BODY_BOLD, b.personality.color);
+        Gui.text(g2, b.personality.displayName, px + 22, py + 72, Gui.BODY_BOLD, AwtColor.of(b.personality.color));
         Gui.text(g2, Gui.fit(g2, b.personality.description, Gui.SMALL, pw - 44), px + 22, py + 92, Gui.SMALL, Gui.MUTED);
         double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);
         Gui.text(g2, "Power " + Gui.num(theirs) + "   (yours " + Gui.num(mine) + ")", px + 22, py + 118, Gui.SMALL_BOLD,

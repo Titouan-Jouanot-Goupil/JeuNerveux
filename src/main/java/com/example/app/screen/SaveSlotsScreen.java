@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.game.RunStats;
 import com.example.app.game.SaveData;
@@ -170,9 +171,9 @@ public class SaveSlotsScreen implements Screen {
             boolean on = chosen[i];
             g2.setColor(on ? new Color(54, 62, 84, 240) : ROW_EMPTY);
             g2.fillRoundRect(px + 16, y, pw - 32, rowH - 6, 8, 8);
-            g2.setColor(p.color);
+            g2.setColor(AwtColor.of(p.color));
             g2.fillRoundRect(px + 24, y + 10, 8, rowH - 26, 4, 4);
-            Gui.text(g2, p.displayName, px + 42, y + 20, Gui.BODY_BOLD, on ? p.color : Gui.MUTED);
+            Gui.text(g2, p.displayName, px + 42, y + 20, Gui.BODY_BOLD, on ? AwtColor.of(p.color) : Gui.MUTED);
             // The description on up to two lines
             g2.setFont(Gui.SMALL);
             FontMetrics fm = g2.getFontMetrics();

@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.64.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.0.jar
 ```
 
 ### Launch options
@@ -795,6 +795,7 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 ```
 src/main/java/com/example/app/
   Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
+  core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours)
   GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
                           draws into a 768x576 picture scaled to the window in fullscreen
   screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
@@ -854,6 +855,19 @@ src/main/resources/
 - Measured by the road travel test on the 1722x1722-tile world (20 minutes, start to dragon): steady 60 FPS,
   worst frame 3 ms median and under 14 ms after the first load, 35-160 regions loaded (LRU cap), 40-76 units
   in the simulated window.
+
+### Port to phones and every platform (from 5.0.0)
+
+- The user (2026-12-17): « the best straregy to port the game to phone with best compatibility », « an architecture
+  compatible with both linux, Windows and phone », « the game not slower », « we will go to version 5.0.0 because we
+  change the lib ». Chosen: libGDX (Java, OpenGL ES), one codebase for Windows, Linux, macOS, Android and iPhone.
+- Step 1, on master in small 5.0.x versions: the rules (`game`, `game/bots`, `world`) stop using Swing, with nothing
+  changed for players (same simulation fingerprint with the same seed, same pictures). Then a `phone` branch: libGDX
+  desktop build (timed against Swing), Android, iPhone, Swing retired.
+- 5.0.0: `core.Rgb`, a colour of the rules; the desktop turns it into a `java.awt.Color` once (`ui.AwtColor.of`) and keeps
+  it. Personality colours and creature tints use it.
+- Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
+  user's open decisions: `HANDOFF-PHONE.md`.
 
 ### Legacy UI framework (map editor)
 
