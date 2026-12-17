@@ -127,6 +127,7 @@ Each milestone is one commit; the version is in the commit message.
 | M118 | v4.20.56 | Companions of your level | Done |
 | M119 | v4.20.57 | Waystone starts with the Companions only | Done |
 | M120 | v4.20.58 | Twice the frames | Done |
+| M121 | v4.20.59 | Logarithmic hero levels | Done |
 
 ---
 
@@ -1572,6 +1573,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M121 — v4.20.59: logarithmic hero levels
+
+The user: "i want the hero leveling up to be a little quicker at the start : - still 10 000 kill for max level - the amount
+required per level should increase like a logarithme", then "Reaching level 100 for a specie should be an achievement".
+- **Hero levels on a logarithm**: level n takes kills in proportion to ln(1 + n), scaled so that level 100 still takes
+  **10 000** kills in all: 19 kills for level 1, 65 for level 10, 107 for level 50, 125 for level 100. Level 10 after 475 kills
+  (1 000 before), level 50 after 4 138 (5 000). Elites, mini bosses and bosses: the same curve to 3 800 (level 1 at 7 kills).
+  Unlocking is unchanged (8 kills, 3). Strength by level is unchanged (+8% a level, x9 at 100). Rivals follow the same curve.
+  Saves keep their kills, so existing heroes gain levels when loaded.
+- **New achievement, Legend of its kind**: raise a hero to level 100 (21 achievements). A hero already at level 100 in a save
+  earns it when the save is loaded. The Achievements panel tightens its rows to fit.
+- The hero panel's help line says "10 000 reach level 100 (x9), the first levels quicker".
+- README, README-LARGE, MECHANICS.
+
+Checks: the level table straight from the game code, levelOf consistent for every kill count from 0 to 12 000. In a game: 19
+kills give level 1, 475 give 10, 4 138 give 50, 9 999 give 99, 10 000 give 100 (boss: 7 give 1, 3 800 give 100). The
+achievement unlocks within 2.5 s of a hero reaching 10 000 kills. Pictures: the hero panel, the 21 achievements, and the help
+line in free roam (658 px in the 700 px panel). No errors.
 
 ## M120 — v4.20.58: twice the frames
 

@@ -25,16 +25,36 @@ public class HeroRoster {
      * should be the same for every level : 100 kill to unlock one level"; each level asked for 7% more kills before): a level every
      * KILLS_PER_LEVEL kills of the species, counted from the first one. Elites, mini bosses and bosses: 38, so 3 800 for the last
      * level (the user chose 3 750 in 4.20.43, 37.5 a level).
+     * 4.20.59 (the user: "i want the hero leveling up to be a little quicker at the start: still 10 000 kill for max level, the
+     * amount required per level should increase like a logarithme"): level n takes kills in proportion to ln(1 + n), scaled so
+     * that level 100 still takes MAX_KILLS in all (SPECIAL_MAX_KILLS for elites, mini bosses and bosses): 19 kills for level 1,
+     * 65 for level 10, 107 for level 50, 125 for level 100; level 10 after 475 kills (1 000 before), level 50 after 4 138 (5 000).
      */
     public static final int MAX_LEVEL = 100;
-    /** Kills of its species for each level of a hero, the same for every level: regular species, then elites, mini bosses and bosses. */
-    public static final int KILLS_PER_LEVEL = 100, SPECIAL_KILLS_PER_LEVEL = 38;
+    /** Kills of its species for level 100 in all: regular species, then elites, mini bosses and bosses. */
+    public static final int MAX_KILLS = 10_000, SPECIAL_MAX_KILLS = 3_800;
     public static final double MAX_STRENGTH = 9;
     public static final double LEVEL_STRENGTH = (MAX_STRENGTH - 1) / MAX_LEVEL;
+    /** Kills of its species a hero needs for each level 0..MAX_LEVEL, counted from the first one (4.20.59). */
+    private static final int[] LEVEL_KILLS = levelKills(MAX_KILLS), SPECIAL_LEVEL_KILLS = levelKills(SPECIAL_MAX_KILLS);
 
-    /** Kills of t for each level of its hero. */
-    public static int killsPerLevel(AnimalType t) {
-        return t.isRegular() ? KILLS_PER_LEVEL : SPECIAL_KILLS_PER_LEVEL;
+    /** Total kills for each level: level n takes total x ln(1 + n) / (ln 2 + ln 3 + ... + ln 101). */
+    static int[] levelKills(int total) {
+        double all = 0;
+        for (int n = 1; n <= MAX_LEVEL; n++) {
+            all += Math.log(1 + n);
+        }
+        int[] k = new int[MAX_LEVEL + 1];
+        double sum = 0;
+        for (int n = 1; n <= MAX_LEVEL; n++) {
+            sum += Math.log(1 + n);
+            k[n] = (int) Math.round(total * sum / all);     // the same sum at n = 100: exactly total
+        }
+        return k;
+    }
+
+    private static int[] levelKills(AnimalType t) {
+        return t.isRegular() ? LEVEL_KILLS : SPECIAL_LEVEL_KILLS;
     }
 
     public static final double SIZE_MUL = 1.3;
@@ -78,12 +98,17 @@ public class HeroRoster {
 
     /** Total kills of its species a hero of t needs to reach this level (0 to MAX_LEVEL). */
     public static int killsForLevel(AnimalType t, int level) {
-        return level <= 0 ? killsToUnlock(t) : level * killsPerLevel(t);
+        return level <= 0 ? killsToUnlock(t) : levelKills(t)[Math.min(MAX_LEVEL, level)];
     }
 
-    /** Level of a hero of t after this many kills of its species (0 while it is locked). */
+    /** Level of a hero of t after this many kills of its species (0 while it is locked): the highest level it has the kills for. */
     public static int levelOf(AnimalType t, int kills) {
-        return Math.min(MAX_LEVEL, kills / killsPerLevel(t));
+        int[] k = levelKills(t);
+        if (kills >= k[MAX_LEVEL]) {
+            return MAX_LEVEL;
+        }
+        int i = java.util.Arrays.binarySearch(k, 1, MAX_LEVEL + 1, Math.max(0, kills));
+        return i >= 0 ? i : -i - 2;
     }
 
     /** Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL). */

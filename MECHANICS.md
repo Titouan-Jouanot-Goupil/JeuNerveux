@@ -136,7 +136,7 @@ A special species has **three states** (`AnimalType.hp` / `tamedHp`, `HeroRoster
    out its weakest creature for it). Boss and mini boss copies are drawn at 55% of the
    wild size with a **silver crown**. Every defeat adds one more copy (they stack).
 2. **Hero**: after **3 defeats**, it starts with **the copy's stats** (unless tuned by hand, 4.19.0) (x1.3 size, gold crown) and levels
-   up with further defeats like every hero: +8% strength a level, x9 at level 100 (one every 38 defeats, 3 800 in all; see [Heroes](#heroes)).
+   up with further defeats like every hero: +8% strength a level, x9 at level 100 (3 800 defeats in all, a few more each level since 4.20.59; see [Heroes](#heroes)).
 3. **Wild**: elites (4.19.0, the user): the copy itself. Mini bosses and bosses: the copy with more health (mini boss
    x8, boss x10, `AnimalType.*_TANK`; elites had x3 until 4.18.2), then health and
    damage tuned (`fix_wild`) so that the fights below are won about as often as the user asked. **Never stronger
@@ -531,7 +531,7 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 | Unlock | Kill **8** creatures of a regular species, **3** of an elite, mini boss or boss (any run, kept in the save). Each species counts its own kills |
 | Base stats | **The species' tamed stats** when unlocked (since 3.4.1), x1.3 size, x1.1 speed, gold crown, outside the army cap |
 | Hero level | **0 to 100** (4.20.43, the user, #40: "now i want 100 levels to reach x9 power, have to kill 10 000 species to reach level 100"; 0 to 20 before). Level 0 when unlocked; each level adds **+8% strength** (power, the square root of health times damage), up to **x9 at level 100**, the last: health and damage x4.33 each (`HeroRoster.strength`, `growth`). Where each species is x3 the one before (zones 1-2), a level 25 hero is worth the next species and a level 100 one the species after it |
-| Kills per level | **100, the same for every level** (4.20.46, the user: "the number of creatures required killed to increase a level should be the same for every level : 100 kill to unlock one level"), counted from the first kill of the species: level 1 at 100, level 2 at 200, level 100 at **10 000**. Elites, mini bosses and bosses: **38** a level, **3 800** in all (the user chose 3 750 in 4.20.43, 37.5 a level; `HeroRoster.KILLS_PER_LEVEL`, `SPECIAL_KILLS_PER_LEVEL`) |
+| Kills per level | **A few more each level, like a logarithm**, still **10 000** for level 100 (4.20.59, the user: "i want the hero leveling up to be a little quicker at the start : - still 10 000 kill for max level - the amount required per level should increase like a logarithme"): level n takes 10 000 x ln(1 + n) / (ln 2 + ln 3 + ... + ln 101) kills, about 27.15 x ln(1 + n), counted from the first kill of the species. Level 1 at **19** kills, 2 at 49, 5 at 179, 10 at **475**, 20 at 1 232, 50 at **4 138**, 75 at 6 956, 100 at **10 000**; a level costs 19 kills at first, 65 at level 10, 107 at 50, 125 at 100. Elites, mini bosses and bosses: the same curve to **3 800** (level 1 at 7, 10 at 181, 50 at 1 572). `HeroRoster.MAX_KILLS`, `SPECIAL_MAX_KILLS`, table in `levelKills`. Before: 100 every level (4.20.46 to 4.20.58), 38 for elites and bosses; old saves keep their kills, so their heroes gain levels at once |
 | Deployed at once | **5** at most (key H to deploy or recall) |
 | Where | Adventure: deployed and recalled only within **4 tiles of a camp hut** (the start and every opened waystone, `CampHut.REACH_TILES`); a hero unlocked away from a hut waits until you reach one, even with no hero deployed (3.9.1). Endless: anywhere, and a new hero joins at once |
 | Death | Comes back after **30 s** |
@@ -760,6 +760,7 @@ counts as soon as it is loaded; the others unlock when they happen.
 | Beast tamer | 100 creatures tamed in the save |
 | Naturalist | Every species discovered |
 | Hall of heroes | 10 heroes unlocked in the save |
+| Legend of its kind | A hero at level 100, its last (4.20.59, the user: "Reaching level 100 for a specie should be an achievement") |
 | Ashes to ashes / Dragonslayer | You defeat the Ashborn Phoenix / the Ember Dragon |
 | First to the boss | You beat a zone boss no rival has beaten yet (in a save with rivals) |
 | No heroes needed | You beat a zone boss with no living hero in your army |

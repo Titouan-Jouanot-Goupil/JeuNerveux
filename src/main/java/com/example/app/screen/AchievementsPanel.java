@@ -27,7 +27,8 @@ public final class AchievementsPanel {
         int sw = gc.screenWidth, sh = gc.screenHeight;
         Achievements a = Achievements.get();
         Achievements.Id[] all = Achievements.Id.values();
-        int rows = (all.length + 1) / 2, rowH = 42, colW = 352;
+        // Rows of 42 px, tighter when they would not fit the screen (21 achievements since 4.20.59: 39 px)
+        int rows = (all.length + 1) / 2, rowH = Math.min(42, (sh - 76 - 56 - 12) / rows), colW = 352;
         int pw = 2 * colW + 36, ph = 76 + rows * rowH + 56, px = (sw - pw) / 2, py = Math.max(6, (sh - ph) / 2);
         Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
         Gui.text(g2, "Achievements", px + 20, py + 38, Gui.H1, Gui.GOLD);

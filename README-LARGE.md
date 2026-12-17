@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.58.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.59.jar
 ```
 
 ### Launch options
@@ -288,8 +288,10 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   heroes not counted; 12 in 4.20.52, 20 in 4.20.47, 60 before), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
-  **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); every level takes the same **100 kills**, 10 000 in all
-  (4.20.46, the user; elites, mini bosses and bosses: 38 a level, 3 800 in all). It is outside
+  **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); still **10 000 kills** for level 100, each level a few more
+  kills, in proportion to ln(1 + level): 19 for level 1, 65 for level 10, 125 for level 100; level 10 at 475 kills, level 50 at 4 138 (4.20.59, the user:
+  « a little quicker at the start », « should increase like a logarithme »; 100 a level from 4.20.46; elites, mini bosses and bosses: the same curve to
+  3 800). It is outside
   the army cap, max 5 deployed, respawns 30 s after dying. Adventure heroes are permanent (per save); Endless
   heroes start from zero each run. The HUD lists the deployed heroes under the main panel with their health bar, without numbers like yours since 4.20.41 (#43) (or
   the seconds before they come back).
@@ -593,7 +595,7 @@ meet them anywhere.
 
 ### Achievements (4.8.0)
 
-20 achievements, earned once for the whole game across every save slot (`game/Achievements`, kept in the saves
+21 achievements, earned once for the whole game across every save slot (`game/Achievements`, kept in the saves
 folder as `achievements.properties` with the date each was earned). Unlocking one shows a banner and a gold news
 line; the **Achievements** button on the title screen and in the pause menu opens the list (`AchievementsPanel`,
 gold star and date when earned). Progress already made in a save counts as soon as it is loaded.
@@ -601,7 +603,7 @@ gold star and date when earned). Progress already made in a save counts as soon 
 | Group | Achievements |
 |---|---|
 | Rival shamans | Dangerous friends (ally with a Traitor), Saw it coming (a Traitor ally betrays you), Sword for hire (hire a Mercenary), Rival down (defeat a rival), Last shaman standing (defeat every rival of a save at least once), Honour satisfied (beat an Honorable shaman in its own challenge) |
-| Progress | First blood (first zone boss), Lord of the ten lands (every zone boss of a save), Halfway there (zone 5), The far end (zone 10), Beast tamer (100 tamed in a save), Naturalist (every species), Hall of heroes (10 heroes in a save), Ashes to ashes (the Ashborn Phoenix), Dragonslayer (the Ember Dragon) |
+| Progress | First blood (first zone boss), Lord of the ten lands (every zone boss of a save), Halfway there (zone 5), The far end (zone 10), Beast tamer (100 tamed in a save), Naturalist (every species), Hall of heroes (10 heroes in a save), Legend of its kind (a hero at level 100, 4.20.59), Ashes to ashes (the Ashborn Phoenix), Dragonslayer (the Ember Dragon) |
 | Feats | First to the boss (a zone boss before any rival), No heroes needed (a zone boss with no hero in your army), Lone shaman (level 10 in a save with no rivals), Golden paws (10 000 gold at once), Race against the clock (the Ember Dragon before a rival who started in zone 5 or further, 4.9.0) |
 
 ### Balance targets

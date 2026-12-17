@@ -34,6 +34,8 @@ public final class Achievements {
         TAMED_100("Beast tamer", "Tame 100 creatures in a save."),
         ALL_SPECIES("Naturalist", "Discover every species."),
         HEROES_10("Hall of heroes", "Unlock 10 heroes in a save."),
+        // 4.20.59 (the user: "Reaching level 100 for a specie should be an achievement")
+        HERO_100("Legend of its kind", "Raise a hero to level 100, its last."),
         PHOENIX("Ashes to ashes", "Defeat the Ashborn Phoenix."),
         DRAGON("Dragonslayer", "Defeat the Ember Dragon."),
         // Feats
@@ -150,6 +152,12 @@ public final class Achievements {
         }
         if (w.heroes.unlockedCount() >= 10) {
             unlock(w, Id.HEROES_10);
+        }
+        for (AnimalType t : AnimalType.values()) {
+            if (w.heroes.level(t) >= HeroRoster.MAX_LEVEL) {
+                unlock(w, Id.HERO_100);
+                break;
+            }
         }
         if (save.gold >= 10_000) {
             unlock(w, Id.RICH);
