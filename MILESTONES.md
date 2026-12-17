@@ -125,6 +125,7 @@ Each milestone is one commit; the version is in the commit message.
 | M116 | v4.20.54 | Zones 3-5 as hard as zones 1-2 by the odds | Done |
 | M117 | v4.20.55 | Army to 30, x3 species, Leadership back, strong elites | Done |
 | M118 | v4.20.56 | Companions of your level | Done |
+| M119 | v4.20.57 | Waystone starts with the Companions only | Done |
 
 ---
 
@@ -1570,6 +1571,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M119 — v4.20.57: waystone starts with the Companions only
+
+The user, #20: "don't make shaman start with full army when zone > 1" (decision 3 of 2026-12-07); asked how to check the bots' pace, they chose
+"Paper and live".
+- **No full army at a waystone start**: a run started at a zone's entrance has only its Companions (0-5 creatures of the zone before's strongest
+  species); walk back through the gate to the zone before to farm a full army. A full army of them from 4.13.1 to 4.20.55.
+- **Rivals the same**: back after a death past zone 1, a rival has only its Companions; it farms there, or walks back to the zone before while
+  it cannot. A rival that started in a later zone and finds the gate back still shut keeps its start army.
+- README-LARGE, MECHANICS.
+
+Checks: a zone 3 waystone start at level 9: 0 ranks, army 0/12; 3 ranks, 3 Stags. A rival back in zone 3 with 3 ranks: 3 Stags, farms zone 2.
+Live run AJ (24 bots, 600 minutes) keeps 4.20.55's pace (zones 1-3 in 192 / 209 / 132 minutes, 23 of 24 left zone 3); back at a waystone the
+army is full again after 0.5 minute (0.3). Paper run QA (48 bots): 2.7-4.5 minutes (0.3), 30 of 48 left zone 3 (37). 0 exceptions.
 
 ## M118 — v4.20.56: companions of your level
 

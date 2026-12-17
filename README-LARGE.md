@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.56.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.57.jar
 ```
 
 ### Launch options
@@ -301,7 +301,9 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   The world map shows the gates once seen (route gold, side cyan, grey once open) and the mini boss in orange.
 - **Waystones** (Adventure): a run can start at the entrance of any zone whose previous boss is defeated (chosen
   in the Shaman Camp), at the level you had (a death keeps it, 4.14.0) or the level expected there if higher, with
-  a full army of the zone before's strongest species. A new cycle starts again at level 1.
+  your Companions only (0-5 creatures of the zone before's strongest species; 4.20.57, the user, #20 « don't make shaman start with full army
+  when zone > 1 »; a full army of them from 4.13.1 to 4.20.55): walk back through the gate to the zone before and farm a full army there.
+  Rivals the same. A new cycle starts again at level 1.
 - **Camp huts** (Adventure, 3.9.0, `game/CampHut`): a thatched hut with a totem and a fire stands at the world's
   start and at every opened waystone (it appears when the boss before it falls), marked on the minimap and the
   world map. Heroes are **deployed and recalled only within 4 tiles of a hut**: elsewhere the hero panel still
@@ -577,8 +579,8 @@ meet them anywhere.
 - **Shared world:** the first defeat of a boss by anyone opens its gates for everyone. The player's own rewards
   (hero, waystone, hut) still need his own defeat.
 - **Death:** a bot follows the player's rules. It comes back after 10 s (4.14.1, was 60) at its furthest waystone, at its own level
-  (4.14.0: a death keeps it; that zone's entry level if higher), with its starting companions (in zone 1 the species of its level since 4.20.56; past zone 1 a full army of the zone before's strongest species, like your
-  new run at a waystone, 4.13.1); it keeps its essence, camp ranks and heroes.
+  (4.14.0: a death keeps it; that zone's entry level if higher), with its starting companions only (in zone 1 the species of its level, past zone 1 the zone before's strongest; 4.20.56 and 4.20.57, #19 and #20: a full army
+  past zone 1 from 4.13.1), and farms there, or walks back to the zone before while it cannot (4.16.0); it keeps its essence, camp ranks and heroes.
 - **Drawing:** the shaman sprite with a ring and health bar in the bot's colour, a name tag with its level, and its
   army's rings and bars in the same colour.
 - **Saved** in the slot under `bot.N.*` keys (name, personality, level, xp, zone, position, essence, gold, potions,
@@ -638,7 +640,13 @@ Elites are 0.4 to 7.1 times their zone's best species: the weakest species' army
 each zone's Leadership) need 2 more levels on 1 of 74 steps (24 in 4.20.54). Live bots (run AI, 24 bots, 600 minutes): zone 1 in 196 minutes,
 zone 2 in 214, **zone 3 in 127** (23 of 24 left it; 2 in 4.20.54), level 13.3 after 90 minutes in zone 3 (11.0), 60 fps throughout. Paper bots
 (run PZ, 48 bots, once the guards' `win` column, untouched since 4.20.30, was rewritten): zones 1-2 in 193 and 130 minutes, zone 3 in 209 (37 of
-48 left it; 2 of 48 with the old column). The table below is older:
+48 left it; 2 of 48 with the old column).
+
+**Since 4.20.57** (the user, #20 « don't make shaman start with full army when zone > 1 »): a waystone start and a rival's
+death past zone 1 give the Companions only. Live bots (run AJ, 24 bots, 600 minutes) keep 4.20.55's pace: zone 1 in 192 minutes, zone 2 in 209,
+zone 3 in 132 (23 of 24 left it), 157 deaths (143); back at a waystone, the army is full again after 0.5 minute (0.3): the Companions tame the
+zone's weakest species. Paper bots (run QA, 48 bots) need 2.7-4.5 minutes (0.3): zones 1-2 in 204 and 139 minutes (193, 130), zone 3 in 203,
+30 of 48 left it (37). The table below is older:
 
 | Fight | Army | Zones 1-2 (the sandbox) | Zones 3-10: target | Zones 3-10: result |
 |---|---|---|---|---|

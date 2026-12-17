@@ -1087,8 +1087,8 @@ public final class BotShaman {
 
     /**
      * Back like a new run: at its furthest waystone, at its own level (4.14.0: a death keeps it, like the player's) or
-     * that waystone's if higher, with its camp companions; past zone 1 a full army of the zone before's strongest
-     * species, like the player's new run at a waystone (4.13.1).
+     * that waystone's if higher, with its camp companions only, like the player's new run (4.20.57, #20; a full army
+     * past zone 1 from 4.13.1). A late starter whose way back is shut gets its start army after it ({@link #startArmy}).
      */
     void respawnAt(int z) {
         zone = z;
@@ -1102,9 +1102,10 @@ public final class BotShaman {
         y = spot[1];
         stored.clear();
         AnimalType companion = Progression.startCompanion(Math.max(0, z), level);   // 4.20.56 (#19): its level's in zone 1
-        // 4.13.1: the player's new run at a waystone past zone 1 starts with "the army expected at that zone's entrance"
-        // (AdventureMode); a bot had only its camp companions, 2 among packs of 9 foxes, and fell again and again
-        int n = z > 0 ? Math.max(rank(Upgrade.COMPANIONS), armyCap()) : rank(Upgrade.COMPANIONS);
+        // 4.20.57 (the user, #20): its camp companions only, like the player's new run at a waystone; it walks back to farm
+        // the zone before (farmZone, 4.16.0). A full army of them past zone 1 from 4.13.1 to 4.20.55 (it fell again and
+        // again among packs of 9 foxes with 2 companions then, before it could walk back)
+        int n = rank(Upgrade.COMPANIONS);
         for (int i = 0; i < n; i++) {
             stored.add(companion);
         }

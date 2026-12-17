@@ -277,10 +277,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.applyUpgrades(save);
         w.heroes.spawnDeployed();
         if (startZone > 0) {
-            // The army expected at that zone's entrance: full, with the strongest species of the zone before
-            for (int i = 0; i < World.MAX_ARMY && !w.army.isFull(); i++) {
-                w.addStartingMinion(w.companionType());
-            }
+            // 4.20.57 (the user, #20 "don't make shaman start with full army when zone > 1", decision 3 of 2026-12-07): only
+            // the Companions (above: the zone before's strongest species); walk back to the zone before to farm a full army.
+            // A full army of them, the one expected at that zone's entrance, from 4.13.1 to 4.20.55.
             banner("Waystone", info.names[startZone], 3);
             playerZone = startZone;
             save.zoneSeen[startZone] = true;
