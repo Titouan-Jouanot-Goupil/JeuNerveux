@@ -1,0 +1,22 @@
+package com.example.app.core;
+
+/**
+ * The player's controls as the rules read them (5.0.x, phone port step 1c). The desktop's keyboard (handler.KeyHandler)
+ * fills it once a frame; a phone build would fill it from touch controls. Stable during a frame.
+ */
+public abstract class Input {
+    /** Movement held this frame. */
+    public boolean upPressed, leftPressed, downPressed, rightPressed;
+
+    /** True while the action is held. */
+    public abstract boolean isDown(Action a);
+
+    /** True only during the frame where the action started. */
+    public abstract boolean isPressed(Action a);
+
+    /** The debug fast move is held (C on the desktop; used with the map editor or DebugFlags.fastMove only). */
+    public abstract boolean boostHeld();
+
+    /** Name of the control of an action, for hints: "T" on the desktop. */
+    public abstract String name(Action a);
+}

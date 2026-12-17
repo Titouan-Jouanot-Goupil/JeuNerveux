@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.GameCanvas;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Assets;
@@ -158,6 +159,6 @@ public final class HeroPanel {
                 }
             }
         }
-        Gui.textCentered(g2, "[" + Keybinds.first(Keybinds.Action.HEROES) + "] or [Esc] to close", gc.screenWidth / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
+        Gui.textCentered(g2, "[" + Keybinds.first(Action.HEROES) + "] or [Esc] to close", gc.screenWidth / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Action;
 import com.example.app.handler.Keybinds;
 import com.example.app.ui.Gui;
 
@@ -114,7 +115,7 @@ public final class Hud {
         int abilitiesLeft = (w.gc.screenWidth - (Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10)) / 2;
         int x0 = abilitiesLeft - 16 - Item.SLOTS * size - (Item.SLOTS - 1) * gap;
         int y0 = w.gc.screenHeight - size - 14;
-        Keybinds.Action[] keys = {Keybinds.Action.ITEM_1, Keybinds.Action.ITEM_2, Keybinds.Action.ITEM_3};
+        Action[] keys = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
         for (int i = 0; i < Item.SLOTS; i++) {
             Item it = Item.ofSlot(i);
             int x = x0 + i * (size + gap), n = save.count(it);
@@ -208,7 +209,7 @@ public final class Hud {
 
     /** News of the rival shamans: the last lines, bottom right above the minimap, fading after 8 s. */
     private static void drawEvents(Graphics2D g2, World w) {
-        int y = w.minimap.isWorldMap() ? 120 : w.gc.screenHeight - 232;
+        int y = Minimap.of(w).isWorldMap() ? 120 : w.gc.screenHeight - 232;
         java.util.List<World.Event> list = new java.util.ArrayList<>(w.events);
         for (int i = list.size() - 1; i >= 0; i--) {
             World.Event e = list.get(i);
@@ -224,7 +225,7 @@ public final class Hud {
         }
     }
 
-    public static void draw(Graphics2D g2, World w) {
+    public static void draw(Graphics2D g2, World w, com.example.app.GameCanvas gc) {
         Unit p = w.player;
         if (p == null) {
             return;
@@ -282,9 +283,9 @@ public final class Hud {
         Gui.text(g2, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, Gui.SMALL, ready >= 1 ? Color.WHITE : Gui.MUTED);
         // The order about rival shamans (Adventure with bots): a button and its key
         if (!w.bots.isEmpty() && w.player != null && !w.player.dead) {
-            String k = Keybinds.first(Keybinds.Action.RIVALS);
+            String k = Keybinds.first(Action.RIVALS);
             String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
-            if (Gui.button(w.gc, g2, dx, dy - 52, 150, 28, label, true)) {
+            if (Gui.button(gc, g2, dx, dy - 52, 150, 28, label, true)) {
                 w.attackRivals = !w.attackRivals;
             }
             if (w.attackRivals) {
@@ -293,8 +294,8 @@ public final class Hud {
             }
         }
         drawAbilities(g2, w);
-        w.minimap.draw(g2, w);
+        Minimap.of(w).draw(g2, w);
         drawEvents(g2, w);
-        Gui.textRight(g2, "[" + Keybinds.first(Keybinds.Action.HEROES) + "] Heroes   [" + Keybinds.first(Keybinds.Action.BESTIARY) + "] Bestiary   [" + Keybinds.first(Keybinds.Action.MAP) + "] Map   [" + Keybinds.first(Keybinds.Action.PAUSE) + "] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 12, Gui.SMALL, Gui.MUTED);
+        Gui.textRight(g2, "[" + Keybinds.first(Action.HEROES) + "] Heroes   [" + Keybinds.first(Action.BESTIARY) + "] Bestiary   [" + Keybinds.first(Action.MAP) + "] Map   [" + Keybinds.first(Action.PAUSE) + "] Pause", w.gc.screenWidth - 12, w.gc.screenHeight - 12, Gui.SMALL, Gui.MUTED);
     }
 }

@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.game.WorldRenderer;
 import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
@@ -20,13 +21,13 @@ public class TitleScreen implements Screen {
 
     public TitleScreen(GameCanvas gc) {
         this.gc = gc;
-        world = new World(gc, new TitleMode());
+        world = new World(gc.host, new TitleMode());
         world.start();
     }
 
     @Override
     public void update(double dt) {
-        com.example.app.debug.DevMode.checkSecret(gc);
+        com.example.app.debug.DevKeys.checkSecret(gc);
         com.example.app.debug.DevMode.noticeTimer = Math.max(0, com.example.app.debug.DevMode.noticeTimer - dt);
         world.update(dt);
         if (achievements && gc.keyH.backPressed()) {
@@ -54,7 +55,7 @@ public class TitleScreen implements Screen {
         if (com.example.app.debug.DevMode.noticeTimer > 0) {
             Gui.textCentered(g2, "Debug mode unlocked: F12 panel, F10 overlays (this session)", cx, 190, Gui.BODY_BOLD, new Color(120, 230, 140));
         }
-        if (!gc.editorMode) Gui.textCentered(g2, "Move " + Keybinds.first(Keybinds.Action.UP) + Keybinds.first(Keybinds.Action.LEFT) + Keybinds.first(Keybinds.Action.DOWN) + Keybinds.first(Keybinds.Action.RIGHT) + "   Dash " + Keybinds.first(Keybinds.Action.DASH) + "   Abilities " + Keybinds.first(Keybinds.Action.RALLY) + "-" + Keybinds.first(Keybinds.Action.SPIRIT_BOLT) + "   Heroes " + Keybinds.first(Keybinds.Action.HEROES) + "   Bestiary " + Keybinds.first(Keybinds.Action.BESTIARY) + "   Map " + Keybinds.first(Keybinds.Action.MAP) + "   Music " + Keybinds.first(Keybinds.Action.MUSIC), cx, gc.screenHeight - 44, Gui.SMALL, Gui.MUTED);
+        if (!gc.editorMode) Gui.textCentered(g2, "Move " + Keybinds.first(Action.UP) + Keybinds.first(Action.LEFT) + Keybinds.first(Action.DOWN) + Keybinds.first(Action.RIGHT) + "   Dash " + Keybinds.first(Action.DASH) + "   Abilities " + Keybinds.first(Action.RALLY) + "-" + Keybinds.first(Action.SPIRIT_BOLT) + "   Heroes " + Keybinds.first(Action.HEROES) + "   Bestiary " + Keybinds.first(Action.BESTIARY) + "   Map " + Keybinds.first(Action.MAP) + "   Music " + Keybinds.first(Action.MUSIC), cx, gc.screenHeight - 44, Gui.SMALL, Gui.MUTED);
         com.example.app.game.Records records = com.example.app.game.Records.get();
         if (records.endlessRuns > 0 || records.endlessBestScore > 0) {
             Gui.text(g2, "Endless best " + records.endlessBestScore + " (wave " + records.endlessBestWave + ")", 16, gc.screenHeight - 16, Gui.SMALL, Gui.MUTED);

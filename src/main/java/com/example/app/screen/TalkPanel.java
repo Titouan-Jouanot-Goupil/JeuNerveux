@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.game.SaveData;
@@ -122,7 +123,7 @@ public final class TalkPanel {
         if (Gui.button(gc, g2, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true)) {
             return false;
         }
-        Gui.textCentered(g2, "Esc / " + Keybinds.first(Keybinds.Action.TALK) + ": leave", sw / 2, py + ph - 8, Gui.SMALL, Gui.MUTED);
+        Gui.textCentered(g2, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, Gui.SMALL, Gui.MUTED);
         return true;
     }
 

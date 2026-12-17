@@ -2032,7 +2032,7 @@ public final class BalanceSim {
             String target = sandbox(t) ? "sandbox" : isEntry(t) ? "-" : pct(insideTarget(t));
             System.out.printf(Locale.ROOT, "| %.2f | %s | %d | %s | %s | %s | %d | %d | %d-%d | %s %s | %s |%n", t.rung, t.displayName, t.zone + 1,
                     last == null ? "-" : String.format(Locale.ROOT, "x%.2f", Math.pow(2, t.rung - last.rung)),
-                    com.example.app.ui.Gui.num(t.hp), com.example.app.ui.Gui.num(t.dmg),
+                    com.example.app.core.Text.num(t.hp), com.example.app.core.Text.num(t.dmg),
                     e[0], prev == null ? 0 : e[1], t.packMin, t.packMax, prev == null ? "shaman alone" : prev.displayName, w1, target);
             last = t;
         }
@@ -2044,7 +2044,7 @@ public final class BalanceSim {
             double strongest = power(AnimalType.strongestOf(t.zone), "tamed", 0);
             System.out.printf(Locale.ROOT, "| %d | %s | x%.1f | x%.1f | %s | %s | %s | %s | %s |%n", t.zone + 1, t.displayName,
                     power(t, "tamed", 0) / strongest, power(t, "wild", 0) / power(t, "tamed", 0),
-                    com.example.app.ui.Gui.num(t.hp), com.example.app.ui.Gui.num(t.dmg), pct(eliteWin(t, 1, TRIALS)),
+                    com.example.app.core.Text.num(t.hp), com.example.app.core.Text.num(t.dmg), pct(eliteWin(t, 1, TRIALS)),
                     pct(eliteWin(t, 1, TRIALS, AnimalType.weakestOf(t.zone))), sandbox(t) ? "sandbox" : pct(eliteTarget(t)));
         }
 
@@ -2091,7 +2091,7 @@ public final class BalanceSim {
         System.out.println("|---|---|---|---|---|---|");
         for (int level = 1; level <= 41; level += level < 8 ? 1 : 4) {
             double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level);
-            System.out.printf(Locale.ROOT, "| %d | %s | %s | %s |%n", level, com.example.app.ui.Gui.num(hp), hitsOf(level, hp), hitsOf(level + 1, hp));
+            System.out.printf(Locale.ROOT, "| %d | %s | %s | %s |%n", level, com.example.app.core.Text.num(hp), hitsOf(level, hp), hitsOf(level + 1, hp));
         }
     }
 

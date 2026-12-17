@@ -1,7 +1,6 @@
 package com.example.app.tile;
 
-import com.example.app.GameCanvas;
-import com.example.app.event.component.ComponentChangeMap;
+import com.example.app.core.Host;
 import com.example.app.utils.*;
 import com.example.app.world.RegionTiles;
 import com.example.app.world.WorldInfo;
@@ -12,7 +11,7 @@ import com.example.app.world.WorldInfo;
  */
 public class TileManager {
 
-    final GameCanvas gc;
+    final Host gc;
 
     // WORLD VARIABLES
     private int maxWorldCol, maxWorldRow, layerCount;
@@ -46,7 +45,7 @@ public class TileManager {
     /** The display listening to tile changes, or null. */
     public Listener listener;
 
-    public TileManager(GameCanvas gc){
+    public TileManager(Host gc){
         this.gc = gc;
 
         // Tile types
@@ -315,8 +314,7 @@ public class TileManager {
         FileUtils.loadMap(map, mapName);
         setTileMap(map);
 
-        gc.eventChangeMap.trigger(new ComponentChangeMap(mapName, spawnableTiles));
-        gc.uiM.uiMap.initMap(tileMap);
+        gc.display.mapLoaded(mapName, spawnableTiles, tileMap);
     }
 
     public void setTileMap(TileMap map) {

@@ -1,8 +1,8 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.GameCanvas;
 import com.example.app.handler.Keybinds;
-import com.example.app.handler.Keybinds.Action;
 import com.example.app.ui.Gui;
 
 import java.awt.*;

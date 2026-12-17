@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
@@ -82,7 +83,7 @@ public final class LeaderboardPanel {
                     friend ? new Color(130, 230, 140) : foe ? new Color(255, 110, 90) : Gui.MUTED);
             y += rowH;
         }
-        Gui.textCentered(g2, "Esc / " + Keybinds.first(Keybinds.Action.LEADERBOARD) + ": close   Kills of all runs (a death keeps them)",
+        Gui.textCentered(g2, "Esc / " + Keybinds.first(Action.LEADERBOARD) + ": close   Kills of all runs (a death keeps them)",
                 sw / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
     }
 

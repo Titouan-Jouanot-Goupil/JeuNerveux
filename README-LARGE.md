@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.2.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.3.jar
 ```
 
 ### Launch options
@@ -795,7 +795,8 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 ```
 src/main/java/com/example/app/
   Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
-  core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette)
+  core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette;
+                          5.0.3: Host, Input, Action, Text)
   GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
                           draws into a 768x576 picture scaled to the window in fullscreen
   screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
@@ -875,6 +876,10 @@ src/main/resources/
   pickups, effects, behaviours, wind, boss call, huts, weather, birds, phoenix, shrines, the modes' overlays
   (`GameModeRenderer` dispatches them); `tile/TileRenderer` holds the map's chunk cache and tile pictures and hears of
   changed tiles through `TileManager.Listener`.
+- 5.0.3: the rules no longer hold the game window. `core.Host` gives them what they need (tile and view sizes, the map,
+  the camera to follow, the player's controls as `core.Input`, two hooks: run ended, map loaded); `GameCanvas` makes it.
+  The actions (`core.Action`) are the rules'; the keys bound to them stay the desktop's (`handler.Keybinds`). The minimap
+  is kept by the desktop (`Minimap.of(world)`).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

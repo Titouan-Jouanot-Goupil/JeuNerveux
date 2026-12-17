@@ -1,6 +1,8 @@
 package com.example.app.handler;
 
 import java.awt.event.KeyEvent;
+import com.example.app.core.Action;
+import com.example.app.core.Input;
 import java.awt.event.KeyListener;
 
 /**
@@ -8,7 +10,7 @@ import java.awt.event.KeyListener;
  * AWT events are latched and only published to the game at the start of each frame
  * ({@link #beginFrame()}), so a key tapped between two frames is never lost.
  */
-public class KeyHandler implements KeyListener {
+public class KeyHandler extends Input implements KeyListener {
 
     // STATIC
     public final static int ERASE = 8;
@@ -30,9 +32,6 @@ public class KeyHandler implements KeyListener {
     /** Set while the Controls screen waits for a key: actions do not fire. */
     public boolean capturing;
 
-    // Legacy fields kept for the map editor tools
-    public boolean upPressed, leftPressed, downPressed, rightPressed;
-
     /** Called once at the start of every frame by the game loop. */
     public synchronized void beginFrame() {
         for (int i = 0; i < KEY_COUNT; i++) {
@@ -49,10 +48,10 @@ public class KeyHandler implements KeyListener {
                 firstPressed = i;
             }
         }
-        upPressed = isDown(Keybinds.Action.UP);
-        downPressed = isDown(Keybinds.Action.DOWN);
-        leftPressed = isDown(Keybinds.Action.LEFT);
-        rightPressed = isDown(Keybinds.Action.RIGHT);
+        upPressed = isDown(Action.UP);
+        downPressed = isDown(Action.DOWN);
+        leftPressed = isDown(Action.LEFT);
+        rightPressed = isDown(Action.RIGHT);
     }
 
     /** The keys that went down count for one step only: several steps in this frame (debug game speed, 4.20.44). */
@@ -61,18 +60,32 @@ public class KeyHandler implements KeyListener {
     }
 
     /** True while one of the keys of the action is held. */
-    public boolean isDown(Keybinds.Action a) {
+    @Override
+    public boolean isDown(Action a) {
         return Keybinds.anyDown(this, a);
     }
 
     /** True only during the frame where one of the keys of the action went down. */
-    public boolean isPressed(Keybinds.Action a) {
+    @Override
+    public boolean isPressed(Action a) {
         return Keybinds.anyPressed(this, a);
+    }
+
+    /** The debug fast move: C held. */
+    @Override
+    public boolean boostHeld() {
+        return isDown(KeyEvent.VK_C);
+    }
+
+    /** First key of an action: "T". */
+    @Override
+    public String name(Action a) {
+        return Keybinds.first(a);
     }
 
     /** Pause / back: Escape (always) or the keys of the Pause action. */
     public boolean backPressed() {
-        return !capturing && (isPressed(KeyEvent.VK_ESCAPE) || isPressed(Keybinds.Action.PAUSE));
+        return !capturing && (isPressed(KeyEvent.VK_ESCAPE) || isPressed(Action.PAUSE));
     }
 
     /** Code of a key that went down this frame (the Controls screen waits for one), or -1. */

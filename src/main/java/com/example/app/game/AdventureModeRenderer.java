@@ -73,17 +73,17 @@ public final class AdventureModeRenderer {
 
         // Merchants: the trade prompt
         int flock = self.merchants.tradeable();
-        if (flock >= 0 && !self.w.ending && !self.w.minimap.isWorldMap()) {
-            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
+        if (flock >= 0 && !self.w.ending && !Minimap.of(self.w).isWorldMap()) {
+            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
             Gui.panel(g2, cx - 170, self.w.gc.screenHeight - 118, 340, 30);
             Gui.textCentered(g2, prompt, cx, self.w.gc.screenHeight - 98, Gui.BODY_BOLD, AwtColor.of(Merchants.COLORS[flock]));
         }
 
         // Camp hut: heroes are changed and camp upgrades bought here (4.20.13, #12)
-        if (flock < 0 && !self.w.ending && !self.w.minimap.isWorldMap() && self.atCampHut()) {
-            String camp = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.CAMP) + "] Camp upgrades";
+        if (flock < 0 && !self.w.ending && !Minimap.of(self.w).isWorldMap() && self.atCampHut()) {
+            String camp = "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.CAMP) + "] Camp upgrades";
             String prompt = self.w.heroes.unlockedCount() > 0
-                    ? "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] Heroes   " + camp
+                    ? "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.HEROES) + "] Heroes   " + camp
                     : camp + " at the camp hut";
             Gui.panel(g2, cx - 170, self.w.gc.screenHeight - 118, 340, 30);
             Gui.textCentered(g2, prompt, cx, self.w.gc.screenHeight - 98, Gui.BODY_BOLD, new Color(140, 220, 140));

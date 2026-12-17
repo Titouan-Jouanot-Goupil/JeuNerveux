@@ -1,28 +1,33 @@
 package com.example.app;
 
+import com.example.app.core.Host;
+import com.example.app.event.component.ComponentChangeMap;
 import com.example.app.event.Event;
 import com.example.app.event.IEvent;
 import com.example.app.game.FreeRoamMode;
 import com.example.app.game.GameMode;
+import com.example.app.game.World;
 import com.example.app.handler.KeyHandler;
 import com.example.app.handler.MouseHandler;
 import com.example.app.handler.MouseMotionHandler;
 import com.example.app.screen.PlayScreen;
+import com.example.app.screen.RunEndScreen;
 import com.example.app.screen.Screen;
 import com.example.app.screen.TitleScreen;
 import com.example.app.tile.LoadMapManager;
 import com.example.app.tile.MapCreateManager;
 import com.example.app.tile.MapDrawerManager;
 import com.example.app.tile.TileManager;
+import com.example.app.tile.TileMap;
 import com.example.app.ui.Gui;
 import com.example.app.ui.UIManager;
+import com.example.app.utils.ILinkedList;
 
 import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferStrategy;
 
-
-public class GameCanvas extends Canvas implements Runnable {
+public class GameCanvas extends Canvas implements Runnable, Host.Display {
 
     // SCREEN SETTINGS
     private final int originalTileSize = 16;
@@ -60,6 +65,9 @@ public class GameCanvas extends Canvas implements Runnable {
     public final MouseHandler mouseH = new MouseHandler();
     public final MouseMotionHandler mouseMH = new MouseMotionHandler();
 
+    // RULES' HOST (5.0.x: what the rules see of this window)
+    public final Host host;
+
     // MAP
     public final TileManager tileM;
     public final MapDrawerManager mapDrawerM;
@@ -71,9 +79,6 @@ public class GameCanvas extends Canvas implements Runnable {
 
     // SOUND
     private final Sound music = new Sound();
-
-    // CAMERA
-    public ITrackable tracked;
 
     // SCREENS
     private Screen screen;
@@ -129,8 +134,10 @@ public class GameCanvas extends Canvas implements Runnable {
         addMouseWheelListener(mouseH);
         setFocusTraversalKeysEnabled(false);
 
+        host = new Host(tileSize, screenWidth, screenHeight, editorMode, keyH, this);
         uiM = new UIManager(this);
-        tileM = new TileManager(this);
+        tileM = new TileManager(host);
+        host.tileM = tileM;
         loadMapM = new LoadMapManager(this);
         mapCreateM = new MapCreateManager(this);
         mapDrawerM = new MapDrawerManager(this);
@@ -147,8 +154,15 @@ public class GameCanvas extends Canvas implements Runnable {
         playMusic(Sound.THEME);
     }
 
-    public void setTracked(ITrackable tracked) {
-        this.tracked = tracked;
+    @Override
+    public void runEnded(World w) {
+        setScreen(new RunEndScreen(this, w));
+    }
+
+    @Override
+    public void mapLoaded(String mapName, ILinkedList<Integer> spawnableTiles, TileMap tileMap) {
+        eventChangeMap.trigger(new ComponentChangeMap(mapName, spawnableTiles));
+        uiM.uiMap.initMap(tileMap);
     }
 
     // ------------------------------------------------------------------ SCREENS
@@ -303,11 +317,11 @@ public class GameCanvas extends Canvas implements Runnable {
             showDebug = !showDebug;
         }
         Runnable toggle = fullscreenToggle;
-        if (toggle != null && keyH.isPressed(com.example.app.handler.Keybinds.Action.FULLSCREEN) && !keyH.capturing) {
+        if (toggle != null && keyH.isPressed(com.example.app.core.Action.FULLSCREEN) && !keyH.capturing) {
             javax.swing.SwingUtilities.invokeLater(toggle);
         }
         // Not while a key or a text is being typed (debug panel, controls), like F11 (4.20.5, #26)
-        if (keyH.isPressed(com.example.app.handler.Keybinds.Action.MUSIC) && !keyH.capturing) {
+        if (keyH.isPressed(com.example.app.core.Action.MUSIC) && !keyH.capturing) {
             musicOn = !musicOn;
             if (musicOn) {
                 playMusic(Sound.THEME);

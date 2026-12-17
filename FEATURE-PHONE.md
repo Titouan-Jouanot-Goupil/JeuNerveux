@@ -18,7 +18,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   longer use Swing), pushed. 5.0.1 = step 1b (the user: "Go for it. As long as the game is the same as before its fine"):
   effects, news lines, rival, flock, projectile and side colours, effect fonts. Then the user: "Do every step of step 1 and
   commit every time": 5.0.2 = step 1d (drawing out of the rule classes; done before 1c, since the drawing is what uses the
-  window's screen size most). Next: 1c.
+  window's screen size most). 5.0.3 = step 1c (the rules no longer hold the window, keys or screens). Next: 1e, 1f,
+  1g, 1h (HANDOFF-PHONE.md "Step 1: what is left").
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -34,8 +35,14 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      `Merchants.COLORS`, `Unit.sideColor`, `Projectile.color`, the effect colour constants of World, Behaviors, Abilities,
      BossCall, Diplomacy, HeroRoster. Swing-free now: Abilities, Achievements, HeroRoster, BotBrain, BotShaman, Diplomacy,
      Personality, AnimalType.
-   - 1c. `GameCanvas` out of the rules: `World.gc` (screen size, tile size, key handler, tile manager) behind a small host
-     interface; key labels (`Keybinds.first`) behind it too.
+   - 1c. `GameCanvas` out of the rules. DONE 5.0.3: `core.Host` (tile size, view size, editor flag, map, tracked camera,
+     the player's `core.Input`, `Host.Display` hooks: run ended, map loaded); `GameCanvas` makes it and is its display.
+     `World.gc`, `TileManager.gc`, `Camera.gc` are Hosts (field name kept, so `gc.tileM` lines are unchanged).
+     `core.Action` = the old `Keybinds.Action` (labels; order and names = keys.properties); the default keys stay in
+     `Keybinds.defaults`. `KeyHandler extends core.Input` (movement snapshot, isDown/isPressed, `boostHeld` = C, `name` =
+     first key). `core.Text.num` (was `Gui.num`, which now calls it). Minimap out of `World`: `World.view` slot,
+     `Minimap.of(world)`. `DevMode`'s key checks moved to `debug.DevKeys`. `Hud.draw` takes the window for its button.
+     `ITrackable.getCameraWorldPosition` (unused, used the editor's Vector2D) removed.
    - 1d. Drawing out of the rule classes. DONE 5.0.2: one `<Class>Renderer` per rule class, in the same package (it reads
      the rule object's package-private state; at 1h the rules move to their own source folder, the renderers stay on the
      desktop side): World, Unit, Projectile, Pickup, Effects, Behaviors, Mistral, BossCall, CampHut, Weather, Merchants,
@@ -94,6 +101,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   become static with a first parameter `self`); `fixsym.pl <Renderer:Source.java>...` compiles and applies the compiler's
   errors: `self.` / `Class.` before members of the source class, private members opened to the package, calls redirected
   (`x.draw(...)` to `XRenderer.draw(x, ...)`), imports of renderers. Code moves word for word, so behaviour is unchanged.
+- 5.0.3 checked: against 5.0.1 on the three scenarios (48/48 frames, 135/135 fingerprints); against 5.0.2 on Endless
+  runs that end (`SEC=240 same2.sh v502c v503a end3 -Djn.mode=endless -Djn.god=false -Djn.autopilot.mode=play`: four runs
+  ended, end and camp screens, 49/49 frames, 114/114 fingerprints).
 - 5.0.2 checked: 5.0.1 and 5.0.2 (same version label): main bench 16/16 frames and 45/45 fingerprints identical; also
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
 
@@ -101,7 +111,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - mv.pl's first member pattern let leading spaces count as a type, so it took two call lines inside World.draw as
   declarations: a declaration must now start right at the 4-space class indent (`(?=\S)`).
 - A "tidy" pass that added blank lines between members also hit field declarations with parentheses in 30 untouched
-  files: every lone blank line it added outside the renderers was removed again (from `git diff -U0`).
+  files: every lone blank line it added outside the renderers was removed again (from `git diff -U0`). It did it again in
+  1c: its blank-line rule is now removed (`unblank.pl` undoes such lines).
+- fixsym's `Class.` prefix also rewrote words inside a string and a comment (DevKeys' "debug mode unlocked" message):
+  fixed by hand; read moved files' diffs for words that are also member names.
 
 ## Untested ideas
 - Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all.

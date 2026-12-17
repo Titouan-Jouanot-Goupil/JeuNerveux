@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Action;
 import com.example.app.ui.AwtColor;
 import com.example.app.handler.Keybinds;
 import com.example.app.ui.Gui;
@@ -16,6 +17,16 @@ import java.awt.image.BufferedImage;
  * 4.20.15, #25) darkened but visible with its gates, lairs, elite spots and bosses, the rest dark; zone names once entered.
  */
 public final class Minimap {
+    /** The minimap of a world (kept in its display slot, made on first use). */
+    public static Minimap of(World w) {
+        if (w.view instanceof Minimap m) {
+            return m;
+        }
+        Minimap made = new Minimap();
+        w.view = made;
+        return made;
+    }
+
 
     private static final int SMALL = 180;
     private static final int LOCAL_TILES = 320;
@@ -542,9 +553,9 @@ public final class Minimap {
         g2.setColor(Gui.PANEL_BORDER);
         g2.setStroke(new BasicStroke(2f));
         g2.drawRect(x0, y0, dw, dh);
-        Gui.text(g2, "World map  [" + Keybinds.first(Keybinds.Action.MAP) + "]", x0, y0 - 8, Gui.H2, Gui.GOLD);
+        Gui.text(g2, "World map  [" + Keybinds.first(Action.MAP) + "]", x0, y0 - 8, Gui.H2, Gui.GOLD);
         String hint = String.format(java.util.Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
-                Keybinds.first(Keybinds.Action.MAP_ZOOM_IN), Keybinds.first(Keybinds.Action.MAP_ZOOM_OUT));
+                Keybinds.first(Action.MAP_ZOOM_IN), Keybinds.first(Action.MAP_ZOOM_OUT));
         Gui.text(g2, hint, x0 + dw - g2.getFontMetrics(Gui.SMALL).stringWidth(hint), y0 - 8, Gui.SMALL, Gui.MUTED);
         g2.clipRect(x0, y0, dw, dh);
 

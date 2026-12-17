@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.ui.AwtColor;
 import com.example.app.GameCanvas;
 import com.example.app.debug.DevMode;
@@ -91,7 +92,7 @@ public final class ShopPanel {
         if (flash != null && System.nanoTime() / 1e9 < flashUntil) {
             Gui.textCentered(g2, flash, sw / 2, y + 18, Gui.BODY_BOLD, Gui.GOLD);
         }
-        Gui.textCentered(g2, "Esc / " + Keybinds.first(Keybinds.Action.INTERACT) + ": leave", sw / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
+        Gui.textCentered(g2, "Esc / " + Keybinds.first(Action.INTERACT) + ": leave", sw / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
     }
 
     /** What zone z's piece does from level 0 to 20, without any health or damage number (UI-10, UI-11; F10 shows them). */
@@ -145,11 +146,11 @@ public final class ShopPanel {
         return true;
     }
 
-    private static Keybinds.Action slotAction(int slot) {
+    private static Action slotAction(int slot) {
         return switch (slot) {
-            case 0 -> Keybinds.Action.ITEM_1;
-            case 1 -> Keybinds.Action.ITEM_2;
-            default -> Keybinds.Action.ITEM_3;
+            case 0 -> Action.ITEM_1;
+            case 1 -> Action.ITEM_2;
+            default -> Action.ITEM_3;
         };
     }
 

@@ -569,7 +569,7 @@ public final class Diplomacy {
         }
         if (o == Unit.TEAM_PLAYER) {
             offerUntil[b.team] = w.time + 30;
-            b.say(line + " [" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.TALK) + "]");
+            b.say(line + " [" + w.gc.input.name(com.example.app.core.Action.TALK) + "]");
             System.out.printf("[BOT] %s offers the player an alliance%n", b.name);
             return;
         }

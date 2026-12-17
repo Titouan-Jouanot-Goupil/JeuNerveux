@@ -109,7 +109,7 @@ public final class WorldRenderer {
                     Gui.textCentered(g2, rel, nx, ny - 13, Gui.SMALL, friend ? new Color(130, 230, 140) : new Color(255, 110, 90));
                 }
                 if (self.player != null && !self.player.dead && s.distanceTo(self.player) < com.example.app.screen.TalkPanel.REACH_TILES * self.ts) {
-                    Gui.textCentered(g2, "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), Gui.SMALL_BOLD, Color.WHITE);
+                    Gui.textCentered(g2, "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), Gui.SMALL_BOLD, Color.WHITE);
                 }
             }
         }

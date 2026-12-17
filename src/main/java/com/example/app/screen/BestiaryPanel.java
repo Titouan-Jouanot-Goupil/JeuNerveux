@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.GameCanvas;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Assets;
@@ -240,7 +241,7 @@ public final class BestiaryPanel {
     }
 
     private static void footer(GameCanvas gc, Graphics2D g2, int bottom) {
-        Gui.textCentered(g2, "[" + Keybinds.first(Keybinds.Action.BESTIARY) + "] or [Esc] to close",
+        Gui.textCentered(g2, "[" + Keybinds.first(Action.BESTIARY) + "] or [Esc] to close",
                 gc.screenWidth / 2, bottom - 10, Gui.SMALL, Gui.MUTED);
     }
 }

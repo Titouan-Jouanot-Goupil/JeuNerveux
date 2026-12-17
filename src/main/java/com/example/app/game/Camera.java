@@ -1,15 +1,15 @@
 package com.example.app.game;
 
-import com.example.app.GameCanvas;
+import com.example.app.core.Host;
 import com.example.app.ITrackable;
 
 /** Smoothly follows a point and clamps to the map borders. */
 public class Camera implements ITrackable {
 
-    private final GameCanvas gc;
+    private final Host gc;
     private double x, y;
 
-    public Camera(GameCanvas gc) {
+    public Camera(Host gc) {
         this.gc = gc;
     }
 

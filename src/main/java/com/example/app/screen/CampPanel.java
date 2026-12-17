@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.GameCanvas;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
@@ -119,6 +120,6 @@ public final class CampPanel {
         }
         int bw = 200;
         return !Gui.button(gc, g2, px + pw - bw - 16, by, bw, 36,
-                "Close  [" + Keybinds.first(Keybinds.Action.CAMP) + " / Esc]", true);
+                "Close  [" + Keybinds.first(Action.CAMP) + " / Esc]", true);
     }
 }

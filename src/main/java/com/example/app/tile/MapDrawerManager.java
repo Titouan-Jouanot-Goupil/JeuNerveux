@@ -70,8 +70,8 @@ public class MapDrawerManager implements IListener {
         if (uiFrame.isShow()){
             // Allow to draw tiles
             if (!gc.uiM.isMouseOverUI() && gc.mouseH.leftClickPressed){
-                int worldX = (gc.mouseMH.getScreenX() + gc.tracked.getCameraWorldX()) / gc.tileSize;
-                int worldY = (gc.mouseMH.getScreenY() + gc.tracked.getCameraWorldY()) / gc.tileSize;
+                int worldX = (gc.mouseMH.getScreenX() + gc.host.tracked.getCameraWorldX()) / gc.tileSize;
+                int worldY = (gc.mouseMH.getScreenY() + gc.host.tracked.getCameraWorldY()) / gc.tileSize;
 
                 if (worldX > gc.tileM.getMaxWorldCol() - 1 || worldX < 0 || worldY > gc.tileM.getMaxWorldRow() - 1 || worldY < 0){
                     return;

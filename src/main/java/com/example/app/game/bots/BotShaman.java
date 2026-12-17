@@ -2,6 +2,7 @@ package com.example.app.game.bots;
 
 import com.example.app.core.Rgb;
 import com.example.app.core.Palette;
+import com.example.app.core.Text;
 import com.example.app.game.Abilities;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
@@ -14,7 +15,6 @@ import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
-import com.example.app.ui.Gui;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -2055,6 +2055,6 @@ public final class BotShaman {
     /** One line for the debug panel and the leaderboard. */
     public String summary() {
         return String.format(Locale.ROOT, "%s (%s) lv %d, zone %d, army %d/%d, power %s, %s", name, personality.displayName,
-                level, zone + 1, armySize(), armyCap(), Gui.num(power()), dead ? "back in " + (int) respawnTimer + " s" : goal);
+                level, zone + 1, armySize(), armyCap(), Text.num(power()), dead ? "back in " + (int) respawnTimer + " s" : goal);
     }
 }

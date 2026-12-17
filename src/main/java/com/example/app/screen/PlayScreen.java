@@ -1,5 +1,7 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
+import com.example.app.game.Minimap;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.GameModeRenderer;
 import com.example.app.GameCanvas;
@@ -9,7 +11,6 @@ import com.example.app.game.Hud;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
-import com.example.app.handler.Keybinds.Action;
 import com.example.app.ui.Gui;
 
 import java.awt.*;
@@ -37,13 +38,13 @@ public class PlayScreen implements Screen {
 
     public PlayScreen(GameCanvas gc, GameMode mode) {
         this.gc = gc;
-        world = new World(gc, mode);
+        world = new World(gc.host, mode);
         world.start();
     }
 
     @Override
     public void update(double dt) {
-        com.example.app.debug.DevMode.handleKeys(gc);
+        com.example.app.debug.DevKeys.handleKeys(gc);
         if (com.example.app.debug.DevMode.available()) {
             DebugPanel.update(gc, world);
         }
@@ -120,23 +121,23 @@ public class PlayScreen implements Screen {
                 achievements = false;
             }
             if (gc.keyH.isPressed(Action.MAP)) {
-                world.minimap.cycle();
+                Minimap.of(world).cycle();
             }
-            if (world.minimap.isWorldMap()) {
+            if (Minimap.of(world).isWorldMap()) {
                 // World map zoom: wheel (around the pointer) or the zoom keys (around the view centre)
                 if (gc.mouseH.wheel != 0) {
-                    world.minimap.zoomBy(Math.pow(1.25, -gc.mouseH.wheel), gc.mouseMH.getScreenX(), gc.mouseMH.getScreenY());
+                    Minimap.of(world).zoomBy(Math.pow(1.25, -gc.mouseH.wheel), gc.mouseMH.getScreenX(), gc.mouseMH.getScreenY());
                 }
                 if (gc.keyH.isPressed(Action.MAP_ZOOM_IN)) {
-                    world.minimap.zoomBy(1.5, -1, -1);
+                    Minimap.of(world).zoomBy(1.5, -1, -1);
                 }
                 if (gc.keyH.isPressed(Action.MAP_ZOOM_OUT)) {
-                    world.minimap.zoomBy(1 / 1.5, -1, -1);
+                    Minimap.of(world).zoomBy(1 / 1.5, -1, -1);
                 }
                 // Drag with the left button to move the zoomed map
                 int mx = gc.mouseMH.getScreenX(), my = gc.mouseMH.getScreenY();
                 if (gc.mouseH.leftClickPressed && dragging && !DebugPanel.covers(gc)) {
-                    world.minimap.panBy(mx - dragX, my - dragY);
+                    Minimap.of(world).panBy(mx - dragX, my - dragY);
                 }
                 dragging = gc.mouseH.leftClickPressed;
                 dragX = mx;
@@ -177,11 +178,11 @@ public class PlayScreen implements Screen {
         boolean hudHidden = heroPanel || bestiary || camp || shop >= 0 || talk != null || achievements || leaderboard || paused;
         boolean debugPanel = com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused;
         Shape clip = g2.getClip();
-        if (debugPanel && !world.minimap.isWorldMap()) {
+        if (debugPanel && !Minimap.of(world).isWorldMap()) {
             g2.clipRect(0, 0, DebugPanel.x(gc), gc.screenHeight);     // no HUD under the see-through debug panel
         }
         if (world.mode.showHud() && !hudHidden) {
-            Hud.draw(g2, world);
+            Hud.draw(g2, world, gc);
         }
         if (!hudHidden) {
             GameModeRenderer.drawHud(world.mode, g2);

@@ -136,6 +136,7 @@ Each milestone is one commit; the version is in the commit message.
 | M127 | v5.0.0 | Port to every platform, step 1: rules colours free of Swing | Done |
 | M128 | v5.0.1 | Port step 1b: effects, news and rival colours free of Swing | Done |
 | M129 | v5.0.2 | Port step 1d: the rule classes no longer draw | Done |
+| M130 | v5.0.3 | Port step 1c: the rules no longer hold the game window | Done |
 
 ---
 
@@ -1581,6 +1582,23 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M130 — v5.0.3: port step 1c: the rules no longer hold the game window
+
+Step 1c of the port to every platform (the user: "Do every step of step 1 and commit every time").
+- **The rules no longer hold the game window.** `core.Host` gives them what they need: tile and view sizes, the map,
+  the camera to follow, the editor flag, the player's controls (`core.Input`) and two hooks (a run ended, a map was
+  loaded). The desktop's `GameCanvas` makes it and answers the hooks (end screen; map editor panels).
+- **Controls:** the actions are the rules' (`core.Action`, same names and order as keys.properties); the keys bound to
+  them stay the desktop's (`handler.Keybinds`, its default keys unchanged); the keyboard fills `core.Input` once a frame.
+- **Smaller moves:** the number text of health and damage is `core.Text.num` (the menus' `Gui.num` calls it); the
+  minimap is kept by the desktop (`Minimap.of(world)`); the debug mode's secret keys and F10/F12 moved to `debug.DevKeys`.
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: 5.0.3 against 5.0.1 built with the same version label, three seeded games (90 game seconds, a picture every
+6 s: idle in zone 4, next to a boss lair, idle in zone 1): 48/48 pictures and 135/135 simulation fingerprints identical.
+Against 5.0.2 on seeded Endless runs without god mode (240 s, four runs ended, their end and camp screens): 49/49 pictures
+and 114/114 fingerprints identical. 0 exceptions.
 
 ## M129 — v5.0.2: port step 1d: the rule classes no longer draw
 

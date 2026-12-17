@@ -1,7 +1,5 @@
 package com.example.app;
 
-import com.example.app.utils.Vector2D;
-
 public interface ITrackable {
     /// Try to keep the tracked com.example.app.entity in the center of the screen, except when it is at the edge of the map
     ///
@@ -14,10 +12,6 @@ public interface ITrackable {
     int getCameraWorldX();
 
     int getCameraWorldY();
-
-    default Vector2D getCameraWorldPosition(){
-        return new Vector2D(getCameraWorldX(), getCameraWorldY());
-    }
 
     default double calcCameraWorldX(int screenWidth, int worldWidth){
         // Top left corner of the screen

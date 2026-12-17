@@ -1,13 +1,12 @@
 package com.example.app.game;
 
+import com.example.app.core.Action;
+import com.example.app.core.Host;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
-import com.example.app.handler.Keybinds;
-import com.example.app.GameCanvas;
-import com.example.app.ui.Gui;
+import com.example.app.core.Text;
 
 import java.awt.*;
-import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 
 /**
@@ -16,7 +15,7 @@ import java.util.ArrayList;
  */
 public class World {
 
-    public final GameCanvas gc;
+    public final Host gc;
     public final int ts;
     public final GameMode mode;
 
@@ -31,7 +30,10 @@ public class World {
     public final Camera camera;
     public final Effects effects = new Effects();
     public final Army army = new Army();
-    public final Minimap minimap = new Minimap();
+
+    /** The display's own state for this world (the desktop's minimap, 5.0.x); the rules never read it. */
+    public Object view;
+
     public final Abilities abilities = new Abilities(this);
     public final ArrayList<Pickup> pickups = new ArrayList<>();
     public double potionChance = POTION_CHANCE;
@@ -214,7 +216,7 @@ public class World {
     private static final Rgb DMG_TAKEN = Rgb.of(255, 90, 80);
     private static final Rgb DMG_DEALT = Rgb.of(255, 245, 210);
 
-    public World(GameCanvas gc, GameMode mode) {
+    public World(Host gc, GameMode mode) {
         this.gc = gc;
         this.ts = gc.tileSize;
         this.mode = mode;
@@ -222,7 +224,7 @@ public class World {
         this.camera = new Camera(gc);
         this.heroes = new HeroRoster(this);
         this.behaviors = new Behaviors(this);
-        gc.setTracked(camera);
+        gc.tracked = camera;
         mode.attach(this);
     }
 
@@ -391,7 +393,7 @@ public class World {
         } else {
             endTimer -= dt;
             if (endTimer <= 0) {
-                gc.setScreen(new com.example.app.screen.RunEndScreen(gc, this));
+                gc.display.runEnded(this);
                 return;
             }
         }
@@ -570,10 +572,10 @@ public class World {
     private void playerInput(double dt) {
         Unit p = player;
         double mx = 0, my = 0;
-        if (gc.keyH.upPressed) my -= 1;
-        if (gc.keyH.downPressed) my += 1;
-        if (gc.keyH.leftPressed) mx -= 1;
-        if (gc.keyH.rightPressed) mx += 1;
+        if (gc.input.upPressed) my -= 1;
+        if (gc.input.downPressed) my += 1;
+        if (gc.input.leftPressed) mx -= 1;
+        if (gc.input.rightPressed) mx += 1;
         double len = Math.sqrt(mx * mx + my * my);
         if (len > 0) {
             p.moveX = mx / len;
@@ -581,24 +583,24 @@ public class World {
         } else {
             p.stop();
         }
-        if ((gc.editorMode || com.example.app.debug.DebugFlags.fastMove) && gc.keyH.isDown(KeyEvent.VK_C)) {
+        if ((gc.editorMode || com.example.app.debug.DebugFlags.fastMove) && gc.input.boostHeld()) {
             p.moveSpeedMul = 4;
         }
 
         // Abilities
-        if (gc.keyH.isPressed(Keybinds.Action.RALLY)) {
+        if (gc.input.isPressed(Action.RALLY)) {
             abilities.use(Abilities.RALLY);
         }
-        if (gc.keyH.isPressed(Keybinds.Action.WAR_CRY)) {
+        if (gc.input.isPressed(Action.WAR_CRY)) {
             abilities.use(Abilities.WAR_CRY);
         }
-        if (gc.keyH.isPressed(Keybinds.Action.SPIRIT_BOLT)) {
+        if (gc.input.isPressed(Action.SPIRIT_BOLT)) {
             abilities.use(Abilities.SPIRIT_BOLT);
         }
         if (mode.hasEconomy()) {
-            Keybinds.Action[] items = {Keybinds.Action.ITEM_1, Keybinds.Action.ITEM_2, Keybinds.Action.ITEM_3};
+            Action[] items = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
             for (int i = 0; i < items.length; i++) {
-                if (gc.keyH.isPressed(items[i])) {
+                if (gc.input.isPressed(items[i])) {
                     useItem(i);
                 }
             }
@@ -613,7 +615,7 @@ public class World {
                 p.moveY = 0;
             }
             p.moveSpeedMul *= 3.2;
-        } else if (gc.keyH.isPressed(Keybinds.Action.DASH) && dashCooldown <= 0) {
+        } else if (gc.input.isPressed(Action.DASH) && dashCooldown <= 0) {
             dashTimer = 0.2;
             dashCooldown = dashCooldownMax;
             effects.ring(p.x, p.y, 4, ts * 0.9, Rgb.of(200, 230, 255), 0.3);
@@ -1231,7 +1233,7 @@ public class World {
                 player.hp = Math.min(player.maxHp, player.hp + player.maxHp * Pickup.SELF_HEAL);
                 effects.ring(player.x, player.y, 4, ts * 1.5, POTION_TEXT, 0.4);
                 if (com.example.app.debug.DevMode.numbers()) {
-                    effects.text(player.x, player.y - player.px, "+" + Gui.num(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
+                    effects.text(player.x, player.y - player.px, "+" + Text.num(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
                 }
                 pickups.remove(i);
             } else if (pk.life <= 0) {
@@ -1499,9 +1501,9 @@ public class World {
         if (!com.example.app.debug.DevMode.numbers()) {
             // 4.20.45 (the user): no damage value in play, dealt or taken, only with the debug mode's F10
         } else if (victim == player) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Gui.num(amount), DMG_TAKEN);
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Text.num(amount), DMG_TAKEN);
         } else if (attacker != null && attacker == player) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Gui.num(amount), DMG_DEALT);
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Text.num(amount), DMG_DEALT);
         }
         victim.flashTimer = 0.1;
         victim.combatTimer = 0;

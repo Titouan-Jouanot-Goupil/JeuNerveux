@@ -1,5 +1,6 @@
 package com.example.app.handler;
 
+import com.example.app.core.Action;
 import com.example.app.game.SaveData;
 
 import java.awt.event.KeyEvent;
@@ -20,39 +21,34 @@ public final class Keybinds {
     public static final int SLOTS = 3;
     private static final String FILE = "keys.properties";
 
-    public enum Action {
-        UP("Move up", KeyEvent.VK_Z, KeyEvent.VK_W, KeyEvent.VK_UP),
-        DOWN("Move down", KeyEvent.VK_S, KeyEvent.VK_DOWN),
-        LEFT("Move left", KeyEvent.VK_Q, KeyEvent.VK_A, KeyEvent.VK_LEFT),
-        RIGHT("Move right", KeyEvent.VK_D, KeyEvent.VK_RIGHT),
-        DASH("Dash", KeyEvent.VK_SPACE),
-        RALLY("Rally (ability 1)", KeyEvent.VK_1, KeyEvent.VK_NUMPAD1),
-        WAR_CRY("War Cry (ability 2)", KeyEvent.VK_2, KeyEvent.VK_NUMPAD2),
-        SPIRIT_BOLT("Spirit Bolt (ability 3)", KeyEvent.VK_3, KeyEvent.VK_NUMPAD3),
-        ITEM_1("Healing Draught (item 4)", KeyEvent.VK_4, KeyEvent.VK_NUMPAD4),
-        ITEM_2("Taming Bell (item 5)", KeyEvent.VK_5, KeyEvent.VK_NUMPAD5),
-        ITEM_3("Calming Incense (item 6)", KeyEvent.VK_6, KeyEvent.VK_NUMPAD6),
-        INTERACT("Trade with merchants", KeyEvent.VK_E, KeyEvent.VK_F),
-        TALK("Talk to a rival shaman", KeyEvent.VK_T),
-        RIVALS("Army: attack rival shamans or not", KeyEvent.VK_R),
-        LEADERBOARD("Rival shamans leaderboard (debug)", KeyEvent.VK_L),
-        HEROES("Hero panel", KeyEvent.VK_H),
-        CAMP("Camp upgrades (at a camp hut)", KeyEvent.VK_U),
-        BESTIARY("Bestiary (species stats)", KeyEvent.VK_B),
-        MAP("Minimap / world map", KeyEvent.VK_M),
-        MAP_ZOOM_IN("World map: zoom in", KeyEvent.VK_ADD, KeyEvent.VK_EQUALS, KeyEvent.VK_PAGE_UP),
-        MAP_ZOOM_OUT("World map: zoom out", KeyEvent.VK_SUBTRACT, KeyEvent.VK_MINUS, KeyEvent.VK_PAGE_DOWN),
-        PAUSE("Pause / back (Esc always works)", KeyEvent.VK_P),
-        MUSIC("Music on / off", KeyEvent.VK_N),
-        FULLSCREEN("Fullscreen on / off", KeyEvent.VK_F11);
-
-        public final String label;
-        final int[] defaults;
-
-        Action(String label, int... defaults) {
-            this.label = label;
-            this.defaults = defaults;
-        }
+    /** Default keys of each action (the actions themselves are core.Action, 5.0.x). */
+    private static int[] defaults(Action a) {
+        return switch (a) {
+            case UP -> new int[]{KeyEvent.VK_Z, KeyEvent.VK_W, KeyEvent.VK_UP};
+            case DOWN -> new int[]{KeyEvent.VK_S, KeyEvent.VK_DOWN};
+            case LEFT -> new int[]{KeyEvent.VK_Q, KeyEvent.VK_A, KeyEvent.VK_LEFT};
+            case RIGHT -> new int[]{KeyEvent.VK_D, KeyEvent.VK_RIGHT};
+            case DASH -> new int[]{KeyEvent.VK_SPACE};
+            case RALLY -> new int[]{KeyEvent.VK_1, KeyEvent.VK_NUMPAD1};
+            case WAR_CRY -> new int[]{KeyEvent.VK_2, KeyEvent.VK_NUMPAD2};
+            case SPIRIT_BOLT -> new int[]{KeyEvent.VK_3, KeyEvent.VK_NUMPAD3};
+            case ITEM_1 -> new int[]{KeyEvent.VK_4, KeyEvent.VK_NUMPAD4};
+            case ITEM_2 -> new int[]{KeyEvent.VK_5, KeyEvent.VK_NUMPAD5};
+            case ITEM_3 -> new int[]{KeyEvent.VK_6, KeyEvent.VK_NUMPAD6};
+            case INTERACT -> new int[]{KeyEvent.VK_E, KeyEvent.VK_F};
+            case TALK -> new int[]{KeyEvent.VK_T};
+            case RIVALS -> new int[]{KeyEvent.VK_R};
+            case LEADERBOARD -> new int[]{KeyEvent.VK_L};
+            case HEROES -> new int[]{KeyEvent.VK_H};
+            case CAMP -> new int[]{KeyEvent.VK_U};
+            case BESTIARY -> new int[]{KeyEvent.VK_B};
+            case MAP -> new int[]{KeyEvent.VK_M};
+            case MAP_ZOOM_IN -> new int[]{KeyEvent.VK_ADD, KeyEvent.VK_EQUALS, KeyEvent.VK_PAGE_UP};
+            case MAP_ZOOM_OUT -> new int[]{KeyEvent.VK_SUBTRACT, KeyEvent.VK_MINUS, KeyEvent.VK_PAGE_DOWN};
+            case PAUSE -> new int[]{KeyEvent.VK_P};
+            case MUSIC -> new int[]{KeyEvent.VK_N};
+            case FULLSCREEN -> new int[]{KeyEvent.VK_F11};
+        };
     }
 
     private static final int[][] keys = new int[Action.values().length][SLOTS];
@@ -68,8 +64,9 @@ public final class Keybinds {
     /** Back to the default keys (not saved). */
     public static void reset() {
         for (Action a : Action.values()) {
+            int[] d = defaults(a);
             for (int s = 0; s < SLOTS; s++) {
-                keys[a.ordinal()][s] = s < a.defaults.length ? a.defaults[s] : 0;
+                keys[a.ordinal()][s] = s < d.length ? d[s] : 0;
             }
         }
     }
