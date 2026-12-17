@@ -138,6 +138,7 @@ Each milestone is one commit; the version is in the commit message.
 | M129 | v5.0.2 | Port step 1d: the rule classes no longer draw | Done |
 | M130 | v5.0.3 | Port step 1c: the rules no longer hold the game window | Done |
 | M131 | v5.0.4 | Port step 1e: the rules no longer name a sprite maker | Done |
+| M132 | v5.0.5 | Port step 1f: world pictures without Swing | Done |
 
 ---
 
@@ -1583,6 +1584,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M132 — v5.0.5: port step 1f: world pictures without Swing
+
+Step 1f of the port to every platform (the user: "Do every step of step 1 and commit every time").
+- **World pictures without Swing.** The world builder reads the world picture and writes its overview and debug
+  pictures as `core.Pixels` (a size and a list of colours). Reading and writing PNG files is the platform's
+  (`Pixels.png`): the desktop's `ui.AwtPng` does it with ImageIO, as before, set in `Main`; the `world.WorldBuilder`
+  command still works (it finds the desktop's reader by name). The minimap reads the overview file on the desktop side.
+- **The rules' compiled classes no longer name any Swing or AWT class**, nor any desktop class (window, screens, menus,
+  renderers, sprite makers).
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: the world built from the same picture by 5.0.4 and 5.0.5, with the builder command and its debug pictures (607
+files: regions, overview, preview, debug pictures) and in game from fresh saves (607 files): identical byte for byte but
+the date line of world.properties. Against 5.0.1 built with the same version label, three seeded games (idle in zone 4,
+next to a boss lair, idle in zone 1): 48/48 pictures and 135/135 simulation fingerprints identical. 0 exceptions.
 
 ## M131 — v5.0.4: port step 1e: the rules no longer name a sprite maker
 

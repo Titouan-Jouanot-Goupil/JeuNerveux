@@ -174,10 +174,18 @@ public final class TileRenderer implements TileManager.Listener {
         }
     }
 
+    private static BufferedImage readOverview(java.nio.file.Path dir) {
+        try {
+            return javax.imageio.ImageIO.read(WorldFormat.overviewFile(dir).toFile());
+        } catch (java.io.IOException e) {
+            return null;
+        }
+    }
+
     /** Overview of the map for the minimap (streamed worlds: the pre-rendered overview.png). */
     public BufferedImage renderOverview() {
         if (tm.regions != null) {
-            BufferedImage ov = WorldFormat.readOverview(tm.regions.info.dir);
+            BufferedImage ov = readOverview(tm.regions.info.dir);
             return ov != null ? ov : new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
         }
         BufferedImage image = new BufferedImage(Math.max(1, tm.getMaxWorldCol()), Math.max(1, tm.getMaxWorldRow()), BufferedImage.TYPE_INT_RGB);

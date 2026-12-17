@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.4.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.5.jar
 ```
 
 ### Launch options
@@ -796,7 +796,7 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 src/main/java/com/example/app/
   Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
   core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette;
-                          5.0.3: Host, Input, Action, Text)
+                          5.0.3: Host, Input, Action, Text; 5.0.5: Pixels)
   GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
                           draws into a 768x576 picture scaled to the window in fullscreen
   screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
@@ -882,6 +882,9 @@ src/main/resources/
   is kept by the desktop (`Minimap.of(world)`).
 - 5.0.4: the rules no longer name a sprite maker (the birds' ground poses are `Merchants`' numbers); the sprite makers
   stay on the desktop side until the phone build (atlas or pixel canvas: the user's choice then).
+- 5.0.5: the world builder works on `core.Pixels` (size and colours); reading and writing PNG files is the platform's
+  (`Pixels.png`, the desktop's `ui.AwtPng` with ImageIO, set in `Main`). The rules' compiled classes no longer name any
+  Swing or AWT class.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

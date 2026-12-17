@@ -1,9 +1,8 @@
 package com.example.app.world;
 
+import com.example.app.core.Pixels;
 import com.example.app.tile.TileRegistry;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -115,12 +114,12 @@ public final class WorldBuilder {
 
     // ================================================================== ENTRY POINTS
 
-    public static WorldInfo build(BufferedImage picture, Path dir, String sourceHash, Progress progress, List<String> report) throws IOException {
+    public static WorldInfo build(Pixels picture, Path dir, String sourceHash, Progress progress, List<String> report) throws IOException {
         return build(picture, dir, sourceHash, sourceHash, progress, report);
     }
 
     /** Build a world; layoutHash identifies its layout for the saves (see {@link #LAYOUT_VERSION}). */
-    public static WorldInfo build(BufferedImage picture, Path dir, String sourceHash, String layoutHash, Progress progress,
+    public static WorldInfo build(Pixels picture, Path dir, String sourceHash, String layoutHash, Progress progress,
                                   List<String> report) throws IOException {
         WorldBuilder b = new WorldBuilder(progress, report);
         b.layoutHash = layoutHash;
@@ -137,14 +136,14 @@ public final class WorldBuilder {
         }
         File pic = new File(args[0]).getAbsoluteFile();
         List<String> rep = new ArrayList<>();
-        WorldInfo info = build(ImageIO.read(pic), Path.of(args[1]), "dev", (w, f) -> System.out.printf("  %3.0f%% %s%n", f * 100, w), rep);
+        WorldInfo info = build(Pixels.png().read(Files.readAllBytes(pic.toPath())), Path.of(args[1]), "dev", (w, f) -> System.out.printf("  %3.0f%% %s%n", f * 100, w), rep);
         rep.forEach(System.out::println);
         File preview = new File(pic.getParentFile(), pic.getName().replaceFirst("\\.[^.]+$", "") + "_world.png");
         Files.copy(info.dir.resolve("overview.png"), preview.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         System.out.println("World " + info.cols + "x" + info.rows + ", " + info.zones + " zones -> " + info.dir + " (preview " + preview + ")");
     }
 
-    private WorldInfo run(BufferedImage img, Path dir, String sourceHash) throws IOException {
+    private WorldInfo run(Pixels img, Path dir, String sourceHash) throws IOException {
         progress.step("Reading the map", 0.02);
         classify(img);
         progress.step("Closing the walls", 0.05);
@@ -156,20 +155,20 @@ public final class WorldBuilder {
         progress.step("Tracing the roads", 0.15);
         thinRoads();
         if (Boolean.getBoolean("jn.debugWorld")) {
-            BufferedImage dbg = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_RGB);
+            Pixels dbg = new Pixels(pw, ph);
             int[] colors = {0x2F6FD6, 0x000000, 0xFF00FF, 0xFFFFFF, 0xFFFF00, 0xFF0000, 0x50A050};
             for (int i = 0; i < pw * ph; i++) {
-                dbg.setRGB(i % pw, i / pw, pskel[i] ? 0xFF0000 : colors[pcls[i]]);
+                dbg.set(i % pw, i / pw, pskel[i] ? 0xFF0000 : colors[pcls[i]]);
             }
-            ImageIO.write(dbg, "png", dir.resolveSibling("debug_skeleton.png").toFile());
+            Pixels.png().write(dbg, dir.resolveSibling("debug_skeleton.png"));
             // Zones in color, and the road drawn in each one (whatever the gate order)
-            BufferedImage zimg = new BufferedImage(pw, ph, BufferedImage.TYPE_INT_RGB);
+            Pixels zimg = new Pixels(pw, ph);
             double[] roadLen = new double[zones], cx = new double[zones], cy = new double[zones];
             int[] area = new int[zones];
             for (int i = 0; i < pw * ph; i++) {
                 int z = pcomp[i] >= 0 ? zoneOfComp[pcomp[i]] : -1;
                 int rgb = pcls[i] == SEA ? 0x2F6FD6 : z < 0 ? 0x000000 : BIOME_RGB[(z * 3) % BIOME_RGB.length] ^ (z >= BIOME_RGB.length ? 0x303030 : 0);
-                zimg.setRGB(i % pw, i / pw, pskel[i] ? 0xFFFFFF : rgb);
+                zimg.set(i % pw, i / pw, pskel[i] ? 0xFFFFFF : rgb);
                 if (z >= 0) {
                     area[z]++;
                     cx[z] += i % pw;
@@ -179,7 +178,7 @@ public final class WorldBuilder {
                     }
                 }
             }
-            ImageIO.write(zimg, "png", dir.resolveSibling("debug_zones.png").toFile());
+            Pixels.png().write(zimg, dir.resolveSibling("debug_zones.png"));
             for (int z = 0; z < zones; z++) {
                 report.add(String.format("  debug zone %d: center %.0f,%.0f, area %d px, road drawn %.0f px",
                         z + 1, cx[z] / Math.max(1, area[z]), cy[z] / Math.max(1, area[z]), area[z], roadLen[z]));
@@ -232,9 +231,9 @@ public final class WorldBuilder {
         return 2L * (ar - br) * (ar - br) + 4L * (ag - bg) * (ag - bg) + 3L * (ab - bb) * (ab - bb);
     }
 
-    private void classify(BufferedImage img) {
-        pw = img.getWidth();
-        ph = img.getHeight();
+    private void classify(Pixels img) {
+        pw = img.width;
+        ph = img.height;
         int n = pw * ph;
         pcls = new byte[n];
         pbiome = new byte[n];
@@ -242,7 +241,7 @@ public final class WorldBuilder {
         pside = new boolean[n];
         for (int y = 0; y < ph; y++) {
             for (int x = 0; x < pw; x++) {
-                int rgb = img.getRGB(x, y) & 0xFFFFFF;
+                int rgb = img.get(x, y) & 0xFFFFFF;
                 long best = Long.MAX_VALUE;
                 int cls = LAND, biome = 0;
                 for (int k = 0; k < SPECIAL_RGB.length; k++) {

@@ -19,7 +19,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   effects, news lines, rival, flock, projectile and side colours, effect fonts. Then the user: "Do every step of step 1 and
   commit every time": 5.0.2 = step 1d (drawing out of the rule classes; done before 1c, since the drawing is what uses the
   window's screen size most). 5.0.3 = step 1c (the rules no longer hold the window, keys or screens). 5.0.4 = step
-  1e (the rules no longer name a sprite maker). Next: 1f, 1g, 1h (HANDOFF-PHONE.md "Step 1: what is left").
+  1e (the rules no longer name a sprite maker). 5.0.5 = step 1f (world pictures as core pixels: no Swing left in the
+  rules' compiled classes). Next: 1g, 1h (HANDOFF-PHONE.md "Step 1: what is left").
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -55,8 +56,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      (`SkyArt.STAND/PECK/HOP/FLAP`), now `Merchants.STAND...` (SkyArt reads them). For the phone (step 2, `phone` branch,
      the user to choose): bake every sprite into a PNG atlas on desktop at build time (phones load it, no AWT), or redo
      the generators on a small pixel canvas.
-   - 1f. World building (`WorldBuilder`, `WorldFormat`, `WorldStore`: the world picture and overview PNGs) on pixel arrays,
-     PNG reading/writing behind an interface.
+   - 1f. World building. DONE 5.0.5: `core.Pixels` (width, height, `int[]` colours) and `Pixels.Png` (read bytes, write
+     a file), set by the platform at start (`Main`: `ui.AwtPng`, ImageIO as before; a command that set none looks
+     `ui.AwtPng` up by name, so `world.WorldBuilder <png> <dir>` still works). WorldBuilder reads the picture and writes
+     its debug pictures as Pixels; `WorldStore.overview` makes Pixels; `WorldFormat.overviewFile(dir)` names the file and
+     the desktop's `TileRenderer` reads it with ImageIO.
    - 1g. Java 21 APIs phones may lack: `getFirst`/`getLast` (26 uses; Android has them from Android 15); check records (14)
      and instanceof patterns (32) with the iOS toolchain early.
    - 1h. Gradle modules: `core` (no `java.awt` / `javax.swing`: the build fails if one comes back), `desktop-swing` (today's game).
@@ -103,6 +107,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   become static with a first parameter `self`); `fixsym.pl <Renderer:Source.java>...` compiles and applies the compiler's
   errors: `self.` / `Class.` before members of the source class, private members opened to the package, calls redirected
   (`x.draw(...)` to `XRenderer.draw(x, ...)`), imports of renderers. Code moves word for word, so behaviour is unchanged.
+- 5.0.5 checked: the world built from the same picture by 5.0.4 and 5.0.5, with `world.WorldBuilder` and
+  `-Djn.debugWorld=true` (607 files: regions, overview, preview, debug pictures) and in game from fresh saves (607 files):
+  identical but for the date line of world.properties; the three bench scenarios against 5.0.1 (see M132).
+  Note: an in-game build and a `WorldBuilder` command build differ (the command's layout id is "dev", and tree placement
+  is seeded from it): compare like with like.
 - 5.0.3 checked: against 5.0.1 on the three scenarios (48/48 frames, 135/135 fingerprints); against 5.0.2 on Endless
   runs that end (`SEC=240 same2.sh v502c v503a end3 -Djn.mode=endless -Djn.god=false -Djn.autopilot.mode=play`: four runs
   ended, end and camp screens, 49/49 frames, 114/114 fingerprints).

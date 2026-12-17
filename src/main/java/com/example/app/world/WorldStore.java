@@ -1,9 +1,9 @@
 package com.example.app.world;
 
+import com.example.app.core.Pixels;
 import com.example.app.tile.Tiles;
 import com.example.app.utils.FileUtils;
 
-import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -79,7 +79,7 @@ public final class WorldStore {
     /** Build the adventure world from the picture (a few seconds); the report is saved next to it. */
     public static WorldInfo buildWorld(WorldBuilder.Progress progress, java.util.List<String> report) throws IOException {
         byte[] bytes = pictureBytes();
-        java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+        Pixels img = Pixels.png().read(bytes);
         WorldInfo info = WorldBuilder.build(img, WorldFormat.worldDir(WORLD), pictureHash(bytes), layoutHash(bytes), progress, report);
         Files.write(info.dir.resolve("build_report.txt"), report);
         return info;
@@ -122,15 +122,15 @@ public final class WorldStore {
     }
 
     /** Small picture of the world, one pixel per `scale` tiles. */
-    public static BufferedImage overview(int cols, int rows, int scale, byte[] ground, byte[] decor, byte[] obstacle) {
+    public static Pixels overview(int cols, int rows, int scale, byte[] ground, byte[] decor, byte[] obstacle) {
         int w = (cols + scale - 1) / scale, h = (rows + scale - 1) / scale;
-        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Pixels img = new Pixels(w, h);
         for (int y = 0; y < h; y++) {
             for (int x = 0; x < w; x++) {
                 int c = Math.min(cols - 1, x * scale + scale / 2), r = Math.min(rows - 1, y * scale + scale / 2);
                 int i = c + r * cols;
                 int id = obstacle[i] != 0 ? obstacle[i] & 255 : (decor[i] != 0 && (decor[i] & 255) != Tiles.FLOWERS ? decor[i] & 255 : ground[i] & 255);
-                img.setRGB(x, y, TileColors.of(id));
+                img.set(x, y, TileColors.of(id));
             }
         }
         return img;

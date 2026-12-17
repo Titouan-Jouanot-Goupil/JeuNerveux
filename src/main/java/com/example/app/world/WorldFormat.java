@@ -1,10 +1,9 @@
 package com.example.app.world;
 
+import com.example.app.core.Pixels;
 import com.example.app.tile.Tiles;
 import com.example.app.utils.FileUtils;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -105,15 +104,12 @@ public final class WorldFormat {
         }
     }
 
-    public static void writeOverview(Path dir, BufferedImage image) throws IOException {
-        ImageIO.write(image, "png", dir.resolve("overview.png").toFile());
+    public static void writeOverview(Path dir, Pixels image) throws IOException {
+        Pixels.png().write(image, overviewFile(dir));
     }
 
-    public static BufferedImage readOverview(Path dir) {
-        try {
-            return ImageIO.read(dir.resolve("overview.png").toFile());
-        } catch (IOException e) {
-            return null;
-        }
+    /** The overview picture of a world (5.0.x: the display reads it). */
+    public static Path overviewFile(Path dir) {
+        return dir.resolve("overview.png");
     }
 }

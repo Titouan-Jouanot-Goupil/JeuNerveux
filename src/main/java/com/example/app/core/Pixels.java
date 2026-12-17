@@ -1,0 +1,54 @@
+package com.example.app.core;
+
+import java.io.IOException;
+import java.nio.file.Path;
+
+/**
+ * A picture as the rules see it (5.0.x, phone port step 1f): its size and its colours row by row, as 0xAARRGGBB (alpha as
+ * read; written pictures keep red, green and blue only). Reading and writing PNG files is the platform's: {@link #png}.
+ */
+public final class Pixels {
+    public final int width, height;
+    /** Colours row by row: the pixel (x, y) is {@code rgb[x + y * width]}. */
+    public final int[] rgb;
+
+    public Pixels(int width, int height) {
+        this(width, height, new int[width * height]);
+    }
+
+    public Pixels(int width, int height, int[] rgb) {
+        this.width = width;
+        this.height = height;
+        this.rgb = rgb;
+    }
+
+    public int get(int x, int y) {
+        return rgb[x + y * width];
+    }
+
+    public void set(int x, int y, int color) {
+        rgb[x + y * width] = color;
+    }
+
+    /** PNG files, read and written by the platform (the desktop: ui.AwtPng with ImageIO). */
+    public interface Png {
+        Pixels read(byte[] png) throws IOException;
+
+        void write(Pixels picture, Path file) throws IOException;
+    }
+
+    /** Set by the platform at start (desktop: Main). */
+    public static Png png;
+
+    /** The platform's PNG files; a desktop command that set none (WorldBuilder's) gets the desktop's. */
+    public static Png png() {
+        if (png == null) {
+            try {
+                png = (Png) Class.forName("com.example.app.ui.AwtPng").getDeclaredConstructor().newInstance();
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("No PNG reader: the platform must set core.Pixels.png", e);
+            }
+        }
+        return png;
+    }
+}

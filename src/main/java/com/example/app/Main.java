@@ -11,6 +11,7 @@ public class Main {
         }
         com.example.app.debug.LogCapture.install();
         com.example.app.debug.DevSeed.install();     // -Djn.seed (development, 4.20.58): replayable bench runs
+        com.example.app.core.Pixels.png = new com.example.app.ui.AwtPng();   // the rules' PNG files (5.0.x)
         System.out.println("Working dir: " + System.getProperty("user.dir"));
         System.out.println("Classpath: " + System.getProperty("java.class.path"));
         System.out.println("Java version: " + System.getProperty("java.version"));
