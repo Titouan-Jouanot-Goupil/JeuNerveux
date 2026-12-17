@@ -128,6 +128,7 @@ Each milestone is one commit; the version is in the commit message.
 | M119 | v4.20.57 | Waystone starts with the Companions only | Done |
 | M120 | v4.20.58 | Twice the frames | Done |
 | M121 | v4.20.59 | Logarithmic hero levels | Done |
+| M122 | v4.20.60 | Heroes x3 at 500 kills | Done |
 
 ---
 
@@ -1573,6 +1574,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M122 — v4.20.60: heroes x3 at 500 kills
+
+The user: "it should be faster to reach x3 power for a heroe, like only 500 kills needed, still 10 000 to reach x9 power".
+- **Strength by level, quick at first**: levels keep their kills (4.20.59's logarithmic curve, 10 000 for level 100); each
+  level is now worth less than the one before: 1 + 8 x ln(1 + level / 15) / ln(1 + 100 / 15). x1.25 at level 1, x2.1 at 5,
+  **x3.0 at level 10** (475 kills, the level 500 kills give), x4.9 at 25, x6.8 at 50, **x9 at level 100**. Before: +8% every
+  level, x3 at level 25 (1 663 kills).
+- Elites, mini bosses and bosses the same by level (x3 at 181 kills, x9 at 3 800); rivals the same; heroes in saves get
+  their new strength when loaded.
+- README-LARGE, MECHANICS.
+
+Checks: the strength table from the game code; in a game, a deployed mouse hero has x1.00 / x2.08 / x4.33 the health of a
+tamed mouse at 8 / 475 / 10 000 kills (x1 / x3 / x9 strength); the hero panel shows "Lv 10 x3.0". No errors.
 
 ## M121 — v4.20.59: logarithmic hero levels
 

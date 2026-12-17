@@ -6,7 +6,7 @@ import java.awt.Font;
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
  * and bosses) unlocks its hero: it starts at level 0 with the tamed stats of its species, does not count in the army
- * cap and levels up with further kills of that species: +8% strength a level, x9 at level 100, its last (see {@link #levelOf}
+ * cap and levels up with further kills of that species, quickly at first: x3 at level 10, x9 at level 100, its last (see {@link #levelOf}
  * and {@link #strength}).
  * At most MAX_DEPLOYED heroes fight at the same time; a dead hero comes back after RESPAWN seconds.
  */
@@ -20,7 +20,7 @@ public class HeroRoster {
 
     /**
      * Hero levels (4.20.43, the user, #40: "now i want 100 levels to reach x9 power, have to kill 10 000 species to reach level
-     * 100"; 20 levels and 694 kills before): level 0 when unlocked, each level adds LEVEL_STRENGTH of the tamed strength
+     * 100"; 20 levels and 694 kills before): level 0 when unlocked, each level adds strength (+8% of the tamed strength until 4.20.59)
      * (Progression.power, as for the species). 4.20.46 (the user: "the number of creatures required killed to increase a level
      * should be the same for every level : 100 kill to unlock one level"; each level asked for 7% more kills before): a level every
      * KILLS_PER_LEVEL kills of the species, counted from the first one. Elites, mini bosses and bosses: 38, so 3 800 for the last
@@ -29,12 +29,15 @@ public class HeroRoster {
      * amount required per level should increase like a logarithme"): level n takes kills in proportion to ln(1 + n), scaled so
      * that level 100 still takes MAX_KILLS in all (SPECIAL_MAX_KILLS for elites, mini bosses and bosses): 19 kills for level 1,
      * 65 for level 10, 107 for level 50, 125 for level 100; level 10 after 475 kills (1 000 before), level 50 after 4 138 (5 000).
+     * 4.20.60 (the user: "it should be faster to reach x3 power for a heroe, like only 500 kills needed, still 10 000 to reach x9
+     * power"): each level is worth less than the one before, see strength: x3 at level 10 (475 kills), x9 at level 100 (10 000).
      */
     public static final int MAX_LEVEL = 100;
     /** Kills of its species for level 100 in all: regular species, then elites, mini bosses and bosses. */
     public static final int MAX_KILLS = 10_000, SPECIAL_MAX_KILLS = 3_800;
     public static final double MAX_STRENGTH = 9;
-    public static final double LEVEL_STRENGTH = (MAX_STRENGTH - 1) / MAX_LEVEL;
+    /** Strength by level grows like ln(1 + level / STRENGTH_SCALE): 15 puts x3.0 at level 10, the level 500 kills give (4.20.60). */
+    public static final double STRENGTH_SCALE = 15;
     /** Kills of its species a hero needs for each level 0..MAX_LEVEL, counted from the first one (4.20.59). */
     private static final int[] LEVEL_KILLS = levelKills(MAX_KILLS), SPECIAL_LEVEL_KILLS = levelKills(SPECIAL_MAX_KILLS);
 
@@ -111,9 +114,13 @@ public class HeroRoster {
         return i >= 0 ? i : -i - 2;
     }
 
-    /** Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL). */
+    /**
+     * Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL), quick at first
+     * (4.20.60): x1.25 at level 1, x2.1 at 5, x3.0 at 10, x4.9 at 25, x6.8 at 50, x9 at 100; +8% every level before.
+     */
     public static double strength(int level) {
-        return 1 + LEVEL_STRENGTH * level;
+        int l = Math.max(0, Math.min(MAX_LEVEL, level));
+        return 1 + (MAX_STRENGTH - 1) * Math.log1p(l / STRENGTH_SCALE) / Math.log1p(MAX_LEVEL / STRENGTH_SCALE);
     }
 
     /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: x1 to x4.33. */

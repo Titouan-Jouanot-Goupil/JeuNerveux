@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.59.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.60.jar
 ```
 
 ### Launch options
@@ -288,7 +288,8 @@ Every number is in [MECHANICS.md](MECHANICS.md); in short:
   heroes not counted; 12 in 4.20.52, 20 in 4.20.47, 60 before), never army strength.
 - **Heroes**: **8 kills** of a regular species, **3** of an elite, mini boss or boss, unlock its hero: it starts
   at level 0 with the tamed stats of its species (bigger, crowned) and levels up with the kills of that species:
-  **+8% strength a level, x9 at level 100**, the last (4.20.43, the user, #40); still **10 000 kills** for level 100, each level a few more
+  **x3 strength at level 10 (475 kills), x9 at level 100**, the last (4.20.60, the user: « faster to reach x3 power for a heroe, like only 500 kills needed,
+  still 10 000 to reach x9 power »: each level worth less than the one before, x1.25 at level 1, x4.9 at 25, x6.8 at 50; +8% a level from 4.20.43, #40); still **10 000 kills** for level 100, each level a few more
   kills, in proportion to ln(1 + level): 19 for level 1, 65 for level 10, 125 for level 100; level 10 at 475 kills, level 50 at 4 138 (4.20.59, the user:
   « a little quicker at the start », « should increase like a logarithme »; 100 a level from 4.20.46; elites, mini bosses and bosses: the same curve to
   3 800). It is outside
