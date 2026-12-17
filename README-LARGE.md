@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.63.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.64.jar
 ```
 
 ### Launch options
@@ -580,7 +580,9 @@ meet them anywhere.
   fact that rivals knows everything »). Rivals on paper (the default mode, far from you) buy and fight at once.
 - **Live brain** (4.11.0): it picks packs whose fight ratio (their total health × damage per second over its own,
   current health) is at most 0.6 (4.11.1, was 0.4; 0.65 for a calm passive pack alone), and walks along the road to
-  the grounds of stronger species; alone it kites melee packs slower than itself (only then); it runs away along the
+  the grounds of stronger species (4.20.64: a weak pack more than 15 tiles from those grounds is not hunted, wherever
+  the shaman stands, and the pack it goes for is kept up to 32 tiles off: rivals no longer flip between "hunting" and
+  "heading to the grounds" every 0.4 s); alone it kites melee packs slower than itself (only then); it runs away along the
   open direction away from every hostile unit nearby (`BotBrain.escapePoint`) and dashes when caught; it rests while
   its army is under 60% until Rally brings it to 75%.
 - **Live bots grow like paper bots** (4.11.1): its shaman stands just behind its creatures, half a tile beyond its

@@ -107,6 +107,10 @@ public final class BotBrain {
     /** 4.20.63: at an empty lair or altar it waits for a guard back within LAIR_WAIT s, gives up after LAIR_GIVE_UP s and
      * comes back LAIR_RETRY s later (never a fight on paper while live). */
     static final double LAIR_WAIT = 15, LAIR_GIVE_UP = 60, LAIR_RETRY = 120;
+    /** Within this many tiles of the grounds of the species it wants, it hunts what is around (beyond: only what is worth it). */
+    static final double GROUNDS_TILES = 15;
+    /** It looks for packs within PREY_TILES, and keeps the one it goes for up to PREY_KEEP_TILES (4.20.64). */
+    static final double PREY_TILES = 28, PREY_KEEP_TILES = 32;
 
     /** Waits at an empty lair; true (and logged) once it gives up. */
     private boolean lairCheck(BotShaman b, AnimalType guard) {
@@ -746,12 +750,17 @@ public final class BotBrain {
         }
         int[] grounds = want != null ? b.adv.groundsOf(want, z) : null;
         double gx = grounds != null ? (grounds[0] + 0.5) * ts : u.x, gy = grounds != null ? (grounds[1] + 0.8) * ts : u.y;
-        boolean farFromGrounds = Math.hypot(gx - u.x, gy - u.y) > ts * 15;
+        boolean farFromGrounds = Math.hypot(gx - u.x, gy - u.y) > ts * GROUNDS_TILES;
+        // 4.20.64 (the user: « the bot is alternating between hunting mouse and heading to the rat ground... really quickly, thus
+        // it is stuck »): a weak pack is judged by where it stands, not where the shaman stands. Judged by the shaman, a weak
+        // pack just past the limit was hunted from inside it and dropped from outside, every 0.4 s, for seconds on end
+        Unit pl = prey != null ? prey.leader() : null;
+        boolean preyFarFromGrounds = grounds != null && pl != null && Math.hypot(gx - pl.x, gy - pl.y) > ts * GROUNDS_TILES;
         // 4.11.1: it leaves for the grounds when what is around is worth less than a quarter of a pack there (it compared
         // rungs: a rat pack 1.5 rungs under the frogs kept it among the mice and rats); a pack after it is fought
         boolean poor = prey != null && !(prey.aggro && prey.angryAtPlayer)
                 && preyValue < 0.25 * Math.max(1, Math.round(want.averagePack())) * creatureValue(want, b.army.minions.size() < b.armyCap(), weakestPower());
-        if (prey != null && !(farFromGrounds && (poor || prey.type.rung < want.rung - 1.5 * Progression.meanStep(z)))) {
+        if (prey != null && !(preyFarFromGrounds && (poor || prey.type.rung < want.rung - 1.5 * Progression.meanStep(z)))) {
             Unit leader = prey.leader();
             double ld = leader.distanceTo(u);
             // Gather first (4.11.1): its creatures string out behind it on the way, and the first to arrive took the
@@ -788,6 +797,11 @@ public final class BotBrain {
                     oy = camp[1];
                     r = ts * 4;
                 }
+            } else if (grounds != null) {
+                // 4.20.64: near the grounds it wants, it wanders among them (around itself it crossed the limit and turned back)
+                ox = gx;
+                oy = gy;
+                r = ts * (3 + Math.random() * 9);
             }
             setGoal(ox + Math.cos(a) * r, oy + Math.sin(a) * r, ts, "roaming");
         }
@@ -842,7 +856,9 @@ public final class BotBrain {
                 continue;
             }
             double d = l.distanceTo(u);
-            if (d > w.ts * 28 || w.ignores(l, u)) {
+            // 4.20.64: the pack it already goes for is kept up to 32 tiles (a pack drifting about 28 tiles off was picked and
+            // dropped every 0.4 s)
+            if (d > w.ts * (p == prey ? PREY_KEEP_TILES : PREY_TILES) || w.ignores(l, u)) {
                 continue;       // (4.20.30: what ignores its side heals faster than it can hurt it)
             }
             double pp = 0;

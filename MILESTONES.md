@@ -132,6 +132,7 @@ Each milestone is one commit; the version is in the commit message.
 | M123 | v4.20.61 | Rivals buy Companions first | Done |
 | M124 | v4.20.62 | Armor and staff for gold | Done |
 | M125 | v4.20.63 | Live rivals never fight on paper | Done |
+| M126 | v4.20.64 | Rivals no longer dither between hunting and the grounds | Done |
 
 ---
 
@@ -1577,6 +1578,24 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M126 — v4.20.64: rivals no longer dither between hunting and the grounds
+
+The user: "Here the bot is alternating between hunting mouse and heading to the rat ground... really quickly, thus it is
+stuck", then "it unstuck after some seconds".
+- **The cause**: a rival hunts what is around within 15 tiles of the grounds it wants and, beyond, only packs worth it. That
+  was judged by where the rival stood. A weak pack just past the limit was hunted from inside it, and dropped as soon as the
+  walk to it crossed the limit: a switch at every thought (0.4 s), for up to 20 s.
+- **The fix**: such a weak pack is judged by where it stands. Beyond 15 tiles from the grounds it is skipped, wherever the
+  rival is. With nothing worth hunting there, the rival wanders among the grounds, no longer around itself.
+- **A pack at the edge of its view** (28 tiles) was picked and dropped in turn too: the pack it goes for is now kept up to
+  32 tiles off.
+- README-LARGE, MECHANICS.
+
+Checks: a test game (5 live rivals from zone 1, 32 minutes) logs every switch between "hunting" and "heading to the
+grounds" within 2 s of the last. 4.20.63: 99 and 133 switches, 4 and 5 bursts of 5 or more (the longest 52, about 20 s; 71
+of the 133 at 14 to 17 tiles from the grounds with the same weak pack). 4.20.64: 18 to 48 in three games, no burst. Rival
+kills alike (4 500-5 800 against 4 900-6 300). No errors.
 
 ## M125 — v4.20.63: live rivals never fight on paper
 
