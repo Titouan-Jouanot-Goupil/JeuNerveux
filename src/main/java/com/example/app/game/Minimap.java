@@ -97,7 +97,7 @@ public final class Minimap {
         var tm = w.gc.tileM;
         if (terrain == null || version != tm.getVersion()) {
             version = tm.getVersion();
-            terrain = tm.renderOverview();
+            terrain = com.example.app.tile.TileRenderer.of(tm).renderOverview();
         }
     }
 

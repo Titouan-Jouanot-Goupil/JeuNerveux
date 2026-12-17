@@ -2,7 +2,6 @@ package com.example.app.game;
 
 import com.example.app.core.Palette;
 import com.example.app.game.bots.BotShaman;
-import com.example.app.ui.Gui;
 
 import java.io.InputStream;
 import java.io.OutputStream;

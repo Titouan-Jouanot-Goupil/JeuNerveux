@@ -2,8 +2,6 @@ package com.example.app.game;
 
 import com.example.app.world.WorldInfo;
 
-import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,27 +26,26 @@ public final class Phoenix {
     public static final double ALTITUDE_TILES = 4.5, REBIRTH_HP = 0.5, LEASH_TILES = 6;
     /** It does not take off within this many seconds of a hit. */
     private static final double CALM_BEFORE_FLIGHT = 10;
-    private static final Color GLOW = new Color(255, 150, 40);
 
     public enum State { PERCHED, FLYING, DEAD }
 
-    private final World w;
+    final World w;
     private final WorldInfo info;
     public final AnimalType type = AnimalType.byId(ID);
-    private State state = State.PERCHED;
+    State state = State.PERCHED;
     private int islet, from;
     /** Ground position (pixels); in flight the bird is drawn ALTITUDE above it. */
-    private double x, y;
+    double x, y;
     private double perchTimer, respawnTimer;
-    private double ax, ay, bx, by, kx, ky, t, length;
-    private double flapClock, phaseTimer, alt;
-    private boolean gliding, left;
-    private Unit unit;
+    double ax, ay, bx, by, kx, ky, t, length;
+    double flapClock, phaseTimer, alt;
+    boolean gliding, left;
+    Unit unit;
     private double hpRatio = 1;
     private boolean announced;
     private double logTimer;
     // Flame tail (world pixels)
-    private final List<double[]> embers = new ArrayList<>();
+    final List<double[]> embers = new ArrayList<>();
 
     public Phoenix(World w, WorldInfo info) {
         this.w = w;
@@ -355,61 +352,7 @@ public final class Phoenix {
 
     // ------------------------------------------------------------------ DRAW
 
-    /** Ground layer: the flight shadow, and a glow under the perched phoenix. */
-    public void drawGround(Graphics2D g2, int camX, int camY) {
-        if (state == State.DEAD) {
-            return;
-        }
-        int sx = (int) x - camX, sy = (int) y - camY;
-        if (sx < -300 || sy < -300 || sx > w.gc.screenWidth + 300 || sy > w.gc.screenHeight + 300) {
-            return;
-        }
-        if (state == State.FLYING) {
-            double k = 1 - 0.4 * alt / (ALTITUDE_TILES * w.ts);
-            int sw = (int) (w.ts * 2.2 * k), sh = (int) (w.ts * 0.6 * k);
-            g2.setColor(new Color(0, 0, 0, 70));
-            g2.fillOval(sx - sw / 2, sy - sh / 2, sw, sh);
-            return;
-        }
-        // Perched: a warm glow on the ground
-        int r = (int) (w.ts * 2.2);
-        g2.setPaint(new RadialGradientPaint(sx, sy, r, new float[]{0f, 1f},
-                new Color[]{new Color(255, 140, 40, 90), new Color(255, 140, 40, 0)}));
-        g2.fillOval(sx - r, sy - r, r * 2, r * 2);
-        if (unit == null) {
-            // Not a unit (the shaman is far): its sprite, without a health bar
-            int px = (int) (type.size * w.ts);
-            int frame = ((int) (w.time * 3)) % 2;
-            BufferedImage img = Assets.animal(type, left, Assets.V_NORMAL, px, frame);
-            g2.drawImage(img, sx - img.getWidth() / 2, sy - (int) (img.getHeight() * 0.95), null);
-        }
-    }
 
-    /** Sky layer: the flying phoenix, its glow and its tail of flames. */
-    public void drawSky(Graphics2D g2, int camX, int camY) {
-        for (double[] e : embers) {
-            int ex = (int) e[0] - camX, ey = (int) e[1] - camY;
-            double k = 1 - e[3] / e[2];
-            int size = (int) (3 + 5 * k);
-            g2.setColor(new Color(255, (int) (120 + 120 * e[4] * k), 40, (int) (220 * k)));
-            g2.fillRect(ex - size / 2, ey - size / 2, size, size);
-        }
-        if (state != State.FLYING) {
-            return;
-        }
-        int sx = (int) x - camX, sy = (int) (y - alt) - camY;
-        if (sx < -200 || sy < -200 || sx > w.gc.screenWidth + 200 || sy > w.gc.screenHeight + 200) {
-            return;
-        }
-        int r = (int) (w.ts * 2.6);
-        g2.setPaint(new RadialGradientPaint(sx, sy, r, new float[]{0f, 1f},
-                new Color[]{new Color(GLOW.getRed(), GLOW.getGreen(), GLOW.getBlue(), 120), new Color(GLOW.getRed(), GLOW.getGreen(), GLOW.getBlue(), 0)}));
-        g2.fillOval(sx - r, sy - r, r * 2, r * 2);
-        boolean flapping = !gliding || t < 0.12 || t > 0.9;
-        int frame = flapping ? ((int) (flapClock * 14)) % SkyArt.PHOENIX_FRAMES : SkyArt.PHOENIX_GLIDE;
-        BufferedImage img = SkyArt.phoenix(frame, left);
-        g2.drawImage(img, sx - img.getWidth() / 2, sy - img.getHeight() / 2, null);
-    }
 
     /** Debug: ground position it will reach in `seconds` of flight (its position when not flying). */
     public double[] pointAhead(double seconds) {

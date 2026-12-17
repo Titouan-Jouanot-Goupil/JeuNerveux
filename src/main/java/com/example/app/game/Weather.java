@@ -1,7 +1,5 @@
 package com.example.app.game;
 
-import java.awt.*;
-
 /**
  * Seasons (Adventure): a calendar of play time kept in the save, 4 seasons of 2 days (48 minutes) each, and their
  * looks: a light screen tint and screen-space particles (petals in spring, pollen by day and fireflies at night in
@@ -13,16 +11,13 @@ public final class Weather {
     public static final double SEASON_SECONDS = Double.parseDouble(System.getProperty("jn.season", String.valueOf(2 * World.DAY_SECONDS)));
     public static final String[] NAMES = {"Spring", "Summer", "Autumn", "Winter"};
     public static final int SPRING = 0, SUMMER = 1, AUTUMN = 2, WINTER = 3;
-    private static final Color[] TINT = {new Color(255, 190, 225, 12), new Color(255, 225, 120, 16),
-            new Color(225, 125, 40, 26), new Color(190, 215, 255, 38)};
-    public static final Color[] TEXT = {new Color(255, 170, 210), new Color(255, 215, 90), new Color(240, 150, 70), new Color(185, 220, 255)};
 
     private static final int MAX = 60;
-    private final double[] x = new double[MAX], y = new double[MAX], vx = new double[MAX], vy = new double[MAX], phase = new double[MAX];
-    private final int[] kind = new int[MAX], color = new int[MAX];
-    private int count;
+    final double[] x = new double[MAX], y = new double[MAX], vx = new double[MAX], vy = new double[MAX], phase = new double[MAX];
+    final int[] kind = new int[MAX], color = new int[MAX];
+    int count;
     private int lastCamX = Integer.MIN_VALUE, lastCamY;
-    private int season = -1;
+    int season = -1;
     private boolean night;
     private double time;
 
@@ -45,7 +40,7 @@ public final class Weather {
         return SEASON_SECONDS - (calendar - seasonIndex(calendar) * SEASON_SECONDS);
     }
 
-    private static final int PETAL = 0, POLLEN = 1, FIREFLY = 2, LEAF = 3, SNOW = 4;
+    static final int PETAL = 0, POLLEN = 1, FIREFLY = 2, LEAF = 3, SNOW = 4;
     private static final int[] PETALS = {0xFFC4DD, 0xFFE3EE, 0xF7A8C8}, LEAVES = {0xE07A2C, 0xC9472B, 0xE8B03A, 0x9A5B2E};
 
     /** How many particles a season (and the time of day) shows. */
@@ -150,64 +145,7 @@ public final class Weather {
         }
     }
 
-    /** The season's tint (under the night overlay). */
-    public void drawUnder(Graphics2D g2, int sw, int sh) {
-        if (season < 0) {
-            return;
-        }
-        g2.setColor(TINT[season]);
-        g2.fillRect(0, 0, sw, sh);
-    }
 
-    /** Falling particles and fireflies, over the night overlay (dimmed at night so they stay faint; fireflies glow). */
-    public void drawOver(Graphics2D g2, double darkness) {
-        if (season < 0) {
-            return;
-        }
-        float dim = (float) (1 - 0.55 * darkness);
-        for (int i = 0; i < count; i++) {
-            int px = (int) x[i], py = (int) y[i];
-            switch (kind[i]) {
-                case PETAL -> {
-                    g2.setColor(shade(color[i], dim));
-                    boolean flat = Math.sin(phase[i] * 3) > 0;
-                    g2.fillRect(px, py, flat ? 4 : 3, flat ? 2 : 3);
-                }
-                case LEAF -> {
-                    g2.setColor(shade(color[i], dim));
-                    double turn = Math.sin(phase[i] * 4);
-                    int lw = 2 + (int) Math.round(Math.abs(turn) * 3);
-                    g2.fillRect(px, py, lw, 3);
-                    g2.setColor(shade(color[i], dim * 0.7f));
-                    g2.fillRect(px + lw / 2, py + 3, 1, 1);
-                }
-                case SNOW -> {
-                    g2.setColor(new Color(255, 255, 255, (int) (220 * dim)));
-                    int s = color[i] == 2 ? 4 : 3;
-                    g2.fillRect(px, py, s, s);
-                }
-                case POLLEN -> {
-                    g2.setColor(new Color(255, 245, 190, (int) (150 * dim)));
-                    g2.fillRect(px, py, 2, 2);
-                }
-                default -> drawFirefly(g2, i);
-            }
-        }
-    }
 
-    private static Color shade(int rgb, float k) {
-        return new Color((int) (((rgb >> 16) & 255) * k), (int) (((rgb >> 8) & 255) * k), (int) ((rgb & 255) * k));
-    }
 
-    private void drawFirefly(Graphics2D g2, int i) {
-        double blink = 0.5 + 0.5 * Math.sin(phase[i] * 2.4 + i);
-        if (blink < 0.25) {
-            return;
-        }
-        int px = (int) x[i], py = (int) y[i];
-        g2.setColor(new Color(200, 255, 120, (int) (blink * 90)));
-        g2.fillOval(px - 4, py - 4, 9, 9);
-        g2.setColor(new Color(240, 255, 170, (int) (blink * 255)));
-        g2.fillRect(px, py, 2, 2);
-    }
 }

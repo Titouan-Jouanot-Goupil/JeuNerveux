@@ -1,13 +1,10 @@
 package com.example.app.game;
 
-import com.example.app.ui.AwtColor;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
-import com.example.app.ui.Gui;
 import com.example.app.world.WorldInfo;
 import com.example.app.world.WorldStore;
 
-import java.awt.*;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
@@ -32,29 +29,31 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private double runStartX, runStartY;
 
     private WorldInfo info;
-    private OpenWorldSpawner spawner;
-    private BossCall bossCall;
+    OpenWorldSpawner spawner;
+    BossCall bossCall;
     private int playerZone = -1;
     private int startZone;
     /** Spawn choice: species within this many species of the road target, gaussian weight of this spread (x the zone's mean step in rungs, 4.16.0). */
     public static final double SPAWN_RUNG_RANGE = 2.5, SPAWN_RUNG_SPREAD = 0.7;
     private RoadProgress road;
-    private double bannerTimer;
-    private String bannerTitle, bannerSub;
+    double bannerTimer;
+    String bannerTitle, bannerSub;
+
     /** Seconds between automatic saves of the run in progress (a crash or a closed window keeps it). */
     public static final double AUTOSAVE = 60;
     private double autosaveTimer = AUTOSAVE;
     private double unsavedPlayTime;
     private int fogCellX = Integer.MIN_VALUE, fogCellY;
-    private Merchants merchants;
-    private Phoenix phoenix;
+    Merchants merchants;
+    Phoenix phoenix;
+
     /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
     /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
     private static final String PHOENIX_DEBUG = System.getProperty("jn.phoenix", "");
     private int debugIslet = -1;
     /** Islet the autopilot flies to (-Djn.feathers). */
     public int flyIslet = -1;
-    private final Weather weather = new Weather();
+    final Weather weather = new Weather();
     private long seasonShown = -1;
 
     @SuppressWarnings("unchecked")
@@ -322,7 +321,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     // ------------------------------------------------------------------ CAMP HUTS
 
     /** Camp huts (pixels, the door's spot): the world's start and every waystone opened. */
-    private final List<double[]> huts = new java.util.ArrayList<>();
+    final List<double[]> huts = new java.util.ArrayList<>();
 
     public List<double[]> huts() {
         return huts;
@@ -424,39 +423,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         lines.add(new String[]{"Gold earned", String.valueOf((int) w.stats.gold)});
     }
 
-    private SpotShrines shrines;
+    SpotShrines shrines;
 
-    @Override
-    public void drawGround(Graphics2D g2, int camX, int camY) {
-        // Little structures around the elite spots, mini bosses and bosses (4.20.16, #27)
-        if (shrines == null && w.gc.tileM.isStreamed()) {
-            shrines = new SpotShrines(w.gc.tileM.regions.info, w.ts);
-        }
-        if (shrines != null) {
-            bossCall.drawGround(g2, camX, camY);
-            shrines.draw(g2, w, camX, camY);
-        }
-        for (double[] h : huts) {
-            if (w.isOnScreen(h[0], h[1] - w.ts, w.ts * 3)) {
-                CampHut.draw(g2, (int) h[0] - camX, (int) h[1] - camY, w.time);
-            }
-        }
-        merchants.drawGround(g2, camX, camY);
-        phoenix.drawGround(g2, camX, camY);
-    }
 
-    @Override
-    public void drawWeather(Graphics2D g2, int camX, int camY) {
-        weather.drawUnder(g2, w.gc.screenWidth, w.gc.screenHeight);
-    }
 
-    @Override
-    public void drawSky(Graphics2D g2, int camX, int camY) {
-        w.mistral.draw(g2, camX, camY, w.darkness());
-        weather.drawOver(g2, w.darkness());
-        merchants.drawSky(g2, camX, camY);
-        phoenix.drawSky(g2, camX, camY);
-    }
 
     // ------------------------------------------------------------------ BOT SHAMANS (4.3.0)
 
@@ -1249,66 +1219,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     // ------------------------------------------------------------------ HUD
 
-    @Override
-    public void drawHud(Graphics2D g2) {
-        int cx = w.gc.screenWidth / 2;
-
-        // Boss health bar when a boss or a side gate's mini boss is close or fighting
-        Unit[] big = java.util.Arrays.copyOf(spawner.bosses, spawner.bosses.length + spawner.guards.length + 1);
-        System.arraycopy(spawner.guards, 0, big, spawner.bosses.length, spawner.guards.length);
-        big[big.length - 1] = phoenix.unit();
-        boolean bar = false;
-        for (Unit b : big) {
-            if (b != null && !b.dead && w.player != null
-                    && (b.distanceTo(w.player) < w.ts * 11 || (b.pack != null && b.pack.angryAtPlayer))) {
-                int bx = 274, bw = w.gc.screenWidth - bx - 22, by = 18;
-                Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
-                Gui.textCentered(g2, w.nameOf(b.type), bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));
-                Gui.bar(g2, bx, by + 18, bw, 12, b.hpRatio(), new Color(200, 40, 40), new Color(50, 15, 15, 220));
-                bar = true;
-                break;
-            }
-        }
-        if (!bar) {
-            bossCall.drawHud(g2);     // the timer of a boss being called back (4.20.42)
-        }
-
-        if (bannerTimer > 0 && bannerTitle != null) {
-            float alpha = (float) Math.min(1, bannerTimer);
-            Composite old = g2.getComposite();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            Gui.textCentered(g2, bannerTitle, cx, 130, Gui.H1, Gui.GOLD);
-            Gui.textCentered(g2, bannerSub, cx, 158, Gui.BODY_BOLD, Gui.TEXT);
-            g2.setComposite(old);
-        }
-
-        // Merchants: the trade prompt
-        int flock = merchants.tradeable();
-        if (flock >= 0 && !w.ending && !w.minimap.isWorldMap()) {
-            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
-            Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
-            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, AwtColor.of(Merchants.COLORS[flock]));
-        }
-
-        // Camp hut: heroes are changed and camp upgrades bought here (4.20.13, #12)
-        if (flock < 0 && !w.ending && !w.minimap.isWorldMap() && atCampHut()) {
-            String camp = "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.CAMP) + "] Camp upgrades";
-            String prompt = w.heroes.unlockedCount() > 0
-                    ? "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.HEROES) + "] Heroes   " + camp
-                    : camp + " at the camp hut";
-            Gui.panel(g2, cx - 170, w.gc.screenHeight - 118, 340, 30);
-            Gui.textCentered(g2, prompt, cx, w.gc.screenHeight - 98, Gui.BODY_BOLD, new Color(140, 220, 140));
-        }
-
-        SaveData save = SaveData.get();
-        int ly = Hud.belowPanel(w);
-        if (save.cycleWon) {
-            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, ly + 38, Gui.SMALL_BOLD, Gui.GOLD);
-        }
-        if (save.cycle > 0) {
-            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((w.enemyMul - 1) * 100) + "%)", 16, ly + 20, Gui.SMALL_BOLD, new Color(255, 120, 90));
-        }
-    }
 
     @Override
     public GameMode freshCopy() {

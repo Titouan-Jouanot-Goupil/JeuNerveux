@@ -1,9 +1,6 @@
 package com.example.app.game;
 
-import com.example.app.ui.AwtColor;
 import com.example.app.core.Rgb;
-
-import java.awt.*;
 
 /**
  * A shot (arrow, spit, fireball, healing spark...). A damage shot flies straight (4.14.0): it aims where its target will
@@ -89,16 +86,4 @@ public final class Projectile {
         vy = vy / s * speed;
     }
 
-    public void draw(Graphics2D g2, int camX, int camY) {
-        int sx = (int) x - camX, sy = (int) y - camY;
-        int r = (int) Math.max(3, radius);
-        g2.setColor(new Color(0, 0, 0, 70));
-        g2.fillOval(sx - r, sy - r + r * 3, r * 2, r);
-        g2.setColor(AwtColor.of(color).darker().darker());
-        g2.fillOval(sx - r - 1, sy - r - 1, r * 2 + 2, r * 2 + 2);
-        g2.setColor(AwtColor.of(color));
-        g2.fillOval(sx - r, sy - r, r * 2, r * 2);
-        g2.setColor(Color.WHITE);
-        g2.fillRect(sx - 1, sy - 1, 2, 2);
-    }
 }

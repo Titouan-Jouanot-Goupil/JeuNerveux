@@ -16,7 +16,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 ## Current state
 - 2026-12-17: step 1 started on master. 5.0.0 = step 1a (own colour type `core.Rgb`; `Personality` and `AnimalType` no
   longer use Swing), pushed. 5.0.1 = step 1b (the user: "Go for it. As long as the game is the same as before its fine"):
-  effects, news lines, rival, flock, projectile and side colours, effect fonts. Next: step 1c (`GameCanvas` out of the rules).
+  effects, news lines, rival, flock, projectile and side colours, effect fonts. Then the user: "Do every step of step 1 and
+  commit every time": 5.0.2 = step 1d (drawing out of the rule classes; done before 1c, since the drawing is what uses the
+  window's screen size most). Next: 1c.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -34,9 +36,13 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      Personality, AnimalType.
    - 1c. `GameCanvas` out of the rules: `World.gc` (screen size, tile size, key handler, tile manager) behind a small host
      interface; key labels (`Keybinds.first`) behind it too.
-   - 1d. Drawing out of the rule classes into a desktop render package, one or two classes a version: `Unit`, `Projectile`,
-     `Pickup`, `Effects`, `Weather`, `SpotShrines`, `CampHut`, `Merchants`, `Mistral`, `Phoenix`, `BossCall`, `Behaviors`,
-     `Hud`, `Minimap`, the modes' overlays (`GameMode`, `AdventureMode`, `EndlessMode`), `World.draw`.
+   - 1d. Drawing out of the rule classes. DONE 5.0.2: one `<Class>Renderer` per rule class, in the same package (it reads
+     the rule object's package-private state; at 1h the rules move to their own source folder, the renderers stay on the
+     desktop side): World, Unit, Projectile, Pickup, Effects, Behaviors, Mistral, BossCall, CampHut, Weather, Merchants,
+     Phoenix, SpotShrines, AdventureMode, EndlessMode; `GameModeRenderer` dispatches the modes' draw hooks (only Adventure
+     and Endless draw). `tile/TileRenderer`: chunk cache, tile pictures, overview; `TileManager.Listener` tells it of changed
+     tiles at the points that dropped cached chunks before; `Tile` keeps colour code and collision only. Display-only
+     classes stay whole on the desktop side: Hud, Minimap, Camera?, SkyArt, PixelSprites, SpriteFactory, Assets.
    - 1e. Sprites: `PixelSprites`, `SpriteFactory`, `SkyArt`, `CampHut`, `Assets` draw sprites with Graphics2D while the game
      runs. Options (the user to choose): bake them all into a PNG atlas on desktop at build time (phones load it, no AWT),
      or redo the generators on a small pixel canvas.
@@ -84,7 +90,18 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - 5.0.1 checked: 5.0.0 and 5.0.1, seed 1, 90 game s, a frame every 6 s: 45 `[SIM]` hashes identical, 15 of 16 frames
   identical, the 16th only by the version label; ColorDump: 32 constants identical; 0 exceptions.
 
+- 1d tools (build/bench/tmp): `mv.pl <source> <Target> <SelfType> <member>...` moves members verbatim (instance methods
+  become static with a first parameter `self`); `fixsym.pl <Renderer:Source.java>...` compiles and applies the compiler's
+  errors: `self.` / `Class.` before members of the source class, private members opened to the package, calls redirected
+  (`x.draw(...)` to `XRenderer.draw(x, ...)`), imports of renderers. Code moves word for word, so behaviour is unchanged.
+- 5.0.2 checked: 5.0.1 and 5.0.2 (same version label): main bench 16/16 frames and 45/45 fingerprints identical; also
+  next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
+
 ## What didn't work
+- mv.pl's first member pattern let leading spaces count as a type, so it took two call lines inside World.draw as
+  declarations: a declaration must now start right at the 4-space class indent (`(?=\S)`).
+- A "tidy" pass that added blank lines between members also hit field declarations with parentheses in 30 untouched
+  files: every lone blank line it added outside the renderers was removed again (from `git diff -U0`).
 
 ## Untested ideas
 - Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all.

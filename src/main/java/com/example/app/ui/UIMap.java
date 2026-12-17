@@ -105,7 +105,7 @@ public class UIMap extends UIBox{
                     int drawX = startDrawX + getNextX(col, nbCol) * squareWidth * getDrawReferenceMultiplier()[0];
                     int drawY = startDrawY + getNextY(row, nbRow) * squareHeight * getDrawReferenceMultiplier()[1];
 
-                    g2.setColor(Tile.getRelatedColor(colorMapNum[col][row]));
+                    g2.setColor(com.example.app.tile.TileRenderer.relatedColor(colorMapNum[col][row]));
                     g2.fillRect(drawX, drawY, squareWidth, squareHeight);
                 }
             }

@@ -52,7 +52,7 @@ public class MapDrawerManager implements IListener {
 
         // BUTTON TILE TYPE
         int size = (int)(gc.tileSize * 0.8);
-        uiButtonTileType = new UIImageButton(gc, gc.tileM.tiles.getTile(tileID).getImage(), Color.BLUE, CHANGE_TILE_TYPE, gc.tileSize, gc.tileSize * 3, gc.tileSize, gc.tileSize, size, size);
+        uiButtonTileType = new UIImageButton(gc, TileRenderer.image(tileID), Color.BLUE, CHANGE_TILE_TYPE, gc.tileSize, gc.tileSize * 3, gc.tileSize, gc.tileSize, size, size);
         // BUTTON SAVE
         UITextButton uiTextButtonSave = new UITextButton(gc, Color.BLACK, Color.WHITE, SAVE_MAP, "click to save", gc.tileSize, gc.tileSize * 2, 10, 10);
         // BUTTON CHANGE LAYER
@@ -123,7 +123,7 @@ public class MapDrawerManager implements IListener {
                     tileID = gc.tileM.tiles.getPreviousTile(tileID).getID();
                 }
 
-                uiButtonTileType.setImage(gc.tileM.tiles.getTile(tileID).getImage());
+                uiButtonTileType.setImage(TileRenderer.image(tileID));
             }
 
             // SAVE MAP EVENT
@@ -137,7 +137,7 @@ public class MapDrawerManager implements IListener {
                 uiButtonChangeLayer.setText("Layer : " + layer);
                 tileID = gc.tileM.tiles.getNextTile(tileID).getID();
 
-                uiButtonTileType.setImage(gc.tileM.tiles.getTile(tileID).getImage());
+                uiButtonTileType.setImage(TileRenderer.image(tileID));
             }
 
 //            // ACTIVATE MAP MAKER

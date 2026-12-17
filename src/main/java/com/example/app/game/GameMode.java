@@ -2,9 +2,6 @@ package com.example.app.game;
 
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
-import com.example.app.ui.Gui;
-
-import java.awt.Graphics2D;
 
 /** Rules of a world: map, spawns, victory / defeat. */
 public abstract class GameMode {
@@ -131,26 +128,14 @@ public abstract class GameMode {
         return null;
     }
 
-    /** Drawn on the ground, under the creatures (camera offsets in pixels). */
-    public void drawGround(Graphics2D g2, int camX, int camY) {
-    }
 
-    /** Drawn over the creatures, under the night (season tint and particles). */
-    public void drawWeather(Graphics2D g2, int camX, int camY) {
-    }
 
-    /** Sky layer, over the night (flocks in flight). */
-    public void drawSky(Graphics2D g2, int camX, int camY) {
-    }
 
     /** False for modes without the run HUD (map editor free roam). */
     public boolean showHud() {
         return true;
     }
 
-    /** Extra HUD drawn on top of the world. */
-    public void drawHud(Graphics2D g2) {
-    }
 
     public abstract String name();
 }

@@ -135,6 +135,7 @@ Each milestone is one commit; the version is in the commit message.
 | M126 | v4.20.64 | Rivals no longer dither between hunting and the grounds | Done |
 | M127 | v5.0.0 | Port to every platform, step 1: rules colours free of Swing | Done |
 | M128 | v5.0.1 | Port step 1b: effects, news and rival colours free of Swing | Done |
+| M129 | v5.0.2 | Port step 1d: the rule classes no longer draw | Done |
 
 ---
 
@@ -1580,6 +1581,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M129 — v5.0.2: port step 1d: the rule classes no longer draw
+
+Step 1d of the port to every platform (the user: "Do every step of step 1 and commit every time"); done before 1c, since
+the drawing is what uses the window's screen size most.
+- **The rule classes no longer draw**: each one's drawing moved word for word into a `<Class>Renderer` next to it (same
+  package, desktop side): World, Unit, shots, pickups, effects, creature behaviours, wind, boss call, camp huts, weather,
+  birds, phoenix, shrines, and the Adventure and Endless overlays (`GameModeRenderer` dispatches the modes' draw hooks).
+- **Tile map**: `tile/TileRenderer` holds the chunk cache, the tile pictures and the overview; the rules tell it of changed
+  tiles through `TileManager.Listener`, at the points that dropped cached chunks before. A tile keeps its colour code and
+  collision only.
+- Display-only classes (HUD, minimap, sprite makers) stay whole on the desktop side.
+- How: two tools move members verbatim and apply the compiler's errors (`self.` before the moved object's members,
+  private members opened to the package, calls redirected to the renderer).
+- README-LARGE, FEATURE-PHONE.md.
+
+Checks: 5.0.1 and 5.0.2 built with the same version label played three seeded games (90 game seconds, a picture every 6 s):
+the bench idle in zone 4, next to a boss lair (shrines, boss bar, weather), idle in zone 1. All 48 pictures identical byte
+for byte, all 135 simulation fingerprints identical, 0 exceptions.
 
 ## M128 — v5.0.1: port step 1b: effects, news and rival colours free of Swing
 

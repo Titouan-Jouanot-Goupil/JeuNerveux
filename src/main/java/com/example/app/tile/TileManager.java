@@ -2,32 +2,17 @@ package com.example.app.tile;
 
 import com.example.app.GameCanvas;
 import com.example.app.event.component.ComponentChangeMap;
-import com.example.app.game.Assets;
 import com.example.app.utils.*;
 import com.example.app.world.RegionTiles;
-import com.example.app.world.WorldFormat;
 import com.example.app.world.WorldInfo;
 
-import javax.imageio.ImageIO;
-import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.InputStream;
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 /**
- * Holds the current map and draws it.
- * The map is drawn from pre-rendered chunks of CHUNK x CHUNK tiles (only the visible ones,
- * kept in a small LRU cache), so a frame costs a handful of drawImage calls instead of
- * hundreds of scaled tile draws.
+ * Holds the current map: tiles, collisions, gates, streamed regions. Drawn by tile/TileRenderer on desktop (5.0.x, phone
+ * port step 1d), which hears of changed tiles through {@link Listener}.
  */
 public class TileManager {
 
     final GameCanvas gc;
-
-    private static final int CHUNK = 16;
-    private static final int MAX_CACHED_CHUNKS = 16;
 
     // WORLD VARIABLES
     private int maxWorldCol, maxWorldRow, layerCount;
@@ -45,18 +30,21 @@ public class TileManager {
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
     private int[] spawnable = new int[0];
-    private BufferedImage[] scaledTiles = new BufferedImage[0];
 
     // If the map is 50x50 the 50th tile will be nbCol=0, nbRow = 1...
     public ILinkedList<Integer> spawnableTiles = new LinkedList<>();
 
-    // CHUNK CACHE (access-ordered LRU)
-    private final Map<Integer, BufferedImage> chunkCache = new LinkedHashMap<>(32, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, BufferedImage> eldest) {
-            return size() > MAX_CACHED_CHUNKS;
-        }
-    };
+    /** Told when tiles change, so a display drops what it drew of them (5.0.x: the desktop's chunk cache). */
+    public interface Listener {
+        /** One tile changed. */
+        void tileChanged(int col, int row);
+
+        /** Any tile may have changed (a new map, gates opened). */
+        void allChanged();
+    }
+
+    /** The display listening to tile changes, or null. */
+    public Listener listener;
 
     public TileManager(GameCanvas gc){
         this.gc = gc;
@@ -97,24 +85,14 @@ public class TileManager {
         return layerCount;
     }
 
-    private void addTile(String file, int color, boolean collision) {
-        BufferedImage image;
-        try (InputStream is = FileUtils.loadFile("tiles", file)) {
-            image = ImageIO.read(is);
-        } catch (IOException e) {
-            image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-            Graphics2D g = image.createGraphics();
-            g.setColor(Tile.getRelatedColor(color));
-            g.fillRect(0, 0, 16, 16);
-            g.dispose();
-        }
-        tiles.add(new Tile(image, color, collision));
+    private void addTile(int color, boolean collision) {
+        tiles.add(new Tile(color, collision));
     }
 
     private void getTileImage(){
         // THE FIRST TILE MUST BE TRANSPARENT (SKIPPED WHEN DRAWN). Ids and properties: TileRegistry
         for (TileRegistry.Def def : TileRegistry.ALL) {
-            addTile(def.file() + ".png", def.colorNum(), def.solid());
+            addTile(def.colorNum(), def.solid());
         }
     }
 
@@ -222,7 +200,7 @@ public class TileManager {
         }
         if (regions != null) {
             regions.set(col, row, layer, tileId);
-            chunkCache.remove(chunkKey(col / CHUNK, row / CHUNK));
+            tileChanged(col, row);
             version++;
             return;
         }
@@ -234,14 +212,14 @@ public class TileManager {
             }
         }
         solid[col + row * maxWorldCol] = blocked;
-        chunkCache.remove(chunkKey(col / CHUNK, row / CHUNK));
+        tileChanged(col, row);
         version++;
     }
 
     /** Recompute everything after many direct edits of tileMap. */
     public void refreshAll() {
         computeLookups();
-        chunkCache.clear();
+        allChanged();
         version++;
     }
 
@@ -265,7 +243,7 @@ public class TileManager {
         solid = new boolean[0];
         spawnable = new int[0];
         spawnableTiles.clear();
-        chunkCache.clear();
+        allChanged();
         version++;
     }
 
@@ -296,7 +274,7 @@ public class TileManager {
     public void openZoneGates(int zone) {
         if (regions != null) {
             regions.openZoneGates(zone);
-            chunkCache.clear();
+            allChanged();
             version++;
         }
     }
@@ -305,7 +283,7 @@ public class TileManager {
     public void openGate(int id) {
         if (regions != null) {
             regions.openGate(id);
-            chunkCache.clear();
+            allChanged();
             version++;
         }
     }
@@ -356,96 +334,15 @@ public class TileManager {
         setTileMap(new TileMap(tileMapNum));
     }
 
-    // ---------------------------------------------------------------- DRAWING
-
-    private BufferedImage scaledTile(int id) {
-        if (scaledTiles.length != tiles.size()) {
-            scaledTiles = new BufferedImage[tiles.size()];
-        }
-        BufferedImage image = scaledTiles[id];
-        if (image == null) {
-            image = Assets.scaled(tiles.getTile(id).getImage(), gc.tileSize, gc.tileSize);
-            scaledTiles[id] = image;
-        }
-        return image;
-    }
-
-    private static int chunkKey(int cx, int cy) {
-        return cx * 10007 + cy;
-    }
-
-    private BufferedImage getChunk(int cx, int cy) {
-        int key = chunkKey(cx, cy);
-        BufferedImage chunk = chunkCache.get(key);
-        if (chunk == null) {
-            int size = CHUNK * gc.tileSize;
-            chunk = Assets.createImage(size, size, false);
-            Graphics2D g = chunk.createGraphics();
-            g.setColor(Color.BLACK);
-            g.fillRect(0, 0, size, size);
-            for (int r = 0; r < CHUNK; r++) {
-                int row = cy * CHUNK + r;
-                if (row >= maxWorldRow) {
-                    break;
-                }
-                for (int c = 0; c < CHUNK; c++) {
-                    int col = cx * CHUNK + c;
-                    if (col >= maxWorldCol) {
-                        break;
-                    }
-                    for (int layer = 0; layer < layerCount; layer++) {
-                        int id = regions != null ? regions.get(col, row, layer) : tileMap.getTileNum(col, row, layer);
-                        if (id != 0 && id < tiles.size()) {
-                            g.drawImage(scaledTile(id), c * gc.tileSize, r * gc.tileSize, null);
-                        }
-                    }
-                }
-            }
-            g.dispose();
-            chunkCache.put(key, chunk);
-        }
-        return chunk;
-    }
-
-    public void draw(Graphics2D g2) {
-        draw(g2, gc.tracked.getCameraWorldX(), gc.tracked.getCameraWorldY());
-    }
-
-    public void draw(Graphics2D g2, int camX, int camY) {
-        if (tileMap == null && regions == null) {
-            return;
-        }
-        int chunkPx = CHUNK * gc.tileSize;
-        int cx0 = Math.max(0, camX / chunkPx);
-        int cy0 = Math.max(0, camY / chunkPx);
-        int cx1 = Math.min((maxWorldCol - 1) / CHUNK, (camX + gc.screenWidth) / chunkPx);
-        int cy1 = Math.min((maxWorldRow - 1) / CHUNK, (camY + gc.screenHeight) / chunkPx);
-        for (int cy = cy0; cy <= cy1; cy++) {
-            for (int cx = cx0; cx <= cx1; cx++) {
-                g2.drawImage(getChunk(cx, cy), cx * chunkPx - camX, cy * chunkPx - camY, null);
-            }
+    private void tileChanged(int col, int row) {
+        if (listener != null) {
+            listener.tileChanged(col, row);
         }
     }
 
-    /** Overview of the map for the minimap (streamed worlds: the pre-rendered overview.png). */
-    public BufferedImage renderOverview() {
-        if (regions != null) {
-            BufferedImage ov = WorldFormat.readOverview(regions.info.dir);
-            return ov != null ? ov : new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+    private void allChanged() {
+        if (listener != null) {
+            listener.allChanged();
         }
-        BufferedImage image = new BufferedImage(Math.max(1, maxWorldCol), Math.max(1, maxWorldRow), BufferedImage.TYPE_INT_RGB);
-        for (int row = 0; row < maxWorldRow; row++) {
-            for (int col = 0; col < maxWorldCol; col++) {
-                int id = 0;
-                for (int layer = layerCount - 1; layer >= 0; layer--) {
-                    id = tileMap.getTileNum(col, row, layer);
-                    if (id != 0) {
-                        break;
-                    }
-                }
-                image.setRGB(col, row, Tile.getRelatedColor(tiles.getTile(id).getColorNum()).getRGB());
-            }
-        }
-        return image;
     }
 }

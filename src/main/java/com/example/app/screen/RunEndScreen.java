@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.game.WorldRenderer;
 import com.example.app.GameCanvas;
 import com.example.app.game.RunStats;
 import com.example.app.game.World;
@@ -42,7 +43,7 @@ public class RunEndScreen implements Screen {
 
     @Override
     public void draw(Graphics2D g2) {
-        world.draw(g2);
+        WorldRenderer.draw(world, g2);
 
         int cx = gc.screenWidth / 2;
         int pw = 440, ph = 456, px = cx - pw / 2, py = 56;

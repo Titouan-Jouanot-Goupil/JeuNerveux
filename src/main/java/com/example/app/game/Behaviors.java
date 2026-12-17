@@ -3,8 +3,6 @@ package com.example.app.game;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 
-import java.awt.*;
-import java.awt.geom.Arc2D;
 import java.util.ArrayList;
 
 /**
@@ -61,8 +59,9 @@ public final class Behaviors {
     private static final Rgb BLAST_COLOR = Rgb.of(255, 170, 60);
     private static final Rgb ENRAGE_COLOR = Rgb.of(255, 80, 60);
 
-    private final World w;
-    private final int ts;
+    final World w;
+    final int ts;
+
     public final ArrayList<Projectile> projectiles = new ArrayList<>();
     /** Test counters (autopilot [SHOTS] line): damage shots fired and hits, all and at shamans (4.14.0). */
     public long shots, hits, shamanShots, shamanHits;
@@ -568,39 +567,4 @@ public final class Behaviors {
 
     // ------------------------------------------------------------------ DRAW
 
-    public void draw(Graphics2D g2, int camX, int camY) {
-        for (Projectile p : projectiles) {
-            if (w.isOnScreen(p.x, p.y, ts)) {
-                p.draw(g2, camX, camY);
-            }
-        }
-        for (Unit u : w.units) {
-            if (u.dead || (u.kind != DRAGON && u.kind != PHOENIX) || !w.isOnScreen(u.x, u.y, ts * 8)) {
-                continue;
-            }
-            if (u.breathTime >= 0 || u.breathFx > 0) {
-                double range = ts * BREATH_TILES + u.radius;
-                double hx = u.x - camX, hy = u.y - u.px * 0.3 - camY;
-                double start = -Math.toDegrees(u.breathAngle + BREATH_HALF_ANGLE);
-                Arc2D cone = new Arc2D.Double(hx - range, hy - range, range * 2, range * 2, start,
-                        Math.toDegrees(BREATH_HALF_ANGLE * 2), Arc2D.PIE);
-                if (u.breathTime >= 0) {
-                    double k = 1 - u.breathTime / BREATH_WARN;
-                    g2.setColor(new Color(255, 80, 30, (int) (40 + 60 * k)));
-                    g2.fill(cone);
-                    g2.setColor(new Color(255, 200, 80, 160));
-                    g2.setStroke(new BasicStroke(2f));
-                    g2.draw(cone);
-                } else {
-                    float a = (float) Math.min(1, u.breathFx / 0.45);
-                    g2.setColor(new Color(255, 150, 40, (int) (200 * a)));
-                    g2.fill(cone);
-                    Arc2D inner = new Arc2D.Double(hx - range * 0.6, hy - range * 0.6, range * 1.2, range * 1.2, start,
-                            Math.toDegrees(BREATH_HALF_ANGLE * 2), Arc2D.PIE);
-                    g2.setColor(new Color(255, 235, 140, (int) (220 * a)));
-                    g2.fill(inner);
-                }
-            }
-        }
-    }
 }

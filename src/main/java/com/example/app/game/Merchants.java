@@ -3,9 +3,6 @@ package com.example.app.game;
 import com.example.app.core.Rgb;
 import com.example.app.world.WorldInfo;
 
-import java.awt.*;
-import java.awt.image.BufferedImage;
-
 /**
  * The three merchant flocks (Adventure). Each one spends a season at a hidden roost of one zone of its route and
  * migrates when the season changes: it flies in V formation to its next roost at {@link #FLIGHT_TILES} tiles a
@@ -27,13 +24,13 @@ public final class Merchants {
     public static final int ALL_SEEN = (1 << FLOCKS) - 1;
     public static final double FLIGHT_TILES = 8, TRADE_TILES = 3, SEEN_TILES = 12, ALTITUDE_TILES = 3.5;
 
-    private final World w;
-    private final WorldInfo info;
-    private final Flock[] flocks = new Flock[FLOCKS];
+    final World w;
+    final WorldInfo info;
+    final Flock[] flocks = new Flock[FLOCKS];
     private long season = -1;
-    private double time;
+    double time;
 
-    private static final class Flock {
+    static final class Flock {
         final int id;
         double x, y;                  // roost or current flight position (feet, pixels)
         boolean flying;
@@ -70,11 +67,11 @@ public final class Merchants {
         return new int[]{zone, k, list[k][0], list[k][1]};
     }
 
-    private double px(int col) {
+    double px(int col) {
         return col * w.ts + w.ts / 2.0;
     }
 
-    private double py(int row) {
+    double py(int row) {
         return row * w.ts + w.ts * 0.8;
     }
 
@@ -225,90 +222,16 @@ public final class Merchants {
 
     // ------------------------------------------------------------------ DRAW
 
-    private static final Color NEST = new Color(110, 80, 50), NEST_DARK = new Color(70, 48, 30), SHADOW = new Color(0, 0, 0, 70);
 
-    /** Nests at every roost, birds at the roosts, shadows of the flocks in flight. */
-    public void drawGround(Graphics2D g2, int camX, int camY) {
-        int ts = w.ts;
-        for (int[][] zoneRoosts : info.roosts) {
-            if (zoneRoosts == null) {
-                continue;
-            }
-            for (int[] r : zoneRoosts) {
-                double nx = px(r[0]), ny = py(r[1]);
-                if (w.isOnScreen(nx, ny, ts * 2)) {
-                    drawNest(g2, (int) nx - camX, (int) ny - camY - ts / 4);
-                }
-            }
-        }
-        for (Flock fl : flocks) {
-            if (fl.zone < 0) {
-                continue;
-            }
-            if (fl.flying) {
-                forEachInFlight(fl, (bx, by, i) -> {
-                    if (w.isOnScreen(bx, by, ts * 2)) {
-                        int s = fl.id == 0 ? 8 : fl.id == 1 ? 16 : fl.id == 3 ? 12 : 20;
-                        g2.setColor(SHADOW);
-                        g2.fillOval((int) bx - camX - s / 2, (int) by - camY - s / 4, s, s / 2);
-                    }
-                });
-                continue;
-            }
-            if (!w.isOnScreen(fl.x, fl.y, ts * 4)) {
-                continue;
-            }
-            for (int i = 0; i < ON_GROUND; i++) {
-                BufferedImage img = SkyArt.ground(fl.id, fl.pose[i], fl.left[i]);
-                int bx = (int) (fl.x + fl.bx[i]) - camX, by = (int) (fl.y + fl.by[i]) - camY;
-                g2.setColor(SHADOW);
-                g2.fillOval(bx - img.getWidth() / 4, by - 4, img.getWidth() / 2, 7);
-                g2.drawImage(img, bx - img.getWidth() / 2, by - img.getHeight(), null);
-            }
-        }
-    }
 
-    private static void drawNest(Graphics2D g2, int cx, int cy) {
-        g2.setColor(NEST_DARK);
-        g2.fillOval(cx - 15, cy - 6, 30, 13);
-        g2.setColor(NEST);
-        g2.setStroke(new BasicStroke(2f));
-        g2.drawOval(cx - 15, cy - 6, 30, 13);
-        g2.drawLine(cx - 17, cy - 1, cx - 7, cy + 4);
-        g2.drawLine(cx + 6, cy - 6, cx + 17, cy);
-        g2.setColor(new Color(240, 230, 200));
-        g2.fillOval(cx - 4, cy - 2, 5, 4);
-        g2.fillOval(cx + 2, cy - 1, 5, 4);
-    }
 
-    /** Flocks in flight, over the night. */
-    public void drawSky(Graphics2D g2, int camX, int camY) {
-        int ts = w.ts;
-        for (Flock fl : flocks) {
-            if (!fl.flying) {
-                continue;
-            }
-            boolean left = fl.toX < fl.fromX;
-            forEachInFlight(fl, (bx, by, i) -> {
-                double ay = by - ALTITUDE_TILES * ts;
-                if (!w.isOnScreen(bx, ay, ts * 2)) {
-                    return;
-                }
-                // each bird flaps for a while, then glides
-                double cycle = time + i * 0.37;
-                int frame = (cycle % 3.2) < 2.0 ? (int) (cycle * (fl.id == 2 ? 7 : fl.id == 1 ? 9 : fl.id == 3 ? 11 : 14)) % SkyArt.FLAP_FRAMES : SkyArt.GLIDE;
-                BufferedImage img = SkyArt.flying(fl.id, frame, left);
-                g2.drawImage(img, (int) bx - camX - img.getWidth() / 2, (int) ay - camY - img.getHeight() / 2, null);
-            });
-        }
-    }
 
-    private interface BirdSpot {
+    interface BirdSpot {
         void at(double x, double y, int i);
     }
 
     /** V formation: the leader at the flock's position, the others behind it on both sides. */
-    private void forEachInFlight(Flock fl, BirdSpot out) {
+    void forEachInFlight(Flock fl, BirdSpot out) {
         double dx = fl.toX - fl.fromX, dy = fl.toY - fl.fromY, len = Math.max(1, Math.hypot(dx, dy));
         double ux = dx / len, uy = dy / len;
         double gap = w.ts * (fl.id == 0 ? 0.9 : fl.id == 1 ? 1.5 : fl.id == 3 ? 1.2 : 1.9);

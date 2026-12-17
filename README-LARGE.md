@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.1.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.2.jar
 ```
 
 ### Launch options
@@ -814,10 +814,11 @@ src/main/java/com/example/app/
     SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
     FogMap, Records       explored map of a save; Endless records and last slot played
     Assets, PixelSprites, SpriteFactory   sprites (12 data-driven body plans) and caches
+    *Renderer             desktop drawing of a rule class (5.0.2: WorldRenderer, UnitRenderer, ...; the rules do not draw)
   world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
                           WorldInfo (world.properties), RegionTiles (streamed tile source)
-  tile/                   TileManager (chunk-cached rendering, collisions, classic or streamed maps),
-                          TileRegistry, Tiles, editor managers
+  tile/                   TileManager (collisions, gates, classic or streamed maps), TileRenderer (chunk-cached
+                          drawing, 5.0.2), TileRegistry, Tiles, editor managers
   ui/                     Gui (immediate-mode menus/HUD) and the original retained-mode UI framework (editor)
   handler/                keyboard and mouse (input latched once per frame)
   event/                  small event system (UI clicks, map changes)
@@ -869,6 +870,11 @@ src/main/resources/
 - 5.0.1 (the user: « As long as the game is the same as before its fine »): `core.TextStyle` (fonts, `ui.AwtFont.of`) and
   `core.Palette` (colours shared with the menus); floating texts, rings, news lines, rival, flock, shot and side colours
   use them. The rival classes, abilities, achievements and heroes no longer use Swing.
+- 5.0.2 (the user: « Do every step of step 1 and commit every time »): the rule classes no longer draw. Each one's
+  drawing moved word for word into a `<Class>Renderer` next to it (same package, desktop side): World, Unit, shots,
+  pickups, effects, behaviours, wind, boss call, huts, weather, birds, phoenix, shrines, the modes' overlays
+  (`GameModeRenderer` dispatches them); `tile/TileRenderer` holds the map's chunk cache and tile pictures and hears of
+  changed tiles through `TileManager.Listener`.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

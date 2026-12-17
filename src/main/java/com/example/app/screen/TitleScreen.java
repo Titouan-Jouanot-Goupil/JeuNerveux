@@ -1,5 +1,6 @@
 package com.example.app.screen;
 
+import com.example.app.game.WorldRenderer;
 import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.TitleMode;
@@ -35,7 +36,7 @@ public class TitleScreen implements Screen {
 
     @Override
     public void draw(Graphics2D g2) {
-        world.draw(g2);
+        WorldRenderer.draw(world, g2);
         // The controls and the achievements are see-through (4.20.32, #36): the title's texts are not drawn under them
         if (controls.isOpen()) {
             controls.draw(gc, g2);

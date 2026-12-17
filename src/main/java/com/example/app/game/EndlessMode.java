@@ -1,10 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Palette;
-import com.example.app.ui.Gui;
 
-import java.awt.*;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -23,16 +20,17 @@ public class EndlessMode extends GameMode {
     public static final double RUNGS_PER_WAVE = 0.5;
     public static final int MAX_PACKS = 6;
 
-    private int wave;
-    private double waveTimer = FIRST_WAVE;
+    int wave;
+    double waveTimer = FIRST_WAVE;
+
     /** Seconds before the first wave (time to tame the calm animals around). */
     public static final double FIRST_WAVE = 10;
     /** Creatures of the weakest species tamed at the start (Endless has no camp upgrades). */
     public static final int START_BAND = 3;
-    private double clearTimer = -1;
-    private int waveAlive;
-    private double bannerTimer;
-    private String banner;
+    double clearTimer = -1;
+    int waveAlive;
+    double bannerTimer;
+    String banner;
     private int bestBefore;
 
     @Override
@@ -226,22 +224,6 @@ public class EndlessMode extends GameMode {
         lines.add(new String[]{"Best score", String.valueOf(Math.max(bestBefore, w.stats.score))});
     }
 
-    @Override
-    public void drawHud(Graphics2D g2) {
-        int x = w.gc.screenWidth - 190, y = 10;
-        Gui.panel(g2, x, y, 180, 74);
-        Gui.text(g2, "Wave " + Math.max(1, wave), x + 12, y + 26, Gui.H2, Gui.GOLD);
-        String next = clearTimer >= 0 ? "Next wave soon" : "Next wave " + (int) Math.ceil(Math.max(0, waveTimer)) + "s";
-        Gui.text(g2, next, x + 12, y + 46, Gui.SMALL, Gui.TEXT);
-        Gui.text(g2, "Enemies " + waveAlive + "   Score " + score(), x + 12, y + 64, Gui.SMALL, Gui.MUTED);
-
-        if (bannerTimer > 0 && banner != null) {
-            Composite old = g2.getComposite();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, (float) Math.min(1, bannerTimer)));
-            Gui.textCentered(g2, banner, w.gc.screenWidth / 2, 140, Gui.H1, Gui.GOLD);
-            g2.setComposite(old);
-        }
-    }
 
     @Override
     public boolean announcesDiscoveries() {

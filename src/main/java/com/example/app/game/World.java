@@ -1,6 +1,5 @@
 package com.example.app.game;
 
-import com.example.app.ui.AwtColor;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.handler.Keybinds;
@@ -24,7 +23,7 @@ public class World {
     public final ArrayList<Unit> units = new ArrayList<>();
     private final ArrayList<Unit> toAdd = new ArrayList<>();
     private final ArrayList<Unit> deaths = new ArrayList<>();
-    private final ArrayList<Unit> drawList = new ArrayList<>();
+
     private final ArrayList<Unit> scratch = new ArrayList<>();
     public final ArrayList<WildPack> packs = new ArrayList<>();
 
@@ -45,19 +44,6 @@ public class World {
     public boolean attackRivals;
     /** Rival bot shamans the player defeated in this run (leaderboard). */
     public int rivalsBeaten;
-    /** A speech bubble whose tail points down at (x, bottom). */
-    private static void drawBubble(Graphics2D g2, String text, int x, int bottom, Color edge) {
-        g2.setFont(Gui.SMALL_BOLD);
-        FontMetrics fm = g2.getFontMetrics();
-        int tw = fm.stringWidth(text), bw = tw + 16, bh = 22, bx = x - bw / 2, by = bottom - bh - 6;
-        g2.setColor(new Color(250, 248, 240, 235));
-        g2.fillRoundRect(bx, by, bw, bh, 12, 12);
-        g2.fillPolygon(new int[]{x - 5, x + 5, x}, new int[]{by + bh - 1, by + bh - 1, by + bh + 6}, 3);
-        g2.setColor(edge);
-        g2.drawRoundRect(bx, by, bw, bh, 12, 12);
-        g2.setColor(new Color(30, 30, 40));
-        g2.drawString(text, bx + 8, by + 15);
-    }
 
     /** Recent news of the world (rival shamans), shown above the minimap for a few seconds. */
     public record Event(String text, Rgb color, double time) {
@@ -115,8 +101,7 @@ public class World {
     public static final double START_HOUR = Double.parseDouble(System.getProperty("jn.clock", "8"));
     /** Elite packs are this many times more common at night (not in Adventure, see {@link #naturalEliteChance}). */
     public static final double NIGHT_ELITE_MUL = 2;
-    private static final int NIGHT_ALPHA = 195;
-    private static final Color NIGHT = new Color(10, 14, 40);
+    static final int NIGHT_ALPHA = 195;
     private int nightState = -1;
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
@@ -1236,26 +1221,6 @@ public class World {
         return isNight() ? ELITE_PACK_CHANCE : 0;
     }
 
-    /** Night: the screen darkens, except for a light around the shaman. */
-    private void drawNight(Graphics2D g2, int camX, int camY) {
-        double dark = darkness();
-        if (dark <= 0.01) {
-            return;
-        }
-        int a = (int) Math.round(NIGHT_ALPHA * dark);
-        Color full = new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a);
-        Paint old = g2.getPaint();
-        if (player != null && !player.dead) {
-            float cx = (float) (player.x - camX), cy = (float) (player.y - camY - ts * 0.3);
-            g2.setPaint(new RadialGradientPaint(cx, cy, (float) (ts * 4.2 * lanternMul), new float[]{0f, 0.5f, 1f}, new Color[]{
-                    new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), 0),
-                    new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a * 2 / 5), full}));
-        } else {
-            g2.setColor(full);
-        }
-        g2.fillRect(0, 0, gc.screenWidth, gc.screenHeight);
-        g2.setPaint(old);
-    }
 
     private void updatePickups(double dt) {
         for (int i = pickups.size() - 1; i >= 0; i--) {
@@ -2167,68 +2132,4 @@ public class World {
         return Math.max(SCALE_MIN, Math.min(SCALE_MAX, SCALE_WEAKEST + (SCALE_STRONGEST - SCALE_WEAKEST) * rel));
     }
 
-    public void draw(Graphics2D g2) {
-        int camX = camera.getCameraWorldX();
-        int camY = camera.getCameraWorldY();
-
-        gc.tileM.draw(g2, camX, camY);
-        effects.drawGround(g2, camX, camY);
-        for (Pickup pk : pickups) {
-            if (isOnScreen(pk.x, pk.y, ts)) {
-                pk.draw(g2, camX, camY, time);
-            }
-        }
-        mode.drawGround(g2, camX, camY);
-
-        // Visible units sorted by feet position (insertion sort: the list is almost sorted every frame)
-        drawList.clear();
-        int margin = ts * 4;
-        for (Unit u : units) {
-            if (!u.dead && isOnScreen(u.x, u.y, margin)) {
-                drawList.add(u);
-            }
-        }
-        for (int i = 1; i < drawList.size(); i++) {
-            Unit key = drawList.get(i);
-            int j = i - 1;
-            while (j >= 0 && drawList.get(j).y > key.y) {
-                drawList.set(j + 1, drawList.get(j));
-                j--;
-            }
-            drawList.set(j + 1, key);
-        }
-        for (Unit u : drawList) {
-            u.drawScale = drawScale(u);
-            u.draw(g2, camX, camY);
-        }
-        mode.drawWeather(g2, camX, camY);
-        drawNight(g2, camX, camY);
-        mode.drawSky(g2, camX, camY);
-        for (Unit u : drawList) {
-            u.drawHealthBar(g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
-        }
-        // Bot shamans: name, level and personality above the health bar
-        for (com.example.app.game.bots.BotShaman b : bots) {
-            Unit s = b.unit;
-            if (s != null && !s.dead && isOnScreen(s.x, s.y, ts * 2)) {
-                int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
-                String tag = b.name + "  Lv " + b.level;
-                Gui.textCentered(g2, tag, nx + 1, ny + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, 160));
-                Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, AwtColor.of(b.color));
-                if (b.bubble != null && time < b.bubbleUntil) {
-                    drawBubble(g2, b.bubble, nx, ny - 28, AwtColor.of(b.color));
-                }
-                String rel = diplomacy.relationWithPlayer(b.team);
-                if (!rel.equals("neutral")) {
-                    boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
-                    Gui.textCentered(g2, rel, nx, ny - 13, Gui.SMALL, friend ? new Color(130, 230, 140) : new Color(255, 110, 90));
-                }
-                if (player != null && !player.dead && s.distanceTo(player) < com.example.app.screen.TalkPanel.REACH_TILES * ts) {
-                    Gui.textCentered(g2, "[" + com.example.app.handler.Keybinds.first(com.example.app.handler.Keybinds.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), Gui.SMALL_BOLD, Color.WHITE);
-                }
-            }
-        }
-        behaviors.draw(g2, camX, camY);
-        effects.drawTop(g2, camX, camY);
-    }
 }
