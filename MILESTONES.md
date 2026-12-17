@@ -126,6 +126,7 @@ Each milestone is one commit; the version is in the commit message.
 | M117 | v4.20.55 | Army to 30, x3 species, Leadership back, strong elites | Done |
 | M118 | v4.20.56 | Companions of your level | Done |
 | M119 | v4.20.57 | Waystone starts with the Companions only | Done |
+| M120 | v4.20.58 | Twice the frames | Done |
 
 ---
 
@@ -1571,6 +1572,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M120 — v4.20.58: twice the frames
+
+The user, #15 "need optimisation": "try to reach the more frames possible", with their method: no frame cap, one window, the same
+scenario every time, keep only what raises the frame rate, and never change the game.
+- **Drawn with the graphics card**: the game uses Direct3D on Windows (the JetBrains Java draws in software by default, where the
+  season's see-through tint over the whole screen alone took 1.2 ms a frame). `-Dsun.java2d.d3d=false` draws in software again.
+- **Fullscreen** draws its frame on the graphics card too, before the scaling to the screen.
+- **Map regions in a table**: the region cache's keys hashed badly (40% of the game's update, 45% of what it allocated); the same
+  regions are kept and dropped at the same moments.
+- **The rivals' fight simulator counts with loops** instead of streams: no more spikes when a rival weighs a boss fight.
+- **Test switches** (development): `-Djn.fps=0` lifts the 60 cap; `-Djn.seed=<n>` replays a run exactly, and the autopilot logs a
+  `[SIM]` fingerprint of every unit and rival; `[AP]` lines give the wall time.
+- Kept out: drawing through an image in memory, skipping repeated collision corners (no gain).
+- README-LARGE, FEATURE-PERFORMANCE.md.
+
+Checks: the bench (end of a live run, 24 bots, the player idle among them): 320 -> about 685 frames a second in a window, about 60 ->
+841 in fullscreen; at the 60 cap the usual worst frame 11.5 -> 6.8 ms. Every run ended with the same fingerprint. Pictures of the
+window (pause menu, world map, fullscreen): the same as in software but for text edges. 0 exceptions.
 
 ## M119 — v4.20.57: waystone starts with the Companions only
 

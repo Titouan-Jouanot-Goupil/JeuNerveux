@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.57.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.58.jar
 ```
 
 ### Launch options
@@ -128,6 +128,9 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures (`debug_skeleton.png`, `debug_zones.png`) and the road drawn in every zone |
 | `-Djn.botsMode=real\|paper\|auto` | Debug: rival bots always live units, always on paper, or as the save says (default auto) |
 | `-Djn.speed=<n>` | Debug: n fixed game steps per frame (30 game minutes in about 5 wall minutes at 6) |
+| `-Djn.fps=<n>` | Debug: frame cap (default 60); 0 = none, to measure how many frames a second the game can draw (game time then runs faster than the clock) |
+| `-Djn.seed=<n>` | Debug: the same random draws in every run, so a bench run replays exactly (with `--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED`); the autopilot then logs a `[SIM]` fingerprint of every unit and rival every 2 s |
+| `-Dsun.java2d.d3d=false` | Draws in software instead of with the graphics card (Direct3D, on by default since 4.20.58) |
 | `-Djn.autopilot.zone=<n>` | Debug: the autopilot's shaman is sent to zone n at the start (bot tests, out of the bots' way) |
 | `-Djn.autopilot.spot=elite\|mini\|boss[:n]` | Debug: the autopilot's shaman is sent next to the first elite spot of zone n, the n-th mini boss lair or the boss of zone n, after 3 s (shrine screenshots) |
 | `-Djn.botTrace=<bot index>` | Debug: a `[TRACE]` line every second for that live bot (goal, position, health, army, threat) |
@@ -788,9 +791,18 @@ src/main/resources/
 - The map is drawn from 16x16-tile chunks rendered once into images (LRU cache).
 - Sprites are drawn once per size and frame, outlined, scaled x3 with nearest neighbour, and shared.
 - Units are drawn only when on screen, sorted by their feet position.
-- Fullscreen (F11): the frame is drawn into a 768x576 picture, then scaled to the screen (nearest neighbour for
-  whole scales, bilinear otherwise) with black bars; the mouse is mapped back through the same scale
-  (`MouseMotionHandler.viewScale`).
+- Fullscreen (F11): the frame is drawn into a 768x576 picture (on the graphics card since 4.20.58), then scaled to the
+  screen (nearest neighbour for whole scales, bilinear otherwise) with black bars; the mouse is mapped back through the
+  same scale (`MouseMotionHandler.viewScale`).
+- Since 4.20.58 (the user, #15 « try to reach the more frames possible »): the game draws with the graphics card on
+  Windows (Direct3D, set in `Main`; the JetBrains Java draws in software by default, where the season's see-through tint
+  over the whole screen alone took 1.2 ms a frame). `-Dsun.java2d.d3d=false` draws in software again. The map regions
+  are found in a table (a map with badly hashed keys before), and the rivals' fight simulator counts with loops.
+  On the bench (no frame cap, 24 live bots, about 520 units): 320 -> about 685 frames a second in a window, about 60 -> 841
+  in fullscreen; at the 60 cap the usual worst frame each second 11.5 -> 6.8 ms. The game itself is unchanged: with
+  `-Djn.seed` a bench run replays exactly, and every run ended with the same fingerprint of every unit and rival.
+  A graphics driver's own performance overlay may now show over the game in fullscreen (it attaches to Direct3D
+  programs; turned off in the driver's settings). Work log: `FEATURE-PERFORMANCE.md`.
 - The title screen shows the version (bottom right), read from `version.properties`, which Gradle fills from
   `build.gradle` (`GameVersion`; "dev" when run without Gradle processing).
 - AI looks for targets 4 times per second per unit (staggered) through the spatial grid, with a tile

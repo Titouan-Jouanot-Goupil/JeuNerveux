@@ -40,6 +40,12 @@ public class GameCanvas extends Canvas implements Runnable {
     public final double dt = STEP;
     /** Fixed steps per drawn frame: 1, or -Djn.speed=N in development (fast tests, 4.11.0). */
     public static final int SPEED = Boolean.getBoolean("jn.dev") ? Math.max(1, Math.min(16, Integer.getInteger("jn.speed", 1))) : 1;
+    /**
+     * Frame cap, frames a second: 60, or -Djn.fps=N in development; 0 = no cap, to measure how many frames the game
+     * can draw (4.20.58, the user's #15 "try to reach the more frames possible"). Each frame still does SPEED fixed
+     * steps of 1/60 s, so with no cap the game time runs faster than the clock: the same simulation, only sooner.
+     */
+    public static final int FRAME_CAP = Boolean.getBoolean("jn.dev") ? Math.max(0, Integer.getInteger("jn.fps", FPS)) : FPS;
     private int fps;
     private double frameWorst, lastWorstMs;
     private boolean showDebug;
@@ -98,7 +104,8 @@ public class GameCanvas extends Canvas implements Runnable {
     /** Fullscreen: the window switches mode on the AWT thread (set by GameWindow); the buffer strategy is then rebuilt. */
     private volatile Runnable fullscreenToggle;
     private volatile boolean strategyDirty;
-    private java.awt.image.BufferedImage frameImage;
+    private java.awt.image.VolatileImage frameImage;
+    private boolean frameLost;
 
     public void setFullscreenToggle(Runnable toggle) {
         fullscreenToggle = toggle;
@@ -216,14 +223,14 @@ public class GameCanvas extends Canvas implements Runnable {
         createBufferStrategy(2);
         BufferStrategy bs = getBufferStrategy();
 
-        long stepNs = 1_000_000_000L / FPS;
+        long stepNs = FRAME_CAP > 0 ? 1_000_000_000L / FRAME_CAP : 0;
         long next = System.nanoTime();
         long fpsTimer = System.nanoTime();
         int frames = 0;
 
         while (running) {
             long now = System.nanoTime();
-            if (now < next) {
+            if (stepNs > 0 && now < next) {
                 long wait = next - now;
                 if (wait > 2_000_000) {
                     try {
@@ -321,14 +328,17 @@ public class GameCanvas extends Canvas implements Runnable {
     private void render(BufferStrategy bs) {
         do {
             do {
+                frameLost = false;
                 Graphics2D out = (Graphics2D) bs.getDrawGraphics();
                 int cw = getWidth(), ch = getHeight();
                 boolean scaled = cw != screenWidth || ch != screenHeight;
                 Graphics2D g2 = out;
                 if (scaled) {
-                    // Fullscreen: the game is drawn at its own size, then scaled to fit the screen (black bars)
-                    if (frameImage == null) {
-                        frameImage = getGraphicsConfiguration().createCompatibleImage(screenWidth, screenHeight);
+                    // Fullscreen: the game is drawn at its own size, then scaled to fit the screen (black bars). 4.20.58 (#15):
+                    // into an image on the graphics card (drawn with Direct3D, see Main), an image in memory before
+                    GraphicsConfiguration gcfg = getGraphicsConfiguration();
+                    if (frameImage == null || frameImage.validate(gcfg) == java.awt.image.VolatileImage.IMAGE_INCOMPATIBLE) {
+                        frameImage = gcfg.createCompatibleVolatileImage(screenWidth, screenHeight);
                     }
                     g2 = frameImage.createGraphics();
                 }
@@ -356,13 +366,14 @@ public class GameCanvas extends Canvas implements Runnable {
                     out.setRenderingHint(RenderingHints.KEY_INTERPOLATION, whole
                             ? RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR : RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                     out.drawImage(frameImage, ox, oy, dw, dh, null);
+                    frameLost = frameImage.contentsLost();     // the graphics card dropped it meanwhile: draw it again
                 } else {
                     com.example.app.handler.MouseMotionHandler.viewScale = 1;
                     com.example.app.handler.MouseMotionHandler.viewX = 0;
                     com.example.app.handler.MouseMotionHandler.viewY = 0;
                 }
                 out.dispose();
-            } while (bs.contentsRestored());
+            } while (bs.contentsRestored() || frameLost);
             bs.show();
         } while (bs.contentsLost());
         if (autoPilot != null && autoPilot.consumeCaptureRequest()) {

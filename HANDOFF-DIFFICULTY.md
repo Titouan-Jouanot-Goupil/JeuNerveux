@@ -344,6 +344,8 @@ Paper bots and the simulator read the same constants (`BotShaman` uses `shamanHp
 - HANDOFF.md: local working notes (gitignored).
 
 ## Issue #15: optimisation (a separate task, the user's method)
+Done in 4.20.58 (2026-12-17): Direct3D drawing, a region table, loops in the fight simulator: 320 -> about 685 fps in a
+window, about 60 -> 841 in fullscreen, the same simulation (seeded replay). Work log: FEATURE-PERFORMANCE.md.
 The user's words: "you test the performances by letting the game run with as many framerates as possible (one
 windows open) and you optimize that way". The issue's text: "try to reach the more frames possible".
 - **Lift the cap for the test:** the game loop is capped at 60 FPS (`GameCanvas.FPS`; the wait loop in

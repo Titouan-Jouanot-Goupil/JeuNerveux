@@ -260,7 +260,7 @@ public final class BalanceSim {
                     u.enraged = false;
                 }
             }
-            if (!shaman.alive() || enemy.stream().noneMatch(U::alive)) {
+            if (!shaman.alive() || !anyAlive(enemy)) {
                 break;
             }
         }
@@ -343,7 +343,12 @@ public final class BalanceSim {
                 u.target.busy++;
             }
         }
-        long guards = foes.stream().filter(f -> f.alive() && !f.shaman).count();
+        long guards = 0;
+        for (U f : foes) {
+            if (f.alive() && !f.shaman) {
+                guards++;
+            }
+        }
         List<U> spawned = null, summoned = null;
         for (U u : side) {
             if (u.summoner != null && u.alive() && (u.life -= dt) <= 0) {
@@ -499,6 +504,17 @@ public final class BalanceSim {
         }
     }
 
+    /** Whether one of them is still alive: a loop, not a stream, called every tick of every fight (4.20.58, #15: the rivals'
+     * odds of a boss fight run 32 of them in the game). */
+    private static boolean anyAlive(List<U> units) {
+        for (U u : units) {
+            if (u.alive()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static void hit(U v, double dmg, List<U> team) {
         v.hp -= dmg;
     }
@@ -526,7 +542,11 @@ public final class BalanceSim {
         }
         if (u.boss && u.wild && WEAKEST_FIRST) {
             // Wild bosses and mini bosses go for the weakest creatures first (lowest health)
-            double min = free.stream().mapToDouble(f -> f.maxHp).min().orElse(0);
+            double low = free.getFirst().maxHp;
+            for (U f : free) {
+                low = Math.min(low, f.maxHp);
+            }
+            double min = low;
             free.removeIf(f -> f.maxHp > min * 1.001);
         }
         U t = free.get(RND.nextInt(free.size()));

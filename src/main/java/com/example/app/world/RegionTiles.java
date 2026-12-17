@@ -19,12 +19,18 @@ public final class RegionTiles {
     private final boolean[] solidById;
     private final Set<Integer> openedGates = new HashSet<>();
 
-    private final LinkedHashMap<Long, Region> cache = new LinkedHashMap<>(256, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Region> eldest) {
-            return size() > MAX_CACHED;
-        }
-    };
+    /**
+     * The regions in memory, by index rx + ry * gridCols (4.20.58, #15). A LinkedHashMap<Long, Region> in access order
+     * before: its keys hashed to rx ^ ry, so most lookups walked tree buckets and boxed a Long, 40% of the game's update
+     * and 45% of what it allocated. Same rule as before: at most MAX_CACHED, the least recently used one (looked up or
+     * installed) is dropped when one more is installed, so the same regions are dropped at the same moments.
+     */
+    private final Region[] cache;
+    private final int gridCols;
+    /** The cached regions, in no order (dropping one looks for the least recently used). */
+    private final ArrayList<Region> cached = new ArrayList<>(MAX_CACHED + 1);
+    /** Stamps every use: a region's last use is its stamp. */
+    private long clock;
     private final Map<Long, Future<Region>> pending = new HashMap<>();
     private final ExecutorService loader = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "region-loader");
@@ -39,6 +45,9 @@ public final class RegionTiles {
     public static final class Region {
         final byte[] ground, decor, obstacle, zone;
         final boolean[] solid = new boolean[R * R];
+        /** Its index in the cache, and its last use (4.20.58). */
+        int index;
+        long used;
 
         Region(byte[][] layers) {
             ground = layers[0];
@@ -51,6 +60,8 @@ public final class RegionTiles {
     public RegionTiles(WorldInfo info, boolean[] solidById) {
         this.info = info;
         this.solidById = solidById;
+        gridCols = (info.cols + R - 1) / R;
+        cache = new Region[gridCols * ((info.rows + R - 1) / R)];
     }
 
     private static long key(int rx, int ry) {
@@ -61,11 +72,12 @@ public final class RegionTiles {
 
     private Region region(int col, int row) {
         int rx = col / R, ry = row / R;
-        long k = key(rx, ry);
-        Region r = cache.get(k);
+        Region r = cache[rx + ry * gridCols];
         if (r != null) {
+            r.used = ++clock;
             return r;
         }
+        long k = key(rx, ry);
         Future<Region> f = pending.remove(k);
         try {
             if (f != null) {
@@ -95,7 +107,25 @@ public final class RegionTiles {
             }
         }
         computeSolid(r);
-        cache.put(k, r);
+        r.index = (int) (k >> 32) + (int) k * gridCols;
+        r.used = ++clock;
+        Region prev = cache[r.index];
+        if (prev != null) {
+            cached.remove(prev);     // replaced (not expected: a region is only installed when missing), nothing dropped, as before
+        }
+        cache[r.index] = r;
+        cached.add(r);
+        if (prev == null && cached.size() > MAX_CACHED) {
+            // The least recently used one goes (never the one just installed)
+            int old = 0;
+            for (int j = 1; j < cached.size(); j++) {
+                if (cached.get(j).used < cached.get(old).used) {
+                    old = j;
+                }
+            }
+            cache[cached.get(old).index] = null;
+            cached.remove(old);
+        }
     }
 
     private void computeSolid(Region r) {
@@ -182,7 +212,7 @@ public final class RegionTiles {
                     continue;
                 }
                 long k = key(rx, ry);
-                if (!cache.containsKey(k) && !pending.containsKey(k)) {
+                if (cache[rx + ry * gridCols] == null && !pending.containsKey(k)) {
                     pending.put(k, loader.submit(() -> load(rx, ry)));
                 }
             }
@@ -204,7 +234,7 @@ public final class RegionTiles {
     }
 
     public int loadedRegions() {
-        return cache.size();
+        return cached.size();
     }
 
     // ------------------------------------------------------------------ GATES
@@ -223,7 +253,7 @@ public final class RegionTiles {
         if (!openedGates.add(id)) {
             return;
         }
-        for (Region r : cache.values()) {
+        for (Region r : cached) {
             boolean changed = false;
             for (int i = 0; i < R * R; i++) {
                 if ((r.obstacle[i] & 255) == Tiles.GATE && gateIdOf(r.zone[i] & 255) == id) {

@@ -22,8 +22,8 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
   keep `startArmy`); checked (Start19.java, snap v56b): zone 3 waystone 0 / 3 Stags with 0 / 3 ranks, a rival back in zone 3 with 3 Stags farms
   zone 2. The user chose « Paper and live »: live AJ (24 bots) = AI's pace (zones 1-3 192 / 209 / 132 min, 23 of 24 left zone 3; 157 deaths,
   143), army full 0.5 min after a waystone respawn (0.3; the Companions tame the zone's weakest); paper QA (48 bots) 2.7-4.5 min (0.3), zones 1-2
-  204 / 139 (193 / 130), 30 of 48 left zone 3 (37); 0 exceptions. #20 committed as v4.20.57, not pushed. Then #15 (the
-  user's method in HANDOFF-DIFFICULTY.md: -Djn.fps=0 uncapped, one window, same scenario, JFR; no bench in parallel).
+  204 / 139 (193 / 130), 30 of 48 left zone 3 (37); 0 exceptions. #20 committed as v4.20.57, not pushed. #15 done in v4.20.58
+  (FEATURE-PERFORMANCE.md): 320 -> about 685 fps in a window, about 60 -> 841 in fullscreen, the same simulation.
 - 2026-12-16, the user: « Do it, then test on paper and then on real » (v4.20.55). Built: `World.armyCap(level, ranks)`, `armyLimit(level)`:
   below level 9 3 + level + ranks / 2, 12 at most; from level 9 12 + max(0, ranks - 2) (not 10 + ranks: it would shrink an army without
   Leadership at level 9), under 12 -> 30 by level 9 -> 37; Leadership 20 ranks, rank 4 180 then x1.122 (9 226 in all, `Upgrade.cost`,
