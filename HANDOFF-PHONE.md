@@ -1,4 +1,4 @@
-# Handoff: JeuNerveux on every platform (from 5.0.0, updated during 5.0.3, 2026-12-17)
+# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.0.7, step 1 done, 2026-12-18)
 
 A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first,
 then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what didn't), then the files under
@@ -6,10 +6,10 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 
 ## Starter prompt (copy into the new session)
 
-> Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md, and carry on the port from "Where things stand": finish and commit
-> 5.0.3 (step 1c), then do every remaining step of step 1, committing each one. Settle the open decisions with me before
-> the step that needs them, ask before installing any SDK or pushing, keep the game identical for players at every
-> step, measure before and after, and commit each step as a milestone.
+> Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.7). Start step 2 from "Step 2: first
+> moves": ask me the questions listed there first. Settle the open decisions with me before the step that needs them,
+> ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
+> and after, and commit each step as a milestone.
 
 ## The user's direction (2026-12-17)
 The user's words, in order:
@@ -34,12 +34,12 @@ Decided:
 4. **The game must not be slower than Swing** on PC: measured with the fps bench before Swing is retired.
 5. **Nothing changes for players** during step 1: same simulation (same `[SIM]` hash with the same seed), same pictures.
 
-## Where things stand (updated 2026-12-18, after 5.0.6)
-- **Git:** GitHub has up to 5.0.0 (`19c8913`). **5.0.1 (`6754282`), 5.0.2 (`8c87f73`), 5.0.3 (`d8b5763`), 5.0.4 (`2bf2542`), 5.0.5 (`4a5d169`) and 5.0.6 are
-  committed on master, not pushed**: push only after the user says so for the versions named.
-- **The user's current order:** "Do every step of step 1 and commit every time" (and earlier: "As long as the game is
-  the same as before its fine"). So: 1h, then the handoff for step 2, each its own 5.0.x commit and milestone, without asking again,
-  except where a step needs a new decision (marked **(ask)**).
+## Where things stand (updated 2026-12-18, after 5.0.7: step 1 done)
+- **Git:** GitHub has up to 5.0.0 (`19c8913`). **5.0.1 (`6754282`), 5.0.2 (`8c87f73`), 5.0.3 (`d8b5763`), 5.0.4 (`2bf2542`), 5.0.5 (`4a5d169`), 5.0.6 (`25f9830`) and
+  5.0.7 (the latest commit) are committed on master, not pushed**: push only after the user says so for the versions named.
+- **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
+  updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
+  questions in "Step 2: first moves".
 - 5.0.0 (1a): `core.Rgb`, a colour type free of any drawing library; `ui.AwtColor.of` turns it into a `java.awt.Color`
   once and keeps it in `Rgb.platform`.
 - 5.0.1 (1b): `core.TextStyle`, `core.Palette`; effects, news lines and every colour the rules pass around use them.
@@ -65,20 +65,41 @@ Decided:
 - 5.0.6 (1g): the core's Java 21 list calls (`getFirst`, `getLast`, `removeFirst`, `removeLast`, `addFirst` on Lists, 25)
   written the classic way; `World.events` (an ArrayDeque) kept. Same games and same balance simulator output. Other
   newer Java calls left in the core for the minSdk decision: FEATURE-PHONE.md, step 1g.
+- 5.0.7 (1h): `gradlew checkCore` (build.gradle) compiles the 73 core files alone with `--limit-modules java.base`; the
+  `classes` task depends on it, so every build, run and jar fails if a rule file uses Swing, AWT or a desktop class
+  (tested in a copy: clean passes; an AWT import or a `GameCanvas` field in `World` fails). Its include/exclude list in
+  build.gradle is exactly the core (checked against the class closure: `closure.pl`).
 - After 5.0.5, `awtscan.sh` finds no AWT, Swing or ImageIO name and no desktop class in the compiled rules (game,
   game/bots, world, tile, core; renderers and display classes aside). Everything else the rules reference (DebugFlags, DevMode, DevSeed, Camera,
   ITrackable, utils lists, FileUtils, tools/BalanceSim, which BotShaman uses for win odds) has no AWT and goes to the core.
 
-## Step 1: what is left, in order
-- **1e sprites.** DONE 5.0.4 (see above). Tell the user: the phone-side choice, **(ask)** bake the sprites into a PNG
-  atlas at build time or rewrite the generators on int arrays, belongs to the `phone` branch (step 2).
-- **1f world building.** DONE 5.0.5 (see above).
-- **1g Java level.** DONE 5.0.6 (see above).
-- **1h build check.** Make the build fail if Swing comes back in the rules. Planned: a `core` source set
-  (`src/core/java`, the same packages; split packages are fine on the classpath), compiled first without `java.desktop`
-  (`--limit-modules java.base` or `--release` plus a module limit), then the desktop set on top. If moving files is too
-  disruptive, a Gradle check task scanning the compiled rule classes (like `awtscan.sh`) is the fallback. Then the
-  handoff for step 2 (libGDX desktop build on a `phone` branch, timed against Swing).
+## Step 1: done (5.0.0-5.0.7)
+1a colours, 1b fonts, 1d drawing, 1c window and keys, 1e sprite makers, 1f world pictures, 1g Java level, 1h build
+check: see "Where things stand" and FEATURE-PHONE.md.
+
+## Step 2: first moves (the `phone` branch)
+Ask the user first, in one message:
+- OK to create the branch `phone` (from master) and to let Gradle download libGDX (Maven Central: gdx, the LWJGL3
+  backend, gdx-freetype, their natives): a download, the user's rule says ask.
+- **(ask)** the font for libGDX (a free-licence TTF, for example from Google Fonts), needed before any menu.
+- **(ask)** the sprites route (a PNG atlas baked at build time, or the makers rewritten on a pixel canvas); the first
+  milestone can do without it (below).
+
+Then, on `phone`:
+1. Gradle multi-project: `core` (the 73 files of build.gradle's `checkCore` list, moved with `git mv` in a commit that
+   changes no content, so git follows the renames and master merges stay possible), `desktop-swing` (today's game, the
+   rest of `src/main`), `desktop-gdx` (new). `core` compiles with `--limit-modules java.base` (what checkCore does).
+2. First milestone, world only: a libGDX window draws a running `World` (tiles by chunks, units, shots, effects, night)
+   from the core, no menus. Plug-in points: `core.Host` (tile and view size; `Input` filled from libGDX input;
+   `Host.Display`), `Rgb.platform` / `TextStyle` caches (libGDX Color, BitmapFont), `TileManager.Listener` (a libGDX tile
+   renderer), `Pixels.png` (desktop-gdx may keep `ui.AwtPng`; phones: libGDX Pixmap). Sprites for this milestone: the
+   desktop's makers can still be used on desktop-gdx (BufferedImage to PNG bytes to Texture, once), the atlas comes later.
+3. The loop: GameCanvas does one fixed step of 1/60 s a frame (`GameCanvas.STEP`; `jn.speed` N steps; frames capped at
+   60, `jn.fps=0` uncaps them and game time then runs faster than the clock), keys latched once a frame
+   (`KeyHandler.beginFrame`). libGDX's `render()` must step the world the same way, so a seeded run gives the same
+   `[SIM]` fingerprints on both desktops: that is the "same game" check of step 2.
+4. Speed (decision 4): the fps bench (`fps.sh`: AJ1 save, seed 1, idle in zone 4, full reality) against the same scene on
+   desktop-gdx; FEATURE-PERFORMANCE.md has Swing's numbers (about 685 fps windowed since 4.20.58).
 
 ## The plan, platform by platform
 Each platform's specific needs, on top of the shared core. Open points marked **(ask)** are the user's to decide.
@@ -165,6 +186,7 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   the AWT/Swing/ImageIO classes and the desktop classes (window, screens, ui, renderers, sprite makers) it names, read
   from the compiled classes (the JBR has no `jdeps`).
 - Every changed line keeps its numbers: read `git diff -U0` (5.0.1 used a perl check over the hunks).
+- No Swing in the rules: `.\gradlew.bat checkCore` (every build runs it; `rel3.sh` builds the jar through it).
 - 0 exceptions in every log; the release jar starts (`java -jar JeuNerveux-<v>.jar` with isolated folders, 25 s).
 
 ## Tools for step 1 (build/bench/tmp)
@@ -174,9 +196,12 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
 - `fixsym.pl [Target.java:Source.java]...` compiles in a loop and applies the compiler's errors: `self.`/`Class.` before
   moved members, `private` opened to the package, calls redirected to the renderer, missing imports. Check its output:
   it once rewrote words inside a string (`DevKeys`, fixed by hand); read every moved file's diff.
+- `closure.pl <classes dir> <seed classes>` lists the project classes the rules reach and any AWT name they use;
+  `bsim2.sh <snapA> <snapB> <name> <BalanceSim args>` runs the balance simulator on two snapshots (scratch folder) and
+  compares the output.
 - `unblank.pl <files>` removes lone blank lines a change added; `impsort.pl <files>` puts added imports in order;
   `tidy.pl` only removes unused imports now (its blank-line rule misfired and was taken out).
-- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M134),
+- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M135),
   `bash build/bench/tmp/rel3.sh <old> <new>` (version, jar from tracked files only: `git add` new files first),
   `bash build/bench/tmp/commit.sh <message file>` (`git add -u`; refuses personal data and `tuning.csv`). Doc edits:
   `build/bench/tmp/subs.pl` `sub1(file, old, new)`.

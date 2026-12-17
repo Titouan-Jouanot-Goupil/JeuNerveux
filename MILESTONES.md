@@ -140,6 +140,7 @@ Each milestone is one commit; the version is in the commit message.
 | M131 | v5.0.4 | Port step 1e: the rules no longer name a sprite maker | Done |
 | M132 | v5.0.5 | Port step 1f: world pictures without Swing | Done |
 | M133 | v5.0.6 | Port step 1g: no Java 21 list calls in the rules | Done |
+| M134 | v5.0.7 | Port step 1h: the build keeps the rules free of Swing (step 1 done) | Done |
 
 ---
 
@@ -1585,6 +1586,23 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M134 — v5.0.7: port step 1h: the build keeps the rules free of Swing (step 1 done)
+
+Step 1h of the port to every platform, the last of step 1 (the user: "Do every step of step 1 and commit every time",
+"Continue and keep the handoff updated").
+- **The build checks the rules stay free of Swing.** `checkCore` (build.gradle) compiles the game's rules alone (73
+  files: the core, the game, rivals, world and map rules and their helpers) with Java's base module only, before every
+  build, run and jar. A rule file that uses Swing, AWT or a desktop class makes the build fail.
+- A new file in those folders counts as a rule unless it is desktop drawing (a `*Renderer`, or one of the desktop files
+  named in build.gradle).
+- Step 1 is done: the rules run without Swing, ready for the libGDX build of step 2 (a `phone` branch). HANDOFF-PHONE.md
+  lists the questions to ask before it starts (the branch and the libGDX download, the font, the sprites).
+- README.md (the check command), README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: in a copy of the project, `checkCore` passes (109 classes); with an AWT import or a window field put in `World`
+it fails and so does `gradlew classes`; its file list equals the classes the rules reach (read from the compiled classes);
+the 5.0.7 jar is built through it and starts. No game code changed.
 
 ## M133 — v5.0.6: port step 1g: no Java 21 list calls in the rules
 

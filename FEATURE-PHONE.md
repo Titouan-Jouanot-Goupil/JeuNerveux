@@ -20,8 +20,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   commit every time": 5.0.2 = step 1d (drawing out of the rule classes; done before 1c, since the drawing is what uses the
   window's screen size most). 5.0.3 = step 1c (the rules no longer hold the window, keys or screens). 5.0.4 = step
   1e (the rules no longer name a sprite maker). 5.0.5 = step 1f (world pictures as core pixels: no Swing left in the
-  rules' compiled classes). 5.0.6 = step 1g (no Java 21 list calls in the core). Next: 1h (HANDOFF-PHONE.md "Step 1:
-  what is left").
+  rules' compiled classes). 5.0.6 = step 1g (no Java 21 list calls in the core). 5.0.7 = step 1h (`gradlew checkCore`: the
+  build fails if a rule file uses Swing, AWT or a desktop class). **Step 1 is done.** Next: step 2 on a `phone`
+  branch, after the user's answers (HANDOFF-PHONE.md "Step 2: first moves").
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -72,7 +73,13 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      toolchain early (step 4). Checked: three bench scenarios identical to 5.0.1; `BalanceSim solo` and `steps 1 3`
      print the same on 5.0.5 and 5.0.6 (`bsim2.sh`). Found, not fixed (exists before 1g): `BalanceSim steps` stops with
      a NullPointerException after zone 1 (`before(...)` returns null, BalanceSim.java:1364).
-   - 1h. Gradle modules: `core` (no `java.awt` / `javax.swing`: the build fails if one comes back), `desktop-swing` (today's game).
+   - 1h. Build check. DONE 5.0.7: `checkCore` in build.gradle compiles the 73 core files alone with `--release 21
+     --limit-modules java.base` into build/checkCore; `classes` depends on it (every build, run and jar). The core
+     list: `core`, `game`, `world`, `tile` minus `*Renderer` and the desktop files named there (Hud, Minimap, SkyArt,
+     PixelSprites, SpriteFactory, Assets, the 3 map editor managers), plus ITrackable, DebugFlags, DevMode, DevSeed,
+     BalanceSim, FileUtils and the utils lists: equal to the class closure of the rules (`closure.pl`). Moving these files
+     into a Gradle `core` module (planned here first) waits for step 2 on the `phone` branch: on master it would only
+     move files. The check found an unused `import java.awt.*` in World that the class scan could not see (5.0.6).
 2. libGDX desktop build next to Swing (branch `phone`), the same world drawn; fps bench against Swing (same save, seed).
 3. Android: launcher, touch controls, menus for small screens, speed on a real phone.
 4. iPhone: needs a Mac with Xcode and a paid Apple developer account.

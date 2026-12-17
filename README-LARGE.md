@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.6.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.7.jar
 ```
 
 ### Launch options
@@ -886,6 +886,8 @@ src/main/resources/
   (`Pixels.png`, the desktop's `ui.AwtPng` with ImageIO, set in `Main`). The rules' compiled classes no longer name any
   Swing or AWT class.
 - 5.0.6: the rules avoid the list calls of Java 21 (`getFirst`, `getLast`...), which Android has only from Android 15.
+- 5.0.7: step 1 done. The build checks it: `checkCore` compiles the rules alone without Swing before every build (see
+  "Dev tools"). Next: step 2 on a `phone` branch (libGDX desktop build timed against Swing), `HANDOFF-PHONE.md`.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
@@ -953,6 +955,10 @@ The launch flags below still work; the debug panel changes the same switches at 
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
 
 ## Dev tools
+
+`.\gradlew.bat checkCore` (5.0.7, port to phones) compiles the rules alone with Java's base module only (no Swing, AWT
+or desktop class); every build runs it first and fails if a rule file uses one. A new file in `core`, `game`, `world` or
+`tile` counts as a rule unless it is a `*Renderer` or one of the desktop files listed in `build.gradle`.
 
 Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAVA_HOME`:
 

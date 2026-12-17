@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.example.app'
-version = '5.0.6'
+version = '5.0.7'
 
 // Builds with any JDK 21 or newer (IntelliJ's JBR 21, Temurin 24...) and produces Java 21 bytecode
 tasks.withType(JavaCompile).configureEach {
@@ -42,4 +42,31 @@ jar {
                 'Main-Class': 'com.example.app.Main'
         )
     }
+}
+
+// Port to every platform, step 1h (5.0.x): the rules (the "core": game, bots, world, tile...) must build without Swing, AWT
+// or any desktop class, since phones have none. checkCore compiles them alone with Java's base module only, before every
+// build, run or jar: it fails if one comes back. A new file in these folders counts as a rule unless it is desktop drawing
+// listed below (or a *Renderer). FEATURE-PHONE.md.
+def coreSources = fileTree('src/main/java/com/example/app') {
+    include 'core/**', 'game/**', 'world/**', 'tile/**'
+    include 'ITrackable.java', 'debug/DebugFlags.java', 'debug/DevMode.java', 'debug/DevSeed.java', 'tools/BalanceSim.java',
+            'utils/FileUtils.java', 'utils/IList.java', 'utils/ILinkedList.java', 'utils/LinkedList.java', 'utils/Node.java',
+            'utils/TileLinkedList.java'
+    exclude '**/*Renderer.java'
+    exclude 'game/Hud.java', 'game/Minimap.java', 'game/SkyArt.java', 'game/PixelSprites.java', 'game/SpriteFactory.java',
+            'game/Assets.java', 'tile/LoadMapManager.java', 'tile/MapCreateManager.java', 'tile/MapDrawerManager.java'
+}
+
+tasks.register('checkCore', JavaCompile) {
+    description = 'Compiles the rules alone, without Swing or AWT (port to phones): fails if they use a desktop class.'
+    group = 'verification'
+    source = coreSources
+    classpath = files()
+    destinationDirectory = layout.buildDirectory.dir('checkCore')
+    options.compilerArgs += ['--limit-modules', 'java.base']
+}
+
+tasks.named('classes') {
+    dependsOn 'checkCore'
 }

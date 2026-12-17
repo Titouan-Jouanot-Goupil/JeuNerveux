@@ -50,14 +50,19 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.6.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.7.jar
 ```
 
-A pre-built `JeuNerveux-5.0.6.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.0.7.jar` is also at the root of the repository.
 
 ### Test
 
 No unit test suite yet. The balance simulator, the scripted autopilot and its road-travel mode are used as checks (see README-LARGE.md).
+The game's rules must build without Swing, for the port to phones (it also runs before every build):
+
+```powershell
+.\gradlew.bat checkCore
+```
 
 Full documentation: [README-LARGE.md](README-LARGE.md). Development log: [MILESTONES.md](MILESTONES.md).
 How the shaman, the army and the heroes get stronger: [MECHANICS.md](MECHANICS.md). Keys can be remapped in
