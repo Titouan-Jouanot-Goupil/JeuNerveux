@@ -671,7 +671,7 @@ public final class BotShaman {
 
     /** Ready to fight its zone boss: good odds, or fair odds after a long time in the zone once its power stops growing. */
     public boolean bossReady() {
-        if (zone >= Progression.ZONES || bossBeaten[zone]) {
+        if (zone >= Progression.ZONES || bossBeaten[zone] || w.time < bossAt) {
             return false;
         }
         // 4.13.0: not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a
@@ -711,6 +711,14 @@ public final class BotShaman {
     /** A mini boss fell to it (live or on paper): the next one in 5 minutes. */
     public void onMiniDefeated() {
         miniLater(com.example.app.debug.DebugFlags.bossRespawn);
+    }
+
+    /** Game time from which it goes to its boss's lair again (4.20.63: live, it found the lair empty). */
+    private double bossAt;
+
+    /** No boss fight for that many seconds (live: its lair was empty, the boss not back yet). */
+    public void bossLater(double seconds) {
+        bossAt = Math.max(bossAt, w.time + seconds);
     }
 
     /** No mini boss fight for that many seconds (live: the one it went for is not back yet). */
@@ -825,7 +833,7 @@ public final class BotShaman {
      * the boss is back, and its odds are fair.
      */
     public boolean bossAgain() {
-        return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt
+        return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt && w.time >= bossAt
                 && !canFarm(zone + 1) && fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
@@ -1368,6 +1376,11 @@ public final class BotShaman {
             materialize();
         } else if (unit != null && !live) {
             dematerialize();
+        }
+        // 4.20.63: a rival that plays live waits for its unit (a game's first second) instead of playing that second on paper:
+        // in full reality it took boss and elite fights on paper there
+        if (unit == null && live) {
+            return;
         }
         zoneTime += dt;
         if (w.time - powerAt >= 300) {

@@ -922,6 +922,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return u == null || u.dead ? null : u;
     }
 
+    /** Seconds before the boss of zone z is back (0: it is there or can appear; 4.20.63). */
+    public double bossRespawnLeft(int z) {
+        return spawner.respawnLeft(z);
+    }
+
     /** Seconds before the mini boss of guard index k is back (0: it is there or can appear). */
     public double guardRespawnLeft(int k) {
         return spawner.guardRespawnLeft(k);

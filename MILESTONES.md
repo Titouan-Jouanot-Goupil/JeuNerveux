@@ -131,6 +131,7 @@ Each milestone is one commit; the version is in the commit message.
 | M122 | v4.20.60 | Heroes x3 at 500 kills | Done |
 | M123 | v4.20.61 | Rivals buy Companions first | Done |
 | M124 | v4.20.62 | Armor and staff for gold | Done |
+| M125 | v4.20.63 | Live rivals never fight on paper | Done |
 
 ---
 
@@ -1576,6 +1577,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M125 — v4.20.63: live rivals never fight on paper
+
+The user, about rivals far away buying armor and staff at once: "Its fine that way, as long as the real mode is fully
+simulated and rivals must do everything the player does". Of the three gaps found in full reality: "You can keep the fact
+that rivals knows everything. To fix 3 : bosses and mini bosses already spawns after 10 seconds; elites no. Elites must me
+found at their altar or during night".
+- **No fight on paper while a rival is live**: at an empty boss or mini boss lair, or an elite's altar, it waits for the
+  guard (it appears beside a live shaman once back). If the guard is back in over 15 s (beaten by someone else), it leaves
+  and comes back then; after a minute with nothing, 2 minutes later. Until 4.20.62 it fought on paper after 20 s.
+- **A game's first second**: a rival that plays live waits for its unit instead of playing that second on paper, where
+  it took boss and elite fights.
+- Elites roaming at night are fought where met, as before. Rivals still know where roosts, lairs and altars are. Rivals on
+  paper (the default mode, far from you) still fight on paper.
+- README-LARGE, MECHANICS.
+
+Checks: the AJ1 bench save (3 rivals in zones 3-4), full reality, same seed, 40 game minutes: 4.20.62 had 5 fights on
+paper (all in the first second), 4.20.63 none, with 23 live special fights, 1 lair wait (the Bandit King, beaten by another
+rival, back in 248 s) and 20 altar elites appearing. Default mode 15 minutes: far rivals still fight on paper. No errors.
 
 ## M124 — v4.20.62: armor and staff for gold
 

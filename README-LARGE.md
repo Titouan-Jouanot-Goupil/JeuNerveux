@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.62.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-4.20.63.jar
 ```
 
 ### Launch options
@@ -538,12 +538,16 @@ meet them anywhere.
      (4.18.0: not in an elite, mini boss or boss fight it chose at fair odds while its army stands: it fights it out);
   2. avoid an aggressive pack it cannot beat before it is noticed;
   3. stay in a fight it started;
-  4. camp: buy ranks and deploy heroes at its nearest camp;
+  4. camp: buy ranks and deploy heroes at its nearest camp; 4b (4.20.62): armor and staff at a flock roosting in its zone;
   5. boss: go to its zone boss when strong enough; then (4.16.0) a mini boss of its zone at its side gate or lair
      when its odds are fair (its boss not beaten yet, or a mini boss hero still locked, 5 minutes after the last);
      then (4.17.0) an elite of its zone at its elite spot while that elite's hero is locked, at fair odds (the one
      it has beaten least; back later when the spot is empty, or (4.18.1) 5 minutes later when packs it keeps away
-     from block every way there for a minute);
+     from block every way there for a minute); 4.20.63 (the user: « bosses and mini bosses already spawns after
+     10 seconds; elites no. Elites must me found at their altar or during night »): at an empty lair or altar it waits
+     (the guard appears beside a live shaman once back), leaves and comes back when the guard is back in over 15 s,
+     and gives up for 2 minutes after a minute with nothing; until 4.20.62 it settled the fight on paper after 20 s;
+     elites it also meets roaming at night;
   6. travel to the next zone once its boss is beaten and (4.16.0) it beats the next zone's entrance packs (its
      weakest species at a fight ratio of 0.7, Rally and War Cry counted); until then it fights its zone's boss again
      every 5 minutes at fair odds, for one more copy each time; with nothing it can farm in its zone (back at a
@@ -569,7 +573,11 @@ meet them anywhere.
 - **Full reality** (4.11.0): a toggle on the rivals screen of a new game ("Rivals far from you: played on paper /
   full reality", `bots.alwaysReal`, off on older saves) keeps every rival a live unit everywhere. The world then runs
   around each live shaman as it does around the player (`World.centres`: one grid window per centre in `SpatialGrid`,
-  packs, bosses and map regions spawned around each, same density). Heavier for the PC.
+  packs, bosses and map regions spawned around each, same density). Heavier for the PC. The user (2026-12-17): « the
+  real mode is fully simulated and rivals must do everything the player does »: live rivals walk to flocks and camps
+  and fight every guard live (4.20.63; a rival that plays live also waits for its unit in a game's first second instead
+  of playing it on paper, where it took boss and elite fights); they still know where roosts, lairs and altars are (the user: « You can keep the
+  fact that rivals knows everything »). Rivals on paper (the default mode, far from you) buy and fight at once.
 - **Live brain** (4.11.0): it picks packs whose fight ratio (their total health × damage per second over its own,
   current health) is at most 0.6 (4.11.1, was 0.4; 0.65 for a calm passive pack alone), and walks along the road to
   the grounds of stronger species; alone it kites melee packs slower than itself (only then); it runs away along the

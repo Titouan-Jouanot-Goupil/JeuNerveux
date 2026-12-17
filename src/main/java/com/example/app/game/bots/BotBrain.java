@@ -104,6 +104,24 @@ public final class BotBrain {
     /** 4.20.62: when it set off to a flock (-1: not on the way), and when it may try again after giving up. */
     private double shopSince = -1, shopRetry;
     static final double SHOP_GIVE_UP = 300;
+    /** 4.20.63: at an empty lair or altar it waits for a guard back within LAIR_WAIT s, gives up after LAIR_GIVE_UP s and
+     * comes back LAIR_RETRY s later (never a fight on paper while live). */
+    static final double LAIR_WAIT = 15, LAIR_GIVE_UP = 60, LAIR_RETRY = 120;
+
+    /** Waits at an empty lair; true (and logged) once it gives up. */
+    private boolean lairCheck(BotShaman b, AnimalType guard) {
+        lairWait += THINK;
+        if (lairWait <= LAIR_GIVE_UP) {
+            return false;
+        }
+        lairWait = 0;
+        lairLog(b, guard, "not there after " + Math.round(LAIR_GIVE_UP) + " s, back in " + Math.round(LAIR_RETRY) + " s");
+        return true;
+    }
+
+    private void lairLog(BotShaman b, AnimalType guard, String what) {
+        System.out.printf("[BOT] %s at the lair of %s: %s%n", b.name, guard == null ? "?" : guard.displayName, what);
+    }
     /** Its creatures and heroes at its last thought (4.11.1: a rival that wipes them out beats it). */
     private int lastArmy;
     private boolean resting;
@@ -587,15 +605,22 @@ public final class BotBrain {
             double lx = (info.boss[z][0] + 0.5) * ts, ly = (info.boss[z][1] + 0.5) * ts;
             Unit boss = bossNear(w, lx, ly);
             if (boss != null) {
+                lairWait = 0;
                 setGoal(boss.x, boss.y, u.reach, "fighting " + boss.type.displayName);
                 return;
             }
             if (Math.hypot(lx - u.x, ly - u.y) < ts * 8) {
-                // The lair stays empty (a boss appears near a simulation centre, so this is rare since 4.11.0): settle it on paper
-                lairWait += THINK;
-                if (lairWait > 20) {
+                // 4.20.63: an empty lair is waited at, never settled on paper (the user: rivals that are live do everything the
+                // player does); the boss appears beside a live shaman once its 5 minutes are over
+                double left = b.adv.bossRespawnLeft(z);
+                if (left > LAIR_WAIT) {
                     lairWait = 0;
-                    b.farBossFight(z);
+                    b.bossLater(left);
+                    lairLog(b, AnimalType.bossOfZone(z), "back in " + Math.round(left) + " s");
+                    return;
+                }
+                if (lairCheck(b, AnimalType.bossOfZone(z))) {
+                    b.bossLater(LAIR_RETRY);
                     return;
                 }
             }
@@ -610,19 +635,21 @@ public final class BotBrain {
                 double mx = (spot[1] + 0.5) * ts, my = (spot[2] + 0.8) * ts;
                 Unit g = b.adv.guardUnit(spot[0]);
                 if (g != null && Math.hypot(g.x - mx, g.y - my) < ts * (World.HUNT_AWAY_TILES + 2)) {
+                    lairWait = 0;
                     setGoal(g.x, g.y, u.reach, "fighting " + g.type.displayName);
                     return;
                 }
                 if (Math.hypot(mx - u.x, my - u.y) < ts * 8) {
-                    lairWait += THINK;
-                    if (lairWait > 20) {
+                    // 4.20.63: beaten by someone else, back later; else waited for, never settled on paper
+                    double left = b.adv.guardRespawnLeft(spot[0]);
+                    if (left > LAIR_WAIT) {
                         lairWait = 0;
-                        double left = b.adv.guardRespawnLeft(spot[0]);
-                        if (left > 0) {
-                            b.miniLater(left);      // beaten by someone else: back later
-                        } else {
-                            b.farSpecialFight(mini, b.miniOdds(z));   // it does not appear: settled on paper, like a boss
-                        }
+                        b.miniLater(left);
+                        lairLog(b, mini, "back in " + Math.round(left) + " s");
+                        return;
+                    }
+                    if (lairCheck(b, mini)) {
+                        b.miniLater(LAIR_RETRY);
                         return;
                     }
                 }
@@ -650,19 +677,22 @@ public final class BotBrain {
                 double ex = (spot[1] + 0.5) * ts, ey = (spot[2] + 0.8) * ts;
                 Unit e = b.adv.spotEliteUnit(spot[0]);
                 if (e != null && Math.hypot(e.x - ex, e.y - ey) < ts * (World.HUNT_AWAY_TILES + 2)) {
+                    lairWait = 0;
                     setGoal(e.x, e.y, u.reach, "fighting " + e.type.displayName);
                     return;
                 }
                 if (Math.hypot(ex - u.x, ey - u.y) < ts * 8) {
-                    lairWait += THINK;
-                    if (lairWait > 20) {
+                    // 4.20.63 (the user: « Elites must be found at their altar or during night »): an elite is fought only
+                    // where it really is, at its altar or roaming at night; an empty altar is never settled on paper
+                    double left = b.adv.spotEliteRespawnLeft(spot[0]);
+                    if (left > LAIR_WAIT) {
                         lairWait = 0;
-                        double left = b.adv.spotEliteRespawnLeft(spot[0]);
-                        if (left > 0) {
-                            b.spotEliteLater(elite, left);      // beaten by someone else: back later
-                        } else {
-                            b.farSpotEliteFight(elite);         // it does not appear: settled on paper, like a mini boss
-                        }
+                        b.spotEliteLater(elite, left);
+                        lairLog(b, elite, "back in " + Math.round(left) + " s");
+                        return;
+                    }
+                    if (lairCheck(b, elite)) {
+                        b.spotEliteLater(elite, LAIR_RETRY);
                         return;
                     }
                 }
