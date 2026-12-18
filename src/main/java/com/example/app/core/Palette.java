@@ -16,4 +16,6 @@ public final class Palette {
     public static final Rgb WHITE = Rgb.of(255, 255, 255);
     /** Light grey (java.awt.Color.LIGHT_GRAY's value). */
     public static final Rgb LIGHT_GRAY = Rgb.of(192, 192, 192);
+    /** Health bar of a wild elite species (5.1.0; was the desktop's {@code Assets.ELITE_TINT}). */
+    public static final Rgb ELITE = Rgb.of(255, 200, 40);
 }

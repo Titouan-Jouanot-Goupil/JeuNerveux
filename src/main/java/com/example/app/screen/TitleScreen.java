@@ -37,7 +37,7 @@ public class TitleScreen implements Screen {
 
     @Override
     public void draw(Graphics2D g2) {
-        WorldRenderer.draw(world, g2);
+        WorldRenderer.draw(world, new com.example.app.ui.AwtGfx(g2));
         // The controls and the achievements are see-through (4.20.32, #36): the title's texts are not drawn under them
         if (controls.isOpen()) {
             controls.draw(gc, g2);

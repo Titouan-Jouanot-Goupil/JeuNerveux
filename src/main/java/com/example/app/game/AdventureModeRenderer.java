@@ -1,16 +1,17 @@
 package com.example.app.game;
 
-import com.example.app.ui.AwtColor;
-import com.example.app.ui.Gui;
+import com.example.app.core.Gfx;
+import com.example.app.core.Sprite;
 
-import java.awt.*;
-
-/** Desktop drawing of {@link AdventureMode} (5.0.x, phone port step 1d: the rules keep no drawing, FEATURE-PHONE.md). */
+/**
+ * Drawing of {@link AdventureMode} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code
+ * core.Gfx}, on every platform; FEATURE-PHONE.md).
+ */
 public final class AdventureModeRenderer {
     private AdventureModeRenderer() {
     }
 
-    public static void drawGround(AdventureMode self, Graphics2D g2, int camX, int camY) {
+    public static void drawGround(AdventureMode self, Gfx g2, int camX, int camY) {
         // Little structures around the elite spots, mini bosses and bosses (4.20.16, #27)
         if (self.shrines == null && self.w.gc.tileM.isStreamed()) {
             self.shrines = new SpotShrines(self.w.gc.tileM.regions.info, self.w.ts);
@@ -21,81 +22,58 @@ public final class AdventureModeRenderer {
         }
         for (double[] h : self.huts) {
             if (self.w.isOnScreen(h[0], h[1] - self.w.ts, self.w.ts * 3)) {
-                CampHutRenderer.draw(g2, (int) h[0] - camX, (int) h[1] - camY, self.w.time);
+                drawHut(g2, (int) h[0] - camX, (int) h[1] - camY, self.w.time);
             }
         }
         MerchantsRenderer.drawGround(self.merchants, g2, camX, camY);
         PhoenixRenderer.drawGround(self.phoenix, g2, camX, camY);
     }
 
-    public static void drawWeather(AdventureMode self, Graphics2D g2, int camX, int camY) {
+    public static void drawWeather(AdventureMode self, Gfx g2, int camX, int camY) {
         WeatherRenderer.drawUnder(self.weather, g2, self.w.gc.screenWidth, self.w.gc.screenHeight);
     }
 
-    public static void drawSky(AdventureMode self, Graphics2D g2, int camX, int camY) {
+    public static void drawSky(AdventureMode self, Gfx g2, int camX, int camY) {
         MistralRenderer.draw(self.w.mistral, g2, camX, camY, self.w.darkness());
         WeatherRenderer.drawOver(self.weather, g2, self.w.darkness());
         MerchantsRenderer.drawSky(self.merchants, g2, camX, camY);
         PhoenixRenderer.drawSky(self.phoenix, g2, camX, camY);
     }
 
-    public static void drawHud(AdventureMode self, Graphics2D g2) {
-        int cx = self.w.gc.screenWidth / 2;
-
-        // Boss health bar when a boss or a side gate's mini boss is close or fighting
-        Unit[] big = java.util.Arrays.copyOf(self.spawner.bosses, self.spawner.bosses.length + self.spawner.guards.length + 1);
-        System.arraycopy(self.spawner.guards, 0, big, self.spawner.bosses.length, self.spawner.guards.length);
-        big[big.length - 1] = self.phoenix.unit();
-        boolean bar = false;
-        for (Unit b : big) {
-            if (b != null && !b.dead && self.w.player != null
-                    && (b.distanceTo(self.w.player) < self.w.ts * 11 || (b.pack != null && b.pack.angryAtPlayer))) {
-                int bx = 274, bw = self.w.gc.screenWidth - bx - 22, by = 18;
-                Gui.panel(g2, bx - 10, by - 6, bw + 20, 44);
-                Gui.textCentered(g2, self.w.nameOf(b.type), bx + bw / 2, by + 12, Gui.BODY_BOLD, new Color(255, 140, 120));
-                Gui.bar(g2, bx, by + 18, bw, 12, b.hpRatio(), new Color(200, 40, 40), new Color(50, 15, 15, 220));
-                bar = true;
-                break;
-            }
+    /**
+     * Draws a hut whose door stands at (x, y) on screen, with a flickering fire to its right (5.1.0: moved from the
+     * desktop's CampHutRenderer, which keeps the hut's picture).
+     * @param time world time in seconds (fire flicker and smoke)
+     */
+    private static void drawHut(Gfx g2, int x, int y, double time) {
+        Sprite img = g2.art().campHut();
+        int iw = img.getWidth(), ih = img.getHeight();
+        g2.setColor(0, 0, 0, 70);
+        g2.fillOval(x - iw / 2 + 6, y - 10, iw - 12, 18);
+        g2.drawImage(img, x - iw / 2, y - ih);
+        // Fire beside the door: stones, then two flames that flicker
+        int fx = x + iw / 2 - 6, fy = y + 2;
+        g2.setColor(0, 0, 0, 60);
+        g2.fillOval(fx - 12, fy - 4, 24, 9);
+        g2.setColor(110, 110, 118);
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3;
+            g2.fillRect(fx + (int) Math.round(Math.cos(a) * 9) - 3, fy + (int) Math.round(Math.sin(a) * 4) - 2, 6, 4);
         }
-        if (!bar) {
-            BossCallRenderer.drawHud(self.bossCall, g2);     // the timer of a boss being called back (4.20.42)
-        }
-
-        if (self.bannerTimer > 0 && self.bannerTitle != null) {
-            float alpha = (float) Math.min(1, self.bannerTimer);
-            Composite old = g2.getComposite();
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-            Gui.textCentered(g2, self.bannerTitle, cx, 130, Gui.H1, Gui.GOLD);
-            Gui.textCentered(g2, self.bannerSub, cx, 158, Gui.BODY_BOLD, Gui.TEXT);
-            g2.setComposite(old);
-        }
-
-        // Merchants: the trade prompt
-        int flock = self.merchants.tradeable();
-        if (flock >= 0 && !self.w.ending && !Minimap.of(self.w).isWorldMap()) {
-            String prompt = "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
-            Gui.panel(g2, cx - 170, self.w.gc.screenHeight - 118, 340, 30);
-            Gui.textCentered(g2, prompt, cx, self.w.gc.screenHeight - 98, Gui.BODY_BOLD, AwtColor.of(Merchants.COLORS[flock]));
-        }
-
-        // Camp hut: heroes are changed and camp upgrades bought here (4.20.13, #12)
-        if (flock < 0 && !self.w.ending && !Minimap.of(self.w).isWorldMap() && self.atCampHut()) {
-            String camp = "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.CAMP) + "] Camp upgrades";
-            String prompt = self.w.heroes.unlockedCount() > 0
-                    ? "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.HEROES) + "] Heroes   " + camp
-                    : camp + " at the camp hut";
-            Gui.panel(g2, cx - 170, self.w.gc.screenHeight - 118, 340, 30);
-            Gui.textCentered(g2, prompt, cx, self.w.gc.screenHeight - 98, Gui.BODY_BOLD, new Color(140, 220, 140));
-        }
-
-        SaveData save = SaveData.get();
-        int ly = Hud.belowPanel(self.w);
-        if (save.cycleWon) {
-            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, ly + 38, Gui.SMALL_BOLD, Gui.GOLD);
-        }
-        if (save.cycle > 0) {
-            Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((self.w.enemyMul - 1) * 100) + "%)", 16, ly + 20, Gui.SMALL_BOLD, new Color(255, 120, 90));
+        double f = 0.75 + 0.25 * Math.sin(time * 11) * Math.sin(time * 7.3 + 1);
+        int fh = (int) (18 * f);
+        g2.setColor(235, 90, 30);
+        g2.fillPolygon(new int[]{fx - 7, fx, fx + 7}, new int[]{fy, fy - fh, fy}, 3);
+        g2.setColor(255, 200, 70);
+        g2.fillPolygon(new int[]{fx - 4, fx + 1, fx + 4}, new int[]{fy, fy - fh * 2 / 3, fy}, 3);
+        // Smoke from the roof hole
+        int sx = x - 6, sy = y - ih + 6;
+        for (int i = 0; i < 3; i++) {
+            double t = (time * 0.6 + i / 3.0) % 1.0;
+            int a = (int) (90 * (1 - t));
+            g2.setColor(200, 200, 205, a);
+            int r = 6 + (int) (t * 10);
+            g2.fillOval(sx + (int) (Math.sin(time + i) * 4 + t * 8) - r / 2, sy - (int) (t * 40) - r / 2, r, r);
         }
     }
 }

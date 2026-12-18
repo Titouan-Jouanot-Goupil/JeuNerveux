@@ -43,7 +43,7 @@ public class RunEndScreen implements Screen {
 
     @Override
     public void draw(Graphics2D g2) {
-        WorldRenderer.draw(world, g2);
+        WorldRenderer.draw(world, new com.example.app.ui.AwtGfx(g2));
 
         int cx = gc.screenWidth / 2;
         int pw = 440, ph = 456, px = cx - pw / 2, py = 56;

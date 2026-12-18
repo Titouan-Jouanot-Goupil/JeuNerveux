@@ -23,6 +23,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   rules' compiled classes). 5.0.6 = step 1g (no Java 21 list calls in the core). 5.0.7 = step 1h (`gradlew checkCore`: the
   build fails if a rule file uses Swing, AWT or a desktop class). **Step 1 is done.** Next: step 2 on a `phone`
   branch, after the user's answers (HANDOFF-PHONE.md "Step 2: first moves").
+- 2026-12-18, step 2 on `phone`: the user answered (libGDX download allowed when needed; a pixel font; sprites "pick
+  the best optimisation": a PNG atlas baked at build time). 5.1.0 = 2a: the world's renderers draw through `core.Gfx`
+  (`ui.AwtGfx` on Swing) and take sprites from `core.Art` (`ui.AwtArt`): one set of renderers for Swing and libGDX; they
+  are core now (checkCore). Checked: same game as 5.0.1 on the seeded bench (idle in zone 4, next to a boss lair, idle in zone 1: 48/48 pictures, 135/135 fingerprints) and on Endless runs that end (49/49 pictures, 114/114 fingerprints), 0 exceptions; fps bench 988 (5.0.1) against 972 (5.1.0), two runs each, within noise. Next: 2b, the Gradle multi-project (`git mv`, no content change), then the
+  libGDX window (a `Gfx` and `Art` on libGDX, the tiles, the 1/60 s loop with the same `[SIM]` fingerprints).
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges

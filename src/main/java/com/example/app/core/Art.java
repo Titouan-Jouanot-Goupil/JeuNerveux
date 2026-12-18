@@ -1,0 +1,35 @@
+package com.example.app.core;
+
+import com.example.app.game.AnimalType;
+
+/**
+ * The sprites the world draws (5.1.0, phone port step 2, FEATURE-PHONE.md). Each platform makes them: the desktop with
+ * its sprite makers ({@code Assets}, {@code PixelSprites}, {@code SkyArt}, {@code CampHutRenderer}); a platform keeps
+ * each one made once.
+ */
+public interface Art {
+    /** Sprite variants: as drawn, or flashing white when hit. */
+    int V_NORMAL = 0, V_FLASH = 2;
+    /** Merchant birds in flight: flapping frames, then the gliding frame. */
+    int FLAP_FRAMES = 8, GLIDE = 8;
+    /** The phoenix in flight: flapping frames, then the gliding frame. */
+    int PHOENIX_FRAMES = 12, PHOENIX_GLIDE = 12;
+
+    /** A creature, facing left or right, about px x px, walk frame 0 or 1. */
+    Sprite animal(AnimalType type, boolean left, int variant, int px, int frame);
+
+    /** The shaman: frame "left1", "right2", "attack_left"..., about px x px. */
+    Sprite player(String frame, int px, boolean flash);
+
+    /** A merchant flock's bird in flight. */
+    Sprite birdFlying(int flock, int frame, boolean left);
+
+    /** A merchant flock's bird on the ground, in a pose of {@code Merchants} (STAND, PECK, HOP, FLAP). */
+    Sprite birdGround(int flock, int pose, boolean left);
+
+    /** The phoenix in flight. */
+    Sprite phoenix(int frame, boolean left);
+
+    /** The camp hut, its bottom centre at the hut's spot. */
+    Sprite campHut();
+}

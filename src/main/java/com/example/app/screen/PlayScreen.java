@@ -3,7 +3,7 @@ package com.example.app.screen;
 import com.example.app.core.Action;
 import com.example.app.game.Minimap;
 import com.example.app.game.WorldRenderer;
-import com.example.app.game.GameModeRenderer;
+import com.example.app.game.ModeHud;
 import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
@@ -169,7 +169,7 @@ public class PlayScreen implements Screen {
 
     @Override
     public void draw(Graphics2D g2) {
-        WorldRenderer.draw(world, g2);
+        WorldRenderer.draw(world, new com.example.app.ui.AwtGfx(g2));
         if (com.example.app.debug.DevMode.available()) {
             com.example.app.debug.DebugOverlay.draw(g2, gc, world);
         }
@@ -185,7 +185,7 @@ public class PlayScreen implements Screen {
             Hud.draw(g2, world, gc);
         }
         if (!hudHidden) {
-            GameModeRenderer.drawHud(world.mode, g2);
+            ModeHud.drawHud(world.mode, g2);
         }
         g2.setClip(clip);
 

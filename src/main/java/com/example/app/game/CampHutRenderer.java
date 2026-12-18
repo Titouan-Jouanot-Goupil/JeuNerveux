@@ -3,7 +3,11 @@ package com.example.app.game;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 
-/** Desktop drawing of {@link CampHut} (5.0.x, phone port step 1d: the rules keep no drawing, FEATURE-PHONE.md). */
+/**
+ * The camp hut's picture on the desktop (5.0.x, phone port step 1d, FEATURE-PHONE.md): a sprite maker. Its drawing on
+ * the ground (shadow, fire, smoke) moved to {@link AdventureModeRenderer} in 5.1.0, which takes the picture through
+ * {@code core.Art}.
+ */
 public final class CampHutRenderer {
     private CampHutRenderer() {
     }
@@ -17,42 +21,6 @@ public final class CampHutRenderer {
             image = paint();
         }
         return image;
-    }
-
-    /**
-     * Draws a hut whose door stands at (x, y) on screen, with a flickering fire to its right.
-     * @param time world time in seconds (fire flicker and smoke)
-     */
-    public static void draw(Graphics2D g2, int x, int y, double time) {
-        BufferedImage img = image();
-        int iw = img.getWidth(), ih = img.getHeight();
-        g2.setColor(new Color(0, 0, 0, 70));
-        g2.fillOval(x - iw / 2 + 6, y - 10, iw - 12, 18);
-        g2.drawImage(img, x - iw / 2, y - ih, null);
-        // Fire beside the door: stones, then two flames that flicker
-        int fx = x + iw / 2 - 6, fy = y + 2;
-        g2.setColor(new Color(0, 0, 0, 60));
-        g2.fillOval(fx - 12, fy - 4, 24, 9);
-        g2.setColor(new Color(110, 110, 118));
-        for (int i = 0; i < 6; i++) {
-            double a = i * Math.PI / 3;
-            g2.fillRect(fx + (int) Math.round(Math.cos(a) * 9) - 3, fy + (int) Math.round(Math.sin(a) * 4) - 2, 6, 4);
-        }
-        double f = 0.75 + 0.25 * Math.sin(time * 11) * Math.sin(time * 7.3 + 1);
-        int fh = (int) (18 * f);
-        g2.setColor(new Color(235, 90, 30));
-        g2.fillPolygon(new int[]{fx - 7, fx, fx + 7}, new int[]{fy, fy - fh, fy}, 3);
-        g2.setColor(new Color(255, 200, 70));
-        g2.fillPolygon(new int[]{fx - 4, fx + 1, fx + 4}, new int[]{fy, fy - fh * 2 / 3, fy}, 3);
-        // Smoke from the roof hole
-        int sx = x - 6, sy = y - ih + 6;
-        for (int i = 0; i < 3; i++) {
-            double t = (time * 0.6 + i / 3.0) % 1.0;
-            int a = (int) (90 * (1 - t));
-            g2.setColor(new Color(200, 200, 205, a));
-            int r = 6 + (int) (t * 10);
-            g2.fillOval(sx + (int) (Math.sin(time + i) * 4 + t * 8) - r / 2, sy - (int) (t * 40) - r / 2, r, r);
-        }
     }
 
     private static BufferedImage paint() {

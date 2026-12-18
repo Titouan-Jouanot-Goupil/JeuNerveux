@@ -6,8 +6,9 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 
 ## Starter prompt (copy into the new session)
 
-> Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.7). Start step 2 from "Step 2: first
-> moves": ask me the questions listed there first. Settle the open decisions with me before the step that needs them,
+> Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
+> branch (5.1.0, the renderers draw through core.Gfx) and my answers are under "Step 2: first moves". Continue with
+> step 2b (the Gradle multi-project), then the libGDX window. Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -34,7 +35,14 @@ Decided:
 4. **The game must not be slower than Swing** on PC: measured with the fps bench before Swing is retired.
 5. **Nothing changes for players** during step 1: same simulation (same `[SIM]` hash with the same seed), same pictures.
 
-## Where things stand (updated 2026-12-18, after 5.0.7: step 1 done)
+## Where things stand (updated 2026-12-18, after 5.1.0 on `phone`)
+- **5.1.0 (step 2a, `phone` branch, not pushed):** the world's renderers (World, Unit, Projectile, Pickup, Effects,
+  Behaviors, Mistral, BossCall, Weather, Merchants, Phoenix, SpotShrines, AdventureMode, GameModeRenderer) draw through
+  `core.Gfx` (Java2D-like: colour, stroke, alpha, shapes, text, sprites; `drawTiles` is the platform's) and take sprites
+  from `core.Art` (`core.Sprite`: size + the platform's image); `core.Ui` has the shadowed text. Desktop: `ui.AwtGfx`
+  (Graphics2D), `ui.AwtArt` (the sprite makers). The modes' HUD moved word for word to `game.ModeHud` (desktop, with the
+  menus later); `EndlessModeRenderer` is gone (its HUD is in ModeHud). checkCore now includes the renderers. Checked: same game as 5.0.1 on the seeded bench (idle in zone 4, next to a boss lair, idle in zone 1: 48/48 pictures, 135/135 fingerprints) and on Endless runs that end (49/49 pictures, 114/114 fingerprints), 0 exceptions; fps bench 988 (5.0.1) against 972 (5.1.0), two runs each, within noise.
+  Next on `phone`: step 2b (Gradle multi-project with `git mv`), then the libGDX window (a libGDX `Gfx` + `Art`).
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
   5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
   versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed
@@ -80,6 +88,13 @@ Decided:
 check: see "Where things stand" and FEATURE-PHONE.md.
 
 ## Step 2: first moves (the `phone` branch)
+**Answered 2026-12-18** (the user): the `phone` branch exists (from 5.0.8); libGDX may be downloaded from Maven Central when
+the libGDX window step comes; font: **a pixel font** (free licence, e.g. Press Start 2P, OFL: text gets wider, check
+every panel); sprites: "pick the best optimisation" = **a PNG atlas baked at build time** (textures uploaded once, no
+sprite building at run time on phones). Uncommitted work found on `phone` (core.Gfx, Art, Sprite, Ui, ui.AwtGfx,
+AwtArt, ModeHud: the renderers draw through `core.Gfx` so one set serves Swing and libGDX): the user chose "Finish it":
+checked and committed as 5.1.0.
+
 Ask the user first, in one message:
 - OK to create the branch `phone` (from master) and to let Gradle download libGDX (Maven Central: gdx, the LWJGL3
   backend, gdx-freetype, their natives): a download, the user's rule says ask.

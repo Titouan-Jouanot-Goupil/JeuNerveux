@@ -1,13 +1,17 @@
 package com.example.app.game;
 
-import com.example.app.ui.AwtColor;
-import com.example.app.handler.Keybinds;
-import com.example.app.ui.Gui;
+import com.example.app.core.Gfx;
+import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 
-import java.awt.*;
 import java.util.ArrayList;
 
-/** Desktop drawing of {@link World} (5.0.x, phone port step 1d: the rules keep no drawing, FEATURE-PHONE.md). */
+/**
+ * Drawing of {@link World} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
+ * every platform; FEATURE-PHONE.md).
+ */
 public final class WorldRenderer {
     private WorldRenderer() {
     }
@@ -16,35 +20,34 @@ public final class WorldRenderer {
     private static final ArrayList<Unit> drawList = new ArrayList<>();
 
     /** A speech bubble whose tail points down at (x, bottom). */
-    private static void drawBubble(Graphics2D g2, String text, int x, int bottom, Color edge) {
-        g2.setFont(Gui.SMALL_BOLD);
-        FontMetrics fm = g2.getFontMetrics();
-        int tw = fm.stringWidth(text), bw = tw + 16, bh = 22, bx = x - bw / 2, by = bottom - bh - 6;
-        g2.setColor(new Color(250, 248, 240, 235));
+    private static void drawBubble(Gfx g2, String text, int x, int bottom, Rgb edge) {
+        g2.setFont(TextStyle.SMALL_BOLD);
+        int tw = g2.stringWidth(text), bw = tw + 16, bh = 22, bx = x - bw / 2, by = bottom - bh - 6;
+        g2.setColor(250, 248, 240, 235);
         g2.fillRoundRect(bx, by, bw, bh, 12, 12);
         g2.fillPolygon(new int[]{x - 5, x + 5, x}, new int[]{by + bh - 1, by + bh - 1, by + bh + 6}, 3);
         g2.setColor(edge);
         g2.drawRoundRect(bx, by, bw, bh, 12, 12);
-        g2.setColor(new Color(30, 30, 40));
+        g2.setColor(30, 30, 40);
         g2.drawString(text, bx + 8, by + 15);
     }
 
-    private static final Color NIGHT = new Color(10, 14, 40);
+    private static final Rgb NIGHT = Rgb.of(10, 14, 40);
 
     /** Night: the screen darkens, except for a light around the shaman. */
-    private static void drawNight(World self, Graphics2D g2, int camX, int camY) {
+    private static void drawNight(World self, Gfx g2, int camX, int camY) {
         double dark = self.darkness();
         if (dark <= 0.01) {
             return;
         }
         int a = (int) Math.round(World.NIGHT_ALPHA * dark);
-        Color full = new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a);
-        Paint old = g2.getPaint();
+        Rgb full = Rgb.of(NIGHT.red(), NIGHT.green(), NIGHT.blue(), a);
+        Object old = g2.getPaint();
         if (self.player != null && !self.player.dead) {
             float cx = (float) (self.player.x - camX), cy = (float) (self.player.y - camY - self.ts * 0.3);
-            g2.setPaint(new RadialGradientPaint(cx, cy, (float) (self.ts * 4.2 * self.lanternMul), new float[]{0f, 0.5f, 1f}, new Color[]{
-                    new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), 0),
-                    new Color(NIGHT.getRed(), NIGHT.getGreen(), NIGHT.getBlue(), a * 2 / 5), full}));
+            g2.setRadial(cx, cy, (float) (self.ts * 4.2 * self.lanternMul), new float[]{0f, 0.5f, 1f}, new Rgb[]{
+                    Rgb.of(NIGHT.red(), NIGHT.green(), NIGHT.blue(), 0),
+                    Rgb.of(NIGHT.red(), NIGHT.green(), NIGHT.blue(), a * 2 / 5), full});
         } else {
             g2.setColor(full);
         }
@@ -52,11 +55,11 @@ public final class WorldRenderer {
         g2.setPaint(old);
     }
 
-    public static void draw(World self, Graphics2D g2) {
+    public static void draw(World self, Gfx g2) {
         int camX = self.camera.getCameraWorldX();
         int camY = self.camera.getCameraWorldY();
 
-        com.example.app.tile.TileRenderer.of(self.gc.tileM).draw(g2, camX, camY);
+        g2.drawTiles(self.gc.tileM, camX, camY);
         EffectsRenderer.drawGround(self.effects, g2, camX, camY);
         for (Pickup pk : self.pickups) {
             if (self.isOnScreen(pk.x, pk.y, self.ts)) {
@@ -98,18 +101,18 @@ public final class WorldRenderer {
             if (s != null && !s.dead && self.isOnScreen(s.x, s.y, self.ts * 2)) {
                 int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
                 String tag = b.name + "  Lv " + b.level;
-                Gui.textCentered(g2, tag, nx + 1, ny + 1, Gui.SMALL_BOLD, new Color(0, 0, 0, 160));
-                Gui.textCentered(g2, tag, nx, ny, Gui.SMALL_BOLD, AwtColor.of(b.color));
+                Ui.textCentered(g2, tag, nx + 1, ny + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, 160));
+                Ui.textCentered(g2, tag, nx, ny, TextStyle.SMALL_BOLD, b.color);
                 if (b.bubble != null && self.time < b.bubbleUntil) {
-                    drawBubble(g2, b.bubble, nx, ny - 28, AwtColor.of(b.color));
+                    drawBubble(g2, b.bubble, nx, ny - 28, b.color);
                 }
                 String rel = self.diplomacy.relationWithPlayer(b.team);
                 if (!rel.equals("neutral")) {
                     boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
-                    Gui.textCentered(g2, rel, nx, ny - 13, Gui.SMALL, friend ? new Color(130, 230, 140) : new Color(255, 110, 90));
+                    Ui.textCentered(g2, rel, nx, ny - 13, TextStyle.SMALL, friend ? Rgb.of(130, 230, 140) : Rgb.of(255, 110, 90));
                 }
-                if (self.player != null && !self.player.dead && s.distanceTo(self.player) < com.example.app.screen.TalkPanel.REACH_TILES * self.ts) {
-                    Gui.textCentered(g2, "[" + com.example.app.handler.Keybinds.first(com.example.app.core.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), Gui.SMALL_BOLD, Color.WHITE);
+                if (self.player != null && !self.player.dead && s.distanceTo(self.player) < com.example.app.game.bots.Diplomacy.TALK_TILES * self.ts) {
+                    Ui.textCentered(g2, "[" + self.gc.input.name(com.example.app.core.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), TextStyle.SMALL_BOLD, Palette.WHITE);
                 }
             }
         }

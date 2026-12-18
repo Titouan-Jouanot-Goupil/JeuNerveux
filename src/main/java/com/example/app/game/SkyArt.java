@@ -16,7 +16,7 @@ import java.util.Map;
 public final class SkyArt {
 
     /** Flap frames in a cycle; frame GLIDE is the glide pose. */
-    public static final int FLAP_FRAMES = 8, GLIDE = 8;
+    public static final int FLAP_FRAMES = com.example.app.core.Art.FLAP_FRAMES, GLIDE = com.example.app.core.Art.GLIDE;
     /** Ground poses (the rules' numbers, Merchants). */
     public static final int STAND = Merchants.STAND, PECK = Merchants.PECK, HOP = Merchants.HOP, FLAP = Merchants.FLAP;
 
@@ -80,7 +80,7 @@ public final class SkyArt {
     // ------------------------------------------------------------------ ASHBORN PHOENIX
 
     /** Phoenix flap frames in a cycle; frame PHOENIX_GLIDE is its glide pose. */
-    public static final int PHOENIX_FRAMES = 12, PHOENIX_GLIDE = 12;
+    public static final int PHOENIX_FRAMES = com.example.app.core.Art.PHOENIX_FRAMES, PHOENIX_GLIDE = com.example.app.core.Art.PHOENIX_GLIDE;
     /** Main, light, dark, accent (feather tips, crest), flame yellow. */
     private static final int[] PHX = {0xE04818, 0xFFA030, 0x801808, 0xFFF0A0, 0xFFD040};
     private static final int PHOENIX_CANVAS = 40;

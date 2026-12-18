@@ -142,6 +142,7 @@ Each milestone is one commit; the version is in the commit message.
 | M133 | v5.0.6 | Port step 1g: no Java 21 list calls in the rules | Done |
 | M134 | v5.0.7 | Port step 1h: the build keeps the rules free of Swing (step 1 done) | Done |
 | M135 | v5.0.8 | Fix: the end-of-cycle line reads "this run" again | Done |
+| M136 | v5.1.0 | Port step 2a: the world's renderers draw through core.Gfx | Done |
 
 ---
 
@@ -1587,6 +1588,25 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M136 — v5.1.0: port step 2a: the world's renderers draw through core.Gfx
+
+Step 2a of the port to every platform, the first on the `phone` branch (the user chose "Finish it" for this work, found
+uncommitted; answers for step 2: libGDX may be downloaded when needed, a pixel font, sprites as a PNG atlas baked at
+build time).
+- **One set of world renderers for every platform.** The world's renderers draw through `core.Gfx` (colour, stroke,
+  see-through, shapes, text, sprites, the platform's tiles) instead of Swing's Graphics2D, and take their sprites from
+  `core.Art` (`core.Sprite`). On the desktop `ui.AwtGfx` and `ui.AwtArt` do it with Swing and the sprite makers; libGDX
+  will get its own `Gfx` and `Art`.
+- The renderers are part of the core now: `checkCore` compiles them without Swing. The modes' HUD moved word for word to
+  `game.ModeHud` (desktop, with the menus later); `EndlessModeRenderer` is gone (its HUD is in ModeHud).
+- Nothing changes for players.
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md (the user's answers, the state, the next step).
+
+Checks: against 5.0.1 built with the same version label, the seeded bench idle in zone 4, next to a boss lair and idle in
+zone 1 (48/48 pictures, 135/135 fingerprints identical) and Endless runs that end (49/49 pictures, 114/114 fingerprints),
+0 exceptions; `checkCore` passes; string literals equal to 5.0.8's but the font name, now in one place
+(`TextStyle.DIALOG`); fps bench (two runs each) 988 on 5.0.1, 972 on 5.1.0, within noise; the release jar starts.
 
 ## M135 — v5.0.8: fix: the end-of-cycle line reads "this run" again
 

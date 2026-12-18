@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.8.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.1.0.jar
 ```
 
 ### Launch options
@@ -889,6 +889,10 @@ src/main/resources/
 - 5.0.7: step 1 done. The build checks it: `checkCore` compiles the rules alone without Swing before every build (see
   "Dev tools"). Next: step 2 on a `phone` branch (libGDX desktop build timed against Swing), `HANDOFF-PHONE.md`.
 - 5.0.8: fix, the end-of-cycle line reads "starts when this run ends" again (5.0.2's move had changed a word).
+- 5.1.0 (step 2 starts, `phone` branch): the world's renderers draw through `core.Gfx` (Java2D-like calls, no drawing
+  library) and take sprites from `core.Art` (`core.Sprite`); the desktop's `ui.AwtGfx` and `ui.AwtArt` do it with Swing
+  and the sprite makers, so the same renderers will draw on libGDX. They now belong to the core (`checkCore`); the
+  modes' HUD (`game.ModeHud`), the tiles (`TileRenderer`) and the camp hut maker stay desktop side.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
@@ -959,7 +963,8 @@ The launch flags below still work; the debug panel changes the same switches at 
 
 `.\gradlew.bat checkCore` (5.0.7, port to phones) compiles the rules alone with Java's base module only (no Swing, AWT
 or desktop class); every build runs it first and fails if a rule file uses one. A new file in `core`, `game`, `world` or
-`tile` counts as a rule unless it is a `*Renderer` or one of the desktop files listed in `build.gradle`.
+`tile` counts as a rule unless it is one of the desktop files listed in `build.gradle` (since 5.1.0 the renderers draw
+through `core.Gfx` and are rules too).
 
 Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAVA_HOME`:
 

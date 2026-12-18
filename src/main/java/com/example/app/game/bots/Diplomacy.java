@@ -35,6 +35,8 @@ public final class Diplomacy {
     public static final double ALLIANCE_SECONDS = 300, HIRE_SECONDS = 300, AVOID_SECONDS = 240;
     /** Shamans closer than this (tiles) notice each other (attacks, offers, challenges). */
     public static final double ENCOUNTER_TILES = 20;
+    /** The player talks to a rival shaman closer than this (tiles; 5.1.0, was the desktop's TalkPanel.REACH_TILES). */
+    public static final double TALK_TILES = 5;
     public static final double DECIDE_SECONDS = 1;
     private static final Rgb ALLY = Rgb.of(130, 230, 140), DANGER = Rgb.of(255, 110, 90),
             NEWS = Rgb.of(220, 220, 230);

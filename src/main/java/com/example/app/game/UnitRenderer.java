@@ -1,28 +1,32 @@
 package com.example.app.game;
 
-import com.example.app.ui.AwtColor;
+import com.example.app.core.Art;
+import com.example.app.core.Gfx;
+import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
+import com.example.app.core.Sprite;
 
-import java.awt.*;
-import java.awt.image.BufferedImage;
-
-/** Desktop drawing of {@link Unit} (5.0.x, phone port step 1d: the rules keep no drawing, FEATURE-PHONE.md). */
+/**
+ * Drawing of {@link Unit} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
+ * every platform; FEATURE-PHONE.md).
+ */
 public final class UnitRenderer {
     private UnitRenderer() {
     }
 
-    private static final Color SHADOW = new Color(0, 0, 0, 60);
-    private static final Color ALLY_SHADOW = new Color(40, 200, 70, 70);
-    private static final Color ALLY_RING = new Color(90, 255, 120, 150);
-    private static final Color HERO_RING = new Color(255, 215, 60);
-    private static final Color SILVER = new Color(215, 220, 230);
-    private static final Color SPIRIT_WING = new Color(170, 240, 255, 150), SPIRIT_EDGE = new Color(230, 255, 255, 220);
-    private static final Color BAR_BACK = new Color(20, 20, 20, 200);
-    private static final Color BAR_ALLY = new Color(80, 220, 90);
-    private static final Color BAR_ENEMY = new Color(230, 60, 50);
-    private static final Stroke HERO_STROKE = new BasicStroke(2f);
-    private static final Stroke THIN = new BasicStroke(1f);
+    private static final Rgb SHADOW = Rgb.of(0, 0, 0, 60);
+    private static final Rgb ALLY_SHADOW = Rgb.of(40, 200, 70, 70);
+    private static final Rgb ALLY_RING = Rgb.of(90, 255, 120, 150);
+    private static final Rgb HERO_RING = Rgb.of(255, 215, 60);
+    private static final Rgb SILVER = Rgb.of(215, 220, 230);
+    private static final Rgb SPIRIT_WING = Rgb.of(170, 240, 255, 150), SPIRIT_EDGE = Rgb.of(230, 255, 255, 220);
+    private static final Rgb BAR_BACK = Rgb.of(20, 20, 20, 200);
+    private static final Rgb BAR_ALLY = Rgb.of(80, 220, 90);
+    private static final Rgb BAR_ENEMY = Rgb.of(230, 60, 50);
+    private static final float HERO_STROKE = 2f;
+    private static final float THIN = 1f;
 
-    public static void draw(Unit self, Graphics2D g2, int camX, int camY) {
+    public static void draw(Unit self, Gfx g2, int camX, int camY) {
         int dpx = self.drawPx();
         int sx = (int) self.x - camX;
         int sy = (int) self.y - camY;
@@ -34,9 +38,9 @@ public final class UnitRenderer {
         if (self.sideColor != null) {
             // A bot side: its colour under its shaman and its creatures
             int sw = self.isPlayer ? shadowW + 10 : shadowW, sh = self.isPlayer ? shadowH + 4 : shadowH;
-            g2.setColor(new Color(self.sideColor.red(), self.sideColor.green(), self.sideColor.blue(), 90));
+            g2.setColor(self.sideColor.red(), self.sideColor.green(), self.sideColor.blue(), 90);
             g2.fillOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
-            g2.setColor(AwtColor.of(self.sideColor));
+            g2.setColor(self.sideColor);
             g2.setStroke(self.isPlayer ? HERO_STROKE : THIN);
             g2.drawOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
         } else if (self.team == Unit.TEAM_PLAYER && !self.isPlayer) {
@@ -55,7 +59,7 @@ public final class UnitRenderer {
         if (self.buffTimer > 0 && self.buffDmgMul > 1) {
             double pulse = 0.5 + 0.5 * Math.sin(self.buffTimer * 9);
             int grow = 3 + (int) Math.round(4 * pulse);
-            g2.setColor(new Color(255, 110, 40, (int) ((90 + 130 * pulse) * Math.min(1, self.buffTimer))));
+            g2.setColor(255, 110, 40, (int) ((90 + 130 * pulse) * Math.min(1, self.buffTimer)));
             g2.setStroke(HERO_STROKE);
             g2.drawOval(sx - shadowW / 2 - grow, sy - dpx / 14 - grow / 2, shadowW + 2 * grow, shadowH + grow);
         }
@@ -68,7 +72,7 @@ public final class UnitRenderer {
         }
 
         boolean flash = self.flashTimer > 0;
-        BufferedImage image;
+        Sprite image;
         if (self.isPlayer) {
             String frame;
             if (self.attackAnimTimer > 0) {
@@ -77,10 +81,10 @@ public final class UnitRenderer {
                 int n = moving && ((int) (self.animTime * 6) % 2 == 1) ? 2 : 1;
                 frame = (self.facingLeft ? "left" : "right") + n;
             }
-            image = Assets.player(frame, dpx, flash);
+            image = g2.art().player(frame, dpx, flash);
         } else {
             int frame = moving && ((int) (self.animTime * 7) % 2 == 1) ? 1 : 0;
-            image = Assets.animal(self.type, self.facingLeft, flash ? Assets.V_FLASH : Assets.V_NORMAL, dpx, frame);
+            image = g2.art().animal(self.type, self.facingLeft, flash ? Art.V_FLASH : Art.V_NORMAL, dpx, frame);
         }
 
         // Small hop while walking (the animal sprites have a single frame)
@@ -102,7 +106,7 @@ public final class UnitRenderer {
             }
         }
         int top = sy - (int) (ih * 0.95) - bob - lift;
-        g2.drawImage(image, sx - iw / 2 + lunge, top, null);
+        g2.drawImage(image, sx - iw / 2 + lunge, top);
 
         if (self.hero || (self.boss && self.team != Unit.TEAM_WILD)) {
             drawCrown(self, g2, sx, top);     // heroes gold, tamed bosses silver
@@ -110,13 +114,13 @@ public final class UnitRenderer {
     }
 
     /** Spectral wings of a flying shaman: two pale cyan wings that beat slowly. */
-    private static void drawSpiritWings(Unit self, Graphics2D g2, int cx, int cy) {
+    private static void drawSpiritWings(Unit self, Gfx g2, int cx, int cy) {
         double t = Unit.flightClock();
         double beat = Math.sin(t * 5);
         int span = (int) (self.drawPx() * 0.75), lift = (int) (beat * self.drawPx() * 0.22);
-        java.awt.Composite old = g2.getComposite();
+        Object old = g2.getComposite();
         float alpha = (float) Math.min(1, self.hover / (World.HOVER_TILES * 48)) * 0.75f;
-        g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, Math.max(0, Math.min(1, alpha))));
+        g2.setAlpha(Math.max(0, Math.min(1, alpha)));
         for (int side = -1; side <= 1; side += 2) {
             int[] xs = {cx + side * 4, cx + side * span, cx + side * (int) (span * 0.8), cx + side * (int) (span * 0.45), cx + side * 4};
             int[] ys = {cy, cy - span / 2 - lift, cy - lift / 3, cy + span / 5, cy + 6};
@@ -134,7 +138,7 @@ public final class UnitRenderer {
         g2.setComposite(old);
     }
 
-    private static void drawCrown(Unit self, Graphics2D g2, int cx, int top) {
+    private static void drawCrown(Unit self, Gfx g2, int cx, int top) {
         int dpx = self.drawPx();
         int w = Math.max(10, dpx / 4);
         int h = w / 2 + 2;
@@ -144,12 +148,12 @@ public final class UnitRenderer {
         int[] ys = {y0 + h, y0, y0 + h / 2, y0, y0 + h / 2, y0, y0 + h};
         g2.setColor(self.hero ? HERO_RING : SILVER);
         g2.fillPolygon(xs, ys, xs.length);
-        g2.setColor(self.hero ? new Color(120, 80, 0) : new Color(70, 70, 80));
+        g2.setColor(self.hero ? Rgb.of(120, 80, 0) : Rgb.of(70, 70, 80));
         g2.setStroke(THIN);
         g2.drawPolygon(xs, ys, xs.length);
     }
 
-    public static void drawHealthBar(Unit self, Graphics2D g2, int camX, int camY, boolean always) {
+    public static void drawHealthBar(Unit self, Gfx g2, int camX, int camY, boolean always) {
         int dpx = self.drawPx();
         if (!always && self.hp >= self.maxHp) {
             return;
@@ -160,7 +164,7 @@ public final class UnitRenderer {
         int sy = (int) self.y - camY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
-        g2.setColor(self.sideColor != null ? AwtColor.of(self.sideColor) : self.team == Unit.TEAM_PLAYER ? (self.hero ? HERO_RING : BAR_ALLY) : (self.elite ? Assets.ELITE_TINT : BAR_ENEMY));
+        g2.setColor(self.sideColor != null ? self.sideColor : self.team == Unit.TEAM_PLAYER ? (self.hero ? HERO_RING : BAR_ALLY) : (self.elite ? Palette.ELITE : BAR_ENEMY));
         g2.fillRect(sx, sy, (int) (w * self.hpRatio()), h);
     }
 }

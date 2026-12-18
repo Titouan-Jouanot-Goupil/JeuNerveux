@@ -26,6 +26,15 @@ public final class TextStyle {
         return new TextStyle(DIALOG, true, size);
     }
 
+    /** The game's regular font at this size. */
+    public static TextStyle plain(int size) {
+        return new TextStyle(DIALOG, false, size);
+    }
+
+    /** The menus' fonts (5.1.0; the desktop's {@code ui.Gui} makes its fonts of the same name from these). */
+    public static final TextStyle TITLE = bold(46), H1 = bold(30), H2 = bold(20), BODY = plain(16), BODY_BOLD = bold(16),
+            SMALL = plain(13), SMALL_BOLD = bold(13);
+
     @Override
     public String toString() {
         return "TextStyle[" + family + (bold ? ", bold, " : ", ") + size + "]";

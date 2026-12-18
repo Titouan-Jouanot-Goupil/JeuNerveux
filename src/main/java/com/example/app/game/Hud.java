@@ -263,7 +263,7 @@ public final class Hud {
         if (w.mode.hasEconomy()) {
             SaveData save = SaveData.get();
             int season = Weather.seasonOf(save.calendar);
-            Gui.text(g2, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, Gui.SMALL_BOLD, WeatherRenderer.TEXT[season]);
+            Gui.text(g2, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, Gui.SMALL_BOLD, com.example.app.ui.AwtColor.of(WeatherRenderer.TEXT[season]));
             String gold = "Gold " + (int) save.gold;
             int coinX = x + width - 10 - g2.getFontMetrics(Gui.SMALL_BOLD).stringWidth(gold) - 15;
             g2.setColor(Gui.GOLD);

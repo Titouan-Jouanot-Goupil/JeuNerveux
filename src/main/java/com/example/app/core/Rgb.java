@@ -56,6 +56,11 @@ public final class Rgb {
         return argb >>> 24;
     }
 
+    /** A darker shade, the same as {@code java.awt.Color.darker()}: each component x0.7, the alpha kept (5.1.0). */
+    public Rgb darker() {
+        return of(Math.max((int) (red() * 0.7), 0), Math.max((int) (green() * 0.7), 0), Math.max((int) (blue() * 0.7), 0), alpha());
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof Rgb && ((Rgb) o).argb == argb;

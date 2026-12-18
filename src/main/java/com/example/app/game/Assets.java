@@ -16,11 +16,8 @@ import java.util.Map;
  */
 public final class Assets {
 
-    public static final int V_NORMAL = 0;
-    public static final int V_FLASH = 2;
-
-    /** Health bar of a wild elite species. */
-    public static final Color ELITE_TINT = new Color(255, 200, 40);
+    public static final int V_NORMAL = com.example.app.core.Art.V_NORMAL;
+    public static final int V_FLASH = com.example.app.core.Art.V_FLASH;
 
     /** -Djn.classicArt=true uses the original PNG illustrations instead of the pixel art. */
     public static final boolean CLASSIC = Boolean.getBoolean("jn.classicArt");

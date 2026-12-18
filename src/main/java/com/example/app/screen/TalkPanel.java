@@ -22,7 +22,7 @@ import java.awt.*;
 public final class TalkPanel {
 
     /** Talk reach (tiles from the bot's shaman). */
-    public static final double REACH_TILES = 5;
+    public static final double REACH_TILES = com.example.app.game.bots.Diplomacy.TALK_TILES;
     private static String reply = "";
     private static BotShaman replyFrom;
     /** A mercenary's job when hired: -1 guard the player, else the rival side it hunts (4.9.0). */

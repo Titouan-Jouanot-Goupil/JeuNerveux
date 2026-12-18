@@ -1,19 +1,21 @@
 package com.example.app.ui;
 
 import com.example.app.GameCanvas;
+import com.example.app.core.TextStyle;
 
 import java.awt.*;
 
 /** Immediate-mode drawing helpers for menus and HUD (buttons return true when clicked). */
 public final class Gui {
 
-    public static final Font TITLE = new Font("Dialog", Font.BOLD, 46);
-    public static final Font H1 = new Font("Dialog", Font.BOLD, 30);
-    public static final Font H2 = new Font("Dialog", Font.BOLD, 20);
-    public static final Font BODY = new Font("Dialog", Font.PLAIN, 16);
-    public static final Font BODY_BOLD = new Font("Dialog", Font.BOLD, 16);
-    public static final Font SMALL = new Font("Dialog", Font.PLAIN, 13);
-    public static final Font SMALL_BOLD = new Font("Dialog", Font.BOLD, 13);
+    // The fonts of the core's text styles (5.1.0): the same family, weights and sizes as before
+    public static final Font TITLE = AwtFont.of(TextStyle.TITLE);
+    public static final Font H1 = AwtFont.of(TextStyle.H1);
+    public static final Font H2 = AwtFont.of(TextStyle.H2);
+    public static final Font BODY = AwtFont.of(TextStyle.BODY);
+    public static final Font BODY_BOLD = AwtFont.of(TextStyle.BODY_BOLD);
+    public static final Font SMALL = AwtFont.of(TextStyle.SMALL);
+    public static final Font SMALL_BOLD = AwtFont.of(TextStyle.SMALL_BOLD);
 
     public static final Color PANEL = new Color(18, 22, 30, 215);
     /** See-through panel: every menu over the game, with no dark backdrop (4.14.0: bestiary and leaderboard; 4.20.32: all, #36). */

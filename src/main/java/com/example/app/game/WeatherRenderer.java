@@ -1,18 +1,22 @@
 package com.example.app.game;
 
-import java.awt.*;
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
 
-/** Desktop drawing of {@link Weather} (5.0.x, phone port step 1d: the rules keep no drawing, FEATURE-PHONE.md). */
+/**
+ * Drawing of {@link Weather} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
+ * every platform; FEATURE-PHONE.md).
+ */
 public final class WeatherRenderer {
     private WeatherRenderer() {
     }
 
-    private static final Color[] TINT = {new Color(255, 190, 225, 12), new Color(255, 225, 120, 16),
-            new Color(225, 125, 40, 26), new Color(190, 215, 255, 38)};
-    public static final Color[] TEXT = {new Color(255, 170, 210), new Color(255, 215, 90), new Color(240, 150, 70), new Color(185, 220, 255)};
+    private static final Rgb[] TINT = {Rgb.of(255, 190, 225, 12), Rgb.of(255, 225, 120, 16),
+            Rgb.of(225, 125, 40, 26), Rgb.of(190, 215, 255, 38)};
+    public static final Rgb[] TEXT = {Rgb.of(255, 170, 210), Rgb.of(255, 215, 90), Rgb.of(240, 150, 70), Rgb.of(185, 220, 255)};
 
     /** The season's tint (under the night overlay). */
-    public static void drawUnder(Weather self, Graphics2D g2, int sw, int sh) {
+    public static void drawUnder(Weather self, Gfx g2, int sw, int sh) {
         if (self.season < 0) {
             return;
         }
@@ -21,7 +25,7 @@ public final class WeatherRenderer {
     }
 
     /** Falling particles and fireflies, over the night overlay (dimmed at night so they stay faint; fireflies glow). */
-    public static void drawOver(Weather self, Graphics2D g2, double darkness) {
+    public static void drawOver(Weather self, Gfx g2, double darkness) {
         if (self.season < 0) {
             return;
         }
@@ -43,12 +47,12 @@ public final class WeatherRenderer {
                     g2.fillRect(px + lw / 2, py + 3, 1, 1);
                 }
                 case Weather.SNOW -> {
-                    g2.setColor(new Color(255, 255, 255, (int) (220 * dim)));
+                    g2.setColor(255, 255, 255, (int) (220 * dim));
                     int s = self.color[i] == 2 ? 4 : 3;
                     g2.fillRect(px, py, s, s);
                 }
                 case Weather.POLLEN -> {
-                    g2.setColor(new Color(255, 245, 190, (int) (150 * dim)));
+                    g2.setColor(255, 245, 190, (int) (150 * dim));
                     g2.fillRect(px, py, 2, 2);
                 }
                 default -> drawFirefly(self, g2, i);
@@ -56,19 +60,19 @@ public final class WeatherRenderer {
         }
     }
 
-    private static Color shade(int rgb, float k) {
-        return new Color((int) (((rgb >> 16) & 255) * k), (int) (((rgb >> 8) & 255) * k), (int) ((rgb & 255) * k));
+    private static Rgb shade(int rgb, float k) {
+        return Rgb.of((int) (((rgb >> 16) & 255) * k), (int) (((rgb >> 8) & 255) * k), (int) ((rgb & 255) * k));
     }
 
-    private static void drawFirefly(Weather self, Graphics2D g2, int i) {
+    private static void drawFirefly(Weather self, Gfx g2, int i) {
         double blink = 0.5 + 0.5 * Math.sin(self.phase[i] * 2.4 + i);
         if (blink < 0.25) {
             return;
         }
         int px = (int) self.x[i], py = (int) self.y[i];
-        g2.setColor(new Color(200, 255, 120, (int) (blink * 90)));
+        g2.setColor(200, 255, 120, (int) (blink * 90));
         g2.fillOval(px - 4, py - 4, 9, 9);
-        g2.setColor(new Color(240, 255, 170, (int) (blink * 255)));
+        g2.setColor(240, 255, 170, (int) (blink * 255));
         g2.fillRect(px, py, 2, 2);
     }
 }

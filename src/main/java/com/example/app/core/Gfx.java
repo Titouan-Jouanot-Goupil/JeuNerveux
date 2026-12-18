@@ -1,0 +1,104 @@
+package com.example.app.core;
+
+import com.example.app.tile.TileManager;
+
+/**
+ * Where the world is drawn (5.1.0, phone port step 2, FEATURE-PHONE.md): the drawing calls the world's renderers make,
+ * free of any drawing library, so the same renderers draw on the desktop's Swing build and on libGDX (desktop, phones).
+ * Names and meanings follow Java2D's {@code Graphics2D}: integer pixels, a current colour, stroke, composite and font
+ * that stay set until changed. Every coordinate is in screen pixels of the game's view (768 x 576).
+ */
+public interface Gfx {
+
+    /** The platform's sprites. */
+    Art art();
+
+    /** The world's tiles seen from the camera at (camX, camY) (each platform has its own tile drawing). */
+    void drawTiles(TileManager tiles, int camX, int camY);
+
+    // ------------------------------------------------------------------ state
+
+    /** The colour of the next shapes and texts (also ends a gradient). */
+    void setColor(Rgb c);
+
+    /** The colour of the next shapes and texts; components 0-255, like {@code new Color(r, g, b, a)}. */
+    void setColor(int r, int g, int b, int a);
+
+    /** An opaque colour, like {@code new Color(r, g, b)}. */
+    void setColor(int r, int g, int b);
+
+    /** A radial gradient for the next fills, like {@code new RadialGradientPaint(cx, cy, radius, fractions, colors)}. */
+    void setRadial(float cx, float cy, float radius, float[] fractions, Rgb[] colors);
+
+    /** The current colour or gradient, to put back with {@link #setPaint(Object)}. */
+    Object getPaint();
+
+    void setPaint(Object paint);
+
+    /** Lines this wide, square ends and mitred corners ({@code new BasicStroke(width)}). */
+    void setStroke(float width);
+
+    /** Lines this wide, round ends and corners ({@code new BasicStroke(width, CAP_ROUND, JOIN_ROUND)}). */
+    void setStrokeRound(float width);
+
+    /** The current stroke, to put back with {@link #setStroke(Object)}. */
+    Object getStroke();
+
+    void setStroke(Object stroke);
+
+    /** See-through drawing: every next shape, text and sprite at this opacity (0-1) over what is drawn. */
+    void setAlpha(float alpha);
+
+    /** The current composite, to put back with {@link #setComposite(Object)}. */
+    Object getComposite();
+
+    void setComposite(Object composite);
+
+    void setFont(TextStyle font);
+
+    // ------------------------------------------------------------------ shapes
+
+    void fillRect(int x, int y, int w, int h);
+
+    void drawRect(int x, int y, int w, int h);
+
+    void fillOval(int x, int y, int w, int h);
+
+    void drawOval(int x, int y, int w, int h);
+
+    void fillRoundRect(int x, int y, int w, int h, int arcW, int arcH);
+
+    void drawRoundRect(int x, int y, int w, int h, int arcW, int arcH);
+
+    /** A pie slice of the oval in (x, y, w, h), angles in degrees, counter-clockwise from 3 o'clock. */
+    void fillArc(int x, int y, int w, int h, int start, int extent);
+
+    void drawArc(int x, int y, int w, int h, int start, int extent);
+
+    /** Like {@link #fillArc} with fractional pixels ({@code fill(new Arc2D.Double(..., Arc2D.PIE))}). */
+    void fillPie(double x, double y, double w, double h, double start, double extent);
+
+    void drawPie(double x, double y, double w, double h, double start, double extent);
+
+    void drawLine(int x1, int y1, int x2, int y2);
+
+    /** A quadratic curve from (x0, y0) to (x1, y1) pulled towards (cx, cy). */
+    void drawQuadCurve(double x0, double y0, double cx, double cy, double x1, double y1);
+
+    void fillPolygon(int[] xs, int[] ys, int n);
+
+    void drawPolygon(int[] xs, int[] ys, int n);
+
+    void drawPolyline(int[] xs, int[] ys, int n);
+
+    // ------------------------------------------------------------------ text and sprites
+
+    /** Text with its baseline at y. */
+    void drawString(String text, int x, int y);
+
+    /** Width in pixels of the text in the current font. */
+    int stringWidth(String text);
+
+    /** The sprite with its top left corner at (x, y). */
+    void drawImage(Sprite sprite, int x, int y);
+}
