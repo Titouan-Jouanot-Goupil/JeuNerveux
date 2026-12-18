@@ -115,7 +115,7 @@ sprite building at run time on phones). Uncommitted work found on `phone` (core.
 AwtArt, ModeHud: the renderers draw through `core.Gfx` so one set serves Swing and libGDX): the user chose "Finish it":
 checked and committed as 5.1.0. Note: an earlier session the same day had already asked these questions (answers in
 TESTS_METIERS.md PHONE-05 to PHONE-07: "Branch and download", "Font: pick one that is close to the used one", "Sprites:
-pick the method that gives the best performances"); the pixel font replaces the close font (asked the user to confirm).
+pick the method that gives the best performances"); the pixel font replaces the close font (confirmed by the user after 5.2.0: "Keep the pixel font").
 
 Ask the user first, in one message:
 - OK to create the branch `phone` (from master) and to let Gradle download libGDX (Maven Central: gdx, the LWJGL3
