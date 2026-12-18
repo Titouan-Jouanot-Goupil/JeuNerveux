@@ -1,4 +1,4 @@
-# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.0.7, step 1 done, 2026-12-18)
+# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.2.6, step 2 done, 2026-12-18)
 
 A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first,
 then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what didn't), then the files under
@@ -9,9 +9,52 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
 > under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
-> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music; 5.2.6 fullscreen and the runnable jar: step 2 is done. Continue with "Next on phone" under "Where things stand". Settle the open decisions with me before the step that needs them,
+> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music; 5.2.6 fullscreen and the runnable jar: step 2 is done. Step 3 waits ("Stay at step 2 for now"): start with "Now: issues
+> #45-#49" below. Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
+
+## Now: issues #45-#49 (the user, 2026-12-18, after 5.2.6)
+The user: "Stay at step 2 for now. I added new issues", then "Stop here and make the handoff, I will continue somewhere
+else". So: no Android yet; fix the five new GitHub issues on the `phone` branch (the menus and screens are core there, so
+one fix serves the Swing and the libGDX builds; master is 5.0.8 and `phone` holds all of it). The user closes issues
+themselves. Rule kept: no damage, heal or health number without the debug mode's F10 (4.20.45). Investigation stopped
+here; nothing is changed in the code yet.
+
+"Debug mode" is `debug.DevMode`: unlocked with `-Djn.dev=true` (gradlew run) or Ctrl+Alt+Shift+D on the title screen;
+F12 its panel (`DevMode.panel`), F10 its overlays and every number (`DevMode.overlays`; `DevMode.numbers()` = unlocked and
+F10 on; `DevMode.inUse()` = panel or overlays on). Keys toggled in `debug/DevKeys.handleKeys` (F10 at line 30).
+
+- **#45 "F10 touch bug"**: "When we click F10 in debug mode we have a lot of stats but it sort of locks our keys and we
+  have to double tap the next key to make it work once (after that its like normal)". Likely cause (not yet verified):
+  on Windows F10, like Alt, puts the window in menu mode (the system menu, even with no menu bar), and the next key
+  press only leaves that mode. Swing build: consume F10's KEY_PRESSED and KEY_RELEASED in the desktop's key listener
+  (`src/main/java/com/example/app/handler/KeyHandler.java`, it feeds the core `handler.Keyboard`) so AWT does not hand
+  the key to Windows' default handling; check it with a real key press. The libGDX build is probably not affected (GLFW
+  refuses SC_KEYMENU unless the GLFW_WIN32_KEYBOARD_MENU hint is set): check it too. A Robot test sends real key presses
+  to whatever window has focus: make sure the game's window is focused first.
+- **#46 "Touches issue"**: "When we want to show the heroe tab while walking the game doesn't want to show us the panel,
+  we have to stop in order to show it". `PlayScreen.update` (core `screen/PlayScreen.java`, around line 73) toggles
+  `heroPanel` on `keyH.isPressed(Action.HEROES)` when `canOpen` (not paused, not ending, a player): nothing there stops
+  it while walking. Not investigated yet: how the H key (Keybinds, HEROES) reaches `handler.Keyboard` while movement
+  keys are held (the desktop KeyHandler, `isPressed` per step, a key typed during movement), in both builds.
+- **#47 "Leaderboard"**: "It can be seen at the hut even not in debug mode". The leaderboard (`screen/LeaderboardPanel`)
+  is meant for the debug mode only (4.20.1, #22; Action.LEADERBOARD "(debug)", key L; ControlsPanel lists the key in
+  debug mode only). `PlayScreen` opens it on L when `hasLeaderboard()` (not read yet: check that it asks
+  `DevMode.available()`), and find what shows it at the camp hut (the camp panel, key of Action.CAMP, `camp` in
+  PlayScreen, and CampPanel / CampScreen) without the debug mode.
+- **#48 "Stats while in game"**: "I don't want the your army stats in the species tab. But F10 should still show it".
+  `screen/BestiaryPanel.draw` always shows the "IN YOUR ARMY" group (Health, Damage once tamed; 4.20.41, #43 had asked
+  for them) and the wild stats only with F10 (`full = DevMode.numbers()`). Wanted: the army group only with F10 too;
+  without F10 the lines keep species, level, killed and tamed (the columns `col[]` and the panel width change: check
+  that nothing is cut, Swing and the libGDX pixel font).
+- **#49 "Stats at the hut"**: "You can only see the army stats at the hut while not in debug mode". Ambiguous: read with
+  #47 and #48 it most likely means the army stats can be seen at the hut without the debug mode and should need F10
+  (like #48); find the hut's army stats (camp panel) and ask the user if the code does not settle it.
+
+How to check (as for every step): Swing pictures byte for byte where nothing should change (`same2.sh`), the changed
+panels looked at on both builds (`menu3.sh`, `gmenu3.sh`), fingerprints unchanged, then a milestone (5.2.7) on `phone`.
+Ask before pushing.
 
 ## The user's direction (2026-12-17)
 The user's words, in order:
@@ -81,13 +124,12 @@ Decided:
   scaled with black bars as on Swing; the mouse taken back), `gradlew :desktop-gdx:gdxJar` builds the runnable jar
   `desktop-gdx/build/libs/JeuNerveux-gdx-<version>.jar` (about 20 MB, Windows, Linux and macOS natives; the user: "Build
   output only", so it is not kept in git and `rel3.sh` still releases the Swing jar alone). Checked: F11 goes to fullscreen (1920 x 1080 here: the game at 1440 x 1080, centred, black bars, the right way up) and back to the window, and the game plays on with the same fingerprints as without F11; the windowed pictures are those of 5.2.4's libGDX build but the version number (zone 4 16/16, world map 26/26, title 9/9); the jar (19.6 MB, 3 024 files) starts with plain `java -jar` from an empty folder, unpacks its natives, plays the music, and its seeded bench gives the installed build's fingerprints; 0 exceptions; Swing unchanged (no Swing file changed). Then the fps bench (AJ1, seed 1, idle in zone 4, 90 game s, both with HUD and minimap): uncapped, libGDX 1 297, 1 331, 1 454 and 1 588 fps against Swing 694 and 686, about twice; capped at 60 as players play, worst frame a second median 2.5 ms against Swing's 5.3 ms (99th percentile 17.9 against 20.3 ms); the same fingerprint at t=90 in every run.
-  Next on `phone`: step 3, Android ("Android (step 3)" below: every **(ask)** there first; installing the Android SDK
-  needs the user's OK). Step 2 items: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
+  Next on `phone`: the issues ("Now: issues #45-#49" above); step 3, Android, waits (the user: "Stay at step 2 for
+  now"; then "Android (step 3)" below: every **(ask)** there first; installing the Android SDK needs the user's OK). Step 2 items: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
   (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now"): done in 5.2.6.
-- **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
-  5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
-  versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed
-  on master, not pushed.
+- **Git:** GitHub has master up to 5.0.8 (`a27d961`) and the `phone` branch up to 5.2.6 (`288edba`, 5.1.0-5.2.6),
+  pushed 2026-12-18 on the user's "Push both" (earlier: 5.0.1-5.0.7 on "Push all seven"). Push later versions only
+  after the user says so for the versions named.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
   updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
   questions in "Step 2: first moves".
