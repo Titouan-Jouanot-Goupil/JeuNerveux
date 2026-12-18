@@ -148,6 +148,7 @@ Each milestone is one commit; the version is in the commit message.
 | M139 | v5.2.1 | Port step 2: the HUD on both builds | Done |
 | M140 | v5.2.2 | Port step 2: keys and mouse shared | Done |
 | M141 | v5.2.3 | Port step 2: menus and screens shared | Done |
+| M142 | v5.2.4 | Port step 2: sprite atlas baked at build time | Done |
 
 ---
 
@@ -1593,6 +1594,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M142 — v5.2.4: port step 2: sprite atlas baked at build time
+
+Step 2 of the port to every platform, on the `phone` branch: the libGDX build's sprites come from an atlas baked when the game is built (the user's choice for phones: "pick the best optimisation").
+- **Every picture the game draws is made once, at build time**, by the same sprite makers as the Swing game: each creature at every size it can have, flashing or not, the shaman, the merchant birds, the phoenix, the camp hut and the tiles. The libGDX game makes no picture while it runs.
+- **Same pixels, a ninth of the memory**: the makers draw on a small canvas and enlarge it 3 times; the atlas keeps the small canvas (two pages, 240 KB) and the graphics card enlarges it, giving back the very same pixels.
+- **The libGDX build no longer needs the Swing project or Java's desktop libraries** to run: it reads its PNG files with libGDX. This is what phones need.
+- A creature size the atlas lacks (from the Tune tab) is drawn from its nearest baked size.
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: libGDX with the atlas draws the same pictures as 5.2.3's libGDX with the makers, byte for byte (zone 4 16/16, the world map script 26/26, the title 9/9, 23 menus; Endless 37/49, the other 12 only by rows of the small minimap rounding the other way), version text and live numbers aside; the same games as Swing (45/45, 45/45, 114/114 fingerprints); no size missing, 0 exceptions; PNG files read and written as ImageIO does. The Swing game against 5.2.2, byte for byte: title 9/9, zone 4 16/16, world map 26/26, Endless 49/49. The jar starts.
 
 ## M141 — v5.2.3: port step 2: menus and screens shared
 

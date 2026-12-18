@@ -5,7 +5,6 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.example.app.core.Pixels;
 
-import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,21 +50,7 @@ final class GdxPages {
         return pm;
     }
 
-    /** A picture of the desktop's sprite makers, flipped for the view's downward y. */
-    TextureRegion add(BufferedImage image) {
-        int w = image.getWidth(), h = image.getHeight();
-        int[] argb = image.getRGB(0, 0, w, h, null, 0, w);
-        Pixmap pm = new Pixmap(w, h, Pixmap.Format.RGBA8888);
-        ByteBuffer px = pm.getPixels();
-        for (int c : argb) {
-            px.put((byte) (c >>> 16)).put((byte) (c >>> 8)).put((byte) c).put((byte) (c >>> 24));
-        }
-        px.flip();
-        TextureRegion r = add(pm);
-        pm.dispose();
-        return r;
-    }
-
+    /** A picture placed in a page, flipped for the view's downward y. */
     TextureRegion add(Pixmap pm) {
         TextureRegion r = place(pm);
         r.flip(false, true);

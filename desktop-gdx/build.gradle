@@ -1,5 +1,5 @@
 // The game on libGDX for Windows, Linux and macOS (5.2.0, port to every platform, step 2, FEATURE-PHONE.md): a window
-// that runs the world of the core module with the same renderers as the Swing game, drawn with OpenGL; the same screens and menus since 5.2.3.
+// that runs the world of the core module with the same renderers as the Swing game; the same screens and menus since 5.2.3.
 plugins {
     id 'java'
     id 'application'
@@ -11,11 +11,19 @@ repositories {
     mavenCentral()
 }
 
+configurations {
+    // The Swing project, at build time only (5.2.4): its sprite makers bake the sprite atlas
+    bake {
+        canBeConsumed = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        }
+    }
+}
+
 dependencies {
     implementation project(':core')
-    // The desktop's sprite makers, tile pictures and debug tools, until the sprite atlas baked at build time
-    // (the user's choice for phones, FEATURE-PHONE.md)
-    implementation project(':')
+    bake project(':')
     implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
@@ -26,6 +34,36 @@ dependencies {
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+
+// The sprite atlas (5.2.4, the user's choice for phones): every picture the game draws, made once here by the desktop's
+// sprite makers (tools.AtlasBake), so the game itself makes none and needs no Swing or AWT
+def atlasDir = layout.buildDirectory.dir('generated/atlas')
+def bakeAtlas = tasks.register('bakeAtlas', JavaExec) {
+    description = 'Bakes the sprite atlas with the desktop sprite makers.'
+    classpath = configurations.bake
+    mainClass = 'com.example.app.tools.AtlasBake'
+    jvmArgs '-Djava.awt.headless=true'
+    args atlasDir.get().asFile.absolutePath
+    outputs.dir(atlasDir)
+}
+
+sourceSets {
+    main {
+        resources {
+            // The game's data (creatures, maps, sounds...), shared with the Swing build; its pictures come from the atlas
+            srcDir rootProject.file('src/main/resources')
+            exclude 'tiles/**', 'entities/**'
+        }
+    }
+}
+
+processResources {
+    from(bakeAtlas)
+    inputs.property 'version', rootProject.version
+    filesMatching('version.properties') {
+        expand(version: rootProject.version)
+    }
 }
 
 application {

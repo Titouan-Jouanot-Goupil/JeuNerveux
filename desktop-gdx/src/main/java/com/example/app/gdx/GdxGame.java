@@ -46,7 +46,7 @@ final class GdxGame extends ApplicationAdapter {
         pages = new GdxPages();
         art = new GdxArt(pages);
         fonts = new GdxFonts(pages);
-        gfx = new GdxGfx(batch, pages, art, new GdxTiles(pages), fonts, WIDTH, HEIGHT);
+        gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, WIDTH, HEIGHT);
         Gdx.input.setInputProcessor(input.processor);
         input.listen();
 
@@ -103,6 +103,7 @@ final class GdxGame extends ApplicationAdapter {
         }
         batch.dispose();
         fonts.dispose();
+        art.dispose();
         pages.dispose();
     }
 

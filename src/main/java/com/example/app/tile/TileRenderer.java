@@ -88,21 +88,7 @@ public final class TileRenderer implements TileManager.Listener {
 
     /** The colour of a tile colour code (map editor, overview of a classic map). */
     public static Color relatedColor(int colorNum) {
-        return switch (colorNum) {
-            case Tile.TRANSPARENT -> Color.BLACK;
-            case Tile.GREEN -> Color.GREEN;
-            case Tile.DARK_GREEN -> new Color(13, 78, 0);
-            case Tile.GRAY -> Color.GRAY;
-            case Tile.BROWN -> new Color(104, 38, 27);
-            case Tile.YELLOW -> Color.YELLOW;
-            case Tile.ORANGE -> Color.ORANGE;
-            case Tile.BLUE -> Color.BLUE;
-            case Tile.FOREST -> new Color(30, 107, 42);
-            case Tile.ROCK -> new Color(122, 116, 104);
-            case Tile.DEN -> new Color(62, 42, 34);
-            case Tile.GATE -> new Color(200, 120, 40);
-            default -> throw new IllegalStateException("Unexpected value: " + colorNum);
-        };
+        return new Color(Tile.overviewRgb(colorNum));     // the core's table (5.2.4), the same colours
     }
 
     private BufferedImage scaledTile(int id) {

@@ -52,6 +52,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   `debug/*` (autopilot, debug panel and overlay, dev keys, log capture) moved to core with git mv and draw through
   `core.Gfx`; `screen/App` is the shared game (GameCanvas's screens, keys and autopilot); Swing's `GameCanvas.Game` and
   libGDX's `GdxGame.Game` extend it; `ui.Gui` and `GdxBench` are gone. Checked: Swing draws the same pictures as 5.2.2 byte for byte: the title with clicks (9/9), the save slots with the rival picker and the delete dialog (7/7), the camp screen (2/2), idle in zone 4 (16/16 pictures, 45/45 fingerprints), the world map script (26/26, 45/45), Endless runs that end (49/49, 114/114), and 23 menus drawn over a frozen seeded world (pause, controls, achievements, camp, heroes, bestiary, shop, talk, leaderboard, run end, the 10 debug tabs) equal but for live values (FPS, worst frame, heap, the log's last line); libGDX plays the same games as Swing (45/45, 45/45, 114/114 fingerprints) and draws the same menus, every text inside its panel; 0 exceptions; core builds with Java's base module only; every string literal as 5.2.2's but Gui's gone font name and the new monospace family.
+- 5.2.4 = the sprite atlas baked at build time (the user's "pick the best optimisation"): `tools.AtlasBake` (Swing
+  project) runs the sprite makers for every picture the game can ask for and stores each at its pixel size; desktop-gdx's
+  `bakeAtlas` task puts it in the jar (`atlas/sprites.txt`, `sprites0.png`, `sprites1.png`); `GdxArt` copies a picture
+  into the texture pages on first use; `GdxPng` reads and writes the rules' PNG files; the Swing project is a build-time
+  dependency only. Checked: libGDX with the atlas draws what 5.2.3's libGDX drew with the sprite makers, byte for byte: idle in zone 4 (16/16 pictures) and the world map script (26/26) but the version text, the title with clicks (9/9 but the version), 23 menus (equal but live FPS, worst frame and heap), Endless runs that end (37/49 equal, the other 12 differ only by rows of the minimap: its small overview, enlarged by a non-whole factor, rounds a few rows the other way since it sits elsewhere in the texture page); fingerprints identical to Swing (45/45, 45/45, 114/114); no size missing from the atlas, 0 exceptions; a size the atlas lacks is drawn from the nearest baked one (checked); libGDX reads the rules' PNG files (world.png, the two world overviews) as ImageIO does and writes them back the same; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16, world map 26/26, Endless 49/49; the overview colours now from the core's table, 12/12 equal); the libGDX build runs without the Swing project (58 jars, none of it), core builds with Java's base module only.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -147,6 +152,14 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.4: the sprite makers draw on a canvas of c = max(8, round(px / 3)) pixels (the shaman: at least 12) and enlarge it
+  3 times with nearest neighbour, so a picture depends only on c and the small canvas gives it back exactly (AtlasBake
+  checks each picture is 3 x 3 blocks and that facing left is it mirrored, else the build fails); tint and flash are per
+  pixel, so they are baked into the small canvas. The sizes come from the game's own code (Unit.setSize, World.drawScale,
+  HeroRoster.SIZE_MUL, Behaviors.SPLIT_SIZE, PhoenixRenderer's perched size) for creatures.csv's size and the tuned one;
+  icons 18, 25, 26 and 44 px. 2347 pictures, 979 170 pixels, baked in 2 s. On screen a creature of c is drawn 3c wide:
+  the enlarged texture samples each texel at whole pixel centres, so the result is exact. A missing size prints
+  `[ART] not in the atlas: <key>` once and draws the nearest baked canvas stretched.
 - 5.2.3: one `App` for both builds: the screens call `gc.quit()`, `gc.closeWindow()`, `gc.savePicture(f)` and the hooks
   (music, fullscreen, the map editor), never Swing or libGDX. The autopilot ends with `gc.quit()`: libGDX then leaves
   its loop with Gdx.app.exit and the process ends with code 0. `Gfx.setGradient` (two colours along a line: Swing's
@@ -199,6 +212,12 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
 
 ## What didn't work
+- 5.2.4: the menu pictures showed a worst frame of 27 ms against 1.5 ms: not the atlas (the same with its pages read at
+  start, as they now are, so no game frame decodes one) but the bench saving a PNG picture inside that second's frames.
+  The Endless minimap differed by whole rows from 5.2.3's libGDX pictures: its small
+  overview sits in the shared texture page and is enlarged by a non-whole factor, so a row near a texel edge can round
+  the other way when the page layout changes (sprites now take less room); the colours are the same, and the big
+  streamed world's overview, in its own texture, matched exactly.
 - 5.2.3: the first libGDX menu pictures showed the pixel font running out of panels (shop, talk, camp subtitles, the
   save slots' lines under Delete, camp descriptions over their pips, hero hints); fixed by the fallbacks above. A
   first camp fix (`max(230, title end + 12)`) moved Swing's save name too (its title ends at 231): caught by the byte
@@ -226,5 +245,5 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   (`build/bench/tmp/strlit.pl <commit>`: the only difference); fixed in 5.0.8. Run that comparison after any code move.
 
 ## Untested ideas
-- Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all.
+- Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all: done in 5.2.4.
 - libGDX web build (TeaVM) as a demo target.

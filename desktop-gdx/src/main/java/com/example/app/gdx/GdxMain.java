@@ -13,12 +13,9 @@ public final class GdxMain {
     }
 
     public static void main(String[] args) {
-        // The desktop's sprite makers (Java2D, until the sprite atlas) work without a window: no AWT window system next
-        // to OpenGL's (needed on macOS, harmless elsewhere)
-        System.setProperty("java.awt.headless", "true");
         com.example.app.debug.LogCapture.install();     // the debug panel's log (5.2.3)
         com.example.app.debug.DevSeed.install();     // -Djn.seed (development): replayable bench runs
-        com.example.app.core.Pixels.png = new com.example.app.ui.AwtPng();   // the rules' PNG files
+        com.example.app.core.Pixels.png = new GdxPng();   // the rules' PNG files (5.2.4: libGDX's, no AWT)
 
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle("JeuNerveux");

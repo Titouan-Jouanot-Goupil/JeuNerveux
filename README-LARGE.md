@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.3.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.4.jar
 ```
 
 ### Launch options
@@ -796,7 +796,8 @@ Since 5.1.1 Gradle modules (5.2.0: three): `core/` holds the game's rules (world
 that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.3 the menus, screens and HUD are core too (`screen/App` is
 the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles, map editor,
 sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
-`com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); no sound yet.
+`com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); its sprites come from an atlas baked at
+build time (5.2.4), so it needs neither the Swing project nor AWT; no sound yet.
 
 ```
 src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
@@ -832,7 +833,7 @@ src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for
                           (editor); the menus and HUD draw with core.Ui (Gui is gone, 5.2.3)
   handler/                keyboard and mouse (input latched once per frame)
   event/                  small event system (UI clicks, map changes)
-  tools/                  dev tools (not used by the game at runtime)
+  tools/                  dev tools (not used by the game at runtime); AtlasBake bakes the libGDX build's sprite atlas
   debug/AutoPilot         scripted player for automated play tests (path finding, travel mode)
 src/main/resources/
   creatures.csv           every creature and boss
@@ -933,6 +934,14 @@ src/main/resources/
   size smaller or cut, a long line on two lines (`Ui.textFit`, `Ui.textCenteredFit`), a description cut before what
   follows it; Swing's texts fit, so Swing draws the same pixels as before. libGDX runs the autopilot's scripted play and
   its benches like Swing.
+- 5.2.4 (step 2, sprite atlas): the libGDX build's pictures are baked at build time by the desktop's sprite makers
+  (`tools.AtlasBake`, run by desktop-gdx's `bakeAtlas` task): every creature at every size its data gives (wild, tamed,
+  hero, a splitter's copies, the panels' icons; tuned and untuned), flashing or not, the shaman, the merchant birds, the
+  phoenix, the camp hut and the tiles. The makers draw on a small canvas and enlarge it 3 times with nearest neighbour,
+  so the atlas keeps the small canvas (two PNG pages of 1024 x 1024, 240 KB) and the graphics card enlarges it: the
+  same pixels, 9 times less texture memory; facing left is the picture mirrored. A size the atlas lacks (the Tune tab's)
+  is drawn from its nearest baked size. desktop-gdx no longer depends on the Swing project: it reads PNG files with
+  libGDX (`GdxPng`) and takes the classic maps' overview colours from the core (`Tile.overviewRgb`, Swing's too).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
