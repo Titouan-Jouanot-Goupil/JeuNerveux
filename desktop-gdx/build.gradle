@@ -1,0 +1,40 @@
+// The game on libGDX for Windows, Linux and macOS (5.2.0, port to every platform, step 2, FEATURE-PHONE.md): a window
+// that runs the world of the core module with the same renderers as the Swing game, drawn with OpenGL. No menus yet.
+plugins {
+    id 'java'
+    id 'application'
+}
+
+def gdxVersion = '1.14.2'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':core')
+    // The desktop's sprite makers, tile pictures and debug tools, until the sprite atlas baked at build time
+    // (the user's choice for phones, FEATURE-PHONE.md)
+    implementation project(':')
+    implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+    implementation "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-desktop"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+application {
+    mainClass = 'com.example.app.gdx.GdxMain'
+    applicationDefaultJvmArgs = ['-da', '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.util=ALL-UNNAMED']
+}
+
+// Forward -Djn.* options to the game: gradlew :desktop-gdx:run -Djn.seed=1
+run {
+    systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
+    systemProperty 'jn.dev', System.getProperty('jn.dev', 'true')
+}

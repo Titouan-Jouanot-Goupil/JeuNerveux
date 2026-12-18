@@ -144,6 +144,7 @@ Each milestone is one commit; the version is in the commit message.
 | M135 | v5.0.8 | Fix: the end-of-cycle line reads "this run" again | Done |
 | M136 | v5.1.0 | Port step 2a: the world's renderers draw through core.Gfx | Done |
 | M137 | v5.1.1 | Port step 2b: the rules are the Gradle module core | Done |
+| M138 | v5.2.0 | Port step 2: the first libGDX window, the same game as Swing | Done |
 
 ---
 
@@ -1589,6 +1590,27 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M138 — v5.2.0: port step 2: the first libGDX window, the same game as Swing
+
+Step 2 of the port to every platform, its first libGDX milestone, on the `phone` branch (the user: "Start the libGDX
+window"; libGDX may be downloaded, a pixel font, sprites by the best-performing route).
+- **The game runs in a libGDX window.** The new module `desktop-gdx` (libGDX 1.14.2, LWJGL3, OpenGL) runs the core's
+  world with the same renderers as the Swing game: the title world, then Enter plays the current save slot; closing the
+  window keeps the run. No HUD, menus, sound or map editor yet.
+- **Same game as Swing.** The loop is GameCanvas's (fixed steps of 1/60 s, the same order), so a seeded run gives the
+  same simulation fingerprints on both builds.
+- Drawing: every `core.Gfx` call on OpenGL (shapes as triangles, the night light as rings of colour), sprites, tiles and
+  shapes in shared textures (a frame in about 2 draw calls). Sprites and tile pictures still come from the desktop's
+  makers, each uploaded once, until the sprite atlas baked at build time.
+- Texts in the pixel font Press Start 2P (SIL Open Font License, shipped with its licence), at 8 px for the world's texts.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md (the next steps: HUD and menus, atlas, sound, keyboard layout).
+
+Checks: seed 1, the three bench scenarios (idle in zone 4, next to a boss lair, idle in zone 1): 135/135 fingerprints
+identical to Swing, uncapped too; an Endless run at night 7/7; 0 exceptions; the pictures show the same world as Swing's
+(compared side by side, the night light included), the HUD aside. fps bench uncapped, two runs each: libGDX 1 815 and
+1 811, Swing 982 and 945, but libGDX draws no HUD yet, so the fair comparison waits for it. The Swing jar is unchanged
+but its version and starts; the libGDX window starts on the title world.
 
 ## M137 — v5.1.1: port step 2b: the rules are the Gradle module core
 

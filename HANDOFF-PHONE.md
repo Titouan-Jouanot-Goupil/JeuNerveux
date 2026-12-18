@@ -8,7 +8,8 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
-> under "Step 2: first moves". Continue with the libGDX window (step 2 item 2). Settle the open decisions with me before the step that needs them,
+> under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx, the world only). Continue with
+> the HUD and menus on Gfx ("Next on phone" under "Where things stand"). Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -48,7 +49,20 @@ Decided:
   holds both); `checkCore` now just runs `:core:compileJava`. Resources stay in `src/main/resources` (the user's
   untracked tuning.csv is there). Checked: javac's classes of the moved tree byte for byte equal to 5.1.0's (220 files); the Gradle jar has 5.1.0's 319 entries, all equal but version.properties; checkCore passes, and fails (in a copy) with an AWT import or a desktop class in World; the jar starts. IntelliJ: reload the Gradle project to see the `core` module.
   The local scripts `side.sh`, `rel3.sh`, `strlit.pl` and `fixsym.pl` read `core/src/main/java` too.
-  Next on `phone`: the libGDX window (item 2 below: a libGDX `Gfx` + `Art`, module `desktop-gdx`).
+- **5.2.0 (step 2, first libGDX milestone, `phone`, not pushed):** module `desktop-gdx` (libGDX 1.14.2, LWJGL3; it depends on
+  `core` and, until the sprite atlas, on the Swing project for the sprite makers, tile pictures, AwtPng and DevTools):
+  `GdxMain` (window 768 x 576, headless AWT, `jn.fps` cap, exits after the window), `GdxGame` (GameCanvas's loop and
+  order; title world, Enter starts an Adventure run, close saves it; no HUD, menus, sound, map editor), `GdxGfx` (every
+  `core.Gfx` call: shapes as triangles on the white texel, radial night light as rings, scissor for partial gradients,
+  strokes with Java2D's half-pixel pen offset), `GdxPages`, `GdxArt`, `GdxTiles`, `GdxFonts` (Press Start 2P, OFL, in
+  `desktop-gdx/src/main/resources/fonts` with OFL.txt), `GdxInput` (default keys only), `GdxBench`. Checked: the libGDX bench plays the Swing bench's games: seed 1, idle in zone 4, next to a boss lair and idle in zone 1, 135/135 `[SIM]` fingerprints identical to Swing (5.1.0), uncapped too, and an Endless run at night 7/7; 0 exceptions; the pictures match Swing's world (tiles, sprites, shapes, night light, texts on the same baselines) but the HUD, not drawn yet; fps bench uncapped, two runs each: libGDX 1 815 and 1 811, Swing 982 and 945 (libGDX draws no HUD yet: the fair comparison waits for it), a frame in 2 draw calls.
+  Next on `phone`: (1) the HUD and menus: `Hud`, `ModeHud`, `Minimap`, `ui.Gui` and the 33 screens/panels draw with
+  Graphics2D; move them to `core.Gfx` like 5.1.0 did for the renderers (Gfx needs a clip, images for icons and the
+  minimap, maybe mouse input in Host), so both builds share them, then check every panel for cut text with the pixel
+  font; the fps comparison of decision 4 is fair only then. (2) The sprite atlas baked at build time (the user's choice),
+  which ends desktop-gdx's dependency on the Swing project. (3) Sound: Chiptune's PCM through libGDX's AudioDevice.
+  (4) Keys: GLFW reports physical places (on AZERTY the M key is GLFW's ';'), the key mapping file and Controls screen
+  need libGDX key names.
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
   5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
   versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed
@@ -99,7 +113,9 @@ the libGDX window step comes; font: **a pixel font** (free licence, e.g. Press S
 every panel); sprites: "pick the best optimisation" = **a PNG atlas baked at build time** (textures uploaded once, no
 sprite building at run time on phones). Uncommitted work found on `phone` (core.Gfx, Art, Sprite, Ui, ui.AwtGfx,
 AwtArt, ModeHud: the renderers draw through `core.Gfx` so one set serves Swing and libGDX): the user chose "Finish it":
-checked and committed as 5.1.0.
+checked and committed as 5.1.0. Note: an earlier session the same day had already asked these questions (answers in
+TESTS_METIERS.md PHONE-05 to PHONE-07: "Branch and download", "Font: pick one that is close to the used one", "Sprites:
+pick the method that gives the best performances"); the pixel font replaces the close font (asked the user to confirm).
 
 Ask the user first, in one message:
 - OK to create the branch `phone` (from master) and to let Gradle download libGDX (Maven Central: gdx, the LWJGL3
@@ -212,6 +228,10 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   from the compiled classes (the JBR has no `jdeps`).
 - Every changed line keeps its numbers: read `git diff -U0` (5.0.1 used a perl check over the hunks).
 - No Swing in the rules: `.\gradlew.bat checkCore` (every build runs it; `rel3.sh` builds the jar through it).
+- libGDX build (5.2.0): `bash build/bench/tmp/gside.sh <snap>` builds desktop-gdx from a copy of the working tree into
+  `build/bench/snap/<snap>-gdx/lib` (`installDist`); `bash build/bench/tmp/gfps.sh <snap> <name> <s> [flags]` runs it
+  with fps.sh's flags (same save, seed, bench); compare its `[SIM]` lines with a Swing run's (`shotC`, `g510bossb`,
+  `g510z1b`: 45 each). `build/bench/gdx-compare` has side-by-side pictures (Swing top, libGDX bottom).
 - Strings unchanged by a code move: `perl build/bench/tmp/strlit.pl <commit>` lists every string literal; diff two commits
   (found 5.0.2's "self run ends", fixed 5.0.8).
 - 0 exceptions in every log; the release jar starts (`java -jar JeuNerveux-<v>.jar` with isolated folders, 25 s).

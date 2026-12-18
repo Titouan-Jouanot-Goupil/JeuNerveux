@@ -1,5 +1,6 @@
 rootProject.name = 'JeuNerveux'
 
 // Port to every platform, step 2b (5.1.1): the game's rules are their own module, free of Swing (FEATURE-PHONE.md).
-// The root project is the desktop game on Swing; a libGDX desktop and the phones will each be one more module.
+// The root project is the desktop game on Swing; desktop-gdx the same game on libGDX (5.2.0); the phones will be more.
 include 'core'
+include 'desktop-gdx'

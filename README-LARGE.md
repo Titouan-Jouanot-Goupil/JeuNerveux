@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.1.1.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.0.jar
 ```
 
 ### Launch options
@@ -792,9 +792,10 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 
 ## Architecture
 
-Since 5.1.1 two Gradle modules: `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
+Since 5.1.1 Gradle modules (5.2.0: three): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
 that draw through `core.Gfx`), compiled with Java's base module only; the root project is the desktop game on Swing
 (window, screens, menus, HUD, sprite makers, tiles, map editor), with the resources. Packages are the same in both.
+`desktop-gdx/` (5.2.0) is the same game on libGDX (package `com.example.app.gdx`), the world only so far.
 
 ```
 src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
@@ -899,6 +900,13 @@ src/main/resources/
   modes' HUD (`game.ModeHud`), the tiles (`TileRenderer`) and the camp hut maker stay desktop side.
 - 5.1.1 (step 2b): the rules are the Gradle module `core` (`core/src/main/java`, files moved, none changed); the root
   project is the Swing desktop game and depends on it; its jar holds both, as before.
+- 5.2.0 (step 2, first libGDX milestone): the module `desktop-gdx` runs the core's world in a libGDX window (LWJGL3,
+  OpenGL), drawn by the same renderers through `gdx.GdxGfx` (shapes as triangles, sprites, tiles and a white texel in
+  shared 2048 x 2048 textures, `GdxPages`: a frame is about 2 draw calls), the pixel font Press Start 2P (`GdxFonts`,
+  sizes 8/16/24/32 px), the same loop as GameCanvas (fixed 1/60 s steps), so a seeded run plays the same game as on
+  Swing (`[SIM]` fingerprints identical). Sprites and tile pictures still come from the desktop's makers (the build-time
+  atlas replaces them); no HUD, menus or sound yet. Run: `.\gradlew.bat :desktop-gdx:run`; the seeded bench with the
+  same flags as the Swing autopilot's idle mode (`gdx.GdxBench`).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

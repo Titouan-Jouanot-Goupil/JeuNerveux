@@ -30,6 +30,12 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   module `core` (91 files moved with `git mv`, no content change; the root stays the Swing desktop; resources stay at the
   root). Checked: javac's classes of the moved tree byte for byte equal to 5.1.0's (220 files); the Gradle jar has 5.1.0's 319 entries, all equal but version.properties; checkCore passes, and fails (in a copy) with an AWT import or a desktop class in World; the jar starts. Next: the
   libGDX window (a `Gfx` and `Art` on libGDX, the tiles, the 1/60 s loop with the same `[SIM]` fingerprints).
+- 5.2.0 = step 2, first libGDX milestone (the user: "Start the libGDX window"): module `desktop-gdx` (libGDX 1.14.2,
+  LWJGL3): `GdxGame` (GameCanvas's loop: fixed 1/60 s steps, the title world then a run, Enter plays the current slot,
+  closing keeps the run), `GdxGfx` (core.Gfx with OpenGL), `GdxPages` (shared textures), `GdxArt` and `GdxTiles` (the
+  desktop's pictures, uploaded once), `GdxFonts` (Press Start 2P, OFL, downloaded with the user's font choice),
+  `GdxInput` (default keys), `GdxBench` (the autopilot's idle bench). Checked: the libGDX bench plays the Swing bench's games: seed 1, idle in zone 4, next to a boss lair and idle in zone 1, 135/135 `[SIM]` fingerprints identical to Swing (5.1.0), uncapped too, and an Endless run at night 7/7; 0 exceptions; the pictures match Swing's world (tiles, sprites, shapes, night light, texts on the same baselines) but the HUD, not drawn yet; fps bench uncapped, two runs each: libGDX 1 815 and 1 811, Swing 982 and 945 (libGDX draws no HUD yet: the fair comparison waits for it), a frame in 2 draw calls. Next: the HUD and menus on Gfx (shared
+  by both builds), then the sprite atlas, sound, the keyboard layout (GLFW keys are physical places).
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -105,6 +111,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   jdeps in the JBR), list in `build/bench/tmp/awt-uses.txt`.
 
 ## Key facts
+- 5.2.0 fps bench (uncapped, AJ1, seed 1, idle in zone 4, 90 game s): Swing 982 / 945 fps (with its HUD), libGDX
+  1 815 / 1 811 (world only); the 90 game s took 10.6 s of wall time on Swing, 7.3-7.4 s on libGDX. Press Start 2P: cap 7,
+  ascent 1 at 8 px; the desktop sizes 13-17 map to 8 px, 20-24 to 16, 30 to 24, 46 to 32.
 - 2026-12-17 (4.20.64): 140 files, 35 249 lines. Rules (`game`, `game/bots`, `world`, `tile`): 63 files, 37 use Swing/AWT;
   screens and UI: 33 files, all Swing.
 - Rules classes using Swing types (compiled): Color almost everywhere (effect and label colours); Font in effects
@@ -118,6 +127,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.0: libGDX plays the same seeded game as Swing: the loop order of GameCanvas.update (screen switch, autopilot, screen
+  update; the title world runs and draws random numbers until the run starts at t > 0.8 s, so the bench must replay it)
+  gives identical `[SIM]` fingerprints, capped or uncapped. Everything in one batch on shared textures: 2 draw calls a
+  frame, 1 page of 2048 x 2048 for the bench (62 sprites, the tiles, the white texel); fonts have their own texture.
 - 5.0.0 checked: 4.20.64 and 5.0.0 with seed 1, 180 game s (fps.sh, capped at 60): all 90 `[SIM]` hashes identical (t=180
   0c4f7a94321dec59), 0 exceptions; PixCheck: 16 tinted sprites and 5 personality colours identical.
 - `core.Rgb` with an `Object platform` slot: the desktop keeps its `java.awt.Color` there (made once), so no lookup or
@@ -142,6 +155,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
 
 ## What didn't work
+- 5.2.0, first libGDX runs: every shape was missing: the white texel's coordinate was read from the region after its
+  vertical flip (getRegionY gives the other edge), so shapes sampled a transparent pixel; now the middle of (u, v, u2, v2).
+  Texts were 13 px too low: a flipped BitmapFont is drawn from its top, the baseline is cap + ascent below it (8 px at
+  size 8: cap 7, ascent 1), the signs were wrong. `System.exit` inside a frame ended with code 127: the bench now closes
+  the window (Gdx.app.exit) and GdxMain exits after it.
 - mv.pl's first member pattern let leading spaces count as a type, so it took two call lines inside World.draw as
   declarations: a declaration must now start right at the 4-space class indent (`(?=\S)`).
 - A "tidy" pass that added blank lines between members also hit field declarations with parentheses in 30 untouched
