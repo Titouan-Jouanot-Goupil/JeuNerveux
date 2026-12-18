@@ -152,6 +152,7 @@ Each milestone is one commit; the version is in the commit message.
 | M143 | v5.2.5 | Port step 2: music on libGDX | Done |
 | M144 | v5.2.6 | Port step 2 done: fullscreen and runnable jar on libGDX | Done |
 | M145 | v5.2.7 | Issues #45-#49: F10 keeps the next key, leaderboard and army stats at the hut | Done |
+| M146 | v5.2.8 | Title screen buttons in one font size (#50) | Done |
 
 ---
 
@@ -1597,6 +1598,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M146 — v5.2.8: title screen buttons in one font size (#50)
+
+Issue #50 on the `phone` branch (the user: "The font size used in the main menu should be the same everywhere (better)").
+- **The title screen's buttons share one font size**: they are now as wide as their widest label needs in the buttons' font (measured with every achievement unlocked, so they keep their width as the count grows), at least 280 as before. On libGDX, whose pixel font is wider, "Achievements (n/21)" no longer falls back to a smaller font; the buttons are about 340 wide. The Swing game is unchanged.
+- The pause menu keeps its mixed sizes on libGDX (Controls, Achievements, Rival shamans): the user, "No need to change the pause menu".
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: pictures of the title screen and every menu: Swing identical to 5.2.7 but two debug tabs' live values; libGDX's title screen with its five labels in one size, none cut. The jar starts.
 
 ## M145 — v5.2.7: issues #45-#49: F10 keeps the next key, leaderboard and army stats at the hut
 

@@ -72,6 +72,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   KeyProbe, GdxKeyProbe) and pictures of a frozen seeded game on both builds (HutShots, GdxHutShots). #46 (H while
   walking) not reproduced on either build. Found: `gradlew run` runs the `run` task of both projects, so the libGDX game
   starts when the Swing one closes.
+- 5.2.8 = issue #50 (the user: "The font size used in the main menu should be the same everywhere"): the title screen's
+  buttons are sized for their widest label in Ui.button's font, so libGDX shows them all in one size; Swing pixels unchanged
+  (menu3.sh: title and every menu as 5.2.7). The pause menu keeps its mixed sizes on libGDX (the user: "No need to change the pause menu").
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges

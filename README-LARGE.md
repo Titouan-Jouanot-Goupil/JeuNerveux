@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.7.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.8.jar
 ```
 
 ### Launch options
@@ -957,6 +957,9 @@ src/main/resources/
   key listener consumes it so AWT does not hand it to Windows; GLFW already turned the menu key off on libGDX); the
   leaderboard opens at a camp hut for everyone, elsewhere while F12 or F10 is on; the bestiary's army stats at a hut or
   with F10. #46 (H while walking) was not reproduced with real key presses on either build.
+- 5.2.8 (issue #50): the title screen's buttons are as wide as their widest label needs in the buttons' font (at least
+  280 as before), so on libGDX every button has the same font size ("Achievements (n/21)" used to fall back to a smaller
+  one); Swing unchanged.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

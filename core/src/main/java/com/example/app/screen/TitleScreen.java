@@ -70,7 +70,15 @@ public class TitleScreen implements Screen {
         String version = "v" + com.example.app.utils.GameVersion.get();
         Ui.text(g, version, gc.screenWidth - 16 - g.stringWidth(TextStyle.SMALL, version), gc.screenHeight - 16, TextStyle.SMALL, Ui.MUTED);
 
-        int bw = 280, bh = 46, x = cx - bw / 2, y = 200;
+        // Every button in the same font (5.2.8, the user, #50: "The font size used in the main menu should be the same everywhere"):
+        // wide enough for the widest label in Ui.button's font for a button 40 high or more. 280 fits them all on the desktop;
+        // libGDX's pixel font is wider, where a label that did not fit got a smaller font. The achievements' label is measured
+        // full, so the buttons keep their width as the count grows
+        int total = com.example.app.game.Achievements.Id.values().length, widest = 0;
+        for (String label : new String[]{"Adventure", "Endless Survival", "Controls", "Achievements (" + total + "/" + total + ")", "Quit"}) {
+            widest = Math.max(widest, g.stringWidth(TextStyle.H2, label));
+        }
+        int bw = Math.max(280, widest + 24), bh = 46, x = cx - bw / 2, y = 200;
         if (Ui.button(g, gc.keyH, x, y, bw, bh, "Adventure", true)) {
             gc.setScreen(new SaveSlotsScreen(gc));
         }

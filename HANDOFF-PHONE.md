@@ -1,4 +1,4 @@
-# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.2.7, step 2 done, 2026-12-18)
+# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.2.8, step 2 done, 2026-12-18)
 
 A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first,
 then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what didn't), then the files under
@@ -10,7 +10,7 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
 > under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
 > 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music; 5.2.6 fullscreen and the runnable jar: step 2 is done. Step 3 waits ("Stay at step 2 for now"); 5.2.7 fixed issues
-> #45, #47-#49, #46 is open: see "Now: issues #45-#49" below. Settle the open decisions with me before the step that needs them,
+> #45, #47-#49, 5.2.8 #50, #46 is open: see "Now: issues #45-#49" below. Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -30,6 +30,9 @@ fix serves both builds); the user closes issues themselves. Rule kept: no damage
 - Tools in `build/bench/tmp/k45`: `probe.sh` (Swing) and `GdxKeyProbe` send real keys, so every game window of the
   user must be closed first (a first run typed into the user's fullscreen game); `hut.sh` / `ghut.sh` picture the
   bestiary, leaderboard, pause menu and controls away from and at a hut and print the leaderboard's state.
+- **#50 main menu font (5.2.8)**: the title screen's buttons are as wide as their widest label needs, so libGDX draws
+  them in one size; Swing unchanged. The pause menu (Controls, Achievements, Rival shamans) keeps its mixed sizes on libGDX
+  (the user: "No need to change the pause menu").
 - Found: `gradlew run` runs the `run` task of both projects: the Swing game, then the libGDX one when it closes
   (`gradlew :run` starts Swing alone). Not changed: ask the user.
 
@@ -106,8 +109,8 @@ Decided:
   now"; then "Android (step 3)" below: every **(ask)** there first; installing the Android SDK needs the user's OK). Step 2 items: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
   (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now"): done in 5.2.6.
 - **Git:** GitHub has master up to 5.0.8 (`a27d961`) and the `phone` branch up to 5.2.6 (`288edba`, 5.1.0-5.2.6),
-  pushed 2026-12-18 on the user's "Push both" (earlier: 5.0.1-5.0.7 on "Push all seven"). Not pushed on `phone`: the
-  handoff commit `761abe2` and 5.2.7. Push later versions only after the user says so for the versions named.
+  pushed 2026-12-18 on the user's "Push both" (earlier: 5.0.1-5.0.7 on "Push all seven"). `phone` pushed up to 5.2.7
+  (`cd702cc`) on the user's "Yes push"; 5.2.8 not pushed. Push later versions only after the user says so for the versions named.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
   updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
   questions in "Step 2: first moves".
