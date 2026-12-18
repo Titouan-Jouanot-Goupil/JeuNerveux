@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.7.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.0.8.jar
 ```
 
 ### Launch options
@@ -888,6 +888,7 @@ src/main/resources/
 - 5.0.6: the rules avoid the list calls of Java 21 (`getFirst`, `getLast`...), which Android has only from Android 15.
 - 5.0.7: step 1 done. The build checks it: `checkCore` compiles the rules alone without Swing before every build (see
   "Dev tools"). Next: step 2 on a `phone` branch (libGDX desktop build timed against Swing), `HANDOFF-PHONE.md`.
+- 5.0.8: fix, the end-of-cycle line reads "starts when this run ends" again (5.0.2's move had changed a word).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

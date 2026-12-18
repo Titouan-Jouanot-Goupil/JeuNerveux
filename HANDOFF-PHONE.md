@@ -35,8 +35,10 @@ Decided:
 5. **Nothing changes for players** during step 1: same simulation (same `[SIM]` hash with the same seed), same pictures.
 
 ## Where things stand (updated 2026-12-18, after 5.0.7: step 1 done)
-- **Git:** GitHub has up to 5.0.0 (`19c8913`). **5.0.1 (`6754282`), 5.0.2 (`8c87f73`), 5.0.3 (`d8b5763`), 5.0.4 (`2bf2542`), 5.0.5 (`4a5d169`), 5.0.6 (`25f9830`) and
-  5.0.7 (the latest commit) are committed on master, not pushed**: push only after the user says so for the versions named.
+- **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
+  5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
+  versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed
+  on master, not pushed.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
   updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
   questions in "Step 2: first moves".
@@ -187,6 +189,8 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   from the compiled classes (the JBR has no `jdeps`).
 - Every changed line keeps its numbers: read `git diff -U0` (5.0.1 used a perl check over the hunks).
 - No Swing in the rules: `.\gradlew.bat checkCore` (every build runs it; `rel3.sh` builds the jar through it).
+- Strings unchanged by a code move: `perl build/bench/tmp/strlit.pl <commit>` lists every string literal; diff two commits
+  (found 5.0.2's "self run ends", fixed 5.0.8).
 - 0 exceptions in every log; the release jar starts (`java -jar JeuNerveux-<v>.jar` with isolated folders, 25 s).
 
 ## Tools for step 1 (build/bench/tmp)
@@ -201,7 +205,7 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   compares the output.
 - `unblank.pl <files>` removes lone blank lines a change added; `impsort.pl <files>` puts added imports in order;
   `tidy.pl` only removes unused imports now (its blank-line rule misfired and was taken out).
-- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M135),
+- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M136),
   `bash build/bench/tmp/rel3.sh <old> <new>` (version, jar from tracked files only: `git add` new files first),
   `bash build/bench/tmp/commit.sh <message file>` (`git add -u`; refuses personal data and `tuning.csv`). Doc edits:
   `build/bench/tmp/subs.pl` `sub1(file, old, new)`.

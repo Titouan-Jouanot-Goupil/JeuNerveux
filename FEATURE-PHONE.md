@@ -142,6 +142,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   1c: its blank-line rule is now removed (`unblank.pl` undoes such lines).
 - fixsym's `Class.` prefix also rewrote words inside a string and a comment (DevKeys' "debug mode unlocked" message):
   fixed by hand; read moved files' diffs for words that are also member names.
+- mv.pl's `this` -> `self` also hit a string in 1d (5.0.2): "Cycle N starts when this run ends" read "self run ends"
+  (shown after a cycle is won, so no bench saw it). Found 2026-12-18 by comparing every string literal of 5.0.1 and 5.0.7
+  (`build/bench/tmp/strlit.pl <commit>`: the only difference); fixed in 5.0.8. Run that comparison after any code move.
 
 ## Untested ideas
 - Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all.

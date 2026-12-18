@@ -92,7 +92,7 @@ public final class AdventureModeRenderer {
         SaveData save = SaveData.get();
         int ly = Hud.belowPanel(self.w);
         if (save.cycleWon) {
-            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when self run ends", 16, ly + 38, Gui.SMALL_BOLD, Gui.GOLD);
+            Gui.text(g2, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, ly + 38, Gui.SMALL_BOLD, Gui.GOLD);
         }
         if (save.cycle > 0) {
             Gui.text(g2, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((self.w.enemyMul - 1) * 100) + "%)", 16, ly + 20, Gui.SMALL_BOLD, new Color(255, 120, 90));

@@ -141,6 +141,7 @@ Each milestone is one commit; the version is in the commit message.
 | M132 | v5.0.5 | Port step 1f: world pictures without Swing | Done |
 | M133 | v5.0.6 | Port step 1g: no Java 21 list calls in the rules | Done |
 | M134 | v5.0.7 | Port step 1h: the build keeps the rules free of Swing (step 1 done) | Done |
+| M135 | v5.0.8 | Fix: the end-of-cycle line reads "this run" again | Done |
 
 ---
 
@@ -1586,6 +1587,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M135 — v5.0.8: fix: the end-of-cycle line reads "this run" again
+
+Fix (the user: "Do every step of step 1 and commit every time"; found while starting step 2).
+- **"Cycle N starts when this run ends" is written right again.** In 5.0.2 the move of the drawing code out of the rules
+  also changed a word inside this line (shown under the stats once a cycle is won): it read "starts when self run ends".
+- Every other string of the game is the same as in 5.0.1 (all string literals of the code compared, 5.0.1 against
+  5.0.7: this line was the only difference).
+- FEATURE-PHONE.md (what didn't work, and the check to run after any code move), HANDOFF-PHONE.md, README-LARGE.
+
+Checks: the string literals of 5.0.1 and 5.0.8 compared: identical but the PNG lines of 5.0.5's change; the release jar starts.
 
 ## M134 — v5.0.7: port step 1h: the build keeps the rules free of Swing (step 1 done)
 
