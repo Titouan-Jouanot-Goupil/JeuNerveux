@@ -1,0 +1,12 @@
+// The game's rules (5.1.1, port to every platform, FEATURE-PHONE.md): the world, creatures, rivals, modes, map, and the
+// renderers that draw through core.Gfx. Phones have no Swing, so this module compiles with Java's base module only: a
+// rule file that uses Swing, AWT or a desktop class makes the build fail (since 5.0.7, then as the root's checkCore task).
+plugins {
+    id 'java'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['--limit-modules', 'java.base']
+}

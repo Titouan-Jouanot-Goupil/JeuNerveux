@@ -7,8 +7,8 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 ## Starter prompt (copy into the new session)
 
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
-> branch (5.1.0, the renderers draw through core.Gfx) and my answers are under "Step 2: first moves". Continue with
-> step 2b (the Gradle multi-project), then the libGDX window. Settle the open decisions with me before the step that needs them,
+> branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
+> under "Step 2: first moves". Continue with the libGDX window (step 2 item 2). Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -42,7 +42,13 @@ Decided:
   from `core.Art` (`core.Sprite`: size + the platform's image); `core.Ui` has the shadowed text. Desktop: `ui.AwtGfx`
   (Graphics2D), `ui.AwtArt` (the sprite makers). The modes' HUD moved word for word to `game.ModeHud` (desktop, with the
   menus later); `EndlessModeRenderer` is gone (its HUD is in ModeHud). checkCore now includes the renderers. Checked: same game as 5.0.1 on the seeded bench (idle in zone 4, next to a boss lair, idle in zone 1: 48/48 pictures, 135/135 fingerprints) and on Endless runs that end (49/49 pictures, 114/114 fingerprints), 0 exceptions; fps bench 988 (5.0.1) against 972 (5.1.0), two runs each, within noise.
-  Next on `phone`: step 2b (Gradle multi-project with `git mv`), then the libGDX window (a libGDX `Gfx` + `Art`).
+- **5.1.1 (step 2b, `phone`, not pushed):** the rules are the Gradle module `core` (`settings.gradle`, `core/build.gradle`,
+  91 files moved with `git mv` under `core/src/main/java`, same packages, no content change); `core` compiles with
+  `--limit-modules java.base`; the root project is the Swing desktop game (`implementation project(':core')`, its jar
+  holds both); `checkCore` now just runs `:core:compileJava`. Resources stay in `src/main/resources` (the user's
+  untracked tuning.csv is there). Checked: javac's classes of the moved tree byte for byte equal to 5.1.0's (220 files); the Gradle jar has 5.1.0's 319 entries, all equal but version.properties; checkCore passes, and fails (in a copy) with an AWT import or a desktop class in World; the jar starts. IntelliJ: reload the Gradle project to see the `core` module.
+  The local scripts `side.sh`, `rel3.sh`, `strlit.pl` and `fixsym.pl` read `core/src/main/java` too.
+  Next on `phone`: the libGDX window (item 2 below: a libGDX `Gfx` + `Art`, module `desktop-gdx`).
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
   5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
   versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed
@@ -103,7 +109,9 @@ Ask the user first, in one message:
   milestone can do without it (below).
 
 Then, on `phone`:
-1. Gradle multi-project: `core` (the 73 files of build.gradle's `checkCore` list, moved with `git mv` in a commit that
+1. DONE 5.1.1, with one change to the plan: the root project stays the Swing desktop (no `desktop-swing` folder), so
+   the user's untracked files, the bench scripts and master merges keep their paths; `desktop-gdx` comes with item 2.
+   Planned: Gradle multi-project: `core` (the 73 files of build.gradle's `checkCore` list, moved with `git mv` in a commit that
    changes no content, so git follows the renames and master merges stay possible), `desktop-swing` (today's game, the
    rest of `src/main`), `desktop-gdx` (new). `core` compiles with `--limit-modules java.base` (what checkCore does).
 2. First milestone, world only: a libGDX window draws a running `World` (tiles by chunks, units, shots, effects, night)
@@ -230,7 +238,8 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   any SDK (JDK, Android SDK, Xcode tools...) or downloading anything large.
 - Use IntelliJ's JBR 21 (`C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr/bin`); no gh CLI, no python (perl, curl).
 - Never modify, commit or delete the user's untracked files (`src/main/resources/tuning.csv`, the two PDFs in
-  `docs/maps`); never compile into `build/classes`; stop only programs you started.
+  `docs/maps`); never compile into `build/classes` (`gradlew classes`, `run` or `jar` in the project do: build in a copy, as `rel3.sh` does in
+  `build/bench/relsrc`); stop only programs you started.
 - Optimisation never changes gameplay. No damage, heal or health numbers on screen without F10. Menus are see-through.
 - Gameplay rules that must survive any refactor: a boss never grows stronger after each defeat; in full reality
   (`-Djn.botsMode=real`) rivals are fully simulated; zones 1-2 are the user's balance sandbox (no balance work unasked).

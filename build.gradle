@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.example.app'
-version = '5.1.0'
+version = '5.1.1'
 
 // Builds with any JDK 21 or newer (IntelliJ's JBR 21, Temurin 24...) and produces Java 21 bytecode
 tasks.withType(JavaCompile).configureEach {
@@ -36,37 +36,28 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    implementation project(':core')
+}
+
+// One jar with the game and its rules (the core module's classes), as before 5.1.1
 jar {
     manifest {
         attributes(
                 'Main-Class': 'com.example.app.Main'
         )
     }
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.collect { zipTree(it) } } {
+        exclude 'META-INF/MANIFEST.MF'
+    }
 }
 
-// Port to every platform, step 1h (5.0.x): the rules (the "core": game, bots, world, tile...) must build without Swing, AWT
-// or any desktop class, since phones have none. checkCore compiles them alone with Java's base module only, before every
-// build, run or jar: it fails if one comes back. A new file in these folders counts as a rule unless it is desktop drawing
-// listed below. Since 5.1.0 the world's renderers draw through core.Gfx and belong to the core too. FEATURE-PHONE.md.
-def coreSources = fileTree('src/main/java/com/example/app') {
-    include 'core/**', 'game/**', 'world/**', 'tile/**'
-    include 'ITrackable.java', 'debug/DebugFlags.java', 'debug/DevMode.java', 'debug/DevSeed.java', 'tools/BalanceSim.java',
-            'utils/FileUtils.java', 'utils/IList.java', 'utils/ILinkedList.java', 'utils/LinkedList.java', 'utils/Node.java',
-            'utils/TileLinkedList.java'
-    exclude 'game/Hud.java', 'game/Minimap.java', 'game/ModeHud.java', 'game/SkyArt.java', 'game/PixelSprites.java',
-            'game/SpriteFactory.java', 'game/Assets.java', 'game/CampHutRenderer.java', 'tile/TileRenderer.java',
-            'tile/LoadMapManager.java', 'tile/MapCreateManager.java', 'tile/MapDrawerManager.java'
-}
-
-tasks.register('checkCore', JavaCompile) {
+// Port to every platform: the rules are the core module since 5.1.1 (core/build.gradle compiles them with Java's base
+// module only, so a rule that uses Swing, AWT or a desktop class fails the build). checkCore, the name used since 5.0.7,
+// still compiles them alone.
+tasks.register('checkCore') {
     description = 'Compiles the rules alone, without Swing or AWT (port to phones): fails if they use a desktop class.'
     group = 'verification'
-    source = coreSources
-    classpath = files()
-    destinationDirectory = layout.buildDirectory.dir('checkCore')
-    options.compilerArgs += ['--limit-modules', 'java.base']
-}
-
-tasks.named('classes') {
-    dependsOn 'checkCore'
+    dependsOn ':core:compileJava'
 }

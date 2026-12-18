@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.1.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.1.1.jar
 ```
 
 ### Launch options
@@ -792,8 +792,12 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 
 ## Architecture
 
+Since 5.1.1 two Gradle modules: `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
+that draw through `core.Gfx`), compiled with Java's base module only; the root project is the desktop game on Swing
+(window, screens, menus, HUD, sprite makers, tiles, map editor), with the resources. Packages are the same in both.
+
 ```
-src/main/java/com/example/app/
+src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
   Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
   core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette;
                           5.0.3: Host, Input, Action, Text; 5.0.5: Pixels)
@@ -893,6 +897,8 @@ src/main/resources/
   library) and take sprites from `core.Art` (`core.Sprite`); the desktop's `ui.AwtGfx` and `ui.AwtArt` do it with Swing
   and the sprite makers, so the same renderers will draw on libGDX. They now belong to the core (`checkCore`); the
   modes' HUD (`game.ModeHud`), the tiles (`TileRenderer`) and the camp hut maker stay desktop side.
+- 5.1.1 (step 2b): the rules are the Gradle module `core` (`core/src/main/java`, files moved, none changed); the root
+  project is the Swing desktop game and depends on it; its jar holds both, as before.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
@@ -962,9 +968,8 @@ The launch flags below still work; the debug panel changes the same switches at 
 ## Dev tools
 
 `.\gradlew.bat checkCore` (5.0.7, port to phones) compiles the rules alone with Java's base module only (no Swing, AWT
-or desktop class); every build runs it first and fails if a rule file uses one. A new file in `core`, `game`, `world` or
-`tile` counts as a rule unless it is one of the desktop files listed in `build.gradle` (since 5.1.0 the renderers draw
-through `core.Gfx` and are rules too).
+or desktop class); every build compiles them first and fails if a rule file uses one. Since 5.1.1 the rules are the
+`core` module (`core/build.gradle`): a rule is a file under `core/src/main/java`, a desktop file one under `src/main/java`.
 
 Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAVA_HOME`:
 

@@ -143,6 +143,7 @@ Each milestone is one commit; the version is in the commit message.
 | M134 | v5.0.7 | Port step 1h: the build keeps the rules free of Swing (step 1 done) | Done |
 | M135 | v5.0.8 | Fix: the end-of-cycle line reads "this run" again | Done |
 | M136 | v5.1.0 | Port step 2a: the world's renderers draw through core.Gfx | Done |
+| M137 | v5.1.1 | Port step 2b: the rules are the Gradle module core | Done |
 
 ---
 
@@ -1588,6 +1589,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M137 — v5.1.1: port step 2b: the rules are the Gradle module core
+
+Step 2b of the port to every platform, on the `phone` branch (the user: "Start step 2b").
+- **The game's rules are their own Gradle module, `core`.** Its 91 files (the rules, their helpers and the renderers that
+  draw through `core.Gfx`) moved with `git mv` to `core/src/main/java`, same packages, no line changed, so git follows
+  the renames and master can still be merged in. `core` compiles with Java's base module only: a rule that uses Swing,
+  AWT or a desktop class fails the build, as `checkCore` did since 5.0.7 (`checkCore` now runs it).
+- The root project stays the Swing desktop game and depends on `core`; its jar holds both, as before. Resources stay in
+  `src/main/resources`. The libGDX desktop will be the next module.
+- Nothing changes for players.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: the moved tree compiled by javac gives class files byte for byte equal to 5.1.0's (220 files); the Gradle jar has
+5.1.0's 319 entries, all equal but version.properties; checkCore passes, and fails (in a copy) with an AWT import or a
+desktop class in World; the release jar starts.
 
 ## M136 — v5.1.0: port step 2a: the world's renderers draw through core.Gfx
 

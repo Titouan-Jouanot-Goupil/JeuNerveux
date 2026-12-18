@@ -50,15 +50,16 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.1.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.1.1.jar
 ```
 
-A pre-built `JeuNerveux-5.1.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.1.1.jar` is also at the root of the repository.
 
 ### Test
 
 No unit test suite yet. The balance simulator, the scripted autopilot and its road-travel mode are used as checks (see README-LARGE.md).
-The game's rules must build without Swing, for the port to phones (it also runs before every build):
+The game's rules are their own module, `core/`, built without Swing for the port to phones (every build compiles it
+first; this compiles it alone):
 
 ```powershell
 .\gradlew.bat checkCore
