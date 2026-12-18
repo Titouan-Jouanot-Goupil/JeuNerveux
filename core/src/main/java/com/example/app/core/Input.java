@@ -1,8 +1,8 @@
 package com.example.app.core;
 
 /**
- * The player's controls as the rules read them (5.0.x, phone port step 1c). The desktop's keyboard (handler.KeyHandler)
- * fills it once a frame; a phone build would fill it from touch controls. Stable during a frame.
+ * The player's controls as the rules read them (5.0.x, phone port step 1c). The platform's keyboard (handler.Keyboard,
+ * 5.2.2) fills it once a frame; a phone build would fill it from touch controls. Stable during a frame.
  */
 public abstract class Input {
     /** Movement held this frame. */

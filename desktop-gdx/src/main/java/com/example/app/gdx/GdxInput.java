@@ -2,195 +2,258 @@ package com.example.app.gdx;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
-import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputAdapter;
-import com.example.app.core.Action;
-import com.example.app.core.Input;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
+import com.example.app.core.Keys;
+import com.example.app.handler.Keyboard;
+import com.example.app.handler.Mouse;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWKeyCallback;
 
 /**
- * The player's controls on libGDX (5.2.0): the desktop's default keys (handler.Keybinds), read once a frame like the Swing
- * game's KeyHandler. Keys are physical places (W, A, S, D move on QWERTY, Z, Q, S, D on AZERTY: the same keys). The
- * player's own key mapping (keys.properties) and the Controls screen come with the menus.
+ * The player's controls on libGDX (5.2.2): the core's keyboard and mouse, as the Swing game's, fed from GLFW's events.
+ * Keys get Java's key codes (core.Keys), so the player's key mapping (keys.properties) and the Controls screen are the
+ * same on both builds: letters, digits and signs as the keyboard's layout writes them (the key that writes M is M on
+ * AZERTY too, as AWT gives it), the other keys by their place (arrows, F keys, the number row, the numeric pad). The
+ * mouse is in the view's pixels.
  */
-final class GdxInput extends Input {
-    private static final Action[] ACTIONS = Action.values();
-    private final boolean[] down = new boolean[ACTIONS.length], pressed = new boolean[ACTIONS.length];
-    private final boolean[] injected = new boolean[ACTIONS.length];
-
-    // The mouse (5.2.1): in view pixels, its click (pressed this step) until taken, its wheel
-    private int mx = Integer.MIN_VALUE, my = Integer.MIN_VALUE;
-    private boolean clicked, leftDown;
+final class GdxInput extends Keyboard {
+    final Mouse mouse = new Mouse();
+    /** The Java key code each GLFW key went down as, so it goes up as the same one. */
+    private final int[] downAs = new int[GLFW.GLFW_KEY_LAST + 1];
+    private long window;
+    private GLFWKeyCallback keyCallback, libgdxCallback;
     private float wheelSum;
-    // The bench's mouse (GdxBench, like the Swing autopilot's): a position, a click for the next step, a held button
-    private boolean benchMouse, benchClick, benchHold, realDown;
-    private int benchX, benchY;
-    /** Wheel notches turned since the last step, down (towards the player) positive like Swing's. */
-    int wheel;
 
-    /** Takes the wheel's turns (GdxGame sets it as the input processor). */
+    /** Typed letters, the mouse's buttons, moves and wheel (GdxGame sets it as the input processor). */
     final InputAdapter processor = new InputAdapter() {
         @Override
+        public boolean keyTyped(char c) {
+            if (c >= 32 && c != 127) {
+                typed(c);       // the control characters come from the keys themselves (onKey)
+            }
+            return true;
+        }
+
+        @Override
+        public boolean touchDown(int x, int y, int pointer, int button) {
+            move(x, y, true);
+            if (button == Buttons.LEFT || button == Buttons.RIGHT) {
+                mouse.press(button == Buttons.LEFT);
+            }
+            return true;
+        }
+
+        @Override
+        public boolean touchUp(int x, int y, int pointer, int button) {
+            move(x, y, false);
+            if (button == Buttons.LEFT || button == Buttons.RIGHT) {
+                mouse.release(button == Buttons.LEFT);
+            }
+            return true;
+        }
+
+        @Override
+        public boolean touchDragged(int x, int y, int pointer) {
+            move(x, y, true);
+            return true;
+        }
+
+        @Override
+        public boolean mouseMoved(int x, int y) {
+            move(x, y, false);
+            return true;
+        }
+
+        @Override
         public boolean scrolled(float amountX, float amountY) {
-            wheelSum += amountY;
+            wheelSum += amountY;            // towards the player positive, like AWT's wheel rotation
+            int notches = (int) wheelSum;
+            if (notches != 0) {
+                wheelSum -= notches;
+                mouse.turnWheel(notches);
+            }
             return true;
         }
     };
 
     GdxInput() {
-        pointer = new Pointer() {
-            @Override
-            public int x() {
-                return mx;
-            }
+        pointer = mouse;
+    }
 
-            @Override
-            public int y() {
-                return my;
+    /** Takes the window's key events (a GLFW callback that calls libGDX's own first): called once the window exists. */
+    void listen() {
+        window = ((Lwjgl3Graphics) Gdx.graphics).getWindow().getWindowHandle();
+        keyCallback = GLFWKeyCallback.create((win, key, scancode, action, mods) -> {
+            if (libgdxCallback != null) {
+                libgdxCallback.invoke(win, key, scancode, action, mods);
             }
+            onKey(key, scancode, action);
+        });
+        libgdxCallback = GLFW.glfwSetKeyCallback(window, keyCallback);
+    }
 
-            @Override
-            public boolean clicked() {
-                return clicked;
+    private void onKey(int key, int scancode, int action) {
+        if (key < 0 || key > GLFW.GLFW_KEY_LAST) {
+            return;
+        }
+        if (action == GLFW.GLFW_RELEASE) {
+            if (downAs[key] != 0) {
+                release(downAs[key]);
+                downAs[key] = 0;
             }
+            return;
+        }
+        int code = downAs[key] != 0 ? downAs[key] : javaCode(key, scancode);
+        if (code != 0) {
+            downAs[key] = code;
+            press(code);
+        }
+        // The control characters AWT types with these keys (the debug panel's search and the editor's boxes read them)
+        switch (key) {
+            case GLFW.GLFW_KEY_ESCAPE -> typed(27);
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> typed('\n');
+            case GLFW.GLFW_KEY_BACKSPACE -> typed(8);
+            case GLFW.GLFW_KEY_DELETE -> typed(127);
+            case GLFW.GLFW_KEY_TAB -> typed('\t');
+            default -> {
+            }
+        }
+    }
 
-            @Override
-            public void consumeClick() {
-                clicked = false;
+    /** Java's key code of a GLFW key: the layout's letter, digit or sign when it writes one, else the key's place. */
+    static int javaCode(int key, int scancode) {
+        // The number row and the numeric pad keep their place: AWT gives 1 for the key that writes & on AZERTY,
+        // Num + for the pad's +
+        boolean byPlace = key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9
+                || key >= GLFW.GLFW_KEY_KP_0 && key <= GLFW.GLFW_KEY_KP_EQUAL;
+        if (!byPlace) {
+            String name = GLFW.glfwGetKeyName(key, scancode);
+            int byName = name != null && name.length() == 1 ? ofChar(Character.toLowerCase(name.charAt(0))) : 0;
+            if (byName != 0) {
+                return byName;
             }
+        }
+        return ofPlace(key);
+    }
+
+    /** Java's key code of a key that writes this character (AWT's, which names letters and signs as the layout does). */
+    static int ofChar(char c) {
+        if (c >= 'a' && c <= 'z') {
+            return Keys.VK_A + (c - 'a');
+        }
+        if (c >= '0' && c <= '9') {
+            return Keys.VK_0 + (c - '0');
+        }
+        return switch (c) {
+            case ',' -> Keys.VK_COMMA;
+            case '-' -> Keys.VK_MINUS;
+            case '.' -> Keys.VK_PERIOD;
+            case '/' -> Keys.VK_SLASH;
+            case ';' -> Keys.VK_SEMICOLON;
+            case '=' -> Keys.VK_EQUALS;
+            case '[' -> Keys.VK_OPEN_BRACKET;
+            case '\\' -> Keys.VK_BACK_SLASH;
+            case ']' -> Keys.VK_CLOSE_BRACKET;
+            case '`' -> Keys.VK_BACK_QUOTE;
+            case '\'' -> Keys.VK_QUOTE;
+            case ':' -> Keys.VK_COLON;
+            case '!' -> Keys.VK_EXCLAMATION_MARK;
+            case '(' -> Keys.VK_LEFT_PARENTHESIS;
+            case ')' -> Keys.VK_RIGHT_PARENTHESIS;
+            case '$' -> Keys.VK_DOLLAR;
+            case '*' -> Keys.VK_ASTERISK;
+            case '<' -> Keys.VK_LESS;
+            case '>' -> Keys.VK_GREATER;
+            case '&' -> Keys.VK_AMPERSAND;
+            case '"' -> Keys.VK_QUOTEDBL;
+            case '#' -> Keys.VK_NUMBER_SIGN;
+            case '+' -> Keys.VK_PLUS;
+            case '_' -> Keys.VK_UNDERSCORE;
+            case '^' -> Keys.VK_CIRCUMFLEX;
+            case '@' -> Keys.VK_AT;
+            case '{' -> Keys.VK_BRACELEFT;
+            case '}' -> Keys.VK_BRACERIGHT;
+            default -> 0;
         };
     }
 
-    /** The left button is held (dragging the world map). */
-    boolean leftHeld() {
-        return leftDown;
-    }
-
-    private static int[] keys(Action a) {
-        return switch (a) {
-            case UP -> new int[]{Keys.W, Keys.UP};
-            case DOWN -> new int[]{Keys.S, Keys.DOWN};
-            case LEFT -> new int[]{Keys.A, Keys.LEFT};
-            case RIGHT -> new int[]{Keys.D, Keys.RIGHT};
-            case DASH -> new int[]{Keys.SPACE};
-            case RALLY -> new int[]{Keys.NUM_1, Keys.NUMPAD_1};
-            case WAR_CRY -> new int[]{Keys.NUM_2, Keys.NUMPAD_2};
-            case SPIRIT_BOLT -> new int[]{Keys.NUM_3, Keys.NUMPAD_3};
-            case ITEM_1 -> new int[]{Keys.NUM_4, Keys.NUMPAD_4};
-            case ITEM_2 -> new int[]{Keys.NUM_5, Keys.NUMPAD_5};
-            case ITEM_3 -> new int[]{Keys.NUM_6, Keys.NUMPAD_6};
-            case INTERACT -> new int[]{Keys.E, Keys.F};
-            case TALK -> new int[]{Keys.T};
-            case RIVALS -> new int[]{Keys.R};
-            case LEADERBOARD -> new int[]{Keys.L};
-            case HEROES -> new int[]{Keys.H};
-            case CAMP -> new int[]{Keys.U};
-            case BESTIARY -> new int[]{Keys.B};
-            case MAP -> new int[]{Keys.M};
-            case MAP_ZOOM_IN -> new int[]{Keys.PLUS, Keys.EQUALS, Keys.PAGE_UP};
-            case MAP_ZOOM_OUT -> new int[]{Keys.MINUS, Keys.PAGE_DOWN};
-            case PAUSE -> new int[]{Keys.P};
-            case MUSIC -> new int[]{Keys.N};
-            case FULLSCREEN -> new int[]{Keys.F11};
+    /** Java's key code of a key by its place (the US layout's names, GLFW's), 0 for a key the game cannot use. */
+    static int ofPlace(int key) {
+        if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_Z || key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9) {
+            return key;     // the same numbers
+        }
+        if (key >= GLFW.GLFW_KEY_F1 && key <= GLFW.GLFW_KEY_F12) {
+            return Keys.VK_F1 + (key - GLFW.GLFW_KEY_F1);
+        }
+        if (key >= GLFW.GLFW_KEY_KP_0 && key <= GLFW.GLFW_KEY_KP_9) {
+            return Keys.VK_NUMPAD0 + (key - GLFW.GLFW_KEY_KP_0);
+        }
+        return switch (key) {
+            case GLFW.GLFW_KEY_SPACE -> Keys.VK_SPACE;
+            case GLFW.GLFW_KEY_APOSTROPHE -> Keys.VK_QUOTE;
+            case GLFW.GLFW_KEY_COMMA -> Keys.VK_COMMA;
+            case GLFW.GLFW_KEY_MINUS -> Keys.VK_MINUS;
+            case GLFW.GLFW_KEY_PERIOD -> Keys.VK_PERIOD;
+            case GLFW.GLFW_KEY_SLASH -> Keys.VK_SLASH;
+            case GLFW.GLFW_KEY_SEMICOLON -> Keys.VK_SEMICOLON;
+            case GLFW.GLFW_KEY_EQUAL, GLFW.GLFW_KEY_KP_EQUAL -> Keys.VK_EQUALS;
+            case GLFW.GLFW_KEY_LEFT_BRACKET -> Keys.VK_OPEN_BRACKET;
+            case GLFW.GLFW_KEY_BACKSLASH -> Keys.VK_BACK_SLASH;
+            case GLFW.GLFW_KEY_RIGHT_BRACKET -> Keys.VK_CLOSE_BRACKET;
+            case GLFW.GLFW_KEY_GRAVE_ACCENT -> Keys.VK_BACK_QUOTE;
+            case GLFW.GLFW_KEY_WORLD_1 -> Keys.VK_LESS;
+            case GLFW.GLFW_KEY_ESCAPE -> Keys.VK_ESCAPE;
+            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> Keys.VK_ENTER;
+            case GLFW.GLFW_KEY_TAB -> Keys.VK_TAB;
+            case GLFW.GLFW_KEY_BACKSPACE -> Keys.VK_BACK_SPACE;
+            case GLFW.GLFW_KEY_INSERT -> Keys.VK_INSERT;
+            case GLFW.GLFW_KEY_DELETE -> Keys.VK_DELETE;
+            case GLFW.GLFW_KEY_RIGHT -> Keys.VK_RIGHT;
+            case GLFW.GLFW_KEY_LEFT -> Keys.VK_LEFT;
+            case GLFW.GLFW_KEY_DOWN -> Keys.VK_DOWN;
+            case GLFW.GLFW_KEY_UP -> Keys.VK_UP;
+            case GLFW.GLFW_KEY_PAGE_UP -> Keys.VK_PAGE_UP;
+            case GLFW.GLFW_KEY_PAGE_DOWN -> Keys.VK_PAGE_DOWN;
+            case GLFW.GLFW_KEY_HOME -> Keys.VK_HOME;
+            case GLFW.GLFW_KEY_END -> Keys.VK_END;
+            case GLFW.GLFW_KEY_CAPS_LOCK -> Keys.VK_CAPS_LOCK;
+            case GLFW.GLFW_KEY_SCROLL_LOCK -> Keys.VK_SCROLL_LOCK;
+            case GLFW.GLFW_KEY_NUM_LOCK -> Keys.VK_NUM_LOCK;
+            case GLFW.GLFW_KEY_PRINT_SCREEN -> Keys.VK_PRINTSCREEN;
+            case GLFW.GLFW_KEY_PAUSE -> Keys.VK_PAUSE;
+            case GLFW.GLFW_KEY_KP_DECIMAL -> Keys.VK_DECIMAL;
+            case GLFW.GLFW_KEY_KP_DIVIDE -> Keys.VK_DIVIDE;
+            case GLFW.GLFW_KEY_KP_MULTIPLY -> Keys.VK_MULTIPLY;
+            case GLFW.GLFW_KEY_KP_SUBTRACT -> Keys.VK_SUBTRACT;
+            case GLFW.GLFW_KEY_KP_ADD -> Keys.VK_ADD;
+            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> Keys.VK_SHIFT;
+            case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL -> Keys.VK_CONTROL;
+            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> Keys.VK_ALT;
+            case GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER -> Keys.VK_WINDOWS;
+            case GLFW.GLFW_KEY_MENU -> Keys.VK_CONTEXT_MENU;
+            default -> 0;
         };
     }
 
-    private static final int[][] KEYS = new int[ACTIONS.length][];
+    /** The pointer, from the window's pixels to the view's (the window may be shown at another size). */
+    private void move(int x, int y, boolean dragging) {
+        mouse.moveTo(x * GdxGame.WIDTH / Math.max(1, Gdx.graphics.getWidth()),
+                y * GdxGame.HEIGHT / Math.max(1, Gdx.graphics.getHeight()), dragging);
+    }
 
-    static {
-        for (Action a : ACTIONS) {
-            KEYS[a.ordinal()] = keys(a);
+    /** Called once at the start of every step, like the Swing game's handlers. */
+    void beginStep() {
+        beginFrame();
+        mouse.beginFrame();
+    }
+
+    /** Gives the key events back to libGDX alone (the window closes). */
+    void dispose() {
+        if (keyCallback != null) {
+            GLFW.glfwSetKeyCallback(window, libgdxCallback);
+            keyCallback.free();
+            keyCallback = null;
         }
-    }
-
-    /** Reads the keys: called once per fixed step, before the rules run. */
-    void beginFrame() {
-        for (Action a : ACTIONS) {
-            int i = a.ordinal();
-            boolean d = injected[i];
-            for (int k : KEYS[i]) {
-                d |= Gdx.input.isKeyPressed(k);
-            }
-            pressed[i] = d && !down[i];
-            down[i] = d;
-        }
-        upPressed = down[Action.UP.ordinal()];
-        downPressed = down[Action.DOWN.ordinal()];
-        leftPressed = down[Action.LEFT.ordinal()];
-        rightPressed = down[Action.RIGHT.ordinal()];
-        // The mouse, in the view's pixels (the window may be shown at another size)
-        mx = Gdx.input.getX() * GdxGame.WIDTH / Math.max(1, Gdx.graphics.getWidth());
-        my = Gdx.input.getY() * GdxGame.HEIGHT / Math.max(1, Gdx.graphics.getHeight());
-        if (benchMouse) {
-            mx = benchX;
-            my = benchY;
-        }
-        // Like Swing's MouseHandler: a click is a press since the last step; held while down or clicked
-        boolean d = Gdx.input.isButtonPressed(Buttons.LEFT);
-        clicked = d && !realDown || benchClick;
-        realDown = d;
-        benchClick = false;
-        leftDown = d || benchHold || clicked;
-        wheel = (int) wheelSum;
-        wheelSum -= wheel;
-    }
-
-    /** The bench's pointer: at (x, y) from now on. */
-    void injectPosition(int x, int y) {
-        benchMouse = true;
-        benchX = x;
-        benchY = y;
-    }
-
-    /** The bench's left click, taken at the next step. */
-    void injectClick() {
-        benchClick = true;
-    }
-
-    /** The bench holds or releases the left button. */
-    void injectHold(boolean down) {
-        benchHold = down;
-    }
-
-    /** The action of a key named as in the Swing autopilot's scripts (KeyEvent's VK_ names: M, EQUALS, R...), or null. */
-    static Action actionOfKey(String name) {
-        int code;
-        try {
-            code = Keys.class.getField(name.toUpperCase()).getInt(null);
-        } catch (ReflectiveOperationException e) {
-            return null;
-        }
-        for (Action a : ACTIONS) {
-            for (int k : KEYS[a.ordinal()]) {
-                if (k == code) {
-                    return a;
-                }
-            }
-        }
-        return null;
-    }
-
-    /** The bench holds or releases an action, like the Swing autopilot's injected keys. */
-    void inject(Action a, boolean held) {
-        injected[a.ordinal()] = held;
-    }
-
-    @Override
-    public boolean isDown(Action a) {
-        return down[a.ordinal()];
-    }
-
-    @Override
-    public boolean isPressed(Action a) {
-        return pressed[a.ordinal()];
-    }
-
-    @Override
-    public boolean boostHeld() {
-        return Gdx.input.isKeyPressed(Keys.C);
-    }
-
-    @Override
-    public String name(Action a) {
-        return Keys.toString(KEYS[a.ordinal()][0]);
     }
 }

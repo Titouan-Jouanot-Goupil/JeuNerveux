@@ -64,13 +64,16 @@ Decided:
   GdxGame draws the HUD, the game speed line and the end title, takes the HUD's keys (PlayScreen's: R, M, zoom keys,
   wheel, drag); GdxInput reads the mouse; GdxArt keeps big pictures in their own texture (freed when the world goes);
   GdxBench takes `jn.autopilot.clicks`. Checked: Swing draws the same pictures as 5.2.0 byte for byte: seed 1, idle in zone 4, next to a boss lair, idle in zone 1 (48/48 pictures, 135/135 fingerprints), the world map opened, zoomed, dragged, closed, the rivals button clicked (26/26, 45/45), Endless runs that end (49/49, 114/114) and Endless idle; libGDX plays the same games with the HUD (135/135 fingerprints identical to Swing, the world map run 45/45); 0 exceptions; core builds with Java's base module only; string literals as 5.2.0 but three split or shared ones; fps bench uncapped, two runs each, both with their HUD: libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame.
+- **5.2.2 (keys and mouse, `phone`, not pushed):** the user: "Continue until step 2 (computer with libgdx) is finished"
+  and, for shipping, "Only a jar for now". `handler.Keyboard`, `handler.Mouse`, `handler.Keybinds`, `core.Keys` are core
+  (Java's key codes); the desktop's handlers feed them; libGDX's `GdxInput` too (GLFW key callback, layout-aware codes).
+  Checked: Swing draws the same pictures as 5.2.1 byte for byte (idle in zone 4: 16/16 pictures, 45/45 fingerprints; the world map script with keys, drag and a click: 26/26, 45/45; Endless runs that end: 49/49, 114/114); the core's 117 key codes and English names equal Java's KeyEvent (a check program); libGDX plays the world map script as Swing does (45/45 fingerprints), its keys injected by their Java codes; on this PC's AZERTY layout the libGDX keys come out as AWT's (the key that writes M is M, A is A, the number row 1-0, the pad's + Num +); core builds with Java's base module only.
   Next on `phone`: (1) the menus and screens: `ui.Gui` and the 33 screens/panels (title, pause, hero panel, bestiary,
   shop, camp, talk, leaderboard, achievements, run end, controls, debug panel...) draw with Graphics2D; move them to
   `core.Gfx` like the HUD (the same `Ui` helpers, fallbacks where the pixel font does not fit), then GdxGame gets the
   screens; check every panel for cut text. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas baked at build time (the user's choice),
   which ends desktop-gdx's dependency on the Swing project. (3) Sound: Chiptune's PCM through libGDX's AudioDevice.
-  (4) Keys: GLFW reports physical places (on AZERTY the M key is GLFW's ';'), the key mapping file and Controls screen
-  need libGDX key names.
+  (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now").
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
   5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
   versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed

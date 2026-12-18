@@ -1,6 +1,6 @@
 package com.example.app.gdx;
 
-import com.example.app.core.Action;
+import com.example.app.core.Keys;
 import com.example.app.debug.DevSeed;
 import com.example.app.debug.DevTools;
 import com.example.app.game.AdventureMode;
@@ -28,7 +28,7 @@ final class GdxBench {
     // followed by a picture 0.4 s later
     private final java.util.List<String[]> clicks = new java.util.ArrayList<>();
     private int nextClick;
-    private Action releaseAction;
+    private int releaseKey;
     private double releaseAt, clickShotAt = -1, dragStart = -1;
     private int[] drag;
 
@@ -103,41 +103,50 @@ final class GdxBench {
         }
     }
 
+    /** Java's code of a key named as in KeyEvent (M, EQUALS, R...), 0 when unknown. */
+    private static int keyCode(String name) {
+        try {
+            return Keys.class.getField("VK_" + name.toUpperCase()).getInt(null);
+        } catch (ReflectiveOperationException e) {
+            return 0;
+        }
+    }
+
     /** AutoPilot.clicks: a key held 0.1 s, a click, or a drag over half a second, then a picture. */
     private void clicks() {
         GdxInput in = game.input;
-        if (releaseAction != null && t >= releaseAt) {
-            in.inject(releaseAction, false);
-            releaseAction = null;
+        if (releaseKey != 0 && t >= releaseAt) {
+            in.inject(releaseKey, false);
+            releaseKey = 0;
         }
         if (dragStart >= 0) {
             double k = Math.min(1, (t - dragStart) / 0.5);
-            in.injectPosition((int) (drag[0] + (drag[2] - drag[0]) * k), (int) (drag[1] + (drag[3] - drag[1]) * k));
+            in.mouse.injectPosition((int) (drag[0] + (drag[2] - drag[0]) * k), (int) (drag[1] + (drag[3] - drag[1]) * k));
             if (k >= 1) {
-                in.injectHold(false);
+                in.mouse.injectHold(false);
                 dragStart = -1;
             }
         }
         if (nextClick < clicks.size() && t >= Double.parseDouble(clicks.get(nextClick)[0])) {
             String e = clicks.get(nextClick++)[1];
             if (e.startsWith("key=")) {
-                releaseAction = GdxInput.actionOfKey(e.substring(4));
-                if (releaseAction != null) {
-                    in.inject(releaseAction, true);
+                releaseKey = keyCode(e.substring(4));
+                if (releaseKey != 0) {
+                    in.inject(releaseKey, true);       // a key, by its Java name, as the Swing autopilot does
                     releaseAt = t + 0.1;
                 }
-                System.out.printf("[AP] key %s (%s) at t=%.1f%n", e.substring(4), releaseAction, t);
+                System.out.printf("[AP] key %s (%d) at t=%.1f%n", e.substring(4), releaseKey, t);
             } else if (e.startsWith("drag=")) {
                 String[] d = e.substring(5).split(",");
                 drag = new int[]{Integer.parseInt(d[0]), Integer.parseInt(d[1]), Integer.parseInt(d[2]), Integer.parseInt(d[3])};
                 dragStart = t;
-                in.injectPosition(drag[0], drag[1]);
-                in.injectHold(true);
+                in.mouse.injectPosition(drag[0], drag[1]);
+                in.mouse.injectHold(true);
                 System.out.printf("[AP] drag %d,%d -> %d,%d at t=%.1f%n", drag[0], drag[1], drag[2], drag[3], t);
             } else {
                 String[] xy = e.split(",");
-                in.injectPosition(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
-                in.injectClick();
+                in.mouse.injectPosition(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
+                in.mouse.injectClick();
                 System.out.printf("[AP] click %s at t=%.1f%n", e, t);
             }
             clickShotAt = t + 0.4;

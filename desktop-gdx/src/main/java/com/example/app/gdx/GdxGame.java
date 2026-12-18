@@ -2,7 +2,6 @@ package com.example.app.gdx;
 
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -80,6 +79,7 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
         fonts = new GdxFonts(pages);
         gfx = new GdxGfx(batch, pages, art, new GdxTiles(pages), fonts, WIDTH, HEIGHT);
         Gdx.input.setInputProcessor(input.processor);
+        input.listen();
 
         host = new Host(TILE, WIDTH, HEIGHT, false, input, this);
         tileM = new TileManager(host);
@@ -124,7 +124,7 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
     public void render() {
         long t0 = System.nanoTime();
         for (int s = 0; s < SPEED; s++) {
-            input.beginFrame();
+            input.beginStep();
             step();
         }
         draw();
@@ -153,7 +153,7 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
             playing = !(world.mode instanceof TitleMode);
             next = null;
         }
-        if (Gdx.input.isKeyJustPressed(Keys.F3)) {
+        if (input.isPressed(com.example.app.core.Keys.VK_F3) && !input.capturing) {
             showFps = !showFps;
         }
         if (bench != null) {
@@ -163,7 +163,7 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
             // TitleScreen.update
             DevMode.noticeTimer = Math.max(0, DevMode.noticeTimer - STEP);
             world.update(STEP);
-            if (bench == null && next == null && Gdx.input.isKeyJustPressed(Keys.ENTER)) {
+            if (bench == null && next == null && input.isPressed(com.example.app.core.Keys.VK_ENTER)) {
                 startRun(new AdventureMode());
             }
             return;
@@ -194,8 +194,8 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
             map.cycle();
         }
         if (map.isWorldMap()) {
-            if (input.wheel != 0) {
-                map.zoomBy(Math.pow(1.25, -input.wheel), input.pointer.x(), input.pointer.y());
+            if (input.mouse.wheel != 0) {
+                map.zoomBy(Math.pow(1.25, -input.mouse.wheel), input.pointer.x(), input.pointer.y());
             }
             if (input.isPressed(Action.MAP_ZOOM_IN)) {
                 map.zoomBy(1.5, -1, -1);
@@ -204,10 +204,10 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
                 map.zoomBy(1 / 1.5, -1, -1);
             }
             int mx = input.pointer.x(), my = input.pointer.y();
-            if (input.leftHeld() && dragging) {
+            if (input.mouse.leftClickPressed && dragging) {
                 map.panBy(mx - dragX, my - dragY);
             }
-            dragging = input.leftHeld();
+            dragging = input.mouse.leftClickPressed;
             dragX = mx;
             dragY = my;
         } else {
@@ -291,6 +291,7 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
 
     @Override
     public void dispose() {
+        input.dispose();
         // Window closed during a run: an adventure is saved to continue later, other modes keep their rewards (GameCanvas)
         if (playing && bench == null) {
             if (world.mode.canSaveRun() && !world.ending) {

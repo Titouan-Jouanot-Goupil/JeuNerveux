@@ -146,6 +146,7 @@ Each milestone is one commit; the version is in the commit message.
 | M137 | v5.1.1 | Port step 2b: the rules are the Gradle module core | Done |
 | M138 | v5.2.0 | Port step 2: the first libGDX window, the same game as Swing | Done |
 | M139 | v5.2.1 | Port step 2: the HUD on both builds | Done |
+| M140 | v5.2.2 | Port step 2: keys and mouse shared | Done |
 
 ---
 
@@ -1591,6 +1592,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M140 — v5.2.2: port step 2: keys and mouse shared
+
+Step 2 of the port to every platform, on the `phone` branch: keys and mouse are shared by both builds (the user: "Continue until step 2 (computer with libgdx) is finished").
+- **The keyboard, the mouse and the key mapping are part of the game's rules module**, with Java's key codes: the Swing game feeds them as before, the libGDX build feeds the same ones.
+- **libGDX keys follow the keyboard's layout like Swing's**: on AZERTY the key that writes M opens the map, Z Q S D move, the number row uses the abilities. Both builds read the same key mapping file, so keys changed in the Controls screen apply to both.
+- Shipping the computer build: the user chose "Only a jar for now" (a runnable jar of the libGDX build, at the end of step 2).
+- README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: the Swing game against 5.2.1, byte for byte: idle in zone 4 (16/16 pictures, 45/45 fingerprints), the world map script with keys, a drag and a click (26/26, 45/45), Endless runs that end (49/49, 114/114); 0 exceptions; the 117 key codes and names equal Java's; libGDX plays the world map script as Swing (45/45 fingerprints); its keys checked on this PC's AZERTY layout; the rules still build with Java's base module only. The jar starts.
 
 ## M139 — v5.2.1: port step 2: the HUD on both builds
 

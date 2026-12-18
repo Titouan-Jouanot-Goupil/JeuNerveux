@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.1.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.2.jar
 ```
 
 ### Launch options
@@ -916,6 +916,11 @@ src/main/resources/
   or the world map's title one size smaller; the desktop's texts fit, so they stay as they were. libGDX also takes the
   HUD's keys (minimap, world map zoom and drag, rivals) and the bench takes the autopilot's scripted keys and clicks;
   the font's letters are packed into the sprites' texture page, so a frame with the HUD is about 5 draw calls.
+- 5.2.2 (step 2, keys and mouse): the keyboard and mouse state is core (`handler.Keyboard`, `handler.Mouse`; the key
+  mapping `handler.Keybinds` too), with Java's key codes (`core.Keys`, the numbers of AWT's KeyEvent): the desktop's
+  `KeyHandler`, `MouseHandler` and `MouseMotionHandler` only feed it AWT's events. libGDX feeds the same state from GLFW,
+  each key turned into the code AWT gives on the player's layout (letters and signs as the layout writes them, the
+  number row, arrows, F keys and the pad by place): one key mapping file (keys.properties) for both builds.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

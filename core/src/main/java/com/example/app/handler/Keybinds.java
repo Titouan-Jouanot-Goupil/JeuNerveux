@@ -1,9 +1,9 @@
 package com.example.app.handler;
 
 import com.example.app.core.Action;
+import com.example.app.core.Keys;
 import com.example.app.game.SaveData;
 
-import java.awt.event.KeyEvent;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -24,30 +24,30 @@ public final class Keybinds {
     /** Default keys of each action (the actions themselves are core.Action, 5.0.x). */
     private static int[] defaults(Action a) {
         return switch (a) {
-            case UP -> new int[]{KeyEvent.VK_Z, KeyEvent.VK_W, KeyEvent.VK_UP};
-            case DOWN -> new int[]{KeyEvent.VK_S, KeyEvent.VK_DOWN};
-            case LEFT -> new int[]{KeyEvent.VK_Q, KeyEvent.VK_A, KeyEvent.VK_LEFT};
-            case RIGHT -> new int[]{KeyEvent.VK_D, KeyEvent.VK_RIGHT};
-            case DASH -> new int[]{KeyEvent.VK_SPACE};
-            case RALLY -> new int[]{KeyEvent.VK_1, KeyEvent.VK_NUMPAD1};
-            case WAR_CRY -> new int[]{KeyEvent.VK_2, KeyEvent.VK_NUMPAD2};
-            case SPIRIT_BOLT -> new int[]{KeyEvent.VK_3, KeyEvent.VK_NUMPAD3};
-            case ITEM_1 -> new int[]{KeyEvent.VK_4, KeyEvent.VK_NUMPAD4};
-            case ITEM_2 -> new int[]{KeyEvent.VK_5, KeyEvent.VK_NUMPAD5};
-            case ITEM_3 -> new int[]{KeyEvent.VK_6, KeyEvent.VK_NUMPAD6};
-            case INTERACT -> new int[]{KeyEvent.VK_E, KeyEvent.VK_F};
-            case TALK -> new int[]{KeyEvent.VK_T};
-            case RIVALS -> new int[]{KeyEvent.VK_R};
-            case LEADERBOARD -> new int[]{KeyEvent.VK_L};
-            case HEROES -> new int[]{KeyEvent.VK_H};
-            case CAMP -> new int[]{KeyEvent.VK_U};
-            case BESTIARY -> new int[]{KeyEvent.VK_B};
-            case MAP -> new int[]{KeyEvent.VK_M};
-            case MAP_ZOOM_IN -> new int[]{KeyEvent.VK_ADD, KeyEvent.VK_EQUALS, KeyEvent.VK_PAGE_UP};
-            case MAP_ZOOM_OUT -> new int[]{KeyEvent.VK_SUBTRACT, KeyEvent.VK_MINUS, KeyEvent.VK_PAGE_DOWN};
-            case PAUSE -> new int[]{KeyEvent.VK_P};
-            case MUSIC -> new int[]{KeyEvent.VK_N};
-            case FULLSCREEN -> new int[]{KeyEvent.VK_F11};
+            case UP -> new int[]{Keys.VK_Z, Keys.VK_W, Keys.VK_UP};
+            case DOWN -> new int[]{Keys.VK_S, Keys.VK_DOWN};
+            case LEFT -> new int[]{Keys.VK_Q, Keys.VK_A, Keys.VK_LEFT};
+            case RIGHT -> new int[]{Keys.VK_D, Keys.VK_RIGHT};
+            case DASH -> new int[]{Keys.VK_SPACE};
+            case RALLY -> new int[]{Keys.VK_1, Keys.VK_NUMPAD1};
+            case WAR_CRY -> new int[]{Keys.VK_2, Keys.VK_NUMPAD2};
+            case SPIRIT_BOLT -> new int[]{Keys.VK_3, Keys.VK_NUMPAD3};
+            case ITEM_1 -> new int[]{Keys.VK_4, Keys.VK_NUMPAD4};
+            case ITEM_2 -> new int[]{Keys.VK_5, Keys.VK_NUMPAD5};
+            case ITEM_3 -> new int[]{Keys.VK_6, Keys.VK_NUMPAD6};
+            case INTERACT -> new int[]{Keys.VK_E, Keys.VK_F};
+            case TALK -> new int[]{Keys.VK_T};
+            case RIVALS -> new int[]{Keys.VK_R};
+            case LEADERBOARD -> new int[]{Keys.VK_L};
+            case HEROES -> new int[]{Keys.VK_H};
+            case CAMP -> new int[]{Keys.VK_U};
+            case BESTIARY -> new int[]{Keys.VK_B};
+            case MAP -> new int[]{Keys.VK_M};
+            case MAP_ZOOM_IN -> new int[]{Keys.VK_ADD, Keys.VK_EQUALS, Keys.VK_PAGE_UP};
+            case MAP_ZOOM_OUT -> new int[]{Keys.VK_SUBTRACT, Keys.VK_MINUS, Keys.VK_PAGE_DOWN};
+            case PAUSE -> new int[]{Keys.VK_P};
+            case MUSIC -> new int[]{Keys.VK_N};
+            case FULLSCREEN -> new int[]{Keys.VK_F11};
         };
     }
 
@@ -125,47 +125,47 @@ public final class Keybinds {
         if (code == 0) {
             return "";
         }
-        if (code >= KeyEvent.VK_NUMPAD0 && code <= KeyEvent.VK_NUMPAD9) {
-            return "Num " + (code - KeyEvent.VK_NUMPAD0);
+        if (code >= Keys.VK_NUMPAD0 && code <= Keys.VK_NUMPAD9) {
+            return "Num " + (code - Keys.VK_NUMPAD0);
         }
-        if (code >= KeyEvent.VK_F1 && code <= KeyEvent.VK_F12) {
-            return "F" + (code - KeyEvent.VK_F1 + 1);
+        if (code >= Keys.VK_F1 && code <= Keys.VK_F12) {
+            return "F" + (code - Keys.VK_F1 + 1);
         }
-        if ((code >= KeyEvent.VK_A && code <= KeyEvent.VK_Z) || (code >= KeyEvent.VK_0 && code <= KeyEvent.VK_9)) {
+        if ((code >= Keys.VK_A && code <= Keys.VK_Z) || (code >= Keys.VK_0 && code <= Keys.VK_9)) {
             return String.valueOf((char) code);
         }
         return switch (code) {
-            case KeyEvent.VK_SPACE -> "Space";
-            case KeyEvent.VK_UP -> "Up";
-            case KeyEvent.VK_DOWN -> "Down";
-            case KeyEvent.VK_LEFT -> "Left";
-            case KeyEvent.VK_RIGHT -> "Right";
-            case KeyEvent.VK_ENTER -> "Enter";
-            case KeyEvent.VK_TAB -> "Tab";
-            case KeyEvent.VK_SHIFT -> "Shift";
-            case KeyEvent.VK_CONTROL -> "Ctrl";
-            case KeyEvent.VK_ALT -> "Alt";
-            case KeyEvent.VK_ESCAPE -> "Esc";
-            case KeyEvent.VK_CAPS_LOCK -> "Caps Lock";
-            case KeyEvent.VK_INSERT -> "Insert";
-            case KeyEvent.VK_HOME -> "Home";
-            case KeyEvent.VK_END -> "End";
-            case KeyEvent.VK_PAGE_UP -> "Page Up";
-            case KeyEvent.VK_PAGE_DOWN -> "Page Down";
-            case KeyEvent.VK_ADD -> "Num +";
-            case KeyEvent.VK_SUBTRACT -> "Num -";
-            case KeyEvent.VK_MULTIPLY -> "Num *";
-            case KeyEvent.VK_DIVIDE -> "Num /";
-            case KeyEvent.VK_EQUALS -> "=";
-            case KeyEvent.VK_MINUS -> "-";
+            case Keys.VK_SPACE -> "Space";
+            case Keys.VK_UP -> "Up";
+            case Keys.VK_DOWN -> "Down";
+            case Keys.VK_LEFT -> "Left";
+            case Keys.VK_RIGHT -> "Right";
+            case Keys.VK_ENTER -> "Enter";
+            case Keys.VK_TAB -> "Tab";
+            case Keys.VK_SHIFT -> "Shift";
+            case Keys.VK_CONTROL -> "Ctrl";
+            case Keys.VK_ALT -> "Alt";
+            case Keys.VK_ESCAPE -> "Esc";
+            case Keys.VK_CAPS_LOCK -> "Caps Lock";
+            case Keys.VK_INSERT -> "Insert";
+            case Keys.VK_HOME -> "Home";
+            case Keys.VK_END -> "End";
+            case Keys.VK_PAGE_UP -> "Page Up";
+            case Keys.VK_PAGE_DOWN -> "Page Down";
+            case Keys.VK_ADD -> "Num +";
+            case Keys.VK_SUBTRACT -> "Num -";
+            case Keys.VK_MULTIPLY -> "Num *";
+            case Keys.VK_DIVIDE -> "Num /";
+            case Keys.VK_EQUALS -> "=";
+            case Keys.VK_MINUS -> "-";
             default -> {
-                String s = KeyEvent.getKeyText(code);
+                String s = Keys.text.apply(code);
                 yield s.length() > 12 ? s.substring(0, 12) : s;
             }
         };
     }
 
-    static boolean anyDown(KeyHandler h, Action a) {
+    static boolean anyDown(Keyboard h, Action a) {
         if (h.capturing) {
             return false;
         }
@@ -177,7 +177,7 @@ public final class Keybinds {
         return false;
     }
 
-    static boolean anyPressed(KeyHandler h, Action a) {
+    static boolean anyPressed(Keyboard h, Action a) {
         if (h.capturing) {
             return false;
         }

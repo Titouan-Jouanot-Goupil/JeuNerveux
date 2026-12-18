@@ -41,6 +41,13 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   repainted in part for the fog), `core.Input.Pointer` (the mouse), `core.Ui` (Gui's panel, bar, button, fit, colours).
   libGDX draws the HUD, takes its keys and the mouse, and its bench takes scripted keys and clicks. Checked: Swing draws the same pictures as 5.2.0 byte for byte: seed 1, idle in zone 4, next to a boss lair, idle in zone 1 (48/48 pictures, 135/135 fingerprints), the world map opened, zoomed, dragged, closed, the rivals button clicked (26/26, 45/45), Endless runs that end (49/49, 114/114) and Endless idle; libGDX plays the same games with the HUD (135/135 fingerprints identical to Swing, the world map run 45/45); 0 exceptions; core builds with Java's base module only; string literals as 5.2.0 but three split or shared ones; fps bench uncapped, two runs each, both with their HUD: libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame. Next:
   the menus and screens (33 panels on `ui.Gui`), then the sprite atlas, sound, the keyboard layout.
+- 2026-12-18, the user: "Continue until step 2 (computer with libgdx) is finished"; asked how players get the computer
+  build: "Only a jar for now" (a runnable jar of the libGDX build; installers or zips with a Java runtime later). Plan:
+  5.2.2 keys and mouse in core, 5.2.3 the menus and screens on Gfx, 5.2.4 the sprite atlas, 5.2.5 sound, 5.2.6 the jar.
+- 5.2.2 = keys and mouse: `handler.Keyboard` (was KeyHandler's state), `handler.Mouse` (MouseHandler's and
+  MouseMotionHandler's), `handler.Keybinds` and `core.Keys` (Java's key codes and English names) are core; the desktop's
+  handlers feed AWT's events. libGDX: `GdxInput extends Keyboard` with a GLFW key callback chained to libGDX's, keys
+  turned into AWT's codes for the player's layout (`glfwGetKeyName`), the mouse through an InputProcessor. Checked: Swing draws the same pictures as 5.2.1 byte for byte (idle in zone 4: 16/16 pictures, 45/45 fingerprints; the world map script with keys, drag and a click: 26/26, 45/45; Endless runs that end: 49/49, 114/114); the core's 117 key codes and English names equal Java's KeyEvent (a check program); libGDX plays the world map script as Swing does (45/45 fingerprints), its keys injected by their Java codes; on this PC's AZERTY layout the libGDX keys come out as AWT's (the key that writes M is M, A is A, the number row 1-0, the pad's + Num +); core builds with Java's base module only.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -136,6 +143,12 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.2: keys as Java's codes on both builds: `GLFW.glfwGetKeyName(key, scancode)` gives the character the layout writes
+  with a key; a letter, digit or sign becomes AWT's code for it, other keys keep their place. On AZERTY: GLFW's ';' key
+  writes 'm' (VK_M), 'Q' writes 'a' (VK_A), the number row writes & é " ' ... but AWT (Windows) gives VK_1-VK_0 there, so
+  the number row and the numeric pad go by place. A key goes up as the code it went down as (the layout may change
+  meanwhile). Control characters (Escape 27, Enter, Backspace 8, Delete, Tab) are typed from the key callback, as AWT
+  types them; libGDX's own typed control characters are ignored.
 - 5.2.1: the HUD on Gfx keeps Swing's pixels: every call is the Java2D call it was (AwtGfx), colours as Rgb of the same
   values, the same stroke and font objects; the minimap's terrain and fog are core Pixels, made into a TYPE_INT_RGB
   BufferedImage with setRGB on Swing as before (fog cells repainted in place), a texture with glTexSubImage2D on libGDX.
