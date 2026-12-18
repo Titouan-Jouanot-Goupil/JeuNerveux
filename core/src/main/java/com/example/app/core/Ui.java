@@ -11,11 +11,17 @@ public final class Ui {
 
     private static final Rgb SHADOW = Rgb.of(0, 0, 0, 170);
 
-    /** The colours of {@code ui.Gui} the HUD uses (same values). */
+    /** The colours of the desktop's former {@code ui.Gui} (same values; the menus' since 5.2.3). */
     public static final Rgb PANEL = Rgb.of(18, 22, 30, 215), PANEL_BORDER = Rgb.of(200, 170, 90), GOLD = Palette.GOLD,
             TEXT = Rgb.of(235, 235, 235), MUTED = Palette.MUTED, WHITE = Palette.WHITE, BLACK = Rgb.of(0, 0, 0),
             GRAY = Rgb.of(128, 128, 128), LIGHT_GRAY = Palette.LIGHT_GRAY;
-    private static final Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
+    /** See-through panel: every menu over the game, with no dark backdrop (4.14.0: bestiary and leaderboard; 4.20.32:
+     * all, #36). */
+    public static final Rgb PANEL_SEE = Rgb.of(18, 22, 30, 140);
+    /** See-through row or card in those menus. */
+    public static final Rgb ROW_SEE = Rgb.of(36, 42, 58, 120);
+    public static final Rgb ESSENCE = Rgb.of(140, 220, 255);
+    public static final Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
             BUTTON_DISABLED = Rgb.of(40, 42, 48), BUTTON_EDGE = Rgb.of(110, 110, 120), BAR_EDGE = Rgb.of(0, 0, 0, 160);
 
     /** Text with its baseline at y and a shadow. */
@@ -66,6 +72,48 @@ public final class Ui {
         return fonts[fonts.length - 1];
     }
 
+    /**
+     * Text centred on cx with its baseline at y, kept within maxWidth (5.2.3): as {@link #textCentered} when it fits (the
+     * desktop's font); a wider font (libGDX's pixel font) writes it on two lines around y, each cut with "..." if needed.
+     */
+    public static void textCenteredFit(Gfx g, String text, int cx, int y, int maxWidth, TextStyle font, Rgb color) {
+        if (g.stringWidth(font, text) <= maxWidth) {
+            textCentered(g, text, cx, y, font, color);
+            return;
+        }
+        String[] lines = twoLines(g, text, font);
+        int half = lines.length == 1 ? 0 : (g.ascent(font) + 3) / 2;
+        for (int i = 0; i < lines.length; i++) {
+            textCentered(g, fit(g, lines[i], font, maxWidth), cx, y - half + i * 2 * half, font, color);
+        }
+    }
+
+    /** Text from x with its baseline at y, kept within maxWidth: as {@link #text} when it fits, else as textCenteredFit. */
+    public static void textFit(Gfx g, String text, int x, int y, int maxWidth, TextStyle font, Rgb color) {
+        if (g.stringWidth(font, text) <= maxWidth) {
+            text(g, text, x, y, font, color);
+            return;
+        }
+        String[] lines = twoLines(g, text, font);
+        int half = lines.length == 1 ? 0 : (g.ascent(font) + 3) / 2;
+        for (int i = 0; i < lines.length; i++) {
+            text(g, fit(g, lines[i], font, maxWidth), x, y - half + i * 2 * half, font, color);
+        }
+    }
+
+    /** The text cut in two at the space that makes the longer line the shortest (itself alone if it has no space). */
+    private static String[] twoLines(Gfx g, String text, TextStyle font) {
+        int best = -1, bestW = Integer.MAX_VALUE;
+        for (int i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1)) {
+            int w = Math.max(g.stringWidth(font, text.substring(0, i)), g.stringWidth(font, text.substring(i + 1)));
+            if (w < bestW) {
+                bestW = w;
+                best = i;
+            }
+        }
+        return best < 0 ? new String[]{text} : new String[]{text.substring(0, best), text.substring(best + 1).strip()};
+    }
+
     /** A rounded panel with a gold edge. */
     public static void panel(Gfx g, int x, int y, int w, int h) {
         panel(g, x, y, w, h, PANEL);
@@ -111,6 +159,11 @@ public final class Ui {
         g.setColor(hover ? GOLD : BUTTON_EDGE);
         g.drawRoundRect(x, y, w, h, 10, 10);
         TextStyle font = h >= 40 ? TextStyle.H2 : TextStyle.BODY_BOLD;
+        if (g.stringWidth(font, label) > w - 4) {
+            // A wider font than the desktop's (libGDX's pixel font, 5.2.3): a smaller size, then cut, never past the button
+            font = fitting(g, label, w - 8, font == TextStyle.H2 ? TextStyle.BODY_BOLD : font, TextStyle.SMALL_BOLD);
+            label = fit(g, label, font, w - 8);
+        }
         g.setFont(font);
         g.setColor(enabled ? TEXT : MUTED);
         g.drawString(label, x + (w - g.stringWidth(label)) / 2, y + (h + g.ascent(font) - g.descent(font)) / 2);

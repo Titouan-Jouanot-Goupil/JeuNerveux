@@ -1,14 +1,12 @@
 package com.example.app.debug;
 
-import com.example.app.GameCanvas;
+import com.example.app.core.Keys;
+import com.example.app.screen.App;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.screen.PlayScreen;
 
-import javax.imageio.ImageIO;
-import java.awt.event.KeyEvent;
-import java.awt.image.BufferedImage;
 import java.io.File;
 
 /**
@@ -18,7 +16,7 @@ import java.io.File;
  */
 public class AutoPilot {
 
-    private final GameCanvas gc;
+    private final App gc;
     private final double duration;
     /** Started from the debug panel during a run: only drives the shaman (no run start, camp loop, scripted panels or quit). */
     private final boolean live;
@@ -34,6 +32,7 @@ public class AutoPilot {
     private double thinkTimer;
     private boolean started;
     private boolean captureRequested;
+    private boolean done;
     private int shotIndex;
     private int dx, dy;
     private double endScreenTimer;
@@ -67,13 +66,13 @@ public class AutoPilot {
                 e[1] = -3;
                 for (int i = 0; i < ks.length; i++) {
                     String k = ks[i].toUpperCase();
-                    e[2 + i] = java.awt.event.KeyEvent.class.getField("VK_" + (k.equals("CTRL") ? "CONTROL" : k)).getInt(null);
+                    e[2 + i] = Keys.class.getField("VK_" + (k.equals("CTRL") ? "CONTROL" : k)).getInt(null);
                 }
                 out.add(e);
                 continue;
             }
             if (tp[1].startsWith("key=")) {
-                int code = java.awt.event.KeyEvent.class.getField("VK_" + tp[1].substring(4).toUpperCase()).getInt(null);
+                int code = Keys.class.getField("VK_" + tp[1].substring(4).toUpperCase()).getInt(null);
                 out.add(new double[]{Double.parseDouble(tp[0]), -1, code});
                 continue;
             }
@@ -111,7 +110,7 @@ public class AutoPilot {
         }
         if (dragStart >= 0) {
             double k = Math.min(1, (t - dragStart) / 0.5);
-            gc.mouseMH.injectPosition((int) (drag[2] + (drag[4] - drag[2]) * k), (int) (drag[3] + (drag[5] - drag[3]) * k));
+            gc.mouseH.injectPosition((int) (drag[2] + (drag[4] - drag[2]) * k), (int) (drag[3] + (drag[5] - drag[3]) * k));
             if (k >= 1) {
                 gc.mouseH.injectHold(false);
                 dragStart = -1;
@@ -129,16 +128,16 @@ public class AutoPilot {
             } else if (c[1] == -2) {
                 drag = c;
                 dragStart = t;
-                gc.mouseMH.injectPosition((int) c[2], (int) c[3]);
+                gc.mouseH.injectPosition((int) c[2], (int) c[3]);
                 gc.mouseH.injectHold(true);
                 System.out.printf("[AP] drag %d,%d -> %d,%d at t=%.1f%n", (int) c[2], (int) c[3], (int) c[4], (int) c[5], t);
             } else if (c[1] < 0) {
                 releaseKey = (int) c[2];
                 gc.keyH.inject(releaseKey, true);
                 releaseAt = t + 0.1;
-                System.out.printf("[AP] key %s at t=%.1f%n", java.awt.event.KeyEvent.getKeyText(releaseKey), t);
+                System.out.printf("[AP] key %s at t=%.1f%n", Keys.text.apply(releaseKey), t);
             } else {
-                gc.mouseMH.injectPosition((int) c[1], (int) c[2]);
+                gc.mouseH.injectPosition((int) c[1], (int) c[2]);
                 gc.mouseH.injectClick();
                 System.out.printf("[AP] click %d,%d at t=%.1f%n", (int) c[1], (int) c[2], t);
             }
@@ -150,7 +149,7 @@ public class AutoPilot {
         }
     }
 
-    public static AutoPilot fromProperties(GameCanvas gc) {
+    public static AutoPilot fromProperties(App gc) {
         String d = System.getProperty("jn.autopilot");
         if (d == null) {
             return null;
@@ -159,11 +158,11 @@ public class AutoPilot {
         return new AutoPilot(gc, Double.parseDouble(d), dir == null ? null : new File(dir));
     }
 
-    private AutoPilot(GameCanvas gc, double duration, File shots) {
+    private AutoPilot(App gc, double duration, File shots) {
         this(gc, duration, shots, false);
     }
 
-    private AutoPilot(GameCanvas gc, double duration, File shots, boolean live) {
+    private AutoPilot(App gc, double duration, File shots, boolean live) {
         this.gc = gc;
         this.live = live;
         this.duration = duration;
@@ -174,7 +173,7 @@ public class AutoPilot {
     }
 
     /** Debug panel: an autopilot that drives the shaman of the current run in the given mode (hunt, travel, boss, merchant, fly, phoenix, idle). */
-    public static AutoPilot live(GameCanvas gc, String mode, File shots) {
+    public static AutoPilot live(App gc, String mode, File shots) {
         AutoPilot ap = new AutoPilot(gc, Double.MAX_VALUE, shots, true);
         ap.setMode(mode);
         ap.periodicShots = false;
@@ -314,27 +313,27 @@ public class AutoPilot {
         }
         // Open the hero panel once to capture it
         if (t > 60 && t - dt <= 60) {
-            gc.keyH.inject(KeyEvent.VK_H, true);
+            gc.keyH.inject(Keys.VK_H, true);
         }
         if (t > 60.2 && t - dt <= 60.2) {
-            gc.keyH.inject(KeyEvent.VK_H, false);
+            gc.keyH.inject(Keys.VK_H, false);
         }
         if (t > 60.5 && t - dt <= 60.5) {
             captureRequested = shots != null;
         }
         if (t > 61 && t - dt <= 61) {
-            gc.keyH.inject(KeyEvent.VK_H, true);
+            gc.keyH.inject(Keys.VK_H, true);
         }
         if (t > 61.2 && t - dt <= 61.2) {
-            gc.keyH.inject(KeyEvent.VK_H, false);
+            gc.keyH.inject(Keys.VK_H, false);
         }
         // World map (M cycles minimap, world map, hidden): capture it, then back to the minimap
         for (double at : new double[]{64, 65.5, 66.5}) {
             if (t > at && t - dt <= at) {
-                gc.keyH.inject(KeyEvent.VK_M, true);
+                gc.keyH.inject(Keys.VK_M, true);
             }
             if (t > at + 0.2 && t - dt <= at + 0.2) {
-                gc.keyH.inject(KeyEvent.VK_M, false);
+                gc.keyH.inject(Keys.VK_M, false);
             }
         }
         if (t > 65 && t - dt <= 65) {
@@ -397,14 +396,13 @@ public class AutoPilot {
         if (closeAt > 0 && t > closeAt && t - dt <= closeAt) {
             // -Djn.autopilot.close=<seconds>: close the window like the player would
             System.out.println("[AP] closing the window");
-            java.awt.EventQueue.invokeLater(() -> {
-                java.awt.Window win = javax.swing.SwingUtilities.getWindowAncestor(gc);
-                win.dispatchEvent(new java.awt.event.WindowEvent(win, java.awt.event.WindowEvent.WINDOW_CLOSING));
-            });
+            gc.closeWindow();
         }
-        if (t > duration) {
-            System.out.println("[AP] done");
-            System.exit(0);
+        if (t > duration && !done) {
+            done = true;
+            String stats = gc.drawStats();
+            System.out.println("[AP] done" + (stats.isEmpty() ? "" : " " + stats));
+            gc.quit();      // the platform ends the game without the window's save (the desktop: System.exit)
         }
     }
 
@@ -507,7 +505,7 @@ public class AutoPilot {
     /** Release every key the autopilot may hold (when it is stopped). */
     public void stop() {
         release();
-        gc.keyH.inject(KeyEvent.VK_SPACE, false);
+        gc.keyH.inject(Keys.VK_SPACE, false);
     }
 
     private void drive(World w, double dt) {
@@ -607,7 +605,7 @@ public class AutoPilot {
             } else if (p.hpRatio() < 0.35 && best != null) {
                 tx = p.x - (best.x - p.x);
                 ty = p.y - (best.y - p.y);
-                gc.keyH.inject(KeyEvent.VK_SPACE, true);
+                gc.keyH.inject(Keys.VK_SPACE, true);
             } else if (best != null) {
                 tx = best.x;
                 ty = best.y;
@@ -636,16 +634,16 @@ public class AutoPilot {
             }
         }
         boolean fighting = pl.combatTimer < 1;
-        gc.keyH.inject(KeyEvent.VK_1, fighting && pl.hpRatio() < 0.6 && thinkTimer > 0.15);
-        gc.keyH.inject(KeyEvent.VK_2, fighting && thinkTimer > 0.15);
-        gc.keyH.inject(KeyEvent.VK_3, fighting && thinkTimer > 0.15);
+        gc.keyH.inject(Keys.VK_1, fighting && pl.hpRatio() < 0.6 && thinkTimer > 0.15);
+        gc.keyH.inject(Keys.VK_2, fighting && thinkTimer > 0.15);
+        gc.keyH.inject(Keys.VK_3, fighting && thinkTimer > 0.15);
         if (thinkTimer < 0.25) {
-            gc.keyH.inject(KeyEvent.VK_SPACE, false);
+            gc.keyH.inject(Keys.VK_SPACE, false);
         }
-        gc.keyH.inject(KeyEvent.VK_D, dx > 0);
-        gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
-        gc.keyH.inject(KeyEvent.VK_S, dy > 0);
-        gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
+        gc.keyH.inject(Keys.VK_D, dx > 0);
+        gc.keyH.inject(Keys.VK_Q, dx < 0);
+        gc.keyH.inject(Keys.VK_S, dy > 0);
+        gc.keyH.inject(Keys.VK_Z, dy < 0);
     }
 
     private static com.example.app.world.WorldInfo zones(World w) {
@@ -732,10 +730,10 @@ public class AutoPilot {
 
     private void steer(World w, double x, double y, boolean stop) {
         double ddx = x - w.player.x, ddy = y - w.player.y;
-        gc.keyH.inject(KeyEvent.VK_D, !stop && ddx > w.ts * 0.3);
-        gc.keyH.inject(KeyEvent.VK_Q, !stop && ddx < -w.ts * 0.3);
-        gc.keyH.inject(KeyEvent.VK_S, !stop && ddy > w.ts * 0.3);
-        gc.keyH.inject(KeyEvent.VK_Z, !stop && ddy < -w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_D, !stop && ddx > w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_Q, !stop && ddx < -w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_S, !stop && ddy > w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_Z, !stop && ddy < -w.ts * 0.3);
     }
 
     private void toMerchant(World w) {
@@ -746,10 +744,10 @@ public class AutoPilot {
         int f = Integer.getInteger("jn.startRoost", 0);
         boolean there = m.tradeable() >= 0 || !m.isPlaced(f);
         double ddx = m.x(f) - w.player.x, ddy = m.y(f) - w.player.y;
-        gc.keyH.inject(KeyEvent.VK_D, !there && ddx > w.ts * 0.3);
-        gc.keyH.inject(KeyEvent.VK_Q, !there && ddx < -w.ts * 0.3);
-        gc.keyH.inject(KeyEvent.VK_S, !there && ddy > w.ts * 0.3);
-        gc.keyH.inject(KeyEvent.VK_Z, !there && ddy < -w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_D, !there && ddx > w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_Q, !there && ddx < -w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_S, !there && ddy > w.ts * 0.3);
+        gc.keyH.inject(Keys.VK_Z, !there && ddy < -w.ts * 0.3);
     }
     private java.util.List<int[]> waypoints;
     private int wpIndex, travelZone = -2;
@@ -839,17 +837,17 @@ public class AutoPilot {
             dx = ndx;
             dy = ndy;
         }
-        gc.keyH.inject(KeyEvent.VK_D, dx > 0);
-        gc.keyH.inject(KeyEvent.VK_Q, dx < 0);
-        gc.keyH.inject(KeyEvent.VK_S, dy > 0);
-        gc.keyH.inject(KeyEvent.VK_Z, dy < 0);
+        gc.keyH.inject(Keys.VK_D, dx > 0);
+        gc.keyH.inject(Keys.VK_Q, dx < 0);
+        gc.keyH.inject(Keys.VK_S, dy > 0);
+        gc.keyH.inject(Keys.VK_Z, dy < 0);
     }
 
     private void release() {
-        gc.keyH.inject(KeyEvent.VK_D, false);
-        gc.keyH.inject(KeyEvent.VK_Q, false);
-        gc.keyH.inject(KeyEvent.VK_S, false);
-        gc.keyH.inject(KeyEvent.VK_Z, false);
+        gc.keyH.inject(Keys.VK_D, false);
+        gc.keyH.inject(Keys.VK_Q, false);
+        gc.keyH.inject(Keys.VK_S, false);
+        gc.keyH.inject(Keys.VK_Z, false);
     }
 
     /** road.txt of the world (col,row per line), else gate centers then the last boss. */
@@ -893,18 +891,12 @@ public class AutoPilot {
         return r;
     }
 
-    public void saveFrame(BufferedImage frame) {
+    /** Writes the frame the platform just drew as the next frame_NN.png (the platform asked consumeCaptureRequest). */
+    public void saveFrame() {
         try {
             File f = new File(shots, String.format("frame_%02d.png", shotIndex++));
-            ImageIO.write(frame, "png", f);
+            gc.savePicture(f);
             System.out.println("[AP] saved " + f.getAbsolutePath());
-            if (Boolean.getBoolean("jn.shots.window") && gc.isShowing()) {
-                // Debug: also what the game window really shows (fullscreen scaling), from the screen
-                java.awt.Point p = gc.getLocationOnScreen();
-                BufferedImage real = new java.awt.Robot().createScreenCapture(new java.awt.Rectangle(p.x, p.y, gc.getWidth(), gc.getHeight()));
-                File w = new File(shots, String.format("window_%02d.png", shotIndex - 1));
-                ImageIO.write(real, "png", w);
-            }
         } catch (Exception e) {
             e.printStackTrace();
         }

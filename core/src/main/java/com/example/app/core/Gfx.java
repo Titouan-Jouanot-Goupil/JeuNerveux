@@ -46,6 +46,12 @@ public interface Gfx {
     /** A radial gradient for the next fills, like {@code new RadialGradientPaint(cx, cy, radius, fractions, colors)}. */
     void setRadial(float cx, float cy, float radius, float[] fractions, Rgb[] colors);
 
+    /**
+     * A linear gradient from (x1, y1) in c1 to (x2, y2) in c2, the end colours beyond (Java's GradientPaint; 5.2.3, the
+     * screens' backgrounds).
+     */
+    void setGradient(float x1, float y1, Rgb c1, float x2, float y2, Rgb c2);
+
     /** The current colour or gradient, to put back with {@link #setPaint(Object)}. */
     Object getPaint();
 

@@ -1,11 +1,12 @@
 package com.example.app.screen;
 
-import com.example.app.GameCanvas;
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.game.AdventureMode;
-import com.example.app.ui.Gui;
 import com.example.app.world.WorldStore;
 
-import java.awt.*;
 import java.util.ArrayList;
 
 /**
@@ -14,14 +15,14 @@ import java.util.ArrayList;
  */
 public class WorldBuildScreen implements Screen {
 
-    private final GameCanvas gc;
+    private final App gc;
     private volatile String step = "Preparing";
     private volatile double fraction;
     private volatile boolean done;
     private volatile String error;
     private double time;
 
-    public WorldBuildScreen(GameCanvas gc) {
+    public WorldBuildScreen(App gc) {
         this.gc = gc;
         Thread t = new Thread(() -> {
             try {
@@ -49,23 +50,23 @@ public class WorldBuildScreen implements Screen {
     }
 
     @Override
-    public void draw(Graphics2D g2) {
+    public void draw(Gfx g) {
         int w = gc.screenWidth, h = gc.screenHeight;
-        g2.setPaint(new GradientPaint(0, 0, new Color(20, 26, 40), 0, h, new Color(40, 30, 24)));
-        g2.fillRect(0, 0, w, h);
-        Gui.textCentered(g2, "Building the world", w / 2, h / 2 - 60, Gui.H1, Gui.GOLD);
+        g.setGradient(0, 0, Rgb.of(20, 26, 40), 0, h, Rgb.of(40, 30, 24));
+        g.fillRect(0, 0, w, h);
+        Ui.textCentered(g, "Building the world", w / 2, h / 2 - 60, TextStyle.H1, Ui.GOLD);
         if (error != null) {
-            Gui.textCentered(g2, "The world could not be built:", w / 2, h / 2, Gui.BODY, new Color(255, 120, 110));
-            Gui.textCentered(g2, error, w / 2, h / 2 + 24, Gui.SMALL, Gui.TEXT);
-            if (Gui.button(gc, g2, w / 2 - 100, h / 2 + 60, 200, 40, "Back", true)) {
+            Ui.textCentered(g, "The world could not be built:", w / 2, h / 2, TextStyle.BODY, Rgb.of(255, 120, 110));
+            Ui.textCentered(g, error, w / 2, h / 2 + 24, TextStyle.SMALL, Ui.TEXT);
+            if (Ui.button(g, gc.keyH, w / 2 - 100, h / 2 + 60, 200, 40, "Back", true)) {
                 gc.showTitle();
             }
             return;
         }
-        Gui.textCentered(g2, step + "...", w / 2, h / 2 - 20, Gui.BODY, Gui.TEXT);
-        Gui.bar(g2, w / 2 - 200, h / 2, 400, 18, fraction, Gui.GOLD, new Color(40, 40, 50, 220));
-        Gui.textCentered(g2, "Only the first time (or when maps/world.png changes).", w / 2, h / 2 + 50, Gui.SMALL, Gui.MUTED);
+        Ui.textCentered(g, step + "...", w / 2, h / 2 - 20, TextStyle.BODY, Ui.TEXT);
+        Ui.bar(g, w / 2 - 200, h / 2, 400, 18, fraction, Ui.GOLD, Rgb.of(40, 40, 50, 220));
+        Ui.textCentered(g, "Only the first time (or when maps/world.png changes).", w / 2, h / 2 + 50, TextStyle.SMALL, Ui.MUTED);
         int dots = (int) (time * 3) % 4;
-        Gui.textCentered(g2, ".".repeat(dots), w / 2, h / 2 + 80, Gui.H2, Gui.MUTED);
+        Ui.textCentered(g, ".".repeat(dots), w / 2, h / 2 + 80, TextStyle.H2, Ui.MUTED);
     }
 }

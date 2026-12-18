@@ -1,6 +1,6 @@
 package com.example.app.debug;
 
-import com.example.app.GameCanvas;
+import com.example.app.screen.App;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
@@ -341,7 +341,7 @@ public final class DevTools {
 
     // ------------------------------------------------------------------ screenshots
 
-    public static void screenshot(GameCanvas gc) {
+    public static void screenshot(App gc) {
         AutoPilot ap = gc.getAutoPilot();
         if (ap == null) {
             ap = AutoPilot.live(gc, "idle", shotsDir());

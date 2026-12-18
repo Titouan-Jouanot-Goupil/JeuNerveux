@@ -34,6 +34,7 @@ final class GdxGfx implements Gfx {
     // State, like Graphics2D's: colour or gradient, stroke, opacity, font
     private float cr = 1, cg = 1, cb = 1, ca = 1;
     private Radial radial;
+    private Linear linear;
     private float alpha = 1;
     private Stroke stroke = Stroke.of(1, false);
     private TextStyle font = TextStyle.SMALL;
@@ -62,6 +63,7 @@ final class GdxGfx implements Gfx {
     void reset() {
         cr = cg = cb = ca = 1;
         radial = null;
+        linear = null;
         alpha = 1;
         stroke = Stroke.of(1, false);
         font = TextStyle.SMALL;
@@ -143,10 +145,22 @@ final class GdxGfx implements Gfx {
         cb = b / 255f;
         ca = a / 255f;
         radial = null;
+        linear = null;
     }
 
     /** A radial gradient (Java's RadialGradientPaint, no cycle: the last colour beyond the radius). */
     private record Radial(float cx, float cy, float radius, float[] fractions, Rgb[] colors) {
+    }
+
+    /** A linear gradient (Java's GradientPaint, no cycle: the end colours beyond its ends; 5.2.3). */
+    private record Linear(float x1, float y1, Rgb c1, float x2, float y2, Rgb c2) {
+        /** The colour at (x, y), packed. */
+        float at(float x, float y, float alpha) {
+            float dx = x2 - x1, dy = y2 - y1, d = dx * dx + dy * dy;
+            float t = d <= 0 ? 0 : Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / d));
+            return Color.toFloatBits((c1.red() + (c2.red() - c1.red()) * t) / 255f, (c1.green() + (c2.green() - c1.green()) * t) / 255f,
+                    (c1.blue() + (c2.blue() - c1.blue()) * t) / 255f, (c1.alpha() + (c2.alpha() - c1.alpha()) * t) / 255f * alpha);
+        }
     }
 
     /** A saved colour (getPaint). */
@@ -159,20 +173,31 @@ final class GdxGfx implements Gfx {
     }
 
     @Override
+    public void setGradient(float x1, float y1, Rgb c1, float x2, float y2, Rgb c2) {
+        radial = null;
+        linear = new Linear(x1, y1, c1, x2, y2, c2);
+    }
+
+    @Override
     public Object getPaint() {
-        return radial != null ? radial : new Plain(cr, cg, cb, ca);
+        return radial != null ? radial : linear != null ? linear : new Plain(cr, cg, cb, ca);
     }
 
     @Override
     public void setPaint(Object paint) {
         if (paint instanceof Radial r) {
             radial = r;
+            linear = null;
+        } else if (paint instanceof Linear l) {
+            linear = l;
+            radial = null;
         } else if (paint instanceof Plain p) {
             cr = p.r;
             cg = p.g;
             cb = p.b;
             ca = p.a;
             radial = null;
+            linear = null;
         }
     }
 
@@ -351,7 +376,15 @@ final class GdxGfx implements Gfx {
             return;
         }
         begin();
-        quad(x, y, x + w, y, x + w, y + h, x, y + h, packed());
+        if (linear != null) {
+            Linear l = linear;
+            int a = vertex(x, y, l.at(x, y, alpha)), b = vertex(x + w, y, l.at(x + w, y, alpha));
+            int c = vertex(x + w, y + h, l.at(x + w, y + h, alpha)), d = vertex(x, y + h, l.at(x, y + h, alpha));
+            triangle(a, b, c);
+            triangle(a, c, d);
+        } else {
+            quad(x, y, x + w, y, x + w, y + h, x, y + h, packed());
+        }
         flush();
     }
 

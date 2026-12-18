@@ -1,5 +1,5 @@
 // The game on libGDX for Windows, Linux and macOS (5.2.0, port to every platform, step 2, FEATURE-PHONE.md): a window
-// that runs the world of the core module with the same renderers as the Swing game, drawn with OpenGL. No menus yet.
+// that runs the world of the core module with the same renderers as the Swing game, drawn with OpenGL; the same screens and menus since 5.2.3.
 plugins {
     id 'java'
     id 'application'

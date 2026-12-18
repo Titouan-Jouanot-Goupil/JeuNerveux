@@ -1,25 +1,32 @@
 package com.example.app.screen;
 
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.core.Action;
 import com.example.app.game.Minimap;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.ModeHud;
-import com.example.app.GameCanvas;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
 import com.example.app.game.Hud;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
-import com.example.app.ui.Gui;
 
-import java.awt.*;
 
 /** A run in progress: the world, its HUD, the hero panel, the bestiary and the pause menu. */
 public class PlayScreen implements Screen {
 
-    private final GameCanvas gc;
+    private final App gc;
     public final World world;
+
+    @Override
+    public World world() {
+        return world;
+    }
+
     private boolean paused;
     private boolean heroPanel;
     private boolean bestiary;
@@ -36,7 +43,7 @@ public class PlayScreen implements Screen {
     private int dragX, dragY;
     private final ControlsPanel controls = new ControlsPanel();
 
-    public PlayScreen(GameCanvas gc, GameMode mode) {
+    public PlayScreen(App gc, GameMode mode) {
         this.gc = gc;
         world = new World(gc.host, mode);
         world.start();
@@ -126,7 +133,7 @@ public class PlayScreen implements Screen {
             if (Minimap.of(world).isWorldMap()) {
                 // World map zoom: wheel (around the pointer) or the zoom keys (around the view centre)
                 if (gc.mouseH.wheel != 0) {
-                    Minimap.of(world).zoomBy(Math.pow(1.25, -gc.mouseH.wheel), gc.mouseMH.getScreenX(), gc.mouseMH.getScreenY());
+                    Minimap.of(world).zoomBy(Math.pow(1.25, -gc.mouseH.wheel), gc.mouseH.getScreenX(), gc.mouseH.getScreenY());
                 }
                 if (gc.keyH.isPressed(Action.MAP_ZOOM_IN)) {
                     Minimap.of(world).zoomBy(1.5, -1, -1);
@@ -135,7 +142,7 @@ public class PlayScreen implements Screen {
                     Minimap.of(world).zoomBy(1 / 1.5, -1, -1);
                 }
                 // Drag with the left button to move the zoomed map
-                int mx = gc.mouseMH.getScreenX(), my = gc.mouseMH.getScreenY();
+                int mx = gc.mouseH.getScreenX(), my = gc.mouseH.getScreenY();
                 if (gc.mouseH.leftClickPressed && dragging && !DebugPanel.covers(gc)) {
                     Minimap.of(world).panBy(mx - dragX, my - dragY);
                 }
@@ -168,115 +175,114 @@ public class PlayScreen implements Screen {
     }
 
     @Override
-    public void draw(Graphics2D g2) {
-        com.example.app.ui.AwtGfx gfx = new com.example.app.ui.AwtGfx(g2);
-        WorldRenderer.draw(world, gfx);
+    public void draw(Gfx g) {
+        WorldRenderer.draw(world, g);
         if (com.example.app.debug.DevMode.available()) {
-            com.example.app.debug.DebugOverlay.draw(g2, gc, world);
+            com.example.app.debug.DebugOverlay.draw(g, gc, world);
         }
         // The hero panel (H) and the bestiary (B) hide the HUD behind them: stats, minimap, news, abilities, boss bar
         // (4.20.3, the user, #23). Every other menu too since they are all see-through (4.20.32, #36), but the debug panel
         boolean hudHidden = heroPanel || bestiary || camp || shop >= 0 || talk != null || achievements || leaderboard || paused;
         boolean debugPanel = com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.panel && !paused;
-        Shape clip = g2.getClip();
+        Object clip = g.getClip();
         if (debugPanel && !Minimap.of(world).isWorldMap()) {
-            g2.clipRect(0, 0, DebugPanel.x(gc), gc.screenHeight);     // no HUD under the see-through debug panel
+            g.clipRect(0, 0, DebugPanel.x(gc), gc.screenHeight);     // no HUD under the see-through debug panel
         }
         if (world.mode.showHud() && !hudHidden) {
-            Hud.draw(gfx, world);
+            Hud.draw(g, world);
         }
         if (!hudHidden) {
-            ModeHud.drawHud(world.mode, gfx);
+            ModeHud.drawHud(world.mode, g);
         }
-        g2.setClip(clip);
+        g.setClip(clip);
 
         int cx = gc.screenWidth / 2;
         double speed = com.example.app.debug.DebugFlags.gameSpeed;
         if (speed != 1 && com.example.app.debug.DevMode.available() && !paused) {
-            Gui.text(g2, speed <= 0 ? "Frozen (F12, Cheats)" : "Game speed x" + (speed < 1 ? "0.5" : String.valueOf((int) speed)) + " (F12, Cheats)",
-                    14, gc.screenHeight - 100, Gui.SMALL_BOLD, Gui.GOLD);
+            Ui.text(g, speed <= 0 ? "Frozen (F12, Cheats)" : "Game speed x" + (speed < 1 ? "0.5" : String.valueOf((int) speed)) + " (F12, Cheats)",
+                    14, gc.screenHeight - 100, TextStyle.SMALL_BOLD, Ui.GOLD);
         }
         if (world.ending) {
-            Gui.textCentered(g2, world.endTitle, cx, gc.screenHeight / 2 - 40, Gui.TITLE,
-                    world.victory ? Gui.GOLD : new Color(235, 90, 80));
+            Ui.textCentered(g, world.endTitle, cx, gc.screenHeight / 2 - 40, TextStyle.TITLE,
+                    world.victory ? Ui.GOLD : Rgb.of(235, 90, 80));
         }
 
         if (heroPanel) {
-            HeroPanel.draw(gc, g2, world);
+            HeroPanel.draw(gc, g, world);
         }
         if (bestiary) {
-            BestiaryPanel.draw(gc, g2, world);
+            BestiaryPanel.draw(gc, g, world);
         }
         if (shop >= 0) {
-            ShopPanel.draw(gc, g2, world, shop);
+            ShopPanel.draw(gc, g, world, shop);
         }
-        if (camp && !paused && !CampPanel.draw(gc, g2, world)) {
+        if (camp && !paused && !CampPanel.draw(gc, g, world)) {
             camp = false;
         }
-        if (talk != null && !TalkPanel.draw(gc, g2, world, talk)) {
+        if (talk != null && !TalkPanel.draw(gc, g, world, talk)) {
             talk = null;
         }
         if (leaderboard && !paused) {
-            LeaderboardPanel.draw(gc, g2, world);
+            LeaderboardPanel.draw(gc, g, world);
         }
         if (achievements && !paused) {
-            achievements = AchievementsPanel.draw(gc, g2);
+            achievements = AchievementsPanel.draw(gc, g);
         }
 
         if (debugPanel) {
-            DebugPanel.draw(gc, g2, world);
+            DebugPanel.draw(gc, g, world);
         }
 
         if (paused && controls.isOpen()) {
-            controls.draw(gc, g2);
+            controls.draw(gc, g);
         } else if (paused) {
             boolean board = hasLeaderboard();
             // 4.20.49, the user (#44: "I want the total time played in this save shown in the pause menu"): Adventure only (Endless keeps no save)
             AdventureMode save = world.mode instanceof AdventureMode a ? a : null;
             int timeH = save != null ? 22 : 0;
-            Gui.panel(g2, cx - 170, 110, 340, (board ? 412 : 356) + timeH, Gui.PANEL_SEE);
-            Gui.textCentered(g2, "Paused", cx, 160, Gui.H1, Gui.GOLD);
-            if (Gui.button(gc, g2, cx - 130, 190, 260, 44, "Resume", true)) {
+            Ui.panel(g, cx - 170, 110, 340, (board ? 412 : 356) + timeH, Ui.PANEL_SEE);
+            Ui.textCentered(g, "Paused", cx, 160, TextStyle.H1, Ui.GOLD);
+            if (Ui.button(g, gc.keyH, cx - 130, 190, 260, 44, "Resume", true)) {
                 paused = false;
             }
             boolean canSave = world.mode.canSaveRun() && world.player != null && !world.player.dead;
             if (canSave) {
                 // Adventure: the run is kept in the save slot and continues from here next time
-                if (Gui.button(gc, g2, cx - 130, 246, 260, 44, "Save and quit", true)) {
+                if (Ui.button(g, gc.keyH, cx - 130, 246, 260, 44, "Save and quit", true)) {
                     world.mode.saveRun();
                     gc.setScreen(new SaveSlotsScreen(gc));
                 }
-            } else if (Gui.button(gc, g2, cx - 130, 246, 260, 44, "Quit to title", true)) {
+            } else if (Ui.button(g, gc.keyH, cx - 130, 246, 260, 44, "Quit to title", true)) {
                 world.commitRun();
                 gc.showTitle();
             }
-            if (Gui.button(gc, g2, cx - 130, 302, 108, 44, "Controls", true)) {
+            if (Ui.button(g, gc.keyH, cx - 130, 302, 108, 44, "Controls", true)) {
                 controls.open();
             }
-            if (Gui.button(gc, g2, cx - 16, 302, 146, 44, "Achievements", true)) {
+            if (Ui.button(g, gc.keyH, cx - 16, 302, 146, 44, "Achievements", true)) {
                 paused = false;
                 achievements = true;
             }
             if (world.mode instanceof AdventureMode adv && adv.canEndCycle()) {
                 // The Ember Dragon fell during this run: ending it starts the next cycle
                 int next = SaveData.get().cycle + 2;
-                if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "End run (start cycle " + next + ")", world.player != null)) {
+                if (Ui.button(g, gc.keyH, cx - 130, 358, 260, 44, "End run (start cycle " + next + ")", world.player != null)) {
                     paused = false;
                     adv.endCycleRun();
                 }
-            } else if (Gui.button(gc, g2, cx - 130, 358, 260, 44, "Abandon run", world.player != null)) {
+            } else if (Ui.button(g, gc.keyH, cx - 130, 358, 260, 44, "Abandon run", world.player != null)) {
                 paused = false;
                 world.endRun(false, "Run abandoned");
             }
-            if (board && Gui.button(gc, g2, cx - 130, 414, 260, 44, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true)) {
+            if (board && Ui.button(g, gc.keyH, cx - 130, 414, 260, 44, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true)) {
                 paused = false;
                 leaderboard = true;
             }
             if (save != null) {
-                Gui.textCentered(g2, "Time played in this save: " + com.example.app.game.RunStats.formatDuration(save.totalPlayTime()), cx, board ? 494 : 438, Gui.SMALL_BOLD, Gui.TEXT);
+                Ui.textCentered(g, "Time played in this save: " + com.example.app.game.RunStats.formatDuration(save.totalPlayTime()), cx, board ? 494 : 438, TextStyle.SMALL_BOLD, Ui.TEXT);
             }
-            Gui.textCentered(g2, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
-                    cx, (board ? 494 : 438) + timeH, Gui.SMALL, Gui.MUTED);
+            Ui.textCentered(g, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH),
+                    cx, (board ? 494 : 438) + timeH, TextStyle.SMALL, Ui.MUTED);
         }
     }
 

@@ -48,6 +48,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   MouseMotionHandler's), `handler.Keybinds` and `core.Keys` (Java's key codes and English names) are core; the desktop's
   handlers feed AWT's events. libGDX: `GdxInput extends Keyboard` with a GLFW key callback chained to libGDX's, keys
   turned into AWT's codes for the player's layout (`glfwGetKeyName`), the mouse through an InputProcessor. Checked: Swing draws the same pictures as 5.2.1 byte for byte (idle in zone 4: 16/16 pictures, 45/45 fingerprints; the world map script with keys, drag and a click: 26/26, 45/45; Endless runs that end: 49/49, 114/114); the core's 117 key codes and English names equal Java's KeyEvent (a check program); libGDX plays the world map script as Swing does (45/45 fingerprints), its keys injected by their Java codes; on this PC's AZERTY layout the libGDX keys come out as AWT's (the key that writes M is M, A is A, the number row 1-0, the pad's + Num +); core builds with Java's base module only.
+- 5.2.3 = the menus and screens: `screen/*` (title, save slots, camp, world build, play, run end and every panel) and
+  `debug/*` (autopilot, debug panel and overlay, dev keys, log capture) moved to core with git mv and draw through
+  `core.Gfx`; `screen/App` is the shared game (GameCanvas's screens, keys and autopilot); Swing's `GameCanvas.Game` and
+  libGDX's `GdxGame.Game` extend it; `ui.Gui` and `GdxBench` are gone. Checked: Swing draws the same pictures as 5.2.2 byte for byte: the title with clicks (9/9), the save slots with the rival picker and the delete dialog (7/7), the camp screen (2/2), idle in zone 4 (16/16 pictures, 45/45 fingerprints), the world map script (26/26, 45/45), Endless runs that end (49/49, 114/114), and 23 menus drawn over a frozen seeded world (pause, controls, achievements, camp, heroes, bestiary, shop, talk, leaderboard, run end, the 10 debug tabs) equal but for live values (FPS, worst frame, heap, the log's last line); libGDX plays the same games as Swing (45/45, 45/45, 114/114 fingerprints) and draws the same menus, every text inside its panel; 0 exceptions; core builds with Java's base module only; every string literal as 5.2.2's but Gui's gone font name and the new monospace family.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -143,6 +147,17 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.3: one `App` for both builds: the screens call `gc.quit()`, `gc.closeWindow()`, `gc.savePicture(f)` and the hooks
+  (music, fullscreen, the map editor), never Swing or libGDX. The autopilot ends with `gc.quit()`: libGDX then leaves
+  its loop with Gdx.app.exit and the process ends with code 0. `Gfx.setGradient` (two colours along a line: Swing's
+  GradientPaint, libGDX's colour per vertex) draws the screens' backgrounds. Texts that do not fit in the pixel font
+  give way only then: `Ui.button` (label one size smaller, then cut), `Ui.textFit` / `Ui.textCenteredFit` (two lines cut
+  at the space that makes the longer line shortest), `Ui.fit` before a column (camp descriptions before their pips, save
+  slot lines before Delete); the camp screen's save name moves after the title only where the title would cover its
+  first letter (Swing's 207 px title ends 1 px past it, as in 5.2.2).
+- Menu pictures over a frozen world: `build/bench/tmp/menu3.sh <snap> <old|new> <name>` (Swing) and `gmenu3.sh <snap>
+  <name>` (libGDX) open 23 menus over the autopilot's world frozen at 14 s (seed 1, add-opens): Swing builds compare
+  byte for byte (live FPS, heap and log lines aside), libGDX's are looked at for cut or overlapping text.
 - 5.2.2: keys as Java's codes on both builds: `GLFW.glfwGetKeyName(key, scancode)` gives the character the layout writes
   with a key; a letter, digit or sign becomes AWT's code for it, other keys keep their place. On AZERTY: GLFW's ';' key
   writes 'm' (VK_M), 'Q' writes 'a' (VK_A), the number row writes & é " ' ... but AWT (Windows) gives VK_1-VK_0 there, so
@@ -184,6 +199,12 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
 
 ## What didn't work
+- 5.2.3: the first libGDX menu pictures showed the pixel font running out of panels (shop, talk, camp subtitles, the
+  save slots' lines under Delete, camp descriptions over their pips, hero hints); fixed by the fallbacks above. A
+  first camp fix (`max(230, title end + 12)`) moved Swing's save name too (its title ends at 231): caught by the byte
+  comparison, now only where the title covers the name's first letter. Menu pictures from the save's run clock were
+  not reproducible (it adds up across runs): frozen on the autopilot's own time instead. `Gdx.app.getApplicationListener()`
+  outside the loop is null: the libGDX menu tool calls it inside `postRunnable`.
 - 5.2.1: in the pixel font the panel keys line ran over the ability slots, the world map's title over its zoom hint,
   and long banners ("Achievement unlocked: ..." at 24 px) would leave the view; fixed by layouts that give way only when
   the text does not fit. A regex turned Keybinds.first into input.name inside a qualified name

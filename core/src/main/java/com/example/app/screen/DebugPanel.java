@@ -1,7 +1,10 @@
 package com.example.app.screen;
 
-import com.example.app.ui.AwtColor;
-import com.example.app.GameCanvas;
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.Text;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.debug.AutoPilot;
 import com.example.app.debug.DebugFlags;
 import com.example.app.debug.DebugOverlay;
@@ -15,10 +18,8 @@ import com.example.app.game.SaveData;
 import com.example.app.game.Tuning;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
-import com.example.app.handler.KeyHandler;
-import com.example.app.ui.Gui;
+import com.example.app.handler.Keyboard;
 
-import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,6 +32,8 @@ import java.util.Locale;
 public final class DebugPanel {
 
     public static final String[] TABS = {"Cheats", "Army", "Spawn", "World", "Overlays", "Autopilot", "Tools", "Log", "Bots", "Tune"};
+    /** The logs' font (a new java.awt.Font of the same family and size each frame until 5.2.2). */
+    private static final TextStyle MONO = TextStyle.mono(12);
     private static int tab;
     /** Spawn tab: species filter, scroll, selection and pack size. */
     private static final StringBuilder search = new StringBuilder();
@@ -52,17 +55,17 @@ public final class DebugPanel {
     private DebugPanel() {
     }
 
-    public static int x(GameCanvas gc) {
+    public static int x(App gc) {
         return gc.screenWidth - W - 8;
     }
 
     /** Pointer over the panel: the game ignores the wheel and clicks there. */
-    public static boolean covers(GameCanvas gc) {
-        return DevMode.panel && gc.mouseMH.getScreenX() >= x(gc);
+    public static boolean covers(App gc) {
+        return DevMode.panel && gc.mouseH.getScreenX() >= x(gc);
     }
 
     /** Before the world update: wheel, typing, teleport clicks in the game view. */
-    public static void update(GameCanvas gc, World w) {
+    public static void update(App gc, World w) {
         if (!DevMode.panel) {
             if (typing) {
                 typing = false;
@@ -76,9 +79,9 @@ public final class DebugPanel {
         }
         if (typing) {
             int c = gc.keyH.getLastKeyCode();
-            if (c == KeyHandler.ERASE && search.length() > 0) {
+            if (c == Keyboard.ERASE && search.length() > 0) {
                 search.setLength(search.length() - 1);
-            } else if (c == '\n' || c == KeyHandler.ESCAPE) {
+            } else if (c == '\n' || c == Keyboard.ESCAPE) {
                 typing = false;
             } else if (c >= 32 && c < 127 && search.length() < 20) {
                 search.append((char) c);
@@ -89,18 +92,18 @@ public final class DebugPanel {
         if (teleportArmed && !covers(gc) && gc.mouseH.leftClickClicked && w.player != null) {
             gc.mouseH.consumeLeftClick();
             teleportArmed = false;
-            double tx = w.camera.getCameraWorldX() + gc.mouseMH.getScreenX();
-            double ty = w.camera.getCameraWorldY() + gc.mouseMH.getScreenY();
+            double tx = w.camera.getCameraWorldX() + gc.mouseH.getScreenX();
+            double ty = w.camera.getCameraWorldY() + gc.mouseH.getScreenY();
             DevTools.teleport(w, tx, ty);
         }
     }
 
-    public static void draw(GameCanvas gc, Graphics2D g, World w) {
+    public static void draw(App gc, Gfx g, World w) {
         int x = x(gc), y = 8, h = gc.screenHeight - 16;
         // 4.20.32 (the user, #36): see-through like the other menus; the HUD is not drawn under it (PlayScreen)
-        Gui.panel(g, x, y, W, h, Gui.PANEL_SEE);
-        Gui.text(g, "Debug (F12)   overlays F10", x + 14, y + 24, Gui.BODY_BOLD, new Color(120, 230, 140));
-        Gui.textRight(g, gc.getFps() + " FPS", x + W - 14, y + 24, Gui.SMALL_BOLD, Gui.TEXT);
+        Ui.panel(g, x, y, W, h, Ui.PANEL_SEE);
+        Ui.text(g, "Debug (F12)   overlays F10", x + 14, y + 24, TextStyle.BODY_BOLD, Rgb.of(120, 230, 140));
+        Ui.textRight(g, gc.getFps() + " FPS", x + W - 14, y + 24, TextStyle.SMALL_BOLD, Ui.TEXT);
         int bw = (W - 28 - 3 * 6) / 4;
         for (int i = 0; i < TABS.length; i++) {
             int bx = x + 14 + (i % 4) * (bw + 6), by = y + 36 + (i / 4) * 30;
@@ -133,22 +136,21 @@ public final class DebugPanel {
     // ------------------------------------------------------------------ widgets
 
     /** A compact button (small bold font); the current tab and on switches are drawn gold. */
-    private static boolean btn(GameCanvas gc, Graphics2D g, int x, int y, int w, String label, boolean enabled) {
+    private static boolean btn(App gc, Gfx g, int x, int y, int w, String label, boolean enabled) {
         return btn(gc, g, x, y, w, label, enabled, label.startsWith("[x]") || label.equals(TABS[tab]));
     }
 
-    private static boolean btn(GameCanvas gc, Graphics2D g, int x, int y, int w, String label, boolean enabled, boolean gold) {
-        boolean hover = enabled && Gui.hover(gc, x, y, w, 24);
-        g.setColor(!enabled ? Gui.BUTTON_DISABLED : (hover ? Gui.BUTTON_HOVER : Gui.BUTTON));
+    private static boolean btn(App gc, Gfx g, int x, int y, int w, String label, boolean enabled, boolean gold) {
+        boolean hover = enabled && Ui.hover(gc.keyH, x, y, w, 24);
+        g.setColor(!enabled ? Ui.BUTTON_DISABLED : (hover ? Ui.BUTTON_HOVER : Ui.BUTTON));
         g.fillRoundRect(x, y, w, 24, 8, 8);
-        g.setColor(hover ? Gui.GOLD : new Color(110, 110, 120));
+        g.setColor(hover ? Ui.GOLD : Rgb.of(110, 110, 120));
         g.drawRoundRect(x, y, w, 24, 8, 8);
-        Font f = Gui.SMALL_BOLD;
+        TextStyle f = TextStyle.SMALL_BOLD;
         g.setFont(f);
-        String s = Gui.fit(g, label, f, w - 8);
-        FontMetrics fm = g.getFontMetrics();
-        g.setColor(enabled ? (gold ? Gui.GOLD : Gui.TEXT) : Gui.MUTED);
-        g.drawString(s, x + (w - fm.stringWidth(s)) / 2, y + 17);
+        String s = Ui.fit(g, label, f, w - 8);
+        g.setColor(enabled ? (gold ? Ui.GOLD : Ui.TEXT) : Ui.MUTED);
+        g.drawString(s, x + (w - g.stringWidth(s)) / 2, y + 17);
         if (hover && gc.mouseH.leftClickClicked) {
             gc.mouseH.consumeLeftClick();
             return true;
@@ -156,23 +158,23 @@ public final class DebugPanel {
         return false;
     }
 
-    private static boolean toggle(GameCanvas gc, Graphics2D g, int x, int y, int w, String label, boolean value) {
+    private static boolean toggle(App gc, Gfx g, int x, int y, int w, String label, boolean value) {
         boolean click = btn(gc, g, x, y, w, (value ? "[x] " : "[ ] ") + label, true);
         return click != value;
     }
 
-    private static boolean button(GameCanvas gc, Graphics2D g, int x, int y, int w, String label) {
+    private static boolean button(App gc, Gfx g, int x, int y, int w, String label) {
         return btn(gc, g, x, y, w, label, true);
     }
 
-    private static void label(Graphics2D g, String s, int x, int y) {
-        g.setFont(Gui.SMALL);
-        Gui.text(g, Gui.fit(g, s, Gui.SMALL, W - 28), x, y, Gui.SMALL, Gui.MUTED);
+    private static void label(Gfx g, String s, int x, int y) {
+        g.setFont(TextStyle.SMALL);
+        Ui.text(g, Ui.fit(g, s, TextStyle.SMALL, W - 28), x, y, TextStyle.SMALL, Ui.MUTED);
     }
 
     // ------------------------------------------------------------------ tabs
 
-    private static void cheats(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void cheats(App gc, Gfx g, World w, Rect r) {
         int half = (r.w - 8) / 2, x2 = r.x + half + 8, y = r.y;
         DebugFlags.god = toggle(gc, g, r.x, y, half, "God mode", DebugFlags.god);
         DebugFlags.fastMove = toggle(gc, g, x2, y, half, "Hold C: run x4", DebugFlags.fastMove);
@@ -186,7 +188,7 @@ public final class DebugPanel {
         }
         y += 32;
         // 4.20.44 (the user, #39): the shaman's level goes up and down, and the game's speed
-        Gui.text(g, "Your level " + w.level, r.x, y + 17, Gui.SMALL_BOLD, Gui.TEXT);
+        Ui.text(g, "Your level " + w.level, r.x, y + 17, TextStyle.SMALL_BOLD, Ui.TEXT);
         int lw = (r.w - 92 - 5 * 4) / 6;
         for (int i = 0; i < LEVEL_STEPS.length; i++) {
             if (button(gc, g, r.x + 92 + i * (lw + 4), y, lw, (LEVEL_STEPS[i] > 0 ? "+" : "") + LEVEL_STEPS[i]) && alive) {
@@ -194,7 +196,7 @@ public final class DebugPanel {
             }
         }
         y += 32;
-        Gui.text(g, "Game speed", r.x, y + 17, Gui.SMALL_BOLD, DebugFlags.gameSpeed != 1 ? Gui.GOLD : Gui.TEXT);
+        Ui.text(g, "Game speed", r.x, y + 17, TextStyle.SMALL_BOLD, DebugFlags.gameSpeed != 1 ? Ui.GOLD : Ui.TEXT);
         int first = 64, sw = (r.w - 92 - first - 4 * 4) / 4;
         for (int i = 0; i < SPEEDS.length; i++) {
             if (btn(gc, g, i == 0 ? r.x + 92 : r.x + 96 + first + (i - 1) * (sw + 4), y, i == 0 ? first : sw, SPEED_NAMES[i], true, DebugFlags.gameSpeed == SPEEDS[i])) {
@@ -205,9 +207,9 @@ public final class DebugPanel {
         // The shaman's damage per hit (4.20.20)
         y += 32;
         double atk = DebugFlags.shamanAttack;
-        Gui.text(g, "Shaman attack" + (alive ? ": " + stat(w.player.dmg) + " per hit" : "")
-                + (atk != 1 ? "  (x" + (atk < 100 ? String.format(Locale.ROOT, "%.2f", atk) : Gui.num(atk)) + ")" : ""), r.x, y + 10,
-                Gui.SMALL_BOLD, atk != 1 ? Gui.GOLD : Gui.TEXT);
+        Ui.text(g, "Shaman attack" + (alive ? ": " + stat(w.player.dmg) + " per hit" : "")
+                + (atk != 1 ? "  (x" + (atk < 100 ? String.format(Locale.ROOT, "%.2f", atk) : Text.num(atk)) + ")" : ""), r.x, y + 10,
+                TextStyle.SMALL_BOLD, atk != 1 ? Ui.GOLD : Ui.TEXT);
         y += 18;
         int aw = (r.w - 5 * 4) / 6;
         for (int i = 0; i < ATTACK_FACTORS.length; i++) {
@@ -253,7 +255,7 @@ public final class DebugPanel {
         }
         y += 40;
         label(g, String.format(Locale.ROOT, "xp %s / %s   army %d / %d   essence (camp) %s",
-                Gui.num(w.xp), Gui.num(w.xpForNext()), w.army.size(), w.army.cap, Gui.num(save.essence)), r.x, y);
+                Text.num(w.xp), Text.num(w.xpForNext()), w.army.size(), w.army.cap, Text.num(save.essence)), r.x, y);
         y += 18;
         label(g, "Camp ranks apply when the next run starts.", r.x, y);
     }
@@ -273,7 +275,7 @@ public final class DebugPanel {
      * Army tab (4.20.44, the user, #39): "add possibility to kill our army and fill our army with what we want, also add
      * which specie we want to our army", and the level of its heroes.
      */
-    private static void army(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void army(App gc, Gfx g, World w, Rect r) {
         int y = speciesList(gc, g, r, r.y, Math.max(4, (r.h - 250) / 20), false);
         AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
         boolean alive = w.player != null && !w.player.dead, can = t != null && alive;
@@ -300,8 +302,8 @@ public final class DebugPanel {
         y += 34;
         boolean unlocked = t != null && w.heroes.isUnlocked(t);
         int level = unlocked ? w.heroes.level(t) : 0;
-        Gui.text(g, t == null ? "Hero level" : "Hero " + t.displayName + (unlocked ? String.format(Locale.ROOT, ": level %d, strength x%.1f",
-                level, com.example.app.game.HeroRoster.strength(level)) : ": locked"), r.x, y + 12, Gui.SMALL_BOLD, unlocked ? Gui.GOLD : Gui.TEXT);
+        Ui.text(g, t == null ? "Hero level" : "Hero " + t.displayName + (unlocked ? String.format(Locale.ROOT, ": level %d, strength x%.1f",
+                level, com.example.app.game.HeroRoster.strength(level)) : ": locked"), r.x, y + 12, TextStyle.SMALL_BOLD, unlocked ? Ui.GOLD : Ui.TEXT);
         y += 18;
         int hw = (r.w - 5 * 4) / 6, max = com.example.app.game.HeroRoster.MAX_LEVEL;
         int[] to = {0, level - 10, level - 1, level + 1, level + 10, max};
@@ -316,22 +318,22 @@ public final class DebugPanel {
         if (btn(gc, g, r.x, y, half, out ? "Call this hero back" : "Deploy this hero", can)) {
             DevTools.toggleHero(w, t);
         }
-        Gui.textRight(g, "Heroes " + w.heroes.deployedCount() + " / " + com.example.app.game.HeroRoster.MAX_DEPLOYED, r.x + r.w - 4, y + 17, Gui.SMALL, Gui.MUTED);
+        Ui.textRight(g, "Heroes " + w.heroes.deployedCount() + " / " + com.example.app.game.HeroRoster.MAX_DEPLOYED, r.x + r.w - 4, y + 17, TextStyle.SMALL, Ui.MUTED);
         y += 34;
         label(g, DevTools.armyNote.isEmpty() ? "Hero levels are kept in your save." : DevTools.armyNote, r.x, y + 8);
     }
 
-    private static void spawn(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void spawn(App gc, Gfx g, World w, Rect r) {
         int y = speciesList(gc, g, r, r.y, Math.max(4, (r.h - 200) / 20), false);
         AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
         label(g, t == null ? "Click a species." : "Selected: " + t.displayName + String.format(Locale.ROOT,
-                "  (wild %s hp, %s dmg)", Gui.num(t.hp), Gui.num(t.dmg)), r.x, y + 4);
+                "  (wild %s hp, %s dmg)", Text.num(t.hp), Text.num(t.dmg)), r.x, y + 4);
         y += 14;
         int third = (r.w - 16) / 3;
         if (button(gc, g, r.x, y, 40, "-")) {
             packCount = Math.max(1, packCount - 1);
         }
-        Gui.textCentered(g, "x" + packCount, r.x + 60, y + 18, Gui.BODY_BOLD, Gui.TEXT);
+        Ui.textCentered(g, "x" + packCount, r.x + 60, y + 18, TextStyle.BODY_BOLD, Ui.TEXT);
         if (button(gc, g, r.x + 80, y, 40, "+")) {
             packCount = Math.min(40, packCount + 1);
         }
@@ -355,7 +357,7 @@ public final class DebugPanel {
         }
         y += 42;
         if (!DevTools.oddsTitle.isEmpty()) {
-            Gui.text(g, DevTools.oddsText, r.x, y, Gui.SMALL_BOLD, Gui.GOLD);
+            Ui.text(g, DevTools.oddsText, r.x, y, TextStyle.SMALL_BOLD, Ui.GOLD);
             label(g, DevTools.oddsTitle, r.x, y + 16);
             label(g, DevTools.oddsSide, r.x, y + 32);
         } else {
@@ -368,13 +370,13 @@ public final class DebugPanel {
      * Search box and species list (Spawn and Tune tabs share the search and the selection): `rows` rows from y, only
      * the hand-tuned species when tunedOnly. Returns the y below it.
      */
-    private static int speciesList(GameCanvas gc, Graphics2D g, Rect r, int y, int rows, boolean tunedOnly) {
+    private static int speciesList(App gc, Gfx g, Rect r, int y, int rows, boolean tunedOnly) {
         // Search box
-        g.setColor(typing ? new Color(60, 70, 95) : Gui.BUTTON);
+        g.setColor(typing ? Rgb.of(60, 70, 95) : Ui.BUTTON);
         g.fillRoundRect(r.x, y, r.w, 26, 8, 8);
-        Gui.text(g, "Search: " + search + (typing && (System.currentTimeMillis() / 400) % 2 == 0 ? "_" : ""), r.x + 8, y + 18,
-                Gui.SMALL_BOLD, Gui.TEXT);
-        if (Gui.hover(gc, r.x, y, r.w, 26) && gc.mouseH.leftClickClicked) {
+        Ui.text(g, "Search: " + search + (typing && (System.currentTimeMillis() / 400) % 2 == 0 ? "_" : ""), r.x + 8, y + 18,
+                TextStyle.SMALL_BOLD, Ui.TEXT);
+        if (Ui.hover(gc.keyH, r.x, y, r.w, 26) && gc.mouseH.leftClickClicked) {
             gc.mouseH.consumeLeftClick();
             typing = !typing;
             gc.keyH.capturing = typing;
@@ -390,8 +392,8 @@ public final class DebugPanel {
             AnimalType t = list.get(scroll + i);
             int ry = y + i * rowH;
             boolean sel = t.ordinal() == selected;
-            if (sel || Gui.hover(gc, r.x, ry, r.w, rowH)) {
-                g.setColor(sel ? new Color(90, 110, 150) : new Color(50, 58, 75));
+            if (sel || Ui.hover(gc.keyH, r.x, ry, r.w, rowH)) {
+                g.setColor(sel ? Rgb.of(90, 110, 150) : Rgb.of(50, 58, 75));
                 g.fillRect(r.x, ry, r.w, rowH);
                 if (!sel && gc.mouseH.leftClickClicked) {
                     gc.mouseH.consumeLeftClick();
@@ -399,8 +401,8 @@ public final class DebugPanel {
                 }
             }
             String kind = t.boss ? (AnimalType.bossOfZone(t.zone) == t ? "boss" : "mini boss") : (t.isElite() ? "elite" : "");
-            Gui.text(g, String.format(Locale.ROOT, "z%d  %s", t.zone + 1, t.displayName), r.x + 6, ry + 15, Gui.SMALL, Gui.TEXT);
-            Gui.textRight(g, kind + "  " + t.id, r.x + r.w - 6, ry + 15, Gui.SMALL, Gui.MUTED);
+            Ui.text(g, String.format(Locale.ROOT, "z%d  %s", t.zone + 1, t.displayName), r.x + 6, ry + 15, TextStyle.SMALL, Ui.TEXT);
+            Ui.textRight(g, kind + "  " + t.id, r.x + r.w - 6, ry + 15, TextStyle.SMALL, Ui.MUTED);
         }
         y += rows * rowH + 8;
         return y;
@@ -424,7 +426,7 @@ public final class DebugPanel {
      * Tune tab (4.19.0, the user): health, damage and wild pack size of the selected species, for its wild state, its
      * army copy and its hero, by hand. Changes apply at once to the creatures in the world; Save writes tuning.csv.
      */
-    private static void tune(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void tune(App gc, Gfx g, World w, Rect r) {
         int y = speciesList(gc, g, r, r.y, Math.max(4, Math.min(8, (r.h - 330) / 20)), tunedOnly);
         AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
         if (t == null) {
@@ -433,8 +435,8 @@ public final class DebugPanel {
         } else {
             String kind = t.boss ? (AnimalType.bossOfZone(t.zone) == t ? "boss" : "mini boss") : (t.isElite() ? "elite" : "regular");
             String where = t.zone < Tuning.SANDBOX_ZONES ? ", sandbox" : ", auto tuned";
-            Gui.text(g, Gui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + where + ")", Gui.SMALL_BOLD, r.w), r.x, y + 6,
-                    Gui.SMALL_BOLD, Gui.GOLD);
+            Ui.text(g, Ui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + where + ")", TextStyle.SMALL_BOLD, r.w), r.x, y + 6,
+                    TextStyle.SMALL_BOLD, Ui.GOLD);
             y += 14;
             int table = y;
             if (tuneBody) {
@@ -446,29 +448,29 @@ public final class DebugPanel {
             double[] hps = {t.hp, t.tamedHp, t.heroHp}, dmgs = {t.dmg, t.tamedDmg, t.heroDmg};
             int c0 = r.x + 74, cw = 104;
             if (!tuneBody) {
-                Gui.text(g, "Health", c0 + 4, y + 8, Gui.SMALL, Gui.MUTED);
-                Gui.text(g, "Damage", c0 + cw + 8, y + 8, Gui.SMALL, Gui.MUTED);
-                Gui.textRight(g, "Power", r.x + r.w - 4, y + 8, Gui.SMALL, Gui.MUTED);
+                Ui.text(g, "Health", c0 + 4, y + 8, TextStyle.SMALL, Ui.MUTED);
+                Ui.text(g, "Damage", c0 + cw + 8, y + 8, TextStyle.SMALL, Ui.MUTED);
+                Ui.textRight(g, "Power", r.x + r.w - 4, y + 8, TextStyle.SMALL, Ui.MUTED);
             }
             y += 12;
             for (int v = 0; v < 3 && !tuneBody; v++) {
-                Gui.text(g, VARIANTS[v], r.x, y + 16, Gui.SMALL_BOLD, Gui.TEXT);
+                Ui.text(g, VARIANTS[v], r.x, y + 16, TextStyle.SMALL_BOLD, Ui.TEXT);
                 for (int c = 0; c < 2; c++) {
                     int cell = v * 2 + c, cx = c0 + c * (cw + 4);
                     boolean on = cell == tuneCell || (tuneBoth && cell / 2 == tuneCell / 2);
-                    g.setColor(on ? new Color(90, 110, 150) : Gui.BUTTON);
+                    g.setColor(on ? Rgb.of(90, 110, 150) : Ui.BUTTON);
                     g.fillRoundRect(cx, y, cw, 22, 6, 6);
                     double m = t.tune[cell];
                     String s = stat(c == 0 ? hps[v] : dmgs[v]) + String.format(Locale.ROOT, "  x%.2f", m);
-                    Gui.text(g, Gui.fit(g, s, Gui.SMALL, cw - 8), cx + 5, y + 15, Gui.SMALL, m != 1 ? Gui.GOLD : Gui.TEXT);
-                    if (Gui.hover(gc, cx, y, cw, 22) && gc.mouseH.leftClickClicked) {
+                    Ui.text(g, Ui.fit(g, s, TextStyle.SMALL, cw - 8), cx + 5, y + 15, TextStyle.SMALL, m != 1 ? Ui.GOLD : Ui.TEXT);
+                    if (Ui.hover(gc.keyH, cx, y, cw, 22) && gc.mouseH.leftClickClicked) {
                         gc.mouseH.consumeLeftClick();
                         tuneCell = cell;
                     }
                 }
                 double p = Progression.power(hps[v], dmgs[v] / t.atk) / ref;
-                Gui.textRight(g, p >= 100 ? String.format(Locale.ROOT, "x%.0f", p) : String.format(Locale.ROOT, "x%.2f", p),
-                        r.x + r.w - 4, y + 15, Gui.SMALL, Gui.TEXT);
+                Ui.textRight(g, p >= 100 ? String.format(Locale.ROOT, "x%.0f", p) : String.format(Locale.ROOT, "x%.2f", p),
+                        r.x + r.w - 4, y + 15, TextStyle.SMALL, Ui.TEXT);
                 y += 26;
             }
             int half = (r.w - 8) / 2;
@@ -510,8 +512,8 @@ public final class DebugPanel {
             y += 30;
             // Wild pack size (new packs)
             boolean packTuned = t.tunePackMin > 0;
-            Gui.text(g, String.format(Locale.ROOT, "Wild pack %d-%d", t.packMin, t.packMax), r.x, y + 16, Gui.SMALL_BOLD,
-                    packTuned ? Gui.GOLD : Gui.TEXT);
+            Ui.text(g, String.format(Locale.ROOT, "Wild pack %d-%d", t.packMin, t.packMax), r.x, y + 16, TextStyle.SMALL_BOLD,
+                    packTuned ? Ui.GOLD : Ui.TEXT);
             int bx = r.x + 118;
             String[] pl = {"min -", "min +", "max -", "max +"};
             for (int i = 0; i < 4; i++) {
@@ -536,24 +538,24 @@ public final class DebugPanel {
         for (AnimalType s : AnimalType.values()) {
             tuned += Tuning.tuned(s) ? 1 : 0;
         }
-        Gui.textRight(g, tuned + " species tuned", r.x + r.w - 4, y + 17, Gui.SMALL, Gui.MUTED);
+        Ui.textRight(g, tuned + " species tuned", r.x + r.w - 4, y + 17, TextStyle.SMALL, Ui.MUTED);
         y += 30;
         label(g, Tuning.lastSave.isEmpty() ? "Zones 1-2 = your sandbox: Save, then Tools > tune." : Tuning.lastSave, r.x, y + 6);
     }
 
     /** Tune tab, second page (4.20.44, the user, #39): attack speed, movement speed, reach and size, one row each (click to pick). */
-    private static void bodyCells(GameCanvas gc, Graphics2D g, World w, AnimalType t, Rect r, int y) {
+    private static void bodyCells(App gc, Gfx g, World w, AnimalType t, Rect r, int y) {
         String[] values = {String.format(Locale.ROOT, "a hit every %.2f s", t.atk), String.format(Locale.ROOT, "%.1f tiles a second", t.speed / w.ts),
                 String.format(Locale.ROOT, "%.2f tiles", t.reach), String.format(Locale.ROOT, "%.2f tiles", t.size)};
         for (int i = 0; i < BODY_NAMES.length; i++) {
             int cell = Tuning.ATTACK_SPEED + i, ry = y + i * 22;
             double m = t.tune[cell];
-            g.setColor(cell == tuneCell ? new Color(90, 110, 150) : Gui.BUTTON);
+            g.setColor(cell == tuneCell ? Rgb.of(90, 110, 150) : Ui.BUTTON);
             g.fillRoundRect(r.x, ry, r.w, 20, 6, 6);
-            Gui.text(g, BODY_NAMES[i], r.x + 6, ry + 14, Gui.SMALL_BOLD, Gui.TEXT);
-            Gui.text(g, values[i], r.x + 126, ry + 14, Gui.SMALL, Gui.TEXT);
-            Gui.textRight(g, String.format(Locale.ROOT, "x%.2f", m), r.x + r.w - 6, ry + 14, Gui.SMALL, m != 1 ? Gui.GOLD : Gui.TEXT);
-            if (Gui.hover(gc, r.x, ry, r.w, 20) && gc.mouseH.leftClickClicked) {
+            Ui.text(g, BODY_NAMES[i], r.x + 6, ry + 14, TextStyle.SMALL_BOLD, Ui.TEXT);
+            Ui.text(g, values[i], r.x + 126, ry + 14, TextStyle.SMALL, Ui.TEXT);
+            Ui.textRight(g, String.format(Locale.ROOT, "x%.2f", m), r.x + r.w - 6, ry + 14, TextStyle.SMALL, m != 1 ? Ui.GOLD : Ui.TEXT);
+            if (Ui.hover(gc.keyH, r.x, ry, r.w, 20) && gc.mouseH.leftClickClicked) {
                 gc.mouseH.consumeLeftClick();
                 tuneCell = cell;
             }
@@ -562,10 +564,10 @@ public final class DebugPanel {
 
     /** A stat with a decimal under 100 (a mouse hits for 5.2), else the game's short form (1.09K). */
     private static String stat(double v) {
-        return v < 100 ? String.format(Locale.ROOT, "%.1f", v) : Gui.num(v);
+        return v < 100 ? String.format(Locale.ROOT, "%.1f", v) : Text.num(v);
     }
 
-    private static void world(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void world(App gc, Gfx g, World w, Rect r) {
         int half = (r.w - 8) / 2, x2 = r.x + half + 8, y = r.y;
         label(g, String.format(Locale.ROOT, "Clock %02d:%02d, day %d", (int) w.clockHours(), (int) (w.clockHours() * 60) % 60, w.day()), r.x, y + 12);
         y += 20;
@@ -612,7 +614,7 @@ public final class DebugPanel {
             DebugFlags.phoenixRespawn = 300;
         }
         y += 38;
-        Gui.text(g, "Teleport", r.x, y + 12, Gui.SMALL_BOLD, Gui.GOLD);
+        Ui.text(g, "Teleport", r.x, y + 12, TextStyle.SMALL_BOLD, Ui.GOLD);
         y += 18;
         if (button(gc, g, r.x, y, r.w, teleportArmed ? "Click in the game view..." : "Teleport: next click in the game view")) {
             teleportArmed = !teleportArmed;
@@ -636,7 +638,7 @@ public final class DebugPanel {
         }
     }
 
-    private static void overlays(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void overlays(App gc, Gfx g, World w, Rect r) {
         int y = r.y;
         DevMode.overlays = toggle(gc, g, r.x, y, r.w, "Overlays and every number (F10)", DevMode.overlays);
         y += 36;
@@ -653,7 +655,7 @@ public final class DebugPanel {
         }
     }
 
-    private static void autopilot(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void autopilot(App gc, Gfx g, World w, Rect r) {
         int y = r.y;
         AutoPilot ap = gc.getAutoPilot();
         label(g, ap == null ? "Autopilot: off" : "Autopilot: " + ap.mode() + (ap.isLive() ? " (started here)" : " (from the launch flags)"), r.x, y + 12);
@@ -700,7 +702,7 @@ public final class DebugPanel {
         label(g, "Click script (-Djn.autopilot.clicks): " + (script.isEmpty() ? "none" : script), r.x, y);
     }
 
-    private static void tools(GameCanvas gc, Graphics2D g, Rect r) {
+    private static void tools(App gc, Gfx g, Rect r) {
         int y = r.y;
         label(g, "Balance simulator (separate process, the game keeps running):", r.x, y + 12);
         y += 20;
@@ -733,7 +735,7 @@ public final class DebugPanel {
         lines(g, new Rect(r.x, y, r.w, r.h - (y - r.y)), DevTools.toolOutput(), DevTools.toolStatus());
     }
 
-    private static void bots(GameCanvas gc, Graphics2D g, World w, Rect r) {
+    private static void bots(App gc, Gfx g, World w, Rect r) {
         int y = r.y;
         boolean pages = w.bots.size() > 3;
         int pw = pages ? 96 : 0;
@@ -751,10 +753,10 @@ public final class DebugPanel {
         }
         int bw = (r.w - 4 * 6) / 5;
         for (com.example.app.game.bots.BotShaman b : w.bots.subList(botPage, Math.min(w.bots.size(), botPage + 3))) {
-            g.setColor(AwtColor.of(b.color));
+            g.setColor(b.color);
             g.fillRect(r.x, y + 2, 6, 30);
             label(g, "   " + b.name + " (" + b.personality.displayName + ") " + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1) + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);
-            label(g, "   power " + Gui.num(b.power()) + ", essence " + Gui.num(b.essence) + ", kills " + b.kills + ", deaths " + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);
+            label(g, "   power " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + b.kills + ", deaths " + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);
             y += 36;
             boolean hostile = w.diplomacy.hostile(b.team, com.example.app.game.Unit.TEAM_PLAYER);
             if (button(gc, g, r.x, y, bw, "Go to")) {
@@ -797,16 +799,16 @@ public final class DebugPanel {
     }
 
     /** Scrolling text lines (newest at the bottom; the wheel scrolls back). */
-    private static void lines(Graphics2D g, Rect r, List<String> lines, String title) {
-        Gui.text(g, title, r.x, r.y + 12, Gui.SMALL_BOLD, Gui.GOLD);
+    private static void lines(Gfx g, Rect r, List<String> lines, String title) {
+        Ui.text(g, title, r.x, r.y + 12, TextStyle.SMALL_BOLD, Ui.GOLD);
         int rowH = 15, rows = (r.h - 24) / rowH;
         logScroll = Math.max(0, Math.min(Math.max(0, lines.size() - rows), logScroll - wheel * 3));
         int end = lines.size() - logScroll, start = Math.max(0, end - rows);
-        Font f = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+        TextStyle f = MONO;
         g.setFont(f);
         for (int i = start; i < end; i++) {
             String s = lines.get(i);
-            Gui.text(g, Gui.fit(g, s, f, r.w), r.x, r.y + 30 + (i - start) * rowH, f, Gui.TEXT);
+            Ui.text(g, Ui.fit(g, s, f, r.w), r.x, r.y + 30 + (i - start) * rowH, f, Ui.TEXT);
         }
     }
 

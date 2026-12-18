@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.2.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.3.jar
 ```
 
 ### Launch options
@@ -526,7 +526,7 @@ meet them anywhere.
   with kills (of all runs: a death keeps them, 4.14.0), rivals beaten, deaths and
   relation.
 - **Menus** (4.20.32, the user, #36: "make all menu transparent"): every menu over the game is see-through, with no dark backdrop: pause,
-  controls, achievements, camp upgrades, heroes, bestiary, shop, talk, leaderboard, run summary and debug panel (`Gui.PANEL_SEE`;
+  controls, achievements, camp upgrades, heroes, bestiary, shop, talk, leaderboard, run summary and debug panel (`Ui.PANEL_SEE`;
   only the bestiary and the leaderboard before, 4.14.0). One menu at a time. They hide the HUD (stats, minimap, news, abilities,
   boss bar) while open (the hero panel and the bestiary since 4.20.3, the user, #23); the debug panel hides only what is under it. The
   save and camp screens keep their own background, and the world map its dark one.
@@ -793,18 +793,21 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 ## Architecture
 
 Since 5.1.1 Gradle modules (5.2.0: three): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
-that draw through `core.Gfx`), compiled with Java's base module only; the root project is the desktop game on Swing
-(window, screens, menus, HUD, sprite makers, tiles, map editor), with the resources. Packages are the same in both.
-`desktop-gdx/` (5.2.0) is the same game on libGDX (package `com.example.app.gdx`), the world and the HUD so far (5.2.1).
+that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.3 the menus, screens and HUD are core too (`screen/App` is
+the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles, map editor,
+sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
+`com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); no sound yet.
 
 ```
 src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
   Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
   core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette;
                           5.0.3: Host, Input, Action, Text; 5.0.5: Pixels)
-  GameCanvas              fixed 60 Hz loop, screens, input, music, legacy UI and editor managers;
+  GameCanvas              Swing's window loop (fixed 60 Hz), music, legacy UI and editor managers; its inner
+                          `Game` is the desktop's `screen/App` (5.2.3);
                           draws into a 768x576 picture scaled to the window in fullscreen
-  screen/                 TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
+  screen/                 App (the game both builds run: screens, F3, F11 and music keys, autopilot; 5.2.3, core),
+                          TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
                           WorldBuildScreen, PlayScreen (HUD, pause), RunEndScreen, HeroPanel
   game/                   simulation and rules
     World                 units, AI, movement, collisions, combat, captures, leveling, abilities, potions
@@ -825,7 +828,8 @@ src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for
                           WorldInfo (world.properties), RegionTiles (streamed tile source)
   tile/                   TileManager (collisions, gates, classic or streamed maps), TileRenderer (chunk-cached
                           drawing, 5.0.2), TileRegistry, Tiles, editor managers
-  ui/                     Gui (immediate-mode menus/HUD) and the original retained-mode UI framework (editor)
+  ui/                     AwtGfx, AwtArt, AwtFont (Swing's Gfx and Art) and the original retained-mode UI framework
+                          (editor); the menus and HUD draw with core.Ui (Gui is gone, 5.2.3)
   handler/                keyboard and mouse (input latched once per frame)
   event/                  small event system (UI clicks, map changes)
   tools/                  dev tools (not used by the game at runtime)
@@ -921,6 +925,14 @@ src/main/resources/
   `KeyHandler`, `MouseHandler` and `MouseMotionHandler` only feed it AWT's events. libGDX feeds the same state from GLFW,
   each key turned into the code AWT gives on the player's layout (letters and signs as the layout writes them, the
   number row, arrows, F keys and the pad by place): one key mapping file (keys.properties) for both builds.
+- 5.2.3 (step 2, menus and screens): every screen and panel (title, save slots, camp, world build, play, pause, controls,
+  achievements, heroes, bestiary, shop, talk, leaderboard, run end, debug panel) and the autopilot are core and draw
+  through `core.Gfx` with `core.Ui` (Gui's helpers, now gone). `screen/App` is the game both builds run: screen changes,
+  the F3, F11 and music keys, the autopilot, saving on close; each build fills its hooks (fps, music, fullscreen, quit,
+  window pictures, the map editor on Swing). Where the pixel font would not fit, a text gives way: a button's label one
+  size smaller or cut, a long line on two lines (`Ui.textFit`, `Ui.textCenteredFit`), a description cut before what
+  follows it; Swing's texts fit, so Swing draws the same pixels as before. libGDX runs the autopilot's scripted play and
+  its benches like Swing.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

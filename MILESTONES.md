@@ -147,6 +147,7 @@ Each milestone is one commit; the version is in the commit message.
 | M138 | v5.2.0 | Port step 2: the first libGDX window, the same game as Swing | Done |
 | M139 | v5.2.1 | Port step 2: the HUD on both builds | Done |
 | M140 | v5.2.2 | Port step 2: keys and mouse shared | Done |
+| M141 | v5.2.3 | Port step 2: menus and screens shared | Done |
 
 ---
 
@@ -1592,6 +1593,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M141 — v5.2.3: port step 2: menus and screens shared
+
+Step 2 of the port to every platform, on the `phone` branch: the menus and screens are shared by both builds (the user: "Continue until step 2 (computer with libgdx) is finished").
+- **Every menu and screen is part of the game's rules module**: title, save slots, camp, world building, play, pause, controls, achievements, heroes, bestiary, shop, talk, leaderboard, run end and the debug panel, with the autopilot. Both builds run the same game (`screen/App`); each only fills in its window, music, fullscreen and quit.
+- **The libGDX build is now the whole game but sound**: from the title to a run's end, with the save slots, the camp and every panel. It ends cleanly when the autopilot finishes.
+- **Texts in the pixel font stay inside their panels**: where a text is wider than in the Swing font, it goes on two lines, one size smaller, or is cut before the next column. The Swing game's texts fit, so it looks exactly as before.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: the Swing game against 5.2.2, byte for byte: the title with clicks (9/9 pictures), the save slots with the rival picker and the delete dialog (7/7), the camp screen (2/2), idle in zone 4 (16/16, 45/45 fingerprints), the world map script (26/26, 45/45), Endless runs that end (49/49, 114/114); 23 menus over a frozen seeded world equal but for live numbers (FPS, heap, the log's last line); 0 exceptions. libGDX plays the same games as Swing (45/45, 45/45, 114/114 fingerprints) and every menu was looked at for cut text. The rules still build with Java's base module only. The jar starts.
 
 ## M140 — v5.2.2: port step 2: keys and mouse shared
 

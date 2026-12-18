@@ -85,6 +85,11 @@ public final class AwtGfx implements Gfx {
     }
 
     @Override
+    public void setGradient(float x1, float y1, Rgb c1, float x2, float y2, Rgb c2) {
+        g2.setPaint(new GradientPaint(x1, y1, AwtColor.of(c1), x2, y2, AwtColor.of(c2)));
+    }
+
+    @Override
     public Object getPaint() {
         return g2.getPaint();
     }

@@ -8,8 +8,8 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
-> under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds).
-> Continue with the menus and screens on Gfx ("Next on phone" under "Where things stand"). Settle the open decisions with me before the step that needs them,
+> under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
+> 5.2.2 keys and mouse; 5.2.3 the menus and screens. Continue with "Next on phone" under "Where things stand". Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -68,10 +68,11 @@ Decided:
   and, for shipping, "Only a jar for now". `handler.Keyboard`, `handler.Mouse`, `handler.Keybinds`, `core.Keys` are core
   (Java's key codes); the desktop's handlers feed them; libGDX's `GdxInput` too (GLFW key callback, layout-aware codes).
   Checked: Swing draws the same pictures as 5.2.1 byte for byte (idle in zone 4: 16/16 pictures, 45/45 fingerprints; the world map script with keys, drag and a click: 26/26, 45/45; Endless runs that end: 49/49, 114/114); the core's 117 key codes and English names equal Java's KeyEvent (a check program); libGDX plays the world map script as Swing does (45/45 fingerprints), its keys injected by their Java codes; on this PC's AZERTY layout the libGDX keys come out as AWT's (the key that writes M is M, A is A, the number row 1-0, the pad's + Num +); core builds with Java's base module only.
-  Next on `phone`: (1) the menus and screens: `ui.Gui` and the 33 screens/panels (title, pause, hero panel, bestiary,
-  shop, camp, talk, leaderboard, achievements, run end, controls, debug panel...) draw with Graphics2D; move them to
-  `core.Gfx` like the HUD (the same `Ui` helpers, fallbacks where the pixel font does not fit), then GdxGame gets the
-  screens; check every panel for cut text. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas baked at build time (the user's choice),
+- **5.2.3 (menus and screens, `phone`, not pushed):** every screen and panel and the autopilot are core and draw through
+  `core.Gfx`; `screen/App` is the game both builds run (Swing: `GameCanvas.Game`; libGDX: `GdxGame.Game`); `ui.Gui` and
+  `GdxBench` are gone; texts that do not fit the pixel font give way (`Ui.textFit`, `Ui.textCenteredFit`, buttons).
+  Checked: Swing draws the same pictures as 5.2.2 byte for byte: the title with clicks (9/9), the save slots with the rival picker and the delete dialog (7/7), the camp screen (2/2), idle in zone 4 (16/16 pictures, 45/45 fingerprints), the world map script (26/26, 45/45), Endless runs that end (49/49, 114/114), and 23 menus drawn over a frozen seeded world (pause, controls, achievements, camp, heroes, bestiary, shop, talk, leaderboard, run end, the 10 debug tabs) equal but for live values (FPS, worst frame, heap, the log's last line); libGDX plays the same games as Swing (45/45, 45/45, 114/114 fingerprints) and draws the same menus, every text inside its panel; 0 exceptions; core builds with Java's base module only; every string literal as 5.2.2's but Gui's gone font name and the new monospace family.
+  Next on `phone`: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas baked at build time (the user's choice),
   which ends desktop-gdx's dependency on the Swing project. (3) Sound: Chiptune's PCM through libGDX's AudioDevice.
   (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now").
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,

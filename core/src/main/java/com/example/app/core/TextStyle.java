@@ -8,6 +8,8 @@ package com.example.app.core;
 public final class TextStyle {
     /** The family the game uses everywhere ("Dialog" on desktop). */
     public static final String DIALOG = "Dialog";
+    /** A family whose letters are all as wide (the debug panel's logs; Java's "Monospaced"). */
+    public static final String MONOSPACED = "Monospaced";
 
     public final String family;
     public final boolean bold;
@@ -29,6 +31,11 @@ public final class TextStyle {
     /** The game's regular font at this size. */
     public static TextStyle plain(int size) {
         return new TextStyle(DIALOG, false, size);
+    }
+
+    /** The monospaced font at this size (5.2.3, the debug panel). */
+    public static TextStyle mono(int size) {
+        return new TextStyle(MONOSPACED, false, size);
     }
 
     /** The menus' fonts (5.1.0; the desktop's {@code ui.Gui} makes its fonts of the same name from these). */

@@ -1,16 +1,17 @@
 package com.example.app.screen;
 
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.core.Action;
-import com.example.app.GameCanvas;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
 import com.example.app.game.SaveData;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
-import com.example.app.ui.Gui;
 
-import java.awt.*;
 
 /**
  * The camp upgrades during a run, at a camp hut (4.20.13, the user, GitHub #12: "upgrade camp essence without dying",
@@ -23,7 +24,7 @@ public final class CampPanel {
     private static String flash;
     private static double flashUntil;
 
-    private static final Color PIP_ON = new Color(255, 205, 80);
+    private static final Rgb PIP_ON = Rgb.of(255, 205, 80);
     /** Height of the armor and staff section: a title line and two rows. */
     private static final int EQUIP_H = 22 + 2 * 31;
 
@@ -31,27 +32,27 @@ public final class CampPanel {
     }
 
     /** The armor and staff rows (4.20.62): the piece worn, its level, what it gives now, and its next level for gold. */
-    private static String drawEquipmentRows(GameCanvas gc, Graphics2D g2, int x, int y, int rw, World world, SaveData save) {
-        Gui.text(g2, "Armor and staff: levels for gold", x + 4, y + 14, Gui.SMALL_BOLD, Gui.GOLD);
-        Gui.textRight(g2, "Gold  " + (int) save.gold, x + rw - 4, y + 14, Gui.SMALL_BOLD, Gui.GOLD);
+    private static String drawEquipmentRows(App gc, Gfx g, int x, int y, int rw, World world, SaveData save) {
+        Ui.text(g, "Armor and staff: levels for gold", x + 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
+        Ui.textRight(g, "Gold  " + (int) save.gold, x + rw - 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
         y += 22;
         Equipment e = save.equipment;
         String done = null;
         for (Equipment.Kind k : Equipment.Kind.values()) {
             int rowH = 31, z = e.zone(k), lv = e.level(k);
-            g2.setColor(Gui.ROW_SEE);
-            g2.fillRoundRect(x, y, rw, rowH - 4, 8, 8);
+            g.setColor(Ui.ROW_SEE);
+            g.fillRoundRect(x, y, rw, rowH - 4, 8, 8);
             int bw = 124, bx = x + rw - bw - 5, pipX = bx - 70;
             String title = z < 0 ? (k == Equipment.Kind.ARMOR ? "Armor" : "Staff") : Equipment.name(k, z);
-            Gui.text(g2, title, x + 10, y + 20, Gui.SMALL_BOLD, Gui.TEXT);
-            int tx = x + 18 + g2.getFontMetrics(Gui.SMALL_BOLD).stringWidth(title);
-            Gui.text(g2, Gui.fit(g2, describe(k, z, lv), Gui.SMALL, pipX - 10 - tx), tx, y + 20, Gui.SMALL, Gui.MUTED);
+            Ui.text(g, title, x + 10, y + 20, TextStyle.SMALL_BOLD, Ui.TEXT);
+            int tx = x + 18 + g.stringWidth(TextStyle.SMALL_BOLD, title);
+            Ui.text(g, Ui.fit(g, describe(k, z, lv), TextStyle.SMALL, pipX - 10 - tx), tx, y + 20, TextStyle.SMALL, Ui.MUTED);
             if (z >= 0) {
-                Gui.text(g2, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, Gui.SMALL_BOLD, lv >= Equipment.MAX_LEVEL ? PIP_ON : Gui.TEXT);
+                Ui.text(g, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, TextStyle.SMALL_BOLD, lv >= Equipment.MAX_LEVEL ? PIP_ON : Ui.TEXT);
             }
             int price = e.nextLevelPrice(k);
             String label = z < 0 ? "Birds sell it" : price < 0 ? "Max" : price + " gold";
-            if (Gui.button(gc, g2, bx, y + 3, bw, rowH - 10, label, price > 0 && save.gold >= price) && upgradePiece(world, save, k)) {
+            if (Ui.button(g, gc.keyH, bx, y + 3, bw, rowH - 10, label, price > 0 && save.gold >= price) && upgradePiece(world, save, k)) {
                 done = Equipment.name(k, z) + " level " + e.level(k) + "!";
             }
             y += rowH;
@@ -90,20 +91,20 @@ public final class CampPanel {
     }
 
     /** Draws the panel; returns false when it is closed this frame. */
-    public static boolean draw(GameCanvas gc, Graphics2D g2, World world) {
+    public static boolean draw(App gc, Gfx g, World world) {
         SaveData save = SaveData.get();
         int sw = gc.screenWidth, sh = gc.screenHeight;
         int rows = Upgrade.values().length, pw = sw - 24, ph = 96 + rows * 31 + 58 + EQUIP_H;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
-        Gui.text(g2, "Camp upgrades", px + 20, py + 38, Gui.H1, Gui.GOLD);
+        Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
+        Ui.text(g, "Camp upgrades", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         int run = (int) world.essenceEarned;
-        Gui.textRight(g2, "Essence  " + world.essenceAtHut(save), px + pw - 20, py + 38, Gui.H2, Gui.ESSENCE);
-        Gui.text(g2, "This run's essence (" + run + ") is spent first, then the camp's (" + save.essence
-                + "). Ranks apply at once; Companions from the next run.", px + 22, py + 62, Gui.SMALL, Gui.MUTED);
+        Ui.textRight(g, "Essence  " + world.essenceAtHut(save), px + pw - 20, py + 38, TextStyle.H2, Ui.ESSENCE);
+        Ui.textFit(g, "This run's essence (" + run + ") is spent first, then the camp's (" + save.essence
+                + "). Ranks apply at once; Companions from the next run.", px + 22, py + 62, pw - 44, TextStyle.SMALL, Ui.MUTED);
 
-        Upgrade bought = CampScreen.drawUpgradeRows(gc, g2, px + 8, py + 76, pw - 16, world);
-        String upgraded = drawEquipmentRows(gc, g2, px + 8, py + 76 + rows * 31 + 4, pw - 16, world, save);
+        Upgrade bought = CampScreen.drawUpgradeRows(gc, g, px + 8, py + 76, pw - 16, world);
+        String upgraded = drawEquipmentRows(gc, g, px + 8, py + 76 + rows * 31 + 4, pw - 16, world, save);
         double now = System.nanoTime() / 1e9;
         if (bought != null) {
             flash = bought.displayName + " rank " + save.rank(bought) + "!"
@@ -116,10 +117,10 @@ public final class CampPanel {
         }
         int by = py + ph - 48;
         if (flash != null && now < flashUntil) {
-            Gui.text(g2, flash, px + 22, by + 26, Gui.BODY_BOLD, Gui.GOLD);
+            Ui.text(g, flash, px + 22, by + 26, TextStyle.BODY_BOLD, Ui.GOLD);
         }
         int bw = 200;
-        return !Gui.button(gc, g2, px + pw - bw - 16, by, bw, 36,
+        return !Ui.button(g, gc.keyH, px + pw - bw - 16, by, bw, 36,
                 "Close  [" + Keybinds.first(Action.CAMP) + " / Esc]", true);
     }
 }

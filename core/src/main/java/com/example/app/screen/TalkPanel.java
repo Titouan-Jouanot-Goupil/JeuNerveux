@@ -1,8 +1,11 @@
 package com.example.app.screen;
 
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.Text;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.core.Action;
-import com.example.app.ui.AwtColor;
-import com.example.app.GameCanvas;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -10,9 +13,7 @@ import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Diplomacy;
 import com.example.app.game.bots.Personality;
 import com.example.app.handler.Keybinds;
-import com.example.app.ui.Gui;
 
-import java.awt.*;
 
 /**
  * Talk with a rival shaman ([T] next to it, Adventure): its personality, level and power against yours, your
@@ -59,45 +60,45 @@ public final class TalkPanel {
     }
 
     /** Draws the panel; returns false when it should close (after a challenge). */
-    public static boolean draw(GameCanvas gc, Graphics2D g2, World w, BotShaman b) {
+    public static boolean draw(App gc, Gfx g, World w, BotShaman b) {
         Diplomacy dip = w.diplomacy;
         int sw = gc.screenWidth, sh = gc.screenHeight;
         int pw = 520, ph = 410, px = (sw - pw) / 2, py = (sh - ph) / 2;
-        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
-        g2.setColor(AwtColor.of(b.color));
-        g2.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
-        Gui.text(g2, b.name, px + 40, py + 42, Gui.H1, AwtColor.of(b.color));
-        Gui.textRight(g2, "Level " + b.level + ", zone " + (b.zone + 1), px + pw - 20, py + 40, Gui.BODY_BOLD, Gui.GOLD);
-        Gui.text(g2, b.personality.displayName, px + 22, py + 72, Gui.BODY_BOLD, AwtColor.of(b.personality.color));
-        Gui.text(g2, Gui.fit(g2, b.personality.description, Gui.SMALL, pw - 44), px + 22, py + 92, Gui.SMALL, Gui.MUTED);
+        Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
+        g.setColor(b.color);
+        g.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
+        Ui.text(g, b.name, px + 40, py + 42, TextStyle.H1, b.color);
+        Ui.textRight(g, "Level " + b.level + ", zone " + (b.zone + 1), px + pw - 20, py + 40, TextStyle.BODY_BOLD, Ui.GOLD);
+        Ui.text(g, b.personality.displayName, px + 22, py + 72, TextStyle.BODY_BOLD, b.personality.color);
+        Ui.text(g, Ui.fit(g, b.personality.description, TextStyle.SMALL, pw - 44), px + 22, py + 92, TextStyle.SMALL, Ui.MUTED);
         double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);
-        Gui.text(g2, "Power " + Gui.num(theirs) + "   (yours " + Gui.num(mine) + ")", px + 22, py + 118, Gui.SMALL_BOLD,
-                theirs > mine ? new Color(240, 120, 100) : new Color(140, 220, 140));
-        Gui.textRight(g2, "Relation: " + dip.relationWithPlayer(b.team), px + pw - 22, py + 118, Gui.SMALL_BOLD, Gui.TEXT);
+        Ui.text(g, "Power " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
+                theirs > mine ? Rgb.of(240, 120, 100) : Rgb.of(140, 220, 140));
+        Ui.textRight(g, "Relation: " + dip.relationWithPlayer(b.team), px + pw - 22, py + 118, TextStyle.SMALL_BOLD, Ui.TEXT);
 
         // Its answer
-        g2.setColor(Gui.ROW_SEE);
-        g2.fillRoundRect(px + 16, py + 132, pw - 32, 46, 10, 10);
+        g.setColor(Ui.ROW_SEE);
+        g.fillRoundRect(px + 16, py + 132, pw - 32, 46, 10, 10);
         if (replyFrom == b) {
-            Gui.textCentered(g2, "\"" + reply + "\"", sw / 2, py + 161, Gui.BODY_BOLD, AwtColor.of(b.color));
+            Ui.textCentered(g, "\"" + reply + "\"", sw / 2, py + 161, TextStyle.BODY_BOLD, b.color);
         }
 
         boolean allied = dip.allied(b.team, Unit.TEAM_PLAYER);
         int bw = (pw - 52) / 2, bh = 40, x1 = px + 20, x2 = px + 32 + bw, y = py + 194;
         String ally = dip.offersAlliance(b.team) ? "Accept the alliance" : "Offer an alliance";
-        if (Gui.button(gc, g2, x1, y, bw, bh, ally, !allied)) {
+        if (Ui.button(g, gc.keyH, x1, y, bw, bh, ally, !allied)) {
             say(b, dip.playerOffersAlliance(b));
         }
         boolean merc = b.personality == Personality.MERCENARY;
         String hire = merc ? "Hire (" + Diplomacy.hirePrice(b) + " gold)" : "Hire";
-        if (Gui.button(gc, g2, x2, y, bw, bh, hire, merc && dip.employer(b.team) != Unit.TEAM_PLAYER)) {
+        if (Ui.button(g, gc.keyH, x2, y, bw, bh, hire, merc && dip.employer(b.team) != Unit.TEAM_PLAYER)) {
             say(b, dip.playerHires(b, job));
         }
         y += bh + 10;
-        if (Gui.button(gc, g2, x1, y, bw, bh, "End the alliance", allied)) {
+        if (Ui.button(g, gc.keyH, x1, y, bw, bh, "End the alliance", allied)) {
             say(b, dip.playerEndsAlliance(b));
         }
-        if (Gui.button(gc, g2, x2, y, bw, bh, "Challenge", true)) {
+        if (Ui.button(g, gc.keyH, x2, y, bw, bh, "Challenge", true)) {
             String r = dip.playerChallenges(b);
             b.say(r);
             reply = "";
@@ -111,19 +112,19 @@ public final class TalkPanel {
                 job = -1;
                 target = null;
             }
-            String label = target == null ? "Job: guard you" : "Job: hunt " + target.name + " (" + target.personality.displayName + ", power " + Gui.num(dip.power(job)) + ")";
-            if (Gui.button(gc, g2, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER)) {
+            String label = target == null ? "Job: guard you" : "Job: hunt " + target.name + " (" + target.personality.displayName + ", power " + Text.num(dip.power(job)) + ")";
+            if (Ui.button(g, gc.keyH, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER)) {
                 job = nextJob(w, b, job);
             }
             y += 44;
         }
         y += bh + 10;
-        Gui.textCentered(g2, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
-                sw / 2, Math.min(y + 14, py + ph - 66), Gui.SMALL, Gui.MUTED);
-        if (Gui.button(gc, g2, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true)) {
+        Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
+                sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
+        if (Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true)) {
             return false;
         }
-        Gui.textCentered(g2, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, Gui.SMALL, Gui.MUTED);
+        Ui.textCentered(g, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, TextStyle.SMALL, Ui.MUTED);
         return true;
     }
 

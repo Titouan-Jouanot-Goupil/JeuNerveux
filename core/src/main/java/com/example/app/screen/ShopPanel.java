@@ -1,8 +1,11 @@
 package com.example.app.screen;
 
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.Text;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.core.Action;
-import com.example.app.ui.AwtColor;
-import com.example.app.GameCanvas;
 import com.example.app.debug.DevMode;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
@@ -12,9 +15,7 @@ import com.example.app.game.Merchants;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
-import com.example.app.ui.Gui;
 
-import java.awt.*;
 
 /**
  * A merchant flock's shop (Adventure): its items, their price in gold, what is carried or the rank owned, and Buy
@@ -23,15 +24,15 @@ import java.awt.*;
  */
 public final class ShopPanel {
 
-    private static final Color PIP_ON = new Color(255, 205, 80);
-    private static final Color PIP_OFF = new Color(70, 70, 82);
+    private static final Rgb PIP_ON = Rgb.of(255, 205, 80);
+    private static final Rgb PIP_OFF = Rgb.of(70, 70, 82);
     private static String flash;
     private static double flashUntil;
 
     private ShopPanel() {
     }
 
-    public static void draw(GameCanvas gc, Graphics2D g2, World world, int flock) {
+    public static void draw(App gc, Gfx g, World world, int flock) {
         SaveData save = SaveData.get();
         int sw = gc.screenWidth, sh = gc.screenHeight;
         java.util.List<Item> items = new java.util.ArrayList<>();
@@ -44,27 +45,27 @@ public final class ShopPanel {
         int pieces = zone >= 0 && zone < Equipment.ZONES ? 2 : 0;
         int rowH = 58, pw = 720, ph = 128 + (items.size() + pieces) * rowH + 44;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        Gui.panel(g2, px, py, pw, ph, Gui.PANEL_SEE);
-        Gui.text(g2, "The " + Merchants.NAMES[flock], px + 20, py + 38, Gui.H1, AwtColor.of(Merchants.COLORS[flock]));
+        Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
+        Ui.text(g, "The " + Merchants.NAMES[flock], px + 20, py + 38, TextStyle.H1, Merchants.COLORS[flock]);
         String wares = items.isEmpty() ? "They sell" : "They sell " + Merchants.WARES[flock] + " and";
-        Gui.text(g2, wares + " the armor and staff of the zone they roost in, for gold. Gear is kept for good.", px + 22, py + 62,
-                Gui.SMALL, Gui.MUTED);
-        Gui.textRight(g2, "Gold  " + (int) save.gold, px + pw - 20, py + 38, Gui.H2, Gui.GOLD);
+        Ui.textFit(g, wares + " the armor and staff of the zone they roost in, for gold. Gear is kept for good.", px + 22, py + 62,
+                pw - 44, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, "Gold  " + (int) save.gold, px + pw - 20, py + 38, TextStyle.H2, Ui.GOLD);
 
         int y = py + 78;
         for (Item it : items) {
             int x = px + 16, rw = pw - 32;
-            g2.setColor(Gui.ROW_SEE);
-            g2.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
-            Gui.text(g2, it.displayName, x + 10, y + 22, Gui.BODY_BOLD, Gui.TEXT);
-            Gui.text(g2, it.description, x + 10, y + 42, Gui.SMALL, Gui.MUTED);
+            g.setColor(Ui.ROW_SEE);
+            g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
+            Ui.text(g, it.displayName, x + 10, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
+            Ui.text(g, it.description, x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
             int have = save.count(it);
             String state;
             if (it.isGear()) {
                 int pipX = x + 250, step = 14;
                 for (int i = 0; i < it.max; i++) {
-                    g2.setColor(i < have ? PIP_ON : PIP_OFF);
-                    g2.fillRoundRect(pipX + i * step, y + 10, 11, 11, 3, 3);
+                    g.setColor(i < have ? PIP_ON : PIP_OFF);
+                    g.fillRoundRect(pipX + i * step, y + 10, 11, 11, 3, 3);
                 }
                 state = null;
             } else if (it.kind == Item.Kind.CONSUMABLE) {
@@ -73,26 +74,26 @@ public final class ShopPanel {
                 state = save.roostSeen == Merchants.ALL_SEEN ? "All roosts known" : "Once a season";
             }
             if (state != null) {
-                Gui.text(g2, state, x + 250, y + 21, Gui.SMALL_BOLD, Gui.TEXT);
+                Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
             }
             boolean full = it.kind == Item.Kind.INSTANT ? save.roostSeen == Merchants.ALL_SEEN : have >= it.max;
             int bw = 130, bx = x + rw - bw - 8;
             String label = full ? (it.isGear() ? "Max" : "Full") : save.price(it) + " gold";
-            if (Gui.button(gc, g2, bx, y + 9, bw, rowH - 24, label, !full && save.canBuy(it))) {
+            if (Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, label, !full && save.canBuy(it))) {
                 buy(world, save, it);
             }
             y += rowH;
         }
         if (pieces > 0) {
             for (Equipment.Kind k : Equipment.Kind.values()) {
-                pieceRow(gc, g2, world, save, k, zone, px + 16, y, pw - 32, rowH);
+                pieceRow(gc, g, world, save, k, zone, px + 16, y, pw - 32, rowH);
                 y += rowH;
             }
         }
         if (flash != null && System.nanoTime() / 1e9 < flashUntil) {
-            Gui.textCentered(g2, flash, sw / 2, y + 18, Gui.BODY_BOLD, Gui.GOLD);
+            Ui.textCentered(g, flash, sw / 2, y + 18, TextStyle.BODY_BOLD, Ui.GOLD);
         }
-        Gui.textCentered(g2, "Esc / " + Keybinds.first(Action.INTERACT) + ": leave", sw / 2, py + ph - 14, Gui.SMALL, Gui.MUTED);
+        Ui.textCentered(g, "Esc / " + Keybinds.first(Action.INTERACT) + ": leave", sw / 2, py + ph - 14, TextStyle.SMALL, Ui.MUTED);
     }
 
     /** What zone z's piece does from level 0 to 20, without any health or damage number (UI-10, UI-11; F10 shows them). */
@@ -105,16 +106,16 @@ public final class ShopPanel {
         AnimalType best = AnimalType.strongestOf(z);
         String name = best == null ? "creature" : best.displayName;
         String hit = "at level " + Equipment.MAX_LEVEL + " the shaman hits like " + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name
-                + (DevMode.numbers() ? " (" + Gui.num(Equipment.staffDamage(z, Equipment.MAX_LEVEL)) + ")" : "");
+                + (DevMode.numbers() ? " (" + Text.num(Equipment.staffDamage(z, Equipment.MAX_LEVEL)) + ")" : "");
         return "Army and heroes +" + lo + "-" + hi + "% damage; " + hit;
     }
 
-    private static void pieceRow(GameCanvas gc, Graphics2D g2, World world, SaveData save, Equipment.Kind k, int z, int x, int y, int rw, int rowH) {
+    private static void pieceRow(App gc, Gfx g, World world, SaveData save, Equipment.Kind k, int z, int x, int y, int rw, int rowH) {
         Equipment e = save.equipment;
-        g2.setColor(Gui.ROW_SEE);
-        g2.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
-        Gui.text(g2, Equipment.name(k, z), x + 10, y + 22, Gui.BODY_BOLD, Gui.TEXT);
-        Gui.text(g2, Gui.fit(g2, pieceEffect(k, z), Gui.SMALL, rw - 146), x + 10, y + 42, Gui.SMALL, Gui.MUTED);
+        g.setColor(Ui.ROW_SEE);
+        g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
+        Ui.text(g, Equipment.name(k, z), x + 10, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
+        Ui.text(g, Ui.fit(g, pieceEffect(k, z), TextStyle.SMALL, rw - 146), x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
         String state;
         if (e.zone(k) == z) {
             state = "Worn, level " + e.level(k) + "/" + Equipment.MAX_LEVEL;
@@ -123,10 +124,10 @@ public final class ShopPanel {
         } else {
             state = e.has(k) ? "Wearing zone " + (e.zone(k) + 1) + "'s" : (k == Equipment.Kind.ARMOR ? "No armor yet" : "No staff yet");
         }
-        Gui.text(g2, state, x + 250, y + 21, Gui.SMALL_BOLD, Gui.TEXT);
+        Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
         int bw = 130, bx = x + rw - bw - 8, price = Equipment.buyPrice(z);
         boolean can = e.canBuy(k, z);
-        if (Gui.button(gc, g2, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price) && buyPiece(world, save, k, z)) {
+        if (Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price) && buyPiece(world, save, k, z)) {
             flash = Equipment.name(k, z) + "! Upgrade it at a camp hut";
             flashUntil = System.nanoTime() / 1e9 + 2.5;
         }
