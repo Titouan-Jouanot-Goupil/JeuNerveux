@@ -7,6 +7,7 @@ import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Progression;
@@ -20,9 +21,11 @@ import java.util.List;
 /**
  * Overlay (key B): the species defeated at least once, one page per zone (regular species, then elites, mini bosses and the
  * boss). 4.20.41 (the user, #43: "in the bestiary keep only killed and tamed and in your army stats and lvl"): each line has its
- * level (the shaman's level it matches, coloured against his), its health and damage once in your army, and how many were
- * killed and tamed. With the debug mode's F10 (4.20.45, the user) everything it had before: the wild stats (the creature you
- * fight), the pack size, and the three states (wild, army, hero) of the hovered line. Strength (debug mode only, 4.20.2, #13) is
+ * level (the shaman's level it matches, coloured against his) and how many were killed and tamed; its health and damage once in
+ * your army only at a camp hut or with F10 (5.2.7, the user, #48: "I don't want the your army stats in the species tab. But F10
+ * should still show it", #49: "You can only see the army stats at the hut while not in debug mode"). With the debug mode's F10
+ * (4.20.45, the user) everything it had before: the wild stats (the creature you fight), the pack size, and the three states
+ * (wild, army, hero) of the hovered line. Strength (debug mode only, 4.20.2, #13) is
  * the power compared with the weakest species of the zone. The game keeps running while it is open.
  */
 public final class BestiaryPanel {
@@ -42,6 +45,8 @@ public final class BestiaryPanel {
     public static void draw(App gc, Gfx g, World w) {
         // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
         boolean full = com.example.app.debug.DevMode.numbers();
+        // The army stats (health and damage once tamed): with F10, or at a camp hut (5.2.7, the user, #48 and #49)
+        boolean army = full || w.mode instanceof AdventureMode adv && adv.atCampHut();
         int pw = full ? 748 : 620, ph = full ? 556 : 540, px = (gc.screenWidth - pw) / 2, py = (gc.screenHeight - ph) / 2;
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
 
@@ -82,11 +87,12 @@ public final class BestiaryPanel {
         Ui.textCentered(g, WorldBuilder.BIOME_NAMES[page] + "  -  " + known[page] + " / " + total[page] + " species found   (your level: " + w.level + ")",
                 gc.screenWidth / 2, py + 88, TextStyle.BODY_BOLD, Ui.TEXT);
 
-        // Columns: the species, its level, its stats once in your army, how many were killed and tamed; with F10 the wild
+        // Columns: the species, its level, its stats once in your army (at a hut), how many were killed and tamed; with F10 the wild
         // creature's stats before them, and its pack size
         int x0 = px + 14;
         int[] col = full ? new int[]{x0, x0 + 34, x0 + 172, x0 + 208, x0 + 408, x0 + 468, x0 + 590, x0 + 650}
-                : new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552};
+                : army ?new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552}
+                : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510};
         int wildHp = x0 + 268, wildDmg = x0 + 328, packX = x0 + 540;
         // Strength (power vs the zone's weakest species) is for debugging only (4.20.2, the user, #13): shown while the debug
         // panel (F12) or the overlays (F10) are on (4.20.24: the debug mode is always available with gradlew run, so it
@@ -103,10 +109,12 @@ public final class BestiaryPanel {
             Ui.text(g, "Damage", wildDmg, hy, TextStyle.SMALL_BOLD, WILD_TEXT);
             Ui.text(g, "Pack", packX, hy, TextStyle.SMALL_BOLD, Ui.GOLD);
         }
-        groupHeader(g, armyX, hy - 40, armyW, "IN YOUR ARMY", "once tamed", ARMY_HEAD, ARMY_TEXT);
+        if (army) {
+            groupHeader(g, armyX, hy - 40, armyW, "IN YOUR ARMY", "once tamed", ARMY_HEAD, ARMY_TEXT);
+        }
         String[] head = {"", "Species", "Lv", "Strength", "Health", "Damage", "Killed", "Tamed"};
         for (int i = 1; i < head.length; i++) {
-            if (i == 3 && !strengthShown) {
+            if (i == 3 && !strengthShown || (i == 4 || i == 5) && !army) {
                 continue;
             }
             Ui.text(g, head[i], col[i], hy, TextStyle.SMALL_BOLD, i == 4 || i == 5 ? ARMY_TEXT : Ui.GOLD);
@@ -133,8 +141,10 @@ public final class BestiaryPanel {
                 g.setColor(WILD_CELL);
                 g.fillRect(wildX, y, wildW, rowH - 2);
             }
-            g.setColor(ARMY_CELL);
-            g.fillRect(armyX, y, armyW, rowH - 2);
+            if (army) {
+                g.setColor(ARMY_CELL);
+                g.fillRect(armyX, y, armyW, rowH - 2);
+            }
             int icon = rowH - 4;
             g.drawImage(g.art().animal(t, false, Art.V_NORMAL, icon, 0), col[0], y);
             int ty = y + rowH / 2 + 4;
@@ -151,8 +161,10 @@ public final class BestiaryPanel {
                 Ui.text(g, Text.num(t.dmg), wildDmg, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
                 Ui.text(g, t.packMin == t.packMax ? String.valueOf(t.packMin) : t.packMin + "-" + t.packMax, packX, ty, TextStyle.SMALL, Ui.TEXT);
             }
-            Ui.text(g, Text.num(t.tamedHp), col[4], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
-            Ui.text(g, Text.num(t.tamedDmg), col[5], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
+            if (army) {
+                Ui.text(g, Text.num(t.tamedHp), col[4], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
+                Ui.text(g, Text.num(t.tamedDmg), col[5], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
+            }
             Ui.text(g, String.valueOf(w.heroes.kills[t.ordinal()]), col[6], ty, TextStyle.SMALL, w.heroes.isUnlocked(t) ? Ui.GOLD : Ui.TEXT);
             Ui.text(g, String.valueOf(w.tamed[t.ordinal()]), col[7], ty, TextStyle.SMALL, Ui.TEXT);
             y += rowH;

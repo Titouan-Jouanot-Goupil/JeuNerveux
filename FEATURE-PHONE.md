@@ -65,6 +65,13 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   `GdxGame.draw` draws into a 768 x 576 frame buffer when the window is larger and scales it with black bars,
   `GdxGame.view` takes the mouse back; `gdxJar` builds `JeuNerveux-gdx-<version>.jar` in desktop-gdx/build/libs (not kept
   in git); macOS without `-XstartOnFirstThread` uses `useGlfwAsync()` (untested). Checked: F11 goes to fullscreen (1920 x 1080 here: the game at 1440 x 1080, centred, black bars, the right way up) and back to the window, and the game plays on with the same fingerprints as without F11; the windowed pictures are those of 5.2.4's libGDX build but the version number (zone 4 16/16, world map 26/26, title 9/9); the jar (19.6 MB, 3 024 files) starts with plain `java -jar` from an empty folder, unpacks its natives, plays the music, and its seeded bench gives the installed build's fingerprints; 0 exceptions; Swing unchanged (no Swing file changed). Then the fps bench (AJ1, seed 1, idle in zone 4, 90 game s, both with HUD and minimap): uncapped, libGDX 1 297, 1 331, 1 454 and 1 588 fps against Swing 694 and 686, about twice; capped at 60 as players play, worst frame a second median 2.5 ms against Swing's 5.3 ms (99th percentile 17.9 against 20.3 ms); the same fingerprint at t=90 in every run.
+- 5.2.7 = issues #45-#49 on `phone` (the user: "Stay at step 2 for now. I added new issues"): Swing's key listener
+  consumes F10 (Windows' menu key ate the next key press: #45; GLFW turns the menu key off, libGDX never had it); the
+  leaderboard at a camp hut for everyone, elsewhere while F12 or F10 is on (#47); the bestiary's army stats at a hut or
+  with F10 (#48, #49; the user chose "Seen at the hut"). Checked with real key presses through Windows (`build/bench/tmp/k45`:
+  KeyProbe, GdxKeyProbe) and pictures of a frozen seeded game on both builds (HutShots, GdxHutShots). #46 (H while
+  walking) not reproduced on either build. Found: `gradlew run` runs the `run` task of both projects, so the libGDX game
+  starts when the Swing one closes.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges

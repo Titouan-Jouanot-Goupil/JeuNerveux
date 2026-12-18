@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.6.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.7.jar
 ```
 
 ### Launch options
@@ -165,10 +165,10 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | E or F | Trade with a merchant flock (within 3 tiles of its roost; the game is paused while the shop is open) |
 | T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
-| L | Rival shamans leaderboard, debug mode only (4.20.1, #22; Adventure; also "Rival shamans" in the pause menu; the game keeps running). Its Power column only with F10 (4.20.50, the user) |
+| L | Rival shamans leaderboard (Adventure; also "Rival shamans" in the pause menu; the game keeps running): at a camp hut, debug mode or not; elsewhere only while the debug panel (F12) or the overlays (F10) are on, and it closes when you leave the hut (5.2.7, the user, #47; debug mode only from 4.20.1, #22). Its Power column only with F10 (4.20.50, the user) |
 | H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running) |
 | U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
-| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed), killed and tamed counts; nothing else since 4.20.41 (#43); with the debug mode's F10 (4.20.45, the user) the wild stats, the pack size and the details of the hovered line come back (the game keeps running) |
+| B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed) only at a camp hut or with F10 (5.2.7, the user, #48, #49), killed and tamed counts; nothing else since 4.20.41 (#43); with the debug mode's F10 (4.20.45, the user) the wild stats, the pack size and the details of the hovered line come back (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zooms the world map (x1 to x8): the wheel zooms around the pointer, the keys around the view; the map opens centred on the shaman; hold the left button and drag to move the zoomed map |
 | F11 | Fullscreen on / off (the game picture is scaled to the screen with black bars; `-Djn.fullscreen=true` starts in fullscreen) |
@@ -521,7 +521,7 @@ meet them anywhere.
   every 5th level, defeats a shaman or falls to you; alliances, hires, attacks, challenges and grudges about you);
   rivals in sight on the minimap in their colour (ringed green for an ally, red when hostile) and at their last seen
   place on the world map with their name and level (4.8.1: a full dot while in sight; out of sight a hollow, faded
-  ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu; debug mode only since 4.20.1, the user, #22: hidden with its key in the controls list) ranks you and the rivals
+  ring with the level they had and how long ago, "Tamsin Lv 2, seen 3 min ago", since they keep moving); the leaderboard ([L] or the pause menu; at a camp hut, elsewhere only while the debug mode is in use, F12 or F10, since 5.2.7, the user, #47; debug mode only from 4.20.1, #22) ranks you and the rivals
   by bosses beaten, level and power (each rival in its own colour, as on the map and over its head, 4.20.4, #14),
   with kills (of all runs: a death keeps them, 4.14.0), rivals beaten, deaths and
   relation.
@@ -953,6 +953,10 @@ src/main/resources/
   at a whole scale, smoothed otherwise) as on Swing, and the mouse is taken back through the same scale. `gdxJar` makes
   the runnable jar (Multi-Release kept for LWJGL's classes for newer Java); on macOS the game uses GLFW's library for
   other threads when started without `-XstartOnFirstThread` (untested: no Mac here).
+- 5.2.7 (issues #45-#49, both builds): F10 no longer swallows the next key on the Swing game (F10 is Windows' menu key: the
+  key listener consumes it so AWT does not hand it to Windows; GLFW already turned the menu key off on libGDX); the
+  leaderboard opens at a camp hut for everyone, elsewhere while F12 or F10 is on; the bestiary's army stats at a hut or
+  with F10. #46 (H while walking) was not reproduced with real key presses on either build.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
@@ -995,7 +999,8 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 - **Availability:** `-Djn.dev=true`. `.\gradlew.bat run` sets it (turn it off with `-Djn.dev=false`); in IntelliJ add
   `-Djn.dev=true` to the run configuration's VM options. In a shipped jar it is hidden: press **Ctrl+Alt+Shift+D on
   the title screen** to unlock it for that session ("Debug mode unlocked" shows under the title).
-- **F12** opens / closes the debug panel (right side; the game keeps running); **F10** turns the overlays on and off.
+- **F12** opens / closes the debug panel (right side; the game keeps running); **F10** turns the overlays on and off
+  (since 5.2.7 the Swing game keeps F10 from Windows, whose menu key it is: the next key press is no longer lost, #45).
   **F10 also shows every number** (4.20.45, the user; `DevMode.numbers()`): damage dealt and taken, healers' heals, what a potion
   gives, health on the shaman's and the heroes' bars, and the whole bestiary. Without it a fight shows no number at all.
   With the overlays on, the minimap and the world map show every living creature, whatever the fog (4.20.6, the user,

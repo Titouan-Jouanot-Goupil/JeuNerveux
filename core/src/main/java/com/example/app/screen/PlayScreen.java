@@ -104,7 +104,7 @@ public class PlayScreen implements Screen {
             if (gc.keyH.isPressed(Action.LEADERBOARD) && hasLeaderboard() && (canOpen || leaderboard)) {
                 leaderboard = !leaderboard;
             }
-            if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || camp || world.ending)) {
+            if (leaderboard && (heroPanel || bestiary || shop >= 0 || talk != null || camp || world.ending || !hasLeaderboard())) {
                 leaderboard = false;
             }
             if (gc.keyH.isPressed(Action.RIVALS) && canOpen && !world.bots.isEmpty()) {
@@ -286,8 +286,12 @@ public class PlayScreen implements Screen {
         }
     }
 
-    /** The rival shamans' leaderboard: debug mode only (4.20.1, the user, #22), and only with rivals in the world. */
+    /**
+     * The rival shamans' leaderboard, only with rivals in the world: at a camp hut (5.2.7, the user, #47: "It can be seen at the
+     * hut even not in debug mode"), elsewhere while the debug mode is in use, its panel (F12) or its overlays (F10). It was the
+     * debug mode only (4.20.1, #22), which gradlew run always unlocks, so it showed everywhere there.
+     */
     private boolean hasLeaderboard() {
-        return com.example.app.debug.DevMode.available() && !world.bots.isEmpty();
+        return !world.bots.isEmpty() && (com.example.app.debug.DevMode.inUse() || world.mode instanceof AdventureMode adv && adv.atCampHut());
     }
 }

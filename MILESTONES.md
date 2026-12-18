@@ -151,6 +151,7 @@ Each milestone is one commit; the version is in the commit message.
 | M142 | v5.2.4 | Port step 2: sprite atlas baked at build time | Done |
 | M143 | v5.2.5 | Port step 2: music on libGDX | Done |
 | M144 | v5.2.6 | Port step 2 done: fullscreen and runnable jar on libGDX | Done |
+| M145 | v5.2.7 | Issues #45-#49: F10 keeps the next key, leaderboard and army stats at the hut | Done |
 
 ---
 
@@ -1596,6 +1597,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M145 — v5.2.7: issues #45-#49: F10 keeps the next key, leaderboard and army stats at the hut
+
+Issues #45 to #49 on the `phone` branch (the user: "Stay at step 2 for now. I added new issues"); one fix serves the Swing and the libGDX games.
+- **F10 no longer swallows the next key** (#45, the user: "we have to double tap the next key"): on Windows F10 is the menu key, and the Swing game let Windows have it, so the next key press only left the menu mode. The game now keeps F10 to itself. The libGDX game never had the problem.
+- **The leaderboard opens at a camp hut** (#47), debug mode or not (the user chose "Seen at the hut"); elsewhere only while the debug panel (F12) or the overlays (F10) are on, and it closes when you walk away from the hut. The L key is listed in Controls for everyone: "Rival shamans (at a camp hut)".
+- **The bestiary's army stats only at a camp hut or with F10** (#48: "I don't want the your army stats in the species tab. But F10 should still show it"; #49): away from a hut the lines keep species, level, killed and tamed.
+- #46 (the hero panel will not open while walking) could not be reproduced: with real key presses the panel opens while walking on both games. Left open, to retry with 5.2.7.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: real key presses sent through Windows to the game: on 5.2.6 the key after F10 never reached the Swing game, on 5.2.7 it does (also while walking); the libGDX game was right on both. The leaderboard key away from a hut, with F10, at the hut and walking away, with the debug mode unlocked and locked, on both games: as chosen. Pictures of a frozen seeded game with every species found: the bestiary at a hut, the leaderboard and the pause menu at a hut are identical to 5.2.6; with F10 identical but the debug overlay's live numbers; away from a hut the new bestiary, nothing cut on either game. The seeded bench: idle in zone 4, 16/16 pictures and 45/45 fingerprints identical to 5.2.6. 0 exceptions; the jar starts.
 
 ## M144 — v5.2.6: port step 2 done: fullscreen and runnable jar on libGDX
 

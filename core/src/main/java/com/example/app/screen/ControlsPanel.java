@@ -63,10 +63,8 @@ public final class ControlsPanel {
             return;
         }
 
-        // The leaderboard key is listed in debug mode only, like the leaderboard (4.20.1, #22)
-        Action[] actions = java.util.Arrays.stream(Action.values())
-                .filter(a -> a != Action.LEADERBOARD || com.example.app.debug.DevMode.available())
-                .toArray(Action[]::new);
+        // Every action: the leaderboard key too since the leaderboard opens at a camp hut (5.2.7, #47; debug mode only from 4.20.1, #22)
+        Action[] actions = Action.values();
         int rowH = Math.min(28, (gc.screenHeight - 20 - 156) / actions.length), slotW = 120, labelW = 250;
         int pw = labelW + Keybinds.SLOTS * (slotW + 8) + 40, ph = 76 + actions.length * rowH + 80;
         int px = (gc.screenWidth - pw) / 2, py = Math.max(10, (gc.screenHeight - ph) / 2);

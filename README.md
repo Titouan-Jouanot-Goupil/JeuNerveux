@@ -11,7 +11,7 @@ Heroes are chosen at camp huts, at the start and at every waystone opened.
 Wind Feathers let the party fly over the sea, where a clockwise wind carries it to the islets and the Ashborn
 Phoenix, a legend stronger than the dragon, flies from islet to islet.
 Up to five rival bot shamans (one per personality, chosen with the save) share each Adventure save and play by the same rules: hunting, taming, leveling and beating bosses.
-Each has a personality chosen with the save (Kind, Traitor, Honorable, Vengeful, Mercenary): talk to them with T to ally, hire or challenge; your army fights them only when you order it (R). News lines and map markers follow their race (the leaderboard, L, is in debug mode only).
+Each has a personality chosen with the save (Kind, Traitor, Honorable, Vengeful, Mercenary): talk to them with T to ally, hire or challenge; your army fights them only when you order it (R). News lines and map markers follow their race; the leaderboard (L) opens at a camp hut.
 21 achievements (rivals, progress, feats) are earned once for every save: Achievements on the title screen and in the pause menu.
 Two modes: **Adventure** (streamed open world with a fog of war, zone bosses, waystones, final dragon, 6 save slots
 with permanent upgrades between runs) and **Endless Survival** (a fresh start every run, scaling waves, high score).
@@ -65,10 +65,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.6.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.7.jar
 ```
 
-A pre-built `JeuNerveux-5.2.6.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.2.7.jar` is also at the root of the repository.
 
 ### Test
 
