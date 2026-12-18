@@ -57,6 +57,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   `bakeAtlas` task puts it in the jar (`atlas/sprites.txt`, `sprites0.png`, `sprites1.png`); `GdxArt` copies a picture
   into the texture pages on first use; `GdxPng` reads and writes the rules' PNG files; the Swing project is a build-time
   dependency only. Checked: libGDX with the atlas draws what 5.2.3's libGDX drew with the sprite makers, byte for byte: idle in zone 4 (16/16 pictures) and the world map script (26/26) but the version text, the title with clicks (9/9 but the version), 23 menus (equal but live FPS, worst frame and heap), Endless runs that end (37/49 equal, the other 12 differ only by rows of the minimap: its small overview, enlarged by a non-whole factor, rounds a few rows the other way since it sits elsewhere in the texture page); fingerprints identical to Swing (45/45, 45/45, 114/114); no size missing from the atlas, 0 exceptions; a size the atlas lacks is drawn from the nearest baked one (checked); libGDX reads the rules' PNG files (world.png, the two world overviews) as ImageIO does and writes them back the same; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16, world map 26/26, Endless 49/49; the overview colours now from the core's table, 12/12 equal); the libGDX build runs without the Swing project (58 jars, none of it), core builds with Java's base module only.
+- 5.2.5 = sound: the game has no sound effects, only the music. `Chiptune` (core, git mv) renders it; Swing plays it
+  with a Clip as before; `GdxMusic` (desktop-gdx) gives it to `Gdx.audio.newAudioDevice(22050, mono)` by 1024 samples
+  from a daemon thread, looped; `App.music(on)` starts or stops it. Checked: the theme's samples are the same (1 282 910 bytes, same SHA-256 as 5.2.4's) and so is its WAV file; libGDX plays it from the start, N stops and starts it again, the device takes the samples at playing speed; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16 pictures, 45/45 fingerprints) and plays its music; 0 exceptions; core builds with Java's base module only.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -152,6 +155,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.5: an AudioDevice's writeSamples blocks until the device has room, so the music thread keeps to playing speed by
+  itself (the log's "stopped after N s of music" matches the time played, a fraction of a second ahead); the same thread
+  design works on Android. Stopping joins the thread before the device is let go.
 - 5.2.4: the sprite makers draw on a canvas of c = max(8, round(px / 3)) pixels (the shaman: at least 12) and enlarge it
   3 times with nearest neighbour, so a picture depends only on c and the small canvas gives it back exactly (AtlasBake
   checks each picture is 3 x 3 blocks and that facing left is it mirrored, else the build fails); tint and flash are per

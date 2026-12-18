@@ -30,6 +30,7 @@ final class GdxGame extends ApplicationAdapter {
     private GdxFonts fonts;
     private GdxGfx gfx;
     final GdxInput input = new GdxInput();
+    private final GdxMusic music = new GdxMusic();
     private Game app;
     /** quit(): the window closes with no save of the run. */
     private boolean quitting;
@@ -52,6 +53,7 @@ final class GdxGame extends ApplicationAdapter {
 
         app = new Game();
         app.start();
+        music.play();     // as Swing's game starts it (GameCanvas.startGameThread)
         fpsTimer = System.nanoTime();
     }
 
@@ -97,6 +99,7 @@ final class GdxGame extends ApplicationAdapter {
     @Override
     public void dispose() {
         input.dispose();
+        music.stop();
         // Window closed: during a run, an adventure is saved to continue later, other modes keep their rewards
         if (!quitting) {
             app.onWindowClosing();
@@ -132,7 +135,11 @@ final class GdxGame extends ApplicationAdapter {
 
         @Override
         protected void music(boolean on) {
-            // No sound on libGDX yet (5.2.5)
+            if (on) {
+                music.play();
+            } else {
+                music.stop();
+            }
         }
 
         @Override

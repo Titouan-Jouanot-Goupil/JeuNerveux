@@ -149,6 +149,7 @@ Each milestone is one commit; the version is in the commit message.
 | M140 | v5.2.2 | Port step 2: keys and mouse shared | Done |
 | M141 | v5.2.3 | Port step 2: menus and screens shared | Done |
 | M142 | v5.2.4 | Port step 2: sprite atlas baked at build time | Done |
+| M143 | v5.2.5 | Port step 2: music on libGDX | Done |
 
 ---
 
@@ -1594,6 +1595,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M143 — v5.2.5: port step 2: music on libGDX
+
+Step 2 of the port to every platform, on the `phone` branch: the libGDX build plays the music.
+- **The game's music plays on the libGDX build too**: the same chiptune, made in code, looped from the start; N stops and starts it, as on the Swing game. The game has no other sound.
+- The chiptune is now part of the game's rules module (it needs nothing of Java's sound), so phones can play it the same way.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: the theme's samples are unchanged (same size and fingerprint as 5.2.4's, the same WAV file); libGDX plays it, stops and starts it with N, at playing speed; the Swing game against 5.2.2, byte for byte: the title with clicks (9/9 pictures), idle in zone 4 (16/16, 45/45 fingerprints), with its music; 0 exceptions; the rules still build with Java's base module only. The jar starts.
 
 ## M142 — v5.2.4: port step 2: sprite atlas baked at build time
 

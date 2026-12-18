@@ -9,7 +9,7 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
 > under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
-> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas. Continue with "Next on phone" under "Where things stand". Settle the open decisions with me before the step that needs them,
+> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music. Continue with "Next on phone" under "Where things stand". Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -75,7 +75,9 @@ Decided:
 - **5.2.4 (sprite atlas, `phone`, not pushed):** `tools.AtlasBake` bakes every picture at build time (desktop-gdx's
   `bakeAtlas` task); `GdxArt` and `GdxTiles` draw from it, `GdxPng` reads the rules' PNG files; desktop-gdx no longer
   depends on the Swing project at run time (Android can use the same atlas). Checked: libGDX with the atlas draws what 5.2.3's libGDX drew with the sprite makers, byte for byte: idle in zone 4 (16/16 pictures) and the world map script (26/26) but the version text, the title with clicks (9/9 but the version), 23 menus (equal but live FPS, worst frame and heap), Endless runs that end (37/49 equal, the other 12 differ only by rows of the minimap: its small overview, enlarged by a non-whole factor, rounds a few rows the other way since it sits elsewhere in the texture page); fingerprints identical to Swing (45/45, 45/45, 114/114); no size missing from the atlas, 0 exceptions; a size the atlas lacks is drawn from the nearest baked one (checked); libGDX reads the rules' PNG files (world.png, the two world overviews) as ImageIO does and writes them back the same; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16, world map 26/26, Endless 49/49; the overview colours now from the core's table, 12/12 equal); the libGDX build runs without the Swing project (58 jars, none of it), core builds with Java's base module only.
-  Next on `phone`: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: Chiptune's PCM through libGDX's AudioDevice.
+- **5.2.5 (sound, `phone`, not pushed):** the only sound is the music: `Chiptune` is core, Swing's `Sound` keeps its Clip,
+  libGDX's `GdxMusic` plays the same samples with an AudioDevice (N stops and starts it). Checked: the theme's samples are the same (1 282 910 bytes, same SHA-256 as 5.2.4's) and so is its WAV file; libGDX plays it from the start, N stops and starts it again, the device takes the samples at playing speed; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16 pictures, 45/45 fingerprints) and plays its music; 0 exceptions; core builds with Java's base module only.
+  Next on `phone`: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
   (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now").
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
   5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
@@ -172,7 +174,7 @@ Each platform's specific needs, on top of the shared core. Open points marked **
 - Resources (3.5 MB: `creatures.csv`, `entities`, `maps`, `sounds`, `tiles`, `tuning.csv`, `version.properties`) load
   through the class loader: libGDX `Gdx.files.internal` on phones.
 - Sound: `Sound` uses `javax.sound` Clips; the music is `Chiptune`, raw 16-bit PCM at 22 050 Hz, which libGDX plays as is
-  with `AudioDevice.writeSamples` on every platform.
+  with `AudioDevice.writeSamples` on every platform (done on the desktop in 5.2.5: `GdxMusic`).
 - Threads: the game loop (`GameCanvas`, thread "game-loop") becomes libGDX's `render()`; `RegionTiles` loads regions on a
   background thread (fine on desktop and Android; not on the web).
 - Java level: Android has `getFirst`/`getLast` only from Android 15 (26 uses: replace with `get(0)` / `get(size - 1)`).

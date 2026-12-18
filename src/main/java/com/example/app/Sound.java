@@ -1,5 +1,6 @@
 package com.example.app;
 
+import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
@@ -19,6 +20,8 @@ public class Sound {
     public final static int CHIPTUNE = 1;
     /** The track played on the title and in the game. */
     public final static int THEME = CHIPTUNE;
+    /** The chiptune's samples (core's Chiptune since 5.2.5): 16-bit signed little-endian mono. */
+    static final AudioFormat FORMAT = new AudioFormat(Chiptune.RATE, 16, 1, true, false);
     /** Clips open in this game: 0 or 1 (log). */
     private static int openClips;
 
@@ -43,7 +46,7 @@ public class Sound {
             clip = AudioSystem.getClip();
             if (i == CHIPTUNE) {
                 byte[] pcm = Chiptune.pcm();
-                clip.open(Chiptune.FORMAT, pcm, 0, pcm.length);
+                clip.open(FORMAT, pcm, 0, pcm.length);
             } else {
                 AudioInputStream ais = AudioSystem.getAudioInputStream(soundURL[i]);
                 clip.open(ais);

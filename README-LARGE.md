@@ -37,7 +37,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
-| Sound | `javax.sound.sampled`: a chiptune made in code (`Chiptune`, 4.20.17), looped |
+| Sound | `javax.sound.sampled`: a chiptune made in code (`Chiptune`, 4.20.17), looped; the libGDX build plays the same samples with an AudioDevice (5.2.5) |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Build | Gradle 9.0.0 (wrapper), `application` plugin |
 | JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.4.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.5.jar
 ```
 
 ### Launch options
@@ -797,7 +797,7 @@ that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.
 the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles, map editor,
 sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
 `com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); its sprites come from an atlas baked at
-build time (5.2.4), so it needs neither the Swing project nor AWT; no sound yet.
+build time (5.2.4), so it needs neither the Swing project nor AWT; the music since 5.2.5.
 
 ```
 src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
@@ -942,6 +942,10 @@ src/main/resources/
   same pixels, 9 times less texture memory; facing left is the picture mirrored. A size the atlas lacks (the Tune tab's)
   is drawn from its nearest baked size. desktop-gdx no longer depends on the Swing project: it reads PNG files with
   libGDX (`GdxPng`) and takes the classic maps' overview colours from the core (`Tile.overviewRgb`, Swing's too).
+- 5.2.5 (step 2, sound): the game's only sound is its music, the chiptune made in code; `Chiptune` moved to the core
+  (no Java sound in it: its dev WAV writer writes the header itself, the same file), Swing's `Sound` keeps its Clip, and
+  libGDX's `GdxMusic` loops the same samples through an AudioDevice fed by a thread of its own; it starts with the game
+  and N stops and starts it, as on Swing.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
@@ -1059,7 +1063,8 @@ There is no unit test suite. Three automated checks are used instead:
 - **The music** (4.20.17): `Chiptune` composes it in code, 16 bars in A minor at 132 beats a minute (29 s, looped):
   a pulse-wave lead, a thinner pulse arpeggio of the chords, a triangle bass and noise drums, rendered once at the
   start. Change the notes in `Chiptune.LEAD` and `CHORDS`; listen without the game:
-  `java -cp build/classes/java/main com.example.app.Chiptune build/theme.wav` (prints its length and loudest sample).
+  `java -cp core/build/classes/java/main com.example.app.Chiptune build/theme.wav` (prints its length and loudest sample;
+  `Chiptune` is in the core since 5.2.5).
 - **"The world could not be built"**: the picture in `maps/world.png` could not be read or has no zones; check it
   with the `WorldBuilder` command above, or delete the user-folder copy to go back to the bundled one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/` to force a rebuild.

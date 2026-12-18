@@ -1,23 +1,20 @@
 package com.example.app;
 
-import javax.sound.sampled.AudioFileFormat;
-import javax.sound.sampled.AudioFormat;
-import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
-import java.io.ByteArrayInputStream;
-import java.io.File;
+import java.io.DataOutputStream;
+import java.io.FileOutputStream;
 import java.util.Random;
 
 /**
  * The game's theme, a small chiptune made in code (4.20.17, the user, GitHub #26 "make new music", answer "start with
  * small chiptune"): 16 bars in A minor at 132 beats a minute (about 29 s, looped), four channels like an old console:
  * a pulse-wave lead, a thin pulse arpeggio of the chords, a triangle bass and noise drums. Rendered once to 16-bit PCM.
- * Dev: {@code java -cp build/classes/java/main com.example.app.Chiptune out.wav} writes it to a file.
+ * Dev: {@code java -cp core/build/classes/java/main com.example.app.Chiptune out.wav} writes it to a file. Since 5.2.5 a rule of
+ * the core (no Java sound): Swing plays it with a Clip (Sound), libGDX with an AudioDevice (GdxMusic).
  */
 public final class Chiptune {
 
+    /** Samples a second; 16-bit signed little-endian mono. */
     public static final float RATE = 22050;
-    public static final AudioFormat FORMAT = new AudioFormat(RATE, 16, 1, true, false);
     private static final double BPM = 132, STEP = 60 / BPM / 4;     // a sixteenth, in seconds
     private static final int STEPS_PER_BAR = 16;
 
@@ -165,9 +162,23 @@ public final class Chiptune {
         for (int i = 0; i < data.length; i += 2) {
             peak = Math.max(peak, Math.abs((short) ((data[i] & 255) | data[i + 1] << 8)));
         }
-        File f = new File(args.length > 0 ? args[0] : "chiptune.wav");
-        try (AudioInputStream in = new AudioInputStream(new ByteArrayInputStream(data), FORMAT, data.length / 2)) {
-            AudioSystem.write(in, AudioFileFormat.Type.WAVE, f);
+        String f = args.length > 0 ? args[0] : "chiptune.wav";
+        // A WAVE file: its 44-byte header (PCM, mono, 16 bits), then the samples
+        int rate = (int) RATE;
+        try (DataOutputStream out = new DataOutputStream(new FileOutputStream(f))) {
+            out.writeBytes("RIFF");
+            out.writeInt(Integer.reverseBytes(36 + data.length));
+            out.writeBytes("WAVEfmt ");
+            out.writeInt(Integer.reverseBytes(16));
+            out.writeShort(Short.reverseBytes((short) 1));
+            out.writeShort(Short.reverseBytes((short) 1));
+            out.writeInt(Integer.reverseBytes(rate));
+            out.writeInt(Integer.reverseBytes(rate * 2));
+            out.writeShort(Short.reverseBytes((short) 2));
+            out.writeShort(Short.reverseBytes((short) 16));
+            out.writeBytes("data");
+            out.writeInt(Integer.reverseBytes(data.length));
+            out.write(data);
         }
         System.out.printf("%s: %.1f s, peak %d of 32767%n", f, data.length / 2 / RATE, peak);
     }
