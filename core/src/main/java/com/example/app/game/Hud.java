@@ -1,0 +1,320 @@
+package com.example.app.game;
+
+import com.example.app.core.Action;
+import com.example.app.core.Art;
+import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
+
+/**
+ * Heads-up display shared by every mode: health, level, army, heroes, time, dash. Drawn through {@code core.Gfx} since 5.2.1
+ * (phone port step 2), so every platform shows the same HUD; the desktop the same pixels as before.
+ */
+public final class Hud {
+
+    private static final Rgb HP = Rgb.of(210, 50, 50);
+    private static final Rgb HP_BACK = Rgb.of(60, 20, 20, 220);
+    private static final Rgb XP = Rgb.of(110, 170, 255);
+    private static final Rgb XP_BACK = Rgb.of(20, 30, 60, 220);
+    private static final Rgb DASH = Rgb.of(170, 210, 255);
+    private static final Rgb ARMY = Rgb.of(140, 255, 150);
+    private static final Rgb NIGHT_TEXT = Rgb.of(150, 170, 255);
+    private static final Rgb SUN = Rgb.of(255, 210, 80);
+    private static final Rgb MOON = Rgb.of(215, 225, 255);
+    private static final Rgb MOON_SHADOW = Rgb.of(26, 30, 40);
+    private static final Rgb HERO_OK = Rgb.of(90, 190, 90);
+    private static final Rgb HERO_HURT = Rgb.of(230, 160, 50);
+
+    private static final Rgb[] ABILITY_COLORS = {Rgb.of(110, 230, 140), Rgb.of(255, 130, 60), Rgb.of(140, 190, 255)};
+    private static final Rgb SLOT = Rgb.of(25, 30, 42, 220);
+    private static final Rgb COOLDOWN = Rgb.of(0, 0, 0, 170);
+
+    private Hud() {
+    }
+
+    /** Top of the HUD panel, its height, and the height of one hero row under it. */
+    private static final int PANEL_Y = 10, PANEL_H = 124, ECONOMY_ROW = 18, HERO_ROW = 22;
+
+    /** Height of the HUD panel: one more row (season and gold) in modes with an economy. */
+    private static int panelH(World w) {
+        return PANEL_H + (w.mode.hasEconomy() ? ECONOMY_ROW : 0);
+    }
+
+    /** First free y on the left under the HUD panel and the deployed heroes (for the mode's own lines). */
+    public static int belowPanel(World w) {
+        int n = w.heroes.deployedCount();
+        return PANEL_Y + panelH(w) + (n > 0 ? 6 + n * HERO_ROW + 8 : 0);
+    }
+
+    /** Deployed heroes under the panel: portrait, name and health bar, or the seconds before they come back. */
+    private static void drawHeroes(Gfx g, World w, int x, int width) {
+        HeroRoster roster = w.heroes;
+        int n = roster.deployedCount();
+        if (n == 0) {
+            return;
+        }
+        int y = PANEL_Y + panelH(w) + 6;
+        Ui.panel(g, x, y, width, n * HERO_ROW + 8);
+        int ry = y + 4;
+        int bx = x + 112, bw = width - 122;
+        for (AnimalType t : AnimalType.values()) {
+            if (!roster.deployed[t.ordinal()]) {
+                continue;
+            }
+            Unit u = roster.unitOf(t);
+            boolean alive = u != null && !u.dead;
+            g.drawImage(g.art().animal(t, false, Art.V_NORMAL, HERO_ROW - 4, 0), x + 8, ry + 2);
+            Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, bx - x - 36), x + 32, ry + 16, TextStyle.SMALL_BOLD, alive ? Ui.GOLD : Ui.MUTED);
+            if (alive) {
+                double r = u.hpRatio();
+                Ui.bar(g, bx, ry + 4, bw, 14, r, r > 0.5 ? HERO_OK : r > 0.25 ? HERO_HURT : HP, HP_BACK);
+                if (com.example.app.debug.DevMode.numbers()) {
+                    Ui.textCentered(g, com.example.app.core.Text.num(Math.max(0, u.hp)) + " / " + com.example.app.core.Text.num(u.maxHp), bx + bw / 2, ry + 16, TextStyle.SMALL, Ui.WHITE);
+                }
+            } else {
+                double left = roster.respawnLeft(t);
+                Ui.text(g, left > 0 ? "back in " + (int) Math.ceil(left) + " s" : "-", bx, ry + 16, TextStyle.SMALL, Ui.MUTED);
+            }
+            ry += HERO_ROW;
+        }
+    }
+
+    private static void drawAbilities(Gfx g, World w) {
+        int size = 52, gap = 10;
+        int total = Abilities.COUNT * size + (Abilities.COUNT - 1) * gap;
+        int x0 = (w.gc.screenWidth - total) / 2;
+        int y0 = w.gc.screenHeight - size - 14;
+        Abilities a = w.abilities;
+        for (int i = 0; i < Abilities.COUNT; i++) {
+            int x = x0 + i * (size + gap);
+            g.setColor(SLOT);
+            g.fillRoundRect(x, y0, size, size, 10, 10);
+            boolean unlocked = a.unlocked[i];
+            Rgb c = unlocked ? ABILITY_COLORS[i] : Rgb.of(90, 90, 100);
+            drawIcon(g, i, x + size / 2, y0 + size / 2, c);
+            if (!unlocked) {
+                g.setColor(0, 0, 0, 120);
+                g.fillRoundRect(x, y0, size, size, 10, 10);
+                Ui.textCentered(g, "Camp", x + size / 2, y0 + size - 6, TextStyle.SMALL, Ui.MUTED);
+            } else if (a.cooldown[i] > 0) {
+                int hCd = (int) (size * a.cooldown[i] / Abilities.COOLDOWN[i]);
+                g.setColor(COOLDOWN);
+                g.fillRect(x, y0, size, hCd);
+                Ui.textCentered(g, String.valueOf((int) Math.ceil(a.cooldown[i])), x + size / 2, y0 + size / 2 + 6, TextStyle.BODY_BOLD, Ui.WHITE);
+            }
+            g.setStroke(2f);
+            g.setColor(unlocked && a.cooldown[i] <= 0 ? c : Rgb.of(80, 80, 90));
+            g.drawRoundRect(x, y0, size, size, 10, 10);
+            Ui.text(g, String.valueOf(i + 1), x + 4, y0 + 14, TextStyle.SMALL_BOLD, Ui.WHITE);
+        }
+    }
+
+    private static final Rgb GOLD_DARK = Rgb.of(150, 110, 20);
+    private static final Rgb[] ITEM_COLORS = {Rgb.of(255, 110, 140), Rgb.of(255, 210, 110), Rgb.of(190, 160, 255)};
+
+    /** Consumable slots (keys 4, 5, 6) left of the abilities: count carried, and what is running. */
+    private static void drawItems(Gfx g, World w, SaveData save) {
+        int size = 40, gap = 6;
+        int abilitiesLeft = (w.gc.screenWidth - (Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10)) / 2;
+        int x0 = abilitiesLeft - 16 - Item.SLOTS * size - (Item.SLOTS - 1) * gap;
+        int y0 = w.gc.screenHeight - size - 14;
+        Action[] keys = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
+        for (int i = 0; i < Item.SLOTS; i++) {
+            Item it = Item.ofSlot(i);
+            int x = x0 + i * (size + gap), n = save.count(it);
+            g.setColor(SLOT);
+            g.fillRoundRect(x, y0, size, size, 8, 8);
+            Rgb c = n > 0 ? ITEM_COLORS[i] : Rgb.of(85, 85, 95);
+            drawItemIcon(g, i, x + size / 2, y0 + size / 2 + 1, c);
+            g.setStroke(1.5f);
+            g.setColor(n > 0 ? c : Rgb.of(70, 70, 80));
+            g.drawRoundRect(x, y0, size, size, 8, 8);
+            Ui.text(g, w.gc.input.name(keys[i]), x + 3, y0 + 12, TextStyle.SMALL_BOLD, Ui.WHITE);
+            Ui.textRight(g, String.valueOf(n), x + size - 3, y0 + size - 3, TextStyle.SMALL_BOLD, n > 0 ? Ui.WHITE : Ui.MUTED);
+            String running = i == 1 && w.sureTames > 0 ? "x" + w.sureTames : i == 2 && w.calmTimer > 0 ? (int) Math.ceil(w.calmTimer) + "s" : null;
+            if (running != null) {
+                Ui.textCentered(g, running, x + size / 2, y0 - 4, TextStyle.SMALL_BOLD, ITEM_COLORS[i]);
+            }
+        }
+    }
+
+    /** Healing Draught (a flask), Taming Bell, Calming Incense (a smoking bowl). */
+    private static void drawItemIcon(Gfx g, int slot, int cx, int cy, Rgb c) {
+        g.setColor(c);
+        switch (slot) {
+            case 0 -> {
+                g.fillOval(cx - 8, cy - 4, 16, 14);
+                g.fillRect(cx - 3, cy - 11, 6, 8);
+                g.setColor(255, 255, 255, 150);
+                g.fillOval(cx - 5, cy - 1, 4, 4);
+            }
+            case 1 -> {
+                g.fillArc(cx - 9, cy - 10, 18, 22, 0, 180);
+                g.fillRect(cx - 9, cy, 18, 5);
+                g.fillOval(cx - 3, cy + 4, 6, 6);
+            }
+            default -> {
+                g.fillArc(cx - 9, cy - 4, 18, 14, 180, 180);
+                g.setStroke(2f);
+                for (int k = -1; k <= 1; k++) {
+                    g.drawArc(cx + k * 5 - 2, cy - 12, 5, 9, 90, 180);
+                }
+            }
+        }
+    }
+
+    /** A sun by day, a crescent moon at night. */
+    private static void drawSky(Gfx g, int cx, int cy, boolean night) {
+        if (night) {
+            g.setColor(MOON);
+            g.fillOval(cx - 6, cy - 6, 12, 12);
+            g.setColor(MOON_SHADOW);
+            g.fillOval(cx - 2, cy - 8, 12, 12);
+        } else {
+            g.setColor(SUN);
+            g.fillOval(cx - 4, cy - 4, 9, 9);
+            g.setStroke(1.5f);
+            for (int i = 0; i < 8; i++) {
+                double a = i * Math.PI / 4;
+                g.drawLine(cx + (int) Math.round(Math.cos(a) * 6), cy + (int) Math.round(Math.sin(a) * 6),
+                        cx + (int) Math.round(Math.cos(a) * 8), cy + (int) Math.round(Math.sin(a) * 8));
+            }
+        }
+    }
+
+    private static void drawIcon(Gfx g, int ability, int cx, int cy, Rgb c) {
+        g.setColor(c);
+        switch (ability) {
+            case Abilities.RALLY -> {
+                g.fillRoundRect(cx - 5, cy - 15, 10, 30, 4, 4);
+                g.fillRoundRect(cx - 15, cy - 5, 30, 10, 4, 4);
+            }
+            case Abilities.WAR_CRY -> {
+                g.setStrokeRound(4f);
+                for (int k = 0; k < 3; k++) {
+                    int yy = cy - 12 + k * 9;
+                    g.drawPolyline(new int[]{cx - 12, cx, cx + 12}, new int[]{yy + 8, yy, yy + 8}, 3);
+                }
+            }
+            default -> {
+                int n = 8;
+                int[] xs = new int[n * 2], ys = new int[n * 2];
+                for (int k = 0; k < n * 2; k++) {
+                    double ang = Math.PI * k / n;
+                    double r = (k % 2 == 0) ? 17 : 7;
+                    xs[k] = cx + (int) (Math.cos(ang) * r);
+                    ys[k] = cy + (int) (Math.sin(ang) * r);
+                }
+                g.fillPolygon(xs, ys, n * 2);
+            }
+        }
+    }
+
+    /** News of the rival shamans: the last lines, bottom right above the minimap, fading after 8 s. */
+    private static void drawEvents(Gfx g, World w) {
+        int y = Minimap.of(w).isWorldMap() ? 120 : w.gc.screenHeight - 232;
+        java.util.List<World.Event> list = new java.util.ArrayList<>(w.events);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            World.Event e = list.get(i);
+            double age = w.time - e.time();
+            if (age > 10) {
+                continue;
+            }
+            int a = (int) (255 * Math.min(1, (10 - age) / 2));
+            Rgb c = Rgb.of(e.color().red(), e.color().green(), e.color().blue(), a);
+            Ui.textRight(g, e.text(), w.gc.screenWidth - 13, y + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, a * 2 / 3));
+            Ui.textRight(g, e.text(), w.gc.screenWidth - 14, y, TextStyle.SMALL_BOLD, c);
+            y -= 17;
+        }
+    }
+
+    /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font, 5.2.1). */
+    private static void drawKeys(Gfx g, World w) {
+        String panels = "[" + w.gc.input.name(Action.HEROES) + "] Heroes   [" + w.gc.input.name(Action.BESTIARY) + "] Bestiary";
+        String others = "[" + w.gc.input.name(Action.MAP) + "] Map   [" + w.gc.input.name(Action.PAUSE) + "] Pause";
+        String keys = panels + "   " + others;
+        int right = w.gc.screenWidth - 12, abilitiesRight = (w.gc.screenWidth + Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10) / 2;
+        if (g.stringWidth(TextStyle.SMALL, keys) <= right - abilitiesRight - 8) {
+            Ui.textRight(g, keys, right, w.gc.screenHeight - 12, TextStyle.SMALL, Ui.MUTED);
+            return;
+        }
+        int line = g.ascent(TextStyle.SMALL) + g.descent(TextStyle.SMALL) + 4;
+        Ui.textRight(g, panels, right, w.gc.screenHeight - 8 - line, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, others, right, w.gc.screenHeight - 8, TextStyle.SMALL, Ui.MUTED);
+    }
+
+    public static void draw(Gfx g, World w) {
+        Unit p = w.player;
+        if (p == null) {
+            return;
+        }
+        int x = 10, y = PANEL_Y, width = 240;
+        Ui.panel(g, x, y, width, panelH(w));
+
+        // Health: the bar only (4.20.41, the user, #43), its numbers with the debug mode's F10 (4.20.45)
+        Ui.bar(g, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
+        if (com.example.app.debug.DevMode.numbers()) {
+            Ui.textCentered(g, com.example.app.core.Text.num(Math.max(0, p.hp)) + " / " + com.example.app.core.Text.num(p.maxHp), x + width / 2, y + 23, TextStyle.SMALL_BOLD, Ui.WHITE);
+        }
+
+        // Level and experience
+        Ui.text(g, "Lv " + w.level, x + 10, y + 46, TextStyle.BODY_BOLD, Ui.GOLD);
+        double need = w.xpForNext();
+        Ui.bar(g, x + 62, y + 35, width - 72, 12, w.xp / need, XP, XP_BACK);
+
+        // Army, heroes and time
+        Ui.text(g, "Army " + w.army.size() + "/" + w.army.cap, x + 10, y + 70, TextStyle.BODY_BOLD, ARMY);
+        Ui.text(g, "Heroes " + w.heroes.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED, x + 120, y + 70, TextStyle.BODY_BOLD, Ui.GOLD);
+        Ui.text(g, "Kills " + w.stats.kills, x + 10, y + 92, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, RunStats.formatTime(w.stats.time), x + width - 10, y + 92, TextStyle.SMALL_BOLD, Ui.TEXT);
+
+        // Time of day (a day lasts 24 minutes; roaming elites come out at night only, Adventure)
+        if (w.mode.hasDayNight()) {
+            double h = w.clockHours();
+            boolean night = w.isNight();
+            drawSky(g, x + 18, y + 108, night);
+            Ui.text(g, String.format(java.util.Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113, TextStyle.SMALL_BOLD, Ui.TEXT);
+            Ui.textRight(g, night ? w.mode.nightLabel() : "Day", x + width - 10, y + 113, TextStyle.SMALL, night ? NIGHT_TEXT : Ui.MUTED);
+        }
+
+        // Season and gold (Adventure)
+        if (w.mode.hasEconomy()) {
+            SaveData save = SaveData.get();
+            int season = Weather.seasonOf(save.calendar);
+            Ui.text(g, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, TextStyle.SMALL_BOLD, WeatherRenderer.TEXT[season]);
+            String gold = "Gold " + (int) save.gold;
+            int coinX = x + width - 10 - g.stringWidth(TextStyle.SMALL_BOLD, gold) - 15;
+            g.setColor(Ui.GOLD);
+            g.fillOval(coinX, y + 121, 10, 10);
+            g.setColor(GOLD_DARK);
+            g.drawOval(coinX, y + 121, 10, 10);
+            Ui.textRight(g, gold, x + width - 10, y + 131, TextStyle.SMALL_BOLD, Ui.GOLD);
+            drawItems(g, w, save);
+        }
+
+        drawHeroes(g, w, x, width);
+
+        // Dash cooldown (bottom left)
+        int dx = 14, dy = w.gc.screenHeight - 30;
+        double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
+        Ui.bar(g, dx, dy, 90, 10, ready, DASH, Rgb.of(30, 40, 60, 200));
+        Ui.text(g, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1 ? Ui.WHITE : Ui.MUTED);
+        // The order about rival shamans (Adventure with bots): a button and its key
+        if (!w.bots.isEmpty() && w.player != null && !w.player.dead) {
+            String k = w.gc.input.name(Action.RIVALS);
+            String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
+            if (Ui.button(g, w.gc.input, dx, dy - 52, 150, 28, label, true)) {
+                w.attackRivals = !w.attackRivals;
+            }
+            if (w.attackRivals) {
+                g.setColor(235, 90, 80);
+                g.drawRoundRect(dx - 1, dy - 53, 151, 29, 8, 8);
+            }
+        }
+        drawAbilities(g, w);
+        Minimap.of(w).draw(g, w);
+        drawEvents(g, w);
+        drawKeys(g, w);
+    }
+}

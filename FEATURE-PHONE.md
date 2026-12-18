@@ -36,6 +36,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   desktop's pictures, uploaded once), `GdxFonts` (Press Start 2P, OFL, downloaded with the user's font choice),
   `GdxInput` (default keys), `GdxBench` (the autopilot's idle bench). Checked: the libGDX bench plays the Swing bench's games: seed 1, idle in zone 4, next to a boss lair and idle in zone 1, 135/135 `[SIM]` fingerprints identical to Swing (5.1.0), uncapped too, and an Endless run at night 7/7; 0 exceptions; the pictures match Swing's world (tiles, sprites, shapes, night light, texts on the same baselines) but the HUD, not drawn yet; fps bench uncapped, two runs each: libGDX 1 815 and 1 811, Swing 982 and 945 (libGDX draws no HUD yet: the fair comparison waits for it), a frame in 2 draw calls. Next: the HUD and menus on Gfx (shared
   by both builds), then the sprite atlas, sound, the keyboard layout (GLFW keys are physical places).
+- 5.2.1 = step 2, the HUD (the user: "Start the HUD"): `Hud`, `ModeHud`, `Minimap` moved to core (git mv) and drawn
+  through `core.Gfx` (new: clip, scaled pictures, font metrics, the map's overview), `core.Art` (pictures of pixels,
+  repainted in part for the fog), `core.Input.Pointer` (the mouse), `core.Ui` (Gui's panel, bar, button, fit, colours).
+  libGDX draws the HUD, takes its keys and the mouse, and its bench takes scripted keys and clicks. Checked: Swing draws the same pictures as 5.2.0 byte for byte: seed 1, idle in zone 4, next to a boss lair, idle in zone 1 (48/48 pictures, 135/135 fingerprints), the world map opened, zoomed, dragged, closed, the rivals button clicked (26/26, 45/45), Endless runs that end (49/49, 114/114) and Endless idle; libGDX plays the same games with the HUD (135/135 fingerprints identical to Swing, the world map run 45/45); 0 exceptions; core builds with Java's base module only; string literals as 5.2.0 but three split or shared ones; fps bench uncapped, two runs each, both with their HUD: libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame. Next:
+  the menus and screens (33 panels on `ui.Gui`), then the sprite atlas, sound, the keyboard layout.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -111,6 +116,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   jdeps in the JBR), list in `build/bench/tmp/awt-uses.txt`.
 
 ## Key facts
+- 5.2.1 fps bench (uncapped, AJ1, seed 1, idle in zone 4, 90 game s, both with the HUD and minimap): libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame. Draw calls
+  a frame on libGDX: 5 (the minimap's terrain has its own texture and each clip flushes); 35 while the font had its own
+  textures: since 5.2.1 its letters are packed into the sprites' page (GdxFonts with a PixmapPacker, then GdxPages.place),
+  the pictures byte for byte the same.
 - 5.2.0 fps bench (uncapped, AJ1, seed 1, idle in zone 4, 90 game s): Swing 982 / 945 fps (with its HUD), libGDX
   1 815 / 1 811 (world only); the 90 game s took 10.6 s of wall time on Swing, 7.3-7.4 s on libGDX. Press Start 2P: cap 7,
   ascent 1 at 8 px; the desktop sizes 13-17 map to 8 px, 20-24 to 16, 30 to 24, 46 to 32.
@@ -127,6 +136,13 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.1: the HUD on Gfx keeps Swing's pixels: every call is the Java2D call it was (AwtGfx), colours as Rgb of the same
+  values, the same stroke and font objects; the minimap's terrain and fog are core Pixels, made into a TYPE_INT_RGB
+  BufferedImage with setRGB on Swing as before (fog cells repainted in place), a texture with glTexSubImage2D on libGDX.
+  Pixel font widths: a fallback only when the text does not fit (Ui.fitting, the keys' two lines, the Endless panel's
+  width): the desktop's texts fit, so its pictures do not change. The scripted clicks of the Swing autopilot (key=M,
+  EQUALS, MINUS, drag, a click on the rivals button, R) give identical fingerprints on both builds, so input, the HUD's
+  button and the world map behave the same.
 - 5.2.0: libGDX plays the same seeded game as Swing: the loop order of GameCanvas.update (screen switch, autopilot, screen
   update; the title world runs and draws random numbers until the run starts at t > 0.8 s, so the bench must replay it)
   gives identical `[SIM]` fingerprints, capped or uncapped. Everything in one batch on shared textures: 2 draw calls a
@@ -155,6 +171,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
 
 ## What didn't work
+- 5.2.1: in the pixel font the panel keys line ran over the ability slots, the world map's title over its zoom hint,
+  and long banners ("Achievement unlocked: ..." at 24 px) would leave the view; fixed by layouts that give way only when
+  the text does not fit. A regex turned Keybinds.first into input.name inside a qualified name
+  (com.example.app.handler.w.gc...): caught by the compiler.
 - 5.2.0, first libGDX runs: every shape was missing: the white texel's coordinate was read from the region after its
   vertical flip (getRegionY gives the other edge), so shapes sampled a transparent pixel; now the middle of (u, v, u2, v2).
   Texts were 13 px too low: a flipped BitmapFont is drawn from its top, the baseline is cap + ascent below it (8 px at

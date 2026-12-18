@@ -169,7 +169,8 @@ public class PlayScreen implements Screen {
 
     @Override
     public void draw(Graphics2D g2) {
-        WorldRenderer.draw(world, new com.example.app.ui.AwtGfx(g2));
+        com.example.app.ui.AwtGfx gfx = new com.example.app.ui.AwtGfx(g2);
+        WorldRenderer.draw(world, gfx);
         if (com.example.app.debug.DevMode.available()) {
             com.example.app.debug.DebugOverlay.draw(g2, gc, world);
         }
@@ -182,10 +183,10 @@ public class PlayScreen implements Screen {
             g2.clipRect(0, 0, DebugPanel.x(gc), gc.screenHeight);     // no HUD under the see-through debug panel
         }
         if (world.mode.showHud() && !hudHidden) {
-            Hud.draw(g2, world, gc);
+            Hud.draw(gfx, world);
         }
         if (!hudHidden) {
-            ModeHud.drawHud(world.mode, g2);
+            ModeHud.drawHud(world.mode, gfx);
         }
         g2.setClip(clip);
 

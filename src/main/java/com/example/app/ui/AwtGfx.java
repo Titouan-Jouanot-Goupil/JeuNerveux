@@ -2,6 +2,7 @@ package com.example.app.ui;
 
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Pixels;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
@@ -35,6 +36,28 @@ public final class AwtGfx implements Gfx {
     @Override
     public void drawTiles(TileManager tiles, int camX, int camY) {
         TileRenderer.of(tiles).draw(g2, camX, camY);
+    }
+
+    @Override
+    public Pixels overview(TileManager tiles) {
+        BufferedImage image = TileRenderer.of(tiles).renderOverview();
+        int w = image.getWidth(), h = image.getHeight();
+        return new Pixels(w, h, image.getRGB(0, 0, w, h, null, 0, w));
+    }
+
+    @Override
+    public void clipRect(int x, int y, int w, int h) {
+        g2.clipRect(x, y, w, h);
+    }
+
+    @Override
+    public Object getClip() {
+        return g2.getClip();
+    }
+
+    @Override
+    public void setClip(Object clip) {
+        g2.setClip((Shape) clip);
     }
 
     @Override
@@ -197,7 +220,32 @@ public final class AwtGfx implements Gfx {
     }
 
     @Override
+    public int stringWidth(TextStyle font, String text) {
+        return g2.getFontMetrics(AwtFont.of(font)).stringWidth(text);
+    }
+
+    @Override
+    public int ascent(TextStyle font) {
+        return g2.getFontMetrics(AwtFont.of(font)).getAscent();
+    }
+
+    @Override
+    public int descent(TextStyle font) {
+        return g2.getFontMetrics(AwtFont.of(font)).getDescent();
+    }
+
+    @Override
     public void drawImage(Sprite sprite, int x, int y) {
         g2.drawImage((BufferedImage) sprite.platform, x, y, null);
+    }
+
+    @Override
+    public void drawImage(Sprite sprite, int x, int y, int w, int h) {
+        g2.drawImage((BufferedImage) sprite.platform, x, y, w, h, null);
+    }
+
+    @Override
+    public void drawImage(Sprite sprite, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2) {
+        g2.drawImage((BufferedImage) sprite.platform, dx1, dy1, dx2, dy2, sx1, sy1, sx2, sy2, null);
     }
 }

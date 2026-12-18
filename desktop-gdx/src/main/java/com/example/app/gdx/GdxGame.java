@@ -9,14 +9,19 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
+import com.example.app.core.Action;
 import com.example.app.core.Host;
 import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.debug.DebugFlags;
 import com.example.app.debug.DevMode;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
+import com.example.app.game.Hud;
+import com.example.app.game.Minimap;
+import com.example.app.game.ModeHud;
 import com.example.app.game.TitleMode;
 import com.example.app.game.World;
 import com.example.app.game.WorldRenderer;
@@ -35,6 +40,7 @@ import java.io.File;
 final class GdxGame extends ApplicationAdapter implements Host.Display {
     static final int TILE = 48, WIDTH = TILE * 16, HEIGHT = TILE * 12;
     static final double STEP = 1.0 / 60;
+    private static final Rgb END_LOST = Rgb.of(235, 90, 80);
     static final int SPEED = Boolean.getBoolean("jn.dev") ? Math.max(1, Math.min(16, Integer.getInteger("jn.speed", 1))) : 1;
     static final int FRAME_CAP = Boolean.getBoolean("jn.dev") ? Math.max(0, Integer.getInteger("jn.fps", 60)) : 60;
 
@@ -60,6 +66,9 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
     private double frameWorst, lastWorstMs;
     private boolean showFps;
     private int shotIndex;
+    // Dragging the world map with the left button (PlayScreen's)
+    private boolean dragging;
+    private int dragX, dragY;
 
     @Override
     public void create() {
@@ -68,8 +77,9 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
         camera.setToOrtho(true, WIDTH, HEIGHT);
         pages = new GdxPages();
         art = new GdxArt(pages);
-        fonts = new GdxFonts();
+        fonts = new GdxFonts(pages);
         gfx = new GdxGfx(batch, pages, art, new GdxTiles(pages), fonts, WIDTH, HEIGHT);
+        Gdx.input.setInputProcessor(input.processor);
 
         host = new Host(TILE, WIDTH, HEIGHT, false, input, this);
         tileM = new TileManager(host);
@@ -136,6 +146,9 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
     /** One fixed step of 1/60 s, in the order of GameCanvas.update: screen switch, bench, then the screen's update. */
     private void step() {
         if (next != null) {
+            if (world != null && world.view instanceof Minimap m) {
+                m.dispose(art);     // its terrain pictures
+            }
             world = next;
             playing = !(world.mode instanceof TitleMode);
             next = null;
@@ -155,7 +168,8 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
             }
             return;
         }
-        // PlayScreen.update (no panels yet)
+        // PlayScreen.update (no panels or pause yet): the HUD's keys, then the world
+        hudKeys();
         world.paused = false;
         double speed = DevMode.available() ? DebugFlags.gameSpeed : 1;
         if (speed <= 0) {
@@ -169,6 +183,38 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
         }
     }
 
+    /** PlayScreen.update's keys of the HUD (5.2.1): the order about rivals, the minimap and the world map's zoom and drag. */
+    private void hudKeys() {
+        boolean canOpen = !world.ending && world.player != null;
+        if (input.isPressed(Action.RIVALS) && canOpen && !world.bots.isEmpty()) {
+            world.attackRivals = !world.attackRivals;
+        }
+        Minimap map = Minimap.of(world);
+        if (input.isPressed(Action.MAP)) {
+            map.cycle();
+        }
+        if (map.isWorldMap()) {
+            if (input.wheel != 0) {
+                map.zoomBy(Math.pow(1.25, -input.wheel), input.pointer.x(), input.pointer.y());
+            }
+            if (input.isPressed(Action.MAP_ZOOM_IN)) {
+                map.zoomBy(1.5, -1, -1);
+            }
+            if (input.isPressed(Action.MAP_ZOOM_OUT)) {
+                map.zoomBy(1 / 1.5, -1, -1);
+            }
+            int mx = input.pointer.x(), my = input.pointer.y();
+            if (input.leftHeld() && dragging) {
+                map.panBy(mx - dragX, my - dragY);
+            }
+            dragging = input.leftHeld();
+            dragX = mx;
+            dragY = my;
+        } else {
+            dragging = false;
+        }
+    }
+
     private void draw() {
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
@@ -177,6 +223,21 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
         batch.begin();
         gfx.reset();
         WorldRenderer.draw(world, gfx);
+        if (playing) {
+            // PlayScreen.draw (no panels yet, so nothing hides the HUD): the HUD on the world, the game speed, the end title
+            if (world.mode.showHud()) {
+                Hud.draw(gfx, world);
+            }
+            ModeHud.drawHud(world.mode, gfx);
+            double speed = DebugFlags.gameSpeed;
+            if (speed != 1 && DevMode.available()) {
+                Ui.text(gfx, speed <= 0 ? "Frozen (F12, Cheats)" : "Game speed x" + (speed < 1 ? "0.5" : String.valueOf((int) speed)) + " (F12, Cheats)",
+                        14, HEIGHT - 100, TextStyle.SMALL_BOLD, Ui.GOLD);
+            }
+            if (world.ending) {
+                Ui.textCentered(gfx, world.endTitle, WIDTH / 2, HEIGHT / 2 - 40, TextStyle.TITLE, world.victory ? Ui.GOLD : END_LOST);
+            }
+        }
         gfx.reset();
         if (!playing && bench == null) {
             gfx.setColor(0, 0, 0, 110);
@@ -225,7 +286,7 @@ final class GdxGame extends ApplicationAdapter implements Host.Display {
     }
 
     String drawStats() {
-        return "pages=" + pages.count() + " sprites=" + art.count() + " calls=" + batch.renderCalls;
+        return "pages=" + pages.count() + " sprites=" + art.count() + " ownTextures=" + art.ownTextures() + " calls=" + batch.renderCalls;
     }
 
     @Override

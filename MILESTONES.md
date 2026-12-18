@@ -145,6 +145,7 @@ Each milestone is one commit; the version is in the commit message.
 | M136 | v5.1.0 | Port step 2a: the world's renderers draw through core.Gfx | Done |
 | M137 | v5.1.1 | Port step 2b: the rules are the Gradle module core | Done |
 | M138 | v5.2.0 | Port step 2: the first libGDX window, the same game as Swing | Done |
+| M139 | v5.2.1 | Port step 2: the HUD on both builds | Done |
 
 ---
 
@@ -1590,6 +1591,27 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M139 — v5.2.1: port step 2: the HUD on both builds
+
+Step 2 of the port to every platform, on the `phone` branch: the HUD is shared by both builds (the user: "Start the HUD").
+- **The libGDX build shows the HUD**: health, level, army, heroes, time, season and gold, the abilities and items, the
+  dash bar, the rivals button, the news lines, the minimap and the world map (M, zoom keys, wheel, drag), the boss bar
+  and boss call timer, the banners, the trade and camp prompts, the Endless panel, the end title.
+- **One HUD for both builds.** The HUD, the minimap and the modes' HUD are now part of the game's rules module and draw
+  through its drawing interface; the Swing game draws exactly the same pictures as before.
+- Where the pixel font is wider than the desktop's (small sizes), the layout gives way only when a text would not fit:
+  the panel keys on two lines, the Endless panel wider, a long banner or the world map's title one size smaller.
+- libGDX: the mouse (the rivals button, dragging the world map), the font's letters in the sprites' texture (about 5
+  draw calls a frame), the bench takes the autopilot's scripted keys and clicks.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md (next: the menus and screens).
+
+Checks: the Swing game against 5.2.0, byte for byte: idle in zone 4, next to a boss lair, idle in zone 1 (48/48 pictures,
+135/135 fingerprints), the world map opened, zoomed, dragged and closed with the rivals button clicked (26/26, 45/45),
+Endless runs that end (49/49, 114/114) and Endless idle (10/10, 30/30); libGDX plays the same games with the HUD (135/135
+fingerprints identical to Swing, the world map script 45/45); 0 exceptions; the rules still build with Java's base module
+only. Speed, both with the HUD: uncapped libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour:
+580 and 547); at 60 fps the worst frame of a second 3.1 ms on libGDX against 6.1 ms on Swing. The jar starts.
 
 ## M138 — v5.2.0: port step 2: the first libGDX window, the same game as Swing
 

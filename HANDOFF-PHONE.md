@@ -8,8 +8,8 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
-> under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx, the world only). Continue with
-> the HUD and menus on Gfx ("Next on phone" under "Where things stand"). Settle the open decisions with me before the step that needs them,
+> under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds).
+> Continue with the menus and screens on Gfx ("Next on phone" under "Where things stand"). Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -56,10 +56,18 @@ Decided:
   `core.Gfx` call: shapes as triangles on the white texel, radial night light as rings, scissor for partial gradients,
   strokes with Java2D's half-pixel pen offset), `GdxPages`, `GdxArt`, `GdxTiles`, `GdxFonts` (Press Start 2P, OFL, in
   `desktop-gdx/src/main/resources/fonts` with OFL.txt), `GdxInput` (default keys only), `GdxBench`. Checked: the libGDX bench plays the Swing bench's games: seed 1, idle in zone 4, next to a boss lair and idle in zone 1, 135/135 `[SIM]` fingerprints identical to Swing (5.1.0), uncapped too, and an Endless run at night 7/7; 0 exceptions; the pictures match Swing's world (tiles, sprites, shapes, night light, texts on the same baselines) but the HUD, not drawn yet; fps bench uncapped, two runs each: libGDX 1 815 and 1 811, Swing 982 and 945 (libGDX draws no HUD yet: the fair comparison waits for it), a frame in 2 draw calls.
-  Next on `phone`: (1) the HUD and menus: `Hud`, `ModeHud`, `Minimap`, `ui.Gui` and the 33 screens/panels draw with
-  Graphics2D; move them to `core.Gfx` like 5.1.0 did for the renderers (Gfx needs a clip, images for icons and the
-  minimap, maybe mouse input in Host), so both builds share them, then check every panel for cut text with the pixel
-  font; the fps comparison of decision 4 is fair only then. (2) The sprite atlas baked at build time (the user's choice),
+- **5.2.1 (step 2, the HUD, `phone`, not pushed):** the user: "Start the HUD". `Hud`, `ModeHud`, `Minimap` are core (git
+  mv) and draw through `core.Gfx`; `core.Ui` has Gui's HUD helpers (panel, bar, button, fit, fitting, colours); `Gfx` got
+  clipRect/getClip/setClip, drawImage scaled and with a source rectangle, stringWidth(font, text), ascent, descent,
+  overview(tiles); `Art` got picture(Pixels, opaque), repaint, forget; `Input` got a Pointer (desktop: GameCanvas wires
+  the mouse handlers into it). PlayScreen calls `Hud.draw(gfx, world)` and `ModeHud.drawHud(mode, gfx)`. libGDX:
+  GdxGame draws the HUD, the game speed line and the end title, takes the HUD's keys (PlayScreen's: R, M, zoom keys,
+  wheel, drag); GdxInput reads the mouse; GdxArt keeps big pictures in their own texture (freed when the world goes);
+  GdxBench takes `jn.autopilot.clicks`. Checked: Swing draws the same pictures as 5.2.0 byte for byte: seed 1, idle in zone 4, next to a boss lair, idle in zone 1 (48/48 pictures, 135/135 fingerprints), the world map opened, zoomed, dragged, closed, the rivals button clicked (26/26, 45/45), Endless runs that end (49/49, 114/114) and Endless idle; libGDX plays the same games with the HUD (135/135 fingerprints identical to Swing, the world map run 45/45); 0 exceptions; core builds with Java's base module only; string literals as 5.2.0 but three split or shared ones; fps bench uncapped, two runs each, both with their HUD: libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame.
+  Next on `phone`: (1) the menus and screens: `ui.Gui` and the 33 screens/panels (title, pause, hero panel, bestiary,
+  shop, camp, talk, leaderboard, achievements, run end, controls, debug panel...) draw with Graphics2D; move them to
+  `core.Gfx` like the HUD (the same `Ui` helpers, fallbacks where the pixel font does not fit), then GdxGame gets the
+  screens; check every panel for cut text. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas baked at build time (the user's choice),
   which ends desktop-gdx's dependency on the Swing project. (3) Sound: Chiptune's PCM through libGDX's AudioDevice.
   (4) Keys: GLFW reports physical places (on AZERTY the M key is GLFW's ';'), the key mapping file and Controls screen
   need libGDX key names.
@@ -232,6 +240,12 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   `build/bench/snap/<snap>-gdx/lib` (`installDist`); `bash build/bench/tmp/gfps.sh <snap> <name> <s> [flags]` runs it
   with fps.sh's flags (same save, seed, bench); compare its `[SIM]` lines with a Swing run's (`shotC`, `g510bossb`,
   `g510z1b`: 45 each). `build/bench/gdx-compare` has side-by-side pictures (Swing top, libGDX bottom).
+- HUD (5.2.1): a snapshot of the last commit for the Swing side (`git archive HEAD src core`, javac, same version label:
+  `b520`), then `same2.sh b520 <new> <name>` on the three scenarios, Endless (`SEC=240 ... -Djn.mode=endless -Djn.god=false
+  -Djn.autopilot.mode=play`) and the world map script
+  `-Djn.autopilot.clicks=10:key=M;12:key=EQUALS;14:key=EQUALS;16:drag=300,300,360,330;18:key=MINUS;20:key=M;22:key=M;24:80,508;26:400,300;28:key=R`
+  (the libGDX bench takes it too: compare with the Swing run's `[SIM]`). `perl build/bench/tmp/strlitwt.pl` lists the
+  working tree's string literals (strlit.pl's, before a commit).
 - Strings unchanged by a code move: `perl build/bench/tmp/strlit.pl <commit>` lists every string literal; diff two commits
   (found 5.0.2's "self run ends", fixed 5.0.8).
 - 0 exceptions in every log; the release jar starts (`java -jar JeuNerveux-<v>.jar` with isolated folders, 25 s).

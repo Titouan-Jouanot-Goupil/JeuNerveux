@@ -3,6 +3,7 @@ package com.example.app.gdx;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.example.app.core.Pixels;
 
 import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
@@ -36,6 +37,20 @@ final class GdxPages {
         whiteV = (r.getV() + r.getV2()) / 2;
     }
 
+    /** A rectangle of pixels (0xAARRGGBB) as a Pixmap; opaque: alpha 255 (5.2.1, the minimap's pictures). */
+    static Pixmap pixmap(Pixels p, int x, int y, int w, int h, boolean opaque) {
+        Pixmap pm = new Pixmap(w, h, Pixmap.Format.RGBA8888);
+        ByteBuffer px = pm.getPixels();
+        for (int row = y; row < y + h; row++) {
+            for (int i = x + row * p.width, end = i + w; i < end; i++) {
+                int c = p.rgb[i];
+                px.put((byte) (c >>> 16)).put((byte) (c >>> 8)).put((byte) c).put(opaque ? (byte) 255 : (byte) (c >>> 24));
+            }
+        }
+        px.flip();
+        return pm;
+    }
+
     /** A picture of the desktop's sprite makers, flipped for the view's downward y. */
     TextureRegion add(BufferedImage image) {
         int w = image.getWidth(), h = image.getHeight();
@@ -52,6 +67,13 @@ final class GdxPages {
     }
 
     TextureRegion add(Pixmap pm) {
+        TextureRegion r = place(pm);
+        r.flip(false, true);
+        return r;
+    }
+
+    /** A picture placed in a page as it is, not flipped (5.2.1: the font's letters, which BitmapFont flips itself). */
+    TextureRegion place(Pixmap pm) {
         int w = pm.getWidth(), h = pm.getHeight();
         if (w + PAD > SIZE || h + PAD > SIZE) {
             throw new IllegalArgumentException("picture too big for a page: " + w + "x" + h);
@@ -71,7 +93,6 @@ final class GdxPages {
         }
         page.draw(pm, shelfX, shelfY);
         TextureRegion r = new TextureRegion(page, shelfX, shelfY, w, h);
-        r.flip(false, true);
         shelfX += w + PAD;
         shelfH = Math.max(shelfH, h);
         return r;

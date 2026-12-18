@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.EarClippingTriangulator;
 import com.badlogic.gdx.utils.ShortArray;
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Pixels;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
@@ -36,6 +37,8 @@ final class GdxGfx implements Gfx {
     private float alpha = 1;
     private Stroke stroke = Stroke.of(1, false);
     private TextStyle font = TextStyle.SMALL;
+    // The clip (5.2.1): x, y, w, h in view pixels, null for none (a new array each time, so a kept one stays as it was)
+    private int[] clip;
 
     // Geometry of the shape being drawn: x, y, colour, u, v per vertex
     private float[] v = new float[5 * 512];
@@ -62,6 +65,7 @@ final class GdxGfx implements Gfx {
         alpha = 1;
         stroke = Stroke.of(1, false);
         font = TextStyle.SMALL;
+        setClip(null);
     }
 
     @Override
@@ -73,6 +77,47 @@ final class GdxGfx implements Gfx {
     public void drawTiles(TileManager tm, int camX, int camY) {
         batch.setPackedColor(Color.WHITE_FLOAT_BITS);
         tiles.draw(batch, tm, camX, camY);
+    }
+
+    @Override
+    public Pixels overview(TileManager tm) {
+        return tiles.overview(tm);
+    }
+
+    // ------------------------------------------------------------------ clip
+
+    @Override
+    public void clipRect(int x, int y, int w, int h) {
+        setClip(clip == null ? new int[]{x, y, w, h} : intersect(clip, x, y, w, h));
+    }
+
+    @Override
+    public Object getClip() {
+        return clip;
+    }
+
+    @Override
+    public void setClip(Object c) {
+        batch.flush();
+        clip = (int[]) c;
+        scissor(clip);
+    }
+
+    private static int[] intersect(int[] r, int x, int y, int w, int h) {
+        int x0 = Math.max(r[0], x), y0 = Math.max(r[1], y);
+        int x1 = Math.min(r[0] + r[2], x + w), y1 = Math.min(r[1] + r[3], y + h);
+        return new int[]{x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)};
+    }
+
+    /** OpenGL's scissor on this rectangle of the view (its y goes up, in the back buffer's pixels), or off. */
+    private void scissor(int[] r) {
+        if (r == null) {
+            Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
+            return;
+        }
+        Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
+        float sx = Gdx.graphics.getBackBufferWidth() / (float) viewW, sy = Gdx.graphics.getBackBufferHeight() / (float) viewH;
+        Gdx.gl.glScissor(Math.round(r[0] * sx), Math.round((viewH - r[1] - r[3]) * sy), Math.round(r[2] * sx), Math.round(r[3] * sy));
     }
 
     // ------------------------------------------------------------------ state
@@ -325,12 +370,10 @@ final class GdxGfx implements Gfx {
         for (int[] p : new int[][]{{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}) {
             far = Math.max(far, (float) Math.hypot(p[0] - r.cx, p[1] - r.cy));
         }
-        boolean clip = x > 0 || y > 0 || x + w < viewW || y + h < viewH;
-        if (clip) {
+        boolean cut = x > 0 || y > 0 || x + w < viewW || y + h < viewH;
+        if (cut) {
             batch.flush();
-            Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
-            float sx = Gdx.graphics.getBackBufferWidth() / (float) viewW, sy = Gdx.graphics.getBackBufferHeight() / (float) viewH;
-            Gdx.gl.glScissor(Math.round(x * sx), Math.round((viewH - y - h) * sy), Math.round(w * sx), Math.round(h * sy));
+            scissor(clip == null ? new int[]{x, y, w, h} : intersect(clip, x, y, w, h));
         }
         begin();
         int center = vertex(r.cx, r.cy, colors[0]);
@@ -358,9 +401,9 @@ final class GdxGfx implements Gfx {
             prev = ring;
         }
         flush();
-        if (clip) {
+        if (cut) {
             batch.flush();
-            Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
+            scissor(clip);
         }
     }
 
@@ -542,8 +585,39 @@ final class GdxGfx implements Gfx {
     }
 
     @Override
+    public int stringWidth(TextStyle f, String text) {
+        layout.setText(fonts.of(f), text);
+        return Math.round(layout.width);
+    }
+
+    @Override
+    public int ascent(TextStyle f) {
+        return Math.round(fonts.ascent(f));
+    }
+
+    @Override
+    public int descent(TextStyle f) {
+        return Math.round(fonts.descent(f));
+    }
+
+    @Override
     public void drawImage(Sprite sprite, int x, int y) {
         batch.setPackedColor(Color.toFloatBits(1f, 1f, 1f, alpha));
         batch.draw((TextureRegion) sprite.platform, x, y, sprite.getWidth(), sprite.getHeight());
+    }
+
+    @Override
+    public void drawImage(Sprite sprite, int x, int y, int w, int h) {
+        batch.setPackedColor(Color.toFloatBits(1f, 1f, 1f, alpha));
+        batch.draw((TextureRegion) sprite.platform, x, y, w, h);
+    }
+
+    @Override
+    public void drawImage(Sprite sprite, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2) {
+        TextureRegion r = (TextureRegion) sprite.platform;
+        // The region is flipped for the downward y: getV2 is the picture's top, getV its bottom
+        float u = r.getU(), du = (r.getU2() - u) / sprite.getWidth(), top = r.getV2(), dv = (r.getV() - top) / sprite.getHeight();
+        batch.setPackedColor(Color.toFloatBits(1f, 1f, 1f, alpha));
+        batch.draw(r.getTexture(), dx1, dy1, dx2 - dx1, dy2 - dy1, u + sx1 * du, top + sy1 * dv, u + sx2 * du, top + sy2 * dv);
     }
 }

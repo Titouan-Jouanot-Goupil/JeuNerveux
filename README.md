@@ -22,7 +22,7 @@ with permanent upgrades between runs) and **Endless Survival** (a fresh start ev
 |---|---|
 | Language | Java 21 |
 | Graphics / input | Java AWT (Canvas + BufferStrategy), no external library |
-| Port to every platform (in progress) | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`: the world only, no menus yet; font Press Start 2P (SIL OFL) |
+| Port to every platform (in progress) | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`: the world and the HUD, no menus yet; font Press Start 2P (SIL OFL) |
 | Build | Gradle 9 (wrapper included) |
 | JDK | Any JDK 21 or newer (tested: IntelliJ JBR 21, Temurin 24) |
 
@@ -42,8 +42,8 @@ $env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
 
 The first Adventure builds the world from `maps/world.png` (a few seconds, then cached).
 
-The libGDX build (port to every platform, in progress: the world only, no HUD or menus yet; Enter plays the current
-save slot, closing the window keeps the run; the first build downloads libGDX):
+The libGDX build (port to every platform, in progress: the world and the HUD, minimap and world map, no menus yet; Enter
+plays the current save slot, closing the window keeps the run; the first build downloads libGDX):
 
 ```powershell
 .\gradlew.bat :desktop-gdx:run
@@ -58,10 +58,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.1.jar
 ```
 
-A pre-built `JeuNerveux-5.2.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.2.1.jar` is also at the root of the repository.
 
 ### Test
 

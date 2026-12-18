@@ -16,6 +16,22 @@ public interface Gfx {
     /** The world's tiles seen from the camera at (camX, camY) (each platform has its own tile drawing). */
     void drawTiles(TileManager tiles, int camX, int camY);
 
+    /**
+     * The map seen from above for the minimap (5.2.1): one pixel a tile, or a pixel every {@code overviewScale} tiles in a
+     * streamed world (its overview picture); colours as 0xRRGGBB, opaque.
+     */
+    Pixels overview(TileManager tiles);
+
+    // ------------------------------------------------------------------ clip (5.2.1)
+
+    /** Draw only inside this rectangle and the current clip ({@code Graphics.clipRect}). */
+    void clipRect(int x, int y, int w, int h);
+
+    /** The current clip, to put back with {@link #setClip(Object)}. */
+    Object getClip();
+
+    void setClip(Object clip);
+
     // ------------------------------------------------------------------ state
 
     /** The colour of the next shapes and texts (also ends a gradient). */
@@ -99,6 +115,20 @@ public interface Gfx {
     /** Width in pixels of the text in the current font. */
     int stringWidth(String text);
 
+    /** Width in pixels of the text in this font; the current font stays (5.2.1). */
+    int stringWidth(TextStyle font, String text);
+
+    /** Height of the font's letters above the baseline, and of its tails below ({@code FontMetrics} ascent, descent; 5.2.1). */
+    int ascent(TextStyle font);
+
+    int descent(TextStyle font);
+
     /** The sprite with its top left corner at (x, y). */
     void drawImage(Sprite sprite, int x, int y);
+
+    /** The sprite scaled into (x, y, w, h) (5.2.1). */
+    void drawImage(Sprite sprite, int x, int y, int w, int h);
+
+    /** Its rectangle (sx1, sy1)-(sx2, sy2) scaled into (dx1, dy1)-(dx2, dy2), like {@code Graphics.drawImage}'s (5.2.1). */
+    void drawImage(Sprite sprite, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2);
 }

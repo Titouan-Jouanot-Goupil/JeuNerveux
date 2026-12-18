@@ -1,6 +1,7 @@
 package com.example.app.ui;
 
 import com.example.app.core.Art;
+import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Assets;
@@ -60,5 +61,18 @@ public final class AwtArt implements Art {
     @Override
     public Sprite campHut() {
         return of(CampHutRenderer.image());
+    }
+
+    /** A picture of pixels: a BufferedImage filled with setRGB, as the minimap made its own before 5.2.1. */
+    @Override
+    public Sprite picture(Pixels pixels, boolean opaque) {
+        BufferedImage image = new BufferedImage(pixels.width, pixels.height, opaque ? BufferedImage.TYPE_INT_RGB : BufferedImage.TYPE_INT_ARGB);
+        image.setRGB(0, 0, pixels.width, pixels.height, pixels.rgb, 0, pixels.width);
+        return new Sprite(pixels.width, pixels.height, image);
+    }
+
+    @Override
+    public void repaint(Sprite picture, Pixels pixels, int x, int y, int w, int h) {
+        ((BufferedImage) picture.platform).setRGB(x, y, w, h, pixels.rgb, x + y * pixels.width, pixels.width);
     }
 }

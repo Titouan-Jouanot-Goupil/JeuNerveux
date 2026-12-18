@@ -1,7 +1,9 @@
 package com.example.app.gdx;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.InputAdapter;
 import com.example.app.core.Action;
 import com.example.app.core.Input;
 
@@ -14,6 +16,54 @@ final class GdxInput extends Input {
     private static final Action[] ACTIONS = Action.values();
     private final boolean[] down = new boolean[ACTIONS.length], pressed = new boolean[ACTIONS.length];
     private final boolean[] injected = new boolean[ACTIONS.length];
+
+    // The mouse (5.2.1): in view pixels, its click (pressed this step) until taken, its wheel
+    private int mx = Integer.MIN_VALUE, my = Integer.MIN_VALUE;
+    private boolean clicked, leftDown;
+    private float wheelSum;
+    // The bench's mouse (GdxBench, like the Swing autopilot's): a position, a click for the next step, a held button
+    private boolean benchMouse, benchClick, benchHold, realDown;
+    private int benchX, benchY;
+    /** Wheel notches turned since the last step, down (towards the player) positive like Swing's. */
+    int wheel;
+
+    /** Takes the wheel's turns (GdxGame sets it as the input processor). */
+    final InputAdapter processor = new InputAdapter() {
+        @Override
+        public boolean scrolled(float amountX, float amountY) {
+            wheelSum += amountY;
+            return true;
+        }
+    };
+
+    GdxInput() {
+        pointer = new Pointer() {
+            @Override
+            public int x() {
+                return mx;
+            }
+
+            @Override
+            public int y() {
+                return my;
+            }
+
+            @Override
+            public boolean clicked() {
+                return clicked;
+            }
+
+            @Override
+            public void consumeClick() {
+                clicked = false;
+            }
+        };
+    }
+
+    /** The left button is held (dragging the world map). */
+    boolean leftHeld() {
+        return leftDown;
+    }
 
     private static int[] keys(Action a) {
         return switch (a) {
@@ -67,6 +117,56 @@ final class GdxInput extends Input {
         downPressed = down[Action.DOWN.ordinal()];
         leftPressed = down[Action.LEFT.ordinal()];
         rightPressed = down[Action.RIGHT.ordinal()];
+        // The mouse, in the view's pixels (the window may be shown at another size)
+        mx = Gdx.input.getX() * GdxGame.WIDTH / Math.max(1, Gdx.graphics.getWidth());
+        my = Gdx.input.getY() * GdxGame.HEIGHT / Math.max(1, Gdx.graphics.getHeight());
+        if (benchMouse) {
+            mx = benchX;
+            my = benchY;
+        }
+        // Like Swing's MouseHandler: a click is a press since the last step; held while down or clicked
+        boolean d = Gdx.input.isButtonPressed(Buttons.LEFT);
+        clicked = d && !realDown || benchClick;
+        realDown = d;
+        benchClick = false;
+        leftDown = d || benchHold || clicked;
+        wheel = (int) wheelSum;
+        wheelSum -= wheel;
+    }
+
+    /** The bench's pointer: at (x, y) from now on. */
+    void injectPosition(int x, int y) {
+        benchMouse = true;
+        benchX = x;
+        benchY = y;
+    }
+
+    /** The bench's left click, taken at the next step. */
+    void injectClick() {
+        benchClick = true;
+    }
+
+    /** The bench holds or releases the left button. */
+    void injectHold(boolean down) {
+        benchHold = down;
+    }
+
+    /** The action of a key named as in the Swing autopilot's scripts (KeyEvent's VK_ names: M, EQUALS, R...), or null. */
+    static Action actionOfKey(String name) {
+        int code;
+        try {
+            code = Keys.class.getField(name.toUpperCase()).getInt(null);
+        } catch (ReflectiveOperationException e) {
+            return null;
+        }
+        for (Action a : ACTIONS) {
+            for (int k : KEYS[a.ordinal()]) {
+                if (k == code) {
+                    return a;
+                }
+            }
+        }
+        return null;
     }
 
     /** The bench holds or releases an action, like the Swing autopilot's injected keys. */

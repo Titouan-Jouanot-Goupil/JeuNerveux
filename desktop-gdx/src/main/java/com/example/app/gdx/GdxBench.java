@@ -1,5 +1,6 @@
 package com.example.app.gdx;
 
+import com.example.app.core.Action;
 import com.example.app.debug.DevSeed;
 import com.example.app.debug.DevTools;
 import com.example.app.game.AdventureMode;
@@ -23,6 +24,13 @@ final class GdxBench {
     private double nextLog = 2;
     private double nextShot = 0.5;
     private boolean started, sentAway, captureRequested, done;
+    // -Djn.autopilot.clicks (5.2.1), the Swing autopilot's syntax: t:key=M, t:x,y (a click), t:drag=x1,y1,x2,y2; each one
+    // followed by a picture 0.4 s later
+    private final java.util.List<String[]> clicks = new java.util.ArrayList<>();
+    private int nextClick;
+    private Action releaseAction;
+    private double releaseAt, clickShotAt = -1, dragStart = -1;
+    private int[] drag;
 
     private GdxBench(GdxGame game, double duration, File shots) {
         this.game = game;
@@ -30,6 +38,12 @@ final class GdxBench {
         this.shots = shots;
         if (shots != null) {
             shots.mkdirs();
+        }
+        for (String part : System.getProperty("jn.autopilot.clicks", "").split(";")) {
+            String[] tp = part.trim().split(":");
+            if (tp.length == 2) {
+                clicks.add(tp);
+            }
         }
         String mode = System.getProperty("jn.autopilot.mode", "");
         if (!mode.equals("idle")) {
@@ -63,6 +77,7 @@ final class GdxBench {
             started = true;
             game.startRun("endless".equals(System.getProperty("jn.mode")) ? new com.example.app.game.EndlessMode() : new AdventureMode());
         }
+        clicks();
         World run = game.run();
         if (!sentAway && t > 5 && Integer.getInteger("jn.autopilot.zone", 0) > 0 && run != null && run.mode instanceof AdventureMode adv0) {
             sentAway = true;
@@ -85,6 +100,51 @@ final class GdxBench {
             done = true;
             System.out.println("[AP] done " + game.drawStats());
             game.stop();      // the window closes after this frame; GdxMain then ends the program
+        }
+    }
+
+    /** AutoPilot.clicks: a key held 0.1 s, a click, or a drag over half a second, then a picture. */
+    private void clicks() {
+        GdxInput in = game.input;
+        if (releaseAction != null && t >= releaseAt) {
+            in.inject(releaseAction, false);
+            releaseAction = null;
+        }
+        if (dragStart >= 0) {
+            double k = Math.min(1, (t - dragStart) / 0.5);
+            in.injectPosition((int) (drag[0] + (drag[2] - drag[0]) * k), (int) (drag[1] + (drag[3] - drag[1]) * k));
+            if (k >= 1) {
+                in.injectHold(false);
+                dragStart = -1;
+            }
+        }
+        if (nextClick < clicks.size() && t >= Double.parseDouble(clicks.get(nextClick)[0])) {
+            String e = clicks.get(nextClick++)[1];
+            if (e.startsWith("key=")) {
+                releaseAction = GdxInput.actionOfKey(e.substring(4));
+                if (releaseAction != null) {
+                    in.inject(releaseAction, true);
+                    releaseAt = t + 0.1;
+                }
+                System.out.printf("[AP] key %s (%s) at t=%.1f%n", e.substring(4), releaseAction, t);
+            } else if (e.startsWith("drag=")) {
+                String[] d = e.substring(5).split(",");
+                drag = new int[]{Integer.parseInt(d[0]), Integer.parseInt(d[1]), Integer.parseInt(d[2]), Integer.parseInt(d[3])};
+                dragStart = t;
+                in.injectPosition(drag[0], drag[1]);
+                in.injectHold(true);
+                System.out.printf("[AP] drag %d,%d -> %d,%d at t=%.1f%n", drag[0], drag[1], drag[2], drag[3], t);
+            } else {
+                String[] xy = e.split(",");
+                in.injectPosition(Integer.parseInt(xy[0]), Integer.parseInt(xy[1]));
+                in.injectClick();
+                System.out.printf("[AP] click %s at t=%.1f%n", e, t);
+            }
+            clickShotAt = t + 0.4;
+        }
+        if (clickShotAt > 0 && t >= clickShotAt) {
+            clickShotAt = -1;
+            captureRequested = shots != null;
         }
     }
 

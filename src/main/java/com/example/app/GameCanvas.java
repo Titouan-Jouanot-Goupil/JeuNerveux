@@ -134,6 +134,28 @@ public class GameCanvas extends Canvas implements Runnable, Host.Display {
         addMouseWheelListener(mouseH);
         setFocusTraversalKeysEnabled(false);
 
+        // The pointer the shared HUD reads (5.2.1): the mouse, its clicks taken as the menus take them
+        keyH.pointer = new com.example.app.core.Input.Pointer() {
+            @Override
+            public int x() {
+                return mouseMH.getScreenX();
+            }
+
+            @Override
+            public int y() {
+                return mouseMH.getScreenY();
+            }
+
+            @Override
+            public boolean clicked() {
+                return mouseH.leftClickClicked;
+            }
+
+            @Override
+            public void consumeClick() {
+                mouseH.consumeLeftClick();
+            }
+        };
         host = new Host(tileSize, screenWidth, screenHeight, editorMode, keyH, this);
         uiM = new UIManager(this);
         tileM = new TileManager(host);

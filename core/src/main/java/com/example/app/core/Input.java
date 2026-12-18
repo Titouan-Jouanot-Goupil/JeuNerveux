@@ -19,4 +19,39 @@ public abstract class Input {
 
     /** Name of the control of an action, for hints: "T" on the desktop. */
     public abstract String name(Action a);
+
+    /** The pointer (5.2.1, the HUD's buttons): the mouse on desktops, a finger on phones; in view pixels. */
+    public interface Pointer {
+        int x();
+
+        int y();
+
+        /** Clicked this frame, and the click not taken yet. */
+        boolean clicked();
+
+        /** The click is taken: nothing else reacts to it. */
+        void consumeClick();
+    }
+
+    /** The platform's pointer; none: never over anything, never clicked. */
+    public Pointer pointer = new Pointer() {
+        @Override
+        public int x() {
+            return Integer.MIN_VALUE;
+        }
+
+        @Override
+        public int y() {
+            return Integer.MIN_VALUE;
+        }
+
+        @Override
+        public boolean clicked() {
+            return false;
+        }
+
+        @Override
+        public void consumeClick() {
+        }
+    };
 }

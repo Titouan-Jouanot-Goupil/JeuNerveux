@@ -32,4 +32,17 @@ public interface Art {
 
     /** The camp hut, its bottom centre at the hut's spot. */
     Sprite campHut();
+
+    /**
+     * A picture the rules made of pixels (5.2.1: the minimap's terrain and marks), made into the platform's own once (the
+     * caller keeps it). Opaque: red, green and blue only, alpha ignored.
+     */
+    Sprite picture(Pixels pixels, boolean opaque);
+
+    /** The pixels of a rectangle copied again into a picture made by {@link #picture} from them (the minimap's fog). */
+    void repaint(Sprite picture, Pixels pixels, int x, int y, int w, int h);
+
+    /** A picture made by {@link #picture} no longer drawn: the platform may free it (a big one has its own texture on libGDX). */
+    default void forget(Sprite picture) {
+    }
 }

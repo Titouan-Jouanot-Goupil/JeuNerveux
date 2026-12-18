@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.1.jar
 ```
 
 ### Launch options
@@ -795,7 +795,7 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 Since 5.1.1 Gradle modules (5.2.0: three): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
 that draw through `core.Gfx`), compiled with Java's base module only; the root project is the desktop game on Swing
 (window, screens, menus, HUD, sprite makers, tiles, map editor), with the resources. Packages are the same in both.
-`desktop-gdx/` (5.2.0) is the same game on libGDX (package `com.example.app.gdx`), the world only so far.
+`desktop-gdx/` (5.2.0) is the same game on libGDX (package `com.example.app.gdx`), the world and the HUD so far (5.2.1).
 
 ```
 src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
@@ -907,6 +907,15 @@ src/main/resources/
   Swing (`[SIM]` fingerprints identical). Sprites and tile pictures still come from the desktop's makers (the build-time
   atlas replaces them); no HUD, menus or sound yet. Run: `.\gradlew.bat :desktop-gdx:run`; the seeded bench with the
   same flags as the Swing autopilot's idle mode (`gdx.GdxBench`).
+- 5.2.1 (step 2, the HUD): `Hud`, `ModeHud` and `Minimap` (minimap, world map, boss bar, banners, Endless panel) are
+  core and draw through `core.Gfx`, with `core.Ui`'s panels, bars and button (the desktop's `ui.Gui` keeps them for the
+  menus): both builds show the same HUD, Swing the same pixels as before. `Gfx` gained a clip, scaled pictures, font
+  metrics and the map's overview; `Art` pictures made of pixels (the minimap's terrain and fog, its skull marks); `Input`
+  a pointer (the mouse; the HUD's rivals button). Where a text of the pixel font would not fit (it is wider than the
+  desktop's font at small sizes) the layout gives way: the panel keys on two lines, the Endless panel wider, a banner
+  or the world map's title one size smaller; the desktop's texts fit, so they stay as they were. libGDX also takes the
+  HUD's keys (minimap, world map zoom and drag, rivals) and the bench takes the autopilot's scripted keys and clicks;
+  the font's letters are packed into the sprites' texture page, so a frame with the HUD is about 5 draw calls.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

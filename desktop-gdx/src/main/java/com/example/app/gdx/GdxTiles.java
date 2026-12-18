@@ -2,6 +2,7 @@ package com.example.app.gdx;
 
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.example.app.core.Pixels;
 import com.example.app.game.Assets;
 import com.example.app.tile.TileManager;
 import com.example.app.tile.TileRenderer;
@@ -29,6 +30,13 @@ final class GdxTiles {
             regions[id] = r;
         }
         return r;
+    }
+
+    /** The minimap's overview (5.2.1): made by the desktop's tile code until the platform has its own. */
+    Pixels overview(TileManager tm) {
+        java.awt.image.BufferedImage image = TileRenderer.of(tm).renderOverview();
+        int w = image.getWidth(), h = image.getHeight();
+        return new Pixels(w, h, image.getRGB(0, 0, w, h, null, 0, w));
     }
 
     void draw(PolygonSpriteBatch batch, TileManager tm, int camX, int camY) {
