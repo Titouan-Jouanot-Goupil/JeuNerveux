@@ -71,6 +71,25 @@ application {
     applicationDefaultJvmArgs = ['-da', '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.util=ALL-UNNAMED']
 }
 
+// One runnable jar of the libGDX game (5.2.6, the user: "Only a jar for now"): the game, its libraries and their natives
+// for Windows, Linux and macOS; gradlew :desktop-gdx:gdxJar, then java -jar JeuNerveux-gdx-<version>.jar (Java 21)
+tasks.register('gdxJar', Jar) {
+    description = 'Builds the libGDX game as one runnable jar for Windows, Linux and macOS.'
+    group = 'build'
+    archiveFileName = "JeuNerveux-gdx-${rootProject.version}.jar"
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    manifest {
+        // Multi-Release: LWJGL's classes for newer Java (memory copies on Java 16 and later), as from its own jar
+        attributes('Main-Class': 'com.example.app.gdx.GdxMain', 'Multi-Release': 'true')
+    }
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.collect { zipTree(it) } } {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', '**/module-info.class'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 // Forward -Djn.* options to the game: gradlew :desktop-gdx:run -Djn.seed=1
 run {
     systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }

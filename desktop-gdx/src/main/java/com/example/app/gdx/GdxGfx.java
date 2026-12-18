@@ -111,15 +111,17 @@ final class GdxGfx implements Gfx {
         return new int[]{x0, y0, Math.max(0, x1 - x0), Math.max(0, y1 - y0)};
     }
 
-    /** OpenGL's scissor on this rectangle of the view (its y goes up, in the back buffer's pixels), or off. */
+    /**
+     * OpenGL's scissor on this rectangle of the view (its y goes up), or off. The frame is drawn at the view's size, in the
+     * window or in a frame buffer that is then scaled (5.2.6), so one pixel of the view is one of the scissor.
+     */
     private void scissor(int[] r) {
         if (r == null) {
             Gdx.gl.glDisable(GL20.GL_SCISSOR_TEST);
             return;
         }
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
-        float sx = Gdx.graphics.getBackBufferWidth() / (float) viewW, sy = Gdx.graphics.getBackBufferHeight() / (float) viewH;
-        Gdx.gl.glScissor(Math.round(r[0] * sx), Math.round((viewH - r[1] - r[3]) * sy), Math.round(r[2] * sx), Math.round(r[3] * sy));
+        Gdx.gl.glScissor(r[0], viewH - r[1] - r[3], r[2], r[3]);
     }
 
     // ------------------------------------------------------------------ state

@@ -9,7 +9,7 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 > Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
 > under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
-> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music. Continue with "Next on phone" under "Where things stand". Settle the open decisions with me before the step that needs them,
+> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music; 5.2.6 fullscreen and the runnable jar: step 2 is done. Continue with "Next on phone" under "Where things stand". Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -77,8 +77,13 @@ Decided:
   depends on the Swing project at run time (Android can use the same atlas). Checked: libGDX with the atlas draws what 5.2.3's libGDX drew with the sprite makers, byte for byte: idle in zone 4 (16/16 pictures) and the world map script (26/26) but the version text, the title with clicks (9/9 but the version), 23 menus (equal but live FPS, worst frame and heap), Endless runs that end (37/49 equal, the other 12 differ only by rows of the minimap: its small overview, enlarged by a non-whole factor, rounds a few rows the other way since it sits elsewhere in the texture page); fingerprints identical to Swing (45/45, 45/45, 114/114); no size missing from the atlas, 0 exceptions; a size the atlas lacks is drawn from the nearest baked one (checked); libGDX reads the rules' PNG files (world.png, the two world overviews) as ImageIO does and writes them back the same; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16, world map 26/26, Endless 49/49; the overview colours now from the core's table, 12/12 equal); the libGDX build runs without the Swing project (58 jars, none of it), core builds with Java's base module only.
 - **5.2.5 (sound, `phone`, not pushed):** the only sound is the music: `Chiptune` is core, Swing's `Sound` keeps its Clip,
   libGDX's `GdxMusic` plays the same samples with an AudioDevice (N stops and starts it). Checked: the theme's samples are the same (1 282 910 bytes, same SHA-256 as 5.2.4's) and so is its WAV file; libGDX plays it from the start, N stops and starts it again, the device takes the samples at playing speed; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16 pictures, 45/45 fingerprints) and plays its music; 0 exceptions; core builds with Java's base module only.
-  Next on `phone`: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
-  (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now").
+- **5.2.6 (step 2 done, `phone`, not pushed):** F11 and `-Djn.fullscreen=true` on libGDX (frame buffer at the game's size,
+  scaled with black bars as on Swing; the mouse taken back), `gradlew :desktop-gdx:gdxJar` builds the runnable jar
+  `desktop-gdx/build/libs/JeuNerveux-gdx-<version>.jar` (about 20 MB, Windows, Linux and macOS natives; the user: "Build
+  output only", so it is not kept in git and `rel3.sh` still releases the Swing jar alone). Checked: F11 goes to fullscreen (1920 x 1080 here: the game at 1440 x 1080, centred, black bars, the right way up) and back to the window, and the game plays on with the same fingerprints as without F11; the windowed pictures are those of 5.2.4's libGDX build but the version number (zone 4 16/16, world map 26/26, title 9/9); the jar (19.6 MB, 3 024 files) starts with plain `java -jar` from an empty folder, unpacks its natives, plays the music, and its seeded bench gives the installed build's fingerprints; 0 exceptions; Swing unchanged (no Swing file changed). Then the fps bench (AJ1, seed 1, idle in zone 4, 90 game s, both with HUD and minimap): uncapped, libGDX 1 297, 1 331, 1 454 and 1 588 fps against Swing 694 and 686, about twice; capped at 60 as players play, worst frame a second median 2.5 ms against Swing's 5.3 ms (99th percentile 17.9 against 20.3 ms); the same fingerprint at t=90 in every run.
+  Next on `phone`: step 3, Android ("Android (step 3)" below: every **(ask)** there first; installing the Android SDK
+  needs the user's OK). Step 2 items: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
+  (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now"): done in 5.2.6.
 - **Git:** GitHub has up to 5.0.7 (`df12e45`), pushed 2026-12-18 on the user's "Push all seven" (5.0.1 `6754282`,
   5.0.2 `8c87f73`, 5.0.3 `d8b5763`, 5.0.4 `2bf2542`, 5.0.5 `4a5d169`, 5.0.6 `25f9830`, 5.0.7 `df12e45`). Push later
   versions only after the user says so for the versions named. 5.0.8 (fix: a word of 5.0.2's move, below) is committed
@@ -191,8 +196,9 @@ Each platform's specific needs, on top of the shared core. Open points marked **
   Pitfalls: sprites must be textures uploaded once (no per-frame image building), shapes, text and sprites batched in
   as few switches as possible, see-through overlays drawn as textures.
 - Packaging: `jpackage` (in the JDK) or Construo/Packr bundle a Java runtime, so players need no Java installed.
-  **(ask)** whether to ship installers or a zip per system. macOS: LWJGL3 needs `-XstartOnFirstThread` (the libGDX
-  launcher templates handle it); outside the App Store, an app without Apple notarization warns at first launch.
+  **(ask)** whether to ship installers or a zip per system (5.2.6: "Only a jar for now", built on demand). macOS: LWJGL3
+  needs `-XstartOnFirstThread`, or GLFW's library for other threads (`useGlfwAsync()`, what the jar uses since 5.2.6,
+  untested); outside the App Store, an app without Apple notarization warns at first launch.
 - Linux: untested so far (Swing should work; libGDX needs OpenGL drivers). This PC has no Linux; the user declined a
   Docker test on 2026-12-17: ask before any download.
 

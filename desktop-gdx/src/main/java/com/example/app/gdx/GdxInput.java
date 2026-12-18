@@ -236,10 +236,10 @@ final class GdxInput extends Keyboard {
         };
     }
 
-    /** The pointer, from the window's pixels to the view's (the window may be shown at another size). */
+    /** The pointer, from the window's pixels to the view's (fullscreen: the frame scaled with black bars, 5.2.6). */
     private void move(int x, int y, boolean dragging) {
-        mouse.moveTo(x * GdxGame.WIDTH / Math.max(1, Gdx.graphics.getWidth()),
-                y * GdxGame.HEIGHT / Math.max(1, Gdx.graphics.getHeight()), dragging);
+        int[] v = GdxGame.view(x, y);
+        mouse.moveTo(v[0], v[1], dragging);
     }
 
     /** Called once at the start of every step, like the Swing game's handlers. */

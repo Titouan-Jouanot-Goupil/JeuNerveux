@@ -150,6 +150,7 @@ Each milestone is one commit; the version is in the commit message.
 | M141 | v5.2.3 | Port step 2: menus and screens shared | Done |
 | M142 | v5.2.4 | Port step 2: sprite atlas baked at build time | Done |
 | M143 | v5.2.5 | Port step 2: music on libGDX | Done |
+| M144 | v5.2.6 | Port step 2 done: fullscreen and runnable jar on libGDX | Done |
 
 ---
 
@@ -1595,6 +1596,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M144 — v5.2.6: port step 2 done: fullscreen and runnable jar on libGDX
+
+Step 2 of the port to every platform is finished on the `phone` branch: the whole game runs on libGDX on computers.
+- **F11 fullscreen on the libGDX build**, as on the Swing game: the game fills the screen at the largest size that fits, with black bars, and the mouse follows; F11 again goes back to the window.
+- **The libGDX build as one runnable jar** for Windows, Linux and macOS (`gradlew :desktop-gdx:gdxJar`, then `java -jar`); built when needed, not kept in the repository (the user's choice). Linux and macOS are untested.
+- Step 2 is done: the libGDX build plays the same games as the Swing one, with the same screens, menus, pictures and music, at about twice its frame rate.
+- README.md, README-LARGE, FEATURE-PHONE.md, HANDOFF-PHONE.md.
+
+Checks: fullscreen at 1920 x 1080 and back, the same game as without it; the window's pictures unchanged but the version number (idle in zone 4 16/16, world map 26/26, title 9/9); the jar starts on its own from an empty folder and plays the same seeded game; the speed bench: libGDX 1 300 to 1 590 frames a second against Swing's 690 uncapped, and at 60 its worst frame 2.5 ms against 5.3 ms; 0 exceptions; Swing unchanged.
 
 ## M143 — v5.2.5: port step 2: music on libGDX
 

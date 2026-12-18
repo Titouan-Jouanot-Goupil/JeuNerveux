@@ -60,6 +60,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - 5.2.5 = sound: the game has no sound effects, only the music. `Chiptune` (core, git mv) renders it; Swing plays it
   with a Clip as before; `GdxMusic` (desktop-gdx) gives it to `Gdx.audio.newAudioDevice(22050, mono)` by 1024 samples
   from a daemon thread, looped; `App.music(on)` starts or stops it. Checked: the theme's samples are the same (1 282 910 bytes, same SHA-256 as 5.2.4's) and so is its WAV file; libGDX plays it from the start, N stops and starts it again, the device takes the samples at playing speed; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16 pictures, 45/45 fingerprints) and plays its music; 0 exceptions; core builds with Java's base module only.
+- 5.2.6 = fullscreen and the runnable jar: **step 2 is done** (the user: "Continue until step 2 (computer with libgdx)
+  is finish3d"; "Only a jar for now"; the jar "Build output only"). F11 and `-Djn.fullscreen=true` as on Swing;
+  `GdxGame.draw` draws into a 768 x 576 frame buffer when the window is larger and scales it with black bars,
+  `GdxGame.view` takes the mouse back; `gdxJar` builds `JeuNerveux-gdx-<version>.jar` in desktop-gdx/build/libs (not kept
+  in git); macOS without `-XstartOnFirstThread` uses `useGlfwAsync()` (untested). Checked: F11 goes to fullscreen (1920 x 1080 here: the game at 1440 x 1080, centred, black bars, the right way up) and back to the window, and the game plays on with the same fingerprints as without F11; the windowed pictures are those of 5.2.4's libGDX build but the version number (zone 4 16/16, world map 26/26, title 9/9); the jar (19.6 MB, 3 024 files) starts with plain `java -jar` from an empty folder, unpacks its natives, plays the music, and its seeded bench gives the installed build's fingerprints; 0 exceptions; Swing unchanged (no Swing file changed). Then the fps bench (AJ1, seed 1, idle in zone 4, 90 game s, both with HUD and minimap): uncapped, libGDX 1 297, 1 331, 1 454 and 1 588 fps against Swing 694 and 686, about twice; capped at 60 as players play, worst frame a second median 2.5 ms against Swing's 5.3 ms (99th percentile 17.9 against 20.3 ms); the same fingerprint at t=90 in every run.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
@@ -118,6 +123,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
      into a Gradle `core` module (planned here first) waits for step 2 on the `phone` branch: on master it would only
      move files. The check found an unused `import java.awt.*` in World that the class scan could not see (5.0.6).
 2. libGDX desktop build next to Swing (branch `phone`), the same world drawn; fps bench against Swing (same save, seed).
+   DONE 5.1.0-5.2.6: the whole game (renderers, HUD, keys, menus and screens shared through core.Gfx; sprite atlas; music;
+   fullscreen; one runnable jar), the same games as Swing, about twice its frame rate uncapped.
 3. Android: launcher, touch controls, menus for small screens, speed on a real phone.
 4. iPhone: needs a Mac with Xcode and a paid Apple developer account.
 5. Retire Swing once the libGDX desktop build matches it.
@@ -155,6 +162,9 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works
+- 5.2.6: drawing into a frame buffer only when the window is larger than the game keeps the windowed frame as before
+  (same pictures); the scaled frame is the frame buffer's texture drawn once, v from 0 at its bottom. One merged jar
+  with every system's natives runs with plain `java -jar`: LWJGL and libGDX unpack the ones they need.
 - 5.2.5: an AudioDevice's writeSamples blocks until the device has room, so the music thread keeps to playing speed by
   itself (the log's "stopped after N s of music" matches the time played, a fraction of a second ahead); the same thread
   design works on Android. Stopping joins the thread before the device is let go.
@@ -218,6 +228,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
 
 ## What didn't work
+- 5.2.6, not fixed (already in 5.2.3's libGDX build, same bench): uncapped, a second's worst frame is often about 20 ms and
+  rarely 150-190 ms on libGDX (Swing: 13 ms and 50 ms). Not garbage collection (longest pause 3.9 ms with -Xlog:gc);
+  likely the graphics driver making a loop of 1 300+ frames a second wait. Players run at 60, where libGDX's worst
+  frame is half Swing's.
 - 5.2.4: the menu pictures showed a worst frame of 27 ms against 1.5 ms: not the atlas (the same with its pages read at
   start, as they now are, so no game frame decodes one) but the bench saving a PNG picture inside that second's frames.
   The Endless minimap differed by whole rows from 5.2.3's libGDX pictures: its small
@@ -251,5 +265,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   (`build/bench/tmp/strlit.pl <commit>`: the only difference); fixed in 5.0.8. Run that comparison after any code move.
 
 ## Untested ideas
+- The jar on Linux and macOS (no machine here): Linux needs OpenGL drivers; macOS starts through `useGlfwAsync()` or
+  with `java -XstartOnFirstThread -jar`.
+- A Java runtime bundled per system (jpackage, Construo) so players need no Java: later (the user: "Only a jar for now").
 - Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all: done in 5.2.4.
 - libGDX web build (TeaVM) as a demo target.

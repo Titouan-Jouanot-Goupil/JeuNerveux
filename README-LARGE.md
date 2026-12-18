@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.5.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.6.jar
 ```
 
 ### Launch options
@@ -797,7 +797,9 @@ that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.
 the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles, map editor,
 sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
 `com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); its sprites come from an atlas baked at
-build time (5.2.4), so it needs neither the Swing project nor AWT; the music since 5.2.5.
+build time (5.2.4), so it needs neither the Swing project nor AWT; the music since 5.2.5; F11 fullscreen and one
+runnable jar since 5.2.6 (`gradlew :desktop-gdx:gdxJar`: `desktop-gdx/build/libs/JeuNerveux-gdx-<version>.jar`, the game,
+libGDX and its natives for Windows, Linux and macOS, about 20 MB; built on demand, not kept in git, the user's choice).
 
 ```
 src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
@@ -946,6 +948,11 @@ src/main/resources/
   (no Java sound in it: its dev WAV writer writes the header itself, the same file), Swing's `Sound` keeps its Clip, and
   libGDX's `GdxMusic` loops the same samples through an AudioDevice fed by a thread of its own; it starts with the game
   and N stops and starts it, as on Swing.
+- 5.2.6 (step 2, done): F11 and `-Djn.fullscreen=true` on libGDX: the screen the window is on at its own mode; a window
+  larger than the game gets the frame drawn at 768 x 576 into a frame buffer, then scaled to fit with black bars (sharp
+  at a whole scale, smoothed otherwise) as on Swing, and the mouse is taken back through the same scale. `gdxJar` makes
+  the runnable jar (Multi-Release kept for LWJGL's classes for newer Java); on macOS the game uses GLFW's library for
+  other threads when started without `-XstartOnFirstThread` (untested: no Mac here).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

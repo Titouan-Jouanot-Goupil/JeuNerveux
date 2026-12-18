@@ -7,6 +7,8 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.example.app.debug.AutoPilot;
 import com.example.app.game.Minimap;
@@ -25,6 +27,9 @@ final class GdxGame extends ApplicationAdapter {
 
     private PolygonSpriteBatch batch;
     private OrthographicCamera camera;
+    /** Fullscreen or a larger window (5.2.6): the frame drawn at the game's size, then scaled to fit with black bars. */
+    private FrameBuffer frame;
+    private OrthographicCamera screenCamera;
     private GdxPages pages;
     private GdxArt art;
     private GdxFonts fonts;
@@ -53,6 +58,9 @@ final class GdxGame extends ApplicationAdapter {
 
         app = new Game();
         app.start();
+        if (Boolean.getBoolean("jn.fullscreen")) {
+            setFullscreen(true);
+        }
         music.play();     // as Swing's game starts it (GameCanvas.startGameThread)
         fpsTimer = System.nanoTime();
     }
@@ -84,6 +92,15 @@ final class GdxGame extends ApplicationAdapter {
     }
 
     private void draw() {
+        int bw = Gdx.graphics.getBackBufferWidth(), bh = Gdx.graphics.getBackBufferHeight();
+        boolean scaled = bw != WIDTH || bh != HEIGHT;
+        if (scaled) {
+            if (frame == null) {
+                frame = new FrameBuffer(Pixmap.Format.RGB888, WIDTH, HEIGHT, false);
+                screenCamera = new OrthographicCamera();
+            }
+            frame.begin();
+        }
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         camera.update();
@@ -94,6 +111,54 @@ final class GdxGame extends ApplicationAdapter {
         gfx.reset();
         app.drawFps(gfx);
         batch.end();
+        if (scaled) {
+            frame.end();
+            showScaled(bw, bh);
+        }
+    }
+
+    /**
+     * The frame on the whole window, as the Swing game shows it (4.20.58): as large as it fits, centred, black bars;
+     * nearest pixels at a whole scale, smoothed otherwise. The mouse goes back through {@link #view}.
+     */
+    private void showScaled(int bw, int bh) {
+        Gdx.gl.glViewport(0, 0, bw, bh);
+        Gdx.gl.glClearColor(0, 0, 0, 1);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
+        double k = Math.min(bw / (double) WIDTH, bh / (double) HEIGHT);
+        int dw = (int) Math.round(WIDTH * k), dh = (int) Math.round(HEIGHT * k);
+        Texture t = frame.getColorBufferTexture();
+        Texture.TextureFilter f = Math.abs(k - Math.rint(k)) < 1e-6 ? Texture.TextureFilter.Nearest : Texture.TextureFilter.Linear;
+        t.setFilter(f, f);
+        screenCamera.setToOrtho(false, bw, bh);
+        batch.setProjectionMatrix(screenCamera.combined);
+        batch.begin();
+        // The frame buffer's first row is the frame's bottom: v from 0 at the bottom to 1 at the top
+        batch.draw(t, (bw - dw) / 2f, (bh - dh) / 2f, dw, dh, 0, 0, 1, 1);
+        batch.end();
+    }
+
+    /**
+     * The view's pixel under a point of the window (the window's own units, as the mouse gives them): the frame's scale
+     * and black bars taken out, as on Swing (MouseMotionHandler).
+     */
+    static int[] view(int x, int y) {
+        int w = Math.max(1, Gdx.graphics.getWidth()), h = Math.max(1, Gdx.graphics.getHeight());
+        double k = Math.min(w / (double) WIDTH, h / (double) HEIGHT);
+        double ox = (w - WIDTH * k) / 2, oy = (h - HEIGHT * k) / 2;
+        return new int[]{(int) Math.round((x - ox) / k), (int) Math.round((y - oy) / k)};
+    }
+
+    /** F11 and -Djn.fullscreen: the whole screen the window is on, at its own mode (no mode change), or back to the window. */
+    private void setFullscreen(boolean full) {
+        if (full) {
+            com.badlogic.gdx.Graphics.DisplayMode m = Gdx.graphics.getDisplayMode(Gdx.graphics.getMonitor());
+            if (Gdx.graphics.setFullscreenMode(m)) {
+                System.out.println("[WINDOW] fullscreen " + m.width + "x" + m.height);
+            }
+        } else if (Gdx.graphics.setWindowedMode(WIDTH, HEIGHT)) {
+            System.out.println("[WINDOW] windowed " + WIDTH + "x" + HEIGHT);
+        }
     }
 
     @Override
@@ -108,6 +173,9 @@ final class GdxGame extends ApplicationAdapter {
         fonts.dispose();
         art.dispose();
         pages.dispose();
+        if (frame != null) {
+            frame.dispose();
+        }
     }
 
     // ------------------------------------------------------------------ the shared game on libGDX
@@ -144,7 +212,7 @@ final class GdxGame extends ApplicationAdapter {
 
         @Override
         protected void toggleFullscreen() {
-            // Windowed only for now (5.2.6)
+            setFullscreen(!Gdx.graphics.isFullscreen());
         }
 
         @Override
