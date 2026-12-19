@@ -62,7 +62,7 @@ public class TitleScreen implements Screen {
         if (com.example.app.debug.DevMode.noticeTimer > 0) {
             Ui.textCentered(g, "Debug mode unlocked: F12 panel, F10 overlays (this session)", cx, 190, TextStyle.BODY_BOLD, Rgb.of(120, 230, 140));
         }
-        if (!gc.editorMode) Ui.textCentered(g, "Move " + Keybinds.first(Action.UP) + Keybinds.first(Action.LEFT) + Keybinds.first(Action.DOWN) + Keybinds.first(Action.RIGHT) + "   Dash " + Keybinds.first(Action.DASH) + "   Abilities " + Keybinds.first(Action.RALLY) + "-" + Keybinds.first(Action.SPIRIT_BOLT) + "   Heroes " + Keybinds.first(Action.HEROES) + "   Bestiary " + Keybinds.first(Action.BESTIARY) + "   Map " + Keybinds.first(Action.MAP) + "   Music " + Keybinds.first(Action.MUSIC), cx, gc.screenHeight - 44, TextStyle.SMALL, Ui.MUTED);
+        Ui.textCentered(g, "Move " + Keybinds.first(Action.UP) + Keybinds.first(Action.LEFT) + Keybinds.first(Action.DOWN) + Keybinds.first(Action.RIGHT) + "   Dash " + Keybinds.first(Action.DASH) + "   Abilities " + Keybinds.first(Action.RALLY) + "-" + Keybinds.first(Action.SPIRIT_BOLT) + "   Heroes " + Keybinds.first(Action.HEROES) + "   Bestiary " + Keybinds.first(Action.BESTIARY) + "   Map " + Keybinds.first(Action.MAP) + "   Music " + Keybinds.first(Action.MUSIC), cx, gc.screenHeight - 44, TextStyle.SMALL, Ui.MUTED);
         com.example.app.game.Records records = com.example.app.game.Records.get();
         if (records.endlessRuns > 0 || records.endlessBestScore > 0) {
             Ui.text(g, "Endless best " + records.endlessBestScore + " (wave " + records.endlessBestWave + ")", 16, gc.screenHeight - 16, TextStyle.SMALL, Ui.MUTED);
@@ -87,20 +87,6 @@ public class TitleScreen implements Screen {
             gc.startRun(new com.example.app.game.EndlessMode());
         }
         y += bh + 14;
-        if (gc.editorMode) {
-            if (Ui.button(g, gc.keyH, x, y, bw, 36, "Editor : draw the map", true)) {
-                gc.openMapDrawer();
-            }
-            y += 44;
-            if (Ui.button(g, gc.keyH, x, y, bw, 36, "Editor : load a map", true)) {
-                gc.openMapLoader();
-            }
-            y += 44;
-            if (Ui.button(g, gc.keyH, x, y, bw, 36, "Editor : create a map", true)) {
-                gc.openMapCreator();
-            }
-            y += 50;
-        }
         if (Ui.button(g, gc.keyH, x, y, bw, bh, "Controls", true)) {
             controls.open();
         }

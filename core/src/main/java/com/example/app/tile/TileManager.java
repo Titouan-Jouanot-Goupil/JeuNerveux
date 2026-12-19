@@ -313,8 +313,6 @@ public class TileManager {
         TileMap map = new TileMap(dimensions[0], dimensions[1], dimensions[2]);
         FileUtils.loadMap(map, mapName);
         setTileMap(map);
-
-        gc.display.mapLoaded(mapName, spawnableTiles, tileMap);
     }
 
     public void setTileMap(TileMap map) {

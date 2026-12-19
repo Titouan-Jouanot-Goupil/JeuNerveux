@@ -146,36 +146,6 @@ public class FileUtils {
         return userResources;
     }
 
-    public static void saveMap(TileMap tileMap, String mapName){
-
-        List<String> lines = new ArrayList<>();
-        for (int row = 0; row < tileMap.getMaxRow(); row++) {
-
-            StringBuilder stringBuilder = new StringBuilder();
-            for (int col = 0; col < tileMap.getMaxCol(); col++) {
-
-                // TO ADD LAYER INFO
-                for (int layer = 0; layer < tileMap.getLayerCount(); layer++) {
-                    stringBuilder.append(tileMap.getTileNum(col, row, layer));
-                    if (layer != tileMap.getLayerCount() - 1) {
-                        stringBuilder.append(":");
-                    }
-                }
-
-                if (col != tileMap.getMaxCol() - 1) {
-                    stringBuilder.append(" ");
-                }
-            }
-            lines.add(stringBuilder.toString());
-        }
-
-        try {
-            writeNewFile("maps", mapName, lines);
-        }catch (IOException e){
-            e.printStackTrace();
-        }
-    }
-
     public static int[] getMapDimensions(String mapName){
         // COL, ROW, LAYER
         try (InputStream is = loadFile("maps", mapName)) {

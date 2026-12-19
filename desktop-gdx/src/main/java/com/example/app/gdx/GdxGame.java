@@ -184,7 +184,7 @@ final class GdxGame extends ApplicationAdapter {
     private final class Game extends App {
 
         Game() {
-            super(GdxGame.this.input, GdxGame.this.input.mouse, false);
+            super(GdxGame.this.input, GdxGame.this.input.mouse);
         }
 
         void start() {

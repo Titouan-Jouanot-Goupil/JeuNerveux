@@ -172,7 +172,7 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   `SkyArt`, `Assets`, `CampHut`, `Tile`, `TileManager`; `KeyEvent` in `World`.
 - Rules classes using Swing-side project classes: `GameCanvas` (World, AdventureMode, bots, spawner, Camera, modes...),
   `ui.Gui` (colours, fonts, text), `handler.Keybinds`, `screen.*` from `World`. The map editor (`tile/LoadMapManager`,
-  `MapCreateManager`, `MapDrawerManager`) is desktop only.
+  `MapCreateManager`, `MapDrawerManager`) is desktop only (5.3.4: taken out of the game, see FEATURE-EDITORS.md).
 - Bench (4.20.58): about 75% of a frame drawing, 25% rules; Swing with Direct3D about 685 fps windowed.
 
 ## What works

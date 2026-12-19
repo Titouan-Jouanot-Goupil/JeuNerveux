@@ -228,11 +228,7 @@ public class AutoPilot {
             if (screenMode.equals("title")) {
                 return;     // -Djn.autopilot.mode=title: stay on the title screen (clicks, captures)
             }
-            if (gc.editorMode) {
-                gc.openMapDrawer();
-            } else {
-                gc.startRun(newMode());
-            }
+            gc.startRun(newMode());
         }
         clicks();
         if (!sentAway && t > 5 && Integer.getInteger("jn.autopilot.zone", 0) > 0

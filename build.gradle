@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.example.app'
-version = '5.3.3'
+version = '5.3.4'
 
 // Builds with any JDK 21 or newer (IntelliJ's JBR 21, Temurin 24...) and produces Java 21 bytecode
 tasks.withType(JavaCompile).configureEach {
@@ -17,7 +17,7 @@ application {
     applicationDefaultJvmArgs = ["-da"] // disable assertion
 }
 
-// Forward -Djn.* options to the game: gradlew run -Djn.editor=true
+// Forward -Djn.* options to the game: gradlew run -Djn.god=true
 run {
     systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
     // Development: the debug mode (F12) is available unless -Djn.dev=false

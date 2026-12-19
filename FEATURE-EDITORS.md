@@ -13,6 +13,9 @@ Rules (TESTS_METIERS.md, area "Editors", EDIT-01 to EDIT-05): own Gradle module 
 project describes what it edits in a config file; each editor runs alone (JBR 21) and builds one jar; the game only
 reads the files they save.
 
+Result (5.3.0 to 5.3.4, done): the four editors in `editors/` (palette, settings, table, tile map jars), JeuNerveux's
+configs in `editors/configs`, the game reading `ui.properties` and `balance.properties`; no map editor left in the game.
+
 ## Current state
 - 2026-12-19, 5.3.0: the `editors` module (checkEditors, one jar per editor, `gradlew :editors:worldMap`) and the world
   map editor (PaletteEditor) done.
@@ -28,8 +31,9 @@ reads the files they save.
 - 2026-12-19, 5.3.3: the tile map editor (TileMapEditor, `gradlew :editors:tileMaps`): the classic text maps with
   the game's 41 tile pictures, layers, pencil / rectangle / fill / picker, undo, zoom and pan, Solid view, new and
   resize; `--check`, `--stats`, `--png`.
-- Next: 5.3.4, the in-game map editor (`-Djn.editor`, title screen buttons, MapDrawer / LoadMap / MapCreate managers)
-  taken out of the game.
+- 2026-12-19, 5.3.4: the in-game map editor taken out of the game (`-Djn.editor`, title screen buttons, MapDrawer /
+  LoadMap / MapCreate managers, FreeRoamMode, the retained-mode UI framework and event system, FileUtils.saveMap);
+  fast move keeps its debug panel toggle, its start flag is now `-Djn.fastMove`. The four editors the user chose are done.
 - Also done the same day: 5.2.9 panels dark only behind their texts, 5.2.10 night elites 1 in 50.
 - User decisions:
   - 2026-12-19, the user listed « the map », « the ui (style, what is shown and when) », « these editors should help you

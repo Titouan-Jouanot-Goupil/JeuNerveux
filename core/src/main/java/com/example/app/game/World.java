@@ -587,7 +587,7 @@ public class World {
         } else {
             p.stop();
         }
-        if ((gc.editorMode || com.example.app.debug.DebugFlags.fastMove) && gc.input.boostHeld()) {
+        if (com.example.app.debug.DebugFlags.fastMove && gc.input.boostHeld()) {
             p.moveSpeedMul = 4;
         }
 

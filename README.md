@@ -43,8 +43,8 @@ $env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
 
 The first Adventure builds the world from `maps/world.png` (a few seconds, then cached).
 
-The libGDX build (port to every platform: the whole game with its menus, screens, music and F11 fullscreen, no map editor
-yet; closing the window keeps the run; the first build downloads libGDX):
+The libGDX build (port to every platform: the whole game with its menus, screens, music and F11 fullscreen;
+closing the window keeps the run; the first build downloads libGDX):
 
 ```powershell
 .\gradlew.bat :desktop-gdx:run
@@ -88,10 +88,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.3.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.4.jar
 ```
 
-A pre-built `JeuNerveux-5.3.3.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.3.4.jar` is also at the root of the repository.
 
 ### Test
 

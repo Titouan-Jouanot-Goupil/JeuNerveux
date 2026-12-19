@@ -210,7 +210,7 @@ Each platform's specific needs, on top of the shared core. Open points marked **
 
 ### Windows, Linux, macOS (step 2, `phone` branch)
 - libGDX LWJGL3 backend (OpenGL), Java 21 is fine. Same world, same save folder.
-- Fonts: the game uses the logical fonts "Dialog" (14 places) and "Arial" (`ui/UIManager.java:35`), which libGDX
+- Fonts: the game uses the logical font "Dialog" (`core.TextStyle`; "Arial" went with the old map editor, 5.3.4), which libGDX
   does not have: ship one TTF through the gdx-freetype extension. **(ask)** which font (a free licence one, for example
   from Google Fonts); text widths change, so every panel must be checked for cut text.
 - Menus and panels (33 files in `screen` and `ui`) are Swing Graphics2D drawing at a fixed 768 x 576: redraw them with
@@ -253,8 +253,8 @@ Each platform's specific needs, on top of the shared core. Open points marked **
   wants a browser version.
 
 ### Retire Swing (step 5)
-- When the libGDX desktop build matches Swing (pictures, controls, speed), remove Swing; the map editor (`tile/
-  LoadMapManager`, `MapCreateManager`, `MapDrawerManager`) is desktop only: **(ask)** keep it in Swing or drop it.
+- When the libGDX desktop build matches Swing (pictures, controls, speed), remove Swing. The map editor that was desktop
+  only went out of the game in 5.3.4 (the user chose the standalone tile map editor, `editors/`): nothing to keep.
 
 ## How to check a step
 The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git). Every test isolates its files with

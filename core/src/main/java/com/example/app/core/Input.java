@@ -14,7 +14,7 @@ public abstract class Input {
     /** True only during the frame where the action started. */
     public abstract boolean isPressed(Action a);
 
-    /** The debug fast move is held (C on the desktop; used with the map editor or DebugFlags.fastMove only). */
+    /** The debug fast move is held (C on the desktop; used with DebugFlags.fastMove only). */
     public abstract boolean boostHeld();
 
     /** Name of the control of an action, for hints: "T" on the desktop. */

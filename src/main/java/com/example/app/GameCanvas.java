@@ -2,22 +2,12 @@ package com.example.app;
 
 import com.example.app.core.Host;
 import com.example.app.debug.AutoPilot;
-import com.example.app.event.component.ComponentChangeMap;
-import com.example.app.event.Event;
-import com.example.app.event.IEvent;
 import com.example.app.handler.KeyHandler;
 import com.example.app.handler.MouseHandler;
 import com.example.app.handler.MouseMotionHandler;
 import com.example.app.screen.App;
-import com.example.app.screen.PlayScreen;
-import com.example.app.tile.LoadMapManager;
-import com.example.app.tile.MapCreateManager;
-import com.example.app.tile.MapDrawerManager;
 import com.example.app.tile.TileManager;
-import com.example.app.tile.TileMap;
 import com.example.app.ui.AwtGfx;
-import com.example.app.ui.UIManager;
-import com.example.app.utils.ILinkedList;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -28,8 +18,8 @@ import java.io.IOException;
 
 /**
  * The Swing game's window content. Until 5.2.2 it was the whole game; since 5.2.3 (phone port step 2) it runs the shared
- * {@link App} (screens, step, picture) in its loop, draws it with Java2D and keeps what only the desktop has: the map
- * editor's tools, the music, fullscreen and the window. The editor's tools hold this canvas.
+ * {@link App} (screens, step, picture) in its loop, draws it with Java2D and keeps what only the desktop has: the music,
+ * fullscreen and the window. The map editor that lived here went out of the game in 5.3.4 (editors/, the tile map editor).
  */
 public class GameCanvas extends Canvas implements Runnable {
 
@@ -41,19 +31,10 @@ public class GameCanvas extends Canvas implements Runnable {
     private int fps;
     private double frameWorst, lastWorstMs;
 
-    // EVENT (used by the UI framework and the map editor)
-    public final IEvent eventUIClick = new Event();
-    public final IEvent eventChangeMap = new Event();
-    public final IEvent eventCreateMap = new Event();
-
     // HANDLERS
     public final KeyHandler keyH = new KeyHandler();
     public final MouseHandler mouseH = new MouseHandler();
     public final MouseMotionHandler mouseMH = new MouseMotionHandler(mouseH);
-
-    // UTILS
-    // Map editor tools on the title screen: launch with -Djn.editor=true
-    public final boolean editorMode = Boolean.getBoolean("jn.editor");
 
     // THE GAME (5.2.3: screens, step and picture, shared with libGDX)
     public final Game app;
@@ -63,12 +44,6 @@ public class GameCanvas extends Canvas implements Runnable {
 
     // MAP
     public final TileManager tileM;
-    public final MapDrawerManager mapDrawerM;
-    public final LoadMapManager loadMapM;
-    public final MapCreateManager mapCreateM;
-
-    // UI (retained-mode framework, used by the editor tools)
-    public final UIManager uiM;
 
     // SOUND
     private final Sound music = new Sound();
@@ -111,11 +86,6 @@ public class GameCanvas extends Canvas implements Runnable {
         addMouseWheelListener(mouseH);
         setFocusTraversalKeysEnabled(false);
 
-        uiM = new UIManager(this);
-        loadMapM = new LoadMapManager(this);
-        mapCreateM = new MapCreateManager(this);
-        mapDrawerM = new MapDrawerManager(this);
-
         app.start();
         setFocusable(true);
     }
@@ -125,11 +95,6 @@ public class GameCanvas extends Canvas implements Runnable {
         Thread gameThread = new Thread(this, "game-loop");
         gameThread.start();
         playMusic(Sound.THEME);
-    }
-
-    /** Called by the editor once a map is loaded or created. */
-    public void startEditorRoam() {
-        app.startEditorRoam();
     }
 
     // ------------------------------------------------------------------ LOOP
@@ -232,7 +197,6 @@ public class GameCanvas extends Canvas implements Runnable {
 
                 AwtGfx gfx = new AwtGfx(g2);
                 app.draw(gfx);
-                uiM.draw(g2);
                 app.drawFps(gfx);
 
                 if (scaled) {
@@ -291,21 +255,15 @@ public class GameCanvas extends Canvas implements Runnable {
 
     // ------------------------------------------------------------------ THE SHARED GAME ON THE DESKTOP
 
-    /** The shared game with the desktop's part: the map editor, the music, fullscreen, the window, pictures. */
+    /** The shared game with the desktop's part: the music, fullscreen, the window, pictures. */
     public final class Game extends App {
 
         Game() {
-            super(GameCanvas.this.keyH, GameCanvas.this.mouseH, GameCanvas.this.editorMode);
+            super(GameCanvas.this.keyH, GameCanvas.this.mouseH);
         }
 
         void start() {
             begin();
-        }
-
-        @Override
-        public void mapLoaded(String mapName, ILinkedList<Integer> spawnableTiles, TileMap tileMap) {
-            eventChangeMap.trigger(new ComponentChangeMap(mapName, spawnableTiles));
-            uiM.uiMap.initMap(tileMap);
         }
 
         @Override
@@ -348,14 +306,13 @@ public class GameCanvas extends Canvas implements Runnable {
             });
         }
 
-        /** The screen and the editor's tools drawn again into a picture (the autopilot's captures), as before. */
+        /** The screen drawn again into a picture (the autopilot's captures), as before. */
         @Override
         public void savePicture(File f) throws IOException {
             BufferedImage frame = new BufferedImage(screenWidth, screenHeight, BufferedImage.TYPE_INT_RGB);
             Graphics2D fg = frame.createGraphics();
             fg.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             draw(new AwtGfx(fg));
-            uiM.draw(fg);
             fg.dispose();
             ImageIO.write(frame, "png", f);
             if (Boolean.getBoolean("jn.shots.window") && isShowing()) {
@@ -368,41 +325,6 @@ public class GameCanvas extends Canvas implements Runnable {
                     e.printStackTrace();
                 }
             }
-        }
-
-        @Override
-        protected void afterUpdate() {
-            // Editor tools (only active when shown)
-            mapDrawerM.update();
-            uiM.update();
-        }
-
-        @Override
-        protected void hideEditors() {
-            mapDrawerM.setShow(false);
-            loadMapM.setShow(false);
-            mapCreateM.setShow(false);
-        }
-
-        @Override
-        public void openMapDrawer() {
-            hideEditors();
-            if (!(getScreen() instanceof PlayScreen)) {
-                startEditorRoam();
-            }
-            mapDrawerM.setShow(true);
-        }
-
-        @Override
-        public void openMapLoader() {
-            hideEditors();
-            loadMapM.setShow(true);
-        }
-
-        @Override
-        public void openMapCreator() {
-            hideEditors();
-            mapCreateM.setShow(true);
         }
     }
 }

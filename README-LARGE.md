@@ -75,12 +75,12 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.3.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.4.jar
 ```
 
 ### Launch options
 
-All options are Java system properties (`-D...`). With Gradle they are forwarded: `.\gradlew.bat run -Djn.editor=true`.
+All options are Java system properties (`-D...`). With Gradle they are forwarded: `.\gradlew.bat run -Djn.god=true`.
 
 | Option | Effect |
 |---|---|
@@ -88,7 +88,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.bots=false` | No bot shamans in Adventure runs (see Bot shamans) |
 | `-Djn.botPersonalities=<list>` | Debug: personalities of newly created bots, e.g. `TRAITOR,KIND,VENGEFUL` |
 | `-Djn.botStartZones=<list>` | Debug: zones (1-10) where newly created bots first appear, e.g. `3,1,1` (a Traitor always starts in zone 1) |
-| `-Djn.editor=true` | Shows the map editor buttons on the title screen (draw / load / create a map) |
+| `-Djn.fastMove=true` | Debug: hold C to move 4 times faster from the start (the debug panel's "Hold C: run x4"; 5.3.4, was `-Djn.editor`) |
 | `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
 | `-Djn.openGates=true` | Debug: every zone gate starts open |
@@ -791,16 +791,17 @@ spiral, meandering roads, lakes).
 
 ### Classic maps
 
-The title screen, the Endless arena and the map editor still use the text map format: one line per row,
-tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tiles`, properties in
-`tile/TileRegistry`: 41 tiles, which ones block and which are liquids). The editor saves maps in
-`<user home>/.myapp/jeuNerveux/maps/`, which take priority over the bundled ones with the same name.
+The title screen and the Endless arena still use the text map format: one line per row, tiles separated by spaces, each
+tile `layer0:layer1:layer2` (ids from `tile/Tiles`, properties in `tile/TileRegistry`: 41 tiles, which ones block and
+which are liquids). The tile map editor (`.\gradlew.bat :editors:tileMaps`, see "Editors") edits them in
+`src/main/resources/maps/`. A map of the same name in `<user home>/.myapp/jeuNerveux/maps/` still takes priority (the map
+editor that was inside the game until 5.3.3 saved there).
 
 ## Architecture
 
 Since 5.1.1 Gradle modules (5.2.0: three; 5.3.0: and `editors/`, standalone, see "Editors"): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
 that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.3 the menus, screens and HUD are core too (`screen/App` is
-the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles, map editor,
+the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles,
 sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
 `com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); its sprites come from an atlas baked at
 build time (5.2.4), so it needs neither the Swing project nor AWT; the music since 5.2.5; F11 fullscreen and one
@@ -824,7 +825,7 @@ src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for
     Unit                  one class for the shaman and every creature
     AnimalType            creature registry loaded from creatures.csv + species ladder stats
     Progression           species ladder (rungs), expected level, army size and camp tier (game and simulator)
-    GameMode              rules of a mode: AdventureMode, EndlessMode, TitleMode, FreeRoamMode (editor)
+    GameMode              rules of a mode: AdventureMode, EndlessMode, TitleMode
     OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
     RoadProgress          how far along its zone's road a place is (stronger species toward the boss)
     SpatialGrid           neighbour queries in the simulated window
@@ -836,11 +837,10 @@ src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for
   world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
                           WorldInfo (world.properties), RegionTiles (streamed tile source)
   tile/                   TileManager (collisions, gates, classic or streamed maps), TileRenderer (chunk-cached
-                          drawing, 5.0.2), TileRegistry, Tiles, editor managers
-  ui/                     AwtGfx, AwtArt, AwtFont (Swing's Gfx and Art) and the original retained-mode UI framework
-                          (editor); the menus and HUD draw with core.Ui (Gui is gone, 5.2.3)
+                          drawing, 5.0.2), TileRegistry, Tiles
+  ui/                     AwtGfx, AwtArt, AwtFont (Swing's Gfx and Art); the menus and HUD draw with core.Ui (Gui is
+                          gone, 5.2.3; the editor's retained-mode UI framework is gone, 5.3.4)
   handler/                keyboard and mouse (input latched once per frame)
-  event/                  small event system (UI clicks, map changes)
   tools/                  dev tools (not used by the game at runtime); AtlasBake bakes the libGDX build's sprite atlas
   debug/AutoPilot         scripted player for automated play tests (path finding, travel mode)
 src/main/resources/
@@ -938,7 +938,7 @@ src/main/resources/
   achievements, heroes, bestiary, shop, talk, leaderboard, run end, debug panel) and the autopilot are core and draw
   through `core.Gfx` with `core.Ui` (Gui's helpers, now gone). `screen/App` is the game both builds run: screen changes,
   the F3, F11 and music keys, the autopilot, saving on close; each build fills its hooks (fps, music, fullscreen, quit,
-  window pictures, the map editor on Swing). Where the pixel font would not fit, a text gives way: a button's label one
+  window pictures). Where the pixel font would not fit, a text gives way: a button's label one
   size smaller or cut, a long line on two lines (`Ui.textFit`, `Ui.textCenteredFit`), a description cut before what
   follows it; Swing's texts fit, so Swing draws the same pixels as before. libGDX runs the autopilot's scripted play and
   its benches like Swing.
@@ -970,15 +970,6 @@ src/main/resources/
 - 5.2.10: roaming night elites in Adventure 1 pack in 50 (1 in 25 before); rivals on paper the same.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
-
-### Legacy UI framework (map editor)
-
-The editor uses the original retained-mode UI (`ui/UIObject`, `ui/frame/UIFrame`):
-- A UI object is placed by its absolute center and its size. With `drawCentered=true` its drawn center is its
-  absolute center; otherwise the absolute center is the top-left corner of what is drawn.
-- A frame contains other UI objects and lays them out from their size, their number and where the frame is
-  anchored. With `drawReference=DRAW_BOTTOM_RIGHT_CORNER`, place the bottom-right corner where the absolute
-  center should be; the frame then grows toward negative X and Y.
 
 ## Save files
 
@@ -1090,8 +1081,10 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   (Endless, 40 x 34, ground, decor, obstacle), plus the old EmptyScenery, Map1Scenery and map2. The 41 tiles of the
   game's `TileRegistry` with their pictures (`tiles/`), the Solid view from its solid tiles. `--png` writes a map as a
   picture, `--check` finds unknown tile ids and ragged rows (all five maps: 0 problems).
-- The user's earlier wish of editors in the game's debug mode gave way to editors of their own; the classic map editor
-  inside the game (`-Djn.editor=true`) goes in 5.3.4, the tile map editor replacing it.
+- The user's earlier wish of editors in the game's debug mode gave way to editors of their own: the classic map editor
+  that was inside the game (`-Djn.editor=true`: title screen buttons to draw, load or create a map, a free roam mode) and
+  its retained-mode UI framework went out in 5.3.4, the tile map editor replacing it. Hold C to run x4 stays a debug
+  toggle (F12 panel, or `-Djn.fastMove=true`).
 
 ## Dev tools
 

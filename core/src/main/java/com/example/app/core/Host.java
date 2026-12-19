@@ -2,9 +2,7 @@ package com.example.app.core;
 
 import com.example.app.ITrackable;
 import com.example.app.game.World;
-import com.example.app.tile.TileMap;
 import com.example.app.tile.TileManager;
-import com.example.app.utils.ILinkedList;
 
 /**
  * What the rules need from the program that runs them (5.0.x, phone port step 1c: the rules held the desktop's window,
@@ -14,8 +12,6 @@ import com.example.app.utils.ILinkedList;
 public final class Host {
     /** Size of a tile on screen, and of the view the camera shows (pixels). */
     public final int tileSize, screenWidth, screenHeight;
-    /** The map editor tools are on (-Djn.editor=true). */
-    public final boolean editorMode;
     /** The player's controls. */
     public final Input input;
     /** The display's hooks. */
@@ -29,16 +25,12 @@ public final class Host {
     public interface Display {
         /** A run is over (its end delay passed): show its summary. */
         void runEnded(World w);
-
-        /** A classic map was loaded (the map editor's panels follow it). */
-        void mapLoaded(String mapName, ILinkedList<Integer> spawnableTiles, TileMap tileMap);
     }
 
-    public Host(int tileSize, int screenWidth, int screenHeight, boolean editorMode, Input input, Display display) {
+    public Host(int tileSize, int screenWidth, int screenHeight, Input input, Display display) {
         this.tileSize = tileSize;
         this.screenWidth = screenWidth;
         this.screenHeight = screenHeight;
-        this.editorMode = editorMode;
         this.input = input;
         this.display = display;
     }

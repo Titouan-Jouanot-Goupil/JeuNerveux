@@ -159,6 +159,7 @@ Each milestone is one commit; the version is in the commit message.
 | M150 | v5.3.1 | The UI editor: colours, text sizes and what shows when | Done |
 | M151 | v5.3.2 | The balance editor: species and spawn numbers | Done |
 | M152 | v5.3.3 | The tile map editor | Done |
+| M153 | v5.3.4 | The map editor taken out of the game | Done |
 
 ---
 
@@ -1604,6 +1605,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M153 — v5.3.4: the map editor taken out of the game
+
+The map editor taken out of the game (the user chose "Classic tile maps": the title screen and Endless arena maps, taken out of the game into the standalone editor; 5.3.3 made that editor).
+- Gone from the game: `-Djn.editor=true`, its three title screen buttons (draw, load, create a map), the free roam mode they opened, the three editor panels (MapDrawerManager, LoadMapManager, MapCreateManager), the old retained-mode UI framework and event system only they used, and the map saving they did. The classic maps are edited with `.\gradlew.bat :editors:tileMaps`.
+- Hold C to run x4 stays a debug toggle (F12 panel); to have it from the start: `-Djn.fastMove=true` (was `-Djn.editor=true`).
+- Nothing else changes: same menus, same game.
+- README.md, README-LARGE (options, classic maps, architecture, the old UI framework section removed), HANDOFF-PHONE (fonts, the Swing retirement question answered), FEATURE-PHONE, FEATURE-EDITORS.md (done).
+
+Checks: both builds compile (Swing, libGDX); every Swing menu picture identical to 5.3.3 except the debug panel's live frame time, heap and clock; libGDX menus identical to 5.3.1 except the version label and live numbers; the seeded 90 s bench: 16 frames and 45 of 45 fingerprints identical to 5.3.3; 0 exceptions; the jar starts.
 
 ## M152 — v5.3.3: the tile map editor
 
