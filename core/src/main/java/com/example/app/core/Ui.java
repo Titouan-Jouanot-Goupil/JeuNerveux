@@ -127,6 +127,22 @@ public final class Ui {
         g.drawRoundRect(x, y, w, h, 14, 14);
     }
 
+    /**
+     * A panel's gold border with nothing inside: the game stays clear in it, and {@link #strip} darkens only behind its texts
+     * (5.2.9, the user: "When we check the bestiary or leaderboard of heroe tab the screen is darker everywhere... not good").
+     */
+    public static void frame(Gfx g, int x, int y, int w, int h) {
+        g.setStroke(2f);
+        g.setColor(PANEL_BORDER);
+        g.drawRoundRect(x, y, w, h, 14, 14);
+    }
+
+    /** Inside a {@link #frame} at frameX, frameW wide: a panel's see-through dark behind one block of its texts, from y, h high. */
+    public static void strip(Gfx g, int frameX, int frameW, int y, int h) {
+        g.setColor(PANEL_SEE);
+        g.fillRoundRect(frameX + 4, y, frameW - 8, h, 10, 10);
+    }
+
     /** A bar filled to ratio (0-1). */
     public static void bar(Gfx g, int x, int y, int w, int h, double ratio, Rgb fill, Rgb back) {
         g.setColor(back);

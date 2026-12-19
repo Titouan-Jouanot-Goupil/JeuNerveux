@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.8.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.9.jar
 ```
 
 ### Launch options
@@ -529,7 +529,9 @@ meet them anywhere.
   controls, achievements, camp upgrades, heroes, bestiary, shop, talk, leaderboard, run summary and debug panel (`Ui.PANEL_SEE`;
   only the bestiary and the leaderboard before, 4.14.0). One menu at a time. They hide the HUD (stats, minimap, news, abilities,
   boss bar) while open (the hero panel and the bestiary since 4.20.3, the user, #23); the debug panel hides only what is under it. The
-  save and camp screens keep their own background, and the world map its dark one.
+  save and camp screens keep their own background, and the world map its dark one. The heroes, bestiary and leaderboard
+  (5.2.9, the user: "the screen is darker everywhere... not good") keep their gold border but darken only behind their texts
+  (`Ui.frame`, `Ui.strip`): title and tabs, headers and rows or cards, footer; the game is clear in the rest.
 - **Shaman against shaman:** a shaman killed by another one is a normal death (the player's run ends; a bot comes
   back like after any death). Grudges, alliances, challenges and contracts around a fallen shaman end. Two far bots
   at war that meet fight on paper: the winner (odds a² / (a² + b²) of their powers) loses 40% of its army.
@@ -960,6 +962,7 @@ src/main/resources/
 - 5.2.8 (issue #50): the title screen's buttons are as wide as their widest label needs in the buttons' font (at least
   280 as before), so on libGDX every button has the same font size ("Achievements (n/21)" used to fall back to a smaller
   one); Swing unchanged.
+- 5.2.9: the heroes, bestiary and leaderboard darken only behind their texts (same on both builds).
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

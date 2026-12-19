@@ -16,7 +16,7 @@ import com.example.app.world.WorldBuilder;
 
 /**
  * Overlay (key H) to deploy or recall hero animals (Adventure: at a camp hut only), one page per zone: its regular species, then its elites, mini
- * bosses and boss. The game keeps running while it is open and shows behind it.
+ * bosses and boss. The game keeps running while it is open and shows behind it, darkened only behind the texts (5.2.9).
  */
 public final class HeroPanel {
 
@@ -48,20 +48,6 @@ public final class HeroPanel {
     public static void draw(App gc, Gfx g, World w) {
         HeroRoster r = w.heroes;
         int pw = 700, ph = 520, px = (gc.screenWidth - pw) / 2, py = 50;
-        Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
-        Ui.textCentered(g, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
-                gc.screenWidth / 2, py + 38, TextStyle.H2, Ui.GOLD);
-        // Adventure: heroes are deployed and recalled at a camp hut only (the panel still shows them elsewhere)
-        boolean canChange = w.mode.canChangeHeroes();
-        String hint = w.mode.heroChangeHint();
-        if (hint == null) {
-            Ui.textCenteredFit(g, HeroRoster.UNLOCK_KILLS + " kills unlock a hero, " + String.format(java.util.Locale.ROOT, "%,d", HeroRoster.MAX_KILLS).replace(',', ' ') + " reach level " + HeroRoster.MAX_LEVEL
-                    + " (x" + Math.round(HeroRoster.MAX_STRENGTH) + "), the first levels quicker (elites, bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS + ", " + String.format(java.util.Locale.ROOT, "%,d", HeroRoster.SPECIAL_MAX_KILLS).replace(',', ' ') + "). Click to deploy.",
-                    gc.screenWidth / 2, py + 60, pw - 20, TextStyle.SMALL, Ui.MUTED);
-        } else {
-            Ui.textCenteredFit(g, hint, gc.screenWidth / 2, py + 60, pw - 20, TextStyle.SMALL_BOLD, canChange ? Rgb.of(140, 220, 140) : Rgb.of(255, 170, 110));
-        }
-
         // Fog of war: only the species already defeated are listed, a zone tab opens with its first one
         int[] known = new int[10];
         for (AnimalType t : AnimalType.BY_ZONE) {
@@ -76,6 +62,23 @@ public final class HeroPanel {
                     break;
                 }
             }
+        }
+        // 5.2.9, the user ("the screen is darker everywhere... not good"): the dark only behind the texts and cards (5 a row,
+        // 88 high with their gap), and the footer
+        Ui.frame(g, px, py, pw, ph);
+        Ui.strip(g, px, pw, py + 4, 128 + (known[page] + 4) / 5 * 88);
+        Ui.strip(g, px, pw, py + ph - 30, 26);
+        Ui.textCentered(g, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
+                gc.screenWidth / 2, py + 38, TextStyle.H2, Ui.GOLD);
+        // Adventure: heroes are deployed and recalled at a camp hut only (the panel still shows them elsewhere)
+        boolean canChange = w.mode.canChangeHeroes();
+        String hint = w.mode.heroChangeHint();
+        if (hint == null) {
+            Ui.textCenteredFit(g, HeroRoster.UNLOCK_KILLS + " kills unlock a hero, " + String.format(java.util.Locale.ROOT, "%,d", HeroRoster.MAX_KILLS).replace(',', ' ') + " reach level " + HeroRoster.MAX_LEVEL
+                    + " (x" + Math.round(HeroRoster.MAX_STRENGTH) + "), the first levels quicker (elites, bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS + ", " + String.format(java.util.Locale.ROOT, "%,d", HeroRoster.SPECIAL_MAX_KILLS).replace(',', ' ') + "). Click to deploy.",
+                    gc.screenWidth / 2, py + 60, pw - 20, TextStyle.SMALL, Ui.MUTED);
+        } else {
+            Ui.textCenteredFit(g, hint, gc.screenWidth / 2, py + 60, pw - 20, TextStyle.SMALL_BOLD, canChange ? Rgb.of(140, 220, 140) : Rgb.of(255, 170, 110));
         }
 
         // Zone tabs

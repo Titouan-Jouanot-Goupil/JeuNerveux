@@ -153,6 +153,7 @@ Each milestone is one commit; the version is in the commit message.
 | M144 | v5.2.6 | Port step 2 done: fullscreen and runnable jar on libGDX | Done |
 | M145 | v5.2.7 | Issues #45-#49: F10 keeps the next key, leaderboard and army stats at the hut | Done |
 | M146 | v5.2.8 | Title screen buttons in one font size (#50) | Done |
+| M147 | v5.2.9 | Panels darken only behind their texts | Done |
 
 ---
 
@@ -1598,6 +1599,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M147 — v5.2.9: panels darken only behind their texts
+
+The heroes, bestiary and leaderboard no longer darken the whole screen (the user: "When we check the bestiary or leaderboard of heroe tab the screen is darker everywhere... not good"; asked, the user chose "Dark only behind text").
+- The three panels keep their gold border; the see-through dark is only behind their title and tabs, column headers and rows (or the hero cards), and footer lines. The game is clear in the rest of the panel. Core, so the Swing and libGDX games alike.
+- The other menus keep their fill (not asked).
+- README-LARGE, FEATURE-PHONE.md.
+
+Checks: pictures with every species found (zones 1, 6 and 10, at a camp hut, away, with F10) and of every menu, on both games: inside the text blocks the panels look as in 5.2.8; the bestiary's empty middle is the game's own pixels (0 differ but the hidden HUD); every other menu as 5.2.8. 0 exceptions; the jar starts.
 
 ## M146 — v5.2.8: title screen buttons in one font size (#50)
 

@@ -72,6 +72,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   KeyProbe, GdxKeyProbe) and pictures of a frozen seeded game on both builds (HutShots, GdxHutShots). #46 (H while
   walking) not reproduced on either build. Found: `gradlew run` runs the `run` task of both projects, so the libGDX game
   starts when the Swing one closes.
+- 5.2.9 = the user ("When we check the bestiary or leaderboard of heroe tab the screen is darker everywhere... not good",
+  chose "Dark only behind text"): those three panels draw a border alone (`Ui.frame`) and the see-through dark only behind
+  their text blocks (`Ui.strip`), core, so both builds. Checked: the bestiary's middle identical to the game alone (Swing and
+  libGDX), every other menu as 5.2.8.
 - 5.2.8 = issue #50 (the user: "The font size used in the main menu should be the same everywhere"): the title screen's
   buttons are sized for their widest label in Ui.button's font, so libGDX shows them all in one size; Swing pixels unchanged
   (menu3.sh: title and every menu as 5.2.7). The pause menu keeps its mixed sizes on libGDX (the user: "No need to change the pause menu").

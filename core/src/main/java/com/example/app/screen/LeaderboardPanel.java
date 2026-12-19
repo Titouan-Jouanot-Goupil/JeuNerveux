@@ -19,7 +19,8 @@ import java.util.List;
 /**
  * The rival shamans' leaderboard (Adventure): the player and the bots (up to 5), ranked by bosses beaten, then level, then
  * power, with their personality, zone, kills, rivals beaten, deaths and their relation with the player. Opened with
- * [L] or from the pause menu, in debug mode only (4.20.1, the user, #22); the game keeps running while it is open.
+ * [L] or from the pause menu, at a camp hut or in debug mode (5.2.7, #47); the game keeps running while it is open and shows
+ * through it, darkened only behind the texts (5.2.9).
  */
 public final class LeaderboardPanel {
 
@@ -39,7 +40,10 @@ public final class LeaderboardPanel {
         // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
         List<Row> rows = rows(w);
         int rowH = 42, pw = 740, ph = 112 + rows.size() * rowH + 40, px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
+        // 5.2.9, the user ("the screen is darker everywhere... not good"): the dark only behind the title and rows, and the footer
+        Ui.frame(g, px, py, pw, ph);
+        Ui.strip(g, px, pw, py + 4, 78 + rows.size() * rowH);
+        Ui.strip(g, px, pw, py + ph - 30, 26);
         Ui.text(g, "Rival shamans", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         // 4.20.50, the user: "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as since 4.20.45
         boolean power = com.example.app.debug.DevMode.numbers();

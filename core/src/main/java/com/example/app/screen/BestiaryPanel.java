@@ -48,7 +48,6 @@ public final class BestiaryPanel {
         // The army stats (health and damage once tamed): with F10, or at a camp hut (5.2.7, the user, #48 and #49)
         boolean army = full || w.mode instanceof AdventureMode adv && adv.atCampHut();
         int pw = full ? 748 : 620, ph = full ? 556 : 540, px = (gc.screenWidth - pw) / 2, py = (gc.screenHeight - ph) / 2;
-        Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
 
         int[] known = new int[Progression.ZONES], total = new int[Progression.ZONES];
         for (AnimalType t : AnimalType.BY_ZONE) {
@@ -69,6 +68,20 @@ public final class BestiaryPanel {
             }
             page = Math.max(0, page);
         }
+        List<AnimalType> list = new ArrayList<>();
+        for (AnimalType t : AnimalType.BY_ZONE) {
+            if (t.zone == page && w.isDiscovered(t)) {
+                list.add(t);
+            }
+        }
+        int rowH = Math.min(30, (ph - (full ? 206 : 188)) / Math.max(1, list.size()));
+        // 5.2.9, the user ("the screen is darker everywhere... not good"): the dark only behind the title, tabs, headers and rows
+        // (they end 2 below the last one), and the footer lines (with F10 three of them)
+        Ui.frame(g, px, py, pw, ph);
+        int top = known[page] == 0 ? 126 : 142 + list.size() * rowH;
+        Ui.strip(g, px, pw, py + 4, top);
+        int foot = Math.max(py + ph - (full ? 76 : 40), py + 6 + top);
+        Ui.strip(g, px, pw, foot, py + ph - 4 - foot);
         Ui.textCentered(g, "Bestiary", gc.screenWidth / 2, py + 34, TextStyle.H2, Ui.GOLD);
 
         int tabW = full ? 66 : 54, tabGap = 4, tabX = px + (pw - (10 * tabW + 9 * tabGap)) / 2, tabY = py + 46;
@@ -120,13 +133,6 @@ public final class BestiaryPanel {
             Ui.text(g, head[i], col[i], hy, TextStyle.SMALL_BOLD, i == 4 || i == 5 ? ARMY_TEXT : Ui.GOLD);
         }
 
-        List<AnimalType> list = new ArrayList<>();
-        for (AnimalType t : AnimalType.BY_ZONE) {
-            if (t.zone == page && w.isDiscovered(t)) {
-                list.add(t);
-            }
-        }
-        int rowH = Math.min(30, (ph - (full ? 206 : 188)) / Math.max(1, list.size()));
         int y = hy + 8;
         AnimalType hovered = null;
         double base = Progression.baseRung(page);
