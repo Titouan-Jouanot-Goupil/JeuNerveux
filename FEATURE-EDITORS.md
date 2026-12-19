@@ -131,3 +131,4 @@ configs in `editors/configs`, the game reading `ui.properties` and `balance.prop
 
 ## Untested ideas
 - A "Run the game" button in each editor (command from the config).
+- Saves shown live in a running debug game: the user asked for it (2026-12-19, all four); plan in `FEATURE-LIVE-EDITORS.md`.

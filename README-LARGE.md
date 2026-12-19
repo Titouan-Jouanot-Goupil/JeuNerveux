@@ -1057,7 +1057,7 @@ Since 5.3.0 (the user: "Make me editors", "i want the editors to live on their o
 projects"): the `editors/` module, plain Java 21 and Swing with no game class (`checkEditors` fails the build
 otherwise), one runnable jar per editor; a project says what an editor edits in a `.properties` config, JeuNerveux's
 in `editors/configs/`. Config format, keys and commands: [editors/README.md](editors/README.md). Work log:
-`FEATURE-EDITORS.md`.
+`FEATURE-EDITORS.md`. Next: editor saves shown live in a running debug game (planned, not built): `FEATURE-LIVE-EDITORS.md`.
 
 | Editor | JeuNerveux file | Open it |
 |---|---|---|

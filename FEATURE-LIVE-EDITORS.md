@@ -1,0 +1,111 @@
+# FEATURE-LIVE-EDITORS
+
+## Goal
+A save in any of the four editors shows in a running debug game, without restarting it, and without lag.
+
+- The user, 2026-12-19: "Can the editor edit the game and the debug play be updated dynamically ?", then "Yes, all four,
+  will the debug mode be laggy ? Is there possibility to make the debug play update almost seemlessly ?"
+- The four files: `ui.properties` (UI editor), `balance.properties` and `creatures.csv` (balance editor), the classic tile
+  maps `maps/*` (tile map editor), `maps/world.png` (world map editor), all in `src/main/resources`.
+- Only while the debug mode is available (`DevMode.available()`: `-Djn.dev=true`, which `gradlew run` sets, or the secret
+  keys). Players never get it. The game reads the project's own files, as the UI file already does.
+- Seamless: watch and read the files off the game thread, apply the result between two frames. The world map rebuild
+  (about 4 s) runs in the background while play goes on, then swaps in.
+- Rules: TESTS_METIERS.md, area "Editors", EDIT-06 (live, all four) and EDIT-07 (no lag). Earlier editor rules EDIT-01 to
+  EDIT-05 still hold: the editors stay free of game classes and reusable in other projects.
+- Done when: each file saved while playing shows within about a second (the world: once its rebuild is done), no frame over
+  1/60 s at a UI, balance, species or tile map save, the game unchanged when nothing is edited (seeded bench fingerprints),
+  and the jar unchanged for players.
+
+## Current state
+- 2026-12-19: nothing built yet. The study below is done; next is step 1 of the plan.
+- Live today: only `ui.properties` (5.3.1). `App.update` (core `screen/App.java:147`) calls `UiFile.poll(1.0 / 60)` while
+  `DevMode.available()`; it checks the file's time once a second **on the game thread** and reads it there.
+- User decisions:
+  - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
+  - 2026-12-19: « write the handoff after answering, i will continue in a new session ».
+- Already told the user (2026-12-19): no lag expected; spawn numbers, species and tile maps switch within a frame or two;
+  the world map rebuilds in the background and swaps in at once, maybe with one short hitch.
+- Open questions: ask the user before deciding (memory rule "ask before deciding anything new"):
+  1. **Species looks.** Stats can change live. Colours, features, body and size come from the atlas baked at build time
+     (`art` module, AtlasBake with the AWT sprite makers; desktop-gdx `GdxArt` reads it), and the game has no AWT.
+     Options: (a) looks change at the next `gradlew run`, stats live (the simplest); (b) debug only, the running game
+     starts the `art` bake for the changed species in a separate process and loads the extra pictures when they are ready
+     (a second or two later); (c) a pure Java sprite maker in core (large work). Recommend (b), else (a).
+  2. **World swap and saves.** A new `world.png` changes the world id (`WorldStore.layoutHash`) that saves belong to, and
+     the save's explored map (fog), road progress and camp places were made for the old island. Proposed: debug only,
+     keep the save's fog where the tile still exists, move the shaman and army to the nearest walkable tile, and print a
+     warning that the save now belongs to the new island. Ask before building.
+  3. Still unanswered from the gallery turn: fix the tile map editor's map list as 5.4.1 (opened on a named map, the list
+     at the top still shows the first map's name, TitleScenery; one line in `TileMapEditor.open`).
+  4. Optional, offered: a "Play" button in each editor (command from the editor's config) that starts a debug game on
+     what is being edited, e.g. Endless on the arena being drawn.
+
+## Plan (one milestone each, 5.4.1 onwards; ask before pushing)
+1. **Watcher.** A core class (say `debug/LiveFiles`) running a daemon thread while `DevMode.available()`: every 0.5 s it
+   compares the time and size of each watched file in the project's `src/main/resources` (found like `UiFile`: the
+   folder, or `../src/main/resources`; the `-Djn.ui`, `-Djn.balance`, `-Djn.creatures` overrides win). A file is read
+   once its time and size have not changed between two looks (the editors write in one go, but never read a half-written
+   file), parsed on that thread, and the parsed result is queued. `App.update` takes what is queued and applies it on the
+   game thread. `UiFile.poll` moves onto it (the reading leaves the game thread). A file that cannot be read or parsed
+   keeps the old values and prints why (`[LIVE] ...`).
+2. **Spawn numbers.** `Balance` reads `balance.properties` once into a final map. Its 12 users are static finals:
+   EndlessMode (WAVE_TIME, MAX_WILD, MAX_PACKS, FIRST_WAVE), OpenWorldSpawner (SPAWN_MIN_TILES, SPAWN_MAX_TILES,
+   DESPAWN_TILES, TARGET_PACKS with the `-Djn.packs` override, TARGET_UNITS = TARGET_PACKS * 25 / 2), World
+   (NIGHT_ELITE_MUL, ELITE_PACK_CHANCE, NIGHT_ELITE_CHANCE). Make them plain static fields set by one `reload` (same
+   clamps and defaults), and check nobody caches them elsewhere (arrays, constructors, ring sizes).
+3. **Species stats.** `AnimalType.load()` (static, `ALL` list and `BY_ID` map; a unit holds its `AnimalType` and the
+   index is its place in `ALL`). Reload: parse into new objects, copy the fields into the existing objects by id (units
+   keep their type object), add new ids at the end of `ALL`, keep a deleted species (marked, no new spawns) until the next
+   start; keep the Tune tab's multipliers in memory (`t.tune`, never write `tuning.csv`); then `AnimalType.layout()` and
+   rescale the living units of each changed species the way `Tuning.rescaleLive(w, t, before)` does (health and damage
+   by ratio, health fraction kept, attack speed, speed, reach, size). Rebuild whatever lists species per zone (the
+   spawner's tables, weights, the bestiary). Then the looks, by the user's answer to question 1.
+4. **Tile maps.** `TileManager.loadMap(name)` reads through `FileUtils.loadMap` (`loadFile("maps", name)`: the user's
+   game folder first, then the classpath copy), used by TitleMode ("TitleScenery") and EndlessMode (`MAP`). Live: read
+   the project file; if it is the map on screen, `tileM.setTileMap(new)` (it calls `refreshAll`), then move any unit
+   standing on a newly solid tile to the nearest free one; a map of another size: the same, units kept inside.
+5. **World map.** `AdventureMode.start()` calls `WorldStore.ensureWorld()` (cache by picture hash, else `buildWorld`,
+   about 4 s), then `tileM.loadWorld(info)`, `RoadProgress.load(info)`, `new Merchants`, `new Phoenix`, `new Mistral`.
+   Live: build on a background thread at low priority, then between two frames swap in the new info and rebuild those
+   five; keep units on walkable tiles (nearest one), handle the save by the user's answer to question 2. Upload the new
+   region textures a few per frame (RegionTiles) if the swap frame is too long.
+6. **Measure and check** (EDIT-06, EDIT-07): worst frame around each kind of save; seeded bench fingerprints with no
+   edit identical to 5.4.0; the jar: no watcher thread without the debug mode.
+
+## Test setup
+- Game snapshots and benches (build/bench/tmp, not in git): `bash build/bench/tmp/gside.sh <name>` builds desktop-gdx from
+  a copy of the tree into `build/bench/snap/<name>-gdx` (pass the bare name); `gfps.sh <snap> <name> <seconds> [flags]`
+  runs the seeded bench (`FPS=60`, `ZONE=`), `-Djn.shots=<dir>` saves frames; `gmenu3.sh <snap> <name>` takes the 23 menu
+  pictures ("exit 127" is normal).
+- To test live reading without touching the project's files: point the overrides at copies (`-Djn.ui`, `-Djn.balance`,
+  `-Djn.creatures`; add the same for the maps folder and world.png), start a bench, and change the copy from a background
+  `sleep N; perl -pi -e ...` in the same bash call.
+- Frame times: `DebugOverlay` prints "worst frame" (`gc.getWorstFrameMs()`); log it around each reload.
+- Editors offscreen, driven by reflection, on copies, never saving the project's files: `-Deditors.offscreen=true`,
+  harnesses in `build/bench/ed` (GalleryShots, TableShots, TileShots).
+- Before any real keyboard or mouse test, make sure no game window of the user's is open.
+- Release: `bash build/bench/tmp/rel3.sh <old> <new>` (git add new files first), milestone entry with
+  `perl build/bench/tmp/mile.pl`, commit with `bash build/bench/tmp/commit.sh <msgfile>`.
+
+## Key facts
+- `UiFile.load()` already finds the project file (`src/main/resources` or `../src/main/resources`, `-Djn.ui` override) and
+  `poll` compares its last-modified time once a second.
+- `FileUtils.loadFile(dir, name)` reads `<user game folder>/<dir>/<name>` first, then the classpath. With `gradlew run`
+  the classpath copy is the one made at build time, so live reading has to go to `src/main/resources` directly.
+- `Tuning.change` / `reset` already re-lay species (`AnimalType.layout()`) and rescale living units live: reuse it.
+- Creature pictures are in the atlas baked at build time by `art` (AtlasBake, AWT); the game jar has no AWT
+  (desktop-gdx compiles with `--limit-modules java.base`, `gameJar` refuses AWT, Swing, ImageIO, Java Sound).
+- WorldBuilder on the 1024 x 1024 world.png: about 4 s from the release jar (FEATURE-EDITORS.md).
+- The editors save `creatures.csv` and `balance.properties` changing only the edited lines, line endings kept.
+
+## What works
+- (nothing built yet)
+
+## What didn't work
+- (nothing tried yet)
+
+## Untested ideas
+- Watch with `java.nio.file.WatchService` instead of polling times: fewer checks, but Windows sends several events for
+  one save; the 0.5 s poll of a dozen files costs microseconds, so the poll is simpler.
+- Show "[LIVE] creatures.csv: 3 species changed" for two seconds in the debug overlay, so the user sees the save land.
