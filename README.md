@@ -59,10 +59,15 @@ on demand, not kept in git; run it with `java -jar`, Java 21 or newer):
 
 The editors live on their own (`editors/`, reusable in other projects with their own configs, see
 [editors/README.md](editors/README.md)). The world map (`world.png`), painted with its colour legend and checked by the
-game's own world builder:
+game's own world builder; the UI (`ui.properties`: menu colours, text sizes, what shows when), seen live by a game
+started with `gradlew run`:
 
 ```powershell
 .\gradlew.bat :editors:worldMap
+```
+
+```powershell
+.\gradlew.bat :editors:ui
 ```
 
 ### Prod
@@ -74,10 +79,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.1.jar
 ```
 
-A pre-built `JeuNerveux-5.3.0.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.3.1.jar` is also at the root of the repository.
 
 ### Test
 

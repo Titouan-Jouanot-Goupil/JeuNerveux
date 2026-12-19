@@ -156,6 +156,7 @@ Each milestone is one commit; the version is in the commit message.
 | M147 | v5.2.9 | Panels darken only behind their texts | Done |
 | M148 | v5.2.10 | Roaming night elites twice as rare | Done |
 | M149 | v5.3.0 | Standalone editors and the world map editor | Done |
+| M150 | v5.3.1 | The UI editor: colours, text sizes and what shows when | Done |
 
 ---
 
@@ -1601,6 +1602,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M150 — v5.3.1: the UI editor: colours, text sizes and what shows when
+
+The UI editor, and the game reading its file (the user: "the ui (style, what is shown and when)"; asked, the user chose "UI style and visibility": colours, fonts, panel see-through, and what each panel or HUD part shows and when).
+- **`ui.properties`** (`src/main/resources`), read by both builds at start: the menus' 14 colours (see-through ones with their opacity: the see-through menus' darkness), 5 text sizes, and 18 rules of what shows when, each any of `always`, `hut` (at a camp hut), `f10` (debug overlays), `f12` (debug panel), or `never`: damage, heal and health numbers, the bestiary's army, wild and strength columns, the leaderboard and its power column, the shop's staff damage, every creature on the maps, and each HUD part (stats, heroes, abilities, rivals button, minimap, news, keys, boss bar). As shipped it is the game as it was; a missing or wrong line keeps the game's value.
+- **Live**: while the debug mode is available (`gradlew run`), the game sees a saved change within a second. `-Djn.ui=<file>` reads another file.
+- **Settings editor** (`.\gradlew.bat :editors:ui`, `settings-editor-1.0.0.jar`), reusable: any `.properties` file whose comment lines describe its settings (`# @group`, `# @type`, a description) becomes a form, a tab per group: colour picker with hex and opacity, numbers with their range, choices, ticks; a wrong value is marked and nothing is saved; saving changes only the values (comments, order, line endings kept); Find, Revert; headless `--list` and `--set`.
+- README.md, README-LARGE (Editors, Debug mode), editors/README.md, FEATURE-EDITORS.md.
+
+Checks: the editor offscreen (6 tabs, 37 settings; a size of 500 refused; a save changes only the edited lines, LF and CRLF files kept as they were); the jar from an empty folder; with the file as shipped every menu identical to 5.3.0 on Swing and to 5.2.9 on libGDX (but the version and the debug panel's live values), seeded play bench identical; the file changed while the game runs: read again, gold turned red, titles bigger, minimap hidden, bestiary at a hut without army stats, leaderboard refused; libGDX with a changed file: red title, bigger buttons, lighter panel; 0 exceptions.
 
 ## M149 — v5.3.0: standalone editors and the world map editor
 

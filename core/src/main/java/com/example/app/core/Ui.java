@@ -9,20 +9,45 @@ public final class Ui {
     private Ui() {
     }
 
-    private static final Rgb SHADOW = Rgb.of(0, 0, 0, 170);
+    private static Rgb SHADOW = Rgb.of(0, 0, 0, 170);
 
-    /** The colours of the desktop's former {@code ui.Gui} (same values; the menus' since 5.2.3). */
-    public static final Rgb PANEL = Rgb.of(18, 22, 30, 215), PANEL_BORDER = Rgb.of(200, 170, 90), GOLD = Palette.GOLD,
-            TEXT = Rgb.of(235, 235, 235), MUTED = Palette.MUTED, WHITE = Palette.WHITE, BLACK = Rgb.of(0, 0, 0),
-            GRAY = Rgb.of(128, 128, 128), LIGHT_GRAY = Palette.LIGHT_GRAY;
+    /**
+     * The colours of the desktop's former {@code ui.Gui} (same values; the menus' since 5.2.3). Since 5.3.1 the ones below
+     * come from ui.properties ({@link UiFile}, the UI editor) when it gives them, and change while the game runs (debug mode).
+     */
+    public static Rgb PANEL = Rgb.of(18, 22, 30, 215), PANEL_BORDER = Rgb.of(200, 170, 90), GOLD = Palette.GOLD,
+            TEXT = Rgb.of(235, 235, 235), MUTED = Palette.MUTED;
+    public static final Rgb WHITE = Palette.WHITE, BLACK = Rgb.of(0, 0, 0), GRAY = Rgb.of(128, 128, 128), LIGHT_GRAY = Palette.LIGHT_GRAY;
     /** See-through panel: every menu over the game, with no dark backdrop (4.14.0: bestiary and leaderboard; 4.20.32:
      * all, #36). */
-    public static final Rgb PANEL_SEE = Rgb.of(18, 22, 30, 140);
+    public static Rgb PANEL_SEE = Rgb.of(18, 22, 30, 140);
     /** See-through row or card in those menus. */
-    public static final Rgb ROW_SEE = Rgb.of(36, 42, 58, 120);
-    public static final Rgb ESSENCE = Rgb.of(140, 220, 255);
-    public static final Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
+    public static Rgb ROW_SEE = Rgb.of(36, 42, 58, 120);
+    public static Rgb ESSENCE = Rgb.of(140, 220, 255);
+    public static Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
             BUTTON_DISABLED = Rgb.of(40, 42, 48), BUTTON_EDGE = Rgb.of(110, 110, 120), BAR_EDGE = Rgb.of(0, 0, 0, 160);
+
+    static {
+        restyle();
+    }
+
+    /** The colours from ui.properties ({@link UiFile}); the ones it lacks keep the code's value. */
+    public static void restyle() {
+        PANEL = UiFile.color("color.panel", Rgb.of(18, 22, 30, 215));
+        PANEL_BORDER = UiFile.color("color.panel_border", Rgb.of(200, 170, 90));
+        GOLD = UiFile.color("color.gold", Palette.GOLD);
+        TEXT = UiFile.color("color.text", Rgb.of(235, 235, 235));
+        MUTED = UiFile.color("color.muted", Palette.MUTED);
+        PANEL_SEE = UiFile.color("color.panel_see", Rgb.of(18, 22, 30, 140));
+        ROW_SEE = UiFile.color("color.row_see", Rgb.of(36, 42, 58, 120));
+        ESSENCE = UiFile.color("color.essence", Rgb.of(140, 220, 255));
+        BUTTON = UiFile.color("color.button", Rgb.of(52, 60, 78));
+        BUTTON_HOVER = UiFile.color("color.button_hover", Rgb.of(78, 92, 120));
+        BUTTON_DISABLED = UiFile.color("color.button_disabled", Rgb.of(40, 42, 48));
+        BUTTON_EDGE = UiFile.color("color.button_edge", Rgb.of(110, 110, 120));
+        BAR_EDGE = UiFile.color("color.bar_edge", Rgb.of(0, 0, 0, 160));
+        SHADOW = UiFile.color("color.text_shadow", Rgb.of(0, 0, 0, 170));
+    }
 
     /** Text with its baseline at y and a shadow. */
     public static void text(Gfx g, String text, int x, int y, TextStyle font, Rgb color) {

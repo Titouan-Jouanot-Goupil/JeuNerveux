@@ -7,6 +7,7 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
 import com.example.app.game.AdventureMode;
+import com.example.app.game.Shown;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -46,7 +47,7 @@ public final class LeaderboardPanel {
         Ui.strip(g, px, pw, py + ph - 30, 26);
         Ui.text(g, "Rival shamans", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         // 4.20.50, the user: "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as since 4.20.45
-        boolean power = com.example.app.debug.DevMode.numbers();
+        boolean power = Shown.is("show.leaderboard_power", w);
         Ui.textRight(g, power ? "Ranked by bosses beaten, level, power" : "Ranked by bosses beaten, then level", px + pw - 20, py + 36, TextStyle.SMALL, Ui.MUTED);
         int[] cx = {px + 46, px + 160, px + 262, px + 296, px + 342, px + 402, px + 470, px + 520, px + 574, px + 634};
         if (!power) {

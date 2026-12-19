@@ -7,7 +7,7 @@ import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
-import com.example.app.game.AdventureMode;
+import com.example.app.game.Shown;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Progression;
@@ -44,9 +44,10 @@ public final class BestiaryPanel {
 
     public static void draw(App gc, Gfx g, World w) {
         // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
-        boolean full = com.example.app.debug.DevMode.numbers();
-        // The army stats (health and damage once tamed): with F10, or at a camp hut (5.2.7, the user, #48 and #49)
-        boolean army = full || w.mode instanceof AdventureMode adv && adv.atCampHut();
+        // The wild stats with F10; the army stats (health and damage once tamed) with F10, or at a camp hut (5.2.7, the user, #48
+        // and #49); their rules in ui.properties since 5.3.1 (Shown), the wild columns bring the army ones
+        boolean full = Shown.is("show.bestiary_wild", w);
+        boolean army = full || Shown.is("show.bestiary_army", w);
         int pw = full ? 748 : 620, ph = full ? 556 : 540, px = (gc.screenWidth - pw) / 2, py = (gc.screenHeight - ph) / 2;
 
         int[] known = new int[Progression.ZONES], total = new int[Progression.ZONES];
@@ -110,7 +111,7 @@ public final class BestiaryPanel {
         // Strength (power vs the zone's weakest species) is for debugging only (4.20.2, the user, #13): shown while the debug
         // panel (F12) or the overlays (F10) are on (4.20.24: the debug mode is always available with gradlew run, so it
         // showed all the time). Without it Lv takes its place and the names get the room
-        boolean strengthShown = com.example.app.debug.DevMode.inUse();
+        boolean strengthShown = Shown.is("show.bestiary_strength", w);
         if (!strengthShown) {
             col[2] = col[3];
         }

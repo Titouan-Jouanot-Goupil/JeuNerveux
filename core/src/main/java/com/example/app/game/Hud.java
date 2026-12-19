@@ -69,7 +69,7 @@ public final class Hud {
             if (alive) {
                 double r = u.hpRatio();
                 Ui.bar(g, bx, ry + 4, bw, 14, r, r > 0.5 ? HERO_OK : r > 0.25 ? HERO_HURT : HP, HP_BACK);
-                if (com.example.app.debug.DevMode.numbers()) {
+                if (Shown.is("show.health_numbers", w)) {
                     Ui.textCentered(g, com.example.app.core.Text.num(Math.max(0, u.hp)) + " / " + com.example.app.core.Text.num(u.maxHp), bx + bw / 2, ry + 16, TextStyle.SMALL, Ui.WHITE);
                 }
             } else {
@@ -250,11 +250,54 @@ public final class Hud {
             return;
         }
         int x = 10, y = PANEL_Y, width = 240;
+        // Each part of the HUD shows by its rule in ui.properties (5.3.1, Shown; all always by default)
+        if (Shown.is("show.hud_stats", w)) {
+            drawStats(g, w, p, x, y, width);
+        }
+        if (w.mode.hasEconomy() && Shown.is("show.hud_abilities", w)) {
+            drawItems(g, w, SaveData.get());
+        }
+        if (Shown.is("show.hud_heroes", w)) {
+            drawHeroes(g, w, x, width);
+        }
+        if (Shown.is("show.hud_abilities", w)) {
+            drawDash(g, w);
+        }
+        // The order about rival shamans (Adventure with bots): a button and its key
+        int dx = 14, dy = w.gc.screenHeight - 30;
+        if (!w.bots.isEmpty() && w.player != null && !w.player.dead && Shown.is("show.hud_rivals_button", w)) {
+            String k = w.gc.input.name(Action.RIVALS);
+            String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
+            if (Ui.button(g, w.gc.input, dx, dy - 52, 150, 28, label, true)) {
+                w.attackRivals = !w.attackRivals;
+            }
+            if (w.attackRivals) {
+                g.setColor(235, 90, 80);
+                g.drawRoundRect(dx - 1, dy - 53, 151, 29, 8, 8);
+            }
+        }
+        if (Shown.is("show.hud_abilities", w)) {
+            drawAbilities(g, w);
+        }
+        Minimap map = Minimap.of(w);
+        if (map.isWorldMap() || Shown.is("show.hud_minimap", w)) {
+            map.draw(g, w);
+        }
+        if (Shown.is("show.hud_news", w)) {
+            drawEvents(g, w);
+        }
+        if (Shown.is("show.hud_keys", w)) {
+            drawKeys(g, w);
+        }
+    }
+
+    /** The stats panel (top left): health, level, army, heroes, kills, time of day, season and gold. */
+    private static void drawStats(Gfx g, World w, Unit p, int x, int y, int width) {
         Ui.panel(g, x, y, width, panelH(w));
 
         // Health: the bar only (4.20.41, the user, #43), its numbers with the debug mode's F10 (4.20.45)
         Ui.bar(g, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
-        if (com.example.app.debug.DevMode.numbers()) {
+        if (Shown.is("show.health_numbers", w)) {
             Ui.textCentered(g, com.example.app.core.Text.num(Math.max(0, p.hp)) + " / " + com.example.app.core.Text.num(p.maxHp), x + width / 2, y + 23, TextStyle.SMALL_BOLD, Ui.WHITE);
         }
 
@@ -290,31 +333,14 @@ public final class Hud {
             g.setColor(GOLD_DARK);
             g.drawOval(coinX, y + 121, 10, 10);
             Ui.textRight(g, gold, x + width - 10, y + 131, TextStyle.SMALL_BOLD, Ui.GOLD);
-            drawItems(g, w, save);
         }
+    }
 
-        drawHeroes(g, w, x, width);
-
-        // Dash cooldown (bottom left)
+    /** Dash cooldown (bottom left). */
+    private static void drawDash(Gfx g, World w) {
         int dx = 14, dy = w.gc.screenHeight - 30;
         double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
         Ui.bar(g, dx, dy, 90, 10, ready, DASH, Rgb.of(30, 40, 60, 200));
         Ui.text(g, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1 ? Ui.WHITE : Ui.MUTED);
-        // The order about rival shamans (Adventure with bots): a button and its key
-        if (!w.bots.isEmpty() && w.player != null && !w.player.dead) {
-            String k = w.gc.input.name(Action.RIVALS);
-            String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
-            if (Ui.button(g, w.gc.input, dx, dy - 52, 150, 28, label, true)) {
-                w.attackRivals = !w.attackRivals;
-            }
-            if (w.attackRivals) {
-                g.setColor(235, 90, 80);
-                g.drawRoundRect(dx - 1, dy - 53, 151, 29, 8, 8);
-            }
-        }
-        drawAbilities(g, w);
-        Minimap.of(w).draw(g, w);
-        drawEvents(g, w);
-        drawKeys(g, w);
     }
 }

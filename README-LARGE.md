@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.0.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.1.jar
 ```
 
 ### Launch options
@@ -1016,6 +1016,8 @@ Every tool used to build and test the game, inside the game, in Adventure and En
   #10): wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures and shamans in their colour,
   your army green; the world map counts them. Only creatures that exist are shown: packs spawn near the shamans.
   When the debug mode is off nothing changes in play.
+  These "F10" and "F12" conditions, and when each HUD part shows, are rules in `ui.properties` since 5.3.1 (Editors,
+  UI); the defaults are the ones above.
 
 | Tab | What it does |
 |---|---|
@@ -1044,6 +1046,7 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
 | Editor | JeuNerveux file | Open it |
 |---|---|---|
 | Palette (world map) | `src/main/resources/maps/world.png` (`configs/world-map.properties`) | `.\gradlew.bat :editors:worldMap` |
+| Settings (UI) | `src/main/resources/ui.properties` (`configs/ui-style.properties`) | `.\gradlew.bat :editors:ui` |
 
 - **World map**: the legend of "World from a picture" (keys 1-9 and 0 for the first ten); pencil, brush, line,
   rectangle, fill, picker (right button); zoom with the wheel, move with the middle button or Space; undo. "Unknown
@@ -1051,6 +1054,20 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   picture as it is (unsaved changes too) to a temporary folder and runs the game's `WorldBuilder` from the newest
   `JeuNerveux-*.jar` in the project folder: its report (zones, gates, bosses, elite spots, road time) and the world's
   preview show in the Check tab. Headless: `--stats`, `--check` (editors/README.md).
+- **UI** (5.3.1, the user: "the ui (style, what is shown and when)"): `ui.properties`, read by both builds at start
+  (core `UiFile`: the project's `src/main/resources` when the game runs from the project folder, else the user's game
+  folder `~/.myapp/jeuNerveux/`, else the jar's copy; `-Djn.ui=<file>` for another file). A tab per group:
+  - Colours, Panels, Buttons: the menus' 14 colours (`Ui.restyle()`), see-through ones with an opacity slider: the
+    see-through menus' darkness is `color.panel_see`'s opacity.
+  - Text sizes: title, H1, H2, body, small (`TextStyle.resize()`); the in-play numbers and hero cards keep their own.
+  - What shows when, HUD: 18 rules (`game.Shown`), each any of `always`, `hut` (the player at a camp hut), `f10` (debug
+    overlays), `f12` (debug panel), none ticked = `never`; F10 and F12 count only while the debug mode is available.
+    Damage, heal and health numbers; bestiary army, wild and strength columns; leaderboard and its power column; the
+    shop's staff damage; every creature on the maps; and the HUD's parts (stats, heroes, abilities, rivals button,
+    minimap, news, keys, boss bar). The world map (M) opens whatever the minimap's rule.
+  - The defaults are the game as it was (pictures identical with the file as shipped); a missing or wrong line keeps
+    the default (a wrong one is reported in the console, `[UI] ...`). While the debug mode is available, the game looks
+    once a second whether the file changed and uses it at once (`[UI] ui.properties read again`): edit, save, look.
 - The user's earlier wish of editors in the game's debug mode gave way to editors of their own; the classic map editor
   inside the game (`-Djn.editor=true`) stays until the tile map editor replaces it.
 

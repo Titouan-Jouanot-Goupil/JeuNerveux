@@ -1236,7 +1236,7 @@ public class World {
                 // Potions heal the shaman only (the army heals with Rally)
                 player.hp = Math.min(player.maxHp, player.hp + player.maxHp * Pickup.SELF_HEAL);
                 effects.ring(player.x, player.y, 4, ts * 1.5, POTION_TEXT, 0.4);
-                if (com.example.app.debug.DevMode.numbers()) {
+                if (Shown.is("show.heal_numbers", this)) {
                     effects.text(player.x, player.y - player.px, "+" + Text.num(player.maxHp * Pickup.SELF_HEAL), POTION_TEXT);
                 }
                 pickups.remove(i);
@@ -1502,8 +1502,8 @@ public class World {
             return;    // a bot shaman dashing (4.11.0)
         }
         victim.hp -= amount;
-        if (!com.example.app.debug.DevMode.numbers()) {
-            // 4.20.45 (the user): no damage value in play, dealt or taken, only with the debug mode's F10
+        if (!Shown.is("show.damage_numbers", this)) {
+            // 4.20.45 (the user): no damage value in play, dealt or taken, only with the debug mode's F10 (5.3.1: by default, ui.properties)
         } else if (victim == player) {
             effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Text.num(amount), DMG_TAKEN);
         } else if (attacker != null && attacker == player) {

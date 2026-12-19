@@ -38,9 +38,31 @@ public final class TextStyle {
         return new TextStyle(MONOSPACED, false, size);
     }
 
-    /** The menus' fonts (5.1.0; the desktop's {@code ui.Gui} makes its fonts of the same name from these). */
-    public static final TextStyle TITLE = bold(46), H1 = bold(30), H2 = bold(20), BODY = plain(16), BODY_BOLD = bold(16),
+    /**
+     * The menus' fonts (5.1.0; the desktop's {@code ui.Gui} makes its fonts of the same name from these). Since 5.3.1 their
+     * sizes come from ui.properties ({@link UiFile}, the UI editor) when it gives them.
+     */
+    public static TextStyle TITLE = bold(46), H1 = bold(30), H2 = bold(20), BODY = plain(16), BODY_BOLD = bold(16),
             SMALL = plain(13), SMALL_BOLD = bold(13);
+
+    static {
+        resize();
+    }
+
+    /** The sizes from ui.properties; a style keeps its object while its size stays (the platforms keep its font). */
+    public static void resize() {
+        TITLE = sized(TITLE, UiFile.number("size.title", 46, 6, 120));
+        H1 = sized(H1, UiFile.number("size.h1", 30, 6, 120));
+        H2 = sized(H2, UiFile.number("size.h2", 20, 6, 120));
+        BODY = sized(BODY, UiFile.number("size.body", 16, 6, 120));
+        BODY_BOLD = sized(BODY_BOLD, UiFile.number("size.body", 16, 6, 120));
+        SMALL = sized(SMALL, UiFile.number("size.small", 13, 6, 120));
+        SMALL_BOLD = sized(SMALL_BOLD, UiFile.number("size.small", 13, 6, 120));
+    }
+
+    private static TextStyle sized(TextStyle s, int size) {
+        return s.size == size ? s : new TextStyle(s.family, s.bold, size);
+    }
 
     @Override
     public String toString() {

@@ -6,10 +6,10 @@ import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
-import com.example.app.debug.DevMode;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
+import com.example.app.game.Shown;
 import com.example.app.game.Item;
 import com.example.app.game.Merchants;
 import com.example.app.game.SaveData;
@@ -106,7 +106,7 @@ public final class ShopPanel {
         AnimalType best = AnimalType.strongestOf(z);
         String name = best == null ? "creature" : best.displayName;
         String hit = "at level " + Equipment.MAX_LEVEL + " the shaman hits like " + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name
-                + (DevMode.numbers() ? " (" + Text.num(Equipment.staffDamage(z, Equipment.MAX_LEVEL)) + ")" : "");
+                + (Shown.is("show.shop_staff_damage", null) ? " (" + Text.num(Equipment.staffDamage(z, Equipment.MAX_LEVEL)) + ")" : "");
         return "Army and heroes +" + lo + "-" + hi + "% damage; " + hit;
     }
 

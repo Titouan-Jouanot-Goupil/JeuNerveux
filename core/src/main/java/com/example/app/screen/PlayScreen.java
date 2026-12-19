@@ -292,6 +292,6 @@ public class PlayScreen implements Screen {
      * debug mode only (4.20.1, #22), which gradlew run always unlocks, so it showed everywhere there.
      */
     private boolean hasLeaderboard() {
-        return !world.bots.isEmpty() && (com.example.app.debug.DevMode.inUse() || world.mode instanceof AdventureMode adv && adv.atCampHut());
+        return !world.bots.isEmpty() && com.example.app.game.Shown.is("show.leaderboard", world);
     }
 }

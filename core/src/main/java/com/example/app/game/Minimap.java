@@ -385,7 +385,7 @@ public final class Minimap {
 
     /** Debug mode with the overlays on (F10): every creature is on the minimap and the world map, whatever the fog. */
     public static boolean showAll() {
-        return com.example.app.debug.DevMode.available() && com.example.app.debug.DevMode.overlays;
+        return Shown.is("show.map_all_creatures", null);
     }
 
     /** Wild creature dot on the debug layer. */

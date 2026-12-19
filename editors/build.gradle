@@ -1,6 +1,7 @@
 // Editors that live on their own (FEATURE-EDITORS.md, 5.3.0): plain Java 21 and Swing, no game class inside, so any
 // project can use them with its own config files (editors/README.md). Each editor builds its own jar:
-//   gradlew :editors:paletteJar  ->  editors/build/libs/palette-editor-<version>.jar
+//   gradlew :editors:paletteJar   ->  editors/build/libs/palette-editor-<version>.jar
+//   gradlew :editors:settingsJar  ->  editors/build/libs/settings-editor-<version>.jar
 plugins {
     id 'java'
 }
@@ -29,7 +30,7 @@ tasks.register('checkEditors') {
 tasks.named('compileJava') { dependsOn 'checkEditors' }
 
 // One jar per editor: its own package and the shared one
-def editors = [palette: 'editors.palette.PaletteEditor']
+def editors = [palette: 'editors.palette.PaletteEditor', settings: 'editors.settings.SettingsEditor']
 editors.each { name, main ->
     def jar = tasks.register("${name}Jar", Jar) {
         group = 'build'
@@ -43,7 +44,7 @@ editors.each { name, main ->
     tasks.named('assemble') { dependsOn jar }
 }
 
-// JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map
+// JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file
 def javaExec = { String task, String editor, String config ->
     tasks.register(task, JavaExec) {
         group = 'editors'
@@ -54,3 +55,4 @@ def javaExec = { String task, String editor, String config ->
     }
 }
 javaExec('worldMap', 'palette', 'world-map.properties')
+javaExec('ui', 'settings', 'ui-style.properties')

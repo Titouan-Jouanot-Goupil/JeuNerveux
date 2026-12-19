@@ -32,7 +32,7 @@ public final class ModeHud {
         big[big.length - 1] = self.phoenix.unit();
         boolean bar = false;
         for (Unit b : big) {
-            if (b != null && !b.dead && self.w.player != null
+            if (b != null && !b.dead && self.w.player != null && Shown.is("show.hud_boss_bar", self.w)
                     && (b.distanceTo(self.w.player) < self.w.ts * 11 || (b.pack != null && b.pack.angryAtPlayer))) {
                 int bx = 274, bw = self.w.gc.screenWidth - bx - 22, by = 18;
                 Ui.panel(g, bx - 10, by - 6, bw + 20, 44);

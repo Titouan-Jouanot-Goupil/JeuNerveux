@@ -15,8 +15,13 @@ reads the files they save.
 
 ## Current state
 - 2026-12-19, 5.3.0: the `editors` module (checkEditors, one jar per editor, `gradlew :editors:worldMap`) and the world
-  map editor (PaletteEditor) done. Next: the UI style and visibility editor (SettingsEditor + the game reading
-  `ui.properties`), then balance (TableEditor + spawn numbers), then the tile map editor (and the in-game one removed).
+  map editor (PaletteEditor) done.
+- 2026-12-19, 5.3.1: the UI editor (SettingsEditor, `gradlew :editors:ui`) and the game reading
+  `src/main/resources/ui.properties` (core `UiFile`): 14 menu colours, 5 text sizes, 18 "what shows when" rules
+  (`game.Shown`: always, hut, f10, f12, never). Read again within a second of a save while the debug mode is available.
+  Defaults = the game before (pictures identical).
+- Next: balance (TableEditor for creatures.csv + spawn numbers in a settings file), then the tile map editor (and the
+  in-game one removed).
 - Also done the same day: 5.2.9 panels dark only behind their texts, 5.2.10 night elites 1 in 50.
 - User decisions:
   - 2026-12-19, the user listed « the map », « the ui (style, what is shown and when) », « these editors should help you
@@ -38,8 +43,9 @@ reads the files they save.
     brush, line, rectangle, flood fill, picker, zoom and pan, undo; unknown colours counted and shown. `check.command`
     runs a project command on a temp copy of the picture (unsaved edits included) and shows its output and preview.
     For JeuNerveux: `WorldBuilder <picture> <out dir>` from the newest game jar (`{newest:../JeuNerveux-*.jar}`).
-  - **SettingsEditor** (UI, spawn numbers): a `.properties` file edited through a schema (groups; types colour, int,
-    number with range, enum, boolean; description); keeps comments and order of the file.
+  - **SettingsEditor** (UI, spawn numbers): the `.properties` file describes itself with comment lines (`# @group`,
+    `# @type colour|colour+alpha|int a..b|number a..b|choice ..|flags ..|bool|text`, the last plain comment = the
+    description); a form per group; saves only the values (comments, order, line endings kept); `--list`, `--set`.
   - **TableEditor** (species): a CSV table with a column schema (types, ranges), sorting, filter, keeps comment lines.
   - **TileMapEditor** (classic maps): grid text format from the config (cell and layer separators, layer count),
     tile palette = id -> name + image file.
@@ -49,7 +55,13 @@ reads the files they save.
 - `build/bench/ed/EdShots.java <config> <out>`: builds the palette editor offscreen (`-Deditors.offscreen=true`), paints
   it into pictures and drives the canvas with dispatched mouse events (no OS input, safe while the user plays):
   zoom, brush stroke, undo/redo, right-click pick, unknown overlay, Check tab, save to a copy.
-- Gradle in a copy: `build/bench/edsrc` (tracked files + editors), `./gradlew :editors:paletteJar`.
+- Gradle in a copy: `build/bench/edsrc` (tracked files + editors), `./gradlew :editors:paletteJar`; since 5.3.1
+  `build/bench/gsrc` (gside.sh copies `editors/` too) `./gradlew :editors:assemble`.
+- `build/bench/ed/SetShots.java <config> <out>`: the settings editor offscreen: a picture per tab, a hex typed, an
+  opacity slid, flags ticked, a wrong size refused, save, search. Its file: `build/bench/ed/set/` (a copy of ui.properties).
+- `build/bench/tmp/k53/ui.sh <snap> <name> -Djn.ui=<file>` (UiShots): the game frozen at a camp hut, the UI file
+  changed while it runs, pictures after the reload (`[UI] ui.properties read again` in the log).
+- `-Djn.ui=<file>`: the game reads and watches that file instead of the project's (tests, trying a style).
 - Another project's shape: `build/bench/edother` (a 40 x 30 mask, 2-colour legend, `check.command = "{java}" -version`).
 - Build in a copy, never in the project's `build/classes` (handoff rule): `gradlew :editors:jar` in a copy of the
   tracked files, as rel3.sh does for the game.
@@ -64,20 +76,27 @@ reads the files they save.
 - Species: `src/main/resources/creatures.csv` (187 lines with comments), read by core `AnimalType` via `FileUtils.loadFile`.
 - `tuning.csv` is the user's hand tuning (untracked, Tune tab): never write it from Claude; the balance editor leaves it alone.
 - Spawn numbers are Java constants today (World.ELITE_PACK_CHANCE, NIGHT_ELITE_CHANCE, CAPTURE_CHANCE, ...).
-- UI colours are `Ui` static finals; sizes `TextStyle`; visibility conditions are scattered `DevMode.numbers()`,
-  `DevMode.inUse()`, `atCampHut()` checks (bestiary columns, leaderboard, HUD numbers).
+- Before 5.3.1, UI colours were `Ui` static finals, sizes `TextStyle`, visibility scattered `DevMode.numbers()`,
+  `DevMode.inUse()`, `atCampHut()` checks; now `Ui.restyle()`, `TextStyle.resize()`, `Shown.is(key, world)`.
+- Fonts are cached per TextStyle object (Swing `platform` field, libGDX GdxFonts IdentityHashMap): `resize()` makes a
+  new object only for a size that changed, so an unchanged file keeps every font.
+- The world map (M) always draws, whatever `show.hud_minimap` says: hiding it would leave M doing nothing.
 
 ## What works
 - PaletteEditor: Picture keeps RGB in a DataBufferInt image drawn directly; undo stores only the changed rectangle of
   a stroke (clone at stroke start, crop at the end). Check on a temp copy named like the file, so WorldBuilder's
   `<name>_world.png` lands in the temp folder, never next to the real picture.
 - `{newest:../../JeuNerveux-*.jar}`: picks the release jar (the user's older untracked jars are older).
+- Live UI: `App.update` calls `UiFile.poll` while `DevMode.available()`; it compares the file's time once a second and
+  calls `Ui.restyle()` and `TextStyle.resize()`; `Shown` rebuilds its masks when `UiFile.version()` grows.
+
+- SettingsEditor keeps the file's line endings (read as text, split on `\r?\n`, joined with the file's own).
 
 ## What didn't work
+- Writing the settings file with `Files.write(lines)`: every line got CRLF on Windows, so git saw the whole file changed.
 - `Path.resolve` of a glob with `*`: InvalidPathException on Windows; the folder and the name pattern are split first.
 - A test harness piping java through `grep | head` with an undisposed frame: the JVM stays alive (AWT), grep buffers,
   nothing shows; harnesses end with System.exit in finally.
 
 ## Untested ideas
-- The game reloads `ui.properties` when it changes, in debug mode, to see UI edits live.
 - A "Run the game" button in each editor (command from the config).
