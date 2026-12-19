@@ -23,6 +23,7 @@ with permanent upgrades between runs) and **Endless Survival** (a fresh start ev
 | Language | Java 21 |
 | Graphics / input | Java AWT (Canvas + BufferStrategy), no external library |
 | Port to every platform (in progress) | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`: the whole game on Windows, Linux and macOS (step 2 done); font Press Start 2P (SIL OFL) |
+| Editors | Java 21 + Swing, module `editors` (no game code: reusable in other projects) |
 | Build | Gradle 9 (wrapper included) |
 | JDK | Any JDK 21 or newer (tested: IntelliJ JBR 21, Temurin 24) |
 
@@ -56,6 +57,14 @@ on demand, not kept in git; run it with `java -jar`, Java 21 or newer):
 .\gradlew.bat :desktop-gdx:gdxJar
 ```
 
+The editors live on their own (`editors/`, reusable in other projects with their own configs, see
+[editors/README.md](editors/README.md)). The world map (`world.png`), painted with its colour legend and checked by the
+game's own world builder:
+
+```powershell
+.\gradlew.bat :editors:worldMap
+```
+
 ### Prod
 
 In a new terminal, set `JAVA_HOME` first, as in Dev.
@@ -65,10 +74,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.10.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.0.jar
 ```
 
-A pre-built `JeuNerveux-5.2.10.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.3.0.jar` is also at the root of the repository.
 
 ### Test
 
@@ -78,6 +87,12 @@ first; this compiles it alone):
 
 ```powershell
 .\gradlew.bat checkCore
+```
+
+The editors must stay free of the game's classes (part of every editors build):
+
+```powershell
+.\gradlew.bat :editors:checkEditors
 ```
 
 Full documentation: [README-LARGE.md](README-LARGE.md). Development log: [MILESTONES.md](MILESTONES.md).

@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.10.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.0.jar
 ```
 
 ### Launch options
@@ -735,6 +735,8 @@ grow after a defeat. Regular heroes, potions and items are not in these numbers.
 `world/WorldBuilder` turns a flat color-coded picture into the streamed world. The game ships
 `src/main/resources/maps/world.png`; a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` overrides it
 (no rebuild of the game needed). `GEMINI_MAP_PROMPT.md` has a ready-made prompt to get such a picture from Gemini.
+The world map editor (5.3.0, `.\gradlew.bat :editors:worldMap`, see "Editors") paints it with the colours below and runs
+this builder on it (Check: zones, gates, bosses, the road time of each zone, and the world's preview).
 
 | Color | Meaning |
 |---|---|
@@ -794,7 +796,7 @@ tiles separated by spaces, each tile `layer0:layer1:layer2` (ids from `tile/Tile
 
 ## Architecture
 
-Since 5.1.1 Gradle modules (5.2.0: three): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
+Since 5.1.1 Gradle modules (5.2.0: three; 5.3.0: and `editors/`, standalone, see "Editors"): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
 that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.3 the menus, screens and HUD are core too (`screen/App` is
 the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles, map editor,
 sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
@@ -1030,6 +1032,27 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 
 The launch flags below still work; the debug panel changes the same switches at run time
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
+
+## Editors
+
+Since 5.3.0 (the user: "Make me editors", "i want the editors to live on their own and can be reused for other
+projects"): the `editors/` module, plain Java 21 and Swing with no game class (`checkEditors` fails the build
+otherwise), one runnable jar per editor; a project says what an editor edits in a `.properties` config, JeuNerveux's
+in `editors/configs/`. Config format, keys and commands: [editors/README.md](editors/README.md). Work log:
+`FEATURE-EDITORS.md`.
+
+| Editor | JeuNerveux file | Open it |
+|---|---|---|
+| Palette (world map) | `src/main/resources/maps/world.png` (`configs/world-map.properties`) | `.\gradlew.bat :editors:worldMap` |
+
+- **World map**: the legend of "World from a picture" (keys 1-9 and 0 for the first ten); pencil, brush, line,
+  rectangle, fill, picker (right button); zoom with the wheel, move with the middle button or Space; undo. "Unknown
+  colours" darkens the legend colours so stray ones stand out (the Legend tab counts them). **Check** writes the
+  picture as it is (unsaved changes too) to a temporary folder and runs the game's `WorldBuilder` from the newest
+  `JeuNerveux-*.jar` in the project folder: its report (zones, gates, bosses, elite spots, road time) and the world's
+  preview show in the Check tab. Headless: `--stats`, `--check` (editors/README.md).
+- The user's earlier wish of editors in the game's debug mode gave way to editors of their own; the classic map editor
+  inside the game (`-Djn.editor=true`) stays until the tile map editor replaces it.
 
 ## Dev tools
 

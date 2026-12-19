@@ -1,0 +1,56 @@
+// Editors that live on their own (FEATURE-EDITORS.md, 5.3.0): plain Java 21 and Swing, no game class inside, so any
+// project can use them with its own config files (editors/README.md). Each editor builds its own jar:
+//   gradlew :editors:paletteJar  ->  editors/build/libs/palette-editor-<version>.jar
+plugins {
+    id 'java'
+}
+
+version = '1.0.0'
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+// The editors stay free of the game: a source file that names the game's packages fails the build
+tasks.register('checkEditors') {
+    description = 'Fails if an editor uses a class of the game (the editors are reusable in other projects).'
+    group = 'verification'
+    def sources = fileTree('src/main/java')
+    inputs.files(sources)
+    doLast {
+        sources.each { f ->
+            if (f.text.contains('com.example.app')) {
+                throw new GradleException("${f.name} uses the game's classes: the editors must stay on their own")
+            }
+        }
+    }
+}
+tasks.named('compileJava') { dependsOn 'checkEditors' }
+
+// One jar per editor: its own package and the shared one
+def editors = [palette: 'editors.palette.PaletteEditor']
+editors.each { name, main ->
+    def jar = tasks.register("${name}Jar", Jar) {
+        group = 'build'
+        description = "The ${name} editor alone, runnable with java -jar"
+        archiveFileName = "${name}-editor-${project.version}.jar"
+        manifest { attributes 'Main-Class': main, 'Implementation-Version': project.version }
+        from(sourceSets.main.output) {
+            include 'editors/common/**', "editors/${name}/**"
+        }
+    }
+    tasks.named('assemble') { dependsOn jar }
+}
+
+// JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map
+def javaExec = { String task, String editor, String config ->
+    tasks.register(task, JavaExec) {
+        group = 'editors'
+        description = "Opens ${config} in the ${editor} editor"
+        classpath = sourceSets.main.runtimeClasspath
+        mainClass = editors[editor]
+        args file("configs/${config}").path
+    }
+}
+javaExec('worldMap', 'palette', 'world-map.properties')

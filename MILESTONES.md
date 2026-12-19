@@ -155,6 +155,7 @@ Each milestone is one commit; the version is in the commit message.
 | M146 | v5.2.8 | Title screen buttons in one font size (#50) | Done |
 | M147 | v5.2.9 | Panels darken only behind their texts | Done |
 | M148 | v5.2.10 | Roaming night elites twice as rare | Done |
+| M149 | v5.3.0 | Standalone editors and the world map editor | Done |
 
 ---
 
@@ -1600,6 +1601,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M149 — v5.3.0: standalone editors and the world map editor
+
+Editors that live on their own, and the first one: the world map (the user: "Make me editors if they dont exists", "these editors should help you to developp the game too", "i want the editors to live on their own and can be reused for other projects"; asked, the user chose all four editors and "Java apps, this repo").
+- **The `editors` module**: plain Java 21 and Swing, no class of the game (`checkEditors` fails the build otherwise), one runnable jar per editor; a project describes what an editor edits in a `.properties` config, so another project can use them with its own (`editors/README.md`). JeuNerveux's configs are in `editors/configs/`.
+- **World map editor** (`.\gradlew.bat :editors:worldMap`): paints `world.png` with its 17 legend colours (keys 1-9 and 0); pencil, round brush of any size, line, rectangle, fill, picker (right button), zoom with the wheel, move with the middle button or Space, undo and redo; "Unknown colours" shows the pixels outside the legend, which the Legend tab counts. **Check** runs the game's own world builder on the picture as it is (unsaved changes too) from the newest release jar: its report (zones, gates, bosses, road time of each zone) and the world's preview. Headless `--stats` and `--check` for scripts.
+- The classic map editor inside the game stays until the tile map editor replaces it. Next: the UI, balance and tile map editors.
+- README.md, README-LARGE (section "Editors"), editors/README.md, FEATURE-EDITORS.md (work log).
+
+Checks: the editor built offscreen and driven with mouse events (no real input): brush stroke drawn, undone and redone, right click picks the sea, Check tab with the builder's report (10 zones, 0 warnings) and preview, saved to a copy (world.png untouched); headless check of world.png: every pixel a legend colour; the jar from an empty folder on another project's config (a 2-colour mask); a game import in the editors fails the build; the game's jar starts.
 
 ## M148 — v5.2.10: roaming night elites twice as rare
 
