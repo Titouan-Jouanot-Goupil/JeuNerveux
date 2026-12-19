@@ -13,11 +13,15 @@ import java.nio.file.Path;
 /**
  * The rules' PNG files on libGDX (5.2.4, in place of the desktop's ImageIO): the world picture the world is built from,
  * the world's overview for the minimap. Colours as Java's getRGB gives them (0xAARRGGBB; a picture without alpha is
- * opaque); written without alpha, as the desktop writes them.
+ * opaque); written without alpha, as the desktop writes them. A command without the game's window (WorldBuilder from the
+ * game's jar, the world map editor's check: core.Pixels.png) loads libGDX's natives first (5.4.0).
  */
 final class GdxPng implements Pixels.Png {
     @Override
     public Pixels read(byte[] png) throws IOException {
+        if (!com.badlogic.gdx.utils.GdxNativesLoader.disableNativesLoading) {
+            com.badlogic.gdx.utils.GdxNativesLoader.load();     // once; the game's window has loaded them already
+        }
         Pixmap pm;
         try {
             pm = new Pixmap(png, 0, png.length);

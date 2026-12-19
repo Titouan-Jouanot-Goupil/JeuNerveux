@@ -1,8 +1,10 @@
 rootProject.name = 'JeuNerveux'
 
-// Port to every platform, step 2b (5.1.1): the game's rules are their own module, free of Swing (FEATURE-PHONE.md).
-// The root project is the desktop game on Swing; desktop-gdx the same game on libGDX (5.2.0); the phones will be more.
+// Port to every platform (FEATURE-PHONE.md): the game's rules are their own module, free of Swing (5.1.1); desktop-gdx is
+// the game on libGDX for Windows, Linux and macOS (5.2.0; the only game since 5.4.0, Swing retired); art is the sprite
+// code, run at build time to bake the game's sprite atlas (5.4.0); the phones will be more.
 include 'core'
+include 'art'
 include 'desktop-gdx'
 // Editors that live on their own, reusable in other projects (5.3.0, FEATURE-EDITORS.md)
 include 'editors'

@@ -1,4 +1,4 @@
-# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.2.8, step 2 done, 2026-12-18)
+# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.4.0, steps 2 and 5 done, 2026-12-19)
 
 A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first,
 then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what didn't), then the files under
@@ -10,7 +10,9 @@ then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and
 > branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
 > under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
 > 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music; 5.2.6 fullscreen and the runnable jar: step 2 is done. Step 3 waits ("Stay at step 2 for now"); 5.2.7 fixed issues
-> #45, #47-#49, 5.2.8 #50, #46 is open: see "Now: issues #45-#49" below. Settle the open decisions with me before the step that needs them,
+> #45, #47-#49, 5.2.8 #50, #46 is open: see "Now: issues #45-#49" below. 5.3.0-5.3.4 are the standalone editors
+> (FEATURE-EDITORS.md); 5.4.0 retired Swing (step 5, done before step 3 on my word): the game is libGDX only, the sprite code
+> runs at build time only (module art), and the built jar has no Swing. Settle the open decisions with me before the step that needs them,
 > ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
 > and after, and commit each step as a milestone.
 
@@ -253,9 +255,17 @@ Each platform's specific needs, on top of the shared core. Open points marked **
 - libGDX's TeaVM backend: no `java.nio.file`, no background threads, saves in the browser's storage. Only if the user
   wants a browser version.
 
-### Retire Swing (step 5)
-- When the libGDX desktop build matches Swing (pictures, controls, speed), remove Swing. The map editor that was desktop
-  only went out of the game in 5.3.4 (the user chose the standalone tile map editor, `editors/`): nothing to keep.
+### Retire Swing (step 5): done in 5.4.0
+- The user (2026-12-19): "As long as the built game hasn't swing in it its fine", "The game without swing at the end is the
+  only restriction, building the game with swing is fine as long as swing is not needed with the built jar".
+- Done: the Swing window, loop, Java2D drawing, AWT handlers and Java Sound music deleted; the sprite code (sprite makers,
+  `TileRenderer`, AWT dev tools, `AwtColor`, `AwtPng`) is the build-time module `art` (desktop-gdx's `bakeAtlas` runs it);
+  `gradlew run` and `gradlew gameJar` (`JeuNerveux-<version>.jar` at the root, ignored by git: "Jar outside git") are the
+  libGDX game; desktop-gdx compiles with `--limit-modules java.base` and `gameJar` deletes a jar whose classes of ours name
+  Swing, AWT, ImageIO or Java Sound. `core.Pixels.png()` finds `GdxPng` for commands run from the jar (WorldBuilder, the
+  world map editor's check), which loads libGDX's natives itself.
+- Checks from now on are libGDX against libGDX: `gside.sh`, `gmenu3.sh`, `gfps.sh` (the Swing scripts `side.sh`,
+  `same2.sh`, `menu3.sh` no longer apply).
 
 ## How to check a step
 The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git). Every test isolates its files with

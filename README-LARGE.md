@@ -36,19 +36,21 @@ Two independent modes:
 | Category | Technology |
 |---|---|
 | Language | Java 21 (records, switch expressions) |
-| Graphics / input | Java AWT `Canvas` with a 2-buffer `BufferStrategy`; Swing `JFrame` window |
-| Sound | `javax.sound.sampled`: a chiptune made in code (`Chiptune`, 4.20.17), looped; the libGDX build plays the same samples with an AudioDevice (5.2.5) |
+| Graphics / input | libGDX 1.14.2 (LWJGL3 backend, OpenGL; module `desktop-gdx`): one window, keys and mouse through GLFW, texts in the pixel font Press Start 2P (FreeType); no Swing or AWT in the game since 5.4.0 |
+| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`, `tools.AtlasBake`), baked into a sprite atlas (2 pages of 1024) |
+| Sound | A chiptune made in code (`Chiptune`, 4.20.17), looped through libGDX's AudioDevice (5.2.5) |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
-| Build | Gradle 9.0.0 (wrapper), `application` plugin |
+| Build | Gradle 9.0.0 (wrapper); modules `core`, `art`, `desktop-gdx`, `editors` |
 | JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
 
-No external dependency: everything (rendering, UI, sprites, world building, save file) is plain JDK.
+One library, libGDX (with LWJGL3 and FreeType), for the window, drawing, input and sound; everything else (rules, UI,
+sprites, world building, save files) is plain JDK.
 
 ## Running
 
 ### Prerequisites
 
-A JDK 21 or newer. In IntelliJ, use the same JDK as Project SDK (File > Project Structure) and Gradle JVM (Settings > Build Tools > Gradle), reload the Gradle project, then run `application > run` from the Gradle tool window. From a terminal (Windows, PowerShell):
+A JDK 21 or newer. In IntelliJ, use the same JDK as Project SDK (File > Project Structure) and Gradle JVM (Settings > Build Tools > Gradle), reload the Gradle project, then run `desktop-gdx > application > run` from the Gradle tool window. From a terminal (Windows, PowerShell):
 
 ```powershell
 $env:JAVA_HOME = "C:\Program Files\JetBrains\IntelliJ IDEA 2025.3\jbr"
@@ -62,6 +64,8 @@ The first Gradle command downloads Gradle 9.0.0 (about 130 MB).
 .\gradlew.bat run
 ```
 
+`run` is the libGDX game's (`desktop-gdx`); the first build downloads libGDX.
+
 The first Adventure shows a "Building the world" screen: the island is built from `maps/world.png` in a few
 seconds and cached in `<user home>/.myapp/jeuNerveux/worlds/world/` (rebuilt only when the picture or the
 builder changes).
@@ -70,12 +74,15 @@ builder changes).
 
 In a new terminal, set `JAVA_HOME` first, as in Dev.
 
+The game as one runnable jar for Windows, Linux and macOS (the game, libGDX and its natives, about 20 MB; Java 21 or
+newer), built at the root of the repository and not kept in git (5.4.0, the user: "Jar outside git"):
+
 ```powershell
-.\gradlew.bat jar
+.\gradlew.bat gameJar
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.4.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.0.jar
 ```
 
 ### Launch options
@@ -89,7 +96,6 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.botPersonalities=<list>` | Debug: personalities of newly created bots, e.g. `TRAITOR,KIND,VENGEFUL` |
 | `-Djn.botStartZones=<list>` | Debug: zones (1-10) where newly created bots first appear, e.g. `3,1,1` (a Traitor always starts in zone 1) |
 | `-Djn.fastMove=true` | Debug: hold C to move 4 times faster from the start (the debug panel's "Hold C: run x4"; 5.3.4, was `-Djn.editor`) |
-| `-Djn.classicArt=true` | Uses the original PNG illustrations for the first animals (pixel art for the others) |
 | `-Djn.saves=<folder>` | Uses another saves folder (tests): slots, explored maps and records |
 | `-Djn.openGates=true` | Debug: every zone gate starts open |
 | `-Djn.spawn=<id>[:n],...` | Debug: spawns packs next to the shaman, e.g. `ember_dragon` or `goblin_archer:3,bee:4` |
@@ -114,7 +120,6 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.weakPhoenix=true` | Debug: the phoenix has 300 health and 1 % of its damage (to test its rebirth, death and return) |
 | `-Djn.phoenixRespawn=<seconds>` | Debug: seconds before the phoenix comes back after its death (default 300) |
 | `-Djn.fullscreen=true` | Starts in fullscreen (F11 switches back) |
-| `-Djn.shots.window=true` | Debug: with `-Djn.shots`, each capture also saves a picture of the real window (`window_NN.png`), to check fullscreen scaling |
 | `-Djn.autopilot=<seconds>` | Debug: a scripted player plays alone, logs stats every 2 s, then quits |
 | `-Djn.autopilot.mode=travel` | Debug: the autopilot follows the road through every zone and logs the time per zone |
 | `-Djn.autopilot.mode=camp` | Debug: opens the Shaman Camp and saves one frame (with `-Djn.shots`), to check its layout |
@@ -130,7 +135,6 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.speed=<n>` | Debug: n fixed game steps per frame (30 game minutes in about 5 wall minutes at 6) |
 | `-Djn.fps=<n>` | Debug: frame cap (default 60); 0 = none, to measure how many frames a second the game can draw (game time then runs faster than the clock) |
 | `-Djn.seed=<n>` | Debug: the same random draws in every run, so a bench run replays exactly (with `--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED`); the autopilot then logs a `[SIM]` fingerprint of every unit and rival every 2 s |
-| `-Dsun.java2d.d3d=false` | Draws in software instead of with the graphics card (Direct3D, on by default since 4.20.58) |
 | `-Djn.autopilot.zone=<n>` | Debug: the autopilot's shaman is sent to zone n at the start (bot tests, out of the bots' way) |
 | `-Djn.autopilot.spot=elite\|mini\|boss[:n]` | Debug: the autopilot's shaman is sent next to the first elite spot of zone n, the n-th mini boss lair or the boss of zone n, after 3 s (shrine screenshots) |
 | `-Djn.botTrace=<bot index>` | Debug: a `[TRACE]` line every second for that live bot (goal, position, health, army, threat) |
@@ -799,24 +803,28 @@ editor that was inside the game until 5.3.3 saved there).
 
 ## Architecture
 
-Since 5.1.1 Gradle modules (5.2.0: three; 5.3.0: and `editors/`, standalone, see "Editors"): `core/` holds the game's rules (world, creatures, rivals, modes, map, and the renderers
-that draw through `core.Gfx`), compiled with Java's base module only; since 5.2.3 the menus, screens and HUD are core too (`screen/App` is
-the game both builds run); the root project is the desktop game on Swing (window, sprite makers, tiles,
-sound), with the resources. Packages are the same in both. `desktop-gdx/` (5.2.0) is the same game on libGDX (package
-`com.example.app.gdx`): the world, the HUD (5.2.1), the menus and screens (5.2.3); its sprites come from an atlas baked at
-build time (5.2.4), so it needs neither the Swing project nor AWT; the music since 5.2.5; F11 fullscreen and one
-runnable jar since 5.2.6 (`gradlew :desktop-gdx:gdxJar`: `desktop-gdx/build/libs/JeuNerveux-gdx-<version>.jar`, the game,
-libGDX and its natives for Windows, Linux and macOS, about 20 MB; built on demand, not kept in git, the user's choice).
+Gradle modules (since 5.1.1; the Swing game retired in 5.4.0, the user: "As long as the built game hasn't swing in it its
+fine"):
+- `core/`: the game's rules (world, creatures, rivals, modes, map, and the renderers that draw through `core.Gfx`), and
+  since 5.2.3 the menus, screens and HUD (`screen/App` is the game), compiled with Java's base module only.
+- `desktop-gdx/`: the game on libGDX for Windows, Linux and macOS (package `com.example.app.gdx`, 5.2.0): window, drawing,
+  keys and mouse, music, F11 fullscreen, PNG files. It also compiles with Java's base module only, and `gameJar` checks
+  the jar (below). Its sprites come from an atlas baked at build time (5.2.4).
+- `art/` (5.4.0): the sprite code, which draws every creature, the shaman, the sky's birds and the tiles with Java AWT, and the
+  AWT dev tools. Build time only: `desktop-gdx`'s `bakeAtlas` runs `tools.AtlasBake`; nothing of it is in the game.
+- `editors/` (5.3.0): standalone editors, see "Editors".
+- The root: the game's data (`src/main/resources`), the version (`build.gradle`), `checkCore`.
+
+`gradlew gameJar` builds `JeuNerveux-<version>.jar` at the root: the game, libGDX and its natives, about 20 MB, ignored by
+git. A jar whose classes of ours name Swing, AWT, ImageIO or Java Sound is deleted and the build fails. libGDX's own
+window code names two such classes, neither used by the game: AWT's `Desktop` (to open a web link, `Lwjgl3Net`) and Java
+Sound (a microphone recorder, `JavaSoundAudioRecorder`).
 
 ```
-src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for the rules)
-  Main, GameWindow        entry point and window (keeps the run on close, F11 fullscreen)
+core/src/main/java/com/example/app/      the rules, menus and screens (Java's base module only)
   core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette;
                           5.0.3: Host, Input, Action, Text; 5.0.5: Pixels)
-  GameCanvas              Swing's window loop (fixed 60 Hz), music, legacy UI and editor managers; its inner
-                          `Game` is the desktop's `screen/App` (5.2.3);
-                          draws into a 768x576 picture scaled to the window in fullscreen
-  screen/                 App (the game both builds run: screens, F3, F11 and music keys, autopilot; 5.2.3, core),
+  screen/                 App (the game: screens, fixed 1/60 s steps, F3, F11 and music keys, autopilot; 5.2.3),
                           TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
                           WorldBuildScreen, PlayScreen (HUD, pause), RunEndScreen, HeroPanel
   game/                   simulation and rules
@@ -832,35 +840,42 @@ src/main/java/com/example/app/          (core/src/main/java/com/example/app/ for
     Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats, CampHut
     SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
     FogMap, Records       explored map of a save; Endless records and last slot played
-    Assets, PixelSprites, SpriteFactory   sprites (12 data-driven body plans) and caches
-    *Renderer             desktop drawing of a rule class (5.0.2: WorldRenderer, UnitRenderer, ...; the rules do not draw)
+    *Renderer             drawing of a rule class through core.Gfx (5.0.2: WorldRenderer, UnitRenderer, ...; the rules do not draw)
   world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
                           WorldInfo (world.properties), RegionTiles (streamed tile source)
-  tile/                   TileManager (collisions, gates, classic or streamed maps), TileRenderer (chunk-cached
-                          drawing, 5.0.2), TileRegistry, Tiles
-  ui/                     AwtGfx, AwtArt, AwtFont (Swing's Gfx and Art); the menus and HUD draw with core.Ui (Gui is
-                          gone, 5.2.3; the editor's retained-mode UI framework is gone, 5.3.4)
-  handler/                keyboard and mouse (input latched once per frame)
-  tools/                  dev tools (not used by the game at runtime); AtlasBake bakes the libGDX build's sprite atlas
+  tile/                   TileManager (collisions, gates, classic or streamed maps), TileRegistry, Tiles
+  handler/                Keyboard, Mouse (input latched once per frame), Keybinds (keys.properties)
+  tools/                  SpeciesReport, BalanceSim (dev tools, not used by the game at runtime)
   debug/AutoPilot         scripted player for automated play tests (path finding, travel mode)
+desktop-gdx/src/main/java/com/example/app/gdx/   the game on libGDX
+  GdxMain, GdxGame        entry point; window and loop (the core's App, fixed steps, F11 fullscreen scaled with black bars)
+  GdxGfx, GdxPages, GdxArt, GdxTiles, GdxFonts   drawing: texture pages from the baked atlas, tiles, pixel font
+  GdxInput, GdxMusic, GdxPng                     keys and mouse from GLFW, the chiptune, PNG files
+art/src/main/java/com/example/app/       build time only (AWT)
+  game/                   Assets, PixelSprites (12 data-driven body plans), SpriteFactory, SkyArt, CampHutRenderer
+  tile/TileRenderer       tile pictures
+  tools/                  AtlasBake (the game's atlas), TileGenerator, BiomeTiles, MapGenerator, MapPreview,
+                          SampleWorldImage, SpriteSheet
+  ui/                     AwtColor, AwtPng
 src/main/resources/
   creatures.csv           every creature and boss
   maps/                   world.png (adventure picture), arena, TitleScenery and the editor maps
   tiles/                  16x16 tile images
-  entities/               original PNG illustrations (used with -Djn.classicArt=true)
+  entities/               original PNG illustrations (the Swing game's -Djn.classicArt, gone in 5.4.0: the atlas
+                          holds one mirrored picture a creature, these have their own left and right)
   sounds/                 the first music (introscene.wav, no longer played since 4.20.17)
 ```
 
 ### Rendering and performance
 
-- The map is drawn from 16x16-tile chunks rendered once into images (LRU cache).
-- Sprites are drawn once per size and frame, outlined, scaled x3 with nearest neighbour, and shared.
+- Every picture comes from the sprite atlas baked at build time (each size and frame drawn once by the sprite code,
+  outlined, at its pixel size): libGDX draws them from two textures in one batch.
 - Units are drawn only when on screen, sorted by their feet position.
-- Fullscreen (F11): the frame is drawn into a 768x576 picture (on the graphics card since 4.20.58), then scaled to the
-  screen (nearest neighbour for whole scales, bilinear otherwise) with black bars; the mouse is mapped back through the
-  same scale (`MouseMotionHandler.viewScale`).
-- Since 4.20.58 (the user, #15 « try to reach the more frames possible »): the game draws with the graphics card on
-  Windows (Direct3D, set in `Main`; the JetBrains Java draws in software by default, where the season's see-through tint
+- Fullscreen (F11): the frame is drawn into a 768x576 picture, then scaled to the screen (nearest neighbour for whole
+  scales, smoothed otherwise) with black bars; the mouse is mapped back through the same scale.
+- The libGDX game drew about 1 500 frames a second on the bench against Swing's 550 (5.2.1, `FEATURE-PHONE.md`).
+- Until 5.4.0, on Swing: since 4.20.58 (the user, #15 « try to reach the more frames possible ») the game drew with the
+  graphics card on Windows (Direct3D; the JetBrains Java draws in software by default, where the season's see-through tint
   over the whole screen alone took 1.2 ms a frame). `-Dsun.java2d.d3d=false` draws in software again. The map regions
   are found in a table (a map with badly hashed keys before), and the rivals' fight simulator counts with loops.
   On the bench (no frame cap, 24 live bots, about 520 units): 320 -> about 685 frames a second in a window, about 60 -> 841
@@ -968,6 +983,14 @@ src/main/resources/
   one); Swing unchanged.
 - 5.2.9: the heroes, bestiary and leaderboard darken only behind their texts (same on both builds).
 - 5.2.10: roaming night elites in Adventure 1 pack in 50 (1 in 25 before); rivals on paper the same.
+- 5.4.0 (step 5 before Android, the user: "As long as the built game hasn't swing in it its fine", "building the game
+  with swing is fine as long as swing is not needed with the built jar"): the Swing game is gone (window, canvas loop,
+  Java2D drawing, AWT key and mouse handlers, Java Sound music, about 20 files). `gradlew run` and the release jar are the
+  libGDX game; the sprite code moved to the build-time module `art`; `desktop-gdx` compiles with Java's base module only
+  and `gameJar` refuses Swing, AWT, ImageIO or Java Sound in the game's classes. The jar is no longer kept in git (the
+  user: "Jar outside git"). Gone with Swing: `-Djn.classicArt` (the original illustrations), `-Djn.shots.window`,
+  `-Dsun.java2d.d3d`, the key names in the system's language (libGDX shows Java's English names). The libGDX
+  game unchanged: same atlas byte for byte, same menus, same seeded run.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 
@@ -1049,7 +1072,7 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   picture as it is (unsaved changes too) to a temporary folder and runs the game's `WorldBuilder` from the newest
   `JeuNerveux-*.jar` in the project folder: its report (zones, gates, bosses, elite spots, road time) and the world's
   preview show in the Check tab. Headless: `--stats`, `--check` (editors/README.md).
-- **UI** (5.3.1, the user: "the ui (style, what is shown and when)"): `ui.properties`, read by both builds at start
+- **UI** (5.3.1, the user: "the ui (style, what is shown and when)"): `ui.properties`, read by the game at start
   (core `UiFile`: the project's `src/main/resources` when the game runs from the project folder, else the user's game
   folder `~/.myapp/jeuNerveux/`, else the jar's copy; `-Djn.ui=<file>` for another file). A tab per group:
   - Colours, Panels, Buttons: the menus' 14 colours (`Ui.restyle()`), see-through ones with an opacity slider: the
@@ -1090,13 +1113,19 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
 
 `.\gradlew.bat checkCore` (5.0.7, port to phones) compiles the rules alone with Java's base module only (no Swing, AWT
 or desktop class); every build compiles them first and fails if a rule file uses one. Since 5.1.1 the rules are the
-`core` module (`core/build.gradle`): a rule is a file under `core/src/main/java`, a desktop file one under `src/main/java`.
+`core` module (`core/build.gradle`): a rule is a file under `core/src/main/java`. Since 5.4.0 the game (`desktop-gdx`)
+compiles the same way, and `gameJar` checks its jar (see "Architecture").
 
-Build the classes first (`.\gradlew.bat classes`), then run with the JDK of `JAVA_HOME`:
+The tools run from the project folder. Build the classes first (`.\gradlew.bat :art:classes`, which builds the core too),
+then run with the JDK of `JAVA_HOME`; the rules' tools need the core, the picture tools (SampleWorldImage, SpriteSheet,
+TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp "core\build\classes\java\main;art\build\classes\java\main;src\main\resources" com.example.app.tools.BalanceSim
 ```
+
+`world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
+`java -cp JeuNerveux-5.4.0.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1124,8 +1153,11 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -cp "build\classes\java\main;build\resources\main" com.example.app.Main
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.0.jar
 ```
+
+The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs
+`--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED` (`gradlew run` adds them).
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole
   road from the start to the dragon at normal speed and logs the time spent in every zone.

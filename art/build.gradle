@@ -1,0 +1,29 @@
+// The sprite code (5.4.0, Swing retired): the pixel art makers that draw every creature, the shaman, the sky's birds and
+// the tiles with Java's AWT, and the dev tools that use AWT (tile and map generators, sample world picture, sprite sheet).
+// Build time only: desktop-gdx's bakeAtlas runs AtlasBake to bake the sprite atlas the game draws from. The game's jar
+// never holds these classes (desktop-gdx's checkNoSwing).
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation project(':core')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+
+sourceSets {
+    main {
+        resources {
+            // The pictures the makers read (tiles, original illustrations) and the game's data the tools read
+            srcDir rootProject.file('src/main/resources')
+        }
+    }
+}

@@ -79,6 +79,20 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - 5.2.8 = issue #50 (the user: "The font size used in the main menu should be the same everywhere"): the title screen's
   buttons are sized for their widest label in Ui.button's font, so libGDX shows them all in one size; Swing pixels unchanged
   (menu3.sh: title and every menu as 5.2.7). The pause menu keeps its mixed sizes on libGDX (the user: "No need to change the pause menu").
+- 2026-12-19, 5.4.0 = step 5, Swing retired, before step 3 (the user asked what it takes, then: "As long as the built game
+  hasn't swing in it its fine", "building the game with swing is fine as long as swing is not needed with the built jar";
+  the jar: "Jar outside git"). Deleted: Main, GameWindow, GameCanvas, the AWT handlers, Sound, AwtGfx, AwtArt, AwtFont,
+  IDrawable, UtilsTester, Vector2D. Moved (git mv) to the build-time module `art`: Assets, PixelSprites, SpriteFactory,
+  SkyArt, CampHutRenderer, TileRenderer, tools/* (AtlasBake and the AWT tools), AwtColor, AwtPng. The root is no Java project
+  any more (data, version, checkCore); `gradlew run` = desktop-gdx's run; `gradlew gameJar` = the jar at the root, ignored by
+  git. desktop-gdx compiles with `--limit-modules java.base` (a `javax.swing` field: "package javax.swing is not visible");
+  `gameJar` scans the jar: no class of ours names Swing, AWT, ImageIO or Java Sound; libGDX's `Lwjgl3Net` names AWT's
+  Desktop (open a web link) and `JavaSoundAudioRecorder` Java Sound (microphone), neither used. `Pixels.png()` falls back on
+  AwtPng (art) or GdxPng (jar; it loads libGDX's natives itself): WorldBuilder and SpeciesReport run from the jar, the
+  editors pick it. `-Djn.classicArt` gone: the atlas keeps one mirrored picture a creature, the illustrations have their own
+  left and right (AtlasBake refuses them). Checked: atlas byte for byte as 5.3.4; libGDX menus (gmenu3) as 5.3.4 but version
+  and live numbers; seeded bench (gfps, 60 fps, 90 s): 45/45 fingerprints, 16 frames identical but the title's version;
+  the jar from an empty folder 0 exceptions.
 - Versions: 5.0.0 for this first step (the user), then 5.0.x per small step.
 - Branches: step 1 (separation) on master in small versions (features land on master almost daily: a long branch reworking
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges

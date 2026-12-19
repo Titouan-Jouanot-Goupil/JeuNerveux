@@ -37,16 +37,27 @@ public final class Pixels {
         void write(Pixels picture, Path file) throws IOException;
     }
 
-    /** Set by the platform at start (desktop: Main). */
+    /** Set by the platform at start (libGDX: GdxMain). */
     public static Png png;
 
-    /** The platform's PNG files; a desktop command that set none (WorldBuilder's) gets the desktop's. */
+    /**
+     * The platform's PNG files; a command that set none (WorldBuilder's, the editors' checks) gets the one on its class
+     * path: the sprite code's (art, AWT, build time) or the game jar's (libGDX, 5.4.0).
+     */
     public static Png png() {
         if (png == null) {
-            try {
-                png = (Png) Class.forName("com.example.app.ui.AwtPng").getDeclaredConstructor().newInstance();
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("No PNG reader: the platform must set core.Pixels.png", e);
+            for (String name : new String[]{"com.example.app.ui.AwtPng", "com.example.app.gdx.GdxPng"}) {
+                try {
+                    java.lang.reflect.Constructor<?> c = Class.forName(name).getDeclaredConstructor();
+                    c.setAccessible(true);
+                    png = (Png) c.newInstance();
+                    break;
+                } catch (ReflectiveOperationException e) {
+                    // not on this class path: the next one
+                }
+            }
+            if (png == null) {
+                throw new IllegalStateException("No PNG reader: the platform must set core.Pixels.png");
             }
         }
         return png;

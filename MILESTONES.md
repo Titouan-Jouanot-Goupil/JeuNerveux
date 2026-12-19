@@ -160,6 +160,7 @@ Each milestone is one commit; the version is in the commit message.
 | M151 | v5.3.2 | The balance editor: species and spawn numbers | Done |
 | M152 | v5.3.3 | The tile map editor | Done |
 | M153 | v5.3.4 | The map editor taken out of the game | Done |
+| M154 | v5.4.0 | Swing retired: the game is libGDX only | Done |
 
 ---
 
@@ -1605,6 +1606,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M154 — v5.4.0: swing retired: the game is libGDX only
+
+Swing retired: the game is libGDX only (the user asked what dropping Swing takes, then: "As long as the built game hasn't swing in it its fine", "The game without swing at the end is the only restriction, building the game with swing is fine as long as swing is not needed with the built jar"; the jar: "Jar outside git").
+- **One game**: `.\gradlew.bat run` starts the libGDX game, and `.\gradlew.bat gameJar` builds `JeuNerveux-<version>.jar` at the root (Windows, Linux and macOS, about 20 MB, Java 21). The jar is no longer kept in git.
+- **No Swing in the built game**: the Swing window, its drawing, its key and mouse handlers and its music player are gone (about 20 files). The game compiles with Java's base module only, so a Swing or AWT line fails the build, and `gameJar` refuses a jar whose classes of ours name Swing, AWT, ImageIO or Java Sound. libGDX's own window code names two such classes, neither used by the game (opening a web link, a microphone).
+- **Sprite code at build time only**: the code that draws the pixel art moved to the module `art`; it bakes the game's sprite atlas while building, and nothing of it is in the jar.
+- The editors' checks (world map, balance) run the new jar; it reads PNG files with libGDX without opening a window.
+- Gone with Swing: `-Djn.classicArt` (the original illustrations of the first animals, which never worked on libGDX), `-Djn.shots.window` and `-Dsun.java2d.d3d` (debug and Swing drawing), key names in the system's language (libGDX shows English names).
+- README.md, README-LARGE (technologies, run, options, architecture, dev tools, port history), HANDOFF-PHONE (step 5 done), FEATURE-PHONE.
+
+Checks: the atlas baked by the new module is the same, byte for byte; every libGDX menu picture as 5.3.4 but the version label and live debug numbers; the seeded 90 s run: 45 of 45 fingerprints and 16 frames identical but the title's version label; a Swing field put in the game: the build refuses it; the jar's scan; the jar from an empty folder, 0 exceptions; WorldBuilder and SpeciesReport from the jar; the editors pick the new jar.
 
 ## M153 — v5.3.4: the map editor taken out of the game
 

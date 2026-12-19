@@ -1,5 +1,6 @@
 // The game on libGDX for Windows, Linux and macOS (5.2.0, port to every platform, step 2, FEATURE-PHONE.md): a window
-// that runs the world of the core module with the same renderers as the Swing game; the same screens and menus since 5.2.3.
+// that runs the world of the core module with its renderers, screens and menus. The only game since 5.4.0 (Swing
+// retired): it compiles with Java's base module only and its jar is checked for Swing, AWT, ImageIO and Java Sound.
 plugins {
     id 'java'
     id 'application'
@@ -12,7 +13,7 @@ repositories {
 }
 
 configurations {
-    // The Swing project, at build time only (5.2.4): its sprite makers bake the sprite atlas
+    // The sprite code (the art module), at build time only (5.2.4): its makers bake the sprite atlas
     bake {
         canBeConsumed = false
         attributes {
@@ -23,7 +24,7 @@ configurations {
 
 dependencies {
     implementation project(':core')
-    bake project(':')
+    bake project(':art')
     implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
@@ -34,13 +35,15 @@ dependencies {
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+    // No Swing, AWT, ImageIO or Java Sound in the game (5.4.0, the user: "As long as the built game hasn't swing in it")
+    options.compilerArgs += ['--limit-modules', 'java.base']
 }
 
-// The sprite atlas (5.2.4, the user's choice for phones): every picture the game draws, made once here by the desktop's
-// sprite makers (tools.AtlasBake), so the game itself makes none and needs no Swing or AWT
+// The sprite atlas (5.2.4, the user's choice for phones): every picture the game draws, made once here by the sprite code
+// (art, tools.AtlasBake), so the game itself makes none and needs no Swing or AWT
 def atlasDir = layout.buildDirectory.dir('generated/atlas')
 def bakeAtlas = tasks.register('bakeAtlas', JavaExec) {
-    description = 'Bakes the sprite atlas with the desktop sprite makers.'
+    description = 'Bakes the sprite atlas with the sprite code (art).'
     classpath = configurations.bake
     mainClass = 'com.example.app.tools.AtlasBake'
     jvmArgs '-Djava.awt.headless=true'
@@ -51,7 +54,7 @@ def bakeAtlas = tasks.register('bakeAtlas', JavaExec) {
 sourceSets {
     main {
         resources {
-            // The game's data (creatures, maps, sounds...), shared with the Swing build; its pictures come from the atlas
+            // The game's data (creatures, maps, sounds...); its pictures come from the atlas
             srcDir rootProject.file('src/main/resources')
             exclude 'tiles/**', 'entities/**'
         }
@@ -71,13 +74,15 @@ application {
     applicationDefaultJvmArgs = ['-da', '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.util=ALL-UNNAMED']
 }
 
-// One runnable jar of the libGDX game (5.2.6, the user: "Only a jar for now"): the game, its libraries and their natives
-// for Windows, Linux and macOS; gradlew :desktop-gdx:gdxJar, then java -jar JeuNerveux-gdx-<version>.jar (Java 21)
-tasks.register('gdxJar', Jar) {
-    description = 'Builds the libGDX game as one runnable jar for Windows, Linux and macOS.'
+// The game's jar (5.2.6, the user: "Only a jar for now"; 5.4.0: the release, "Jar outside git"): the game, its libraries
+// and their natives for Windows, Linux and macOS, at the root as JeuNerveux-<version>.jar; java -jar it (Java 21).
+// gradlew gameJar. A jar whose classes of ours name Swing, AWT, ImageIO or Java Sound is deleted and the build fails.
+def forbidden = ['java/awt/', 'javax/swing/', 'javax/imageio/', 'javax/sound/']
+tasks.register('gameJar', Jar) {
+    description = 'Builds the game as one runnable jar for Windows, Linux and macOS, at the root; checks it holds no Swing.'
     group = 'build'
-    archiveFileName = "JeuNerveux-gdx-${rootProject.version}.jar"
-    destinationDirectory = layout.buildDirectory.dir('libs')
+    archiveFileName = "JeuNerveux-${rootProject.version}.jar"
+    destinationDirectory = rootProject.layout.projectDirectory
     manifest {
         // Multi-Release: LWJGL's classes for newer Java (memory copies on Java 16 and later), as from its own jar
         attributes('Main-Class': 'com.example.app.gdx.GdxMain', 'Multi-Release': 'true')
@@ -88,10 +93,37 @@ tasks.register('gdxJar', Jar) {
         exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', '**/module-info.class'
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    doLast {
+        def jar = archiveFile.get().asFile
+        def ours = [], theirs = [] as Set
+        new java.util.zip.ZipFile(jar).withCloseable { zip ->
+            zip.entries().each { e ->
+                if (!e.name.endsWith('.class')) {
+                    return
+                }
+                def text = new String(zip.getInputStream(e).bytes, 'ISO-8859-1')
+                def hit = forbidden.find { text.contains(it) }
+                if (hit != null) {
+                    if (e.name.startsWith('com/example/app/')) {
+                        ours << "${e.name} (${hit})"
+                    } else {
+                        theirs << e.name.substring(0, e.name.lastIndexOf('/'))
+                    }
+                }
+            }
+        }
+        if (!ours.isEmpty()) {
+            jar.delete()
+            throw new GradleException("The game's jar holds Swing, AWT, ImageIO or Java Sound: ${ours.join(', ')}")
+        }
+        logger.lifecycle("${jar.name}: no Swing, AWT, ImageIO or Java Sound in the game's classes" +
+                (theirs.isEmpty() ? '' : " (named by libraries: ${theirs.sort().join(', ')})"))
+    }
 }
 
-// Forward -Djn.* options to the game: gradlew :desktop-gdx:run -Djn.seed=1
+// Forward -Djn.* options to the game: gradlew run -Djn.seed=1
 run {
     systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
+    // Development: the debug mode (F12) is available unless -Djn.dev=false
     systemProperty 'jn.dev', System.getProperty('jn.dev', 'true')
 }

@@ -1,61 +1,15 @@
-plugins {
-    id 'java'
-    id 'application'
-}
+// JeuNerveux: the game on libGDX (desktop-gdx), its rules (core), the sprite code baked into the game's atlas at build
+// time (art), and the standalone editors (editors). The Swing game is gone since 5.4.0 (the user: "As long as the built
+// game hasn't swing in it its fine"); the root holds the game's data (src/main/resources) and the version.
+//   gradlew run        the game (desktop-gdx's run; -Djn.* options are forwarded: gradlew run -Djn.god=true)
+//   gradlew gameJar    JeuNerveux-<version>.jar at the root (Windows, Linux, macOS; Java 21), ignored by git
 
 group = 'com.example.app'
-version = '5.3.4'
+version = '5.4.0'
 
-// Builds with any JDK 21 or newer (IntelliJ's JBR 21, Temurin 24...) and produces Java 21 bytecode
-tasks.withType(JavaCompile).configureEach {
-    options.release = 21
-    options.encoding = 'UTF-8'
-}
-
-application {
-    mainClass = 'com.example.app.Main' // CHANGE to your real main class
-    applicationDefaultJvmArgs = ["-da"] // disable assertion
-}
-
-// Forward -Djn.* options to the game: gradlew run -Djn.god=true
-run {
-    systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
-    // Development: the debug mode (F12) is available unless -Djn.dev=false
-    systemProperty 'jn.dev', System.getProperty('jn.dev', 'true')
-}
-
-// The game shows its version on the title screen (resources/version.properties)
-processResources {
-    inputs.property 'version', project.version
-    filesMatching('version.properties') {
-        expand(version: project.version)
-    }
-}
-
-repositories {
-    mavenCentral()
-}
-
-dependencies {
-    implementation project(':core')
-}
-
-// One jar with the game and its rules (the core module's classes), as before 5.1.1
-jar {
-    manifest {
-        attributes(
-                'Main-Class': 'com.example.app.Main'
-        )
-    }
-    dependsOn configurations.runtimeClasspath
-    from { configurations.runtimeClasspath.collect { zipTree(it) } } {
-        exclude 'META-INF/MANIFEST.MF'
-    }
-}
-
-// Port to every platform: the rules are the core module since 5.1.1 (core/build.gradle compiles them with Java's base
-// module only, so a rule that uses Swing, AWT or a desktop class fails the build). checkCore, the name used since 5.0.7,
-// still compiles them alone.
+// Port to every platform: the rules are the core module (core/build.gradle compiles them with Java's base module only,
+// so a rule that uses Swing, AWT or a desktop class fails the build). checkCore, the name used since 5.0.7, compiles
+// them alone; checkNoSwing (5.4.0) also checks the game's jar.
 tasks.register('checkCore') {
     description = 'Compiles the rules alone, without Swing or AWT (port to phones): fails if they use a desktop class.'
     group = 'verification'
