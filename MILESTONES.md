@@ -157,6 +157,7 @@ Each milestone is one commit; the version is in the commit message.
 | M148 | v5.2.10 | Roaming night elites twice as rare | Done |
 | M149 | v5.3.0 | Standalone editors and the world map editor | Done |
 | M150 | v5.3.1 | The UI editor: colours, text sizes and what shows when | Done |
+| M151 | v5.3.2 | The balance editor: species and spawn numbers | Done |
 
 ---
 
@@ -1602,6 +1603,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M151 — v5.3.2: the balance editor: species and spawn numbers
+
+The balance editor: species and spawn numbers tuned without code (the user chose "Balance values": species and spawn numbers in one table, stats, elite and pack rates, saved to files the game reads at start).
+- **`balance.properties`** (`src/main/resources`), read when the game starts like `creatures.csv`: packs kept around the shaman (18) and how far they appear and go (24, 42, 55 tiles); roaming elites at night in Adventure (0.02, 1 in 50), Endless elites (0.04, twice at night); Endless waves (first after 10 s, then every 35 s, 140 wild at most, 6 packs a wave at most). As shipped, the game as it was; a missing or wrong line keeps the game's value and is reported. `-Djn.balance=<file>` reads another file.
+- **Balance editor** (`.\gradlew.bat :editors:balance`, `table-editor-1.0.0.jar`), one window: the Species tab shows `creatures.csv` as a table, a row a species, each column typed (zones, role, behavior, body, colours with a swatch, pack min-max, escorts that must be species, kind); sort, Find, Duplicate row (a new species from an old one), Delete row; wrong cells red and nothing saved until fixed; the Spawn numbers tab edits `balance.properties`. **Check** runs the game's new species report (`tools.SpeciesReport`) on the table as it is: each species' rung, level, wild and army health and damage, pack, weight, and warnings. Saving rewrites only the rows changed: comments, order and line endings stay. Reusable for any CSV-like file (`editors/README.md`).
+- The hand tuning of the debug panel (`tuning.csv`) stays apart and still applies over the species file.
+- README.md, README-LARGE (Editors, Game systems), editors/README.md, FEATURE-EDITORS.md.
+
+Checks: the editor offscreen on copies (wrong cells refused, sort, find, duplicate and delete, numbers saved, Check: 153 species, 0 warnings; only the edited lines changed, line endings kept); `--check` on the shipped table: 152 rows, 0 problems; the jar from an empty folder; another project's table (`;` cells, `//` comments); the game with the shipped files: seeded bench 45/45 fingerprints identical to 5.3.1; the numbers read from a changed file, wrong lines reported and ignored; 0 exceptions.
 
 ## M150 — v5.3.1: the UI editor: colours, text sizes and what shows when
 

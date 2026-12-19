@@ -297,7 +297,9 @@ public final class AnimalType {
     }
 
     private static void load() {
-        try (InputStream in = FileUtils.loadFile("", "creatures.csv");
+        // -Djn.creatures=<file>: another species file (the balance editor's check, tools.SpeciesReport; 5.3.2)
+        String forced = System.getProperty("jn.creatures");
+        try (InputStream in = forced != null ? java.nio.file.Files.newInputStream(java.nio.file.Path.of(forced)) : FileUtils.loadFile("", "creatures.csv");
              BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = br.readLine()) != null) {

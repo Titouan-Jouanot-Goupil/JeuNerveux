@@ -101,7 +101,7 @@ public class World {
     public static final double DAY_SECONDS = 24 * 60;
     public static final double START_HOUR = Double.parseDouble(System.getProperty("jn.clock", "8"));
     /** Elite packs are this many times more common at night (not in Adventure, see {@link #naturalEliteChance}). */
-    public static final double NIGHT_ELITE_MUL = 2;
+    public static final double NIGHT_ELITE_MUL = Balance.number("elite.endless_night_mul", 2, 0, 20);
     static final int NIGHT_ALPHA = 195;
     private int nightState = -1;
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
@@ -170,12 +170,12 @@ public class World {
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
     public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); elites, mini bosses and bosses: always
     /** Share of new packs that are an elite species (1 in 25; Endless, see {@link #eliteChance}). */
-    public static final double ELITE_PACK_CHANCE = 0.04;
+    public static final double ELITE_PACK_CHANCE = Balance.number("elite.endless_chance", 0.04, 0, 1);
     /**
      * Adventure: share of new packs at night that are a roaming elite, 1 in 50 (5.2.10, the user: "Elites should spawn two times
      * less often than now", chose the Adventure night elites; 1 in 25 from 4.20.34, #38). Elite spots and Endless unchanged.
      */
-    public static final double NIGHT_ELITE_CHANCE = ELITE_PACK_CHANCE / 2;
+    public static final double NIGHT_ELITE_CHANCE = Balance.number("elite.adventure_night_chance", 0.02, 0, 1);
 
     // Progression state (upgrade multipliers are set by the mode from the save file)
     public int level = 1;

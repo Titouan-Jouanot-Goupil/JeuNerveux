@@ -7,6 +7,7 @@ it edits in a small `.properties` config file, so any project can use them. JeuN
 |---|---|---|
 | Palette | A PNG whose colours mean things (a world map, a level mask), with a legend, checked by the project's own command | `palette-editor-<version>.jar` |
 | Settings | A `.properties` file whose comments describe its settings (colours, numbers, choices, ticks), as a form with a tab per group | `settings-editor-<version>.jar` |
+| Table | A CSV-like file (one row a line, a header, comments kept) with a typed column per field; optional settings file and check command beside it | `table-editor-<version>.jar` |
 
 ## Run
 
@@ -15,14 +16,16 @@ Java 21 or newer. From the project folder (PowerShell, `JAVA_HOME` set):
 ```powershell
 .\gradlew.bat :editors:worldMap
 .\gradlew.bat :editors:ui
+.\gradlew.bat :editors:balance
 ```
 
-Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar` alone) and use them anywhere:
+Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar` alone) and use them anywhere:
 
 ```powershell
 .\gradlew.bat :editors:assemble
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\palette-editor-1.0.0.jar editors\configs\world-map.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\settings-editor-1.0.0.jar editors\configs\ui-style.properties
+& "$env:JAVA_HOME\bin\java" -jar editors\build\libs\table-editor-1.0.0.jar editors\configs\balance.properties
 ```
 
 Without a config argument the editor asks for one. Headless, for scripts:
@@ -33,7 +36,9 @@ Without a config argument the editor asks for one. Headless, for scripts:
 
 `--stats` prints the pixels of each legend colour and the colours outside the legend; `--check` also runs the
 project's check and returns its exit code. The settings editor has `--list` (group, key, type, value of each setting)
-and `--set key=value ...` (checks every value, saves only if all fit, exit code 1 otherwise).
+and `--set key=value ...` (checks every value, saves only if all fit, exit code 1 otherwise). The table editor has
+`--check` (every wrong cell; exit code 1 if any), `--set <row key> <column>=<value> ...` and `--settings --list` /
+`--settings --set key=value ...` for its settings file.
 
 ## Config files
 
@@ -88,7 +93,31 @@ Saving changes only the values: comments, blank lines, order and line endings st
 type is marked in red and nothing is saved until it is fixed. Find filters the settings by key or description; Revert
 reads the file again.
 
+### Table
+
+| Key | Meaning |
+|---|---|
+| `title` | Window title |
+| `file` | The table: a header line naming the columns, then one row a line; comment and blank lines anywhere |
+| `separator` | Between cells (default `,`); no quoting, so a cell cannot hold it |
+| `comment` | What starts a comment line (default `#`) |
+| `key` | The column that names a row (default the first): unique, what `ref` cells point at |
+| `required` | Columns that cannot be empty, separated by spaces (the key always is) |
+| `column.<name>` | `text` (the default), `int a..b`, `number a..b`, `choice a b c`, `bool`, `colour` (RRGGBB), `list <sep> a b c` (some of the words joined by sep), `range a..b` (min-max), `ref` (another row's key) |
+| `help.<name>` | Shown with the column's type in the cells' tooltips |
+| `table.title` | The table's tab name (default the file name) |
+| `settings` | Optional: a settings file (the settings editor's format) shown in a second tab and saved with the table |
+| `settings.title` | That tab's name |
+| `check.command` | Optional: a command run on a temporary copy of the table as it is. Placeholders: `{file}` the copy, `{tmp}` its folder, `{name}` the file name without extension, `{settings}` the settings file |
+| `check.warning` | Optional: text that marks a warning line in the report (default `WARNING`) |
+
+Sort by clicking a column's header (the file keeps its order), Find shows the rows with a text in a cell, Duplicate
+row makes a copy under the selected row (its key followed by `_copy`), Delete row removes it. Wrong cells are red, rows
+changed and not saved pale yellow; nothing is saved while a cell is wrong. Saving rewrites only the rows that changed:
+comments, blank lines, untouched rows and line endings stay as they were.
+
 ## Rules
 
 - No class of a game in `src/main/java`: `checkEditors` fails the build otherwise.
-- Each editor builds one jar with only its own package and `editors.common`.
+- Each editor builds one jar with only its own packages and `editors.common` (the table editor also has the
+  settings form, for its settings tab).

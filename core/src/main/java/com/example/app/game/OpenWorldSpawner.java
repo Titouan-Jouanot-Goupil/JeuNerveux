@@ -34,10 +34,13 @@ public final class OpenWorldSpawner {
         }
     }
 
-    public static final double SPAWN_MIN_TILES = 24, SPAWN_MAX_TILES = 42, DESPAWN_TILES = 55;
+    // From balance.properties since 5.3.2 (Balance; the defaults here)
+    public static final double SPAWN_MIN_TILES = Balance.number("spawn.min_tiles", 24, 1, 200);
+    public static final double SPAWN_MAX_TILES = Math.max(SPAWN_MIN_TILES + 1, Balance.number("spawn.max_tiles", 42, 2, 200));
+    public static final double DESPAWN_TILES = Math.max(SPAWN_MAX_TILES + 1, Balance.number("spawn.despawn_tiles", 55, 3, 300));
     public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
     /** Packs kept around the shaman (18 since 3.5.1: you meet packs 1.5x as often as before; -Djn.packs=<n> to test). */
-    public static final int TARGET_PACKS = Integer.getInteger("jn.packs", 18);
+    public static final int TARGET_PACKS = Integer.getInteger("jn.packs", Balance.whole("spawn.packs_around", 18, 1, 100));
     /** Wild creatures kept around the shaman at most (late zones have big packs). */
     public static final int TARGET_UNITS = TARGET_PACKS * 25 / 2;
     public static final double LEASH_TILES = 10;

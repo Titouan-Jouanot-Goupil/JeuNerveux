@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.1.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.2.jar
 ```
 
 ### Launch options
@@ -186,7 +186,9 @@ in every zone. Every mechanic that makes the shaman, the army or the heroes stro
 
 Numbers live in a few places: `resources/creatures.csv` and `game/AnimalType` (creatures and their stat
 formula), `game/World` (progression constants), `game/Progression` (expected level, and the camp ranks 20 minutes of each zone buy),
-`game/Upgrade` (camp), `game/Behaviors`, `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`.
+`game/Upgrade` (camp), `game/Behaviors`, `game/HeroRoster`, `game/Abilities`, `game/EndlessMode`. Since 5.3.2 the spawn numbers
+(packs around the shaman, elite chances, Endless waves) are in `resources/balance.properties`; both files open in the
+balance editor (Editors).
 
 The game is tuned **hardcore**: early runs end fast, and each boss needs both levels and camp upgrades: a full
 army of the zone's best regular species, with the Leadership and Vitality that 20 minutes of the zone's essence
@@ -1047,6 +1049,7 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
 |---|---|---|
 | Palette (world map) | `src/main/resources/maps/world.png` (`configs/world-map.properties`) | `.\gradlew.bat :editors:worldMap` |
 | Settings (UI) | `src/main/resources/ui.properties` (`configs/ui-style.properties`) | `.\gradlew.bat :editors:ui` |
+| Table (balance) | `src/main/resources/creatures.csv` and `balance.properties` (`configs/balance.properties`) | `.\gradlew.bat :editors:balance` |
 
 - **World map**: the legend of "World from a picture" (keys 1-9 and 0 for the first ten); pencil, brush, line,
   rectangle, fill, picker (right button); zoom with the wheel, move with the middle button or Space; undo. "Unknown
@@ -1068,6 +1071,19 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   - The defaults are the game as it was (pictures identical with the file as shipped); a missing or wrong line keeps
     the default (a wrong one is reported in the console, `[UI] ...`). While the debug mode is available, the game looks
     once a second whether the file changed and uses it at once (`[UI] ui.properties read again`): edit, save, look.
+- **Balance** (5.3.2, the user chose "Balance values": species and spawn numbers tuned without code). Tab Species:
+  `creatures.csv` as a table, one row a species, each column typed (zones 0-9 joined by `|`, role, behavior and body
+  from their lists, colours with a swatch, pack `min-max` from 1 to 10, `base` and `summon` the id of another species,
+  kind elite / miniboss / boss / legend or empty); sort, Find, Duplicate row (a new species from an old one), Delete
+  row; wrong cells red. Tab Spawn numbers: `balance.properties`, read when the game starts (core `game.Balance`, from
+  the user's game folder or the jar like creatures.csv; `-Djn.balance=<file>` for another file): packs kept around the
+  shaman (18; `-Djn.packs` still wins) and how far they appear and go (24, 42, 55 tiles); roaming elites at night in
+  Adventure (0.02, 1 in 50), Endless elites (0.04, x2 at night); Endless waves (first after 10 s, every 35 s, 140 wild
+  at most, at most 6 packs a wave). As shipped, the game as it was; a missing or wrong line keeps the code's value (a
+  wrong one is reported, `[BALANCE] ...`). **Check** runs `tools.SpeciesReport` from the newest release jar on the
+  table as it is (`-Djn.creatures=<file>`): each species' rung, level, wild and army health and damage, pack and
+  weight, and warnings (an escort that is no species, no health). Restart the game to play a change. The hand tuning
+  of the debug panel (`tuning.csv`) stays apart and still applies over creatures.csv.
 - The user's earlier wish of editors in the game's debug mode gave way to editors of their own; the classic map editor
   inside the game (`-Djn.editor=true`) stays until the tile map editor replaces it.
 

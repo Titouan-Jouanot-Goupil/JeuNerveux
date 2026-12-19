@@ -1,0 +1,70 @@
+package com.example.app.tools;
+
+import com.example.app.core.Text;
+import com.example.app.game.AnimalType;
+
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * Every species as the game loads it (5.3.2, the balance editor's Check): its rung, level, wild and army stats, pack
+ * and spawn weight, then what looks wrong (escort or summon ids that do not exist). Reads another species file with
+ * {@code -Djn.creatures=<file>}; a file the game cannot read prints why and exits with 1.
+ * <pre>
+ *   java -Djn.creatures=my.csv -cp JeuNerveux-x.y.z.jar com.example.app.tools.SpeciesReport
+ * </pre>
+ */
+public final class SpeciesReport {
+
+    private SpeciesReport() {
+    }
+
+    public static void main(String[] args) {
+        AnimalType[] all;
+        try {
+            all = AnimalType.values();
+        } catch (Throwable e) {
+            Throwable c = e;
+            while (c.getCause() != null) {
+                c = c.getCause();
+            }
+            System.out.println("WARNING: the game cannot read the species file: " + c);
+            System.exit(1);
+            return;
+        }
+        System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5s %5s %10s %9s %10s %9s %6s %4s%n",
+                "id", "kind", "zones", "rung", "level", "wild hp", "wild dmg", "army hp", "army dmg", "pack", "wt");
+        Set<String> ids = new HashSet<>();
+        int warnings = 0;
+        for (AnimalType t : all) {
+            ids.add(t.id);
+        }
+        for (AnimalType t : all) {
+            StringBuilder z = new StringBuilder();
+            for (int k : t.zones) {
+                z.append(z.isEmpty() ? "" : "|").append(k);
+            }
+            System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5.1f %5d %10s %9s %10s %9s %6s %4d%n",
+                    t.id, t.kind.name().toLowerCase(Locale.ROOT), z, t.rung, t.level(), Text.num(t.hp), Text.num(t.dmg), Text.num(t.tamedHp), Text.num(t.tamedDmg),
+                    t.packMin + "-" + t.packMax, t.weight);
+        }
+        for (AnimalType t : all) {
+            for (String ref : new String[]{t.baseId, t.summonId}) {
+                if (ref != null && !ref.isBlank() && !ids.contains(ref)) {
+                    System.out.println("WARNING: " + t.id + " names " + ref + ", which is no species");
+                    warnings++;
+                }
+            }
+            if (t.hp <= 0 || t.dmg <= 0 || Double.isNaN(t.hp) || Double.isNaN(t.dmg)) {
+                System.out.println("WARNING: " + t.id + " has no health or damage");
+                warnings++;
+            }
+        }
+        if (ids.size() != all.length) {
+            System.out.println("WARNING: " + (all.length - ids.size()) + " species share an id with another");
+            warnings++;
+        }
+        System.out.println(all.length + " species, " + warnings + " warnings");
+    }
+}

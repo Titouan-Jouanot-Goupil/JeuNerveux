@@ -20,8 +20,12 @@ reads the files they save.
   `src/main/resources/ui.properties` (core `UiFile`): 14 menu colours, 5 text sizes, 18 "what shows when" rules
   (`game.Shown`: always, hut, f10, f12, never). Read again within a second of a save while the debug mode is available.
   Defaults = the game before (pictures identical).
-- Next: balance (TableEditor for creatures.csv + spawn numbers in a settings file), then the tile map editor (and the
-  in-game one removed).
+- 2026-12-19, 5.3.2: the balance editor (TableEditor, `gradlew :editors:balance`): creatures.csv as a typed table
+  (sort, find, duplicate / delete row, wrong cells red) and a "Spawn numbers" tab for the new
+  `src/main/resources/balance.properties` (core `game.Balance`, read at start: packs around, spawn distances, elite
+  chances, Endless waves; defaults = the code's values). Check runs the new `tools.SpeciesReport` from the newest
+  release jar on the table as it is (`-Djn.creatures=<file>`). SettingsEditor's form is now `SettingsPanel`, shared.
+- Next: the tile map editor (TileMapEditor for the classic maps; then the in-game `-Djn.editor` one removed).
 - Also done the same day: 5.2.9 panels dark only behind their texts, 5.2.10 night elites 1 in 50.
 - User decisions:
   - 2026-12-19, the user listed « the map », « the ui (style, what is shown and when) », « these editors should help you
@@ -46,7 +50,10 @@ reads the files they save.
   - **SettingsEditor** (UI, spawn numbers): the `.properties` file describes itself with comment lines (`# @group`,
     `# @type colour|colour+alpha|int a..b|number a..b|choice ..|flags ..|bool|text`, the last plain comment = the
     description); a form per group; saves only the values (comments, order, line endings kept); `--list`, `--set`.
-  - **TableEditor** (species): a CSV table with a column schema (types, ranges), sorting, filter, keeps comment lines.
+  - **TableEditor** (species): header line + rows, comment lines anywhere; column types from the config (`text`, `int`,
+    `number`, `choice`, `bool`, `colour`, `list <sep> words`, `range a..b`, `ref`), `required`, `key`; JTable with a
+    TableRowSorter (view only), combo editors for choices, red wrong cells; optional `settings` tab (SettingsPanel)
+    and `check.command` ({file} {tmp} {name} {settings}); saves only changed rows; `--check`, `--set`, `--settings`.
   - **TileMapEditor** (classic maps): grid text format from the config (cell and layer separators, layer count),
     tile palette = id -> name + image file.
 
@@ -62,6 +69,11 @@ reads the files they save.
 - `build/bench/tmp/k53/ui.sh <snap> <name> -Djn.ui=<file>` (UiShots): the game frozen at a camp hut, the UI file
   changed while it runs, pictures after the reload (`[UI] ui.properties read again` in the log).
 - `-Djn.ui=<file>`: the game reads and watches that file instead of the project's (tests, trying a style).
+- `build/bench/ed/TableShots.java <config> <out>`: the table editor offscreen on `build/bench/ed/bal/` (copies of
+  creatures.csv and balance.properties; its check runs SpeciesReport from a side snapshot's classes): wrong cells,
+  save refused, sort, find, duplicate, delete, numbers tab, save, Check tab.
+- `build/bench/tmp/k54/BalProbe.java`: prints the spawn numbers the game read (`-Djn.balance=<file>` to try one).
+- Another project's table: `build/bench/edother/tab` (`;` separator, `//` comments, a ref column).
 - Another project's shape: `build/bench/edother` (a 40 x 30 mask, 2-colour legend, `check.command = "{java}" -version`).
 - Build in a copy, never in the project's `build/classes` (handoff rule): `gradlew :editors:jar` in a copy of the
   tracked files, as rel3.sh does for the game.
@@ -75,7 +87,11 @@ reads the files they save.
   `tile/TileRegistry` (41 tiles), images `src/main/resources/tiles/<file>.png`.
 - Species: `src/main/resources/creatures.csv` (187 lines with comments), read by core `AnimalType` via `FileUtils.loadFile`.
 - `tuning.csv` is the user's hand tuning (untracked, Tune tab): never write it from Claude; the balance editor leaves it alone.
-- Spawn numbers are Java constants today (World.ELITE_PACK_CHANCE, NIGHT_ELITE_CHANCE, CAPTURE_CHANCE, ...).
+- Spawn numbers in balance.properties since 5.3.2 (World ELITE_PACK_CHANCE, NIGHT_ELITE_MUL, NIGHT_ELITE_CHANCE;
+  OpenWorldSpawner TARGET_PACKS, SPAWN_MIN/MAX_TILES, DESPAWN_TILES; EndlessMode FIRST_WAVE, WAVE_TIME, MAX_WILD,
+  MAX_PACKS). Still constants: CAPTURE_CHANCE, POTION_CHANCE, XP curve (not spawn numbers; could join the file).
+- `0.02` parsed is the same double as `0.04 / 2`, so the night elite chance from the file equals 5.2.10's exactly.
+- The game splits creatures.csv on `,` with no quoting: the table editor refuses a cell holding the separator.
 - Before 5.3.1, UI colours were `Ui` static finals, sizes `TextStyle`, visibility scattered `DevMode.numbers()`,
   `DevMode.inUse()`, `atCampHut()` checks; now `Ui.restyle()`, `TextStyle.resize()`, `Shown.is(key, world)`.
 - Fonts are cached per TextStyle object (Swing `platform` field, libGDX GdxFonts IdentityHashMap): `resize()` makes a
@@ -91,6 +107,9 @@ reads the files they save.
   calls `Ui.restyle()` and `TextStyle.resize()`; `Shown` rebuilds its masks when `UiFile.version()` grows.
 
 - SettingsEditor keeps the file's line endings (read as text, split on `\r?\n`, joined with the file's own).
+
+- TableEditor: the JTable and its TableRowSorter are made before the file is read; `fireTableStructureChanged()`
+  after `setRowSorter` tells both the rows and columns (before it, the sorter kept 0 rows: IndexOutOfBounds on edit).
 
 ## What didn't work
 - Writing the settings file with `Files.write(lines)`: every line got CRLF on Windows, so git saw the whole file changed.

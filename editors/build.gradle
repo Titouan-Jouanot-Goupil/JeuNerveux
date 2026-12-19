@@ -2,6 +2,7 @@
 // project can use them with its own config files (editors/README.md). Each editor builds its own jar:
 //   gradlew :editors:paletteJar   ->  editors/build/libs/palette-editor-<version>.jar
 //   gradlew :editors:settingsJar  ->  editors/build/libs/settings-editor-<version>.jar
+//   gradlew :editors:tableJar     ->  editors/build/libs/table-editor-<version>.jar (with the settings form)
 plugins {
     id 'java'
 }
@@ -29,30 +30,37 @@ tasks.register('checkEditors') {
 }
 tasks.named('compileJava') { dependsOn 'checkEditors' }
 
-// One jar per editor: its own package and the shared one
-def editors = [palette: 'editors.palette.PaletteEditor', settings: 'editors.settings.SettingsEditor']
-editors.each { name, main ->
+// One jar per editor: its own packages and the shared one
+def editors = [
+        palette : [main: 'editors.palette.PaletteEditor', packages: ['palette']],
+        settings: [main: 'editors.settings.SettingsEditor', packages: ['settings']],
+        table   : [main: 'editors.table.TableEditor', packages: ['table', 'settings']],
+]
+editors.each { name, e ->
+    def main = e.main
     def jar = tasks.register("${name}Jar", Jar) {
         group = 'build'
         description = "The ${name} editor alone, runnable with java -jar"
         archiveFileName = "${name}-editor-${project.version}.jar"
         manifest { attributes 'Main-Class': main, 'Implementation-Version': project.version }
         from(sourceSets.main.output) {
-            include 'editors/common/**', "editors/${name}/**"
+            include(['editors/common/**'] + e.packages.collect { "editors/${it}/**".toString() })
         }
     }
     tasks.named('assemble') { dependsOn jar }
 }
 
-// JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file
+// JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file,
+// :editors:balance the species and spawn numbers
 def javaExec = { String task, String editor, String config ->
     tasks.register(task, JavaExec) {
         group = 'editors'
         description = "Opens ${config} in the ${editor} editor"
         classpath = sourceSets.main.runtimeClasspath
-        mainClass = editors[editor]
+        mainClass = editors[editor].main
         args file("configs/${config}").path
     }
 }
 javaExec('worldMap', 'palette', 'world-map.properties')
 javaExec('ui', 'settings', 'ui-style.properties')
+javaExec('balance', 'table', 'balance.properties')

@@ -13,18 +13,19 @@ import java.util.List;
 public class EndlessMode extends GameMode {
 
     public static final String MAP = "arena";
-    public static final double WAVE_TIME = 35;
+    // From balance.properties since 5.3.2 (Balance; the defaults here)
+    public static final double WAVE_TIME = Balance.number("endless.wave_seconds", 35, 1, 600);
     public static final double CLEAR_DELAY = 4;
-    public static final int MAX_WILD = 140;
+    public static final int MAX_WILD = Balance.whole("endless.max_wild", 140, 1, 1000);
     /** Ladder rungs climbed per wave: each wave is ~x1.4 stronger (x2 every two waves). */
     public static final double RUNGS_PER_WAVE = 0.5;
-    public static final int MAX_PACKS = 6;
+    public static final int MAX_PACKS = Balance.whole("endless.max_packs", 6, 1, 100);
 
     int wave;
     double waveTimer = FIRST_WAVE;
 
     /** Seconds before the first wave (time to tame the calm animals around). */
-    public static final double FIRST_WAVE = 10;
+    public static final double FIRST_WAVE = Balance.number("endless.first_wave_seconds", 10, 0, 600);
     /** Creatures of the weakest species tamed at the start (Endless has no camp upgrades). */
     public static final int START_BAND = 3;
     double clearTimer = -1;
