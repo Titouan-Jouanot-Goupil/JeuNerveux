@@ -169,8 +169,13 @@ public class World {
     }
     public static final double POTION_CHANCE = 0.035;   // potion drop chance per wild kill
     public static final double CAPTURE_CHANCE = 0.50;   // taming chance (+5% per Taming rank); elites, mini bosses and bosses: always
-    /** Share of new packs that are an elite species (1 in 25). */
+    /** Share of new packs that are an elite species (1 in 25; Endless, see {@link #eliteChance}). */
     public static final double ELITE_PACK_CHANCE = 0.04;
+    /**
+     * Adventure: share of new packs at night that are a roaming elite, 1 in 50 (5.2.10, the user: "Elites should spawn two times
+     * less often than now", chose the Adventure night elites; 1 in 25 from 4.20.34, #38). Elite spots and Endless unchanged.
+     */
+    public static final double NIGHT_ELITE_CHANCE = ELITE_PACK_CHANCE / 2;
 
     // Progression state (upgrade multipliers are set by the mode from the save file)
     public int level = 1;
@@ -1215,11 +1220,11 @@ public class World {
 
     /**
      * Adventure: share of new packs that are a roaming elite, at night only (4.20.11, the user, #27: "natural spawn of
-     * élites at night and they always spawn at their zone too, even when day"): 1 in 25 at night (4.20.34, the user, #38: "too
+     * élites at night and they always spawn at their zone too, even when day"): 1 in 50 at night (5.2.10; 1 in 25 from 4.20.34, the user, #38: "too
      * many night elites"; 1 in 12.5 before), none by day. Each elite spot keeps its elite day and night.
      */
     public double naturalEliteChance() {
-        return isNight() ? ELITE_PACK_CHANCE : 0;
+        return isNight() ? NIGHT_ELITE_CHANCE : 0;
     }
 
 

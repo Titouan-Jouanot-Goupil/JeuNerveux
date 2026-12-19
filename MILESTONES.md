@@ -154,6 +154,7 @@ Each milestone is one commit; the version is in the commit message.
 | M145 | v5.2.7 | Issues #45-#49: F10 keeps the next key, leaderboard and army stats at the hut | Done |
 | M146 | v5.2.8 | Title screen buttons in one font size (#50) | Done |
 | M147 | v5.2.9 | Panels darken only behind their texts | Done |
+| M148 | v5.2.10 | Roaming night elites twice as rare | Done |
 
 ---
 
@@ -1599,6 +1600,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M148 — v5.2.10: roaming night elites twice as rare
+
+Roaming elites twice as rare (the user: "Elites should spawn two times less often than now"; asked, the user chose "Adventure night elites").
+- At night in Adventure, 1 new pack in 50 is a roaming elite instead of 1 in 25 (`World.NIGHT_ELITE_CHANCE`). Elite spots keep their elite day and night; Endless unchanged.
+- Rival shamans on paper meet elites at the same rate as the player (`BotShaman.ELITES_PER_MINUTE`), so half as many elite fights for them too.
+- README-LARGE.
+
+Checks: a shaman farming a zone road all night (zones 1, 2, 4 and 7): 1.8 elites met within 9 tiles a night over 19 nights, against 3.2 over 24 on 5.2.9; roaming elites alive at once 0.35 against 0.71, for the same number of packs. 0 exceptions in the game; the jar starts.
 
 ## M147 — v5.2.9: panels darken only behind their texts
 

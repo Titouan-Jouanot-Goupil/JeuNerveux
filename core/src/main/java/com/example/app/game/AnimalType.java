@@ -77,7 +77,7 @@ public final class AnimalType {
 
     /**
      * Kind of species: regular species sit on the ladder and make the zone's packs; elites are rare strong species
-     * (Adventure: at their spots, and 1 pack in 25 at night); a zone boss guards the gate to the next zone; mini bosses guard the
+     * (Adventure: at their spots, and 1 pack in 50 at night); a zone boss guards the gate to the next zone; mini bosses guard the
      * other gates. Elites, mini bosses and bosses are heroes after 3 kills and always tamed (elites since 4.20.28).
      * A legend (the Ashborn Phoenix) belongs to no zone list, rung or spawn pool: it lives on its own (see Phoenix).
      */

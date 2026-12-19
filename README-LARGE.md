@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.9.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.2.10.jar
 ```
 
 ### Launch options
@@ -202,7 +202,7 @@ buy, wins a boss's first defeat only about a quarter of the time.
     with armies growing to 30; x4 in 4.20.52, zones 3-5 x5.27 to x5.63 in 4.20.54, x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of the zone before); **zones 1-2: each one 3 times as strong as the one before** (4.20.36, the user, x2 in 4.20.35). Packs grow with the army in
     zones 1-2, from **1-6** to **6-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 10** past them (4.20.52, the user; 1-6 since 4.20.37); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
-  - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 25**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38; **one elite a pack**,
+  - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 50**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38, 1 in 25 until 5.2.10; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
     40-60 tiles off the road since 4.18.1, out of sight from it, past the zone's first quarter, a gold stone
     gate on both maps, back 5 minutes after a kill; since 4.20.25 it stays there, within 7 tiles, and other wild species
@@ -963,6 +963,7 @@ src/main/resources/
   280 as before), so on libGDX every button has the same font size ("Achievements (n/21)" used to fall back to a smaller
   one); Swing unchanged.
 - 5.2.9: the heroes, bestiary and leaderboard darken only behind their texts (same on both builds).
+- 5.2.10: roaming night elites in Adventure 1 pack in 50 (1 in 25 before); rivals on paper the same.
 - Work log (inventory, steps, measures): `FEATURE-PHONE.md`. Handoff for a new session, platform by platform, with the
   user's open decisions: `HANDOFF-PHONE.md`.
 

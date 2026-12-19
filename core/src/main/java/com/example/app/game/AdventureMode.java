@@ -819,7 +819,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public AnimalType pickType(int zone, int col, int row) {
         int t = tier(zone);
-        // Roaming elites: 1 pack in 25 at night only (4.20.11, #27; 4.20.34, #38), anywhere in the zone but near its entrance
+        // Roaming elites: 1 pack in 50 at night only (4.20.11, #27; 4.20.34, #38; 5.2.10), anywhere in the zone but near its entrance
         double p = road != null ? road.progress(zone, col, row) : 0.5;
         if (p >= ELITE_MIN_PROGRESS && Math.random() < w.naturalEliteChance()) {
             AnimalType elite = AnimalType.pickWeighted(AnimalType.elitesOf(t));

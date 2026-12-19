@@ -1759,11 +1759,11 @@ public final class BotShaman {
     }
 
     /**
-     * Elite packs a player sees a minute (4.16.0): one pack in World.ELITE_PACK_CHANCE is an elite, at night only (11 hours of
-     * 24, 4.20.34, the user, #38), at about 4 packs a minute (BalanceSim's pace of play). Paper bots fight fewer, bigger packs,
+     * Elite packs a player sees a minute (4.16.0): one pack in World.NIGHT_ELITE_CHANCE is an elite (1 in 50 since 5.2.10, as the
+     * player's), at night only (11 hours of 24, 4.20.34, the user, #38), at about 4 packs a minute (BalanceSim's pace of play). Paper bots fight fewer, bigger packs,
      * so the elites are counted apart.
      */
-    static final double ELITES_PER_MINUTE = World.ELITE_PACK_CHANCE * 4 * 11 / 24;
+    static final double ELITES_PER_MINUTE = World.NIGHT_ELITE_CHANCE * 4 * 11 / 24;
     private double eliteClock;
 
     /**
