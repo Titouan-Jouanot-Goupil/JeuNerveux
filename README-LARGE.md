@@ -75,7 +75,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.2.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.3.jar
 ```
 
 ### Launch options
@@ -1050,6 +1050,7 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
 | Palette (world map) | `src/main/resources/maps/world.png` (`configs/world-map.properties`) | `.\gradlew.bat :editors:worldMap` |
 | Settings (UI) | `src/main/resources/ui.properties` (`configs/ui-style.properties`) | `.\gradlew.bat :editors:ui` |
 | Table (balance) | `src/main/resources/creatures.csv` and `balance.properties` (`configs/balance.properties`) | `.\gradlew.bat :editors:balance` |
+| Tile map (classic maps) | `src/main/resources/maps/` (`configs/tile-maps.properties`) | `.\gradlew.bat :editors:tileMaps` |
 
 - **World map**: the legend of "World from a picture" (keys 1-9 and 0 for the first ten); pencil, brush, line,
   rectangle, fill, picker (right button); zoom with the wheel, move with the middle button or Space; undo. "Unknown
@@ -1084,8 +1085,13 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   table as it is (`-Djn.creatures=<file>`): each species' rung, level, wild and army health and damage, pack and
   weight, and warnings (an escort that is no species, no health). Restart the game to play a change. The hand tuning
   of the debug panel (`tuning.csv`) stays apart and still applies over creatures.csv.
+- **Classic maps** (5.3.3, the user chose "Classic tile maps": the title screen and Endless arena maps taken out of
+  the game into the standalone editor): `maps/TitleScenery` (title screen, 20 x 20, ground and decor) and `maps/arena`
+  (Endless, 40 x 34, ground, decor, obstacle), plus the old EmptyScenery, Map1Scenery and map2. The 41 tiles of the
+  game's `TileRegistry` with their pictures (`tiles/`), the Solid view from its solid tiles. `--png` writes a map as a
+  picture, `--check` finds unknown tile ids and ragged rows (all five maps: 0 problems).
 - The user's earlier wish of editors in the game's debug mode gave way to editors of their own; the classic map editor
-  inside the game (`-Djn.editor=true`) stays until the tile map editor replaces it.
+  inside the game (`-Djn.editor=true`) goes in 5.3.4, the tile map editor replacing it.
 
 ## Dev tools
 

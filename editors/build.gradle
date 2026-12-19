@@ -3,6 +3,7 @@
 //   gradlew :editors:paletteJar   ->  editors/build/libs/palette-editor-<version>.jar
 //   gradlew :editors:settingsJar  ->  editors/build/libs/settings-editor-<version>.jar
 //   gradlew :editors:tableJar     ->  editors/build/libs/table-editor-<version>.jar (with the settings form)
+//   gradlew :editors:tilemapJar   ->  editors/build/libs/tilemap-editor-<version>.jar
 plugins {
     id 'java'
 }
@@ -35,6 +36,7 @@ def editors = [
         palette : [main: 'editors.palette.PaletteEditor', packages: ['palette']],
         settings: [main: 'editors.settings.SettingsEditor', packages: ['settings']],
         table   : [main: 'editors.table.TableEditor', packages: ['table', 'settings']],
+        tilemap : [main: 'editors.tilemap.TileMapEditor', packages: ['tilemap']],
 ]
 editors.each { name, e ->
     def main = e.main
@@ -51,7 +53,7 @@ editors.each { name, e ->
 }
 
 // JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file,
-// :editors:balance the species and spawn numbers
+// :editors:balance the species and spawn numbers, :editors:tileMaps the classic maps
 def javaExec = { String task, String editor, String config ->
     tasks.register(task, JavaExec) {
         group = 'editors'
@@ -64,3 +66,4 @@ def javaExec = { String task, String editor, String config ->
 javaExec('worldMap', 'palette', 'world-map.properties')
 javaExec('ui', 'settings', 'ui-style.properties')
 javaExec('balance', 'table', 'balance.properties')
+javaExec('tileMaps', 'tilemap', 'tile-maps.properties')

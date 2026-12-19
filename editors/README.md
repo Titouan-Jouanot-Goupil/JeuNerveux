@@ -8,6 +8,7 @@ it edits in a small `.properties` config file, so any project can use them. JeuN
 | Palette | A PNG whose colours mean things (a world map, a level mask), with a legend, checked by the project's own command | `palette-editor-<version>.jar` |
 | Settings | A `.properties` file whose comments describe its settings (colours, numbers, choices, ticks), as a form with a tab per group | `settings-editor-<version>.jar` |
 | Table | A CSV-like file (one row a line, a header, comments kept) with a typed column per field; optional settings file and check command beside it | `table-editor-<version>.jar` |
+| Tile map | A text tile map (a line a row, cells of layer ids) drawn with the project's tile pictures; layers, pencil, rectangle, fill, picker | `tilemap-editor-<version>.jar` |
 
 ## Run
 
@@ -17,15 +18,18 @@ Java 21 or newer. From the project folder (PowerShell, `JAVA_HOME` set):
 .\gradlew.bat :editors:worldMap
 .\gradlew.bat :editors:ui
 .\gradlew.bat :editors:balance
+.\gradlew.bat :editors:tileMaps
 ```
 
-Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar` alone) and use them anywhere:
+Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar`, `tilemapJar` alone) and use
+them anywhere:
 
 ```powershell
 .\gradlew.bat :editors:assemble
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\palette-editor-1.0.0.jar editors\configs\world-map.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\settings-editor-1.0.0.jar editors\configs\ui-style.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\table-editor-1.0.0.jar editors\configs\balance.properties
+& "$env:JAVA_HOME\bin\java" -jar editors\build\libs\tilemap-editor-1.0.0.jar editors\configs\tile-maps.properties
 ```
 
 Without a config argument the editor asks for one. Headless, for scripts:
@@ -38,7 +42,9 @@ Without a config argument the editor asks for one. Headless, for scripts:
 project's check and returns its exit code. The settings editor has `--list` (group, key, type, value of each setting)
 and `--set key=value ...` (checks every value, saves only if all fit, exit code 1 otherwise). The table editor has
 `--check` (every wrong cell; exit code 1 if any), `--set <row key> <column>=<value> ...` and `--settings --list` /
-`--settings --set key=value ...` for its settings file.
+`--settings --set key=value ...` for its settings file. The tile map editor has `--check [map ...]` (unknown tile ids,
+rows or cells of the wrong size; exit code 1 if any; no name: the config's `maps`), `--stats [map ...]` (the tiles each
+layer uses) and `--png <map> <out.png> [pixels a cell]` (the map as a picture).
 
 ## Config files
 
@@ -115,6 +121,28 @@ Sort by clicking a column's header (the file keeps its order), Find shows the ro
 row makes a copy under the selected row (its key followed by `_copy`), Delete row removes it. Wrong cells are red, rows
 changed and not saved pale yellow; nothing is saved while a cell is wrong. Saving rewrites only the rows that changed:
 comments, blank lines, untouched rows and line endings stay as they were.
+
+### Tile map
+
+| Key | Meaning |
+|---|---|
+| `title` | Window title |
+| `folder` | The maps' folder (names are relative to it) |
+| `maps` | Map names listed in the window's list, separated by spaces |
+| `file` | The map opened first (default the first of `maps`) |
+| `cell.separator` | Between cells: `space` (default, any run of spaces when reading), `tab`, or a text such as `,` |
+| `layer.separator` | Between a cell's layers (default `:`); the layer count is the first cell's |
+| `layers` | The layers' names, separated by spaces |
+| `tiles.folder` | The tile pictures' folder |
+| `tile.<id>` | `<picture> <name>`: a tile id, its picture and name; ids not listed are drawn magenta and reported |
+| `empty` | The id drawn as nothing above the first layer (default `0`) |
+| `solid` | Ids that block walkers, separated by spaces: the Solid view tints their cells red |
+| `new.fill` | The first layer's id in a new map or new cells of a resized one |
+
+Left button: the tool (pencil P, rectangle R, fill F, picker I) on the chosen layer with the chosen tile; right button
+picks; wheel: zoom around the pointer; middle button: move; Ctrl+Z / Ctrl+Y: undo and redo. "This layer only" draws
+the chosen layer alone. New and Resize ask for the size (Resize keeps the top left corner). Saving writes the format
+read, with the file's own line endings.
 
 ## Rules
 

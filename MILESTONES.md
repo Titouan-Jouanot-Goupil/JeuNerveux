@@ -158,6 +158,7 @@ Each milestone is one commit; the version is in the commit message.
 | M149 | v5.3.0 | Standalone editors and the world map editor | Done |
 | M150 | v5.3.1 | The UI editor: colours, text sizes and what shows when | Done |
 | M151 | v5.3.2 | The balance editor: species and spawn numbers | Done |
+| M152 | v5.3.3 | The tile map editor | Done |
 
 ---
 
@@ -1603,6 +1604,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M152 — v5.3.3: the tile map editor
+
+The tile map editor (the user chose "Classic tile maps": the title screen and Endless arena maps, taken out of the game into the standalone editor).
+- **Tile map editor** (`.\gradlew.bat :editors:tileMaps`, `tilemap-editor-1.0.0.jar`), reusable: a text tile map (a line a row, cells of layer ids) drawn with the project's tile pictures. For JeuNerveux: the title screen's scenery (`maps/TitleScenery`), the Endless arena (`maps/arena`) and the old classic maps, with the game's 41 tiles. Pencil, rectangle, fill, picker (also the right button), layer by layer (ground, decor, obstacle; "This layer only"), undo and redo, zoom and move, a Solid view of the cells a walker cannot cross, New and Resize. Saving keeps the format and line endings.
+- Headless for scripts and Claude: `--check` (unknown tile ids, rows of the wrong size), `--stats` (tiles each layer uses), `--png` (a map as a picture).
+- The map editor inside the game goes in the next version.
+- README.md, README-LARGE (Editors), editors/README.md, FEATURE-EDITORS.md.
+
+Checks: the editor offscreen on copies driven with mouse events (no real input): pencil stroke, rectangle, fill, right-click pick, a tree on the obstacle layer, Solid view, undo and redo, save (only the 20 edited rows changed, line endings kept), switch map, new map; the five maps checked: 0 problems; pictures of the arena and title scenery; the jar from an empty folder; another project's map (comma cells, one layer, an unknown id reported); the game unchanged (no game file touched).
 
 ## M151 — v5.3.2: the balance editor: species and spawn numbers
 

@@ -25,7 +25,11 @@ reads the files they save.
   `src/main/resources/balance.properties` (core `game.Balance`, read at start: packs around, spawn distances, elite
   chances, Endless waves; defaults = the code's values). Check runs the new `tools.SpeciesReport` from the newest
   release jar on the table as it is (`-Djn.creatures=<file>`). SettingsEditor's form is now `SettingsPanel`, shared.
-- Next: the tile map editor (TileMapEditor for the classic maps; then the in-game `-Djn.editor` one removed).
+- 2026-12-19, 5.3.3: the tile map editor (TileMapEditor, `gradlew :editors:tileMaps`): the classic text maps with
+  the game's 41 tile pictures, layers, pencil / rectangle / fill / picker, undo, zoom and pan, Solid view, new and
+  resize; `--check`, `--stats`, `--png`.
+- Next: 5.3.4, the in-game map editor (`-Djn.editor`, title screen buttons, MapDrawer / LoadMap / MapCreate managers)
+  taken out of the game.
 - Also done the same day: 5.2.9 panels dark only behind their texts, 5.2.10 night elites 1 in 50.
 - User decisions:
   - 2026-12-19, the user listed « the map », « the ui (style, what is shown and when) », « these editors should help you
@@ -54,8 +58,9 @@ reads the files they save.
     `number`, `choice`, `bool`, `colour`, `list <sep> words`, `range a..b`, `ref`), `required`, `key`; JTable with a
     TableRowSorter (view only), combo editors for choices, red wrong cells; optional `settings` tab (SettingsPanel)
     and `check.command` ({file} {tmp} {name} {settings}); saves only changed rows; `--check`, `--set`, `--settings`.
-  - **TileMapEditor** (classic maps): grid text format from the config (cell and layer separators, layer count),
-    tile palette = id -> name + image file.
+  - **TileMapEditor** (classic maps): `Grid` reads the text format (cell and layer separators from the config, size
+    and layer count from the file), undo by whole copies (maps up to 100 x 100 x 3); tiles `tile.<id> = picture name`,
+    `solid`, `empty`, `layers`; canvas with zoom and pan; headless `--check`, `--stats`, `--png`.
 
 ## Test setup
 - Compile the editors alone: `javac --release 21 -d build/bench/ed/cls $(find editors/src/main/java -name '*.java')`.
@@ -74,6 +79,9 @@ reads the files they save.
   save refused, sort, find, duplicate, delete, numbers tab, save, Check tab.
 - `build/bench/tmp/k54/BalProbe.java`: prints the spawn numbers the game read (`-Djn.balance=<file>` to try one).
 - Another project's table: `build/bench/edother/tab` (`;` separator, `//` comments, a ref column).
+- `build/bench/ed/TileShots.java <config> <out>`: the tile map editor offscreen on copies (`build/bench/ed/tm/maps`):
+  pencil stroke, rectangle, fill, right-click pick, obstacle layer, Solid view, undo / redo, save, switch map, new map.
+- Another project's map: `build/bench/edother/tm` (`,` cells, one layer, an unknown id reported).
 - Another project's shape: `build/bench/edother` (a 40 x 30 mask, 2-colour legend, `check.command = "{java}" -version`).
 - Build in a copy, never in the project's `build/classes` (handoff rule): `gradlew :editors:jar` in a copy of the
   tracked files, as rel3.sh does for the game.

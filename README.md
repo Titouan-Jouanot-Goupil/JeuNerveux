@@ -60,7 +60,8 @@ on demand, not kept in git; run it with `java -jar`, Java 21 or newer):
 The editors live on their own (`editors/`, reusable in other projects with their own configs, see
 [editors/README.md](editors/README.md)). The world map (`world.png`), painted with its colour legend and checked by the
 game's own world builder; the UI (`ui.properties`: menu colours, text sizes, what shows when), seen live by a game
-started with `gradlew run`; the balance (the species of `creatures.csv` and the spawn numbers of `balance.properties`):
+started with `gradlew run`; the balance (the species of `creatures.csv` and the spawn numbers of `balance.properties`);
+the classic tile maps (the title screen's scenery and the Endless arena):
 
 ```powershell
 .\gradlew.bat :editors:worldMap
@@ -74,6 +75,10 @@ started with `gradlew run`; the balance (the species of `creatures.csv` and the 
 .\gradlew.bat :editors:balance
 ```
 
+```powershell
+.\gradlew.bat :editors:tileMaps
+```
+
 ### Prod
 
 In a new terminal, set `JAVA_HOME` first, as in Dev.
@@ -83,10 +88,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev.
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.2.jar
+& "$env:JAVA_HOME\bin\java" -jar build\libs\JeuNerveux-5.3.3.jar
 ```
 
-A pre-built `JeuNerveux-5.3.2.jar` is also at the root of the repository.
+A pre-built `JeuNerveux-5.3.3.jar` is also at the root of the repository.
 
 ### Test
 
