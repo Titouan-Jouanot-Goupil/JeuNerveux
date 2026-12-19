@@ -110,7 +110,8 @@ Decided:
   (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now"): done in 5.2.6.
 - **Git:** GitHub has master up to 5.0.8 (`a27d961`) and the `phone` branch up to 5.2.6 (`288edba`, 5.1.0-5.2.6),
   pushed 2026-12-18 on the user's "Push both" (earlier: 5.0.1-5.0.7 on "Push all seven"). `phone` pushed up to 5.2.7
-  (`cd702cc`) on the user's "Yes push"; 5.2.8 not pushed. Push later versions only after the user says so for the versions named.
+  (`cd702cc`) on the user's "Yes push", then up to 5.2.8 (`ddeadb4`) on "Push 5.2.8" (2026-12-19). Committed, not pushed:
+  5.2.9, 5.2.10, 5.3.0-5.3.4 (the editors). Push later versions only after the user says so for the versions named.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
   updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
   questions in "Step 2: first moves".
