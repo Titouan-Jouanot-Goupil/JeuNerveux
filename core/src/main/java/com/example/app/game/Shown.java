@@ -26,6 +26,8 @@ public final class Shown {
         DEFAULTS.put("show.damage_numbers", "f10");
         DEFAULTS.put("show.heal_numbers", "f10");
         DEFAULTS.put("show.health_numbers", "f10");
+        // Hero tab: each hero's health and attack numbers, a health bar otherwise (5.4.11, the user: "in true game never show stats, only bars")
+        DEFAULTS.put("show.hero_stats", "f10");
         // Bestiary: army stats at a hut or with F10 (5.2.7, #48 #49), wild stats with F10, strength with F12 or F10 (4.20.2, #13)
         DEFAULTS.put("show.bestiary_army", "hut|f10");
         DEFAULTS.put("show.bestiary_wild", "f10");

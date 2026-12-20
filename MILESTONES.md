@@ -171,6 +171,7 @@ Each milestone is one commit; the version is in the commit message.
 | M162 | v5.4.8 | A Play button in each editor | Done |
 | M163 | v5.4.9 | The hero panel no longer darkens the screen in fullscreen | Done |
 | M164 | v5.4.10 | Help inside each editor | Done |
+| M165 | v5.4.11 | Hero health on the hero cards | Done |
 
 ---
 
@@ -1616,6 +1617,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M165 — v5.4.11: hero health on the hero cards
+
+The hero panel (H) shows each hero's health (the user: "when we open the heroe tab we should see the current pv and attack of heroes"; asked about the rule of no numbers in play, GitHub #43: "keep it this way : in true game never show stats, only bars").
+- Every unlocked hero's card has a **health bar**: on the field its health now (green, orange under half, red under a quarter), in reserve full. A fallen hero shows the seconds before it comes back.
+- **With F10** the card shows the hero's health and attack (one hit) in the game's short numbers (12.3K, 4.56M...): on the field as they are now (staff, buffs), in reserve as they would be deployed. A new rule in `ui.properties`, `show.hero_stats = f10`, sets when (the UI editor's "What shows when").
+- The cards are wider, 4 a row (5 before), and taller; the panel takes the screen's height (the HUD is hidden while it is open). Each name gets the whole card's width; Ready / Deployed and the kind (elite, mini boss, boss, legend) share the last line.
+- `HeroRoster.heroHp` / `heroDmg`: a hero's health and damage once deployed, as its spawn computes them.
+
+Checks: pictures of zone 1 with heroes at several levels, 5 deployed (one at 40 %, one at 15 %, one fallen), in the true game (bars only) and with F10 (numbers; a x1.5 buff raises the attack shown from 23 to 34); zone 10 at level 100, the widest numbers, all inside their cards. Each deployed hero's most health and damage equal the roster's numbers (13 of 13). No gameplay change: seeded 90 s bench, 45/45 fingerprints as 5.4.1. The jar builds.
 
 ## M164 — v5.4.10: help inside each editor
 

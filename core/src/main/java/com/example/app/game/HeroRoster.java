@@ -100,6 +100,16 @@ public class HeroRoster {
         return growth(t, kills[t.ordinal()]);
     }
 
+    /** Health this hero has when it is deployed, full: its hero base, its level and the shaman's armor (as {@link #spawn}). */
+    public double heroHp(AnimalType t) {
+        return t.heroHp * w.minionHpMul() * statMul(t);
+    }
+
+    /** Damage of one hit of this hero when it is deployed: its hero base, its level and the shaman's staff, without buffs. */
+    public double heroDmg(AnimalType t) {
+        return t.heroDmg * w.minionDmgMul() * statMul(t);
+    }
+
     /** Total kills of its species a hero of t needs to reach this level (0 to MAX_LEVEL). */
     public static int killsForLevel(AnimalType t, int level) {
         return level <= 0 ? killsToUnlock(t) : levelKills(t)[Math.min(MAX_LEVEL, level)];
