@@ -19,9 +19,10 @@ A save in any of the four editors shows in a running debug game, without restart
 
 ## Current state
 - 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). 5.4.2 done: step 1, the watcher
-  (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. Next:
-  step 3 (species stats, then their looks re-baked) as 5.4.4.
-- Live today: `ui.properties`, `balance.properties`. `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
+  (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. 5.4.4
+  done: step 3's stats, `creatures.csv` live. Next: 5.4.5 the looks re-baked (question 1's answer), then 5.4.6 tile maps,
+  5.4.7 world map, 5.4.8 the editors' Play buttons (question 4).
+- Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats, not looks). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
   `DevMode.available()` and runs what the watcher read. `UiFile.poll` is gone (`UiFile.read` off the thread, `apply` on it).
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
@@ -126,6 +127,16 @@ A save in any of the four editors shows in a running debug game, without restart
   EndlessMode, World; static block at their place), `BotShaman.ELITES_PER_MINUTE` a method; `Balance.apply` swaps the
   values map, calls the three, prints the changed lines. Same clamps and defaults as at start, so live = restarted with
   the file; nothing else cached them (no arrays or ring sizes). Fingerprints unchanged.
+- 5.4.4 species: `AnimalType.parseLive` (watcher thread: fresh objects; refuses a wrong row with its line, an id twice,
+  a base / summon that is no species of the file) then `AnimalType.reload(fresh, world)` (game thread): a row whose text
+  changed is copied into the existing object by id (`copyFrom`, the CSV columns are no longer final); `ORDER` (new) is
+  the CSV order the ladder follows, `ALL` keeps the first order (its index sizes the heroes', bots', saves' arrays);
+  then `Tuning.applyPacks`, `layout`, `BY_ZONE` and `AdventureMode` zone pools again; every species whose 10 stats moved
+  is rescaled with `Tuning.rescaleLive` (now returns the count, prints under a tag). `LiveFiles` applies with the world
+  (`step(world)` from App.update). A new species: next start (15 arrays sized by `AnimalType.count()` in HeroRoster,
+  BotShaman, SaveData, World); a removed one stays in its place in `ORDER`.
+- Measuring frames: `LiveFiles` prints the longest step-to-step time in the second after an apply and in the second
+  before. The bench's `[AP] worst` (every 2 s, the last 1-s window) misses half the seconds.
 
 ## What didn't work
 - First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background

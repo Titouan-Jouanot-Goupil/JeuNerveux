@@ -1,7 +1,9 @@
 package com.example.app.debug;
 
 import com.example.app.core.UiFile;
+import com.example.app.game.AnimalType;
 import com.example.app.game.Balance;
+import com.example.app.game.World;
 
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -11,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -39,9 +42,16 @@ public final class LiveFiles {
 
     private static final List<Watch<?>> watches = new ArrayList<>();
     /** What was read, waiting for the game thread. */
-    private static final ConcurrentLinkedQueue<Runnable> ready = new ConcurrentLinkedQueue<>();
+    private static final ConcurrentLinkedQueue<Consumer<World>> ready = new ConcurrentLinkedQueue<>();
     private static boolean started;
     private static Thread thread;
+    /**
+     * After a file is applied, the longest time between two steps in the next second, reported (EDIT-07, the user: "will
+     * the debug mode be laggy ?"): what the save cost the frames, measured where the player sees it.
+     */
+    private static long lastStep, watchUntil, secondStart;
+    private static double longestMs, beforeMs, secondMax, lastSecondMax;
+    private static String watched;
 
     private LiveFiles() {
     }
@@ -65,8 +75,11 @@ public final class LiveFiles {
         return null;
     }
 
-    /** Game thread, every step: starts the watcher the first time the debug mode is available, applies what was read. */
-    public static void step() {
+    /**
+     * Game thread, every step: starts the watcher the first time the debug mode is available, applies what was read to
+     * the game and its world now (null on a screen without one).
+     */
+    public static void step(World world) {
         if (!started) {
             if (!DevMode.available()) {
                 return;
@@ -74,9 +87,41 @@ public final class LiveFiles {
             started = true;
             start();
         }
-        for (Runnable r; (r = ready.poll()) != null; ) {
-            r.run();
+        if (thread == null) {
+            return;
         }
+        long now = System.nanoTime();
+        double gap = lastStep == 0 ? 0 : (now - lastStep) / 1e6;
+        if (now - secondStart >= 1_000_000_000L) {
+            lastSecondMax = secondMax;
+            secondMax = 0;
+            secondStart = now;
+        }
+        secondMax = Math.max(secondMax, gap);
+        if (watchUntil != 0) {
+            longestMs = Math.max(longestMs, gap);
+            if (now >= watchUntil) {
+                System.out.println(String.format(Locale.ROOT, "[LIVE] %s: longest frame in the second after: %.1f ms (before: %.1f ms)",
+                        watched, longestMs, beforeMs));
+                watchUntil = 0;
+            }
+        }
+        lastStep = now;
+        for (Consumer<World> r; (r = ready.poll()) != null; ) {
+            r.accept(world);
+        }
+    }
+
+    /** Game thread: a file was just applied; its next second's longest frame is reported (one at a time). */
+    private static void measureFrom(String name) {
+        if (watchUntil == 0) {
+            watched = name;
+            longestMs = 0;
+            beforeMs = Math.max(lastSecondMax, secondMax);
+        } else if (!watched.contains(name)) {
+            watched += " + " + name;
+        }
+        watchUntil = System.nanoTime() + 1_000_000_000L;
     }
 
     /** The editors' files, then the thread (none if no file of the project was found). */
@@ -84,12 +129,17 @@ public final class LiveFiles {
         // The UI editor (5.3.1): colours, text sizes and what shows when
         Path ui = UiFile.live();
         if (ui != null) {
-            watch(UiFile.FILE, ui, UiFile::read, UiFile::apply);
+            watch(UiFile.FILE, ui, UiFile::read, (v, w) -> UiFile.apply(v));
         }
         // The balance editor (5.3.2): the spawn numbers (5.4.3)
         Path balance = project("jn.balance", Balance.FILE);
         if (balance != null) {
-            watch(Balance.FILE, balance, Balance::read, Balance::apply);
+            watch(Balance.FILE, balance, Balance::read, (v, w) -> Balance.apply(v));
+        }
+        // The balance editor: the species (5.4.4), copied into the species the game holds, their creatures rescaled
+        Path creatures = project("jn.creatures", "creatures.csv");
+        if (creatures != null) {
+            watch("creatures.csv", creatures, AnimalType::parseLive, AnimalType::reload);
         }
         if (watches.isEmpty()) {
             return;
@@ -106,7 +156,7 @@ public final class LiveFiles {
     }
 
     /** Watches a file from now on: what the game read at its start is taken as its present state. */
-    static synchronized <T> void watch(String name, Path file, Reader<T> reader, Consumer<T> apply) {
+    static synchronized <T> void watch(String name, Path file, Reader<T> reader, BiConsumer<T, World> apply) {
         watches.add(new Watch<>(name, file, reader, apply));
     }
 
@@ -132,13 +182,13 @@ public final class LiveFiles {
         final String name;
         final Path file;
         final Reader<T> reader;
-        final Consumer<T> apply;
+        final BiConsumer<T, World> apply;
         /** The file's time and size when it was last read (or when the watch began). */
         long readTime, readSize;
         /** At the last look. */
         long seenTime, seenSize;
 
-        Watch(String name, Path file, Reader<T> reader, Consumer<T> apply) {
+        Watch(String name, Path file, Reader<T> reader, BiConsumer<T, World> apply) {
             this.name = name;
             this.file = file;
             this.reader = reader;
@@ -181,10 +231,10 @@ public final class LiveFiles {
                 return;
             }
             double readMs = (System.nanoTime() - t0) / 1e6;
-            ready.add(() -> {
+            ready.add(world -> {
                 long t1 = System.nanoTime();
                 try {
-                    apply.accept(value);
+                    apply.accept(value, world);
                 } catch (RuntimeException e) {
                     System.out.println("[LIVE] " + name + ": could not be applied (" + e + ")");
                     e.printStackTrace(System.out);
@@ -192,6 +242,7 @@ public final class LiveFiles {
                 }
                 System.out.println(String.format(Locale.ROOT, "[LIVE] %s: read in %.1f ms (watcher), applied in %.2f ms (game)",
                         name, readMs, (System.nanoTime() - t1) / 1e6));
+                measureFrom(name);
             });
         }
     }

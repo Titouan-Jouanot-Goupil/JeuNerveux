@@ -159,11 +159,20 @@ public final class Tuning {
     }
 
     /** Every stat the tuning changes, in the order of NAMES (attack speed: the seconds between attacks). */
-    private static double[] stats(AnimalType t) {
+    static double[] stats(AnimalType t) {
         return new double[]{t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg, t.atk, t.speed, t.reach, t.size};
     }
 
     private static void rescaleLive(World w, AnimalType t, double[] before) {
+        rescaleLive(w, t, before, "[TUNING]");
+    }
+
+    /**
+     * The creatures of t alive in the world (wild, army, heroes, the bots' too) from its stats `before` to its stats now,
+     * health share kept; also used by a live save of creatures.csv (AnimalType.reload, 5.4.4). Prints t's new stats under
+     * `tag` (null: nothing). Returns how many were rescaled.
+     */
+    static int rescaleLive(World w, AnimalType t, double[] before, String tag) {
         int n = 0;
         for (Unit u : w == null ? List.<Unit>of() : w.units) {
             if (u.type != t || u.dead) {
@@ -189,10 +198,13 @@ public final class Tuning {
             }
             n++;
         }
-        System.out.printf(Locale.ROOT, "[TUNING] %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
-                t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg), t.atk, t.speed, t.reach, t.size,
-                String.join(" ", java.util.Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
-                t.packMin, t.packMax, n);
+        if (tag != null) {
+            System.out.printf(Locale.ROOT, "%s %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
+                    tag, t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg), t.atk, t.speed, t.reach, t.size,
+                    String.join(" ", java.util.Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
+                    t.packMin, t.packMax, n);
+        }
+        return n;
     }
 
     private static String num(double v) {

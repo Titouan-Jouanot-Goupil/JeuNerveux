@@ -143,7 +143,7 @@ public abstract class App implements Host.Display {
             screen.onEnter();
         }
         // The editors' saves show while the game runs (5.3.1 the UI file, 5.4.2 read off the game thread): debug mode only
-        com.example.app.debug.LiveFiles.step();
+        com.example.app.debug.LiveFiles.step(screen != null ? screen.world() : null);
         if (keyH.isPressed(Keys.VK_F3) && !keyH.capturing) {
             showDebug = !showDebug;
         }

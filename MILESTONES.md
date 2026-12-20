@@ -164,6 +164,7 @@ Each milestone is one commit; the version is in the commit message.
 | M155 | v5.4.1 | The tile map editor's map list shows the open map | Done |
 | M156 | v5.4.2 | Editor saves watched off the game thread | Done |
 | M157 | v5.4.3 | Spawn numbers saved in the balance editor show live | Done |
+| M158 | v5.4.4 | Species saved in the balance editor show live | Done |
 
 ---
 
@@ -1609,6 +1610,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M158 — v5.4.4: species saved in the balance editor show live
+
+Species saved in the balance editor show in the running debug game (live editor saves, step 3; the user: "Yes, all four").
+- **creatures.csv live** (stats): while the debug mode is available, a save of the species table shows within a second. A changed row goes into the species the game already holds, so its creatures, heroes and the rivals keep it; the ladder is laid out again (a row moved within a zone moves the rungs, as at a start); the creatures alive of every species whose stats changed are rescaled the way the Tune tab does it (health, damage, attack speed, speed, reach, size; their health share kept).
+- The hand tuning (tuning.csv) stays and still applies over the new stats; nothing is written.
+- A file the game could not start with is refused whole, with its line: a wrong cell, an id twice, an escort or summon that is no species of the file (`[LIVE] creatures.csv: cannot be read (line 56 (cactling): For input string: "abc"), the game keeps what it had`).
+- A new species comes at the next start (the heroes', rivals' and saves' tables are sized when the game starts); a removed one stays until then. Both are said in the console.
+- The console: `[SPECIES] creatures.csv read again: 1 row changed (fennec); 1 species with new stats, 13 creatures alive rescaled`, each species' new stats when there are few.
+- Every live save now also reports the longest frame in the second after it (and in the second before), to show what the save cost the player.
+- Looks (colours, body, features) follow at the next start for now: re-baking them in the background is the next step.
+- README-LARGE (Editors: Balance, Live saves), FEATURE-LIVE-EDITORS.md.
+
+Checks: Adventure bench on a copy of creatures.csv, saved while playing: a desert species twice as strong (13 alive rescaled); a wrong size refused with its line; two rows swapped (both re-ranked, 24 rescaled); a boss's escort removed: refused; a new species and a removed one: said, nothing else moved; back as shipped. With a hand tuning in the game folder: still applied after the save, its file unchanged. Every one of the 152 rows changed at once: 421 creatures rescaled, applied in 3.6-6.3 ms. Longest frame in the second after each save: 16.9-17.7 ms at 60 FPS (the normal frame), against 17.2-60 ms in the second before. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. SpeciesReport runs as before. The jar builds and passes its scan.
 
 ## M157 — v5.4.3: spawn numbers saved in the balance editor show live
 

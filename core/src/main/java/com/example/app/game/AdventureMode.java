@@ -19,7 +19,7 @@ import java.util.List;
 public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     /** Spawn table of each zone (creatures.csv, weighted). */
-    private static final List<AnimalType>[] ZONE_POOLS = zonePools();
+    private static List<AnimalType>[] ZONE_POOLS = zonePools();
     private static final double BOSS_LEASH_TILES = 7;
     public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
     /** No elite pack in the first quarter of a zone's road (its entrance), where the shaman arrives. */
@@ -55,6 +55,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public int flyIslet = -1;
     final Weather weather = new Weather();
     private long seasonShown = -1;
+
+    /** The zones' spawn pools again, after a live save of creatures.csv moved species between zones (debug mode, 5.4.4). */
+    static void refreshPools() {
+        ZONE_POOLS = zonePools();
+    }
 
     @SuppressWarnings("unchecked")
     private static List<AnimalType>[] zonePools() {

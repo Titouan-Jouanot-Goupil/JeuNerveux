@@ -85,8 +85,11 @@ public final class AnimalType {
 
     // ------------------------------------------------------------------ REGISTRY
 
+    /** Every species, in the order it was first loaded: its place is its index (arrays of the heroes, bots and saves). */
     private static final List<AnimalType> ALL = new ArrayList<>();
     private static final Map<String, AnimalType> BY_ID = new HashMap<>();
+    /** The species in creatures.csv's order, which the ladder follows: ALL's order, until a live save moves a row (5.4.4). */
+    private static final List<AnimalType> ORDER = new ArrayList<>();
 
     static {
         load();
@@ -97,22 +100,26 @@ public final class AnimalType {
     public static final AnimalType RABBIT = byId("rabbit");
     public static final AnimalType WOLF = byId("wolf");
     public static final AnimalType BEAR = byId("bear");
-    /** Every species, by zone, then kind (regular, elite, mini boss, boss), then weakest first. */
-    public static final List<AnimalType> BY_ZONE = byZone();
+    /** Every species, by zone, then kind (regular, elite, mini boss, boss), then weakest first (made again at a live save). */
+    public static List<AnimalType> BY_ZONE = byZone();
 
     // ------------------------------------------------------------------ FIELDS
+    // The columns of creatures.csv are not final: a live save of the balance editor (debug mode, 5.4.4) copies a changed
+    // row into the species the game already holds (see reload), so the creatures, heroes and bots keep their species.
 
     private final int index;
     public final String id;
-    public final String displayName;
+    public String displayName;
     public final String sprite;          // original PNG name (classic art), if any
-    public final int[] zones;
-    public final int zone;               // first zone = tier
-    public final String role, behavior, body;
+    public int[] zones;
+    public int zone;                     // first zone = tier
+    public String role, behavior, body;
     /** Size in tiles, seconds between attacks, speed in pixels a second, reach in tiles: the species' own (base*) times the hand tuning. */
     public double size, atk, speed, reach;
-    private final double baseSize, baseAtk, baseSpeed, baseReach;
-    private final double hpShape, dmgShape;
+    private double baseSize, baseAtk, baseSpeed, baseReach;
+    private double hpShape, dmgShape;
+    /** Its row of creatures.csv as read (trimmed): a live save copies a species only when its row changed. */
+    private String row;
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
     /**
@@ -149,20 +156,20 @@ public final class AnimalType {
      * odds with it. 0 = not measured: the first targets of its kind (mini boss 1/3, boss 1/5).
      */
     public double win;
-    public final boolean aggressive;
+    public boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
-    public final boolean boss;
+    public boolean boss;
     /** Elite, mini boss, boss or legend: always joins when defeated, even a full army (elites since 4.20.28, the user, #33). */
-    public final boolean alwaysTamed;
-    public final Kind kind;
-    public final int main, light, dark, accent;
-    public final Set<String> features;
+    public boolean alwaysTamed;
+    public Kind kind;
+    public int main, light, dark, accent;
+    public Set<String> features;
     public int packMin, packMax;
     /** Pack size of creatures.csv (packMin / packMax may hold a hand-tuned one, see Tuning). */
     public int csvPackMin, csvPackMax;
-    public final int weight;
-    public final String baseId, summonId;
-    public final Rgb tint;
+    public int weight;
+    public String baseId, summonId;
+    public Rgb tint;
 
     private AnimalType(int index, String[] f) {
         this.index = index;
@@ -299,17 +306,10 @@ public final class AnimalType {
     private static void load() {
         // -Djn.creatures=<file>: another species file (the balance editor's check, tools.SpeciesReport; 5.3.2)
         String forced = System.getProperty("jn.creatures");
-        try (InputStream in = forced != null ? java.nio.file.Files.newInputStream(java.nio.file.Path.of(forced)) : FileUtils.loadFile("", "creatures.csv");
-             BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                line = line.strip();
-                if (line.isEmpty() || line.startsWith("#") || line.startsWith("id,")) {
-                    continue;
-                }
-                String[] f = line.split(",", -1);
-                AnimalType t = new AnimalType(ALL.size(), f);
+        try (InputStream in = forced != null ? java.nio.file.Files.newInputStream(java.nio.file.Path.of(forced)) : FileUtils.loadFile("", "creatures.csv")) {
+            for (AnimalType t : rows(in)) {
                 ALL.add(t);
+                ORDER.add(t);
                 BY_ID.put(t.id, t);
             }
             Tuning.load();     // 4.19.0: the hand tuning of the debug panel (tuning.csv), if any
@@ -317,6 +317,177 @@ public final class AnimalType {
         } catch (Exception e) {
             throw new IllegalStateException("Cannot read creatures.csv", e);
         }
+    }
+
+    /** The species of a creatures.csv, in its order (index = place in the file); a wrong row says which and why. */
+    private static List<AnimalType> rows(InputStream in) throws java.io.IOException {
+        List<AnimalType> out = new ArrayList<>();
+        BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+        String line;
+        int n = 0;
+        while ((line = br.readLine()) != null) {
+            n++;
+            line = line.strip();
+            if (line.isEmpty() || line.startsWith("#") || line.startsWith("id,")) {
+                continue;
+            }
+            AnimalType t;
+            try {
+                t = new AnimalType(out.size(), line.split(",", -1));
+            } catch (RuntimeException e) {
+                throw new IllegalArgumentException("line " + n + " (" + line.split(",", 2)[0].trim() + "): " + e.getMessage(), e);
+            }
+            t.row = line;
+            out.add(t);
+        }
+        return out;
+    }
+
+    // ------------------------------------------------------------------ LIVE SAVES (debug mode, 5.4.4)
+
+    /**
+     * Debug mode, off the game thread (debug.LiveFiles): the species of a saved creatures.csv, new objects to give to
+     * {@link #reload} on the game thread. Refuses the whole file for a wrong row, an id twice, or an escort or summon
+     * that is no species of the file (the game would fail on it at its next start).
+     */
+    public static List<AnimalType> parseLive(java.nio.file.Path file) throws java.io.IOException {
+        List<AnimalType> fresh;
+        try (InputStream in = java.nio.file.Files.newInputStream(file)) {
+            fresh = rows(in);
+        }
+        Set<String> ids = new HashSet<>();
+        for (AnimalType t : fresh) {
+            if (!ids.add(t.id)) {
+                throw new IllegalArgumentException(t.id + " is in the file twice");
+            }
+        }
+        for (AnimalType t : fresh) {
+            for (String other : new String[]{t.baseId, t.summonId}) {
+                if (other != null && !ids.contains(other)) {
+                    throw new IllegalArgumentException(t.id + ": " + other + " is no species of the file");
+                }
+            }
+        }
+        if (fresh.isEmpty()) {
+            throw new IllegalArgumentException("no species in the file");
+        }
+        return fresh;
+    }
+
+    /**
+     * Game thread, between two steps: a saved creatures.csv given to the running game, as close as can be to starting it
+     * again with that file. A changed row is copied into the species of the same id (its creatures, heroes and the bots
+     * keep it); the ladder is laid out again (rows moved within a zone move the rungs); the creatures alive of every species
+     * whose stats changed are rescaled like the Tune tab does (health, damage, attack speed, speed, reach, size, health share
+     * kept). The hand tuning (tuning.csv) stays in memory and still applies; nothing is written. A new species comes at the
+     * next start (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then.
+     */
+    public static void reload(List<AnimalType> fresh, World w) {
+        double[][] before = new double[ALL.size()][];
+        for (AnimalType t : ALL) {
+            before[t.index] = Tuning.stats(t);
+        }
+        List<String> edited = new ArrayList<>(), added = new ArrayList<>(), kept = new ArrayList<>();
+        Set<String> inFile = new HashSet<>();
+        List<AnimalType> order = new ArrayList<>();
+        for (AnimalType f : fresh) {
+            inFile.add(f.id);
+            AnimalType t = BY_ID.get(f.id);
+            if (t == null) {
+                added.add(f.id);
+                continue;
+            }
+            if (!f.row.equals(t.row)) {
+                t.copyFrom(f);
+                edited.add(t.id);
+            }
+            order.add(t);
+        }
+        // A removed species keeps its place in the order (after the nearest one before it that is still there)
+        for (int i = 0; i < ORDER.size(); i++) {
+            AnimalType t = ORDER.get(i);
+            if (inFile.contains(t.id)) {
+                continue;
+            }
+            kept.add(t.id);
+            int at = 0;
+            for (int j = i - 1; j >= 0; j--) {
+                int k = order.indexOf(ORDER.get(j));
+                if (k >= 0) {
+                    at = k + 1;
+                    break;
+                }
+            }
+            order.add(at, t);
+        }
+        boolean moved = !order.equals(ORDER);
+        ORDER.clear();
+        ORDER.addAll(order);
+        Tuning.applyPacks();
+        layout();
+        BY_ZONE = byZone();
+        AdventureMode.refreshPools();
+        List<AnimalType> restat = new ArrayList<>();
+        for (AnimalType t : ALL) {
+            if (!Arrays.equals(before[t.index], Tuning.stats(t))) {
+                restat.add(t);
+            }
+        }
+        int changed = restat.size(), units = 0;
+        for (AnimalType t : restat) {
+            // each species' new stats in the console when there are few
+            units += Tuning.rescaleLive(w, t, before[t.index], changed <= 5 ? "[SPECIES]" : null);
+        }
+        StringBuilder sb = new StringBuilder("[SPECIES] creatures.csv read again: ");
+        sb.append(edited.isEmpty() ? "no row changed" : edited.size() + " row" + (edited.size() > 1 ? "s" : "") + " changed ("
+                + String.join(", ", edited.subList(0, Math.min(8, edited.size()))) + (edited.size() > 8 ? ", ..." : "") + ")");
+        if (moved) {
+            sb.append(", rows moved");
+        }
+        sb.append("; ").append(changed).append(" species with new stats, ").append(units).append(" creatures alive rescaled");
+        System.out.println(sb);
+        for (String id : added) {
+            System.out.println("[SPECIES] " + id + " is new: it comes at the next start");
+        }
+        for (String id : kept) {
+            System.out.println("[SPECIES] " + id + " is no longer in creatures.csv: it stays until the next start");
+        }
+    }
+
+    /** The columns of another row of the same species (a live save), into this one. */
+    private void copyFrom(AnimalType f) {
+        row = f.row;
+        displayName = f.displayName;
+        zones = f.zones;
+        zone = f.zone;
+        role = f.role;
+        behavior = f.behavior;
+        body = f.body;
+        baseSize = f.baseSize;
+        main = f.main;
+        light = f.light;
+        dark = f.dark;
+        accent = f.accent;
+        features = f.features;
+        aggressive = f.aggressive;
+        csvPackMin = f.csvPackMin;
+        csvPackMax = f.csvPackMax;
+        weight = f.weight;
+        baseId = f.baseId;
+        summonId = f.summonId;
+        tint = f.tint;
+        fixWild = f.fixWild;
+        fixTamed = f.fixTamed;
+        wildHp = f.wildHp;
+        win = f.win;
+        kind = f.kind;
+        boss = f.boss;
+        alwaysTamed = f.alwaysTamed;
+        hpShape = f.hpShape;
+        dmgShape = f.dmgShape;
+        baseAtk = f.baseAtk;
+        baseSpeed = f.baseSpeed;
+        baseReach = f.baseReach;
     }
 
     /**
@@ -330,7 +501,7 @@ public final class AnimalType {
     public static void layout() {
         int z10 = Progression.ZONES;
         int[] natives = new int[z10], elites = new int[z10], minis = new int[z10];
-        for (AnimalType t : ALL) {
+        for (AnimalType t : ORDER) {
             int z = Math.min(t.zone, z10 - 1);
             switch (t.kind) {
                 case REGULAR -> natives[z]++;
@@ -347,7 +518,7 @@ public final class AnimalType {
             topMini[z] = Progression.topRung(z) + Progression.rungsOf(SPECIAL_ANCHOR);
         }
         for (Kind k : new Kind[]{Kind.REGULAR, Kind.ELITE, Kind.MINIBOSS, Kind.BOSS}) {
-            for (AnimalType t : ALL) {
+            for (AnimalType t : ORDER) {
                 if (t.kind != k) {
                     continue;
                 }
