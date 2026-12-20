@@ -1,6 +1,7 @@
 package com.example.app.debug;
 
 import com.example.app.core.UiFile;
+import com.example.app.game.Balance;
 
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -84,6 +85,11 @@ public final class LiveFiles {
         Path ui = UiFile.live();
         if (ui != null) {
             watch(UiFile.FILE, ui, UiFile::read, UiFile::apply);
+        }
+        // The balance editor (5.3.2): the spawn numbers (5.4.3)
+        Path balance = project("jn.balance", Balance.FILE);
+        if (balance != null) {
+            watch(Balance.FILE, balance, Balance::read, Balance::apply);
         }
         if (watches.isEmpty()) {
             return;

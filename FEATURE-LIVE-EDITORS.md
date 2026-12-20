@@ -19,8 +19,9 @@ A save in any of the four editors shows in a running debug game, without restart
 
 ## Current state
 - 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). 5.4.2 done: step 1, the watcher
-  (core `debug/LiveFiles`), with `ui.properties` moved onto it. Next: step 2 (spawn numbers) as 5.4.3.
-- Live today: `ui.properties` only. `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
+  (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. Next:
+  step 3 (species stats, then their looks re-baked) as 5.4.4.
+- Live today: `ui.properties`, `balance.properties`. `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
   `DevMode.available()` and runs what the watcher read. `UiFile.poll` is gone (`UiFile.read` off the thread, `apply` on it).
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
@@ -121,6 +122,10 @@ A save in any of the four editors shows in a running debug game, without restart
   `step()` runs on the game thread. `LiveFiles.watch(name, path, reader, apply)` adds a file; `project(property, name)`
   finds it (-D file, else src/main/resources or ../src/main/resources). Registrations are in `LiveFiles.start()`.
 - UI file on it: read 0.4-0.6 ms, applied 0.1-0.3 ms; a two-part write read once; a deleted file reported and kept.
+- 5.4.3 spawn numbers: the 12 static finals became plain statics set by one `balance()` per class (OpenWorldSpawner,
+  EndlessMode, World; static block at their place), `BotShaman.ELITES_PER_MINUTE` a method; `Balance.apply` swaps the
+  values map, calls the three, prints the changed lines. Same clamps and defaults as at start, so live = restarted with
+  the file; nothing else cached them (no arrays or ring sizes). Fingerprints unchanged.
 
 ## What didn't work
 - First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background

@@ -17,23 +17,60 @@ import java.util.Properties;
  * tuned without code; the balance editor, editors/configs/balance.properties, writes it next to creatures.csv). Read once
  * when the game starts, like creatures.csv: the user's game folder first, else the game's own resources;
  * {@code -Djn.balance=<file>} reads another file. A missing or wrong line keeps the value in the code.
+ * <p>
+ * Debug mode (5.4.3): a save of the project's file shows in the running game (debug.LiveFiles reads it off the game
+ * thread, {@link #apply} gives the numbers to the game), as if the game had started with it.
  */
 public final class Balance {
 
     public static final String FILE = "balance.properties";
-    private static final Map<String, String> values = read();
+    private static Map<String, String> values = start();
 
     private Balance() {
     }
 
-    private static Map<String, String> read() {
+    private static Map<String, String> start() {
         String forced = System.getProperty("jn.balance");
-        Properties p = new Properties();
         try (InputStream in = forced != null ? Files.newInputStream(Path.of(forced)) : FileUtils.loadFile("", FILE)) {
-            p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+            return parse(in);
         } catch (IOException e) {
             return Map.of();
         }
+    }
+
+    /** Debug mode, off the game thread (debug.LiveFiles): the file's values, to {@link #apply} on the game thread. */
+    public static Map<String, String> read(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            return parse(in);
+        }
+    }
+
+    /**
+     * Game thread, between two steps: the file's new values given to what reads them (spawns, Endless waves, elites);
+     * the next pack, wave or elite draw uses them. Prints the lines that changed.
+     */
+    public static void apply(Map<String, String> read) {
+        Map<String, String> old = values;
+        values = read;
+        OpenWorldSpawner.balance();
+        EndlessMode.balance();
+        World.balance();
+        StringBuilder changed = new StringBuilder();
+        java.util.TreeSet<String> keys = new java.util.TreeSet<>(old.keySet());
+        keys.addAll(read.keySet());
+        for (String k : keys) {
+            String a = old.get(k), b = read.get(k);
+            if (!java.util.Objects.equals(a, b)) {
+                changed.append(changed.isEmpty() ? "" : ", ").append(k).append(' ')
+                        .append(a == null ? "(none)" : a).append(" -> ").append(b == null ? "(none)" : b);
+            }
+        }
+        System.out.println("[BALANCE] " + FILE + " read again: " + (changed.isEmpty() ? "no number changed" : changed));
+    }
+
+    private static Map<String, String> parse(InputStream in) throws IOException {
+        Properties p = new Properties();
+        p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         Map<String, String> m = new HashMap<>();
         for (String k : p.stringPropertyNames()) {
             m.put(k, p.getProperty(k).trim());

@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.2.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.3.jar
 ```
 
 ### Launch options
@@ -1096,9 +1096,12 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   shaman (18; `-Djn.packs` still wins) and how far they appear and go (24, 42, 55 tiles); roaming elites at night in
   Adventure (0.02, 1 in 50), Endless elites (0.04, x2 at night); Endless waves (first after 10 s, every 35 s, 140 wild
   at most, at most 6 packs a wave). As shipped, the game as it was; a missing or wrong line keeps the code's value (a
-  wrong one is reported, `[BALANCE] ...`). **Check** runs `tools.SpeciesReport` from the newest release jar on the
+  wrong one is reported, `[BALANCE] ...`). In the debug mode a save shows at once (5.4.3, "Live saves"): the next pack,
+  elite draw or wave uses the new numbers, as if the game had started with them; a wave counting down keeps its time,
+  packs beyond a lower count leave as they walk out of range. **Check** runs `tools.SpeciesReport` from the newest release jar on the
   table as it is (`-Djn.creatures=<file>`): each species' rung, level, wild and army health and damage, pack and
-  weight, and warnings (an escort that is no species, no health). Restart the game to play a change. The hand tuning
+  weight, and warnings (an escort that is no species, no health). Restart the game to play a species change (live
+  species saves: planned, "Live saves"). The hand tuning
   of the debug panel (`tuning.csv`) stays apart and still applies over creatures.csv.
 - **Classic maps** (5.3.3, the user chose "Classic tile maps": the title screen and Endless arena maps taken out of
   the game into the standalone editor): `maps/TitleScenery` (title screen, 20 x 20, ground and decor) and `maps/arena`
@@ -1127,7 +1130,8 @@ game without a restart (core `debug/LiveFiles`, 5.4.2):
 | File | Live since | What changes at once |
 |---|---|---|
 | `ui.properties` | 5.3.1 (off the game thread since 5.4.2) | colours, text sizes, what shows when |
-| `balance.properties`, `creatures.csv` | planned | spawn numbers; species stats, then their looks re-baked in the background |
+| `balance.properties` | 5.4.3 | spawn numbers: the next pack, elite draw or Endless wave uses them (`[BALANCE] ... read again: <what changed>`) |
+| `creatures.csv` | planned | species stats, then their looks re-baked in the background |
 | `maps/*` (classic maps) | planned | the title screen or Endless arena on screen |
 | `maps/world.png` | planned | Adventure's island, rebuilt in the background and swapped in, the save adapted |
 
@@ -1147,7 +1151,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.2.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.3.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1175,7 +1179,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.2.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.3.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

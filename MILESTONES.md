@@ -163,6 +163,7 @@ Each milestone is one commit; the version is in the commit message.
 | M154 | v5.4.0 | Swing retired: the game is libGDX only | Done |
 | M155 | v5.4.1 | The tile map editor's map list shows the open map | Done |
 | M156 | v5.4.2 | Editor saves watched off the game thread | Done |
+| M157 | v5.4.3 | Spawn numbers saved in the balance editor show live | Done |
 
 ---
 
@@ -1608,6 +1609,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M157 — v5.4.3: spawn numbers saved in the balance editor show live
+
+Spawn numbers saved in the balance editor show in the running debug game (live editor saves, step 2; the user: "Yes, all four").
+- **balance.properties live**: while the debug mode is available, a save of the spawn numbers (packs kept around the shaman, how far they appear and go, elite chances, Endless waves) shows within a second: the next pack, elite draw or wave uses the new numbers, as if the game had started with them. A wave counting down keeps its time; with a lower pack count, the packs too many leave as they walk out of range.
+- The console says what changed: `[BALANCE] balance.properties read again: spawn.packs_around 18 -> 40`. A wrong line is reported and keeps the code's value, as at the start.
+- README-LARGE (Editors: Balance, Live saves), FEATURE-LIVE-EDITORS.md.
+
+Checks: Adventure bench on a copy of the file: packs around the shaman 18 -> 40 while playing: 434 creatures around -> 744 two seconds later; back to 18: they thin out (744 -> 624 in 12 s); an elite chance of 2.5 (wrong): reported, default kept. Endless on a copy, a wave every 35 s -> 3 s: the wave counting down keeps its time, then a wave every 3 s. Read 0.3-0.4 ms on the watcher, applied 0.5-3.7 ms between two frames. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. The jar builds and passes its scan.
 
 ## M156 — v5.4.2: editor saves watched off the game thread
 

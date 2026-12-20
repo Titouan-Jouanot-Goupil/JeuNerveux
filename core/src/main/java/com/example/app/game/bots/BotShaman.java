@@ -1725,7 +1725,7 @@ public final class BotShaman {
         }
         // An elite now and then, met as often as a player sees one (4.16.0): it fights it at fair odds and walks
         // around it otherwise (their heroes unlock after 3 defeats, a tamed elite is worth 2-4 of its best species)
-        eliteClock += dt * ELITES_PER_MINUTE / 60;
+        eliteClock += dt * elitesPerMinute() / 60;
         while (eliteClock >= 1) {
             eliteClock -= 1;
             List<AnimalType> elites = AnimalType.elitesOf(z);
@@ -1761,9 +1761,11 @@ public final class BotShaman {
     /**
      * Elite packs a player sees a minute (4.16.0): one pack in World.NIGHT_ELITE_CHANCE is an elite (1 in 50 since 5.2.10, as the
      * player's), at night only (11 hours of 24, 4.20.34, the user, #38), at about 4 packs a minute (BalanceSim's pace of play). Paper bots fight fewer, bigger packs,
-     * so the elites are counted apart.
+     * so the elites are counted apart. Follows a live save of balance.properties (5.4.3).
      */
-    static final double ELITES_PER_MINUTE = World.NIGHT_ELITE_CHANCE * 4 * 11 / 24;
+    static double elitesPerMinute() {
+        return World.NIGHT_ELITE_CHANCE * 4 * 11 / 24;
+    }
     private double eliteClock;
 
     /**

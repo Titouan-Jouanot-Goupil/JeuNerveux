@@ -34,15 +34,29 @@ public final class OpenWorldSpawner {
         }
     }
 
-    // From balance.properties since 5.3.2 (Balance; the defaults here)
-    public static final double SPAWN_MIN_TILES = Balance.number("spawn.min_tiles", 24, 1, 200);
-    public static final double SPAWN_MAX_TILES = Math.max(SPAWN_MIN_TILES + 1, Balance.number("spawn.max_tiles", 42, 2, 200));
-    public static final double DESPAWN_TILES = Math.max(SPAWN_MAX_TILES + 1, Balance.number("spawn.despawn_tiles", 55, 3, 300));
+    // From balance.properties since 5.3.2 ({@link #balance()}; the defaults there)
+    public static double SPAWN_MIN_TILES, SPAWN_MAX_TILES, DESPAWN_TILES;
     public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
     /** Packs kept around the shaman (18 since 3.5.1: you meet packs 1.5x as often as before; -Djn.packs=<n> to test). */
-    public static final int TARGET_PACKS = Integer.getInteger("jn.packs", Balance.whole("spawn.packs_around", 18, 1, 100));
+    public static int TARGET_PACKS;
     /** Wild creatures kept around the shaman at most (late zones have big packs). */
-    public static final int TARGET_UNITS = TARGET_PACKS * 25 / 2;
+    public static int TARGET_UNITS;
+
+    static {
+        balance();
+    }
+
+    /**
+     * The spawn numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode,
+     * 5.4.3): the next spawn and despawn checks use them.
+     */
+    static void balance() {
+        SPAWN_MIN_TILES = Balance.number("spawn.min_tiles", 24, 1, 200);
+        SPAWN_MAX_TILES = Math.max(SPAWN_MIN_TILES + 1, Balance.number("spawn.max_tiles", 42, 2, 200));
+        DESPAWN_TILES = Math.max(SPAWN_MAX_TILES + 1, Balance.number("spawn.despawn_tiles", 55, 3, 300));
+        TARGET_PACKS = Integer.getInteger("jn.packs", Balance.whole("spawn.packs_around", 18, 1, 100));
+        TARGET_UNITS = TARGET_PACKS * 25 / 2;
+    }
     public static final double LEASH_TILES = 10;
     /** No pack spawns or roams this close to a merchant roost. */
     public static final double ROOST_CLEAR_TILES = 10;
