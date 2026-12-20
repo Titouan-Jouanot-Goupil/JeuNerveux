@@ -50,7 +50,21 @@ layer uses) and `--png <map> <out.png> [pixels a cell]` (the map as a picture).
 
 UTF-8 `.properties`. Paths are relative to the config's folder. Placeholders in values: `{java}` (the Java running
 the editor), `{config}` (the config's folder), `{newest:<glob>}` (the newest file matching a glob, for example
-`{newest:../../MyGame-*.jar}`), and the names an editor gives.
+`{newest:../../MyGame-*.jar}`), `{script:<path>}` (a script with the platform's own extension when there is one:
+`{script:../../gradlew}` is `gradlew.bat` on Windows), and the names an editor gives.
+
+**Play** (every editor, 5.4.8): with `play.command` in its config, an editor shows a Play button that saves what is
+being edited, then runs that command in `play.folder` (relative to the config; the config's folder if none): the
+project's own program on the saved file, for example its game in a debug mode that follows the file while it runs.
+The program keeps running beside the editor, its output in `<config name>-play.log` of the system's temporary folder;
+the status line says when it ends. One at a time: Play says so while it runs. Names: `{file}` the saved file, `{name}`
+its file name. A program started with no `JAVA_HOME` set gets the editor's own Java as `JAVA_HOME` (a Gradle script
+needs one). A new tile map is saved with Save as first.
+
+```properties
+play.command = "{script:../../gradlew}" run -Dmygame.level={file}
+play.folder = ../..
+```
 
 ### Palette
 

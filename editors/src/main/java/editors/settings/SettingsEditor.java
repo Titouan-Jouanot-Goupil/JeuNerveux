@@ -1,6 +1,7 @@
 package editors.settings;
 
 import editors.common.EditorConfig;
+import editors.common.Play;
 
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
@@ -124,6 +125,12 @@ public final class SettingsEditor {
         revert.addActionListener(e -> revert());
         bar.add(save);
         bar.add(revert);
+        if (Play.configured(config)) {
+            JButton play = new JButton("Play");
+            play.setToolTipText("Saves, then starts the game on the saved file (play.command)");
+            play.addActionListener(e -> play());
+            bar.add(play);
+        }
         bar.addSeparator();
         bar.add(new JLabel("Find "));
         search.setMaximumSize(new Dimension(220, 28));
@@ -167,13 +174,25 @@ public final class SettingsEditor {
         frame.setTitle((panel != null && panel.changed() ? "* " : "") + config.get("title", "Settings editor"));
     }
 
-    private void save() {
+    /** Saves; false when the file could not be written or a value is wrong (the status line or a message says why). */
+    private boolean save() {
         try {
             if (panel.save()) {
                 status.setText("Saved " + panel.file());
+                return true;
             }
+            return !panel.changed();
         } catch (Exception e) {
             JOptionPane.showMessageDialog(frame, "Cannot save: " + e.getMessage(), "Settings editor", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    /** The Play button (5.4.8): saves, then starts the project's program on the saved file (play.command). */
+    private void play() {
+        if (save()) {
+            Play.start(config, java.util.Map.of("file", panel.file().toString(), "name", panel.file().getFileName().toString()),
+                    status::setText);
         }
     }
 

@@ -19,7 +19,9 @@ import java.util.regex.Pattern;
  * <p>
  * Values may hold placeholders, expanded by {@link #expand}: {@code {java}} (the Java running the editor),
  * {@code {config}} (the config's folder), {@code {newest:glob}} (the newest file matching a glob, relative to the config's
- * folder, for example {@code {newest:../JeuNerveux-*.jar}}) and any name given by the editor.
+ * folder, for example {@code {newest:../JeuNerveux-*.jar}}), {@code {script:path}} (a script relative to the config's folder,
+ * with the platform's own extension when there is one: {@code {script:../../gradlew}} is gradlew.bat on Windows; 5.4.8)
+ * and any name given by the editor.
  */
 public final class EditorConfig {
 
@@ -106,6 +108,8 @@ public final class EditorConfig {
             String name = m.group(1), arg = m.group(2), rep;
             if (arg != null && name.equals("newest")) {
                 rep = newest(arg).toString();
+            } else if (arg != null && name.equals("script")) {
+                rep = script(arg).toString();
             } else if (arg == null && name.equals("java")) {
                 rep = java();
             } else if (arg == null && name.equals("config")) {
@@ -119,6 +123,20 @@ public final class EditorConfig {
         }
         m.appendTail(sb);
         return sb.toString();
+    }
+
+    /** A script relative to the config's folder: on Windows its .bat or .cmd when there is one, else the path itself. */
+    public Path script(String path) {
+        Path p = resolve(path).toAbsolutePath();
+        if (System.getProperty("os.name", "").startsWith("Windows")) {
+            for (String ext : new String[]{".bat", ".cmd"}) {
+                Path w = p.resolveSibling(p.getFileName() + ext);
+                if (Files.isRegularFile(w)) {
+                    return w;
+                }
+            }
+        }
+        return p;
     }
 
     /** The newest file matching a glob such as ../JeuNerveux-*.jar (the folder part has no wildcard). */

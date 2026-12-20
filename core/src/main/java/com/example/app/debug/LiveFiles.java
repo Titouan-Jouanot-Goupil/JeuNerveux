@@ -92,6 +92,41 @@ public final class LiveFiles {
         return null;
     }
 
+    /**
+     * Debug mode, at the start (App.begin, no autopilot): an editor's Play button (5.4.8) opens what it edits:
+     * {@code -Djn.play=adventure} (the world map, the species), {@code endless}, {@code title}, or {@code map:<name>} (the tile
+     * map editor: the title's scenery stays on the title screen, another classic map opens in Endless).
+     */
+    public static void play(App game) {
+        String what = System.getProperty("jn.play");
+        if (what == null || what.isBlank() || !DevMode.available()) {
+            return;
+        }
+        if (what.equals("adventure")) {
+            game.startAdventure();
+        } else if (what.equals("endless")) {
+            game.startRun(new com.example.app.game.EndlessMode());
+        } else if (what.startsWith("map:")) {
+            String name = what.substring(4);
+            if (name.equals(com.example.app.game.TitleMode.MAP)) {
+                System.out.println("[PLAY] " + name + ": the title screen");
+                return;
+            }
+            try (var in = com.example.app.utils.FileUtils.loadFile("maps", name)) {
+                game.startRun(new com.example.app.game.EndlessMode(name));
+            } catch (java.io.IOException e) {
+                System.out.println("[PLAY] no map " + name + " (" + e.getMessage() + "): the title screen");
+                return;
+            }
+        } else if (!what.equals("title")) {
+            System.out.println("[PLAY] -Djn.play=" + what + ": adventure, endless, title or map:<name>; the title screen");
+            return;
+        }
+        var tm = game.host.tileM;
+        System.out.println("[PLAY] " + what + (!what.equals("adventure") && tm != null && tm.getMapName() != null ? ": map " + tm.getMapName() + " (" + tm.getMaxWorldCol()
+                + " x " + tm.getMaxWorldRow() + ")" : ""));
+    }
+
     /** The game, once it stepped. */
     static App app() {
         return app;

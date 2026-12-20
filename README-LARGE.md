@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.7.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.8.jar
 ```
 
 ### Launch options
@@ -1067,6 +1067,14 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
 | Table (balance) | `src/main/resources/creatures.csv` and `balance.properties` (`configs/balance.properties`) | `.\gradlew.bat :editors:balance` |
 | Tile map (classic maps) | `src/main/resources/maps/` (`configs/tile-maps.properties`) | `.\gradlew.bat :editors:tileMaps` |
 
+**Play** (every editor, 5.4.8; the user: « Yes, after live work »): saves what is being edited, then starts the debug
+game from the project (`.\gradlew.bat run`, the command in the editor's config) on it: Adventure from the world map and
+balance editors, the title screen from the UI editor, the open map from the tile map editor (the title's scenery on the
+title screen, the arena or another map in Endless). The game keeps running beside the editor and later saves show in it
+live; its console is in `<config name>-play.log` of the system's temporary folder, and the status line says when it
+ends. The game's side: `-Djn.play=adventure | endless | title | map:<name>` (debug mode only, ignored with the
+autopilot): `.\gradlew.bat run -Djn.play=map:arena` opens Endless on the arena.
+
 - **World map**: the legend of "World from a picture" (keys 1-9 and 0 for the first ten); pencil, brush, line,
   rectangle, fill, picker (right button); zoom with the wheel, move with the middle button or Space; undo. "Unknown
   colours" darkens the legend colours so stray ones stand out (the Legend tab counts them). **Check** writes the
@@ -1164,7 +1172,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.7.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.8.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1192,7 +1200,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.7.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.8.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

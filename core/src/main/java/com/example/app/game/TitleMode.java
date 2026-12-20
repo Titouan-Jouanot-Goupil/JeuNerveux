@@ -3,11 +3,14 @@ package com.example.app.game;
 /** Background of the title screen: a small meadow with wandering mice, the camera drifts slowly. */
 public class TitleMode extends GameMode {
 
+    /** The title screen's classic map. */
+    public static final String MAP = "TitleScenery";
+
     private double camT;
 
     @Override
     public void start() {
-        w.gc.tileM.loadMap("TitleScenery");
+        w.gc.tileM.loadMap(MAP);
         for (int i = 0; i < 4; i++) {
             if (w.randomSpotIn(1, 1, w.gc.tileM.getMaxWorldCol() - 2, w.gc.tileM.getMaxWorldRow() - 2, 0, w.tmp)) {
                 AnimalType type = i % 2 == 0 ? AnimalType.MOUSE : AnimalType.RABBIT;

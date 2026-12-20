@@ -1,6 +1,7 @@
 package editors.palette;
 
 import editors.common.EditorConfig;
+import editors.common.Play;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
@@ -201,6 +202,11 @@ public final class PaletteEditor {
         tools.add(button("Open...", e -> openOther()));
         tools.add(button("Save", e -> save(file)));
         tools.add(button("Save as...", e -> saveAs()));
+        if (Play.configured(config)) {
+            JButton play = button("Play", e -> play());
+            play.setToolTipText("Saves, then starts the game on the saved picture (play.command)");
+            tools.add(play);
+        }
 
         legendRows.setLayout(new BoxLayout(legendRows, BoxLayout.Y_AXIS));
         ButtonGroup swatchGroup = new ButtonGroup();
@@ -431,6 +437,15 @@ public final class PaletteEditor {
             JOptionPane.showMessageDialog(frame, "Cannot save " + f + ": " + e.getMessage(), "Palette editor", JOptionPane.ERROR_MESSAGE);
             return false;
         }
+    }
+
+    /** The Play button (5.4.8): saves the picture if it changed, then starts the project's program on it (play.command). */
+    private void play() {
+        if (pic.dirty() && !save(file)) {
+            return;
+        }
+        Play.start(config, Map.of("file", file.toString(), "picture", file.toString(), "name", file.getFileName().toString()),
+                status::setText);
     }
 
     private void saveAs() {

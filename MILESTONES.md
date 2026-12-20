@@ -168,6 +168,7 @@ Each milestone is one commit; the version is in the commit message.
 | M159 | v5.4.5 | Species looks re-baked live in a debug game | Done |
 | M160 | v5.4.6 | Classic tile maps live in a debug game | Done |
 | M161 | v5.4.7 | World map live in a debug Adventure, the save adapted | Done |
+| M162 | v5.4.8 | A Play button in each editor | Done |
 
 ---
 
@@ -1613,6 +1614,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M162 — v5.4.8: a Play button in each editor
+
+A Play button in each editor starts the debug game on what is being edited (the user, offered it: "Yes, after live work").
+- **Play** saves what is being edited, then starts the debug game from the project (`gradlew run`): Adventure from the world map and balance editors, the title screen from the UI editor, and from the tile map editor the open map (the title's scenery on the title screen, the arena or another map in Endless). The game keeps running beside the editor, so the next saves show in it live.
+- The command comes from each editor's config (`play.command`, `play.folder`), so the editors still hold no game class and other projects can start their own program. Its console goes to `<config name>-play.log` in the system's temporary folder; the status line says when it ends; a second Play while it runs says so.
+- The game's side, debug mode only: `-Djn.play=adventure | endless | title | map:<name>` opens that at the start (`gradlew run -Djn.play=map:arena`: Endless on the arena).
+- README-LARGE (Editors), editors/README.md (Play, `{script:}`), FEATURE-LIVE-EDITORS.md.
+
+Checks: each editor driven offscreen on copies with a stand-in program: the tile map editor saved the changed map, then started it with the map's name and file, in the configured folder; a second Play: "still running"; then "ended". The balance, UI and world map editors started theirs with their file. The real configs expand to `gradlew.bat run -Djn.play=...` in the project folder, and a .bat receives `-Djn.play=map:arena` intact. The game started with each value: Endless on the arena (40 x 34) and on Map1Scenery (50 x 50), the title screen for its scenery and for a wrong value or map, Adventure resuming the save; without the debug mode nothing changes. The editors' no-game-class check passes. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. The jar builds and passes its scan. Not run here: `gradlew run` from an editor's Play (it builds and opens a game window in the project).
 
 ## M161 — v5.4.7: world map live in a debug Adventure, the save adapted
 

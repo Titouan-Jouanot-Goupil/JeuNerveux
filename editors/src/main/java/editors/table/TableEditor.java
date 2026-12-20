@@ -2,6 +2,7 @@ package editors.table;
 
 import editors.common.Command;
 import editors.common.EditorConfig;
+import editors.common.Play;
 import editors.settings.SettingsEditor;
 import editors.settings.SettingsPanel;
 
@@ -206,6 +207,10 @@ public final class TableEditor {
             checkButton = button("Check", "Runs the project's check on the table as it is (unsaved changes too)", this::check);
             bar.add(checkButton);
         }
+        if (Play.configured(config)) {
+            bar.addSeparator();
+            bar.add(button("Play", "Saves, then starts the game on the saved files (play.command)", this::play));
+        }
         bar.add(Box.createHorizontalGlue());
         bar.add(new JLabel(table.file.getFileName() + "  "));
 
@@ -352,19 +357,20 @@ public final class TableEditor {
         counts();
     }
 
-    private void save() {
+    /** Saves the table and the settings; false when a problem stopped it (the status line says which). */
+    private boolean save() {
         if (grid.isEditing()) {
             grid.getCellEditor().stopCellEditing();
         }
         List<String> p = table.problems();
         if (!p.isEmpty()) {
             status.setText(p.size() + " problem" + (p.size() == 1 ? "" : "s") + ", not saved: " + p.getFirst());
-            return;
+            return false;
         }
         try {
             if (numbers != null && numbers.problem() != null) {
                 status.setText(numbers.problem() + " - not saved");
-                return;
+                return false;
             }
             boolean any = false;
             if (table.changed()) {
@@ -378,8 +384,20 @@ public final class TableEditor {
             model.fireTableDataChanged();
             title();
             status.setText(any ? "Saved" : "Nothing to save");
+            return true;
         } catch (Exception e) {
             JOptionPane.showMessageDialog(frame, "Cannot save: " + e.getMessage(), "Table editor", JOptionPane.ERROR_MESSAGE);
+            return false;
+        }
+    }
+
+    /** The Play button (5.4.8): saves, then starts the project's program on the saved files (play.command). */
+    private void play() {
+        if (save()) {
+            Map<String, String> names = new HashMap<>();
+            names.put("file", table.file.toString());
+            names.put("name", table.file.getFileName().toString());
+            Play.start(config, names, status::setText);
         }
     }
 

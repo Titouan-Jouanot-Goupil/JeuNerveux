@@ -1,6 +1,7 @@
 package editors.tilemap;
 
 import editors.common.EditorConfig;
+import editors.common.Play;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
@@ -377,6 +378,9 @@ public final class TileMapEditor {
         bar.add(button("Save as...", "Saves under another name", this::saveAs));
         bar.add(button("New...", "A new map: size and layers", this::newMap));
         bar.add(button("Resize...", "Changes the map's size (keeps the top left corner)", this::resize));
+        if (Play.configured(config)) {
+            bar.add(button("Play", "Saves, then starts the game on this map (play.command)", this::play));
+        }
         bar.addSeparator();
         bar.add(button("Undo", "Ctrl+Z", () -> undo(true)));
         bar.add(button("Redo", "Ctrl+Y", () -> undo(false)));
@@ -532,9 +536,10 @@ public final class TileMapEditor {
         }
     }
 
-    void save(Path p) {
+    /** Saves the map in p; false when there is nothing to save or it could not be written. */
+    boolean save(Path p) {
         if (grid == null || p == null) {
-            return;
+            return false;
         }
         try {
             grid.save(p);
@@ -542,9 +547,29 @@ public final class TileMapEditor {
             title();
             showInList();
             status.setText("Saved " + p);
+            return true;
         } catch (Exception e) {
             JOptionPane.showMessageDialog(frame, "Cannot save: " + e.getMessage(), "Tile map editor", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
+    }
+
+    /**
+     * The Play button (5.4.8): saves the map if it changed, then starts the project's program on it (play.command; {name}
+     * is the map's file name). A new map is saved first with Save as.
+     */
+    private void play() {
+        if (grid == null) {
+            return;
+        }
+        if (file == null) {
+            status.setText("Play: save the new map first (Save as...)");
+            return;
+        }
+        if (grid.changed() && !save(file)) {
+            return;
+        }
+        Play.start(config, Map.of("file", file.toString(), "name", file.getFileName().toString()), status::setText);
     }
 
     private void saveAs() {

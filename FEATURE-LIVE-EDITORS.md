@@ -22,7 +22,8 @@ A save in any of the four editors shows in a running debug game, without restart
   (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. 5.4.4
   done: step 3's stats, `creatures.csv` live. 5.4.5 done: the looks re-baked in the background (question 1's
   answer). 5.4.6 done: classic tile maps. 5.4.7 done: the world map
-  (question 2's answer). Next: 5.4.8 the editors' Play buttons (question 4), then the final checks.
+  (question 2's answer). 5.4.8 done: the editors' Play buttons (question 4). The plan is done: what is left is
+  the user's own play test (a real `gradlew run` from an editor's Play, saves while playing).
 - Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats at once, looks about half a second later),
   `maps/*` (the map on screen at once, the others when they next open), `maps/world.png` (built in the background,
   then the run goes on on the new island with the save adapted). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
@@ -175,6 +176,12 @@ A save in any of the four editors shows in a running debug game, without restart
   build, so the two folders never change while in use. `LiveFiles.step(app, world)` keeps the App for it.
   Measured: swap 14-22 ms; the frame holding it 48-59 ms; the shaman moved 237,1610 -> 239,1603 when the start became
   water; fingerprints unchanged.
+- 5.4.8 Play: `editors/common/Play` (generic: `play.command` and `play.folder` in a config, `{script:../../gradlew}` picks
+  gradlew.bat on Windows; the program's output in `<config>-play.log` of the temporary folder; one at a time; JAVA_HOME
+  set to the editor's Java when absent, Gradle needs one). Each editor saves first (table and settings: their save now
+  says if it saved; tile maps: a new map needs Save as). Game side: `-Djn.play=adventure|endless|title|map:<name>` read
+  in `App.begin` (debug mode, no autopilot) by `LiveFiles.play`; `EndlessMode(String map)`, `TitleMode.MAP`.
+  `gradlew run` forwards `-Djn.*`; a .bat gets `-Djn.play=map:arena` intact (`%*`).
 
 ## What didn't work
 - First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background

@@ -77,6 +77,9 @@ public abstract class App implements Host.Display {
     protected void begin() {
         screen = new TitleScreen(this);
         autoPilot = AutoPilot.fromProperties(this);
+        if (autoPilot == null) {
+            com.example.app.debug.LiveFiles.play(this);     // debug mode: an editor's Play button opens what it edits (5.4.8)
+        }
     }
 
     public AutoPilot getAutoPilot() {

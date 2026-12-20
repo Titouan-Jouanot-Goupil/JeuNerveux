@@ -13,6 +13,17 @@ import java.util.List;
 public class EndlessMode extends GameMode {
 
     public static final String MAP = "arena";
+    /** The classic map of this run: the arena, or in the debug mode another map an editor's Play button names (5.4.8). */
+    private final String map;
+
+    public EndlessMode() {
+        this(MAP);
+    }
+
+    /** Debug mode (an editor's Play button, -Djn.play=map:<name>): Endless on another classic map. */
+    public EndlessMode(String map) {
+        this.map = map;
+    }
     // From balance.properties since 5.3.2 ({@link #balance()}; the defaults there)
     public static double WAVE_TIME;
     public static final double CLEAR_DELAY = 4;
@@ -51,7 +62,7 @@ public class EndlessMode extends GameMode {
     @Override
     public void start() {
         bestBefore = Records.get().endlessBestScore;
-        w.gc.tileM.loadMap(MAP);
+        w.gc.tileM.loadMap(map);
         double cx = w.gc.tileM.getMaxWorldCol() / 2 * w.ts + w.ts / 2.0;
         double cy = w.gc.tileM.getMaxWorldRow() / 2 * w.ts + w.ts * 0.8;
         w.spawnPlayer(cx, cy, AdventureMode.SHAMAN_HP, AdventureMode.SHAMAN_DMG);
@@ -248,7 +259,7 @@ public class EndlessMode extends GameMode {
 
     @Override
     public GameMode freshCopy() {
-        return new EndlessMode();
+        return new EndlessMode(map);
     }
 
     @Override
