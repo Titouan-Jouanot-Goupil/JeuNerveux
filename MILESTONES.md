@@ -161,6 +161,7 @@ Each milestone is one commit; the version is in the commit message.
 | M152 | v5.3.3 | The tile map editor | Done |
 | M153 | v5.3.4 | The map editor taken out of the game | Done |
 | M154 | v5.4.0 | Swing retired: the game is libGDX only | Done |
+| M155 | v5.4.1 | The tile map editor's map list shows the open map | Done |
 
 ---
 
@@ -1606,6 +1607,14 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M155 — v5.4.1: the tile map editor's map list shows the open map
+
+The tile map editor's map list shows the map that is open (asked how to handle it, the user chose to fix it first as its own version, "Yes, as 5.4.1").
+- Opened on a named map, the list at the top of the tile map editor kept the first map's name (arena) whatever was open; it now shows the open map's name, and stays blank for a new map or a map file that is not in the list. Choosing a map in the list and cancelling over unsaved changes puts the list back on the open map.
+- FEATURE-LIVE-EDITORS.md: the four open questions answered (species looks re-baked in the background, a live world swap adapts the save, this fix, a Play button in each editor after the live work).
+
+Checks: offscreen on copies, opened on TitleScenery: the list shows TitleScenery (5.4.0: arena); a new map: blank (5.4.0: arena); a map picked in the list, a map file not listed, a map opened by its path: right each time; the tile map editor's harness (pencil, rectangle, fill, picker, layers, undo, redo, save, a new map) as in 5.3.3; the game jar builds (the game itself is unchanged).
 
 ## M154 — v5.4.0: swing retired: the game is libGDX only
 

@@ -363,8 +363,12 @@ public final class TileMapEditor {
         mapBox.setToolTipText("The project's maps");
         mapBox.addActionListener(e -> {
             String m = (String) mapBox.getSelectedItem();
-            if (m != null && (file == null || !mapPath(m).equals(file)) && keepChanges()) {
-                load(mapPath(m));
+            if (m != null && !samePath(mapPath(m), file)) {
+                if (keepChanges()) {
+                    load(mapPath(m));
+                } else {
+                    showInList();
+                }
             }
         });
         bar.add(mapBox);
@@ -492,11 +496,30 @@ public final class TileMapEditor {
             layer = 0;
             canvas.fit();
             title();
+            showInList();
             status.setText(p.getFileName() + ": " + g.cols + " x " + g.rows + ", " + g.layers + " layers"
                     + (g.problems.isEmpty() ? "" : ", " + g.problems.size() + " problems: " + g.problems.getFirst()));
         } catch (Exception e) {
             JOptionPane.showMessageDialog(frame, "Cannot read " + p + ": " + e.getMessage(), "Tile map editor", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    /** The map list shows the open map's name; blank for a map that is not one of the listed ones (opened elsewhere, new). */
+    private void showInList() {
+        int at = -1;
+        for (int i = 0; i < mapBox.getItemCount(); i++) {
+            if (samePath(mapPath(mapBox.getItemAt(i)), file)) {
+                at = i;
+                break;
+            }
+        }
+        if (mapBox.getSelectedIndex() != at) {
+            mapBox.setSelectedIndex(at);
+        }
+    }
+
+    private static boolean samePath(Path a, Path b) {
+        return a != null && b != null && a.toAbsolutePath().normalize().equals(b.toAbsolutePath().normalize());
     }
 
     private void openFile() {
@@ -517,6 +540,7 @@ public final class TileMapEditor {
             grid.save(p);
             file = p;
             title();
+            showInList();
             status.setText("Saved " + p);
         } catch (Exception e) {
             JOptionPane.showMessageDialog(frame, "Cannot save: " + e.getMessage(), "Tile map editor", JOptionPane.ERROR_MESSAGE);
@@ -574,6 +598,7 @@ public final class TileMapEditor {
         }
         canvas.fit();
         title();
+        showInList();
         status.setText("New map " + cols + " x " + rows + ": Save as... to keep it");
     }
 

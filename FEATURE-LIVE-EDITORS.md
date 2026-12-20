@@ -18,15 +18,22 @@ A save in any of the four editors shows in a running debug game, without restart
   and the jar unchanged for players.
 
 ## Current state
-- 2026-12-19: nothing built yet. The study below is done; next is step 1 of the plan.
+- 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). Next: step 1 of the plan as 5.4.2.
 - Live today: only `ui.properties` (5.3.1). `App.update` (core `screen/App.java:147`) calls `UiFile.poll(1.0 / 60)` while
   `DevMode.available()`; it checks the file's time once a second **on the game thread** and reads it there.
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
   - 2026-12-19: « write the handoff after answering, i will continue in a new session ».
+  - 2026-12-20, the open questions answered (picked from the options asked):
+    1. Species looks: « Re-bake in background » (debug only: the running game starts the `art` bake for the changed
+       species in a separate process, loads the new pictures when ready; stats switch at once).
+    2. World swap: « Adapt the save » (debug only: fog kept where the tile still exists, shaman and army to the nearest
+       walkable tile, a warning that the save now belongs to the new island).
+    3. Tile map editor map list: « Yes, as 5.4.1 » (its own milestone first; the live work starts at 5.4.2).
+    4. Play button in each editor: « Yes, after live work » (a milestone after the five live steps).
 - Already told the user (2026-12-19): no lag expected; spawn numbers, species and tile maps switch within a frame or two;
   the world map rebuilds in the background and swaps in at once, maybe with one short hitch.
-- Open questions: ask the user before deciding (memory rule "ask before deciding anything new"):
+- Open questions (answered 2026-12-20, see the decisions above; kept for their details):
   1. **Species looks.** Stats can change live. Colours, features, body and size come from the atlas baked at build time
      (`art` module, AtlasBake with the AWT sprite makers; desktop-gdx `GdxArt` reads it), and the game has no AWT.
      Options: (a) looks change at the next `gradlew run`, stats live (the simplest); (b) debug only, the running game
