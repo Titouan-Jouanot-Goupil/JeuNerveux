@@ -1,6 +1,7 @@
 package editors.settings;
 
 import editors.common.EditorConfig;
+import editors.common.Help;
 import editors.common.Play;
 
 import javax.swing.AbstractAction;
@@ -119,6 +120,7 @@ public final class SettingsEditor {
         JToolBar bar = new JToolBar();
         bar.setFloatable(false);
         JButton save = new JButton("Save");
+        save.setToolTipText("Writes the values (Ctrl+S); the file's comments and order stay");
         save.addActionListener(e -> save());
         JButton revert = new JButton("Revert");
         revert.setToolTipText("Reads the file again (drops the changes not saved)");
@@ -139,10 +141,12 @@ public final class SettingsEditor {
         bar.add(search);
         bar.add(Box.createHorizontalGlue());
         bar.add(new JLabel(panel.file().getFileName() + "  "));
+        Help help = Help.of(config, "settings");
+        bar.add(help.button(frame.getRootPane()));
 
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         frame.getContentPane().add(bar, BorderLayout.NORTH);
-        frame.getContentPane().add(panel, BorderLayout.CENTER);
+        frame.getContentPane().add(help.dock(panel), BorderLayout.CENTER);
         frame.getContentPane().add(status, BorderLayout.SOUTH);
         JComponent root = frame.getRootPane();
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ctrl S"), "save");
@@ -162,7 +166,8 @@ public final class SettingsEditor {
                 }
             }
         });
-        frame.setSize(980, 760);
+        // the help beside the form (5.4.10): the window wider by the help's width, so the form keeps its room
+        frame.setSize(Math.min(980 + (help.shown() ? 400 : 0), java.awt.Toolkit.getDefaultToolkit().getScreenSize().width - 40), 760);
         frame.setLocationRelativeTo(null);
         title();
         if (!Boolean.getBoolean("editors.offscreen")) {

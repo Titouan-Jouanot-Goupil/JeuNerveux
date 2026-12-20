@@ -1,6 +1,7 @@
 package editors.palette;
 
 import editors.common.EditorConfig;
+import editors.common.Help;
 import editors.common.Play;
 
 import javax.imageio.ImageIO;
@@ -190,18 +191,18 @@ public final class PaletteEditor {
         size.addChangeListener(e -> canvas.size = (Integer) size.getValue());
         tools.add(size);
         tools.addSeparator();
-        tools.add(button("Fit", e -> canvas.fit()));
-        tools.add(button("1:1", e -> canvas.zoomCentre(1 / canvas.scale())));
-        tools.add(button("Undo", e -> undo(true)));
-        tools.add(button("Redo", e -> undo(false)));
+        tools.add(tip(button("Fit", e -> canvas.fit()), "Shows the whole picture"));
+        tools.add(tip(button("1:1", e -> canvas.zoomCentre(1 / canvas.scale())), "One screen pixel a picture pixel"));
+        tools.add(tip(button("Undo", e -> undo(true)), "Ctrl+Z"));
+        tools.add(tip(button("Redo", e -> undo(false)), "Ctrl+Y"));
         tools.addSeparator();
         showUnknown.setToolTipText("Darkens every legend colour so the others stand out");
         showUnknown.addActionListener(e -> refreshOverlay());
         tools.add(showUnknown);
         tools.add(Box.createHorizontalGlue());
-        tools.add(button("Open...", e -> openOther()));
-        tools.add(button("Save", e -> save(file)));
-        tools.add(button("Save as...", e -> saveAs()));
+        tools.add(tip(button("Open...", e -> openOther()), "Opens another picture"));
+        tools.add(tip(button("Save", e -> save(file)), "Writes the picture (Ctrl+S)"));
+        tools.add(tip(button("Save as...", e -> saveAs()), "Writes the picture under another name"));
         if (Play.configured(config)) {
             JButton play = button("Play", e -> play());
             play.setToolTipText("Saves, then starts the game on the saved picture (play.command)");
@@ -248,6 +249,14 @@ public final class PaletteEditor {
         JTabbedPane side = new JTabbedPane();
         side.add("Legend", legendPane);
         side.add("Check", checkPane);
+        // 5.4.10: the help, a tab of its own beside the legend (F1 or the Help button go to it and back)
+        Help help = Help.of(config, "palette");
+        side.add("Help", help);
+        if (help.placedBy(on -> side.setSelectedComponent(on ? help : legendPane))) {
+            side.setSelectedComponent(help);
+        }
+        side.addChangeListener(e -> help.seen(side.getSelectedComponent() == help));
+        tools.add(help.button(frame.getRootPane()));
         side.setPreferredSize(new Dimension(380, 700));
 
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, canvas, side);
@@ -289,6 +298,11 @@ public final class PaletteEditor {
             b.setSelected(true);
             canvas.tool = t;
         });
+        return b;
+    }
+
+    private static JButton tip(JButton b, String tip) {
+        b.setToolTipText(tip);
         return b;
     }
 

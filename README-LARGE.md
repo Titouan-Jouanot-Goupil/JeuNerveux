@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.9.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.10.jar
 ```
 
 ### Launch options
@@ -1075,6 +1075,12 @@ live; its console is in `<config name>-play.log` of the system's temporary folde
 ends. The game's side: `-Djn.play=adventure | endless | title | map:<name>` (debug mode only, ignored with the
 autopilot): `.\gradlew.bat run -Djn.play=map:arena` opens Endless on the arena.
 
+**Help** (every editor, 5.4.10; the user: « add explanations on how to use the editors and what is expected ... in the
+editors ui directly »): F1 or the Help button shows, in the editor's window, how to use it and what the game expects of
+the file (zones, gates and roads of the island; the species ladder and what each column means; the UI's rules; the
+classic maps' sizes and layers), with what changes in a running debug game. It opens at an editor's first start and
+stays closed once closed (F1 again). JeuNerveux's part is `editors/configs/help/*.md`; keep it in step with the game.
+
 - **World map**: the legend of "World from a picture" (keys 1-9 and 0 for the first ten); pencil, brush, line,
   rectangle, fill, picker (right button); zoom with the wheel, move with the middle button or Space; undo. "Unknown
   colours" darkens the legend colours so stray ones stand out (the Legend tab counts them). **Check** writes the
@@ -1172,7 +1178,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.9.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.10.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1200,7 +1206,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.9.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.10.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

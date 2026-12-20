@@ -66,6 +66,19 @@ play.command = "{script:../../gradlew}" run -Dmygame.level={file}
 play.folder = ../..
 ```
 
+**Help** (every editor, 5.4.10): F1 or the Help button shows a help pane in the window (the palette editor: a Help tab
+beside Legend and Check). It opens at an editor's first start; once closed it stays closed for that config (the user's
+Java preferences) until F1 brings it back. Its first part, how to use the editor, ships with the editor
+(`src/main/resources/editors/common/help/`). Then the project's own part, from the config's `help` key: a text file
+(relative to the config) saying what the project expects of the file, in a small Markdown: `#` and `##` headings, `- `
+list items (a line indented under one goes on with it), blank lines between paragraphs, `**bold**`, `` `code` ``. The
+table editor adds its columns (type and `help.<column>`, also the headers' tooltips), the tile map editor its layers,
+empty tile and solid tiles.
+
+```properties
+help = help/level-mask.md
+```
+
 ### Palette
 
 | Key | Meaning |

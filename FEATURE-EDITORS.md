@@ -122,6 +122,12 @@ configs in `editors/configs`, the game reading `ui.properties` and `balance.prop
 
 - TableEditor: the JTable and its TableRowSorter are made before the file is read; `fireTableStructureChanged()`
   after `setRowSorter` tells both the rows and columns (before it, the sorter kept 0 rows: IndexOutOfBounds on edit).
+- 5.4.10 help in the window (the user: « add explanations on how to use the editors and what is expected ... in the
+  editors ui directly »): `common/Help`, a JEditorPane fed by a small Markdown (how-to in the jar under
+  `editors/common/help/`, so every editor jar carries it; the project's part from the config's `help`). Docked in a
+  JSplitPane (resize weight 1 keeps the help's 420 px); the palette editor, already with side tabs, gets a Help tab.
+  `show(boolean)` could not be the name: it overrides `Component.show(boolean)`, which `setVisible` calls. Inside the
+  table header's anonymous class, `table` is JTableHeader's own field: `TableEditor.this.table`.
 
 ## What didn't work
 - Writing the settings file with `Files.write(lines)`: every line got CRLF on Windows, so git saw the whole file changed.

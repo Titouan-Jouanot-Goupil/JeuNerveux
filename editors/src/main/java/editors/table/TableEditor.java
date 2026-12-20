@@ -2,6 +2,7 @@ package editors.table;
 
 import editors.common.Command;
 import editors.common.EditorConfig;
+import editors.common.Help;
 import editors.common.Play;
 import editors.settings.SettingsEditor;
 import editors.settings.SettingsPanel;
@@ -76,6 +77,7 @@ public final class TableEditor {
     private final JLabel status = new JLabel(" ");
     private final JTextField search = new JTextField(16);
     private final JTabbedPane tabs = new JTabbedPane();
+    private Help help;
     private final Model model = new Model();
     private final JTable grid = new JTable(model);
     private final TableRowSorter<Model> sorter = new TableRowSorter<>(model);
@@ -213,6 +215,8 @@ public final class TableEditor {
         }
         bar.add(Box.createHorizontalGlue());
         bar.add(new JLabel(table.file.getFileName() + "  "));
+        help = Help.of(config, "table").add(columnsHelp());
+        bar.add(help.button(frame.getRootPane()));
 
         grid.setRowSorter(sorter);
         model.fireTableStructureChanged();     // the table is read: the view and the sorter learn its rows and columns
@@ -221,6 +225,13 @@ public final class TableEditor {
         grid.setRowHeight(22);
         grid.putClientProperty("terminateEditOnFocusLost", true);
         grid.setDefaultRenderer(Object.class, new Cells());
+        grid.setTableHeader(new javax.swing.table.JTableHeader(grid.getColumnModel()) {
+            @Override
+            public String getToolTipText(java.awt.event.MouseEvent e) {
+                int v = columnAtPoint(e.getPoint());
+                return v < 0 ? null : columnTip(TableEditor.this.table.columns.get(grid.convertColumnIndexToModel(v)));
+            }
+        });
         grid.getTableHeader().setReorderingAllowed(false);
         columns();
         tabs.add(config.get("table.title", table.file.getFileName().toString()), new JScrollPane(grid));
@@ -236,7 +247,7 @@ public final class TableEditor {
 
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         frame.getContentPane().add(bar, BorderLayout.NORTH);
-        frame.getContentPane().add(tabs, BorderLayout.CENTER);
+        frame.getContentPane().add(help.dock(tabs), BorderLayout.CENTER);
         frame.getContentPane().add(status, BorderLayout.SOUTH);
         JComponent root = frame.getRootPane();
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ctrl S"), "save");
@@ -293,6 +304,25 @@ public final class TableEditor {
                 tc.setCellEditor(new DefaultCellEditor(new JComboBox<>(items.toArray(String[]::new))));
             }
         }
+    }
+
+    /** A column's header tooltip: its name, type and what the config says of it. */
+    private static String columnTip(Table.Column c) {
+        return "<html><b>" + esc(c.name) + "</b>: " + esc(c.typeText()) + (c.help.isEmpty() ? "" : "<br>" + esc(c.help)) + "</html>";
+    }
+
+    private static String esc(String s) {
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    }
+
+    /** The help's part made from the config: every column, its type and what it holds (5.4.10). */
+    private String columnsHelp() {
+        StringBuilder b = new StringBuilder("## Columns of this table\n\nRows are told apart by **" + table.columns.get(table.keyColumn).name
+                + "**: each value once. A column marked required cannot be left empty.\n\n");
+        for (Table.Column c : table.columns) {
+            b.append("- **").append(c.name).append("** (").append(c.typeText()).append(")").append(c.help.isEmpty() ? "" : ": " + c.help).append('\n');
+        }
+        return b.toString();
     }
 
     private void filter() {

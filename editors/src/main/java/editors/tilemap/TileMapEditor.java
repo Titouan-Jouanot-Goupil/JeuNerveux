@@ -1,6 +1,7 @@
 package editors.tilemap;
 
 import editors.common.EditorConfig;
+import editors.common.Help;
 import editors.common.Play;
 
 import javax.imageio.ImageIO;
@@ -413,14 +414,26 @@ public final class TileMapEditor {
             b.addActionListener(e -> canvas.repaint());
             bar.add(b);
         }
+        gridBox.setToolTipText("Draws the edges of the cells");
         solidBox.setToolTipText("Red: cells a walker cannot cross (a solid tile on any layer)");
         onlyBox.setToolTipText("Draws the chosen layer alone");
+        layerBox.setToolTipText("The layer you draw on (the tile list draws on it)");
+        for (Tool t : Tool.values()) {
+            toolButtons.get(t).setToolTipText(switch (t) {
+                case PENCIL -> "Click or drag: the chosen tile on the chosen layer";
+                case RECT -> "Drag from one corner to the other: a rectangle of the chosen tile";
+                case FILL -> "The area of the same tile on this layer";
+                case PICK -> "Takes the tile under the pointer on this layer (the right button does it with any tool)";
+            });
+        }
         bar.add(Box.createHorizontalGlue());
+        Help help = Help.of(config, "tilemap").add(layersHelp());
+        bar.add(help.button(frame.getRootPane()));
 
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         frame.getContentPane().add(bar, BorderLayout.NORTH);
         frame.getContentPane().add(left, BorderLayout.WEST);
-        frame.getContentPane().add(canvas, BorderLayout.CENTER);
+        frame.getContentPane().add(help.dock(canvas), BorderLayout.CENTER);
         frame.getContentPane().add(status, BorderLayout.SOUTH);
         keys();
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
@@ -443,6 +456,24 @@ public final class TileMapEditor {
         if (!Boolean.getBoolean("editors.offscreen")) {
             frame.setVisible(true);
         }
+    }
+
+    /** The help's part made from the config: this project's layers, empty tile and solid tiles (5.4.10). */
+    private String layersHelp() {
+        StringBuilder b = new StringBuilder("## This project's layers and tiles\n\n");
+        if (!layerNames.isEmpty()) {
+            b.append("- Layers, from the first up: **").append(String.join("**, **", layerNames)).append("**.\n");
+        }
+        b.append("- Tile ").append(empty).append(" (").append(name(empty)).append(") draws nothing above the first layer.\n");
+        if (!solid.isEmpty()) {
+            List<String> s = new ArrayList<>();
+            for (int id : new java.util.TreeSet<>(solid)) {
+                s.add(id + " " + name(id));
+            }
+            b.append("- Solid tiles, which walkers cannot cross (the Solid view): ").append(String.join(", ", s)).append(".\n");
+        }
+        b.append("- ").append(tiles.size()).append(" tiles in all, listed on the left with their id.\n");
+        return b.toString();
     }
 
     private ImageIcon icon(Tile t) {

@@ -170,6 +170,7 @@ Each milestone is one commit; the version is in the commit message.
 | M161 | v5.4.7 | World map live in a debug Adventure, the save adapted | Done |
 | M162 | v5.4.8 | A Play button in each editor | Done |
 | M163 | v5.4.9 | The hero panel no longer darkens the screen in fullscreen | Done |
+| M164 | v5.4.10 | Help inside each editor | Done |
 
 ---
 
@@ -1615,6 +1616,22 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M164 — v5.4.10: help inside each editor
+
+Each editor explains, in its own window, how to use it and what the game expects of its file (the user: "Can you add explanations on how to use the editors and what is expected. Add the explanations in the editors ui directly.").
+- **Help** (F1, or the Help button at the toolbar's right end) opens a help pane beside the work; in the world map editor it is a Help tab beside Legend and Check. It opens the first time an editor starts; once closed it stays closed for that editor until F1 brings it back.
+- First part, **how to use the editor**: the tools, mouse and keys, what the colours and marks mean, Check, Save and Play. It ships inside the editor, the same in every project.
+- Second part, **what JeuNerveux expects**, from `editors/configs/help/`:
+  - **World map:** zones between walls, the start, the route gates' order, boss arenas, side gates, roads, sea, the scale. Also what the builder fixes and how Check helps.
+  - **Balance:** the species ladder (rows of a zone from the weakest up), what each column holds, the spawn numbers, and the hand tuning that stays apart.
+  - **UI:** the tabs and the "what shows when" ticks (always, hut, F10, F12).
+  - **Classic maps:** the title screen's and the arena's sizes and layers.
+  - Each part also says what a save changes in a running debug game.
+- Read from the config: the balance editor lists every column with its type and meaning, and its column headers say the same when pointed at. The tile map editor lists its layers, empty tile and solid tiles. Buttons that had no tooltip have one.
+- The UI editor's window is wider while the help is open, so its form keeps its room.
+
+Checks: the four editors offscreen on the real configs, read only, pictured with the help and after F1 (hidden; the world map editor back on its Legend). Each help holds both parts, plus the generated one for the table and tile maps. Each whole help was rendered to proofread it. Closing is remembered for that config only, and F1 undoes it. Each editor jar carries the help texts. The editors still use no game class. The game jar builds and passes its scan.
 
 ## M163 — v5.4.9: the hero panel no longer darkens the screen in fullscreen
 
