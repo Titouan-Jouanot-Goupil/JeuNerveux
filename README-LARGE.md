@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.11.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.12.jar
 ```
 
 ### Launch options
@@ -170,7 +170,7 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | T | Talk to a rival bot shaman within 5 tiles (Adventure): alliance, hire, end the alliance, challenge (game paused) |
 | R (or the HUD button above the dash bar) | Order about rival shamans: ignore them (default; your army never attacks a bot, even a hostile one) or attack the non-allied bots within 12 tiles |
 | L | Rival shamans leaderboard (Adventure; also "Rival shamans" in the pause menu; the game keeps running): at a camp hut, debug mode or not; elsewhere only while the debug panel (F12) or the overlays (F10) are on, and it closes when you leave the hut (5.2.7, the user, #47; debug mode only from 4.20.1, #22). Its Power column only with F10 (4.20.50, the user) |
-| H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running). Each hero's card: level, kills, a health bar (on the field as it is now, in reserve full; a fallen hero the seconds before it comes back), Ready / Deployed; its health and attack numbers only with F10 (5.4.11, the user: « in true game never show stats, only bars »; `show.hero_stats`) |
+| H | Hero panel (one page per zone, discovered species only; deploy / recall heroes at a camp hut in Adventure; the game keeps running). Each hero's card: level, kills, Ready / Deployed (a fallen hero: the seconds before it comes back); its health and attack numbers only with F10, no bar in the true game (5.4.11-5.4.12, the user: « in true game never show stats », « The bars in heroe tab without F10 are useless »; `show.hero_stats`) |
 | U | Camp upgrades at a camp hut (Adventure, 4.20.13, #12): the Shaman Camp's upgrades without dying; this run's essence is spent first (game paused) |
 | B | Bestiary: every species found with its level, strength in the zone (only while the debug panel, F12, or overlays, F10, are on: #13, 4.20.24), its **army** stats (health and damage once tamed) only at a camp hut or with F10 (5.2.7, the user, #48, #49), killed and tamed counts; nothing else since 4.20.41 (#43); with the debug mode's F10 (4.20.45, the user) the wild stats, the pack size and the details of the hovered line come back (the game keeps running) |
 | M | Cycles minimap / world map (explored island, bosses seen) / hidden (the game keeps running) |
@@ -1178,7 +1178,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.11.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.12.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1206,7 +1206,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.11.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.12.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

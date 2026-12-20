@@ -20,8 +20,8 @@ import com.example.app.world.WorldBuilder;
 /**
  * Overlay (key H) to deploy or recall hero animals (Adventure: at a camp hut only), one page per zone: its regular species, then its elites, mini
  * bosses and boss. The game keeps running while it is open and shows behind it, darkened only behind the texts (5.2.9).
- * Each hero's card shows its health (5.4.11): a bar, as it is now on the field, full in reserve; its health and attack numbers with
- * F10 only (show.hero_stats), as no number shows in the true game (UI-10).
+ * With F10 (show.hero_stats) each hero's card also shows its health and attack (5.4.11); in the true game neither, as no number
+ * shows in play (UI-10).
  */
 public final class HeroPanel {
 
@@ -34,7 +34,6 @@ public final class HeroPanel {
     private static final Rgb LEGEND = Rgb.of(255, 140, 220);
     /** Health of a hero on the field: as the HUD's hero bars (healthy, hurt, near death). */
     private static final Rgb HP_OK = Rgb.of(120, 215, 120), HP_HURT = Rgb.of(240, 175, 70), HP_LOW = Rgb.of(240, 90, 80);
-    private static final Rgb HP_BACK = Rgb.of(60, 20, 20, 220);
     private static final Rgb ON_FIELD = Rgb.of(255, 225, 120);
 
     /** Page shown: the zone the creatures come from. */
@@ -76,7 +75,7 @@ public final class HeroPanel {
         // 5.2.9, the user ("the screen is darker everywhere... not good"): the dark only behind the texts and cards (4 a row
         // since 5.4.11, 102 high with their gap), and the footer
         Ui.frame(g, px, py, pw, ph);
-        Ui.strip(g, px, pw, py + 4, 116 + (known[page] + 3) / 4 * 102);
+        Ui.strip(g, px, pw, py + 4, 116 + (known[page] + 3) / 4 * (Shown.is("show.hero_stats", w) ? 102 : 90));
         Ui.strip(g, px, pw, py + ph - 30, 26);
         Ui.textCentered(g, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
                 gc.screenWidth / 2, py + 36, TextStyle.H2, Ui.GOLD);
@@ -110,11 +109,11 @@ public final class HeroPanel {
         Ui.textCentered(g, pageTitle, gc.screenWidth / 2, py + 114, TextStyle.BODY_BOLD, known[page] > 0 ? Ui.TEXT : Ui.MUTED);
 
         // Up to 16 species per zone (10 regular, 3 elites, 2 mini bosses, the boss): 4 columns of cards (5 narrower ones until
-        // 5.4.11, when the hero's health joined them, and with F10 its attack: the user, "we should see the current pv and attack
-        // of heroes")
-        int cols = 4, cw = 172, ch = 96, gap = 8, rowGap = 6;
-        int gx = px + (pw - (cols * cw + (cols - 1) * gap)) / 2, gy = py + 122;
+        // 5.4.11, when the hero's health and attack joined them with F10: the user, "we should see the current pv and attack of
+        // heroes"), taller while they show (show.hero_stats)
         boolean numbers = Shown.is("show.hero_stats", w);
+        int cols = 4, cw = 172, ch = numbers ? 96 : 84, gap = 8, rowGap = 6, last = ch - 6;
+        int gx = px + (pw - (cols * cw + (cols - 1) * gap)) / 2, gy = py + 122;
         int i = 0;
         for (AnimalType t : AnimalType.BY_ZONE) {
             if (t.zone != page || !w.isDiscovered(t)) {
@@ -137,7 +136,7 @@ public final class HeroPanel {
             // The name over the whole card; its kind (elite, mini boss, boss, legend) at the right of the last line
             Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, cw - 12), cx + 6, cy + 16, TextStyle.SMALL_BOLD, unlocked ? Ui.TEXT : Ui.MUTED);
             if (kind != null) {
-                Ui.textRight(g, t.kindLabel(), cx + cw - 6, cy + 90, TextStyle.SMALL_BOLD, kind);
+                Ui.textRight(g, t.kindLabel(), cx + cw - 6, cy + last, TextStyle.SMALL_BOLD, kind);
             }
             Sprite icon = g.art().animal(t, false, Art.V_NORMAL, 44, 0);
             Object old = g.getComposite();
@@ -147,7 +146,7 @@ public final class HeroPanel {
             g.drawImage(icon, cx + 4, cy + 22);
             g.setComposite(old);
 
-            // Beside the portrait: level, kills, health, attack; on the last line, in reserve or on the field
+            // Beside the portrait: level, kills (with F10 health and attack); on the last line, in reserve or on the field
             int tx = cx + 54, tw = cw - 60;
             int kills = r.kills[t.ordinal()];
             if (!unlocked) {
@@ -159,27 +158,26 @@ public final class HeroPanel {
                 String next = kills + "/" + HeroRoster.killsForLevel(t, Math.min(HeroRoster.MAX_LEVEL, lv + 1));
                 boolean room = g.stringWidth(TextStyle.SMALL, "Kills " + next) <= tw;      // thousands of kills: the numbers alone
                 Ui.text(g, lv >= HeroRoster.MAX_LEVEL ? "Max level" : room ? "Kills " + next : next, tx, cy + 48, TextStyle.SMALL, Ui.TEXT);
-                // Health: on the field as it is now, in reserve full; a fallen hero, the seconds before it comes back. In the true game a
-                // bar only (the user: "in true game never show stats, only bars", UI-10); with F10 (show.hero_stats) the health and
-                // attack numbers, on the field as they are now (staff, buffs), in reserve as they would be deployed
+                // A fallen hero: the seconds before it comes back. With F10 only (show.hero_stats) its health and attack: on the field
+                // as they are now (staff, buffs), in reserve as it would be deployed. No number and no bar in the true game (the user:
+                // "in true game never show stats, only bars", UI-10; then "The bars in heroe tab without F10 are useless")
                 Unit u = r.unitOf(t);
                 boolean onField = deployed && u != null && !u.dead;
-                double respawn = r.respawnLeft(t), ratio = onField ? u.hpRatio() : 1;
-                Rgb health = ratio > 0.5 ? HP_OK : ratio > 0.25 ? HP_HURT : HP_LOW;
+                double respawn = r.respawnLeft(t);
                 if (deployed && !onField && respawn > 0) {
                     Ui.text(g, "Back in " + (int) Math.ceil(respawn) + "s", tx, cy + 62, TextStyle.SMALL, ON_FIELD);
-                } else if (!numbers) {
-                    Ui.bar(g, tx, cy + 54, tw, 12, ratio, health, HP_BACK);
-                } else if (onField) {
-                    line(g, "HP ", Text.num(Math.max(0, u.hp)) + "/" + Text.num(u.maxHp), tx, cy + 62, tw, health);
-                } else {
+                } else if (numbers && onField) {
+                    double ratio = u.hpRatio();
+                    line(g, "HP ", Text.num(Math.max(0, u.hp)) + "/" + Text.num(u.maxHp), tx, cy + 62, tw,
+                            ratio > 0.5 ? HP_OK : ratio > 0.25 ? HP_HURT : HP_LOW);
+                } else if (numbers) {
                     line(g, "HP ", Text.num(r.heroHp(t)), tx, cy + 62, tw, Ui.TEXT);
                 }
                 if (numbers) {
                     line(g, "Atk ", Text.num(onField ? u.effectiveDamage() : r.heroDmg(t)), tx, cy + 76, tw, Ui.TEXT);
                 }
                 // In reserve or on the field (fallen: the seconds before it comes back are on the health line)
-                Ui.text(g, deployed ? "Deployed" : "Ready", cx + 6, cy + 90, TextStyle.SMALL, deployed ? ON_FIELD : Ui.MUTED);
+                Ui.text(g, deployed ? "Deployed" : "Ready", cx + 6, cy + last, TextStyle.SMALL, deployed ? ON_FIELD : Ui.MUTED);
             }
 
             if (hover && gc.mouseH.leftClickClicked && canChange) {

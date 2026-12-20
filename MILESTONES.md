@@ -172,6 +172,7 @@ Each milestone is one commit; the version is in the commit message.
 | M163 | v5.4.9 | The hero panel no longer darkens the screen in fullscreen | Done |
 | M164 | v5.4.10 | Help inside each editor | Done |
 | M165 | v5.4.11 | Hero health on the hero cards | Done |
+| M166 | v5.4.12 | No health bar on the hero cards outside F10 | Done |
 
 ---
 
@@ -1617,6 +1618,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M166 — v5.4.12: no health bar on the hero cards outside F10
+
+The hero panel (H) no longer shows a health bar in the true game (the user: "The bars in heroe tab without F10 are useless btw, they don't tell us anything").
+- In the true game a hero's card shows its level, kills (or "Max level"), Ready / Deployed and its kind; a fallen hero shows the seconds before it comes back. No bar and no number (GitHub #43: no stats in play).
+- With F10 nothing changes: each card shows the hero's health and attack in the game's short numbers, as in 5.4.11 (`show.hero_stats = f10`).
+- Without the bar the cards are shorter again in the true game (84 px, 96 with F10).
+
+Checks: pictures of zone 1 (5 deployed: one at 40 %, one at 15 %, one fallen) in the true game (no bar; the fallen lynx "Back in 30s") and with F10 (the cards pixel-identical to 5.4.11; only the F10 overlay's live text differs). No gameplay change: seeded 90 s bench, 45/45 fingerprints as 5.4.1. The jar builds.
 
 ## M165 — v5.4.11: hero health on the hero cards
 
