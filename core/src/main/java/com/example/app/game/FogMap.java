@@ -71,6 +71,27 @@ public final class FogMap {
         return (layer[i >>> 6] & (1L << (i & 63))) != 0;
     }
 
+    /**
+     * Debug mode, a world.png saved while the game runs (5.4.7, the user: "Adapt the save"): this explored map on another
+     * island, explored and glimpsed where its cells are inside both, dark elsewhere.
+     */
+    public FogMap movedTo(int tileCols, int tileRows, String newWorldId) {
+        FogMap f = new FogMap(tileCols, tileRows, newWorldId);
+        for (int cy = 0; cy < Math.min(rows, f.rows); cy++) {
+            for (int cx = 0; cx < Math.min(cols, f.cols); cx++) {
+                int i = cx + cy * cols, j = cx + cy * f.cols;
+                if ((bits[i >>> 6] & (1L << (i & 63))) != 0) {
+                    f.bits[j >>> 6] |= 1L << (j & 63);
+                    f.explored++;
+                }
+                if ((glimpsed[i >>> 6] & (1L << (i & 63))) != 0) {
+                    f.glimpsed[j >>> 6] |= 1L << (j & 63);
+                }
+            }
+        }
+        return f;
+    }
+
     /** Reveal every cell whose center is within `radius` tiles of (tileX, tileY). True if something new was seen. */
     public boolean reveal(double tileX, double tileY, double radius) {
         return mark(bits, tileX, tileY, radius);

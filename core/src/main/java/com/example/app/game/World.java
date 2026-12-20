@@ -1460,9 +1460,10 @@ public class World {
 
     /**
      * Debug mode, a classic map saved while it shows (5.4.6): every creature inside the map and off blocking tiles, moved to
-     * the nearest tile it can stand on (40 tiles around at most, else only kept inside). Returns how many moved.
+     * the nearest tile it can stand on (maxTiles around at most, else only kept inside). Returns how many moved.
+     * 5.4.7: a world.png saved while it shows too.
      */
-    public int unstick() {
+    public int unstick(int maxTiles) {
         int moved = 0;
         double ww = gc.tileM.getWorldWidth(), wh = gc.tileM.getWorldHeight();
         for (Unit u : units) {
@@ -1474,7 +1475,7 @@ public class World {
             u.y = y;
             int c0 = (int) (x / ts), r0 = (int) (y / ts);
             search:
-            for (int d = 0; d <= 40; d++) {
+            for (int d = 0; d <= maxTiles; d++) {
                 for (int i = -d; i <= d; i++) {
                     // the ring at distance d: top and bottom rows, then the sides
                     if (standOn(u, c0 + i, r0 - d, ww, wh) || standOn(u, c0 + i, r0 + d, ww, wh)

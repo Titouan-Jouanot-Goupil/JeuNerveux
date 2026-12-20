@@ -354,6 +354,11 @@ public final class SaveData {
     // ------------------------------------------------------------------ FOG OF WAR
 
     /** Explored map of this save on `world` (loaded once; a different world starts a new fog). */
+    /** Debug mode (5.4.7): the explored map moved to a new island (written by the next save). */
+    public void replaceFog(FogMap f) {
+        fog = f;
+    }
+
     public FogMap fog(WorldInfo world) {
         if (fog != null && fog.worldId.equals(world.layoutHash)) {
             return fog;

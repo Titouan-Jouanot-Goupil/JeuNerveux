@@ -4,6 +4,7 @@ import com.example.app.core.UiFile;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Balance;
 import com.example.app.game.World;
+import com.example.app.screen.App;
 import com.example.app.tile.TileManager;
 import com.example.app.tile.TileMap;
 
@@ -46,6 +47,8 @@ public final class LiveFiles {
     /** What was read, waiting for the game thread. */
     private static final ConcurrentLinkedQueue<Consumer<World>> ready = new ConcurrentLinkedQueue<>();
     private static boolean started;
+    /** The game (a live world swap starts the run again on the new island). */
+    private static App app;
     private static Thread thread;
     /**
      * After a file is applied, the longest time between two steps in the next second, reported (EDIT-07, the user: "will
@@ -53,6 +56,7 @@ public final class LiveFiles {
      */
     private static long lastStep, watchUntil, secondStart;
     private static double longestMs, beforeMs, secondMax, lastSecondMax;
+    private static int stepsAfter;
     private static String watched;
 
     private LiveFiles() {
@@ -88,6 +92,11 @@ public final class LiveFiles {
         return null;
     }
 
+    /** The game, once it stepped. */
+    static App app() {
+        return app;
+    }
+
     /** Off the game thread (debug.LiveArt): something to do on the game thread at its next step. */
     static void later(Consumer<World> r) {
         ready.add(r);
@@ -97,7 +106,8 @@ public final class LiveFiles {
      * Game thread, every step: starts the watcher the first time the debug mode is available, applies what was read to
      * the game and its world now (null on a screen without one).
      */
-    public static void step(World world) {
+    public static void step(App game, World world) {
+        app = game;
         if (!started) {
             if (!DevMode.available()) {
                 return;
@@ -118,6 +128,10 @@ public final class LiveFiles {
         secondMax = Math.max(secondMax, gap);
         if (watchUntil != 0) {
             longestMs = Math.max(longestMs, gap);
+            stepsAfter++;
+            if (gap > 40) {
+                System.out.println(String.format(Locale.ROOT, "[LIVE] %s: a frame of %.1f ms, %d steps after", watched, gap, stepsAfter));
+            }
             if (now >= watchUntil) {
                 System.out.println(String.format(Locale.ROOT, "[LIVE] %s: longest frame in the second after: %.1f ms (before: %.1f ms)",
                         watched, longestMs, beforeMs));
@@ -128,12 +142,14 @@ public final class LiveFiles {
         for (Consumer<World> r; (r = ready.poll()) != null; ) {
             r.accept(world);
         }
+        LiveWorld.step(world);
     }
 
     /** Game thread: a file was just applied; its next second's longest frame is reported (one at a time). */
     static void measureFrom(String name) {
         if (watchUntil == 0) {
             watched = name;
+            stepsAfter = 0;
             longestMs = 0;
             beforeMs = Math.max(lastSecondMax, secondMax);
         } else if (!watched.contains(name)) {
@@ -172,6 +188,11 @@ public final class LiveFiles {
                 System.out.println("[LIVE] maps: cannot be listed (" + e.getMessage() + ")");
             }
         }
+        // The world map editor: Adventure's island (5.4.7), built again in the background, then swapped in, the save adapted
+        Path world = project("jn.world", "maps/world.png");
+        if (world != null) {
+            watch("world.png", world, Files::readAllBytes, (bytes, w) -> LiveWorld.build(bytes));
+        }
         if (watches.isEmpty()) {
             return;
         }
@@ -203,7 +224,7 @@ public final class LiveFiles {
         TileManager.useLive(name, map);
         if (w != null && w.gc.tileM.shows(name)) {
             w.gc.tileM.setTileMap(map.copy());
-            int moved = w.unstick();
+            int moved = w.unstick(40);
             System.out.println("[MAP] " + name + " read again: on screen now (" + map.getMaxCol() + " x " + map.getMaxRow() + ")"
                     + (moved > 0 ? ", " + moved + " creature" + (moved > 1 ? "s" : "") + " moved off its walls" : ""));
         } else {

@@ -71,8 +71,40 @@ public final class WorldStore {
         return hash(bytes, String.valueOf(WorldBuilder.LAYOUT_VERSION).getBytes());
     }
 
+    /**
+     * Debug mode: the island built from a world.png saved while the game runs (5.4.7, debug.LiveWorld), used instead of the
+     * picture's for the rest of the run. Null without the debug mode. Set on the game thread.
+     */
+    private static volatile WorldInfo live;
+
+    /** Debug mode, game thread: the island of a live world.png save, used from now on. */
+    public static void useLive(WorldInfo info) {
+        live = info;
+    }
+
+    /** Debug mode: the island the game uses now (a live one, else the picture's if built), never built here; or null. */
+    public static WorldInfo current() throws IOException {
+        WorldInfo l = live;
+        return l != null ? l : cached(WORLD, pictureHash(pictureBytes()));
+    }
+
+    /** Debug mode, off the game thread: an island built from these picture bytes into the cache folder `name` (seconds). */
+    public static WorldInfo buildLive(byte[] bytes, String name, java.util.List<String> report) throws IOException {
+        Pixels img = Pixels.png().read(bytes);
+        return WorldBuilder.build(img, WorldFormat.worldDir(name), pictureHash(bytes), layoutHash(bytes), null, report);
+    }
+
+    /** The layout id an island built from these picture bytes would have. */
+    public static String layoutOf(byte[] bytes) {
+        return layoutHash(bytes);
+    }
+
     /** The adventure world if it is already built from the current picture, else null. */
     public static WorldInfo cachedWorld() throws IOException {
+        WorldInfo l = live;
+        if (l != null) {
+            return l;
+        }
         return cached(WORLD, pictureHash(pictureBytes()));
     }
 
@@ -87,7 +119,7 @@ public final class WorldStore {
 
     /** Cached world, or built now (blocking). */
     public static WorldInfo ensureWorld() throws IOException {
-        WorldInfo info = cachedWorld();
+        WorldInfo info = cachedWorld();     // a live island (debug mode) first
         return info != null ? info : buildWorld(null, new java.util.ArrayList<>());
     }
 

@@ -167,6 +167,7 @@ Each milestone is one commit; the version is in the commit message.
 | M158 | v5.4.4 | Species saved in the balance editor show live | Done |
 | M159 | v5.4.5 | Species looks re-baked live in a debug game | Done |
 | M160 | v5.4.6 | Classic tile maps live in a debug game | Done |
+| M161 | v5.4.7 | World map live in a debug Adventure, the save adapted | Done |
 
 ---
 
@@ -1612,6 +1613,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M161 — v5.4.7: world map live in a debug Adventure, the save adapted
+
+Adventure's island follows a world map saved in the world map editor while a debug game runs, the save adapted to it (live editor saves, step 5; the user chose "Adapt the save").
+- **world.png live**: the island is built again in the background, as at a start (2-3 s, play goes on). Then, between two frames, a run in progress is kept as "Save and quit" keeps it and goes on at once on the new island, with one short hitch (one frame of about 50 ms).
+- **The save adapted**: it now belongs to the new island, and the console says so (`[WORLD] warning: save slot 1 now belongs to the new island ...`). Its explored map is kept where it is still inside the island; the old island's side gates are closed; the run stays where it stands. At its first step the shaman, the army and every creature standing on ground that is no longer walkable are moved to the nearest walkable tile.
+- Not in a run (title screen, Endless): the new island is used the next time Adventure starts, and the save is adapted at once.
+- A picture that cannot be built leaves the island as it is; the same picture saved again builds nothing. One build at a time: saves made meanwhile are built after it, from the newest picture.
+- The live islands are built into their own cache folders (`worlds/world-live0` and `world-live1` in the game folder, in turn), never over the one in use.
+- Every live save now also names any frame over 40 ms in the second after it.
+- README-LARGE (Live saves), FEATURE-LIVE-EDITORS.md.
+
+Checks: Adventure bench at 60 FPS on a copy of world.png, saved while playing at the start of the island: the start dot moved and the old start turned to water: built in 2.3 s, swapped in 14-18 ms, the warning printed (135 explored cells kept), the shaman moved from tile 237,1610 to 239,1603 (the frame shows it on the new shore). Back as shipped: the run resumed at 239,1603, 150 explored cells kept. A broken picture: refused, island kept; the same picture again: nothing built. On the title screen: kept for the next Adventure start, the save adapted. The frame holding the swap: 48-59 ms, then the bench's usual frames. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. The jar builds and passes its scan.
 
 ## M160 — v5.4.6: classic tile maps live in a debug game
 

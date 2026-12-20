@@ -21,9 +21,11 @@ A save in any of the four editors shows in a running debug game, without restart
 - 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). 5.4.2 done: step 1, the watcher
   (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. 5.4.4
   done: step 3's stats, `creatures.csv` live. 5.4.5 done: the looks re-baked in the background (question 1's
-  answer). 5.4.6 done: classic tile maps. Next: 5.4.7 world map, 5.4.8 the editors' Play buttons (question 4).
+  answer). 5.4.6 done: classic tile maps. 5.4.7 done: the world map
+  (question 2's answer). Next: 5.4.8 the editors' Play buttons (question 4), then the final checks.
 - Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats at once, looks about half a second later),
-  `maps/*` (the map on screen at once, the others when they next open). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
+  `maps/*` (the map on screen at once, the others when they next open), `maps/world.png` (built in the background,
+  then the run goes on on the new island with the save adapted). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
   `DevMode.available()` and runs what the watcher read. `UiFile.poll` is gone (`UiFile.read` off the thread, `apply` on it).
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
@@ -162,6 +164,17 @@ A save in any of the four editors shows in a running debug game, without restart
   `World.unstick()` (each unit kept inside, then moved to the nearest tile ring by ring where `isBlocked` is false, 40
   tiles at most). Every non-png file of the maps folder at start is watched (`-Djn.maps=<folder>`). Measured: read
   1.9-3.1 ms, applied 0.2-4.8 ms, the second after 16.9-18.0 ms at 60 FPS.
+- 5.4.7 world: the watcher reads the bytes; `LiveWorld.build` (MIN_PRIORITY thread, one at a time, the newest picture
+  next) skips a picture of the same layout id, else `WorldStore.buildLive(bytes, "world-live0|1")` (2.2-3.1 s for
+  1874 x 1874 while the game runs); then `LiveWorld.swap` on the game thread: in a run (Adventure on a PlayScreen, the
+  shaman alive, not ending) `saveRun()`; `adapt`: `FogMap.movedTo` (cells inside both), side gates closed and
+  `gatesWorld` set to the new layout id (so `AdventureMode.start` does not send the run to its waystone), guard and
+  elite timers zeroed, `save.save()`; `WorldStore.useLive(info)` (`cachedWorld`, `ensureWorld`, `current` return it);
+  in a run `app.startRun(new AdventureMode())` (resume on the new island). The first step of the next Adventure world
+  (not the one on screen at the swap) runs `World.unstick(200)`. The builder thread waits for the swap before the next
+  build, so the two folders never change while in use. `LiveFiles.step(app, world)` keeps the App for it.
+  Measured: swap 14-22 ms; the frame holding it 48-59 ms; the shaman moved 237,1610 -> 239,1603 when the start became
+  water; fingerprints unchanged.
 
 ## What didn't work
 - First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background
@@ -169,6 +182,12 @@ A save in any of the four editors shows in a running debug game, without restart
   own line before a backgrounded edit script.
 - Reading a failed bake's output as UTF-8: Java's own messages are in the Windows code page ("Causé par"), so the
   reason read "Input length = 1". Decoded with `native.encoding` since.
+- World swap, first try: `LiveWorld.step` ran in the same step as the swap, on the world being left (the screen switches
+  at the next step), so it moved the old run's shaman with the new island's tiles; the new run's shaman stayed in the
+  water (the bench's `[AP] units in solid tiles: army=1`). It now skips the world on screen at the swap.
+- A test picture with water around the start (not over it) changed the island's scale (2800 x 2800 instead of
+  1874): the builder sizes the island from the picture, so the shaman's tile landed on dry ground elsewhere. Moving
+  the start dot kept the scale.
 
 ## Untested ideas
 - Watch with `java.nio.file.WatchService` instead of polling times: fewer checks, but Windows sends several events for
