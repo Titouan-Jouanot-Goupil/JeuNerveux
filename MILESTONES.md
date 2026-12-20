@@ -169,6 +169,7 @@ Each milestone is one commit; the version is in the commit message.
 | M160 | v5.4.6 | Classic tile maps live in a debug game | Done |
 | M161 | v5.4.7 | World map live in a debug Adventure, the save adapted | Done |
 | M162 | v5.4.8 | A Play button in each editor | Done |
+| M163 | v5.4.9 | The hero panel no longer darkens the screen in fullscreen | Done |
 
 ---
 
@@ -1614,6 +1615,14 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M163 — v5.4.9: the hero panel no longer darkens the screen in fullscreen
+
+The hero panel no longer darkens the whole screen in fullscreen (the user: "When we show the heroe tab windowed there is no shadow, when we do the same fullscreen there is a shadow over the whole screen : bad").
+- In fullscreen, or any window larger than the game, the frame is drawn at the game's size and then copied, scaled, to the screen. That copy kept the see-through of the last picture drawn in the frame. With a locked hero in the panel, that picture is the hero's faded card (30%), so the whole frame showed at 30% over black.
+- The copy now always draws the frame as it is, opaque.
+
+Checks: the menu pictures in a 1920 x 1080 window (the fullscreen path) and in the normal window. Scaled, the ground under the hero panel was 33.8 bright before and 113.6 after (113.5 with no panel open). The windowed pictures (game, heroes, bestiary, achievements) and the scaled game picture are pixel-identical to 5.4.8. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. The jar builds and passes its scan. HANDOFF-PHONE.md's Git line (phone pushed up to 5.4.8) goes with this commit.
 
 ## M162 — v5.4.8: a Play button in each editor
 

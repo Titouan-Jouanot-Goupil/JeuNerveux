@@ -3,6 +3,7 @@ package com.example.app.gdx;
 import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
@@ -134,9 +135,14 @@ final class GdxGame extends ApplicationAdapter {
         screenCamera.setToOrtho(false, bw, bh);
         batch.setProjectionMatrix(screenCamera.combined);
         batch.begin();
+        // 5.4.9, the user ("fullscreen there is a shadow over the whole screen: bad"): the frame copied as it is, whatever
+        // colour or see-through the frame's last picture left on the batch (a locked hero's card at 30% darkened it all)
+        batch.setPackedColor(Color.WHITE_FLOAT_BITS);
+        batch.disableBlending();
         // The frame buffer's first row is the frame's bottom: v from 0 at the bottom to 1 at the top
         batch.draw(t, (bw - dw) / 2f, (bh - dh) / 2f, dw, dh, 0, 0, 1, 1);
         batch.end();
+        batch.enableBlending();
     }
 
     /**
