@@ -20,9 +20,9 @@ A save in any of the four editors shows in a running debug game, without restart
 ## Current state
 - 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). 5.4.2 done: step 1, the watcher
   (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. 5.4.4
-  done: step 3's stats, `creatures.csv` live. Next: 5.4.5 the looks re-baked (question 1's answer), then 5.4.6 tile maps,
-  5.4.7 world map, 5.4.8 the editors' Play buttons (question 4).
-- Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats, not looks). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
+  done: step 3's stats, `creatures.csv` live. 5.4.5 done: the looks re-baked in the background (question 1's
+  answer). Next: 5.4.6 tile maps, 5.4.7 world map, 5.4.8 the editors' Play buttons (question 4).
+- Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats at once, looks about half a second later). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
   `DevMode.available()` and runs what the watcher read. `UiFile.poll` is gone (`UiFile.read` off the thread, `apply` on it).
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
@@ -107,6 +107,9 @@ A save in any of the four editors shows in a running debug game, without restart
 - Creature pictures are in the atlas baked at build time by `art` (AtlasBake, AWT); the game jar has no AWT
   (desktop-gdx compiles with `--limit-modules java.base`, `gameJar` refuses AWT, Swing, ImageIO, Java Sound).
 - WorldBuilder on the 1024 x 1024 world.png: about 4 s from the release jar (FEATURE-EDITORS.md).
+- The art module is built by `gradlew run` (desktop-gdx's bakeAtlas needs it): `art/build/classes/java/main` in the
+  project. A tree that never ran it has no `art/build` (this one did not on 2026-12-20): then new looks wait for the
+  next start. Benches pass `-Djn.artClasses=<snapshot>/art/build/classes/java/main` (build/bench/gsrc).
 - The editors save `creatures.csv` and `balance.properties` changing only the edited lines, line endings kept.
 - Bench at 60 FPS (gfps.sh, AJ1, zone 4 idle; 2026-12-20): worst frame per 2 s is 2-8 ms, with spikes of 13-75 ms at the
   same times in runs with and without edits (region loading): judge a live apply by the window that holds it, against a
@@ -137,11 +140,25 @@ A save in any of the four editors shows in a running debug game, without restart
   BotShaman, SaveData, World); a removed one stays in its place in `ORDER`.
 - Measuring frames: `LiveFiles` prints the longest step-to-step time in the second after an apply and in the second
   before. The bench's `[AP] worst` (every 2 s, the last 1-s window) misses half the seconds.
+- 5.4.5 looks: `AnimalType.reload` returns the species whose look key changed (body, colours, sorted features, tint,
+  size, boss, behavior); `debug/LiveArt.bake` runs `tools.AtlasBake --species <ids> <tmp>` in a separate java (the
+  game's own java; class path: the project's src/main/resources, the art classes, the game's class path;
+  `-Djn.creatures=<a copy of the saved file>`), MIN_PRIORITY daemon thread, one bake at a time (saves meanwhile join the
+  next round, from the newest file). The species mode writes only those species, pages cropped to their height (the
+  full bake is unchanged: atlas byte-identical). `Art.loadSpecies(dir)` (GdxArt: sprites.txt and the PNGs decoded into
+  Pixmaps, off the game thread) then `Art.useSpecies(loaded, types)` between two frames: the new pages appended to
+  the atlas pages, the species' old keys and cut sprites dropped, so the next draw cuts the new ones.
+  Measured (bench 60 FPS, zone 3): baked in 0.4 s for 1-3 species, swapped in 0.38-0.82 ms, the second after 17.5-25.7 ms
+  (the bench's own spikes, 17-50 ms, come every few seconds with no edit). Frames show the new colours.
+- `DevTools.runWorldPicture` (Tools tab) runs SampleWorldImage with the art classes too (`LiveArt.artClasspath`); it
+  could not start since 5.4.0 moved the AWT tools to the art module.
 
 ## What didn't work
 - First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background
   subshell), so the game got `-Djn.ui=/ui.properties` and watched the project's own file. Set shell variables on their
   own line before a backgrounded edit script.
+- Reading a failed bake's output as UTF-8: Java's own messages are in the Windows code page ("Causé par"), so the
+  reason read "Input length = 1". Decoded with `native.encoding` since.
 
 ## Untested ideas
 - Watch with `java.nio.file.WatchService` instead of polling times: fewer checks, but Windows sends several events for

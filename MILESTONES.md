@@ -165,6 +165,7 @@ Each milestone is one commit; the version is in the commit message.
 | M156 | v5.4.2 | Editor saves watched off the game thread | Done |
 | M157 | v5.4.3 | Spawn numbers saved in the balance editor show live | Done |
 | M158 | v5.4.4 | Species saved in the balance editor show live | Done |
+| M159 | v5.4.5 | Species looks re-baked live in a debug game | Done |
 
 ---
 
@@ -1610,6 +1611,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M159 — v5.4.5: species looks re-baked live in a debug game
+
+A species' new looks show in the running debug game too, about half a second after the save (live editor saves, step 3: looks; the user chose "Re-bake in background").
+- **Looks re-baked in the background**: when a save of the species table changes a species' colours, body, features, tint or size, the running debug game bakes that species' pictures again in a separate process (the art module, the same sprite makers as the build), then swaps them in between two frames. Its stats change at once, its pictures a moment later; the game itself never uses AWT.
+- One bake at a time; saves made during a bake are baked together after it, from the newest file. A change to stats only bakes nothing.
+- The console: `[ART] new looks of fennec (baked in 0.4 s, swapped in 0.82 ms)`. Without the art module built in the project (`gradlew run` builds it), the new looks come at the next start, and it says so; a bake that fails keeps the pictures and says why.
+- The build's full atlas is unchanged (byte for byte).
+- Fixed: the debug Tools tab's world picture (SampleWorldImage) could not start since 5.4.0 (its tool moved to the art module); it runs with the art module's classes again.
+- README-LARGE (Live saves, Debug panel), FEATURE-LIVE-EDITORS.md.
+
+Checks: Adventure bench at 60 FPS on a copy of the species table, saved while playing in the desert: fennecs blue, then a cyan light colour and horns, the sand wyrm bigger, camels red, then back as shipped. Each bake took 0.4 s and swapped in 0.4-0.8 ms; captured frames show the new colours. The longest frame in the second after each save was 17.5-25.7 ms, within the bench's own spikes (17-50 ms every few seconds with no edit). Art module missing: "at the next start". A bake that fails: pictures kept, reason shown. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. The Tools tab's world picture written again (and a clear message without the art module). The jar builds and passes its scan.
 
 ## M158 — v5.4.4: species saved in the balance editor show live
 

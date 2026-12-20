@@ -47,11 +47,21 @@ public final class AtlasBake {
 
     private final List<Entry> entries = new ArrayList<>();
     private int mirrored;
+    /** Pages cut below their last shelf (the species of a live save, 5.4.5: small files for the running game to read). */
+    private boolean crop;
 
     public static void main(String[] args) throws IOException {
         System.setProperty("java.awt.headless", "true");     // as the libGDX build ran the makers (5.2.0-5.2.3)
         AtlasBake bake = new AtlasBake();
-        bake.creatures();
+        if (args.length == 3 && args[0].equals("--species")) {
+            // Debug mode (5.4.5, FEATURE-LIVE-EDITORS.md; the user chose "Re-bake in background"): the running game asks for
+            // the pictures of the species whose looks a live save of creatures.csv changed (-Djn.creatures=<the file>)
+            bake.creatures(java.util.Set.of(args[1].split(",")));
+            bake.crop = true;
+            bake.write(Path.of(args[2], "atlas"));
+            return;
+        }
+        bake.creatures(null);
         bake.shaman();
         bake.sky();
         bake.tiles();
@@ -80,9 +90,12 @@ public final class AtlasBake {
         return u.px;
     }
 
-    /** Every creature at every size its data gives: wild, tamed, hero, a splitter's copies, the panels' icons. */
-    private void creatures() {
+    /** Every creature (or those of `only`) at every size its data gives: wild, tamed, hero, a splitter's copies, the panels' icons. */
+    private void creatures(java.util.Set<String> only) {
         for (AnimalType t : AnimalType.values()) {
+            if (only != null && !only.contains(t.id)) {
+                continue;
+            }
             TreeSet<Integer> unit = new TreeSet<>(), icon = new TreeSet<>();
             boolean split = Behaviors.kindOf(t) == Behaviors.SPLITTER;
             double tamedRatio = t.tamedSize() / t.size;
@@ -209,6 +222,7 @@ public final class AtlasBake {
         List<Entry> order = new ArrayList<>(entries);
         order.sort(Comparator.comparingInt((Entry e) -> -e.small.getHeight()).thenComparing(Entry::key));
         List<BufferedImage> pages = new ArrayList<>();
+        List<Integer> used = new ArrayList<>();
         StringBuilder index = new StringBuilder("# key page x y width height scale (AtlasBake, 5.2.4)\n");
         BufferedImage page = null;
         int x = 0, y = 0, shelf = 0, pixels = 0;
@@ -222,10 +236,12 @@ public final class AtlasBake {
             if (page == null || y + h > PAGE) {
                 page = new BufferedImage(PAGE, PAGE, BufferedImage.TYPE_INT_ARGB);
                 pages.add(page);
+                used.add(0);
                 x = 0;
                 y = 0;
                 shelf = 0;
             }
+            used.set(pages.size() - 1, Math.max(used.getLast(), y + h));
             page.setRGB(x, y, w, h, e.small.getRGB(0, 0, w, h, null, 0, w), 0, w);
             index.append(e.key).append(' ').append(pages.size() - 1).append(' ').append(x).append(' ').append(y).append(' ')
                     .append(w).append(' ').append(h).append(' ').append(e.scale).append('\n');
@@ -239,7 +255,8 @@ public final class AtlasBake {
             }
         }
         for (int i = 0; i < pages.size(); i++) {
-            ImageIO.write(pages.get(i), "png", dir.resolve("sprites" + i + ".png").toFile());
+            BufferedImage p = crop ? pages.get(i).getSubimage(0, 0, PAGE, Math.max(1, used.get(i))) : pages.get(i);
+            ImageIO.write(p, "png", dir.resolve("sprites" + i + ".png").toFile());
         }
         Files.writeString(dir.resolve("sprites.txt"), index, StandardCharsets.UTF_8);
         System.out.printf("[ATLAS] %d pictures (%d checked mirrored), %d pixels, %d pages of %d%n",

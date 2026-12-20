@@ -381,13 +381,16 @@ public final class AnimalType {
      * whose stats changed are rescaled like the Tune tab does (health, damage, attack speed, speed, reach, size, health share
      * kept). The hand tuning (tuning.csv) stays in memory and still applies; nothing is written. A new species comes at the
      * next start (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then.
+     * Returns the species whose looks changed (body, colours, features, tint, size, kind or behavior), whose pictures the
+     * art module bakes again (debug.LiveArt, 5.4.5).
      */
-    public static void reload(List<AnimalType> fresh, World w) {
+    public static List<AnimalType> reload(List<AnimalType> fresh, World w) {
         double[][] before = new double[ALL.size()][];
         for (AnimalType t : ALL) {
             before[t.index] = Tuning.stats(t);
         }
         List<String> edited = new ArrayList<>(), added = new ArrayList<>(), kept = new ArrayList<>();
+        List<AnimalType> looks = new ArrayList<>();
         Set<String> inFile = new HashSet<>();
         List<AnimalType> order = new ArrayList<>();
         for (AnimalType f : fresh) {
@@ -398,8 +401,12 @@ public final class AnimalType {
                 continue;
             }
             if (!f.row.equals(t.row)) {
+                String look = t.lookKey();
                 t.copyFrom(f);
                 edited.add(t.id);
+                if (!look.equals(t.lookKey())) {
+                    looks.add(t);
+                }
             }
             order.add(t);
         }
@@ -452,6 +459,13 @@ public final class AnimalType {
         for (String id : kept) {
             System.out.println("[SPECIES] " + id + " is no longer in creatures.csv: it stays until the next start");
         }
+        return looks;
+    }
+
+    /** What its pictures are made from (the sprite makers and the sizes AtlasBake bakes). */
+    private String lookKey() {
+        return body + '|' + main + '|' + light + '|' + dark + '|' + accent + '|' + new java.util.TreeSet<>(features) + '|' + tint
+                + '|' + baseSize + '|' + boss + '|' + behavior;
     }
 
     /** The columns of another row of the same species (a live save), into this one. */

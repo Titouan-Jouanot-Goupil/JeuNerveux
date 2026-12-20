@@ -51,6 +51,7 @@ final class GdxGame extends ApplicationAdapter {
         camera.setToOrtho(true, WIDTH, HEIGHT);
         pages = new GdxPages();
         art = new GdxArt(pages);
+        com.example.app.debug.LiveArt.platform(art);     // debug mode: a species' new looks swapped in (5.4.5)
         fonts = new GdxFonts(pages);
         gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, WIDTH, HEIGHT);
         Gdx.input.setInputProcessor(input.processor);

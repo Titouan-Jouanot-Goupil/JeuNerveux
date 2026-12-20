@@ -75,6 +75,22 @@ public final class LiveFiles {
         return null;
     }
 
+    /** The project's src/main/resources, seen from the game's folder or its parent; null outside the project. */
+    public static Path resources() {
+        for (String dir : new String[]{"src/main/resources", "../src/main/resources"}) {
+            Path p = Path.of(dir);
+            if (Files.isDirectory(p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** Off the game thread (debug.LiveArt): something to do on the game thread at its next step. */
+    static void later(Consumer<World> r) {
+        ready.add(r);
+    }
+
     /**
      * Game thread, every step: starts the watcher the first time the debug mode is available, applies what was read to
      * the game and its world now (null on a screen without one).
@@ -113,7 +129,7 @@ public final class LiveFiles {
     }
 
     /** Game thread: a file was just applied; its next second's longest frame is reported (one at a time). */
-    private static void measureFrom(String name) {
+    static void measureFrom(String name) {
         if (watchUntil == 0) {
             watched = name;
             longestMs = 0;
@@ -136,10 +152,11 @@ public final class LiveFiles {
         if (balance != null) {
             watch(Balance.FILE, balance, Balance::read, (v, w) -> Balance.apply(v));
         }
-        // The balance editor: the species (5.4.4), copied into the species the game holds, their creatures rescaled
+        // The balance editor: the species (5.4.4), copied into the species the game holds, their creatures rescaled; the
+        // species whose looks changed baked again in the background (5.4.5)
         Path creatures = project("jn.creatures", "creatures.csv");
         if (creatures != null) {
-            watch("creatures.csv", creatures, AnimalType::parseLive, AnimalType::reload);
+            watch("creatures.csv", creatures, AnimalType::parseLive, (rows, w) -> LiveArt.bake(AnimalType.reload(rows, w), creatures));
         }
         if (watches.isEmpty()) {
             return;

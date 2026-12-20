@@ -381,9 +381,20 @@ public final class DevTools {
         start(cmd, "BalanceSim " + (mode.isEmpty() ? "report" : mode) + (arg != null ? " " + arg : ""), "balancesim-" + (mode.isEmpty() ? "report" : mode) + ".txt");
     }
 
-    /** SampleWorldImage: the default world picture, into debug-out/world.png. */
+    /**
+     * SampleWorldImage: the default world picture, into debug-out/world.png. A tool of the art module since 5.4.0 (AWT, not in
+     * the game): run with its classes (LiveArt.artClasspath, 5.4.5; it could not start in 5.4.0-5.4.4).
+     */
     public static void runWorldPicture() {
+        String cp = LiveArt.artClasspath();
+        if (cp == null) {
+            synchronized (DevTools.class) {
+                status = "SampleWorldImage: needs the art module built (gradlew run builds it)";
+            }
+            return;
+        }
         List<String> cmd = javaCommand("com.example.app.tools.SampleWorldImage");
+        cmd.set(2, cp);
         cmd.add(new File(outDir(), "world.png").getAbsolutePath());
         start(cmd, "SampleWorldImage", "world-picture.txt");
     }

@@ -1,6 +1,7 @@
 package com.example.app.gdx;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -9,9 +10,12 @@ import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -29,7 +33,8 @@ final class GdxArt implements Art {
 
     private final GdxPages pages;
     private final Map<String, Entry> atlas = new HashMap<>();
-    private final Pixmap[] files;
+    /** The atlas pages; a live re-bake of some species' looks adds its own (5.4.5, debug mode). */
+    private final List<Pixmap> files = new ArrayList<>();
     private int placed;
     /** Creatures: per species, by canvas, frame, flash and facing. */
     private final Map<AnimalType, Sprite[]> animals = new IdentityHashMap<>();
@@ -63,11 +68,53 @@ final class GdxArt implements Art {
             }
         }
         // The atlas files are read now, so no frame of the game waits for one
-        files = new Pixmap[count];
         for (int i = 0; i < count; i++) {
-            files[i] = new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png"));
+            files.add(new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png")));
         }
         tiles = new TextureRegion[tileCount];
+    }
+
+    /** Pictures of some species baked again (a live save of creatures.csv), read off the game thread. */
+    private record Loaded(Map<String, Entry> entries, List<Pixmap> files) {
+    }
+
+    @Override
+    public Object loadSpecies(java.nio.file.Path dir) throws java.io.IOException {
+        Map<String, Entry> entries = new HashMap<>();
+        int count = 0;
+        for (String line : java.nio.file.Files.readAllLines(dir.resolve("sprites.txt"), java.nio.charset.StandardCharsets.UTF_8)) {
+            if (line.isBlank() || line.startsWith("#")) {
+                continue;
+            }
+            String[] f = line.trim().split(" ");
+            Entry e = new Entry(Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]),
+                    Integer.parseInt(f[5]), Integer.parseInt(f[6]));
+            entries.put(f[0], e);
+            count = Math.max(count, e.page + 1);
+        }
+        List<Pixmap> read = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            // Decoding a picture touches no graphics card: done here, not between two frames
+            read.add(new Pixmap(new FileHandle(dir.resolve("sprites" + i + ".png").toFile())));
+        }
+        return new Loaded(entries, read);
+    }
+
+    @Override
+    public void useSpecies(Object loaded, Collection<AnimalType> types) {
+        Loaded l = (Loaded) loaded;
+        int first = files.size();
+        files.addAll(l.files);
+        for (AnimalType t : types) {
+            String prefix = "a|" + t.id + "|";
+            atlas.keySet().removeIf(k -> k.startsWith(prefix));
+            missed.removeIf(k -> k.startsWith(prefix));
+            animals.remove(t);     // its sprites are made again from the new pictures when next drawn
+        }
+        for (Map.Entry<String, Entry> me : l.entries.entrySet()) {
+            Entry e = me.getValue();
+            atlas.put(me.getKey(), new Entry(first + e.page, e.x, e.y, e.w, e.h, e.scale));
+        }
     }
 
     /** The makers' canvas for a creature of px pixels (PixelSprites.animal, AtlasBake.canvas). */
@@ -77,7 +124,7 @@ final class GdxArt implements Art {
 
     /** The atlas picture copied into the texture pages, flipped for the view's downward y. */
     private TextureRegion region(Entry e) {
-        Pixmap file = files[e.page];
+        Pixmap file = files.get(e.page);
         Pixmap pm = new Pixmap(e.w, e.h, Pixmap.Format.RGBA8888);
         pm.setBlending(Pixmap.Blending.None);
         pm.drawPixmap(file, 0, 0, e.x, e.y, e.w, e.h);

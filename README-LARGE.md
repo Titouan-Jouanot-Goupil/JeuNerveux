@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.4.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.5.jar
 ```
 
 ### Launch options
@@ -1043,7 +1043,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
 | Overlays | Overlays and every number on or off (F10), then each overlay: stats lines at the bottom left (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |
 | Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
-| Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
+| Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running; SampleWorldImage with the art module's classes, see "Live saves": it could not start in 5.4.0-5.4.4); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
 | Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill, cycle its personality, Ally / End alliance (with its relation). Overlay "Bot goals": each bot's goal line |
 | Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still level up with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Both together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; "Speeds, reach, size..." shows the **attack speed, movement speed, reach and size** (4.20.44, the user, #39: the same for the three states; x0.1 to x10, size x0.25 to x4); the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (`src/main/resources` from the project folder, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
@@ -1132,9 +1132,19 @@ game without a restart (core `debug/LiveFiles`, 5.4.2):
 |---|---|---|
 | `ui.properties` | 5.3.1 (off the game thread since 5.4.2) | colours, text sizes, what shows when |
 | `balance.properties` | 5.4.3 | spawn numbers: the next pack, elite draw or Endless wave uses them (`[BALANCE] ... read again: <what changed>`) |
-| `creatures.csv` | 5.4.4 | species: a changed row goes into the species the game holds (its creatures, heroes and the bots keep it); the ladder is laid out again (a row moved within a zone moves the rungs); the creatures alive of every species whose stats changed are rescaled like the Tune tab does (health share kept); the hand tuning still applies and nothing is written. Refused whole, with the line: a wrong row, an id twice, an escort or summon that is no species. A new species comes at the next start (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then. Looks (colours, body, features): planned, re-baked in the background |
+| `creatures.csv` | 5.4.4 (looks 5.4.5) | species: a changed row goes into the species the game holds (its creatures, heroes and the bots keep it); the ladder is laid out again (a row moved within a zone moves the rungs); the creatures alive of every species whose stats changed are rescaled like the Tune tab does (health share kept); the hand tuning still applies and nothing is written. Refused whole, with the line: a wrong row, an id twice, an escort or summon that is no species. A new species comes at the next start (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then. Looks (5.4.5): see below |
 | `maps/*` (classic maps) | planned | the title screen or Endless arena on screen |
 | `maps/world.png` | planned | Adventure's island, rebuilt in the background and swapped in, the save adapted |
+
+A species' looks (colours, body, features, tint, size; 5.4.5, the user: "Re-bake in background") come from the
+sprite atlas baked at build time with AWT, which the game has not. The species whose looks a save changed are baked
+again by the art module in a separate process (`tools.AtlasBake --species <ids> <folder>`, from the saved file; about
+half a second for one to three species), read off the game thread and swapped in between two frames (under a
+millisecond): their stats change at once, their pictures a moment later (`[ART] new looks of <ids> (baked in x s,
+swapped in y ms)`). One bake at a time; saves made meanwhile are baked together after it. The art module's classes are
+found in the project (`art/build/classes/java/main`, built by `.\gradlew.bat run`) or at `-Djn.artClasses=<path>`;
+without them the new looks come at the next start (`[ART] new looks of <ids>: at the next start ...`), and a bake that
+fails keeps the pictures (`[ART] new looks of <ids> not baked (<why>)`). The full build bake is unchanged.
 
 ## Dev tools
 
@@ -1152,7 +1162,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.4.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.5.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1180,7 +1190,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.4.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.5.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

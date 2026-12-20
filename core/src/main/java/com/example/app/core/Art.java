@@ -45,4 +45,17 @@ public interface Art {
     /** A picture made by {@link #picture} no longer drawn: the platform may free it (a big one has its own texture on libGDX). */
     default void forget(Sprite picture) {
     }
+
+    /**
+     * Debug mode (5.4.5, debug.LiveArt): creature pictures baked again by the art module for a live save of creatures.csv,
+     * in {@code dir} (an atlas of their own: sprites.txt and its pages). Called off the game thread: reads them and returns
+     * what to give to {@link #useSpecies}; null if the platform cannot.
+     */
+    default Object loadSpecies(java.nio.file.Path dir) throws java.io.IOException {
+        return null;
+    }
+
+    /** Game thread: from now on these species are drawn with the pictures {@link #loadSpecies} read. */
+    default void useSpecies(Object loaded, java.util.Collection<AnimalType> types) {
+    }
 }
