@@ -142,10 +142,8 @@ public abstract class App implements Host.Display {
             }
             screen.onEnter();
         }
-        // The UI editor's saves show while the game runs (5.3.1): ui.properties read again within a second, debug mode only
-        if (com.example.app.debug.DevMode.available()) {
-            com.example.app.core.UiFile.poll(1.0 / 60);
-        }
+        // The editors' saves show while the game runs (5.3.1 the UI file, 5.4.2 read off the game thread): debug mode only
+        com.example.app.debug.LiveFiles.step();
         if (keyH.isPressed(Keys.VK_F3) && !keyH.capturing) {
             showDebug = !showDebug;
         }

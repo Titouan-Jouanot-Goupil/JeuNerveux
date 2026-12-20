@@ -1,0 +1,192 @@
+package com.example.app.debug;
+
+import com.example.app.core.UiFile;
+
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
+
+/**
+ * Debug mode: a save in one of the editors shows in the running game, without restarting it (5.4.2,
+ * FEATURE-LIVE-EDITORS.md; the user: "Can the editor edit the game and the debug play be updated dynamically ?", "Yes,
+ * all four", "Is there possibility to make the debug play update almost seemlessly ?").
+ * <p>
+ * A daemon thread looks every half second at the time and size of each watched file of the project (its
+ * src/main/resources, or the file a -Djn.* switch names). A changed file is read once its time and size have not moved
+ * between two looks, so a file being written is never read half way; it is read and parsed on that thread, and what was
+ * read is applied by the game thread between two steps ({@link #step}), so a frame only pays for the apply. A file that
+ * cannot be read or parsed leaves the game as it is and says why ({@code [LIVE] ...}).
+ * <p>
+ * Started the first time a step runs with the debug mode available (-Djn.dev=true, which gradlew run sets, or the secret
+ * keys), and only when a project file is found: a player's jar has no watcher thread.
+ */
+public final class LiveFiles {
+
+    /** Reads a file off the game thread; an exception's message says why it could not. */
+    public interface Reader<T> {
+        T read(Path file) throws Exception;
+    }
+
+    /** The time between two looks at the files. */
+    static final long LOOK_MS = 500;
+
+    private static final List<Watch<?>> watches = new ArrayList<>();
+    /** What was read, waiting for the game thread. */
+    private static final ConcurrentLinkedQueue<Runnable> ready = new ConcurrentLinkedQueue<>();
+    private static boolean started;
+    private static Thread thread;
+
+    private LiveFiles() {
+    }
+
+    /**
+     * A file of the project: the one {@code -D<property>} names, else {@code src/main/resources/<name>} seen from the
+     * game's folder or its parent (gradlew run starts the game in desktop-gdx); null if there is none.
+     */
+    public static Path project(String property, String name) {
+        String forced = property != null ? System.getProperty(property) : null;
+        if (forced != null) {
+            Path p = Path.of(forced);
+            return Files.exists(p) ? p : null;
+        }
+        for (String dir : new String[]{"src/main/resources", "../src/main/resources"}) {
+            Path p = Path.of(dir, name);
+            if (Files.exists(p)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    /** Game thread, every step: starts the watcher the first time the debug mode is available, applies what was read. */
+    public static void step() {
+        if (!started) {
+            if (!DevMode.available()) {
+                return;
+            }
+            started = true;
+            start();
+        }
+        for (Runnable r; (r = ready.poll()) != null; ) {
+            r.run();
+        }
+    }
+
+    /** The editors' files, then the thread (none if no file of the project was found). */
+    private static void start() {
+        // The UI editor (5.3.1): colours, text sizes and what shows when
+        Path ui = UiFile.live();
+        if (ui != null) {
+            watch(UiFile.FILE, ui, UiFile::read, UiFile::apply);
+        }
+        if (watches.isEmpty()) {
+            return;
+        }
+        thread = new Thread(LiveFiles::run, "live-files");
+        thread.setDaemon(true);
+        thread.setPriority(Thread.MIN_PRIORITY);
+        thread.start();
+        StringBuilder names = new StringBuilder();
+        for (Watch<?> w : watches) {
+            names.append(names.isEmpty() ? "" : ", ").append(w.name);
+        }
+        System.out.println("[LIVE] watching " + names + " (the editors' saves show while the game runs)");
+    }
+
+    /** Watches a file from now on: what the game read at its start is taken as its present state. */
+    static synchronized <T> void watch(String name, Path file, Reader<T> reader, Consumer<T> apply) {
+        watches.add(new Watch<>(name, file, reader, apply));
+    }
+
+    private static void run() {
+        try {
+            while (true) {
+                Thread.sleep(LOOK_MS);
+                List<Watch<?>> now;
+                synchronized (LiveFiles.class) {
+                    now = new ArrayList<>(watches);
+                }
+                for (Watch<?> w : now) {
+                    w.look();
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** One watched file and the state of its last looks. */
+    private static final class Watch<T> {
+        final String name;
+        final Path file;
+        final Reader<T> reader;
+        final Consumer<T> apply;
+        /** The file's time and size when it was last read (or when the watch began). */
+        long readTime, readSize;
+        /** At the last look. */
+        long seenTime, seenSize;
+
+        Watch(String name, Path file, Reader<T> reader, Consumer<T> apply) {
+            this.name = name;
+            this.file = file;
+            this.reader = reader;
+            this.apply = apply;
+            long[] s = stamp();
+            readTime = seenTime = s[0];
+            readSize = seenSize = s[1];
+        }
+
+        /** Last modified time and size; -1, -1 for a file that is not there. */
+        long[] stamp() {
+            try {
+                BasicFileAttributes a = Files.readAttributes(file, BasicFileAttributes.class);
+                return new long[]{a.lastModifiedTime().toMillis(), a.size()};
+            } catch (Exception e) {
+                return new long[]{-1, -1};
+            }
+        }
+
+        void look() {
+            long[] s = stamp();
+            boolean moved = s[0] != seenTime || s[1] != seenSize;
+            seenTime = s[0];
+            seenSize = s[1];
+            if (moved || (s[0] == readTime && s[1] == readSize)) {
+                return;     // being written (wait one more look), or nothing new
+            }
+            readTime = s[0];
+            readSize = s[1];
+            long t0 = System.nanoTime();
+            T value;
+            try {
+                if (s[0] < 0) {
+                    throw new NoSuchFileException(file.toString());
+                }
+                value = reader.read(file);
+            } catch (Exception e) {
+                String why = e instanceof NoSuchFileException ? "the file is gone" : e.getMessage() != null ? e.getMessage() : e.toString();
+                System.out.println("[LIVE] " + name + ": cannot be read (" + why + "), the game keeps what it had");
+                return;
+            }
+            double readMs = (System.nanoTime() - t0) / 1e6;
+            ready.add(() -> {
+                long t1 = System.nanoTime();
+                try {
+                    apply.accept(value);
+                } catch (RuntimeException e) {
+                    System.out.println("[LIVE] " + name + ": could not be applied (" + e + ")");
+                    e.printStackTrace(System.out);
+                    return;
+                }
+                System.out.println(String.format(Locale.ROOT, "[LIVE] %s: read in %.1f ms (watcher), applied in %.2f ms (game)",
+                        name, readMs, (System.nanoTime() - t1) / 1e6));
+            });
+        }
+    }
+}

@@ -17,17 +17,15 @@ import java.util.Properties;
  * editors/configs/ui.properties, writes it): the menus' colours and text sizes ({@link Ui}, {@link TextStyle}) and when
  * each panel or HUD part shows (game.Shown). A missing key keeps the value in the code, so the game runs without it.
  * <p>
- * Read from src/main/resources when the game runs from the project folder (gradlew run: the file the editor saves, read
- * again within a second of a change while the debug mode is available), else from the user's game folder or the
- * game's own resources (FileUtils.loadFile).
+ * Read from src/main/resources when the game runs from the project folder (gradlew run: the file the editor saves; while
+ * the debug mode is available, debug.LiveFiles reads it again off the game thread within a second of a save, 5.4.2), else
+ * from the user's game folder or the game's own resources (FileUtils.loadFile).
  */
 public final class UiFile {
 
     public static final String FILE = "ui.properties";
     private static Map<String, String> values = new HashMap<>();
     private static Path live;
-    private static long liveTime;
-    private static double clock;
     /** Grows at each reading, so what was made from the file (game.Shown's rules) knows when to read it again. */
     private static int version;
 
@@ -42,7 +40,7 @@ public final class UiFile {
         return version;
     }
 
-    /** Reads the file again (the values are kept as they are if it cannot be read). */
+    /** Reads the file (the values are kept as they are if it cannot be read). */
     public static synchronized void load() {
         // -Djn.ui=<file>: another file, watched the same way (tests, trying a style without touching the project's)
         String forced = System.getProperty("jn.ui");
@@ -57,43 +55,43 @@ public final class UiFile {
                 break;
             }
         }
-        Properties p = new Properties();
         try (InputStream in = live != null ? Files.newInputStream(live) : FileUtils.loadFile("", FILE)) {
-            p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-            liveTime = live != null ? Files.getLastModifiedTime(live).toMillis() : 0;
+            values = parse(in);
         } catch (IOException e) {
             return;
         }
+        version++;
+    }
+
+    /** The project's file the editor saves (-Djn.ui or src/main/resources), watched in the debug mode; null if none. */
+    public static Path live() {
+        return live;
+    }
+
+    /** Debug mode, off the game thread (debug.LiveFiles): the file's values, to {@link #apply} on the game thread. */
+    public static Map<String, String> read(Path file) throws IOException {
+        try (InputStream in = Files.newInputStream(file)) {
+            return parse(in);
+        }
+    }
+
+    /** Game thread, between two steps: the values read again, the menus given their new colours and sizes. */
+    public static void apply(Map<String, String> read) {
+        values = read;
+        version++;
+        Ui.restyle();
+        TextStyle.resize();
+        System.out.println("[UI] " + FILE + " read again");
+    }
+
+    private static Map<String, String> parse(InputStream in) throws IOException {
+        Properties p = new Properties();
+        p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         Map<String, String> m = new HashMap<>();
         for (String k : p.stringPropertyNames()) {
             m.put(k, p.getProperty(k).trim());
         }
-        values = m;
-        version++;
-    }
-
-    /**
-     * Debug mode, game run from the project folder: looks once a second whether the editor saved the file, and if so reads
-     * it and gives the menus their new colours and sizes. Returns whether it did.
-     */
-    public static boolean poll(double dt) {
-        clock += dt;
-        if (clock < 1 || live == null) {
-            return false;
-        }
-        clock = 0;
-        try {
-            if (Files.getLastModifiedTime(live).toMillis() == liveTime) {
-                return false;
-            }
-        } catch (IOException e) {
-            return false;
-        }
-        load();
-        Ui.restyle();
-        TextStyle.resize();
-        System.out.println("[UI] " + FILE + " read again");
-        return true;
+        return m;
     }
 
     public static String get(String key, String def) {

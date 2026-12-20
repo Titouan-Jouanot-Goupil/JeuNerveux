@@ -162,6 +162,7 @@ Each milestone is one commit; the version is in the commit message.
 | M153 | v5.3.4 | The map editor taken out of the game | Done |
 | M154 | v5.4.0 | Swing retired: the game is libGDX only | Done |
 | M155 | v5.4.1 | The tile map editor's map list shows the open map | Done |
+| M156 | v5.4.2 | Editor saves watched off the game thread | Done |
 
 ---
 
@@ -1607,6 +1608,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M156 — v5.4.2: editor saves watched off the game thread
+
+Editor saves watched off the game thread: the first step of live editor saves in a running debug game (the user: "Can the editor edit the game and the debug play be updated dynamically ?", "Yes, all four", "Is there possibility to make the debug play update almost seemlessly ?").
+- **The watcher** (core `debug/LiveFiles`): while the debug mode is available, a thread of its own looks every half second at the time and size of the project's files the editors save. A changed file is read once it has stopped changing between two looks, so a file being written is never read half way; it is read on that thread, and the game only applies the result between two frames.
+- **The UI file on it**: `ui.properties` (live since 5.3.1, read once a second on the game thread) is now read by the watcher; a save shows within a second as before.
+- A file that cannot be read (gone, wrong) leaves the game as it is and says so (`[LIVE] ui.properties: cannot be read (the file is gone), the game keeps what it had`); each save read prints its reading and applying times.
+- No watcher without the debug mode, nor when the game runs outside the project (a player's jar).
+- Next: spawn numbers, species, classic maps and the world map on the same watcher.
+- README-LARGE (Editors: "Live saves"), FEATURE-LIVE-EDITORS.md.
+
+Checks: the bench at 60 FPS reading a copy of ui.properties changed while playing: gold red, then bigger H2 and body text, each read within a second; a file written in two parts 0.3 s apart read once, whole; the file deleted: reported, the game unchanged; put back: read again. Read 0.4-0.6 ms on the watcher, applied 0.1-0.3 ms on the game thread; the frames around each save 2.3-5.2 ms at worst (two runs; the bench's own spikes come at the same times without any edit). With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. From an empty folder, with or without the debug mode: no watcher. The jar builds and passes its scan.
 
 ## M155 — v5.4.1: the tile map editor's map list shows the open map
 

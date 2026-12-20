@@ -18,9 +18,10 @@ A save in any of the four editors shows in a running debug game, without restart
   and the jar unchanged for players.
 
 ## Current state
-- 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). Next: step 1 of the plan as 5.4.2.
-- Live today: only `ui.properties` (5.3.1). `App.update` (core `screen/App.java:147`) calls `UiFile.poll(1.0 / 60)` while
-  `DevMode.available()`; it checks the file's time once a second **on the game thread** and reads it there.
+- 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). 5.4.2 done: step 1, the watcher
+  (core `debug/LiveFiles`), with `ui.properties` moved onto it. Next: step 2 (spawn numbers) as 5.4.3.
+- Live today: `ui.properties` only. `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
+  `DevMode.available()` and runs what the watcher read. `UiFile.poll` is gone (`UiFile.read` off the thread, `apply` on it).
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
   - 2026-12-19: « write the handoff after answering, i will continue in a new session ».
@@ -105,12 +106,26 @@ A save in any of the four editors shows in a running debug game, without restart
   (desktop-gdx compiles with `--limit-modules java.base`, `gameJar` refuses AWT, Swing, ImageIO, Java Sound).
 - WorldBuilder on the 1024 x 1024 world.png: about 4 s from the release jar (FEATURE-EDITORS.md).
 - The editors save `creatures.csv` and `balance.properties` changing only the edited lines, line endings kept.
+- Bench at 60 FPS (gfps.sh, AJ1, zone 4 idle; 2026-12-20): worst frame per 2 s is 2-8 ms, with spikes of 13-75 ms at the
+  same times in runs with and without edits (region loading): judge a live apply by the window that holds it, against a
+  no-edit run.
+- Text sizes map to pixel fonts at multiples of 8 (`GdxFonts.pixelSize`: 13-17 -> 8, 20-28 -> 16, 30 -> 24, 46 -> 32): a
+  size change usually reuses an existing font; a new pixel size makes one with FreeType on the next draw (not measured).
+- Seeded fingerprints: `gfps.sh <snap> <name> 90` (uncapped) prints 45 `[SIM] t=.. hash=..` lines; compare without the
+  `units=` field. A baseline snapshot of the last commit: `git archive HEAD ... | tar -x` into build/bench/gsrc541, then
+  `gradlew :desktop-gdx:installDist` there (build/bench/snap/v541-gdx).
 
 ## What works
-- (nothing built yet)
+- 5.4.2 `LiveFiles`: a daemon thread (MIN_PRIORITY) stats each watched file every 0.5 s; read when the (time, size) seen
+  at this look equals the last look's and differs from the last read; the parsed value queued as a Runnable that
+  `step()` runs on the game thread. `LiveFiles.watch(name, path, reader, apply)` adds a file; `project(property, name)`
+  finds it (-D file, else src/main/resources or ../src/main/resources). Registrations are in `LiveFiles.start()`.
+- UI file on it: read 0.4-0.6 ms, applied 0.1-0.3 ms; a two-part write read once; a deleted file reported and kept.
 
 ## What didn't work
-- (nothing tried yet)
+- First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background
+  subshell), so the game got `-Djn.ui=/ui.properties` and watched the project's own file. Set shell variables on their
+  own line before a backgrounded edit script.
 
 ## Untested ideas
 - Watch with `java.nio.file.WatchService` instead of polling times: fewer checks, but Windows sends several events for

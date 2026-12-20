@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.1.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.2.jar
 ```
 
 ### Launch options
@@ -1057,7 +1057,8 @@ Since 5.3.0 (the user: "Make me editors", "i want the editors to live on their o
 projects"): the `editors/` module, plain Java 21 and Swing with no game class (`checkEditors` fails the build
 otherwise), one runnable jar per editor; a project says what an editor edits in a `.properties` config, JeuNerveux's
 in `editors/configs/`. Config format, keys and commands: [editors/README.md](editors/README.md). Work log:
-`FEATURE-EDITORS.md`. Next: editor saves shown live in a running debug game (planned, not built): `FEATURE-LIVE-EDITORS.md`.
+`FEATURE-EDITORS.md`. Saves shown live in a running debug game (5.4.2 onwards): "Live saves" below, work log
+`FEATURE-LIVE-EDITORS.md`.
 
 | Editor | JeuNerveux file | Open it |
 |---|---|---|
@@ -1084,8 +1085,8 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
     shop's staff damage; every creature on the maps; and the HUD's parts (stats, heroes, abilities, rivals button,
     minimap, news, keys, boss bar). The world map (M) opens whatever the minimap's rule.
   - The defaults are the game as it was (pictures identical with the file as shipped); a missing or wrong line keeps
-    the default (a wrong one is reported in the console, `[UI] ...`). While the debug mode is available, the game looks
-    once a second whether the file changed and uses it at once (`[UI] ui.properties read again`): edit, save, look.
+    the default (a wrong one is reported in the console, `[UI] ...`). While the debug mode is available a save shows
+    within a second (`[UI] ui.properties read again`, see "Live saves"): edit, save, look.
 - **Balance** (5.3.2, the user chose "Balance values": species and spawn numbers tuned without code). Tab Species:
   `creatures.csv` as a table, one row a species, each column typed (zones 0-9 joined by `|`, role, behavior and body
   from their lists, colours with a swatch, pack `min-max` from 1 to 10, `base` and `summon` the id of another species,
@@ -1109,6 +1110,27 @@ in `editors/configs/`. Config format, keys and commands: [editors/README.md](edi
   its retained-mode UI framework went out in 5.3.4, the tile map editor replacing it. Hold C to run x4 stays a debug
   toggle (F12 panel, or `-Djn.fastMove=true`).
 
+### Live saves (debug mode)
+
+The user (2026-12-19): "Can the editor edit the game and the debug play be updated dynamically ?", "Yes, all four",
+"almost seemlessly". While the debug mode is available (`.\gradlew.bat run`), a save in an editor shows in the running
+game without a restart (core `debug/LiveFiles`, 5.4.2):
+- A thread of its own looks every half second at the time and size of the project's files (`src/main/resources`, seen
+  from the game's folder or its parent; the `-Djn.ui` / `-Djn.balance` / `-Djn.creatures` files instead when given). A
+  changed file is read once its time and size stay the same between two looks, so a file being written is never read
+  half way; it is read on that thread and applied by the game between two frames (a UI save: under half a millisecond).
+- A file that cannot be read (gone, wrong) leaves the game as it is: `[LIVE] <file>: cannot be read (...), the game keeps
+  what it had`. Each save read prints `[LIVE] <file>: read in x ms (watcher), applied in y ms (game)`.
+- No watcher without the debug mode, nor when the game runs outside the project (a player's jar): it reads only the
+  files it started with.
+
+| File | Live since | What changes at once |
+|---|---|---|
+| `ui.properties` | 5.3.1 (off the game thread since 5.4.2) | colours, text sizes, what shows when |
+| `balance.properties`, `creatures.csv` | planned | spawn numbers; species stats, then their looks re-baked in the background |
+| `maps/*` (classic maps) | planned | the title screen or Endless arena on screen |
+| `maps/world.png` | planned | Adventure's island, rebuilt in the background and swapped in, the save adapted |
+
 ## Dev tools
 
 `.\gradlew.bat checkCore` (5.0.7, port to phones) compiles the rules alone with Java's base module only (no Swing, AWT
@@ -1125,7 +1147,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.1.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.2.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1153,7 +1175,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.2.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs
