@@ -4,6 +4,8 @@ import com.example.app.core.UiFile;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Balance;
 import com.example.app.game.World;
+import com.example.app.tile.TileManager;
+import com.example.app.tile.TileMap;
 
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
@@ -158,6 +160,18 @@ public final class LiveFiles {
         if (creatures != null) {
             watch("creatures.csv", creatures, AnimalType::parseLive, (rows, w) -> LiveArt.bake(AnimalType.reload(rows, w), creatures));
         }
+        // The tile map editor: the classic maps (5.4.6): the one on screen swapped at once, the others when they next open
+        Path maps = project("jn.maps", "maps");
+        if (maps != null && Files.isDirectory(maps)) {
+            try (var list = Files.list(maps)) {
+                for (Path f : list.filter(Files::isRegularFile).filter(p -> !p.getFileName().toString().endsWith(".png")).sorted().toList()) {
+                    String name = f.getFileName().toString();
+                    watch("maps/" + name, f, TileMap::read, (map, w) -> mapSaved(name, map, w));
+                }
+            } catch (java.io.IOException e) {
+                System.out.println("[LIVE] maps: cannot be listed (" + e.getMessage() + ")");
+            }
+        }
         if (watches.isEmpty()) {
             return;
         }
@@ -166,10 +180,35 @@ public final class LiveFiles {
         thread.setPriority(Thread.MIN_PRIORITY);
         thread.start();
         StringBuilder names = new StringBuilder();
+        int mapCount = 0;
         for (Watch<?> w : watches) {
+            if (w.name.startsWith("maps/")) {
+                mapCount++;
+                continue;
+            }
             names.append(names.isEmpty() ? "" : ", ").append(w.name);
         }
+        if (mapCount > 0) {
+            names.append(names.isEmpty() ? "" : ", ").append("maps/* (").append(mapCount).append(" maps)");
+        }
         System.out.println("[LIVE] watching " + names + " (the editors' saves show while the game runs)");
+    }
+
+    /**
+     * Game thread: a classic map saved in the tile map editor. It replaces the build's copy for the rest of the run; on
+     * screen (the title's scenery, the Endless arena), it shows at once and every creature standing on a new wall or out
+     * of a smaller map is moved to the nearest tile it can stand on.
+     */
+    private static void mapSaved(String name, TileMap map, World w) {
+        TileManager.useLive(name, map);
+        if (w != null && w.gc.tileM.shows(name)) {
+            w.gc.tileM.setTileMap(map.copy());
+            int moved = w.unstick();
+            System.out.println("[MAP] " + name + " read again: on screen now (" + map.getMaxCol() + " x " + map.getMaxRow() + ")"
+                    + (moved > 0 ? ", " + moved + " creature" + (moved > 1 ? "s" : "") + " moved off its walls" : ""));
+        } else {
+            System.out.println("[MAP] " + name + " read again: used the next time it opens");
+        }
     }
 
     /** Watches a file from now on: what the game read at its start is taken as its present state. */

@@ -306,9 +306,30 @@ public class TileManager {
         loadMap();
     }
 
+    /**
+     * Classic maps saved in the tile map editor while a debug game runs (5.4.6, debug.LiveMaps), by name: they replace the
+     * build's copy for the rest of the run. Empty without the debug mode. Game thread only.
+     */
+    private static final java.util.Map<String, TileMap> LIVE = new java.util.HashMap<>();
+
+    /** Debug mode, game thread: a classic map saved while the game runs, used from now on when that map opens. */
+    public static void useLive(String name, TileMap map) {
+        LIVE.put(name, map);
+    }
+
+    /** Whether the classic map of this name is the one on screen (not the streamed world). */
+    public boolean shows(String name) {
+        return regions == null && tileMap != null && name.equals(mapName);
+    }
+
     public void loadMap(){
         assert mapName != null;
 
+        TileMap live = LIVE.get(mapName);
+        if (live != null) {
+            setTileMap(live.copy());
+            return;
+        }
         int[] dimensions = getMapDimensions();
         TileMap map = new TileMap(dimensions[0], dimensions[1], dimensions[2]);
         FileUtils.loadMap(map, mapName);

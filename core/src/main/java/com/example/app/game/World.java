@@ -1458,6 +1458,47 @@ public class World {
         u.y = Math.max(1, Math.min(gc.tileM.getWorldHeight() - 1, u.y));
     }
 
+    /**
+     * Debug mode, a classic map saved while it shows (5.4.6): every creature inside the map and off blocking tiles, moved to
+     * the nearest tile it can stand on (40 tiles around at most, else only kept inside). Returns how many moved.
+     */
+    public int unstick() {
+        int moved = 0;
+        double ww = gc.tileM.getWorldWidth(), wh = gc.tileM.getWorldHeight();
+        for (Unit u : units) {
+            double x = Math.max(1, Math.min(ww - 1, u.x)), y = Math.max(1, Math.min(wh - 1, u.y));
+            if (x == u.x && y == u.y && !isBlocked(x, y, u)) {
+                continue;
+            }
+            u.x = x;
+            u.y = y;
+            int c0 = (int) (x / ts), r0 = (int) (y / ts);
+            search:
+            for (int d = 0; d <= 40; d++) {
+                for (int i = -d; i <= d; i++) {
+                    // the ring at distance d: top and bottom rows, then the sides
+                    if (standOn(u, c0 + i, r0 - d, ww, wh) || standOn(u, c0 + i, r0 + d, ww, wh)
+                            || (Math.abs(i) < d && (standOn(u, c0 - d, r0 + i, ww, wh) || standOn(u, c0 + d, r0 + i, ww, wh)))) {
+                        break search;
+                    }
+                }
+            }
+            moved++;
+        }
+        return moved;
+    }
+
+    /** unstick: puts u on this tile if it can stand there. */
+    private boolean standOn(Unit u, int col, int row, double ww, double wh) {
+        double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;
+        if (x < 1 || y < 1 || x > ww - 1 || y > wh - 1 || isBlocked(x, y, u)) {
+            return false;
+        }
+        u.x = x;
+        u.y = y;
+        return true;
+    }
+
     /** Foot box (width ~ radius*1.6, height ~ radius*0.8) against blocking tiles. */
     public boolean isBlocked(double x, double y, Unit u) {
         double hw = u.radius * 0.8;

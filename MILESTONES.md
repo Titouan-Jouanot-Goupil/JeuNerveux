@@ -166,6 +166,7 @@ Each milestone is one commit; the version is in the commit message.
 | M157 | v5.4.3 | Spawn numbers saved in the balance editor show live | Done |
 | M158 | v5.4.4 | Species saved in the balance editor show live | Done |
 | M159 | v5.4.5 | Species looks re-baked live in a debug game | Done |
+| M160 | v5.4.6 | Classic tile maps live in a debug game | Done |
 
 ---
 
@@ -1611,6 +1612,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M160 — v5.4.6: classic tile maps live in a debug game
+
+Classic tile maps saved in the tile map editor show in the running debug game (live editor saves, step 4; the user: "Yes, all four").
+- **maps/* live**: while the debug mode is available, a save of the map on screen (the title screen's scenery, the Endless arena) shows within a second. Every creature standing on a new wall, or outside a smaller map, is moved to the nearest tile it can stand on.
+- A map that is not on screen is kept: it is the one used the next time it opens, for the rest of the run.
+- A file the game could not start with is refused whole, with its line (a row of another length, a tile with another number of layers, a number that is no tile): `[LIVE] maps/arena: cannot be read (line 5: 39 tiles, the first line has 40), the game keeps what it had`.
+- The console: `[MAP] arena read again: on screen now (40 x 34), 4 creatures moved off its walls`, or `used the next time it opens`.
+- The maps in the folder when the game started are watched; a map made later is seen at the next start.
+- README-LARGE (Live saves), FEATURE-LIVE-EDITORS.md.
+
+Checks: Endless bench at 60 FPS on a copy of the maps folder, saved while playing: a wall block over the middle of the arena (drawn at once, the shaman and 3 creatures moved to its edge, the minimap too); a line one tile short: refused; the arena cut to 25 x 20 (12 creatures moved inside); back as shipped. Title screen: a row of trees saved across it (2 mice moved off); the arena saved meanwhile: used when it next opens, kept apart from the copy on screen; a tile with one layer too many: refused. Read in 1.9-3.1 ms, applied in 0.2-4.8 ms; the longest frame in the second after each save: 16.9-18.0 ms. With no edit, the seeded 90 s run: 45 of 45 fingerprints identical to 5.4.1. The jar builds and passes its scan.
 
 ## M159 — v5.4.5: species looks re-baked live in a debug game
 

@@ -21,8 +21,9 @@ A save in any of the four editors shows in a running debug game, without restart
 - 2026-12-20: 5.4.1 done (tile map editor: the map list shows the open map, question 3). 5.4.2 done: step 1, the watcher
   (core `debug/LiveFiles`), with `ui.properties` moved onto it. 5.4.3 done: step 2, `balance.properties` live. 5.4.4
   done: step 3's stats, `creatures.csv` live. 5.4.5 done: the looks re-baked in the background (question 1's
-  answer). Next: 5.4.6 tile maps, 5.4.7 world map, 5.4.8 the editors' Play buttons (question 4).
-- Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats at once, looks about half a second later). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
+  answer). 5.4.6 done: classic tile maps. Next: 5.4.7 world map, 5.4.8 the editors' Play buttons (question 4).
+- Live today: `ui.properties`, `balance.properties`, `creatures.csv` (stats at once, looks about half a second later),
+  `maps/*` (the map on screen at once, the others when they next open). `App.update` calls `LiveFiles.step()`: it starts the watcher the first step with
   `DevMode.available()` and runs what the watcher read. `UiFile.poll` is gone (`UiFile.read` off the thread, `apply` on it).
 - User decisions:
   - 2026-12-19: all four editors live (« Yes, all four »), debug only (proposed, accepted with that answer).
@@ -99,6 +100,8 @@ A save in any of the four editors shows in a running debug game, without restart
   `perl build/bench/tmp/mile.pl`, commit with `bash build/bench/tmp/commit.sh <msgfile>`.
 
 ## Key facts
+- The SpatialGrid is rebuilt every tick and nothing else holds an array sized by the map: a map of another size is
+  safe to swap (5.4.6).
 - `UiFile.load()` already finds the project file (`src/main/resources` or `../src/main/resources`, `-Djn.ui` override) and
   `poll` compares its last-modified time once a second.
 - `FileUtils.loadFile(dir, name)` reads `<user game folder>/<dir>/<name>` first, then the classpath. With `gradlew run`
@@ -152,6 +155,13 @@ A save in any of the four editors shows in a running debug game, without restart
   (the bench's own spikes, 17-50 ms, come every few seconds with no edit). Frames show the new colours.
 - `DevTools.runWorldPicture` (Tools tab) runs SampleWorldImage with the art classes too (`LiveArt.artClasspath`); it
   could not start since 5.4.0 moved the AWT tools to the art module.
+- 5.4.6 tile maps: `TileMap.read(path)` (watcher thread; refuses a row of another length, a tile with another layer
+  count, an id that is no tile, with its line), then `LiveFiles.mapSaved` (game thread): `TileManager.useLive(name, map)`
+  keeps it for the run (`loadMap` takes a copy of it before the build's file), and if `tileM.shows(name)` (classic map of
+  that name, no streamed world) `setTileMap(copy)` (refreshAll: the renderer's chunks and the minimap follow) then
+  `World.unstick()` (each unit kept inside, then moved to the nearest tile ring by ring where `isBlocked` is false, 40
+  tiles at most). Every non-png file of the maps folder at start is watched (`-Djn.maps=<folder>`). Measured: read
+  1.9-3.1 ms, applied 0.2-4.8 ms, the second after 16.9-18.0 ms at 60 FPS.
 
 ## What didn't work
 - First bench test: the files' path set in a `S=... && ... &` chain was lost (the whole chain ran in the background

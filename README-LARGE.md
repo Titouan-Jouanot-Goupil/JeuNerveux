@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.5.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.6.jar
 ```
 
 ### Launch options
@@ -1119,9 +1119,10 @@ The user (2026-12-19): "Can the editor edit the game and the debug play be updat
 "almost seemlessly". While the debug mode is available (`.\gradlew.bat run`), a save in an editor shows in the running
 game without a restart (core `debug/LiveFiles`, 5.4.2):
 - A thread of its own looks every half second at the time and size of the project's files (`src/main/resources`, seen
-  from the game's folder or its parent; the `-Djn.ui` / `-Djn.balance` / `-Djn.creatures` files instead when given). A
-  changed file is read once its time and size stay the same between two looks, so a file being written is never read
-  half way; it is read on that thread and applied by the game between two frames (a UI save: under half a millisecond).
+  from the game's folder or its parent; the `-Djn.ui` / `-Djn.balance` / `-Djn.creatures` files and the `-Djn.maps`
+  folder instead when given). A changed file is read once its time and size stay the same between two looks, so a file
+  being written is never read half way; it is read on that thread and applied by the game between two frames (a UI
+  save: under half a millisecond).
 - A file that cannot be read (gone, wrong) leaves the game as it is: `[LIVE] <file>: cannot be read (...), the game keeps
   what it had`. Each save read prints `[LIVE] <file>: read in x ms (watcher), applied in y ms (game)`, then the longest
   frame (time between two steps) in the second after it, and in the second before for comparison.
@@ -1133,7 +1134,7 @@ game without a restart (core `debug/LiveFiles`, 5.4.2):
 | `ui.properties` | 5.3.1 (off the game thread since 5.4.2) | colours, text sizes, what shows when |
 | `balance.properties` | 5.4.3 | spawn numbers: the next pack, elite draw or Endless wave uses them (`[BALANCE] ... read again: <what changed>`) |
 | `creatures.csv` | 5.4.4 (looks 5.4.5) | species: a changed row goes into the species the game holds (its creatures, heroes and the bots keep it); the ladder is laid out again (a row moved within a zone moves the rungs); the creatures alive of every species whose stats changed are rescaled like the Tune tab does (health share kept); the hand tuning still applies and nothing is written. Refused whole, with the line: a wrong row, an id twice, an escort or summon that is no species. A new species comes at the next start (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then. Looks (5.4.5): see below |
-| `maps/*` (classic maps) | planned | the title screen or Endless arena on screen |
+| `maps/*` (classic maps) | 5.4.6 | the map on screen (the title's scenery, the Endless arena) is swapped at once; every creature standing on a new wall or out of a smaller map is moved to the nearest tile it can stand on (`[MAP] arena read again: on screen now (40 x 34), 4 creatures moved off its walls`). A map not on screen is used the next time it opens (`used the next time it opens`), for the rest of the run. Refused whole, with its line: a row of another length, a tile with another layer count, an id that is no tile. The maps in the folder when the game started are watched (a map made later: at the next start) |
 | `maps/world.png` | planned | Adventure's island, rebuilt in the background and swapped in, the save adapted |
 
 A species' looks (colours, body, features, tint, size; 5.4.5, the user: "Re-bake in background") come from the
@@ -1162,7 +1163,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.5.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.6.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1190,7 +1191,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.5.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.6.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs
