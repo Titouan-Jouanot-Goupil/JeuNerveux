@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.12.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.13.jar
 ```
 
 ### Launch options
@@ -577,7 +577,11 @@ meet them anywhere.
   It uses War Cry, Rally and Spirit Bolt like the player, and path finding around lakes and cliffs. Its zone is the
   one it earned (4.18.2: its start zone or the zone after the furthest boss it beat): past an open side gate into a
   zone further on (fleeing a mini boss, say) it still plays its own zone and walks back to it (logged "strays into
-  zone N"; the player's side gates are unchanged).
+  zone N"; the player's side gates are unchanged). 5.4.13 (GitHub #51): it walks back first, by the shortest way to 3
+  tiles inside one of its own zones (often the side gate it came by); its paths never cross a zone it has not earned
+  (but the one it strayed into, to leave it), it takes no road from there and hunts nothing across the border. Before,
+  the road (one chain of route gates) took a rival at the zone 1-3 side gate back to zone 1 through zones 3 and 2, and
+  it hunted there on the way. A rival allied to the player still follows the player anywhere.
 - **Full reality** (4.11.0): a toggle on the rivals screen of a new game ("Rivals far from you: played on paper /
   full reality", `bots.alwaysReal`, off on older saves) keeps every rival a live unit everywhere. The world then runs
   around each live shaman as it does around the player (`World.centres`: one grid window per centre in `SpatialGrid`,
@@ -1178,7 +1182,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.12.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.13.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1206,7 +1210,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.12.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.13.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

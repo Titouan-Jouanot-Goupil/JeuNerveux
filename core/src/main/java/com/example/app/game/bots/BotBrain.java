@@ -90,6 +90,12 @@ public final class BotBrain {
     private int[] pathCells;
     private int pathIdx;
     private double pathGoalX = Double.NaN, pathGoalY;
+    /**
+     * 5.4.13 (GitHub #51): astray in a zone it has not earned, the point inside its own zone it walks back to (NaN: not
+     * astray, or no way back found), and when it searches again (every BACK_SEARCH s, or once it is there).
+     */
+    private double backX = Double.NaN, backY, backAt;
+    static final double BACK_SEARCH = 10;
 
     private final BotShaman b;
     private final int[] navPrev = new int[NAV_N * NAV_N];
@@ -558,6 +564,27 @@ public final class BotBrain {
                 return;
             }
         }
+        // 1d. Astray (5.4.13, GitHub #51, the user: « they want to go to the mole ground but wander in zone 3 instead »): in a
+        // zone it has not earned (past a side gate the player opened, after a chase) it walks back to its own zone by the
+        // shortest way before anything else. It only logged « walks back »: the road, one chain through every zone, took it
+        // from zone 3 to zone 1 through zones 3 and 2, and on the way it hunted there (900 s of a replay of the user's save
+        // spent in zones 2 and 3, its army lost to a wildcat). Not while it follows the player it is allied to
+        int here = b.adv.zoneAt(u.x, u.y), earned = b.earnedZone();
+        if (here > earned && ally == null) {
+            if (w.time >= backAt) {
+                backAt = w.time + BACK_SEARCH;
+                double[] p = wayBack(w, u, earned);
+                backX = p == null ? Double.NaN : p[0];
+                backY = p == null ? 0 : p[1];
+            }
+            if (!Double.isNaN(backX)) {
+                setGoal(backX, backY, ts * 0.6, "walking back to zone " + (b.adv.zoneAt(backX, backY) + 1));
+                return;
+            }
+        } else {
+            backX = Double.NaN;
+            backAt = 0;
+        }
         // 2. Camp: ranks to buy or heroes to deploy
         if (b.canBuy() || b.heroesToDeploy()) {
             double[] camp = nearestCamp();
@@ -851,6 +878,7 @@ public final class BotBrain {
         WildPack best = null;
         double bestScore = 0;
         boolean eliteOk = b.eliteFair();    // 4.16.0: an elite of its zone at fair odds is fought whatever the ratio says
+        int earned = b.earnedZone();
         for (WildPack p : w.packs) {
             Unit l = p.leader();
             if (l == null || p.returning || p.type.boss || l.boss) {
@@ -861,6 +889,9 @@ public final class BotBrain {
             // dropped every 0.4 s)
             if (d > w.ts * (p == prey ? PREY_KEEP_TILES : PREY_TILES) || w.ignores(l, u)) {
                 continue;       // (4.20.30: what ignores its side heals faster than it can hurt it)
+            }
+            if (b.adv.zoneAt(l.x, l.y) > earned) {
+                continue;       // 5.4.13 (#51): never a hunt across the border of a zone it has not earned
             }
             double pp = 0;
             boolean calm = !p.aggro;
@@ -1569,7 +1600,9 @@ public final class BotBrain {
             boolean path = pathCells != null && d > w.ts * ROAD_TILES
                     && Math.hypot(goalX - pathGoalX, goalY - pathGoalY) < w.ts * 10;
             double[] via = path ? pathVia(u, w.ts) : null;
-            if (via == null && road) {
+            // 5.4.13 (#51): no road from a zone it has not earned (one chain through every zone, it led back through the
+            // zones between): its path searches, which keep out of them, find the side gate it came by
+            if (via == null && road && !astray(u)) {
                 via = b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD);
             }
             step = via != null ? navStep(w, u, via[0], via[1]) : navStep(w, u, goalX, goalY);
@@ -1607,7 +1640,7 @@ public final class BotBrain {
             trackY = goalY;
             trackBest = d;
             trackStuck = 0;
-            trackRoad = ROAD_RATIO > 0 && b.adv.roadTiles(u.x, u.y, goalX, goalY) <= ROAD_RATIO * d / ts;
+            trackRoad = !astray(u) && ROAD_RATIO > 0 && b.adv.roadTiles(u.x, u.y, goalX, goalY) <= ROAD_RATIO * d / ts;
             spellX = u.x;
             spellY = u.y;
         } else if (d < trackBest - ts) {
@@ -1642,6 +1675,10 @@ public final class BotBrain {
                 longPath(w, u);
                 int n = pathCells.length / 2;
                 how = "a path of " + n + " tiles to " + pathCells[n * 2 - 2] + "," + pathCells[n * 2 - 1];
+            } else if (LONG_PATH && astray(u)) {
+                // 5.4.13 (#51): astray, its long path (out of the zones it has not earned) rather than the road
+                longPath(w, u);
+                how = "a path of " + pathCells.length / 2 + " tiles (astray)";
             } else {
                 roadGoalX = goalX;
                 roadGoalY = goalY;
@@ -1673,6 +1710,7 @@ public final class BotBrain {
     private boolean longPath(World w, Unit u, int margin, int reach) {
         int ts = w.ts;
         var tm = w.gc.tileM;
+        int zl = pathZoneLimit(u);
         int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts), gc = (int) (goalX / ts), gr = (int) ((goalY - 2) / ts);
         int x0 = Math.max(pc - reach, Math.min(pc, gc) - margin), x1 = Math.min(pc + reach, Math.max(pc, gc) + margin);
         int y0 = Math.max(pr - reach, Math.min(pr, gr) - margin), y1 = Math.min(pr + reach, Math.max(pr, gr) + margin);
@@ -1699,7 +1737,7 @@ public final class BotBrain {
                     continue;
                 }
                 int idx = nx + ny * wd;
-                if (prev[idx] != -2 || tm.isSolidTile(x0 + nx, y0 + ny)) {
+                if (prev[idx] != -2 || tm.isSolidTile(x0 + nx, y0 + ny) || tm.zoneAt(x0 + nx, y0 + ny) > zl) {
                     continue;
                 }
                 prev[idx] = cur;
@@ -1728,8 +1766,91 @@ public final class BotBrain {
         return Math.abs(x0 + best % wd - gc) + Math.abs(y0 + best / wd - gr) <= 3;
     }
 
+    /** 5.4.13 (GitHub #51): it stands in a zone it has not earned (past a side gate the player opened, after a chase). */
+    private boolean astray(Unit u) {
+        return b.adv.zoneAt(u.x, u.y) > b.earnedZone();
+    }
+
     /**
-     * Where to walk next on its long path: the first point ROAD_AHEAD tiles ahead of the path point nearest it; null
+     * 5.4.13 (GitHub #51): the highest zone its path searches cross: the one it earned, or the one it strayed into (it
+     * walks out of it, never deeper). A rival hunting zone 1 crossed zones 2 and 3 when that was shorter, through the
+     * side gate the player opened. Any zone while it follows or helps the player it is allied to.
+     */
+    private int pathZoneLimit(Unit u) {
+        String g = b.goal;
+        if (g != null && (g.startsWith("following") || g.startsWith("helping"))) {
+            return Integer.MAX_VALUE;
+        }
+        return Math.max(b.earnedZone(), b.adv.zoneAt(u.x, u.y));
+    }
+
+    /** How many tiles past the border of its own zones it walks back to (5.4.13). */
+    static final int BACK_INSIDE = 3;
+
+    /**
+     * 5.4.13 (GitHub #51): its way back from a zone it has not earned: the shortest walkable path (4-way, never deeper
+     * into the zones it has not earned, at most PATH_R tiles from it) to BACK_INSIDE tiles inside one of its own zones,
+     * kept as its long path. The point to walk to (world pixels), or null when there is none. Rare (astray, every
+     * BACK_SEARCH s at most), so its cost does not matter.
+     */
+    private double[] wayBack(World w, Unit u, int earned) {
+        int ts = w.ts;
+        var tm = w.gc.tileM;
+        int zl = Math.max(earned, b.adv.zoneAt(u.x, u.y));
+        int r = PATH_R, wd = 2 * r + 1, pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts);
+        int[] prev = new int[wd * wd], queue = new int[wd * wd];
+        byte[] inside = new byte[wd * wd];
+        Arrays.fill(prev, -2);
+        int start = r + r * wd, found = -1, head = 0, tail = 0;
+        prev[start] = -1;
+        queue[tail++] = start;
+        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
+        while (head < tail) {
+            int cur = queue[head++];
+            if (inside[cur] >= BACK_INSIDE) {
+                found = cur;
+                break;
+            }
+            int cx = cur % wd, cy = cur / wd;
+            for (int k = 0; k < 4; k++) {
+                int nx = cx + ddx[k], ny = cy + ddy[k];
+                if (nx < 0 || ny < 0 || nx >= wd || ny >= wd) {
+                    continue;
+                }
+                int idx = nx + ny * wd, col = pc + nx - r, row = pr + ny - r;
+                if (prev[idx] != -2 || tm.isSolidTile(col, row)) {
+                    continue;
+                }
+                int z = tm.zoneAt(col, row);
+                if (z > zl) {
+                    continue;
+                }
+                prev[idx] = cur;
+                inside[idx] = (byte) (z >= 0 && z <= earned ? inside[cur] + 1 : 0);
+                queue[tail++] = idx;
+            }
+        }
+        if (found < 0) {
+            return null;
+        }
+        int n = 0;
+        for (int c = found; c >= 0; c = prev[c]) {
+            n++;
+        }
+        pathCells = new int[n * 2];
+        int i = n - 1;
+        for (int c = found; c >= 0; c = prev[c], i--) {
+            pathCells[i * 2] = pc + c % wd - r;
+            pathCells[i * 2 + 1] = pr + c / wd - r;
+        }
+        pathIdx = 0;
+        pathGoalX = (pc + found % wd - r + 0.5) * ts;
+        pathGoalY = (pr + found / wd - r + 0.8) * ts;
+        return new double[]{pathGoalX, pathGoalY};
+    }
+
+    /**
+     * Where to walk next on its long path:the first point ROAD_AHEAD tiles ahead of the path point nearest it; null
      * (and the path is dropped) once it is 20 tiles away from the path (a fight or a later trip took it elsewhere) or
      * within ROAD_AHEAD tiles of its end (from there it walks at its goal itself).
      */
@@ -1777,6 +1898,7 @@ public final class BotBrain {
     private double[] navStep(World w, Unit u, double tx, double ty) {
         int ts = w.ts;
         var tm = w.gc.tileM;
+        int zl = pathZoneLimit(u);
         int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts);
         int gx = Math.max(0, Math.min(NAV_N - 1, (int) (tx / ts) - pc + NAV_R));
         int gy = Math.max(0, Math.min(NAV_N - 1, (int) ((ty - 2) / ts) - pr + NAV_R));
@@ -1804,7 +1926,7 @@ public final class BotBrain {
                     continue;
                 }
                 int idx = nx + ny * NAV_N;
-                if (navPrev[idx] != -2 || tm.isSolidTile(pc + nx - NAV_R, pr + ny - NAV_R)
+                if (navPrev[idx] != -2 || tm.isSolidTile(pc + nx - NAV_R, pr + ny - NAV_R) || tm.zoneAt(pc + nx - NAV_R, pr + ny - NAV_R) > zl
                         || inAvoidZone((pc + nx - NAV_R + 0.5) * ts, (pr + ny - NAV_R + 0.8) * ts, startD)) {
                     continue;
                 }

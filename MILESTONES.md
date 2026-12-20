@@ -173,6 +173,7 @@ Each milestone is one commit; the version is in the commit message.
 | M164 | v5.4.10 | Help inside each editor | Done |
 | M165 | v5.4.11 | Hero health on the hero cards | Done |
 | M166 | v5.4.12 | No health bar on the hero cards outside F10 | Done |
+| M167 | v5.4.13 | Rivals keep to the zones they have earned | Done |
 
 ---
 
@@ -1618,6 +1619,16 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M167 — v5.4.13: rivals keep to the zones they have earned
+
+Rivals keep to the zones they have earned (GitHub #51, the user: "i managed to reach zone 3 and rivals were still stuck zone 1", "when i was in zone 3 i bumped into rivals that were "farming" here"; then "I see the bug : they want to go to the mole ground but wander in zone 3 instead"; "Fix it").
+- The cause, in a replay of the user's save: a zone 1 rival went to the Old Grey Badger's lair, by the zone 1-3 side gate the player had opened, and stepped into zone 3. To reach the Mole grounds, 270 tiles west inside zone 1, it followed the road, which chains the route gates only: back through zone 3 and zone 2, hunting there. The badger was back before it arrived, so it turned around and went through zone 3 again. One rival spent 900 s in zones 2 and 3 that way and lost its army to a wildcat. Since 4.18.2 the log said "walks back", but nothing sent it back.
+- **Astray, it walks back first**: a rival standing in a zone it has not earned walks, by the shortest way, to 3 tiles inside one of its own zones (often through the side gate it came by), then plays its zone again ("walking back to zone N").
+- **Its paths never cross a zone it has not earned**: the step search and the long path skip those tiles (but the zone it strayed into, to leave it); no road walk from a zone it has not earned; no hunt of a pack standing across the border.
+- Unchanged: a rival allied to the player still follows the player anywhere; side gates stay shared; an empty lair was already set aside until its mini boss is back (4.20.63).
+
+Checks: the user's save (a frozen copy), 30 game minutes, 4 rivals, before and after: 218 steps into a zone not earned -> 2, time astray 14 min -> under 1 (longest 508 s -> 26 s), rivals in zone 2 at the end 2 -> 3 (power 20M-688M -> 713M-3.2B), no stuck spell either way. New games (3 seeds, 30 game minutes, with and without every gate open) and the bench save with every gate open (1 800 s): no rival strays there, runs identical to 5.4.12. Seeded 90 s bench, 45/45 fingerprints as 5.4.1; frame rate the same (611 against 617, back to back). No errors. The jar builds.
 
 ## M166 — v5.4.12: no health bar on the hero cards outside F10
 
