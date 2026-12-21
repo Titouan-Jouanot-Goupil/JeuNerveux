@@ -1,22 +1,55 @@
-# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.4.0, steps 2 and 5 done, 2026-12-19)
+# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.4.18, 2026-12-21)
 
-A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first,
-then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what didn't), then the files under
-"Read next".
+A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first
+("Now" is the current state), then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what
+didn't), then the files under "Read next".
 
 ## Starter prompt (copy into the new session)
 
-> Read HANDOFF-PHONE.md first, then FEATURE-PHONE.md. Step 1 is done (5.0.0-5.0.8); step 2a is done on the `phone`
-> branch (5.1.0, the renderers draw through core.Gfx; 5.1.1, the rules are the Gradle module core) and my answers are
-> under "Step 2: first moves". 5.2.0 is the first libGDX window (desktop-gdx); 5.2.1 the HUD on Gfx (both builds);
-> 5.2.2 keys and mouse; 5.2.3 the menus and screens; 5.2.4 the sprite atlas; 5.2.5 the music; 5.2.6 fullscreen and the runnable jar: step 2 is done. Step 3 waits ("Stay at step 2 for now"); 5.2.7 fixed issues
-> #45, #47-#49, 5.2.8 #50, #46 is open: see "Now: issues #45-#49" below. 5.3.0-5.3.4 are the standalone editors
-> (FEATURE-EDITORS.md); 5.4.0 retired Swing (step 5, done before step 3 on my word): the game is libGDX only, the sprite code
-> runs at build time only (module art), and the built jar has no Swing. Settle the open decisions with me before the step that needs them,
-> ask before installing any SDK, downloading anything or pushing, keep the game identical for players, measure before
-> and after, and commit each step as a milestone.
+> Read HANDOFF-PHONE.md first ("Now" is the current state), then FEATURE-PHONE.md. Steps 1, 2 and 5 of the port are done:
+> the game is libGDX only since 5.4.0, its rules are the Gradle module core, the sprite code runs at build time only
+> (module art), and the built jar has no Swing. Step 3 (Android) waits ("Stay at step 2 for now"). The version is 5.4.18;
+> work on the `phone` branch. Settle the open decisions with me before the step that needs them, ask before installing any
+> SDK, downloading anything or pushing, keep the game identical for players in the port's steps, measure before and after,
+> and commit each step as a milestone.
 
-## Now: issues #45-#49: done in 5.2.7 but #46 (2026-12-18)
+## Now (2026-12-21, after 5.4.18)
+- **Git:** on GitHub `master` and `phone` are the same commit, 5.4.18 (`c346626`): the user said "Yes push and merge to
+  Master, then continue working on phone" (2026-12-21), so `phone` was pushed and `master` fast-forwarded to it (from 5.0.8).
+  Work goes on on `phone`; merge into `master` again only when the user asks. Ask before each push, naming the versions.
+  This update of the handoff is a docs commit after 5.4.18, on `phone` only, not pushed when written.
+- **Port:** steps 1, 2 and 5 done (below). Step 3, Android, waits for the user.
+- **Since step 2** (one section a version in `MILESTONES.md`, M147-M172):
+  - 5.2.9-5.2.10: panels darken only behind their texts; roaming night elites twice as rare.
+  - 5.3.0-5.3.4: four standalone editors (world map, UI, balance, tile maps) in the module `editors`; the map editor left the
+    game (`FEATURE-EDITORS.md`).
+  - 5.4.0: Swing retired ("Retire Swing" below).
+  - 5.4.1-5.4.8: a save in any editor shows live in a running debug game; a Play button in each (`FEATURE-LIVE-EDITORS.md`).
+  - 5.4.9-5.4.12: the hero panel no longer darkens the whole screen in fullscreen; help inside the editors; health and attack numbers on the
+    hero cards with F10 only, no bar.
+  - 5.4.13, 5.4.15, 5.4.16, 5.4.18: rivals keep to the zones they earned (#51), no shaman pushed by its own army, no respawn in
+    a closed ring of rocks, no rival frozen by a foe or a prey behind a wall (`FEATURE-LIVE-BOTS.md`).
+  - 5.4.14: debug speed up to x64; it plays the same run as x1, bit for bit.
+  - 5.4.17: the difficulty curve (`FEATURE-DIFFICULTY.md`, Goal 3).
+- **Balance, the user's target since 2026-12-21** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one
+  before, rivals beat the dragon in about 24 hours; "The old constraints are gone". 5.4.18 on 36 rivals: 36 beat it, at 18 to
+  30 h, median 23.6 h; zone 8 came out 10 minutes shorter than zone 7 (within the +-20 % between sets of games).
+- **Waiting for the user:** their play test of #51, of the live editor saves (Play in an editor, then save while playing) and
+  of the new curve; #46 (which keys they hold); step 3. The user closes the issues.
+- **Open bug, not fixed (found 2026-12-21): two `tuning.csv` stop the build.** `gradlew run` starts the game in `desktop-gdx`,
+  so the Tune tab's Save (`Tuning.save`, path `src/main/resources` from the current folder) writes
+  `desktop-gdx/src/main/resources/tuning.csv` (header only today), beside the user's `src/main/resources/tuning.csv`. Both
+  folders are desktop-gdx's resources, so the next `gradlew run` (an editor's Play too) or `gameJar` in the project fails: "Entry tuning.csv is a
+  duplicate" (checked in a copy: fails with both files, passes with one). `rel3.sh` is not touched (tracked files only). To
+  do: `Tuning.save` must write to the root's folder; `LiveFiles.resources()` cannot give it as it is, since desktop-gdx has a
+  `src/main/resources` of its own (the fonts) and it is found first. Which file to keep is the user's choice (both are theirs).
+- **Same cause, read in the code, not run:** `LiveArt.artClasspath` uses `LiveFiles.resources()`, so in a game started by
+  `gradlew run` it looks for `desktop-gdx/art`, which does not exist: a species' new looks would wait for the next start.
+- **The auto tune still skips zones 1-2 in the code** (`Tuning.SANDBOX_ZONES`, used by `BalanceSim`), though TUNE-08 now allows
+  them; 5.4.17 set their pace with `Progression.ZONE_STEPS` and `AnimalType.GUARD_POWER`, not with a tune. Change it before
+  the next tune the user asks for.
+
+## Issues #45-#50: done in 5.2.7 and 5.2.8 but #46 (2026-12-18)
 The user: "Stay at step 2 for now. I added new issues". Fixed on `phone` in 5.2.7 (the menus and screens are core, so one
 fix serves both builds); the user closes issues themselves. Rule kept: no damage, heal or health number without F10.
 - **#45 F10 eats the next key**: confirmed with real key presses (java.awt.Robot through Windows): after F10 the next key
@@ -35,8 +68,7 @@ fix serves both builds); the user closes issues themselves. Rule kept: no damage
 - **#50 main menu font (5.2.8)**: the title screen's buttons are as wide as their widest label needs, so libGDX draws
   them in one size; Swing unchanged. The pause menu (Controls, Achievements, Rival shamans) keeps its mixed sizes on libGDX
   (the user: "No need to change the pause menu").
-- Found: `gradlew run` runs the `run` task of both projects: the Swing game, then the libGDX one when it closes
-  (`gradlew :run` starts Swing alone). Not changed: ask the user.
+- `gradlew run` ran both games in turn then; since 5.4.0 there is one game, desktop-gdx's.
 
 
 ## The user's direction (2026-12-17)
@@ -62,27 +94,27 @@ Decided:
 4. **The game must not be slower than Swing** on PC: measured with the fps bench before Swing is retired.
 5. **Nothing changes for players** during step 1: same simulation (same `[SIM]` hash with the same seed), same pictures.
 
-## Where things stand (updated 2026-12-18, after 5.1.0 on `phone`)
-- **5.1.0 (step 2a, `phone` branch, not pushed):** the world's renderers (World, Unit, Projectile, Pickup, Effects,
+## The port step by step (5.0.0-5.2.6, as written then; the current state is "Now" above)
+- **5.1.0 (step 2a, `phone` branch):** the world's renderers (World, Unit, Projectile, Pickup, Effects,
   Behaviors, Mistral, BossCall, Weather, Merchants, Phoenix, SpotShrines, AdventureMode, GameModeRenderer) draw through
   `core.Gfx` (Java2D-like: colour, stroke, alpha, shapes, text, sprites; `drawTiles` is the platform's) and take sprites
   from `core.Art` (`core.Sprite`: size + the platform's image); `core.Ui` has the shadowed text. Desktop: `ui.AwtGfx`
   (Graphics2D), `ui.AwtArt` (the sprite makers). The modes' HUD moved word for word to `game.ModeHud` (desktop, with the
   menus later); `EndlessModeRenderer` is gone (its HUD is in ModeHud). checkCore now includes the renderers. Checked: same game as 5.0.1 on the seeded bench (idle in zone 4, next to a boss lair, idle in zone 1: 48/48 pictures, 135/135 fingerprints) and on Endless runs that end (49/49 pictures, 114/114 fingerprints), 0 exceptions; fps bench 988 (5.0.1) against 972 (5.1.0), two runs each, within noise.
-- **5.1.1 (step 2b, `phone`, not pushed):** the rules are the Gradle module `core` (`settings.gradle`, `core/build.gradle`,
+- **5.1.1 (step 2b, `phone`):** the rules are the Gradle module `core` (`settings.gradle`, `core/build.gradle`,
   91 files moved with `git mv` under `core/src/main/java`, same packages, no content change); `core` compiles with
   `--limit-modules java.base`; the root project is the Swing desktop game (`implementation project(':core')`, its jar
   holds both); `checkCore` now just runs `:core:compileJava`. Resources stay in `src/main/resources` (the user's
   untracked tuning.csv is there). Checked: javac's classes of the moved tree byte for byte equal to 5.1.0's (220 files); the Gradle jar has 5.1.0's 319 entries, all equal but version.properties; checkCore passes, and fails (in a copy) with an AWT import or a desktop class in World; the jar starts. IntelliJ: reload the Gradle project to see the `core` module.
   The local scripts `side.sh`, `rel3.sh`, `strlit.pl` and `fixsym.pl` read `core/src/main/java` too.
-- **5.2.0 (step 2, first libGDX milestone, `phone`, not pushed):** module `desktop-gdx` (libGDX 1.14.2, LWJGL3; it depends on
+- **5.2.0 (step 2, first libGDX milestone, `phone`):** module `desktop-gdx` (libGDX 1.14.2, LWJGL3; it depends on
   `core` and, until the sprite atlas, on the Swing project for the sprite makers, tile pictures, AwtPng and DevTools):
   `GdxMain` (window 768 x 576, headless AWT, `jn.fps` cap, exits after the window), `GdxGame` (GameCanvas's loop and
   order; title world, Enter starts an Adventure run, close saves it; no HUD, menus, sound, map editor), `GdxGfx` (every
   `core.Gfx` call: shapes as triangles on the white texel, radial night light as rings, scissor for partial gradients,
   strokes with Java2D's half-pixel pen offset), `GdxPages`, `GdxArt`, `GdxTiles`, `GdxFonts` (Press Start 2P, OFL, in
   `desktop-gdx/src/main/resources/fonts` with OFL.txt), `GdxInput` (default keys only), `GdxBench`. Checked: the libGDX bench plays the Swing bench's games: seed 1, idle in zone 4, next to a boss lair and idle in zone 1, 135/135 `[SIM]` fingerprints identical to Swing (5.1.0), uncapped too, and an Endless run at night 7/7; 0 exceptions; the pictures match Swing's world (tiles, sprites, shapes, night light, texts on the same baselines) but the HUD, not drawn yet; fps bench uncapped, two runs each: libGDX 1 815 and 1 811, Swing 982 and 945 (libGDX draws no HUD yet: the fair comparison waits for it), a frame in 2 draw calls.
-- **5.2.1 (step 2, the HUD, `phone`, not pushed):** the user: "Start the HUD". `Hud`, `ModeHud`, `Minimap` are core (git
+- **5.2.1 (step 2, the HUD, `phone`):** the user: "Start the HUD". `Hud`, `ModeHud`, `Minimap` are core (git
   mv) and draw through `core.Gfx`; `core.Ui` has Gui's HUD helpers (panel, bar, button, fit, fitting, colours); `Gfx` got
   clipRect/getClip/setClip, drawImage scaled and with a source rectangle, stringWidth(font, text), ascent, descent,
   overview(tiles); `Art` got picture(Pixels, opaque), repaint, forget; `Input` got a Pointer (desktop: GameCanvas wires
@@ -90,38 +122,39 @@ Decided:
   GdxGame draws the HUD, the game speed line and the end title, takes the HUD's keys (PlayScreen's: R, M, zoom keys,
   wheel, drag); GdxInput reads the mouse; GdxArt keeps big pictures in their own texture (freed when the world goes);
   GdxBench takes `jn.autopilot.clicks`. Checked: Swing draws the same pictures as 5.2.0 byte for byte: seed 1, idle in zone 4, next to a boss lair, idle in zone 1 (48/48 pictures, 135/135 fingerprints), the world map opened, zoomed, dragged, closed, the rivals button clicked (26/26, 45/45), Endless runs that end (49/49, 114/114) and Endless idle; libGDX plays the same games with the HUD (135/135 fingerprints identical to Swing, the world map run 45/45); 0 exceptions; core builds with Java's base module only; string literals as 5.2.0 but three split or shared ones; fps bench uncapped, two runs each, both with their HUD: libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame.
-- **5.2.2 (keys and mouse, `phone`, not pushed):** the user: "Continue until step 2 (computer with libgdx) is finished"
+- **5.2.2 (keys and mouse, `phone`):** the user: "Continue until step 2 (computer with libgdx) is finished"
   and, for shipping, "Only a jar for now". `handler.Keyboard`, `handler.Mouse`, `handler.Keybinds`, `core.Keys` are core
   (Java's key codes); the desktop's handlers feed them; libGDX's `GdxInput` too (GLFW key callback, layout-aware codes).
   Checked: Swing draws the same pictures as 5.2.1 byte for byte (idle in zone 4: 16/16 pictures, 45/45 fingerprints; the world map script with keys, drag and a click: 26/26, 45/45; Endless runs that end: 49/49, 114/114); the core's 117 key codes and English names equal Java's KeyEvent (a check program); libGDX plays the world map script as Swing does (45/45 fingerprints), its keys injected by their Java codes; on this PC's AZERTY layout the libGDX keys come out as AWT's (the key that writes M is M, A is A, the number row 1-0, the pad's + Num +); core builds with Java's base module only.
-- **5.2.3 (menus and screens, `phone`, not pushed):** every screen and panel and the autopilot are core and draw through
+- **5.2.3 (menus and screens, `phone`):** every screen and panel and the autopilot are core and draw through
   `core.Gfx`; `screen/App` is the game both builds run (Swing: `GameCanvas.Game`; libGDX: `GdxGame.Game`); `ui.Gui` and
   `GdxBench` are gone; texts that do not fit the pixel font give way (`Ui.textFit`, `Ui.textCenteredFit`, buttons).
   Checked: Swing draws the same pictures as 5.2.2 byte for byte: the title with clicks (9/9), the save slots with the rival picker and the delete dialog (7/7), the camp screen (2/2), idle in zone 4 (16/16 pictures, 45/45 fingerprints), the world map script (26/26, 45/45), Endless runs that end (49/49, 114/114), and 23 menus drawn over a frozen seeded world (pause, controls, achievements, camp, heroes, bestiary, shop, talk, leaderboard, run end, the 10 debug tabs) equal but for live values (FPS, worst frame, heap, the log's last line); libGDX plays the same games as Swing (45/45, 45/45, 114/114 fingerprints) and draws the same menus, every text inside its panel; 0 exceptions; core builds with Java's base module only; every string literal as 5.2.2's but Gui's gone font name and the new monospace family.
-- **5.2.4 (sprite atlas, `phone`, not pushed):** `tools.AtlasBake` bakes every picture at build time (desktop-gdx's
+- **5.2.4 (sprite atlas, `phone`):** `tools.AtlasBake` bakes every picture at build time (desktop-gdx's
   `bakeAtlas` task); `GdxArt` and `GdxTiles` draw from it, `GdxPng` reads the rules' PNG files; desktop-gdx no longer
   depends on the Swing project at run time (Android can use the same atlas). Checked: libGDX with the atlas draws what 5.2.3's libGDX drew with the sprite makers, byte for byte: idle in zone 4 (16/16 pictures) and the world map script (26/26) but the version text, the title with clicks (9/9 but the version), 23 menus (equal but live FPS, worst frame and heap), Endless runs that end (37/49 equal, the other 12 differ only by rows of the minimap: its small overview, enlarged by a non-whole factor, rounds a few rows the other way since it sits elsewhere in the texture page); fingerprints identical to Swing (45/45, 45/45, 114/114); no size missing from the atlas, 0 exceptions; a size the atlas lacks is drawn from the nearest baked one (checked); libGDX reads the rules' PNG files (world.png, the two world overviews) as ImageIO does and writes them back the same; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16, world map 26/26, Endless 49/49; the overview colours now from the core's table, 12/12 equal); the libGDX build runs without the Swing project (58 jars, none of it), core builds with Java's base module only.
-- **5.2.5 (sound, `phone`, not pushed):** the only sound is the music: `Chiptune` is core, Swing's `Sound` keeps its Clip,
+- **5.2.5 (sound, `phone`):** the only sound is the music: `Chiptune` is core, Swing's `Sound` keeps its Clip,
   libGDX's `GdxMusic` plays the same samples with an AudioDevice (N stops and starts it). Checked: the theme's samples are the same (1 282 910 bytes, same SHA-256 as 5.2.4's) and so is its WAV file; libGDX plays it from the start, N stops and starts it again, the device takes the samples at playing speed; Swing draws the same pictures as 5.2.2 byte for byte (title 9/9, zone 4 16/16 pictures, 45/45 fingerprints) and plays its music; 0 exceptions; core builds with Java's base module only.
-- **5.2.6 (step 2 done, `phone`, not pushed):** F11 and `-Djn.fullscreen=true` on libGDX (frame buffer at the game's size,
+- **5.2.6 (step 2 done, `phone`):** F11 and `-Djn.fullscreen=true` on libGDX (frame buffer at the game's size,
   scaled with black bars as on Swing; the mouse taken back), `gradlew :desktop-gdx:gdxJar` builds the runnable jar
   `desktop-gdx/build/libs/JeuNerveux-gdx-<version>.jar` (about 20 MB, Windows, Linux and macOS natives; the user: "Build
   output only", so it is not kept in git and `rel3.sh` still releases the Swing jar alone). Checked: F11 goes to fullscreen (1920 x 1080 here: the game at 1440 x 1080, centred, black bars, the right way up) and back to the window, and the game plays on with the same fingerprints as without F11; the windowed pictures are those of 5.2.4's libGDX build but the version number (zone 4 16/16, world map 26/26, title 9/9); the jar (19.6 MB, 3 024 files) starts with plain `java -jar` from an empty folder, unpacks its natives, plays the music, and its seeded bench gives the installed build's fingerprints; 0 exceptions; Swing unchanged (no Swing file changed). Then the fps bench (AJ1, seed 1, idle in zone 4, 90 game s, both with HUD and minimap): uncapped, libGDX 1 297, 1 331, 1 454 and 1 588 fps against Swing 694 and 686, about twice; capped at 60 as players play, worst frame a second median 2.5 ms against Swing's 5.3 ms (99th percentile 17.9 against 20.3 ms); the same fingerprint at t=90 in every run.
-  Next on `phone`: the issues ("Now: issues #45-#49" above); step 3, Android, waits (the user: "Stay at step 2 for
+  Next came the issues ("Issues #45-#50" above), the editors and Swing's retirement; step 3, Android, waits (the user: "Stay at step 2 for
   now"; then "Android (step 3)" below: every **(ask)** there first; installing the Android SDK needs the user's OK). Step 2 items: (1) the menus and screens: done in 5.2.3. libGDX: 5 draw calls a frame with the HUD (letters, sprites, tiles and shapes in one texture page). (2) The sprite atlas: done in 5.2.4. (3) Sound: done in 5.2.5.
   (4) Keys: done in 5.2.2. (5) The libGDX build as a runnable jar (the user: "Only a jar for now"): done in 5.2.6.
-- **Git:** GitHub has master up to 5.0.8 (`a27d961`) and the `phone` branch up to 5.2.6 (`288edba`, 5.1.0-5.2.6),
-  pushed 2026-12-18 on the user's "Push both" (earlier: 5.0.1-5.0.7 on "Push all seven"). `phone` pushed up to 5.2.7
+- **Pushes so far** (the current state is under "Now"): master up to 5.0.8 (`a27d961`) and `phone` up to 5.2.6 (`288edba`,
+  5.1.0-5.2.6), pushed 2026-12-18 on the user's "Push both" (earlier: 5.0.1-5.0.7 on "Push all seven"). `phone` pushed up to 5.2.7
   (`cd702cc`) on the user's "Yes push", then up to 5.2.8 (`ddeadb4`) on "Push 5.2.8" (2026-12-19), then up to 5.4.8
   (`016b2bc`: 5.2.9-5.4.8, the editors, Swing retired, live editor saves) on "Push them" (2026-12-20), then up to 5.4.10
   (`464400f`: the fullscreen shadow fix, help inside the editors) on "Push" (2026-12-20), then up to 5.4.13
   (`b1db2c2`: the hero panel numbers with F10, rivals keep to their zones, #51) on "Push them" (2026-12-21). Then up to 5.4.16
   (the 5.4.16 commit: debug speed x64, no shaman pushed by its own army, rival respawns only where they can walk out, a rival leaves a
   fight that hurts nobody) on "Fix it and push them" (2026-12-21), then up to 5.4.17 (`777d99e`: the difficulty curve, the dragon at
-  about 24 hours, each zone longer) on "push then fix" (2026-12-21). Push later versions only after the user says so for the versions named.
+  about 24 hours, each zone longer) on "push then fix" (2026-12-21), then `phone` and `master` up to 5.4.18 (`c346626`: no rival frozen
+  by a foe or a prey behind a wall) on "Yes push and merge to Master, then continue working on phone" (2026-12-21). Push later
+  versions only after the user says so for the versions named.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
-  updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
-  questions in "Step 2: first moves".
+  updated" (and earlier: "As long as the game is the same as before its fine"). Steps 1 and 2 are done.
 - 5.0.0 (1a): `core.Rgb`, a colour type free of any drawing library; `ui.AwtColor.of` turns it into a `java.awt.Color`
   once and keeps it in `Rgb.platform`.
 - 5.0.1 (1b): `core.TextStyle`, `core.Palette`; effects, news lines and every colour the rules pass around use them.
@@ -157,7 +190,7 @@ Decided:
 
 ## Step 1: done (5.0.0-5.0.7)
 1a colours, 1b fonts, 1d drawing, 1c window and keys, 1e sprite makers, 1f world pictures, 1g Java level, 1h build
-check: see "Where things stand" and FEATURE-PHONE.md.
+check: see "The port step by step" and FEATURE-PHONE.md.
 
 ## Step 2: first moves (the `phone` branch)
 **Answered 2026-12-18** (the user): the `phone` branch exists (from 5.0.8); libGDX may be downloaded from Maven Central when
@@ -273,6 +306,12 @@ Each platform's specific needs, on top of the shared core. Open points marked **
   `same2.sh`, `menu3.sh` no longer apply).
 
 ## How to check a step
+**Since 5.4.0 (one game, libGDX):** `gside.sh <snap>` builds a snapshot from a copy of the working tree, `gfps.sh` plays the
+seeded bench (compare its `[SIM]` lines with the last version's), `gmenu3.sh` pictures the menus, `spd.sh` compares speeds.
+Rivals and pace: `build/bench/i51/dragon2.sh <snap> <HH:MM> <seeds>` (new games from zone 1 to the dragon, x64; 12 seeds take
+about 2 h), then `build/bench/i51/pace.sh <logs>` (minutes a zone against the 24-hour target). The items below that name
+`side.sh`, `same.sh`, `same2.sh` or a Swing run are how steps 1 and 2 were checked.
+
 The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git). Every test isolates its files with
 `-Djn.saves` and `-Duser.home` (the scripts do it).
 - Build a snapshot of the working tree: `bash build/bench/tmp/side.sh <snap> <version label>` (to
@@ -315,7 +354,7 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   compares the output.
 - `unblank.pl <files>` removes lone blank lines a change added; `impsort.pl <files>` puts added imports in order;
   `tidy.pl` only removes unused imports now (its blank-line rule misfired and was taken out).
-- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M136),
+- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M173),
   `bash build/bench/tmp/rel3.sh <old> <new>` (version, jar from tracked files only: `git add` new files first),
   `bash build/bench/tmp/commit.sh <message file>` (`git add -u`; refuses personal data and `tuning.csv`). Doc edits:
   `build/bench/tmp/subs.pl` `sub1(file, old, new)`.
@@ -324,12 +363,13 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
 - Ask before pushing (each OK covers only the versions named); ask before deciding anything new; ask before installing
   any SDK (JDK, Android SDK, Xcode tools...) or downloading anything large.
 - Use IntelliJ's JBR 21 (`C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr/bin`); no gh CLI, no python (perl, curl).
-- Never modify, commit or delete the user's untracked files (`src/main/resources/tuning.csv`, the two PDFs in
-  `docs/maps`); never compile into `build/classes` (`gradlew classes`, `run` or `jar` in the project do: build in a copy, as `rel3.sh` does in
+- Never modify, commit or delete the user's untracked files (`tuning.csv` in `src/main/resources` and in
+  `desktop-gdx/src/main/resources`, the two PDFs in `docs/maps`); never compile into `build/classes` (`gradlew classes`, `run` or `jar` in the project do: build in a copy, as `rel3.sh` does in
   `build/bench/relsrc`); stop only programs you started.
 - Optimisation never changes gameplay. No damage, heal or health numbers on screen without F10. Menus are see-through.
 - Gameplay rules that must survive any refactor: a boss never grows stronger after each defeat; in full reality
-  (`-Djn.botsMode=real`) rivals are fully simulated; zones 1-2 are the user's balance sandbox (no balance work unasked).
+  (`-Djn.botsMode=real`) rivals are fully simulated. No balance work unasked; when asked, any
+  zone may be tuned: zones 1-2 are no longer the user's sandbox (2026-12-21, "Balance" under "Now").
 - Bot (autopilot) test runs only when a check needs them, as above.
 - Workflow: each step a commit `vX.Y.Z feat|fix: - ...`, a milestone in `MILESTONES.md`, docs (README-LARGE, this file,
   FEATURE-PHONE.md) updated; business rules in `TESTS_METIERS.md` (area PHONE).
@@ -338,5 +378,8 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
 - `FEATURE-PHONE.md`: the living log, the step list 1a-1h and the inventory.
 - `FEATURE-PERFORMANCE.md`: the fps bench and what was learned about drawing (75% of a frame) and the rules (25%).
 - `README-LARGE.md`: architecture, save format, controls.
-- `src/main/java/com/example/app/GameCanvas.java` (loop, screen size, input), `game/World.java` (update and draw),
-  `ui/Gui.java` (colours, fonts, text), `handler/Keybinds.java` (every action).
+- By subject: `FEATURE-LIVE-BOTS.md` (rivals), `FEATURE-DIFFICULTY.md` (the curve), `FEATURE-EDITORS.md` and
+  `FEATURE-LIVE-EDITORS.md` (the editors).
+- In `core/src/main/java/com/example/app`: `screen/App.java` (the loop's step, screens), `game/World.java` (the world's
+  update), `core/Ui.java` (colours, texts, panels), `handler/Keybinds.java` (every action), `game/bots/BotBrain.java` (rivals).
+- In `desktop-gdx/src/main/java/com/example/app/gdx`: `GdxGame.java` (the window's game), `GdxGfx.java` (the drawing).
