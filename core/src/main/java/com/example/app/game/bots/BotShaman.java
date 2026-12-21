@@ -1257,7 +1257,8 @@ public final class BotShaman {
     /**
      * Where it (re)appears in zone z: an open tile in the first fifth of the zone's road, where its weakest species
      * live (the mice of zone 1), at least 15 tiles from the start camp or the zone's waystone; the waystone itself when
-     * no such tile is found.
+     * no such tile is found. 5.4.15: only a tile it can walk to the waystone from (1 respawn in 60 in zone 6 landed in
+     * a closed ring of rocks; a rival stayed there for 495 game hours).
      */
     double[] spawnSpot(int z) {
         int[] e = z > 0 ? adv.entrance(z) : new int[]{adv.info().startCol, adv.info().startRow};
@@ -1265,6 +1266,7 @@ public final class BotShaman {
             e = new int[]{adv.info().startCol, adv.info().startRow};
         }
         var tm = w.gc.tileM;
+        boolean[] reach = null;
         for (int i = 0; i < 400; i++) {
             double a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 30;
             int c = e[0] + (int) Math.round(Math.cos(a) * r), row = e[1] + (int) Math.round(Math.sin(a) * r);
@@ -1272,11 +1274,52 @@ public final class BotShaman {
                     || tm.isSolidTile(c - 1, row)) {
                 continue;
             }
+            if (reach == null) {
+                reach = walkableFrom(e[0], e[1], z);
+            }
+            if (!reach[(c - e[0] + SPAWN_REACH) + (row - e[1] + SPAWN_REACH) * (2 * SPAWN_REACH + 1)]) {
+                continue;
+            }
             if (adv.roadProgress(z, c, row) <= 0.2) {
                 return new double[]{(c + 0.5) * w.ts, (row + 0.8) * w.ts};
             }
         }
         return new double[]{(e[0] + 0.5) * w.ts + (index - 1) * w.ts * 2, (e[1] + 1.8) * w.ts};
+    }
+
+    /** How far from the waystone {@link #walkableFrom} looks, in tiles (the spot is 15-45 tiles away). */
+    static final int SPAWN_REACH = 80;
+
+    /**
+     * 5.4.15: the tiles within SPAWN_REACH of (c0, r0) it walks to from there, over open tiles of zone z or below (as
+     * its long path search: 4 ways, no zone it has not earned), as a square of 2 * SPAWN_REACH + 1 tiles a side.
+     */
+    private boolean[] walkableFrom(int c0, int r0, int z) {
+        var tm = w.gc.tileM;
+        int wd = 2 * SPAWN_REACH + 1;
+        boolean[] seen = new boolean[wd * wd];
+        int[] queue = new int[wd * wd];
+        int head = 0, tail = 0;
+        int start = SPAWN_REACH + SPAWN_REACH * wd;
+        seen[start] = true;
+        queue[tail++] = start;
+        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
+        while (head < tail) {
+            int cur = queue[head++], cx = cur % wd, cy = cur / wd;
+            for (int k = 0; k < 4; k++) {
+                int nx = cx + ddx[k], ny = cy + ddy[k];
+                if (nx < 0 || ny < 0 || nx >= wd || ny >= wd) {
+                    continue;
+                }
+                int idx = nx + ny * wd, c = c0 - SPAWN_REACH + nx, r = r0 - SPAWN_REACH + ny;
+                if (seen[idx] || tm.isSolidTile(c, r) || tm.zoneAt(c, r) > z) {
+                    continue;
+                }
+                seen[idx] = true;
+                queue[tail++] = idx;
+            }
+        }
+        return seen;
     }
 
     int furthestWaystone() {

@@ -660,3 +660,20 @@
   bots: over 8% in 36% of the samples). HT runs (walk back for heroes adding 8% of its power, was 20%, 48 bots): gap
   7.7%, 20% more camp trips, composite 17.4K (x/1.12) against 19.5K: no gain, the walk costs what the heroes bring.
   Not kept. One species to a full army: bots already do it (a partial army fails the 0.6 ratio of the next species).
+
+## Session 2026-12-21: rivals to the Ember Dragon, stuck traps (5.4.15)
+- Test setup: `build/bench/i51/dragon2.sh <snap> <HH:MM> 1 2 3` (new Adventures, live rivals KIND, HONORABLE, VENGEFUL from zone 1, the
+  god player idle in zone 10, x64, no frame cap; a game ends when its 3 rivals beat the dragon); summary `P=dragon-<snap>-
+  build/bench/i51/dragonsum.sh 1 2 3`; one seed again with extra JVM options: `JX=... TAG=... build/bench/i51/replay2.sh <snap> <seed> <until>`.
+- 5.4.14: 8 of 9 rivals beat the dragon (the first at 11.3 game hours). Two traps:
+  - zone 6: a respawn landed in a closed ring of rocks (BotShaman.spawnSpot drew a tile 15-45 tiles from the waystone with no walk
+    check): 1.67 % of zone 6 respawns, no other zone; Kesh stayed 495 h.
+  - zone 7: a one-tile notch at 1661,346, the reachable tile nearest the Ice Wyrm lair, caught 8 of the 9 rivals there (up to 8.8 h).
+    Its step search found the way out every time; its own 11-12 creatures, crowding below it toward formation slots inside the rock,
+    pushed its shaman 0.145 tile a step into the rock while it walked 0.06 out.
+- 5.4.15 (what works): a shaman is never pushed by its own army and heroes, the player's too (the user: "the army too should not push the
+  shaman"); a respawn only on a tile it walks to the waystone from (a flood fill 80 tiles around, zones up to its own). Seed 1 replayed
+  as 5.4.14 then the fix switched on at the stuck moment: out within 2 s. Dragon run: 9 of 9.
+- Open (seen in 5.4.15's seed 2, older than it): a wild Bear across a thin diagonal rock wall (zone 6, 1130,611) held Ruk and Vela about
+  60 h: their creatures target it and stop at the wall, it stops at the wall too, nothing gets hurt, and the fight step stays on
+  "fighting" while any creature targets it. Idea: a fight that hurts nobody for 20-30 s marks that foe out of reach for a while.

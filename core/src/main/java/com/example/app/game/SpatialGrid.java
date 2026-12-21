@@ -216,7 +216,12 @@ public final class SpatialGrid {
         }
     }
 
-    /** Push overlapping units apart (soft collision between creatures). */
+    /**
+     * Push overlapping units apart (soft collision between creatures). 5.4.15 (the user: "the army too should not push
+     * the shaman"): a shaman, the player's or a rival's, is not pushed by its own army and heroes; they still step
+     * aside for it. In a dead end of zone 7, 12 creatures crowding the tiles below a rival pushed it into the rock
+     * harder than it walked out, for up to 9 game hours.
+     */
     public void separate(Unit u, double strength) {
         Win wn = winAt(u.x, u.y);
         if (wn == null) {
@@ -231,7 +236,8 @@ public final class SpatialGrid {
             for (int c = c0; c <= c1; c++) {
                 for (int i = wn.head[r * wn.cols + c]; i != -1; i = units[i].gridNext) {
                     Unit o = units[i];
-                    if (o == u || o.dead) {
+                    // isPlayer: any shaman (type == null), a rival's too
+                    if (o == u || o.dead || (u.isPlayer && o.team == u.team)) {
                         continue;
                     }
                     double minDist = (u.radius + o.radius) * 0.8;

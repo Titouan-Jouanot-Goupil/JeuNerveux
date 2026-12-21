@@ -175,6 +175,7 @@ Each milestone is one commit; the version is in the commit message.
 | M166 | v5.4.12 | No health bar on the hero cards outside F10 | Done |
 | M167 | v5.4.13 | Rivals keep to the zones they have earned | Done |
 | M168 | v5.4.14 | Debug speed limit x64, the fastest speed | Done |
+| M169 | v5.4.15 | No shaman pushed by its own army; no rival respawn in a closed ring of rocks | Done |
 
 ---
 
@@ -1620,6 +1621,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M169 — v5.4.15: no shaman pushed by its own army; no rival respawn in a closed ring of rocks
+
+Two traps found in a run of three games where the rivals went for the zone 10 dragon (5.4.14: 8 of 9 beat it), fixed (the user: "Fix both, the army too should not push the shaman").
+- **A shaman is never pushed by its own army and heroes**, the player's and every rival's (SpatialGrid.separate): its creatures still step aside for it, and other teams' creatures (wild, a rival's, an ally's) still push it. In zone 7 a one-tile notch at 1661,346, the reachable tile nearest the Ice Wyrm lair, caught 8 of the 9 rivals that got there, for up to 8.8 game hours: its way out was found every time, but 11-12 of its own creatures crowding the tiles below it (toward formation places inside the rock) pushed it 0.145 tile a step into the rock while it walked out 0.06.
+- **A rival comes back to life only where it can walk to the waystone** (BotShaman.spawnSpot): the tile drawn 15-45 tiles from the waystone must join it by open tiles (a flood fill 80 tiles around, zones up to its own). 1.67 % of zone 6 respawns landed in one of two closed rings of rocks (no other zone); one rival stayed 495 game hours there.
+
+Checks: seed 1 replayed as 5.4.14 (19 999 checksums the same) with both fixes switched on at 40 000 s, while Elva was pinned in the notch: out within 2 s, 430 tiles toward its camp in 2 minutes, stuck spells in the next 10 minutes 59 -> 2. Respawn draws (20 000 a zone, the world's files): zone 6 sealed 1.67 % -> 0 %, no zone falls back to the waystone. The player: two games of 3 400 s played by the autopilot, pushed 0.209 tiles a second while its own creatures were close -> 0.015 (wild creatures' pushes left). The dragon run again: 9 of 9 rivals beat the dragon, seeds 1 and 3 in 11.2 to 15.5 game hours, no rival held in the notch. Frame rate the same (seeds 2-4 of the 400 s bench: 1 149-1 275 -> 1 196-1 278 frames a second; seed 1 plays a different game, 5 % lower; the new code with the fixes held off plays 5.4.14's game as fast). No errors. The jar builds. Runs now differ from 5.4.1's bench checksums (gameplay change).
+Open, older than 5.4.15: in seed 2, a wild Bear across a thin diagonal rock wall in zone 6 (1130,611) held two rivals about 60 game hours (their creatures target it and stop at the wall; nothing gets hurt; the rival stays "fighting"). Replays with 5.4.14's pushing: still held. Not fixed here.
 
 ## M168 — v5.4.14: debug speed limit x64, the fastest speed
 

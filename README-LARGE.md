@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.14.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.15.jar
 ```
 
 ### Launch options
@@ -181,7 +181,8 @@ to one action only, and the mapping is saved in `keys.properties` in the saves f
 | F3 | FPS counter |
 | Mouse | Menus |
 
-The shaman attacks automatically; the army fights enemies near the shaman and otherwise follows in formation.
+The shaman attacks automatically; the army fights enemies near the shaman and otherwise follows in formation. Creatures push
+each other apart softly; a shaman, yours or a rival's, is never pushed by its own army and heroes (5.4.15): they step aside for it.
 Each species has a fixed size, from its place in its own zone (the zone's weakest x0.8, its strongest x1.2), kept
 in every zone. Every mechanic that makes the shaman, the army or the heroes stronger is in
 [MECHANICS.md](MECHANICS.md).
@@ -482,7 +483,8 @@ meet them anywhere.
   appear in zones 2 to N instead (one chance in two; N is chosen on the rivals screen of a new game, from 1 = every rival starts with you to 9, 5 by default and on older saves, 4.10.0), geared for that zone: its entry level, the camp ranks of 20
   minutes of the zone before, a hero of each zone before (up to 5), a full army of the zone's weakest species, some
   gold and 2 potions; its earlier bosses stay unbeaten, so no gate opens for it. A Traitor always starts in zone 1
-  from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone.
+  from zero, like you. After a death a bot comes back the same way in the zone of its furthest waystone, on a
+  tile it can walk to the waystone from (5.4.15: one respawn in 60 in zone 6 landed in a closed ring of rocks, for good).
 - **Pace** (4.6.1, retuned in 4.9.0): far from you a bot farms the strongest species of its zone whose whole pack is
   worth at most 1.4 times its power (80% before 4.9.0, which left bots on rats and bee swarms while a player passed
   90K power), and 8 kills of a species unlock its hero there too. It climbs the zone 1 ladder to beetles (about 50K
@@ -1182,7 +1184,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.14.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.15.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1210,7 +1212,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.14.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.15.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs
