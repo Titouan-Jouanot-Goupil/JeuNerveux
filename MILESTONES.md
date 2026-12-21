@@ -176,6 +176,7 @@ Each milestone is one commit; the version is in the commit message.
 | M167 | v5.4.13 | Rivals keep to the zones they have earned | Done |
 | M168 | v5.4.14 | Debug speed limit x64, the fastest speed | Done |
 | M169 | v5.4.15 | No shaman pushed by its own army; no rival respawn in a closed ring of rocks | Done |
+| M170 | v5.4.16 | A rival leaves a fight that hurts nobody | Done |
 
 ---
 
@@ -1621,6 +1622,14 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M170 — v5.4.16: a rival leaves a fight that hurts nobody
+
+A rival no longer stays in a fight in which nobody gets hurt (the user: "Fix it and push them", answering whether to fix the wall Bear trap found in 5.4.15's dragon run).
+- The trap, older than 5.4.15: in zone 6 a wild Bear stood across a thin diagonal rock wall (1130,611) from two rivals. Their creatures went for it and stopped at the wall, the Bear went for them and stopped at the wall too, nothing ever got hurt, and while one creature targeted the Bear the rival's fight step stayed on "fighting": Ruk and Vela lost about 60 game hours there.
+- **After 20 s of fighting a foe that neither takes nor deals damage** (its combat timer, reset by any hit), the rival treats that foe as out of reach and leaves it alone for 2 minutes (BotBrain.futile); a real fight, where anyone is hurt, is never cut short. Rivals only: the player and its army are not concerned.
+
+Checks: seed 2 replayed as 5.4.15 (17 999 checksums the same) with the rule switched on at 36 000 s, while both rivals were held: both left the Bear 20 s later and were 26 tiles away 10 s after, back to their goals. The dragon run again: 9 of 9 rivals beat the dragon, seed 2 in 14.4 game hours (5.4.15: 92.3), no frozen fight; the rule fired once in the 3 games (that Bear); seeds 1 and 3 and the 400 s bench play exactly 5.4.15's games (every checksum the same). Frame rate the same. No errors. The jar builds.
 
 ## M169 — v5.4.15: no shaman pushed by its own army; no rival respawn in a closed ring of rocks
 

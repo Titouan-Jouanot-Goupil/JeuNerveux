@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.15.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.16.jar
 ```
 
 ### Launch options
@@ -547,7 +547,8 @@ meet them anywhere.
   1. survive: potion, or retreat to its camp when its health is low or the enemies close by outweigh its army
      (4.18.0: not in an elite, mini boss or boss fight it chose at fair odds while its army stands: it fights it out);
   2. avoid an aggressive pack it cannot beat before it is noticed;
-  3. stay in a fight it started;
+  3. stay in a fight it started; 5.4.16: not a fight that hurts nobody (its foe neither takes nor deals damage) for 20 s: that foe is
+     out of reach (a wild bear across a thin rock wall held two rivals about 60 game hours), it leaves it alone for 2 minutes;
   4. camp: buy ranks and deploy heroes at its nearest camp; 4b (4.20.62): armor and staff at a flock roosting in its zone;
   5. boss: go to its zone boss when strong enough; then (4.16.0) a mini boss of its zone at its side gate or lair
      when its odds are fair (its boss not beaten yet, or a mini boss hero still locked, 5 minutes after the last);
@@ -1184,7 +1185,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.15.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.16.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1212,7 +1213,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.15.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.16.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

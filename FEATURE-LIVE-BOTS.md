@@ -677,3 +677,7 @@
 - Open (seen in 5.4.15's seed 2, older than it): a wild Bear across a thin diagonal rock wall (zone 6, 1130,611) held Ruk and Vela about
   60 h: their creatures target it and stop at the wall, it stops at the wall too, nothing gets hurt, and the fight step stays on
   "fighting" while any creature targets it. Idea: a fight that hurts nobody for 20-30 s marks that foe out of reach for a while.
+- 5.4.16 (the user: "Fix it and push them"): a fight in which nobody is hurt for 20 s (its foe's combatTimer, reset by any damage taken or
+  dealt, and 20 s on that foe) marks the foe out of reach for 2 minutes (BotBrain.futile; fightFoe and the 8-tile fallback skip it). Seed 2
+  replayed with the rule on at the held moment: both leave 20 s later. Dragon run: 9 of 9, seed 2 in 14.4 h (92.3 h); the rule fired once
+  in 3 games; seeds 1 and 3 identical to 5.4.15.

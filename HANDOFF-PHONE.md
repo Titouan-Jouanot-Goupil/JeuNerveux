@@ -115,8 +115,9 @@ Decided:
   (`cd702cc`) on the user's "Yes push", then up to 5.2.8 (`ddeadb4`) on "Push 5.2.8" (2026-12-19), then up to 5.4.8
   (`016b2bc`: 5.2.9-5.4.8, the editors, Swing retired, live editor saves) on "Push them" (2026-12-20), then up to 5.4.10
   (`464400f`: the fullscreen shadow fix, help inside the editors) on "Push" (2026-12-20), then up to 5.4.13
-  (`b1db2c2`: the hero panel numbers with F10, rivals keep to their zones, #51) on "Push them" (2026-12-21). Push later versions
-  only after the user says so for the versions named.
+  (`b1db2c2`: the hero panel numbers with F10, rivals keep to their zones, #51) on "Push them" (2026-12-21). Then up to 5.4.16
+  (the 5.4.16 commit: debug speed x64, no shaman pushed by its own army, rival respawns only where they can walk out, a rival leaves a
+  fight that hurts nobody) on "Fix it and push them" (2026-12-21). Push later versions only after the user says so for the versions named.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
   updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
   questions in "Step 2: first moves".

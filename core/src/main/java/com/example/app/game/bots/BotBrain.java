@@ -532,6 +532,16 @@ public final class BotBrain {
         Unit near = fightFoe(w, u);
         if (near == null && armyEngaged()) {
             near = w.nearestFoe(u, ts * 8, w.hostileMask(b.team), null, 0);   // 8 tiles (was 5), its creatures fight up to 8.5 tiles from it
+            if (near != null && outOfReach(w, near)) {
+                near = null;
+            }
+        }
+        if (near != null && futile(w, near)) {
+            if (FIGHT_LOG) {
+                System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: nobody hurt for %.0f s, out of reach%n",
+                        b.name, w.time, near.type != null ? near.type.displayName : "a shaman", (int) (near.x / ts), (int) (near.y / ts), FUTILE_S);
+            }
+            near = null;
         }
         if (near != null) {
             // With an army its shaman stays just behind it (the way a player plays), alone it fights in reach.
@@ -843,12 +853,57 @@ public final class BotBrain {
             Unit m = i < b.army.minions.size() ? b.army.minions.get(i) : b.army.heroes.get(i - b.army.minions.size());
             Unit t = m.target != null && !m.target.dead ? m.target
                     : m.combatTimer < 3 && m.lastAttacker != null && !m.lastAttacker.dead && m.lastAttacker.team != b.team ? m.lastAttacker : null;
-            if (t != null && t.distanceTo(u) < bd) {
+            if (t != null && t.distanceTo(u) < bd && !outOfReach(w, t)) {
                 bd = t.distanceTo(u);
                 best = t;
             }
         }
         return best;
+    }
+
+    /** 5.4.16: seconds of a fight in which nobody is hurt (its foe neither takes nor deals damage) before it leaves that foe. */
+    static final double FUTILE_S = 20;
+    /** 5.4.16: seconds it then leaves that foe alone. */
+    static final double OUT_OF_REACH_S = 120;
+    private final Unit[] outOfReach = new Unit[4];
+    private final double[] outOfReachUntil = new double[4];
+    private Unit fightUnit;
+    private double fightSince, fightSeen = -99;
+
+    /** 5.4.16: a foe it left alone a short while ago ({@link #futile}). */
+    private boolean outOfReach(World w, Unit t) {
+        for (int i = 0; i < outOfReach.length; i++) {
+            if (outOfReach[i] == t && w.time < outOfReachUntil[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 5.4.16: it has fought this foe for FUTILE_S without anyone hurt: the foe is out of reach and it leaves it alone for
+     * OUT_OF_REACH_S (true). A wild bear across a thin diagonal rock wall in zone 6 held two rivals about 60 game hours:
+     * their creatures went for it and stopped at the wall, it stopped at the wall too, and its shaman stayed "fighting".
+     */
+    private boolean futile(World w, Unit near) {
+        if (near != fightUnit || w.time - fightSeen > 2) {
+            fightUnit = near;
+            fightSince = w.time;
+        }
+        fightSeen = w.time;
+        if (w.time - fightSince < FUTILE_S || near.combatTimer < FUTILE_S) {
+            return false;
+        }
+        int k = 0;
+        for (int i = 1; i < outOfReach.length; i++) {
+            if (outOfReachUntil[i] < outOfReachUntil[k]) {
+                k = i;
+            }
+        }
+        outOfReach[k] = near;
+        outOfReachUntil[k] = w.time + OUT_OF_REACH_S;
+        fightUnit = null;
+        return true;
     }
 
     private boolean armyEngaged() {
