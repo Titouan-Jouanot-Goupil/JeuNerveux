@@ -174,6 +174,7 @@ Each milestone is one commit; the version is in the commit message.
 | M165 | v5.4.11 | Hero health on the hero cards | Done |
 | M166 | v5.4.12 | No health bar on the hero cards outside F10 | Done |
 | M167 | v5.4.13 | Rivals keep to the zones they have earned | Done |
+| M168 | v5.4.14 | Debug speed limit x64, the fastest speed | Done |
 
 ---
 
@@ -1619,6 +1620,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M168 — v5.4.14: debug speed limit x64, the fastest speed
+
+The debug speed limit is now x64, the fastest speed (the user: "the accelerated run is the same run as the normal one ?"; "If the speed up is too large there will be floating points errors and the runs will no longer be the same ?"; "find the largest speed up that doesn't change the run"; "set it as the new limit for debug speed up").
+- A speed-up plays more steps of 1/60 s for each picture drawn, never longer steps: every step does the same sums on the same numbers, so any speed plays the run of x1, bit for bit, only sooner. No speed changes the run, so the fastest is where going faster stops paying.
+- **`-Djn.speed`: 1 to 64** (16 before; App.SPEED_MAX). With no frame cap the seeded 90 s bench runs about 19 times the clock at x1, 48 at x16, 53 to 57 at x64; above 64 no faster (x128 to x4096: 50 to 63, noise), the window only answers less often.
+- **Debug panel (F12, Cheats): a "Faster" row**, x8, x16, x32, x64, under Freeze / x0.5 / x1 / x2 / x4. Whole steps like x2 and x4 (x0.5 stays half steps, slow motion).
+
+Checks: the seeded 90 s bench at x1 (60 frames a second, like the true game), x2, x4, x8, x16 and, in a copy without the limit, x32 to x4096: 45/45 checksums of every unit's and rival's position, health, XP and essence the same as x1 (x256 and up play on to the end of their last frame, past t=90; not counted). The user's save (4 rivals): x1, x8 and x64 the same over 300 s, x8 and x64 the same over 1 800 s (81 times the clock). The new build: x1 and x64 as 5.4.1. The Cheats tab with the new row (everything still inside the panel); a click on x64 logs it and the game runs about 50 to 60 times faster while the window keeps 46 to 60 frames a second. The jar builds.
 
 ## M167 — v5.4.13: rivals keep to the zones they have earned
 

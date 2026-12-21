@@ -37,8 +37,15 @@ public abstract class App implements Host.Display {
     // TIMING (fixed step: every update simulates exactly 1/60 s)
     public static final int FPS = 60;
     public static final double STEP = 1.0 / FPS;
-    /** Fixed steps per drawn frame: 1, or -Djn.speed=N in development (fast tests, 4.11.0). */
-    public static final int SPEED = Boolean.getBoolean("jn.dev") ? Math.max(1, Math.min(16, Integer.getInteger("jn.speed", 1))) : 1;
+    /**
+     * The debug speed limit, steps per drawn frame (5.4.14, 16 before; the user: "find the largest speed up that doesn't
+     * change the run"). Every speed gives the run of x1, bit for bit (whole steps of 1/60 s; checked up to 4096), and
+     * above 64 the game runs no faster (about 53 to 63 times the clock with no frame cap on the 90 s bench, 81 on a
+     * zone 1-2 save): the window only answers less often. Also the debug panel's fastest game speed.
+     */
+    public static final int SPEED_MAX = 64;
+    /** Fixed steps per drawn frame: 1, or -Djn.speed=N in development (fast tests, 4.11.0), at most {@link #SPEED_MAX}. */
+    public static final int SPEED = Boolean.getBoolean("jn.dev") ? Math.max(1, Math.min(SPEED_MAX, Integer.getInteger("jn.speed", 1))) : 1;
     /**
      * Frame cap, frames a second: 60, or -Djn.fps=N in development; 0 = no cap, to measure how many frames the game
      * can draw (4.20.58, the user's #15 "try to reach the more frames possible"). Each frame still does SPEED fixed

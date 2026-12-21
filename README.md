@@ -78,7 +78,7 @@ repository and not kept in git:
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.13.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.14.jar
 ```
 
 ### Test

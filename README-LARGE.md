@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.13.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.14.jar
 ```
 
 ### Launch options
@@ -132,7 +132,7 @@ All options are Java system properties (`-D...`). With Gradle they are forwarded
 | `-Djn.mode=endless` | Debug: the autopilot plays Endless instead of Adventure |
 | `-Djn.debugWorld=true` | Debug: the world builder also writes its intermediate pictures (`debug_skeleton.png`, `debug_zones.png`) and the road drawn in every zone |
 | `-Djn.botsMode=real\|paper\|auto` | Debug: rival bots always live units, always on paper, or as the save says (default auto) |
-| `-Djn.speed=<n>` | Debug: n fixed game steps per frame (30 game minutes in about 5 wall minutes at 6) |
+| `-Djn.speed=<n>` | Debug: n fixed game steps of 1/60 s per frame, 1 to 64 (16 before 5.4.14). Any n plays the same run as 1, bit for bit, only sooner. With `-Djn.fps=0` the game runs about 19 times the clock at 1 and 53 to 63 times at 64; above 64 it runs no faster (this PC, the seeded 90 s bench). The autopilot may run up to n steps past its end |
 | `-Djn.fps=<n>` | Debug: frame cap (default 60); 0 = none, to measure how many frames a second the game can draw (game time then runs faster than the clock) |
 | `-Djn.seed=<n>` | Debug: the same random draws in every run, so a bench run replays exactly (with `--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED`); the autopilot then logs a `[SIM]` fingerprint of every unit and rival every 2 s |
 | `-Djn.autopilot.zone=<n>` | Debug: the autopilot's shaman is sent to zone n at the start (bot tests, out of the bots' way) |
@@ -1041,7 +1041,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 
 | Tab | What it does |
 |---|---|
-| Cheats | God mode, hold C to run 4 times faster, heal the shaman and the army, kill the wild creatures within 12 tiles, **your level** up or down (-10 / -5 / -1 / +1 / +5 / +10, 1 to 200, full health, no essence for it; the army keeps its creatures), the **game speed** (Freeze, x0.5, x1, x2, x4; shown in the game view while it is not x1; frozen, the panel still works) (both 4.20.44, the user, #39), the **shaman's attack** (4.20.20, the user: damage per hit x0.5 / x0.8 / x1.25 / x2 / x10 as many times as wanted, Reset; at once, kept until the game closes, never saved; his shaman only, Spirit Bolt follows his health), +1 000 / +100 000 camp essence, +1 000 gold, unlock every hero, every camp rank at max or 0 (applied at the next run), reveal the whole map, fill the army with the zone's strongest species |
+| Cheats | God mode, hold C to run 4 times faster, heal the shaman and the army, kill the wild creatures within 12 tiles, **your level** up or down (-10 / -5 / -1 / +1 / +5 / +10, 1 to 200, full health, no essence for it; the army keeps its creatures), the **game speed** (Freeze, x0.5, x1, x2, x4; shown in the game view while it is not x1; frozen, the panel still works) (both 4.20.44, the user, #39), and **Faster** x8, x16, x32, x64 (5.4.14: the debug speed limit; from x2 up, whole steps, so the same run as x1, only sooner; x0.5 is half steps), the **shaman's attack** (4.20.20, the user: damage per hit x0.5 / x0.8 / x1.25 / x2 / x10 as many times as wanted, Reset; at once, kept until the game closes, never saved; his shaman only, Spirit Bolt follows his health), +1 000 / +100 000 camp essence, +1 000 gold, unlock every hero, every camp rank at max or 0 (applied at the next run), reveal the whole map, fill the army with the zone's strongest species |
 | Army | (4.20.44, the user, #39) For the species picked in the list (same search and selection as the Spawn and Tune tabs): **add one** to the army, **fill** its free places or **replace it all** with it; **kill the army**, kill the heroes; its **hero's level** (0, -10, -1, +1, +10, 100: the kills that level takes, kept in the save; a locked hero is unlocked), deploy it on the spot or call it back |
 | Spawn | Searchable list of every species (click the search box and type; Enter or Esc ends), pack size 1-40, angry or calm, spawn a pack next to the shaman, the zone boss or a side gate mini boss of the selected species' zone; **Win chance** (4.20.44, the user, #39): 400 fights of the balance simulator (`BalanceSim.winChance`, away from the game loop, under half a second) between you, your army and your deployed heroes as they are now (level, gear, hero levels, hand tuning even unsaved), all at full health, and that pack (a mini boss comes with its 2 escorts, a boss with its 3); it counts health, damage, attack speed, size and behaviors, not the movement speed |
 | World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
@@ -1182,7 +1182,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.13.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.14.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1210,7 +1210,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.13.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.14.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

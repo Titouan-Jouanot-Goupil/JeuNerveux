@@ -204,6 +204,17 @@ public final class DebugPanel {
                 System.out.println("[DEBUG] game speed " + SPEED_NAMES[i]);
             }
         }
+        // 5.4.14 (the user: "set it as the new limit for debug speed up"): faster, up to the debug limit; whole steps
+        // like x2 and x4, so the run stays the one of x1, only sooner
+        y += 32;
+        Ui.text(g, "Faster", r.x, y + 17, TextStyle.SMALL_BOLD, DebugFlags.gameSpeed > 4 ? Ui.GOLD : Ui.TEXT);
+        for (int i = 0; i < FAST_SPEEDS.length; i++) {
+            String name = "x" + FAST_SPEEDS[i];
+            if (btn(gc, g, r.x + 96 + first + i * (sw + 4), y, sw, name, true, DebugFlags.gameSpeed == FAST_SPEEDS[i])) {
+                DebugFlags.gameSpeed = FAST_SPEEDS[i];
+                System.out.println("[DEBUG] game speed " + name);
+            }
+        }
         // The shaman's damage per hit (4.20.20)
         y += 32;
         double atk = DebugFlags.shamanAttack;
@@ -417,6 +428,8 @@ public final class DebugPanel {
     private static final int[] LEVEL_STEPS = {-10, -5, -1, 1, 5, 10};
     private static final double[] SPEEDS = {0, 0.5, 1, 2, 4};
     private static final String[] SPEED_NAMES = {"Freeze", "x0.5", "x1", "x2", "x4"};
+    /** Cheats tab, the "Faster" row (5.4.14): up to the debug speed limit. */
+    private static final int[] FAST_SPEEDS = {8, 16, 32, App.SPEED_MAX};
     /** Tune tab: the attack speed, speed, reach and size are shown instead of health and damage (4.20.44). */
     private static boolean tuneBody;
     private static final String[] BODY_NAMES = {"Attack speed", "Movement speed", "Reach", "Size"};
