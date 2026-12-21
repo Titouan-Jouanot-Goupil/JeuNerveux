@@ -106,6 +106,9 @@ public final class BotBrain {
     private double goalRange;
     private double[] step;
     private WildPack prey;
+    /** 5.4.18: the prey it stands by with no fight, since when. */
+    private WildPack stallPrey;
+    private double stallSince;
     private final ArrayList<Unit> scratch = new ArrayList<>();
     private double roamTimer, gatherTime, lastCampVisit;
     /** 4.20.62: when it set off to a flock (-1: not on the way), and when it may try again after giving up. */
@@ -538,7 +541,7 @@ public final class BotBrain {
         }
         if (near != null && futile(w, near)) {
             if (FIGHT_LOG) {
-                System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: nobody hurt for %.0f s, out of reach%n",
+                System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: not hurt for %.0f s, out of reach%n",
                         b.name, w.time, near.type != null ? near.type.displayName : "a shaman", (int) (near.x / ts), (int) (near.y / ts), FUTILE_S);
             }
             near = null;
@@ -814,6 +817,26 @@ public final class BotBrain {
                 return;
             }
             double stop = b.army.minions.isEmpty() ? u.reach : u.reach + ts * 3.5;
+            // 5.4.18: by its prey for FUTILE_S with no fight: the pack is out of reach and left alone for OUT_OF_REACH_S. A rival stood 4
+            // tiles from a Troll across a rock wall in zone 6 for 33 game hours, "hunting Troll": no line of sight, so its creatures never
+            // went for it, and no fight began for the rule of fights (futile) to end
+            if (ld <= stop + ts && !armyEngaged()) {
+                if (stallPrey != prey) {
+                    stallPrey = prey;
+                    stallSince = w.time;
+                } else if (w.time - stallSince >= FUTILE_S) {
+                    if (FIGHT_LOG) {
+                        System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: no fight by it for %.0f s, out of reach%n",
+                                b.name, w.time, leader.type.displayName, (int) (leader.x / ts), (int) (leader.y / ts), FUTILE_S);
+                    }
+                    leaveAlone(w, leader);
+                    stallPrey = null;
+                    prey = null;
+                    return;
+                }
+            } else {
+                stallPrey = null;
+            }
             setGoal(leader.x, leader.y, stop, "hunting " + prey.type.displayName);
             return;
         }
@@ -861,7 +884,7 @@ public final class BotBrain {
         return best;
     }
 
-    /** 5.4.16: seconds of a fight in which nobody is hurt (its foe neither takes nor deals damage) before it leaves that foe. */
+    /** 5.4.16: seconds of a fight in which its foe is never hurt before it leaves that foe (5.4.16: nobody hurt; since 5.4.18 the foe may hit back). */
     static final double FUTILE_S = 20;
     /** 5.4.16: seconds it then leaves that foe alone. */
     static final double OUT_OF_REACH_S = 120;
@@ -884,6 +907,9 @@ public final class BotBrain {
      * 5.4.16: it has fought this foe for FUTILE_S without anyone hurt: the foe is out of reach and it leaves it alone for
      * OUT_OF_REACH_S (true). A wild bear across a thin diagonal rock wall in zone 6 held two rivals about 60 game hours:
      * their creatures went for it and stopped at the wall, it stopped at the wall too, and its shaman stayed "fighting".
+     * 5.4.18: the foe's own hits no longer count (its {@link Unit#hurtTimer}, was its combat timer): a wild Harpy, a ranged
+     * creature, shot a rival's army from a spot they never reached in zone 6 and held the rival 27 game hours (army full,
+     * level fixed: no fight ever ended).
      */
     private boolean futile(World w, Unit near) {
         if (near != fightUnit || w.time - fightSeen > 2) {
@@ -891,19 +917,24 @@ public final class BotBrain {
             fightSince = w.time;
         }
         fightSeen = w.time;
-        if (w.time - fightSince < FUTILE_S || near.combatTimer < FUTILE_S) {
+        if (w.time - fightSince < FUTILE_S || near.hurtTimer < FUTILE_S) {
             return false;
         }
+        leaveAlone(w, near);
+        fightUnit = null;
+        return true;
+    }
+
+    /** 5.4.16: it leaves this foe alone for OUT_OF_REACH_S (its oldest such foe is forgotten). */
+    private void leaveAlone(World w, Unit t) {
         int k = 0;
         for (int i = 1; i < outOfReach.length; i++) {
             if (outOfReachUntil[i] < outOfReachUntil[k]) {
                 k = i;
             }
         }
-        outOfReach[k] = near;
+        outOfReach[k] = t;
         outOfReachUntil[k] = w.time + OUT_OF_REACH_S;
-        fightUnit = null;
-        return true;
     }
 
     private boolean armyEngaged() {
@@ -947,6 +978,9 @@ public final class BotBrain {
             }
             if (b.adv.zoneAt(l.x, l.y) > earned) {
                 continue;       // 5.4.13 (#51): never a hunt across the border of a zone it has not earned
+            }
+            if (outOfReach(w, l)) {
+                continue;       // 5.4.18: a pack it left alone a short while ago (out of reach)
             }
             double pp = 0;
             boolean calm = !p.aggro;

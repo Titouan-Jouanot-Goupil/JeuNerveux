@@ -45,6 +45,7 @@ public class Unit {
     public Unit target;
     public double thinkTimer;
     public double combatTimer = 99;   // seconds since the unit last took or dealt damage
+    public double hurtTimer = 99;     // seconds since the unit last took damage (5.4.18: a rival's foe its creatures never hurt)
     public double flashTimer;
     public double attackAnimTimer;
     public double animTime;

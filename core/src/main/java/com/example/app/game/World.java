@@ -497,6 +497,7 @@ public class World {
             u.flashTimer -= dt;
             u.attackAnimTimer -= dt;
             u.combatTimer += dt;
+            u.hurtTimer += dt;
             if (u.buffTimer > 0) {
                 u.buffTimer -= dt;
                 if (u.buffTimer <= 0) {
@@ -1567,6 +1568,7 @@ public class World {
         }
         victim.flashTimer = 0.1;
         victim.combatTimer = 0;
+        victim.hurtTimer = 0;
         victim.lastAttacker = attacker;
         if (attacker != null) {
             attacker.combatTimer = 0;

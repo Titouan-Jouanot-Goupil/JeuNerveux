@@ -681,3 +681,17 @@
   dealt, and 20 s on that foe) marks the foe out of reach for 2 minutes (BotBrain.futile; fightFoe and the 8-tile fallback skip it). Seed 2
   replayed with the rule on at the held moment: both leave 20 s later. Dragon run: 9 of 9, seed 2 in 14.4 h (92.3 h); the rule fired once
   in 3 games; seeds 1 and 3 identical to 5.4.15.
+- Open after 5.4.16 (seen in 5.4.17's tuning runs, 1-2 rivals in 36, all in zone 6): (a) a wild Harpy (ranged) just behind a thin rock
+  wall with diagonal gaps shot a rival's army over it, never hurt: its hits kept resetting its combat timer, so 5.4.16's rule never
+  fired; the rival stayed "fighting" 27 game hours, army full, level fixed (no fight ever ended: no XP). (b) A Troll pack in a pocket
+  walled off from the rival: it stood 4.4 tiles away "hunting Troll" 33 game hours; no line of sight, so its creatures never went for
+  it, no fight began, and no rule looked at a hunt.
+- 5.4.18 (the user: "push then fix"): (a) BotBrain.futile looks at the foe's Unit.hurtTimer (seconds since it last took damage, set in
+  World.damage) instead of its combat timer: a foe never hurt for 20 s is left 2 minutes even when it hits back. (b) A hunt by its
+  prey (within its stop distance + 1 tile) with its army not engaged for 20 s leaves that pack's leader alone 2 minutes; pickPrey skips
+  packs whose leader is left alone. Replays (bench patch fix4at.pl, rules off before -Djn.fix4At): seed 25 of the 5.4.17 F6 set as
+  5.4.17 to 35 500 s (checksums the same), then Seren leaves the Harpies at once and is in zone 7 290 s later; seed 21 of F3 (its
+  guard values) to 38 600 s, then Dorn leaves the Troll 20 s later, beats the zone 6 boss and reaches zone 7.
+  Dragon runs (the F6 seeds 25-36, 36 rivals): 36 of 36 beat the dragon at 18.1-30.0 h (median 23.6 h; F6 34 of 36), no rival with
+  the same status line 1 h or more (F6: 2 frozen); the fight rule fired 77 times, the hunt rule 136 (F6's old rule 38); frame rate
+  the same (400 s bench: 1 086 and 1 124 frames a second for 5.4.17, 1 089 and 1 119); no errors.

@@ -117,7 +117,8 @@ Decided:
   (`464400f`: the fullscreen shadow fix, help inside the editors) on "Push" (2026-12-20), then up to 5.4.13
   (`b1db2c2`: the hero panel numbers with F10, rivals keep to their zones, #51) on "Push them" (2026-12-21). Then up to 5.4.16
   (the 5.4.16 commit: debug speed x64, no shaman pushed by its own army, rival respawns only where they can walk out, a rival leaves a
-  fight that hurts nobody) on "Fix it and push them" (2026-12-21). Push later versions only after the user says so for the versions named.
+  fight that hurts nobody) on "Fix it and push them" (2026-12-21), then up to 5.4.17 (`777d99e`: the difficulty curve, the dragon at
+  about 24 hours, each zone longer) on "push then fix" (2026-12-21). Push later versions only after the user says so for the versions named.
 - **The user's orders for step 1:** "Do every step of step 1 and commit every time", "Continue and keep the handoff
   updated" (and earlier: "As long as the game is the same as before its fine"). Step 1 is done; step 2 starts with the
   questions in "Step 2: first moves".

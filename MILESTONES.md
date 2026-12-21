@@ -178,6 +178,7 @@ Each milestone is one commit; the version is in the commit message.
 | M169 | v5.4.15 | No shaman pushed by its own army; no rival respawn in a closed ring of rocks | Done |
 | M170 | v5.4.16 | A rival leaves a fight that hurts nobody | Done |
 | M171 | v5.4.17 | A 24-hour game, an easy start, every zone harder | Done |
+| M172 | v5.4.18 | No rival frozen by a foe or a prey behind a wall | Done |
 
 ---
 
@@ -1623,6 +1624,15 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M172 — v5.4.18: no rival frozen by a foe or a prey behind a wall
+
+Two traps that froze rivals in zone 6 for a day or more (found in 5.4.17's tuning runs, older than it), fixed (the user: "push then fix").
+- **A foe never hurt for 20 s is left alone, even when it hits back** (BotBrain.futile now reads the foe's Unit.hurtTimer, the seconds since it last took damage, set in World.damage; 5.4.16 read its combat timer, which its own hits reset). A wild Harpy, a ranged creature, stood just behind a thin rock wall with diagonal gaps and shot a rival's army over it: no creature could reach it, its hits made the fight look real, and the rival stayed "fighting" 27 game hours, army full, level fixed (no fight ever ended, so no XP).
+- **A prey it stands by for 20 s with no fight is left alone 2 minutes, and the hunt skips packs left alone** (BotBrain: the hunt step, pickPrey). A Troll pack in a pocket walled off from the rival held it 33 game hours 4 tiles away, "hunting Troll": no line of sight, so its creatures never went for it and no fight began.
+
+Checks: both games replayed exactly as before (checksums the same) up to the frozen moment, then with the rules on (bench switch): the first rival leaves the Harpies at once and is in zone 7 290 s later; the second leaves the Troll 20 s later, beats the zone 6 boss and reaches zone 7. Dragon runs on the same 12 seeds as 5.4.17's final set: 36 of 36 rivals beat the dragon (5.4.17: 34) at 18 to 30 hours, 23.6 in the middle; no rival with the same status 1 hour or more; 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 minutes from boss to boss (zone 8 10 minutes under zone 7, within the +-20 % between sets of games); the rules fired 77 times in fights and 136 in hunts in 12 games. Frame rate the same (400 s bench: 1 086 and 1 124 frames a second for 5.4.17, 1 089 and 1 119). No errors. The jar builds.
+Rule BOT-11 widened.
 
 ## M171 — v5.4.17: a 24-hour game, an easy start, every zone harder
 

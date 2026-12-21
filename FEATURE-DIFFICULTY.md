@@ -9,7 +9,8 @@
 - Every old constraint gave way (the user, later the same day), x4 between species included; the steps stay under x4. Play tests are the user's.
 - **Result (5.4.17, done):** Progression.ZONE_STEPS 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9; AnimalType.GUARD_POWER 0.05, 0.3,
   0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6; zone 2 Boar and Stag packs 3-7. F6 (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216,
-  254, 288 min, rising every zone; 34 of 36 beat the dragon at 19.3-31.4 h, median 24.6 h. Open: the zone 6 endless fight (below).
+  254, 288 min, rising every zone; 34 of 36 beat the dragon at 19.3-31.4 h, median 24.6 h. The zone 6 endless fight (below) is fixed in
+  5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
 - Baseline 5.4.16 (9 rivals, dragon2.sh spd16): 190, 118, 104, 59, 41, 72, 55, 55, 21, 40 (12.6 h); deaths 9, 15, 12, 3, 11, 1, 4, 2, 9, 1.
