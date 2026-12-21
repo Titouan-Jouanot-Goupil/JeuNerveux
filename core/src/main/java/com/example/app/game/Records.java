@@ -1,10 +1,7 @@
 package com.example.app.game;
 
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+import com.example.app.utils.SafeFile;
+
 import java.util.Properties;
 
 /**
@@ -34,17 +31,11 @@ public final class Records {
     private static Records load() {
         Records r = new Records();
         try {
-            Path p = SaveData.dir().resolve(FILE);
-            if (Files.exists(p)) {
-                Properties props = new Properties();
-                try (InputStream in = Files.newInputStream(p)) {
-                    props.load(in);
-                }
-                r.endlessBestScore = intOf(props, "endless.bestScore");
-                r.endlessBestWave = intOf(props, "endless.bestWave");
-                r.endlessRuns = intOf(props, "endless.runs");
-                r.lastSlot = intOf(props, "lastSlot");
-            }
+            Properties props = SafeFile.properties(SaveData.dir().resolve(FILE));
+            r.endlessBestScore = intOf(props, "endless.bestScore");
+            r.endlessBestWave = intOf(props, "endless.bestWave");
+            r.endlessRuns = intOf(props, "endless.runs");
+            r.lastSlot = intOf(props, "lastSlot");
         } catch (Exception e) {
             System.err.println("Could not read the records: " + e);
         }
@@ -66,12 +57,7 @@ public final class Records {
         props.setProperty("endless.runs", String.valueOf(endlessRuns));
         props.setProperty("lastSlot", String.valueOf(lastSlot));
         try {
-            Path p = SaveData.dir().resolve(FILE);
-            Path tmp = p.resolveSibling(FILE + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                props.store(out, "JeuNerveux records");
-            }
-            Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+            SafeFile.write(SaveData.dir().resolve(FILE), true, out -> props.store(out, "JeuNerveux records"));
         } catch (Exception e) {
             System.err.println("Could not write the records: " + e);
         }

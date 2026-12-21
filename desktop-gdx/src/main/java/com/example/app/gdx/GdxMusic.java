@@ -12,6 +12,8 @@ import com.example.app.Chiptune;
 final class GdxMusic {
     /** Samples given to the device at once (about 46 ms). */
     private static final int CHUNK = 1024;
+    /** Seconds of music a real device can hold at most, with room to spare. */
+    private static final double MAX_AHEAD_S = 2;
     private static short[] samples;
 
     private AudioDevice device;
@@ -49,16 +51,33 @@ final class GdxMusic {
         playing = true;
         thread = new Thread(() -> {
             int i = 0;
+            long start = System.nanoTime();
             while (playing) {
                 int n = Math.min(CHUNK, all.length - i);
                 d.writeSamples(all, i, n);
                 written += n;
                 i = (i + n) % all.length;
+                waitForDevice(start);
             }
         }, "music");
         thread.setDaemon(true);
         thread.start();
         System.out.println("[MUSIC] theme playing (libGDX)");
+    }
+
+    /**
+     * A real device blocks until it has room, so the music never runs far ahead of the clock. Without any sound output
+     * libGDX's device returns at once: the thread then waits here instead of keeping a processor core busy.
+     */
+    private void waitForDevice(long start) {
+        double ahead = written / (double) Chiptune.RATE - (System.nanoTime() - start) / 1e9;
+        if (ahead > MAX_AHEAD_S) {
+            try {
+                Thread.sleep(100);
+            } catch (InterruptedException e) {
+                playing = false;
+            }
+        }
     }
 
     /** Stops the music and lets the device go. */

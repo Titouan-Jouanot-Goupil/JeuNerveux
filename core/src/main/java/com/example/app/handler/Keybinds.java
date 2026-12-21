@@ -3,12 +3,9 @@ package com.example.app.handler;
 import com.example.app.core.Action;
 import com.example.app.core.Keys;
 import com.example.app.game.SaveData;
+import com.example.app.utils.SafeFile;
 
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 /**
@@ -195,14 +192,7 @@ public final class Keybinds {
 
     private static void load() {
         try {
-            Path p = file();
-            if (!Files.exists(p)) {
-                return;
-            }
-            Properties props = new Properties();
-            try (InputStream in = Files.newInputStream(p)) {
-                props.load(in);
-            }
+            Properties props = SafeFile.properties(file());
             for (Action a : Action.values()) {
                 String v = props.getProperty(a.name());
                 if (v == null) {
@@ -226,12 +216,7 @@ public final class Keybinds {
             props.setProperty(a.name(), k[0] + "," + k[1] + "," + k[2]);
         }
         try {
-            Path p = file();
-            Path tmp = p.resolveSibling(FILE + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                props.store(out, "JeuNerveux key mapping (Java key codes, 0 = none)");
-            }
-            Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+            SafeFile.write(file(), false, out -> props.store(out, "JeuNerveux key mapping (Java key codes, 0 = none)"));
         } catch (Exception e) {
             System.err.println("Could not write the key mapping: " + e);
         }

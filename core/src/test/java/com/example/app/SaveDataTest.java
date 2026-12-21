@@ -1,0 +1,162 @@
+package com.example.app;
+
+import com.example.app.Checks.Check;
+import com.example.app.game.AnimalType;
+import com.example.app.game.SaveData;
+import com.example.app.game.Upgrade;
+import com.example.app.utils.SafeFile;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.same;
+
+final class SaveDataTest {
+
+    private static final int SLOT = 2;
+    private final Path file = SaveData.dir().resolve("slot" + SLOT + ".properties");
+
+    SaveDataTest() throws IOException {
+        SaveData.delete(SLOT);
+    }
+
+    /** A game well under way, saved twice: the second save leaves the first as its backup. */
+    private SaveData game() {
+        SaveData s = SaveData.create(SLOT);
+        s.level = 41;
+        s.xp = 1234.5;
+        s.essence = 777;
+        s.gold = 9001;
+        s.cycle = 1;
+        s.totalKills = 5000;
+        s.bossDefeated[0] = s.bossDefeated[1] = true;
+        s.sideGateOpen[3] = true;
+        s.upgrades[Upgrade.VITALITY.ordinal()] = 4;
+        AnimalType mole = AnimalType.byId("mole");
+        s.heroKills[mole.ordinal()] = 60;
+        s.discovered[mole.ordinal()] = true;
+        s.bots.setProperty("bot.0.name", "Tamsin");
+        s.run = new SaveData.RunState();
+        s.run.x = 4800;
+        s.run.y = 9600;
+        s.run.level = 41;
+        s.run.phoenixIslet = 5;
+        s.run.minions.add(new SaveData.Minion(mole, false, 0.8, 100, 20, 1.1, 90, 0.5));
+        isTrue("saved", s.save());
+        isTrue("saved again", s.save());
+        return s;
+    }
+
+    private void damage(String text) throws IOException {
+        Files.writeString(file, text);
+    }
+
+    @Check("everything saved comes back")
+    void roundTrip() {
+        SaveData a = game(), b = SaveData.peek(SLOT);
+        same("level", a.level, b.level);
+        same("xp", a.xp, b.xp);
+        same("essence", a.essence, b.essence);
+        same("gold", a.gold, b.gold);
+        same("cycle", a.cycle, b.cycle);
+        same("kills", a.totalKills, b.totalKills);
+        isTrue("bosses", java.util.Arrays.equals(a.bossDefeated, b.bossDefeated));
+        isTrue("side gates", java.util.Arrays.equals(a.sideGateOpen, b.sideGateOpen));
+        isTrue("camp ranks", java.util.Arrays.equals(a.upgrades, b.upgrades));
+        isTrue("hero kills", java.util.Arrays.equals(a.heroKills, b.heroKills));
+        isTrue("known species", java.util.Arrays.equals(a.discovered, b.discovered));
+        same("rivals", a.bots, b.bots);
+        same("position", a.run.x + "," + a.run.y, b.run.x + "," + b.run.y);
+        same("phoenix islet", 5, b.run.phoenixIslet);
+        same("army", a.run.minions, b.run.minions);
+    }
+
+    @Check("a damaged save is read from its backup, never as a new game")
+    void damagedSave() throws IOException {
+        game();
+        String good = Files.readString(file);
+        String cutBetweenLines = good.substring(0, good.indexOf('\n', good.length() / 2) + 1);
+        for (String bad : new String[]{"", "\0".repeat(good.length()), good.substring(0, good.length() / 2), cutBetweenLines}) {
+            damage(bad);
+            SaveData s = SaveData.peek(SLOT);
+            isTrue("found", s != null);
+            same("level", 41, s.level);
+            isTrue("not said damaged", !SaveData.damaged(SLOT));
+        }
+        SaveData s = SaveData.peek(SLOT);
+        isTrue("saved", s.save());
+        same("the next save heals the slot", 41, SaveData.peek(SLOT).level);
+        same("the backup is still the good one", 41, backupLevel());
+    }
+
+    private int backupLevel() throws IOException {
+        return Integer.parseInt(SafeFile.read(SafeFile.beside(file, SafeFile.BACKUP)).getProperty("level"));
+    }
+
+    @Check("without a backup the slot is damaged, not empty, and its file is kept")
+    void damagedWithoutBackup() throws IOException {
+        game();
+        Files.delete(SafeFile.beside(file, SafeFile.BACKUP));
+        damage("");
+        isTrue("not read", SaveData.peek(SLOT) == null);
+        isTrue("said damaged", SaveData.damaged(SLOT));
+        SaveData.delete(SLOT);
+        isTrue("now empty", SaveData.peek(SLOT) == null && !SaveData.damaged(SLOT));
+        isTrue("put aside", Files.exists(SafeFile.beside(file, ".damaged")));
+    }
+
+    @Check("a deleted save does not come back from its backup")
+    void deleted() {
+        game();
+        SaveData.delete(SLOT);
+        isTrue("empty", SaveData.peek(SLOT) == null && !SaveData.damaged(SLOT));
+    }
+
+    @Check("one damaged number costs that number, not the game")
+    void damagedNumbers() throws IOException {
+        game();
+        String good = Files.readString(file);
+        for (String line : good.split("\n")) {
+            int eq = line.indexOf('=');
+            if (eq < 0 || line.startsWith("#")) {
+                continue;
+            }
+            damage(good.replace(line + "\n", line.substring(0, eq + 1) + "1x;?\n"));
+            isTrue(line.substring(0, eq) + " damaged: the save must still open", SaveData.peek(SLOT) != null);
+        }
+    }
+
+    @Check("a save that cannot be written says so and keeps the old one")
+    void cannotWrite() throws IOException {
+        SaveData s = game();
+        Path tmp = SafeFile.beside(file, SafeFile.NEW);
+        Files.createDirectory(tmp);        // the new file cannot be made
+        try {
+            s.level = 42;
+            isTrue("told", !s.save() && SaveData.writeFailed());
+        } finally {
+            Files.delete(tmp);
+        }
+        same("the old save", 41, SaveData.peek(SLOT).level);
+        isTrue("written once possible", s.save() && !SaveData.writeFailed());
+        same("the new save", 42, SaveData.peek(SLOT).level);
+    }
+
+    @Check("a save from an older version (no end mark, no phoenix, no level) still opens")
+    void olderSave() throws IOException {
+        game();
+        StringBuilder old = new StringBuilder("#JeuNerveux adventure save 2\n");
+        for (String line : Files.readString(file).split("\n")) {
+            if (!line.startsWith("#") && !line.startsWith("run.phoenix") && !line.startsWith("level=")) {
+                old.append(line).append('\n');
+            }
+        }
+        damage(old.toString());
+        SaveData s = SaveData.peek(SLOT);
+        same("essence", 777, s.essence);
+        same("level", 1, s.level);
+        same("phoenix islet", -1, s.run.phoenixIslet);
+    }
+}

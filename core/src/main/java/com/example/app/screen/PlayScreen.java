@@ -28,6 +28,8 @@ public class PlayScreen implements Screen {
     }
 
     private boolean paused;
+    /** "Save and quit" could not write the save: the button now quits without it. */
+    private boolean saveFailed;
     private boolean heroPanel;
     private boolean bestiary;
     /** Merchant flock whose shop is open, or -1. */
@@ -70,6 +72,7 @@ public class PlayScreen implements Screen {
                     paused = !paused;
                 }
             }
+            saveFailed &= paused;
             boolean canOpen = !paused && !world.ending && world.player != null;
             if (gc.keyH.isPressed(Action.HEROES) && (canOpen || heroPanel)) {
                 heroPanel = !heroPanel;
@@ -248,9 +251,17 @@ public class PlayScreen implements Screen {
             boolean canSave = world.mode.canSaveRun() && world.player != null && !world.player.dead;
             if (canSave) {
                 // Adventure: the run is kept in the save slot and continues from here next time
-                if (Ui.button(g, gc.keyH, cx - 130, 246, 260, 44, "Save and quit", true)) {
-                    world.mode.saveRun();
-                    gc.setScreen(new SaveSlotsScreen(gc));
+                if (Ui.button(g, gc.keyH, cx - 130, 246, 260, 44, saveFailed ? "Quit without saving" : "Save and quit", true)) {
+                    if (!saveFailed) {
+                        world.mode.saveRun();
+                    }
+                    if (saveFailed || !SaveData.writeFailed()) {
+                        gc.setScreen(new SaveSlotsScreen(gc));
+                    }
+                    saveFailed = SaveData.writeFailed();
+                }
+                if (saveFailed) {
+                    Ui.textCentered(g, "The game could not be saved: is the disk full?", cx, 184, TextStyle.SMALL_BOLD, Rgb.of(235, 90, 80));
                 }
             } else if (Ui.button(g, gc.keyH, cx - 130, 246, 260, 44, "Quit to title", true)) {
                 world.commitRun();

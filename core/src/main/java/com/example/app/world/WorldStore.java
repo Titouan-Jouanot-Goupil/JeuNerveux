@@ -45,7 +45,13 @@ public final class WorldStore {
         if (!Files.exists(dir.resolve("world.properties"))) {
             return null;
         }
-        WorldInfo info = WorldInfo.read(dir);
+        WorldInfo info;
+        try {
+            info = WorldInfo.read(dir);
+        } catch (RuntimeException e) {
+            System.err.println("The built world in " + dir + " is damaged, it is built again: " + e);
+            return null;
+        }
         if (info.version != WorldFormat.VERSION || !info.sourceHash.equals(sourceHash) || info.layoutHash.isEmpty()) {
             return null;
         }

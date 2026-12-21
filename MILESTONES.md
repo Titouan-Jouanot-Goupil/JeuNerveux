@@ -180,6 +180,7 @@ Each milestone is one commit; the version is in the commit message.
 | M171 | v5.4.17 | A 24-hour game, an easy start, every zone harder | Done |
 | M172 | v5.4.18 | No rival frozen by a foe or a prey behind a wall | Done |
 | M173 | v5.4.19 | The Tune tab saves in the project's folder again | Done |
+| M174 | v5.4.20 | Safe saves with a backup, a crash file, first automated tests | Done |
 
 ---
 
@@ -1625,6 +1626,20 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M174 — v5.4.20: safe saves with a backup, a crash file, first automated tests
+
+The audit of 5.4.19 (AUDIT.md) found that a save could be lost, or read as a new game; the user: "upgrade the project to have better notes".
+- **A save is replaced in one step** (`utils/SafeFile`): written beside, flushed to the disk, then renamed over the old one, tried again for 0.15 s when another program holds it. Before, the old save was deleted first, and lost if the rename failed. Records, achievements, keys and the built world's index are written the same way.
+- **The save before is kept** as `slotN.properties.bak`. A file that is empty, full of zeros or cut short is read from it, never as a level 1 game.
+- **A damaged save is not an empty slot**: without a backup the slot says "Damaged save"; Delete puts the file aside as `slotN.properties.damaged`.
+- One damaged number costs that number: `run.phoenixIslet` crashed the save screen, so all six slots.
+- **A save that cannot be written tells the player**: a banner at the first failed autosave; "Save and quit" stays in the pause menu, then offers "Quit without saving".
+- **An error no longer closes the game without a word**: the run is saved, the details go to `<user home>/.myapp/jeuNerveux/crashes/crash-<date>.txt` and the window says so.
+- A damaged built world is built again instead of crashing every Play. Key changes are saved at once. Closing the window saves before it stops the music. Without any sound output the music waits instead of keeping a processor core busy.
+- **First automated tests**: `gradlew ruleTests` (14, saves and species), with no test library to download.
+
+Checks, in copies: 14 tests; six seeded replays as 5.4.19 (675 checksums, zones 1, 4, 5, 7, 10, two seeds, x1 and x64); the game broken on purpose in a step and in a picture: crash file, message on screen, run saved (level 33 set just before), or the last autosave kept when saving fails too. A flushed save takes 6 ms (4 before), once a minute; the explored map is written only when it changed. Not run: a PC without sound output.
 
 ## M173 — v5.4.19: the Tune tab saves in the project's folder again
 

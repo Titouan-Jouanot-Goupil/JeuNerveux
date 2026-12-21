@@ -1,6 +1,7 @@
 // The game's rules (5.1.1, port to every platform, FEATURE-PHONE.md): the world, creatures, rivals, modes, map, and the
 // renderers that draw through core.Gfx. Phones have no Swing, so this module compiles with Java's base module only: a
 // rule file that uses Swing, AWT or a desktop class makes the build fail (since 5.0.7, then as the root's checkCore task).
+//   gradlew ruleTests      the rules' tests (src/test, no test library), a few seconds
 plugins {
     id 'java'
 }
@@ -8,5 +9,24 @@ plugins {
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+tasks.named('compileJava') {
     options.compilerArgs += ['--limit-modules', 'java.base']
 }
+
+// The tests run in folders of their own under build/tests: never the player's saves or world
+def testDir = layout.buildDirectory.dir('tests')
+def testRun = { JavaExec t ->
+    t.group = 'verification'
+    t.classpath = files(sourceSets.test.runtimeClasspath, rootProject.file('src/main/resources'))
+    t.jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.util=ALL-UNNAMED', '-Djava.awt.headless=true'
+    t.systemProperty 'user.home', testDir.get().dir('home').asFile.path
+    t.systemProperty 'jn.saves', testDir.get().dir('saves').asFile.path
+}
+tasks.register('ruleTests', JavaExec) {
+    description = 'Runs the tests of the rules (saves, species, fights, cycles).'
+    testRun(it)
+    mainClass = 'com.example.app.Checks'
+}
+tasks.named('test') { enabled = false }       // Gradle's own runner needs a test library
+tasks.named('check') { dependsOn 'ruleTests' }

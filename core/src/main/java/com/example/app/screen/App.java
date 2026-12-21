@@ -129,7 +129,7 @@ public abstract class App implements Host.Display {
                 return;
             }
         } catch (java.io.IOException e) {
-            e.printStackTrace();
+            System.err.println("Could not read the built world, it is built again: " + e);
         }
         setScreen(new WorldBuildScreen(this));
     }

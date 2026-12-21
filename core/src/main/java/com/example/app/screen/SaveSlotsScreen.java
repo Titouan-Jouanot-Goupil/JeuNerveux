@@ -42,8 +42,8 @@ public class SaveSlotsScreen implements Screen {
         this.gc = gc;
         try {
             world = WorldStore.cachedWorld();
-        } catch (Exception ignored) {
-            // world not built yet: default zone names
+        } catch (java.io.IOException e) {
+            System.err.println("Could not read the built world, default zone names: " + e);
         }
         reload();
     }
@@ -92,6 +92,14 @@ public class SaveSlotsScreen implements Screen {
         int tx = x + 52;
         int bw = 112, bh = 34, by = y + (rh - bh) / 2, bx = x + rw - bw - 12;
 
+        if (s == null && SaveData.damaged(slot)) {
+            Ui.text(g, "Damaged save", tx, y + 28, TextStyle.BODY_BOLD, DANGER);
+            Ui.text(g, "Its file and its backup cannot be read.", tx, y + 48, TextStyle.SMALL, Ui.MUTED);
+            if (Ui.button(g, gc.keyH, bx, by, bw, bh, "Delete", active)) {
+                confirmDelete = slot;
+            }
+            return;
+        }
         if (s == null) {
             Ui.text(g, "Empty slot", tx, y + 38, TextStyle.BODY, Ui.MUTED);
             if (Ui.button(g, gc.keyH, bx, by, bw, bh, "New game", active)) {

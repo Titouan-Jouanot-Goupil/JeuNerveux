@@ -1,11 +1,11 @@
 package com.example.app.game;
 
 import com.example.app.utils.FileUtils;
+import com.example.app.utils.SafeFile;
 import com.example.app.world.WorldInfo;
 
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -21,6 +21,8 @@ import java.util.Properties;
  * species, explored map) and the run in progress when the player chose "Save and quit".
  * Slots are files in <user home>/.myapp/jeuNerveux/saves/ (slotN.properties + slotN.fog, the explored map);
  * -Djn.saves=<folder> uses another folder. Endless Survival never uses a slot (see {@link Records}).
+ * A slot is written with {@link SafeFile}, the save before it kept as slotN.properties.bak; a damaged file is never read
+ * as a new game: its backup is loaded instead, and without one the slot is {@link #damaged}.
  */
 public final class SaveData {
 
@@ -39,8 +41,13 @@ public final class SaveData {
      * refunded and their tamed creatures the current species stats.
      */
     public static final int BALANCE = 11;
+    /** Last key written, last line of the file: a file cut short between two lines has {@link #ENDS} without it (older saves have neither). */
+    private static final String ENDS = " (ends with #end)", END = "#end";
+
     private static SaveData current;
     private static boolean migrated;
+    private static final boolean[] damaged = new boolean[SLOTS + 1];
+    private static boolean writeFailed;
 
     public final int slot;
     public String name;
@@ -79,6 +86,10 @@ public final class SaveData {
     public final boolean[] discovered = new boolean[AnimalType.count()];
     public final boolean[] zoneSeen = new boolean[16];
     private FogMap fog;
+    /** {@link FogMap#version} of the explored map on the disk (-1: not written yet). */
+    private int fogWritten = -1;
+    /** Loaded from its backup: the damaged file is put aside by the next save. */
+    private boolean fromBackup;
 
     // Adventure world progress
     public final boolean[] bossDefeated = new boolean[16];
@@ -144,10 +155,10 @@ public final class SaveData {
             for (int i = 1; s == null && i <= SLOTS; i++) {
                 s = peek(i);
             }
-            if (s == null) {
-                s = create(1);
+            for (int i = 1; s == null && i <= SLOTS; i++) {
+                s = damaged[i] ? null : create(i);
             }
-            current = s;
+            current = s != null ? s : create(1);
         }
         return current;
     }
@@ -171,6 +182,7 @@ public final class SaveData {
 
     /** Start a new save in a slot (replacing what was there) and select it. */
     public static SaveData create(int slot) {
+        delete(slot);
         SaveData s = new SaveData(slot);
         s.created = System.currentTimeMillis();
         s.lastPlayed = s.created;
@@ -182,25 +194,51 @@ public final class SaveData {
         return s;
     }
 
-    /** Read a slot without selecting it (null when empty). */
+    /** Read a slot without selecting it: its file, else its backup. Null when empty or {@link #damaged}. */
     public static SaveData peek(int slot) {
-        try {
-            Path p = file(slot, ".properties");
-            if (!Files.exists(p)) {
-                return null;
+        damaged[slot] = false;
+        for (String ending : new String[]{"", SafeFile.NEW, SafeFile.BACKUP}) {
+            try {
+                Path p = file(slot, ".properties" + ending);
+                if (!Files.exists(p)) {
+                    continue;
+                }
+                SaveData s = load(slot, p);
+                s.fromBackup = !ending.isEmpty();
+                if (s.fromBackup) {
+                    System.out.println("[SAVE] slot " + slot + " read from " + p.getFileName());
+                }
+                damaged[slot] = false;
+                return s;
+            } catch (IOException | RuntimeException e) {
+                damaged[slot] = true;
+                System.err.println("Could not read save " + slot + ending + ": " + e);
             }
-            return load(slot, p);
-        } catch (IOException e) {
-            System.err.println("Could not read save " + slot + ": " + e);
-            return null;
         }
+        return null;
     }
 
-    /** Delete a slot and its explored map (cannot be undone). */
+    /** The slot holds a save that cannot be read, nor its backup (as of the last {@link #peek}): not an empty slot. */
+    public static boolean damaged(int slot) {
+        return damaged[slot];
+    }
+
+    /** The last save could not be written (disk full, folder locked): the game tells the player. */
+    public static boolean writeFailed() {
+        return writeFailed;
+    }
+
+    /** Delete a slot, its backup and its explored map (cannot be undone). A damaged save is put aside, not deleted. */
     public static void delete(int slot) {
         try {
-            Files.deleteIfExists(file(slot, ".properties"));
-            Files.deleteIfExists(file(slot, ".fog"));
+            if (damaged[slot]) {
+                putAside(slot);
+            }
+            // The backup first: alone, it would bring the save back
+            for (String file : new String[]{".properties" + SafeFile.BACKUP, ".properties" + SafeFile.NEW, ".properties", ".fog", ".fog" + SafeFile.NEW}) {
+                Files.deleteIfExists(file(slot, file));
+            }
+            damaged[slot] = false;
         } catch (IOException e) {
             System.err.println("Could not delete save " + slot + ": " + e);
         }
@@ -223,6 +261,14 @@ public final class SaveData {
 
     private static Path file(int slot, String ext) throws IOException {
         return dir().resolve("slot" + slot + ext);
+    }
+
+    /** The slot's unreadable file is kept as slotN.properties.damaged, for whoever wants to look at it. */
+    private static void putAside(int slot) throws IOException {
+        Path p = file(slot, ".properties");
+        if (Files.exists(p)) {
+            Files.move(p, SafeFile.beside(p, ".damaged"), StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     /** Saves from before 3.1 were one file: it becomes slot 1 (its Endless records go to the records file). */
@@ -357,6 +403,7 @@ public final class SaveData {
     /** Debug mode (5.4.7): the explored map moved to a new island (written by the next save). */
     public void replaceFog(FogMap f) {
         fog = f;
+        fogWritten = -1;
     }
 
     public FogMap fog(WorldInfo world) {
@@ -364,10 +411,14 @@ public final class SaveData {
             return fog;
         }
         fog = null;
+        fogWritten = -1;
         try {
             Path p = file(slot, ".fog");
             if (Files.exists(p)) {
                 fog = FogMap.decode(Files.readAllBytes(p), world.cols, world.rows, world.layoutHash);
+                if (fog == null) {
+                    System.err.println("The explored map of save " + slot + " is another world's or damaged: it starts again");
+                }
             }
         } catch (IOException e) {
             System.err.println("Could not read the explored map: " + e);
@@ -380,12 +431,13 @@ public final class SaveData {
 
     // ------------------------------------------------------------------ FILE
 
+    /** A save's keys; an IOException if the file is empty, cut short or full of zeros (a power cut while it was written). */
     private static Properties read(Path p) throws IOException {
-        Properties props = new Properties();
-        try (InputStream in = Files.newInputStream(p)) {
-            props.load(in);
+        List<String> lines = Files.readAllLines(p, StandardCharsets.ISO_8859_1);
+        if (!lines.isEmpty() && lines.get(0).endsWith(ENDS) && !lines.get(lines.size() - 1).equals(END)) {
+            throw new IOException(p.getFileName() + " is cut short");
         }
-        return props;
+        return SafeFile.read(p);
     }
 
     private static SaveData load(int slot, Path p) throws IOException {
@@ -496,7 +548,7 @@ public final class SaveData {
         d.totalKills = intOf(props, "totalKills");
         d.level = Math.max(1, intOf(props, "level"));
         d.xp = Math.max(0, doubleOf(props, "xp"));
-        if ("true".equals(props.getProperty("run"))) {
+        if ("true".equals(props.getProperty("run")) && props.getProperty("run.x") != null && props.getProperty("run.y") != null) {
             RunState r = new RunState();
             r.x = doubleOf(props, "run.x");
             r.y = doubleOf(props, "run.y");
@@ -520,7 +572,7 @@ public final class SaveData {
                 r.eliteRespawn[s] = doubleOf(props, "run.elite." + s);
             }
             r.phoenixRespawn = doubleOf(props, "run.phoenix");
-            r.phoenixIslet = Integer.parseInt(props.getProperty("run.phoenixIslet", "-1"));
+            r.phoenixIslet = props.getProperty("run.phoenixIslet") == null ? -1 : intOf(props, "run.phoenixIslet");
             int n = intOf(props, "run.minions");
             for (int i = 0; i < n; i++) {
                 String[] f = props.getProperty("run.minion." + i, "").split(";");
@@ -580,7 +632,31 @@ public final class SaveData {
         }
     }
 
-    public void save() {
+    /** Writes the slot. False if it could not be written: the save before stays as it was (see {@link #writeFailed}). */
+    public boolean save() {
+        Properties props = properties();
+        try {
+            if (fromBackup) {
+                putAside(slot);
+                fromBackup = false;
+            }
+            SafeFile.write(file(slot, ".properties"), true, out -> {
+                props.store(out, "JeuNerveux adventure save " + slot + ENDS);
+                out.write((END + "\n").getBytes(StandardCharsets.ISO_8859_1));
+            });
+            if (fog != null && fog.version() != fogWritten) {
+                SafeFile.write(file(slot, ".fog"), false, out -> out.write(fog.encode()));
+                fogWritten = fog.version();
+            }
+            writeFailed = false;
+        } catch (IOException | RuntimeException e) {
+            writeFailed = true;
+            System.err.println("Could not write save " + slot + ": " + e);
+        }
+        return !writeFailed;
+    }
+
+    private Properties properties() {
         Properties props = new Properties();
         props.setProperty("name", name);
         props.setProperty("created", String.valueOf(created));
@@ -692,21 +768,6 @@ public final class SaveData {
         for (String k : bots.stringPropertyNames()) {
             props.setProperty(k, bots.getProperty(k));
         }
-        try {
-            Path p = file(slot, ".properties");
-            Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                props.store(out, "JeuNerveux adventure save " + slot);
-            }
-            Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
-            if (fog != null) {
-                Path f = file(slot, ".fog");
-                Path ftmp = f.resolveSibling(f.getFileName() + ".tmp");
-                Files.write(ftmp, fog.encode());
-                Files.move(ftmp, f, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (Exception e) {
-            System.err.println("Could not write save " + slot + ": " + e);
-        }
+        return props;
     }
 }

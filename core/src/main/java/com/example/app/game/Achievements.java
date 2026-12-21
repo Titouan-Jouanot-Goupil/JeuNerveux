@@ -2,12 +2,8 @@ package com.example.app.game;
 
 import com.example.app.core.Palette;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.utils.SafeFile;
 
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.Properties;
 
 /**
@@ -216,12 +212,7 @@ public final class Achievements {
 
     private void load() {
         try {
-            Path p = SaveData.dir().resolve(FILE);
-            if (Files.exists(p)) {
-                try (InputStream in = Files.newInputStream(p)) {
-                    earned.load(in);
-                }
-            }
+            earned.putAll(SafeFile.properties(SaveData.dir().resolve(FILE)));
         } catch (Exception e) {
             System.err.println("Could not read the achievements: " + e);
         }
@@ -229,12 +220,7 @@ public final class Achievements {
 
     private void save() {
         try {
-            Path p = SaveData.dir().resolve(FILE);
-            Path tmp = p.resolveSibling(FILE + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                earned.store(out, "JeuNerveux achievements (earned once for every save)");
-            }
-            Files.move(tmp, p, StandardCopyOption.REPLACE_EXISTING);
+            SafeFile.write(SaveData.dir().resolve(FILE), true, out -> earned.store(out, "JeuNerveux achievements (earned once for every save)"));
         } catch (Exception e) {
             System.err.println("Could not write the achievements: " + e);
         }

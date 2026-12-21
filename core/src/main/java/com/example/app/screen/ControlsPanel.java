@@ -10,7 +10,7 @@ import com.example.app.handler.Keybinds;
 
 /**
  * Key mapping overlay (title screen and pause menu): click a slot, press a key. Escape cancels, Backspace or
- * Delete empties the slot. A key used by another action moves to the new one. Saved when closed.
+ * Delete empties the slot. A key used by another action moves to the new one. Every change is saved at once.
  */
 public final class ControlsPanel {
 
@@ -30,7 +30,6 @@ public final class ControlsPanel {
     }
 
     private void close(App gc) {
-        Keybinds.save();
         open = false;
         waitingAction = null;
         gc.keyH.capturing = false;
@@ -49,10 +48,12 @@ public final class ControlsPanel {
                 waitingAction = null;
             } else if (code == Keys.VK_BACK_SPACE || code == Keys.VK_DELETE) {
                 Keybinds.bind(waitingAction, waitingSlot, 0);
+                Keybinds.save();
                 message = waitingAction.label + ": key removed";
                 waitingAction = null;
             } else if (code > 0) {
                 Action from = Keybinds.bind(waitingAction, waitingSlot, code);
+                Keybinds.save();
                 message = Keybinds.name(code) + " -> " + waitingAction.label
                         + (from != null ? "  (removed from " + from.label + ")" : "");
                 waitingAction = null;
@@ -100,6 +101,7 @@ public final class ControlsPanel {
         int by = py + ph - 52;
         if (Ui.button(g, gc.keyH, px + 24, by, 200, 38, "Default keys", true)) {
             Keybinds.reset();
+            Keybinds.save();
             waitingAction = null;
             gc.keyH.capturing = false;
             message = "Default keys restored";

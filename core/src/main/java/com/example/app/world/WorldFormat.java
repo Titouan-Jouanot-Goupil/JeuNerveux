@@ -50,9 +50,19 @@ public final class WorldFormat {
                 in.readFully(layer);
             }
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read region " + f, e);
+            forget(dir);
+            throw new UncheckedIOException("Cannot read region " + f + ": the world is built again at the next start", e);
         }
         return layers;
+    }
+
+    /** A region is damaged: without its index, the world counts as not built and the next adventure builds it again. */
+    private static void forget(Path dir) {
+        try {
+            Files.deleteIfExists(dir.resolve("world.properties"));
+        } catch (IOException e) {
+            System.err.println("Could not forget the damaged world: " + e);
+        }
     }
 
     /**

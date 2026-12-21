@@ -130,8 +130,8 @@ public class CampScreen implements Screen {
             worldChecked = true;
             try {
                 world = WorldStore.cachedWorld();
-            } catch (Exception ignored) {
-                // world not built yet: default names
+            } catch (java.io.IOException e) {
+                System.err.println("Could not read the built world, default zone names: " + e);
             }
         }
         if (world != null) {

@@ -1,8 +1,9 @@
 package com.example.app.world;
 
+import com.example.app.utils.SafeFile;
+
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
@@ -260,8 +261,6 @@ public final class WorldInfo {
             }
         }
         Files.createDirectories(dir);
-        try (OutputStream out = Files.newOutputStream(dir.resolve("world.properties"))) {
-            p.store(out, "JeuNerveux world");
-        }
+        SafeFile.write(dir.resolve("world.properties"), false, out -> p.store(out, "JeuNerveux world"));
     }
 }

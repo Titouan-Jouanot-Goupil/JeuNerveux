@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.19.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.20.jar
 ```
 
 ### Launch options
@@ -1030,7 +1030,9 @@ src/main/resources/
 
 ## Save files
 
-In `<user home>/.myapp/jeuNerveux/saves/` (written atomically):
+In `<user home>/.myapp/jeuNerveux/saves/` (each written beside, flushed, then renamed in one step, `utils/SafeFile`; the slot's, the
+records' and the achievements' file before stays as `.bak` and is read when the file is damaged; a slot with neither is shown
+"Damaged save"; errors that stop the game are in `<user home>/.myapp/jeuNerveux/crashes/`):
 - `slotN.properties` (N = 1 to 6, plain text): name, dates, play time, essence, upgrade ranks, heroes, defeated
   bosses, waystone, cycle, discovered species, zones entered, statistics, the run in progress (`run.*`:
   position, level, XP, army, run rewards) and the balance version (`balance`: a save from before 3.2.0 gets the
@@ -1212,7 +1214,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.19.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.20.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1240,7 +1242,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.19.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.20.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

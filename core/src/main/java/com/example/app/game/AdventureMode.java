@@ -1065,7 +1065,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             autosaveTimer -= dt;
             if (autosaveTimer <= 0 && !w.ending) {
                 autosaveTimer = AUTOSAVE;
+                boolean failedBefore = SaveData.writeFailed();
                 saveRun();
+                if (SaveData.writeFailed() && !failedBefore) {
+                    banner("The game could not be saved", "Is the disk full? It tries again every minute", 6);
+                }
             }
         }
         bossCall.update(dt);

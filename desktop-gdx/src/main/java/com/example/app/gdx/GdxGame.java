@@ -11,12 +11,17 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
+import com.example.app.core.TextStyle;
+import com.example.app.core.Ui;
 import com.example.app.debug.AutoPilot;
+import com.example.app.debug.CrashFile;
 import com.example.app.game.Minimap;
+import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.screen.App;
 
 import java.io.File;
+import java.nio.file.Path;
 
 /**
  * The libGDX game (5.2.0, port step 2, FEATURE-PHONE.md). Since 5.2.3 it runs the shared {@link App}, the same screens,
@@ -40,6 +45,8 @@ final class GdxGame extends ApplicationAdapter {
     private Game app;
     /** quit(): the window closes with no save of the run. */
     private boolean quitting;
+    /** The lines shown once an error has stopped the game ({@link #stopped}), or null. */
+    private String[] crash;
 
     private int fps, frames;
     private long fpsTimer;
@@ -71,12 +78,71 @@ final class GdxGame extends ApplicationAdapter {
 
     @Override
     public void render() {
+        if (crash != null) {
+            drawCrash();
+            return;
+        }
+        try {
+            playFrame();
+        } catch (RuntimeException | Error e) {
+            if (app.getAutoPilot() != null) {
+                throw e;      // a scripted run fails at once
+            }
+            stopped(e);
+        }
+    }
+
+    /**
+     * An error in the rules or the drawing: the details go to a file and the run is saved like when the window is closed,
+     * then the window says so until it is closed. The save before this one stays as its backup (SaveData).
+     */
+    private void stopped(Throwable e) {
+        Path file = CrashFile.write(e);
+        String kept = "Your progress was saved.";
+        try {
+            app.onWindowClosing();
+            if (SaveData.writeFailed()) {
+                kept = "The last automatic save is kept.";
+            }
+        } catch (RuntimeException | Error again) {
+            again.printStackTrace();
+            kept = "The last automatic save is kept.";
+        }
+        quitting = true;       // closing the window saves nothing more
+        crash = new String[]{"The game stopped on an error", kept, file == null ? "" : "Details for the developer:",
+                file == null ? "" : file.getParent().toString(), file == null ? "" : file.getFileName().toString(), "Close the window, then start the game again."};
+        if (batch.isDrawing()) {
+            batch.end();
+        }
+        FrameBuffer.unbind();
+        batch.setShader(null);
+        batch.enableBlending();
+    }
+
+    private void drawCrash() {
+        try {
+            drawFrame(() -> {
+                Ui.textCentered(gfx, crash[0], WIDTH / 2, 200, TextStyle.H1, Ui.GOLD);
+                for (int i = 1; i < crash.length; i++) {
+                    Ui.textCenteredFit(gfx, crash[i], WIDTH / 2, 220 + i * 28, WIDTH - 40, TextStyle.SMALL, Ui.TEXT);
+                }
+            });
+        } catch (RuntimeException | Error e) {
+            Gdx.app.exit();       // not even this: the file has the first error
+        }
+    }
+
+    private void playFrame() {
         long t0 = System.nanoTime();
         for (int s = 0; s < App.SPEED; s++) {
             input.beginStep();
             app.update();
         }
-        draw();
+        drawFrame(() -> {
+            app.draw(gfx);
+            gfx.reset();
+            app.drawFps(gfx);
+        });
         AutoPilot autoPilot = app.getAutoPilot();
         if (autoPilot != null && autoPilot.consumeCaptureRequest()) {
             autoPilot.saveFrame();
@@ -93,7 +159,7 @@ final class GdxGame extends ApplicationAdapter {
         }
     }
 
-    private void draw() {
+    private void drawFrame(Runnable picture) {
         int bw = Gdx.graphics.getBackBufferWidth(), bh = Gdx.graphics.getBackBufferHeight();
         boolean scaled = bw != WIDTH || bh != HEIGHT;
         if (scaled) {
@@ -109,9 +175,7 @@ final class GdxGame extends ApplicationAdapter {
         batch.setProjectionMatrix(camera.combined);
         batch.begin();
         gfx.reset();
-        app.draw(gfx);
-        gfx.reset();
-        app.drawFps(gfx);
+        picture.run();
         batch.end();
         if (scaled) {
             frame.end();
@@ -170,12 +234,13 @@ final class GdxGame extends ApplicationAdapter {
 
     @Override
     public void dispose() {
-        input.dispose();
-        music.stop();
-        // Window closed: during a run, an adventure is saved to continue later, other modes keep their rewards
+        // Window closed: during a run, an adventure is saved to continue later, other modes keep their rewards. First, so
+        // that nothing below can lose it
         if (!quitting) {
             app.onWindowClosing();
         }
+        input.dispose();
+        music.stop();
         batch.dispose();
         fonts.dispose();
         art.dispose();
