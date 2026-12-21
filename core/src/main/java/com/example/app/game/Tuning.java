@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.debug.LiveFiles;
 import com.example.app.utils.FileUtils;
 
 import java.io.BufferedReader;
@@ -212,8 +213,8 @@ public final class Tuning {
     }
 
     /**
-     * Write every hand-tuned species to tuning.csv: src/main/resources (and build/resources/main) from the project
-     * folder, else the user's game folder. Returns where it went.
+     * Write every hand-tuned species to tuning.csv: the project's src/main/resources (and the built copy the game reads)
+     * when the game runs in the project, else the user's game folder. Returns where it went.
      */
     public static String save() {
         List<String> out = new ArrayList<>();
@@ -240,14 +241,14 @@ public final class Tuning {
             n++;
         }
         try {
-            Path src = Path.of("src", "main", "resources");
+            Path src = LiveFiles.resources();
             Path target, user = FileUtils.getUserGameDir().resolve(FILE);
             String where;
-            if (Files.isDirectory(src)) {
+            if (src != null) {
                 target = src.resolve(FILE);
                 where = "src/main/resources/" + FILE + (Files.exists(user) ? " (but " + user + " overrides it: delete that one)" : "");
                 Files.write(target, out, StandardCharsets.UTF_8);
-                Path build = Path.of("build", "resources", "main");
+                Path build = src.resolve("../../../desktop-gdx/build/resources/main").normalize();
                 if (Files.isDirectory(build)) {
                     Files.write(build.resolve(FILE), out, StandardCharsets.UTF_8);
                 }

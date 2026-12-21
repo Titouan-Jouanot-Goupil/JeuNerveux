@@ -179,6 +179,7 @@ Each milestone is one commit; the version is in the commit message.
 | M170 | v5.4.16 | A rival leaves a fight that hurts nobody | Done |
 | M171 | v5.4.17 | A 24-hour game, an easy start, every zone harder | Done |
 | M172 | v5.4.18 | No rival frozen by a foe or a prey behind a wall | Done |
+| M173 | v5.4.19 | The Tune tab saves in the project's folder again | Done |
 
 ---
 
@@ -1624,6 +1625,18 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M173 — v5.4.19: the Tune tab saves in the project's folder again
+
+Two `tuning.csv` stopped the next build (found while checking the handoff; the user: "fix and keep the empty one").
+- The cause, since Swing was retired (5.4.0): `gradlew run` started the game in `desktop-gdx`, which has a `src/main/resources` of its own (the fonts). The Tune tab's Save took it for the project's and wrote a second `tuning.csv` there; both folders are the game's resources, so the next `gradlew run`, editor's Play or `gameJar` failed: "Entry tuning.csv is a duplicate".
+- **`gradlew run` starts the game in the project folder**, as before 5.4.0 (desktop-gdx/build.gradle): the Tools tab's BalanceSim finds `creatures.csv` again, `debug-out` is the project's.
+- **The project's resources are known by their `creatures.csv`** (LiveFiles.resources), and the Tune tab's Save uses them (Tuning.save), so a game started in `desktop-gdx`, as by an IDE, saves in the right place too.
+- Same cause, fixed with it: a species' new looks saved in the balance editor waited for the next start in a game started by `gradlew run` (the art module was looked for in `desktop-gdx`); they show live again.
+- The user's `tuning.csv` (not in git): the empty one kept, in `src/main/resources`.
+
+Checks, in copies: Save called from the project folder, from `desktop-gdx` and from outside: 5.4.18 writes in `desktop-gdx` when started there, 5.4.19 in the project each time (outside: the user's game folder, as before). `gradlew run` starts the game in `desktop-gdx` with 5.4.18, in the project with 5.4.19; with a scripted session: Mouse x2 in the Tune tab, Save, one file, in the project; a sparrow's colour changed in creatures.csv: new looks baked in 0.4 s and shown; a second `gradlew run` builds and reads "1 species tuned by hand"; `gameJar` builds; 0 exceptions. Not run: the Tools tab's tune (25 minutes). No rule of the game changed.
+Rules: TUNE-09 (new).
 
 ## M172 — v5.4.18: no rival frozen by a foe or a prey behind a wall
 

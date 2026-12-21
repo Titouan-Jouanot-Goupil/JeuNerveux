@@ -123,6 +123,9 @@ tasks.register('gameJar', Jar) {
 
 // Forward -Djn.* options to the game: gradlew run -Djn.seed=1
 run {
+    // In the project folder, not desktop-gdx (5.4.19): the Tune tab's Save, the debug panel's tools (BalanceSim writes
+    // creatures.csv) and debug-out are relative to it, as with the Swing game before 5.4.0
+    workingDir = rootProject.projectDir
     systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
     // Development: the debug mode (F12) is available unless -Djn.dev=false
     systemProperty 'jn.dev', System.getProperty('jn.dev', 'true')

@@ -1,4 +1,4 @@
-# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.4.18, 2026-12-21)
+# Handoff: JeuNerveux on every platform (from 5.0.0; updated after 5.4.19, 2026-12-21)
 
 A brief for a new Claude session that carries on the port of JeuNerveux to phones and to every desktop. Read it first
 ("Now" is the current state), then `FEATURE-PHONE.md` (the living log: current step, measures, what worked and what
@@ -8,18 +8,18 @@ didn't), then the files under "Read next".
 
 > Read HANDOFF-PHONE.md first ("Now" is the current state), then FEATURE-PHONE.md. Steps 1, 2 and 5 of the port are done:
 > the game is libGDX only since 5.4.0, its rules are the Gradle module core, the sprite code runs at build time only
-> (module art), and the built jar has no Swing. Step 3 (Android) waits ("Stay at step 2 for now"). The version is 5.4.18;
+> (module art), and the built jar has no Swing. Step 3 (Android) waits ("Stay at step 2 for now"). The version is 5.4.19;
 > work on the `phone` branch. Settle the open decisions with me before the step that needs them, ask before installing any
 > SDK, downloading anything or pushing, keep the game identical for players in the port's steps, measure before and after,
 > and commit each step as a milestone.
 
-## Now (2026-12-21, after 5.4.18)
+## Now (2026-12-21, after 5.4.19)
 - **Git:** on GitHub `master` and `phone` are the same commit, 5.4.18 (`c346626`): the user said "Yes push and merge to
   Master, then continue working on phone" (2026-12-21), so `phone` was pushed and `master` fast-forwarded to it (from 5.0.8).
   Work goes on on `phone`; merge into `master` again only when the user asks. Ask before each push, naming the versions.
-  This update of the handoff is a docs commit after 5.4.18, on `phone` only, not pushed when written.
+  After it, on `phone` only and not pushed when written: this handoff's update (`d328ae5`) and 5.4.19.
 - **Port:** steps 1, 2 and 5 done (below). Step 3, Android, waits for the user.
-- **Since step 2** (one section a version in `MILESTONES.md`, M147-M172):
+- **Since step 2** (one section a version in `MILESTONES.md`, M147-M173):
   - 5.2.9-5.2.10: panels darken only behind their texts; roaming night elites twice as rare.
   - 5.3.0-5.3.4: four standalone editors (world map, UI, balance, tile maps) in the module `editors`; the map editor left the
     game (`FEATURE-EDITORS.md`).
@@ -31,20 +31,13 @@ didn't), then the files under "Read next".
     a closed ring of rocks, no rival frozen by a foe or a prey behind a wall (`FEATURE-LIVE-BOTS.md`).
   - 5.4.14: debug speed up to x64; it plays the same run as x1, bit for bit.
   - 5.4.17: the difficulty curve (`FEATURE-DIFFICULTY.md`, Goal 3).
+  - 5.4.19: `gradlew run` starts the game in the project folder, not in `desktop-gdx`: the Tune tab saves the project's
+    `tuning.csv` (a second one in `desktop-gdx` stopped the next build), a species' new looks show live again.
 - **Balance, the user's target since 2026-12-21** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one
   before, rivals beat the dragon in about 24 hours; "The old constraints are gone". 5.4.18 on 36 rivals: 36 beat it, at 18 to
   30 h, median 23.6 h; zone 8 came out 10 minutes shorter than zone 7 (within the +-20 % between sets of games).
 - **Waiting for the user:** their play test of #51, of the live editor saves (Play in an editor, then save while playing) and
   of the new curve; #46 (which keys they hold); step 3. The user closes the issues.
-- **Open bug, not fixed (found 2026-12-21): two `tuning.csv` stop the build.** `gradlew run` starts the game in `desktop-gdx`,
-  so the Tune tab's Save (`Tuning.save`, path `src/main/resources` from the current folder) writes
-  `desktop-gdx/src/main/resources/tuning.csv` (header only today), beside the user's `src/main/resources/tuning.csv`. Both
-  folders are desktop-gdx's resources, so the next `gradlew run` (an editor's Play too) or `gameJar` in the project fails: "Entry tuning.csv is a
-  duplicate" (checked in a copy: fails with both files, passes with one). `rel3.sh` is not touched (tracked files only). To
-  do: `Tuning.save` must write to the root's folder; `LiveFiles.resources()` cannot give it as it is, since desktop-gdx has a
-  `src/main/resources` of its own (the fonts) and it is found first. Which file to keep is the user's choice (both are theirs).
-- **Same cause, read in the code, not run:** `LiveArt.artClasspath` uses `LiveFiles.resources()`, so in a game started by
-  `gradlew run` it looks for `desktop-gdx/art`, which does not exist: a species' new looks would wait for the next start.
 - **The auto tune still skips zones 1-2 in the code** (`Tuning.SANDBOX_ZONES`, used by `BalanceSim`), though TUNE-08 now allows
   them; 5.4.17 set their pace with `Progression.ZONE_STEPS` and `AnimalType.GUARD_POWER`, not with a tune. Change it before
   the next tune the user asks for.
@@ -354,7 +347,7 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
   compares the output.
 - `unblank.pl <files>` removes lone blank lines a change added; `impsort.pl <files>` puts added imports in order;
   `tidy.pl` only removes unused imports now (its blank-line rule misfired and was taken out).
-- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M173),
+- Release and commit: `perl build/bench/tmp/mile.pl <M> <version> "<title>" <section.md>` (milestone; next M174),
   `bash build/bench/tmp/rel3.sh <old> <new>` (version, jar from tracked files only: `git add` new files first),
   `bash build/bench/tmp/commit.sh <message file>` (`git add -u`; refuses personal data and `tuning.csv`). Doc edits:
   `build/bench/tmp/subs.pl` `sub1(file, old, new)`.
@@ -363,8 +356,8 @@ The scripts are in `build/bench/tmp` (local to this PC: `build/` is not in git).
 - Ask before pushing (each OK covers only the versions named); ask before deciding anything new; ask before installing
   any SDK (JDK, Android SDK, Xcode tools...) or downloading anything large.
 - Use IntelliJ's JBR 21 (`C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr/bin`); no gh CLI, no python (perl, curl).
-- Never modify, commit or delete the user's untracked files (`tuning.csv` in `src/main/resources` and in
-  `desktop-gdx/src/main/resources`, the two PDFs in `docs/maps`); never compile into `build/classes` (`gradlew classes`, `run` or `jar` in the project do: build in a copy, as `rel3.sh` does in
+- Never modify, commit or delete the user's untracked files (`src/main/resources/tuning.csv`, the two PDFs in
+  `docs/maps`); never compile into `build/classes` (`gradlew classes`, `run` or `jar` in the project do: build in a copy, as `rel3.sh` does in
   `build/bench/relsrc`); stop only programs you started.
 - Optimisation never changes gameplay. No damage, heal or health numbers on screen without F10. Menus are see-through.
 - Gameplay rules that must survive any refactor: a boss never grows stronger after each defeat; in full reality

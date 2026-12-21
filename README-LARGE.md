@@ -64,7 +64,7 @@ The first Gradle command downloads Gradle 9.0.0 (about 130 MB).
 .\gradlew.bat run
 ```
 
-`run` is the libGDX game's (`desktop-gdx`); the first build downloads libGDX.
+`run` is the libGDX game's (`desktop-gdx`), started in the project folder; the first build downloads libGDX.
 
 The first Adventure shows a "Building the world" screen: the island is built from `maps/world.png` in a few
 seconds and cached in `<user home>/.myapp/jeuNerveux/worlds/world/` (rebuilt only when the picture or the
@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.18.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.19.jar
 ```
 
 ### Launch options
@@ -1077,10 +1077,10 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | World | Set the clock (6, 9, 12, 18, 20, 0 h), next season, respawn every boss now, open every gate for this run or at every run start, wild infighting, weak gate mini bosses, weak phoenix, Wind Feathers at start, boss and phoenix respawn 10 s / 300 s, teleport by clicking the game view, to a zone entrance or to a boss lair |
 | Overlays | Overlays and every number on or off (F10), then each overlay: stats lines at the bottom left (FPS, worst frame, heap, units, packs, regions, level, army, tile, zone, clock), the 160-tile active window, AI target lines, pack leashes and roam goals, hit boxes and reach, tile grid, tile / zone under the cursor, gate ids, unit labels |
 | Autopilot | Starts the autopilot on the current run (hunt, travel, boss, merchant, fly, phoenix, idle), switches its mode, stops it, screenshot now, a capture every 6 s, replays the `-Djn.autopilot.clicks` script. Screenshots go to `debug-out/shots` (or `-Djn.shots`) |
-| Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running; SampleWorldImage with the art module's classes, see "Live saves": it could not start in 5.4.0-5.4.4); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder) |
+| Tools | Runs BalanceSim (report, camp, cost, solo, phoenix, gold, probe of the species selected in Spawn, tune) and SampleWorldImage in a separate process (the game keeps running; SampleWorldImage with the art module's classes, see "Live saves": it could not start in 5.4.0-5.4.4); the output scrolls in the panel and is saved in `debug-out/` (`tune` takes about 25 minutes and rewrites `src/main/resources/creatures.csv` from the project folder, where `gradlew run` starts the game since 5.4.19) |
 | Log | The last 400 console lines (`[AP]`, `[SAVE]`, `[GUARD]`, `[WAYSTONE]`, `[PHOENIX]`, `[DEBUG]`...), mouse wheel to scroll |
 | Bots | Bot shamans on or off (next run); per bot its personality, level, zone, army, power, goal, kills and deaths, and Go to (teleport there), Bring (next to you), +5 levels, Hostile / Peace, Kill, cycle its personality, Ally / End alliance (with its relation). Overlay "Bot goals": each bot's goal line |
-| Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still level up with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Both together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; "Speeds, reach, size..." shows the **attack speed, movement speed, reach and size** (4.20.44, the user, #39: the same for the three states; x0.1 to x10, size x0.25 to x4); the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (`src/main/resources` from the project folder, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
+| Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still level up with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Both together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; "Speeds, reach, size..." shows the **attack speed, movement speed, reach and size** (4.20.44, the user, #39: the same for the three states; x0.1 to x10, size x0.25 to x4); the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (the project's `src/main/resources` when the game runs in the project, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
 
 The launch flags below still work; the debug panel changes the same switches at run time
 (`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
@@ -1212,7 +1212,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.18.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.19.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1240,7 +1240,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.18.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.19.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

@@ -64,7 +64,7 @@ public final class LiveFiles {
 
     /**
      * A file of the project: the one {@code -D<property>} names, else {@code src/main/resources/<name>} seen from the
-     * game's folder or its parent (gradlew run starts the game in desktop-gdx); null if there is none.
+     * game's folder or its parent (a game started in desktop-gdx, as by an IDE); null if there is none.
      */
     public static Path project(String property, String name) {
         String forced = property != null ? System.getProperty(property) : null;
@@ -81,11 +81,14 @@ public final class LiveFiles {
         return null;
     }
 
-    /** The project's src/main/resources, seen from the game's folder or its parent; null outside the project. */
+    /**
+     * The project's src/main/resources, seen from the game's folder or its parent; null outside the project. Known by its
+     * creatures.csv: desktop-gdx has a src/main/resources of its own (the fonts), taken for the project's until 5.4.19.
+     */
     public static Path resources() {
         for (String dir : new String[]{"src/main/resources", "../src/main/resources"}) {
             Path p = Path.of(dir);
-            if (Files.isDirectory(p)) {
+            if (Files.isRegularFile(p.resolve("creatures.csv"))) {
                 return p;
             }
         }
