@@ -375,7 +375,8 @@ ground. Leaving the ring starts again from 10. Not for elites, and rival shamans
 
 **Ember Dragon**: its first defeat **wins the cycle** (+300 essence, "Victory!" banner) but the run goes on. When
 that run ends (death, abandon, or "End run" in the pause menu) the next cycle starts: enemies +50% health and
-damage per cycle, rewards +25%, bosses and waystone reset.
+damage per cycle, rewards +25%, bosses and waystone reset. The rivals start again too (the user, 2026-12-22): the same names and
+personalities, at the start or a new first zone, with no level, army, gear, heroes or bosses beaten.
 
 **Ashborn Phoenix (legend, 3.8.0)**: belongs to no zone list, rung or spawn pool. It flies between the islets of
 the sea (reached with Wind Feathers) and is fought on the islet where it perches. Health x1.3 and damage x1.2 of

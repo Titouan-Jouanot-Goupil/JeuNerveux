@@ -28,7 +28,7 @@ public final class Behaviors {
     // Tuning
     static final double KITE_SHARE = 0.45;          // ranged step back when the enemy is closer than reach x this
     static final double PROJECTILE_SPEED = 7.5;     // tiles per second
-    public static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_TIME = 0.5, DASH_SPEED = 3.2, DASH_DMG = 1.6;
+    public static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_SPEED = 3.2, DASH_DMG = 1.6;
     static final double DASH_COOLDOWN = 5;
     /** Public for the balance simulator (4.17.0: it counts the boss slam, summons and charge). */
     public static final double BOSS_DASH_COOLDOWN = 4;
@@ -166,17 +166,18 @@ public final class Behaviors {
         }
     }
 
+    /** A charge goes on until it hits or its target is gone: no time limit (the user, 2026-12-22: "the charges stay as they are"). */
     private void charge(Unit u, Unit t, boolean hasTarget) {
-        if (u.dashTime > 0) {
+        if (u.charging) {
             if (!hasTarget) {
-                u.dashTime = 0;
+                u.charging = false;
                 return;
             }
             u.moveToward(t.x, t.y);
             u.moveSpeedMul = DASH_SPEED;
             if (u.inReach(t) && !u.dashHit) {
                 u.dashHit = true;
-                u.dashTime = 0;
+                u.charging = false;
                 double dmg = u.effectiveDamage() * DASH_DMG;
                 w.damage(t, dmg, u);
                 onHit(u, t, dmg);
@@ -190,7 +191,7 @@ public final class Behaviors {
         if (hasTarget && u.specialTimer <= 0) {
             double d = u.distanceTo(t);
             if (d > ts * DASH_MIN && d < ts * DASH_MAX && w.hasLineOfSight(u, t)) {
-                u.dashTime = DASH_TIME;
+                u.charging = true;
                 u.dashHit = false;
                 u.specialTimer = u.boss ? BOSS_DASH_COOLDOWN : DASH_COOLDOWN;
                 w.effects.text(u.x, u.y - u.px, "!", Palette.WHITE);
@@ -337,8 +338,9 @@ public final class Behaviors {
     }
 
     private void poison(Unit v, Unit source, double dps, double time) {
+        // The strongest venom still at work counts; one that ran out does not
+        v.poisonDps = v.poisonTime > 0 ? Math.max(v.poisonDps, dps) : dps;
         v.poisonTime = Math.max(v.poisonTime, time);
-        v.poisonDps = Math.max(v.poisonTime > 0 ? v.poisonDps : 0, dps);
         v.poisonSource = source;
     }
 

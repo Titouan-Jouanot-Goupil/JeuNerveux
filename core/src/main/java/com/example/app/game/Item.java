@@ -12,7 +12,7 @@ public enum Item {
     HEALING_DRAUGHT ("Healing Draught", "Shaman +60% health, army and heroes +30%",                0, Kind.CONSUMABLE, 5, 0),
     TAMING_BELL     ("Taming Bell",     "The next 3 creatures defeated join the army for sure",    0, Kind.CONSUMABLE, 3, 1),
     CALMING_INCENSE ("Calming Incense", "Wild packs ignore the party for 30 s (not bosses)",       0, Kind.CONSUMABLE, 3, 2),
-    ROOST_CHART     ("Roost Chart",     "Shows this season's three roosts on the world map",       0, Kind.INSTANT,    1, -1),
+    ROOST_CHART     ("Roost Chart",     "Shows this season's four roosts on the world map",       0, Kind.INSTANT,    1, -1),
     SPIRIT_LANTERN  ("Spirit Lantern",  "The night light around the shaman twice as wide",         2, Kind.GEAR,       1, -1),
     SWIFT_SANDALS   ("Swift Sandals",   "Shaman, army and heroes +6% speed per rank",              2, Kind.GEAR,       3, -1),
     WIND_FEATHERS   ("Wind Feathers",   "The party flies over water; the sea wind carries it",      2, Kind.GEAR,       1, -1);

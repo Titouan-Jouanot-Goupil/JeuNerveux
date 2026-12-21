@@ -661,7 +661,8 @@ public class World {
             u.thinkTimer = 0.25;
             Unit t = u.target;
             boolean keep = t != null && !t.dead && t.distanceTo(player) < MINION_LEASH_TILES * ts
-                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && (u.bot == null || !ignores(t, u)) && hasLineOfSight(u, t);
+                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && (u.bot == null || !ignores(t, u)) && mayFight(u, t)
+                    && hasLineOfSight(u, t);
             if (!keep) {
                 u.target = u.bot != null ? nearestFoe(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts)
                         : nearestVisibleIn(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
@@ -1326,6 +1327,11 @@ public class World {
     private final java.util.Comparator<Unit> byDistance = (u1, u2) ->
             Double.compare(losRefUnit.distanceTo(u1), losRefUnit.distanceTo(u2));
 
+    /** The player's creatures fight a rival's only on the player's order [R], even one that attacks them. */
+    private boolean mayFight(Unit u, Unit foe) {
+        return u.team != Unit.TEAM_PLAYER || (hostileMask(u.team) & 1 << foe.team) != 0;
+    }
+
     /**
      * Teams a unit of this team fights, as a bit mask (bit t = team t): wild creatures fight every shaman side; a
      * shaman side fights the wild creatures and the sides it is hostile to (see bots.Diplomacy).
@@ -1583,7 +1589,7 @@ public class World {
         if (attacker != null && attacker.team != victim.team && attacker.team != Unit.TEAM_WILD && victim.team != Unit.TEAM_WILD) {
             diplomacy.onAttack(attacker.team, victim.team);
         }
-        if (victim.target == null && attacker != null && !victim.isPlayer && !ignored) {
+        if (victim.target == null && attacker != null && !victim.isPlayer && !ignored && mayFight(victim, attacker)) {
             victim.target = attacker;
         }
         if (victim.hp <= 0 && !victim.reborn && victim.team == Unit.TEAM_WILD && victim.type != null && victim.type.isLegend()) {
@@ -1821,8 +1827,10 @@ public class World {
         m.hp = 1;
         m.rescale(minionHpMul(), minionDmgMul());
         m.hp = Math.max(1, m.maxHp * s.hpRatio());
-        m.atkInterval = s.atkInterval();
-        m.speed = s.speed();
+        if (!m.type.boss) {     // a boss's copy saved while enraged comes back calm, at its species' pace
+            m.atkInterval = s.atkInterval();
+            m.speed = s.speed();
+        }
         double angle = Math.random() * Math.PI * 2;
         m.setPosition(player.x + Math.cos(angle) * ts, player.y + Math.sin(angle) * ts * 0.6);
         if (isBlocked(m.x, m.y, m)) {
@@ -2103,12 +2111,17 @@ public class World {
         army.cap = armyCap(level, capBonus);
     }
 
+    /** Takes a unit out of the world, also one added in this step: no death, no rewards. */
+    public void takeOut(Unit u) {
+        u.dead = true;
+        units.remove(u);
+        toAdd.remove(u);
+    }
+
     /** Remove a whole wild pack without rewards (despawned far from the shaman). */
     public void removePack(WildPack pack) {
         for (Unit m : pack.members) {
-            m.dead = true;
-            units.remove(m);
-            toAdd.remove(m);
+            takeOut(m);
         }
         pack.members.clear();
         packs.remove(pack);
@@ -2116,9 +2129,7 @@ public class World {
 
     /** Remove a living unit without killing it (recalled hero, replaced minion). */
     public void removeUnit(Unit u) {
-        u.dead = true;
-        units.remove(u);
-        toAdd.remove(u);
+        takeOut(u);
         army.remove(u);
         army.assignSlots();
     }
@@ -2160,9 +2171,7 @@ public class World {
             if (weakest == null || (!always && Army.power(weakest) >= Army.power(m))) {
                 return null;
             }
-            weakest.dead = true;
-            units.remove(weakest);
-            army.remove(weakest);
+            removeUnit(weakest);
             effects.ring(weakest.x, weakest.y, 4, ts * 0.8, Palette.LIGHT_GRAY, 0.4);
         }
         army.minions.add(m);

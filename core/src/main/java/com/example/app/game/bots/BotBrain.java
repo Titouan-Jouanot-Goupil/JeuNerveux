@@ -896,7 +896,9 @@ public final class BotBrain {
     /** 5.4.16: a foe it left alone a short while ago ({@link #futile}). */
     private boolean outOfReach(World w, Unit t) {
         for (int i = 0; i < outOfReach.length; i++) {
-            if (outOfReach[i] == t && w.time < outOfReachUntil[i]) {
+            // With it the rest of its pack that nobody hurts either: a large pack across a wall held it one by one for good
+            Unit far = outOfReach[i];
+            if (far != null && w.time < outOfReachUntil[i] && (far == t || t.pack != null && t.pack == far.pack && t.hurtTimer >= FUTILE_S)) {
                 return true;
             }
         }

@@ -587,6 +587,11 @@ public final class AnimalType {
 
     // ------------------------------------------------------------------ API
 
+    /** The species of this id, or null: ids read from a save, where one may be damaged or from another version. */
+    public static AnimalType find(String id) {
+        return BY_ID.get(id);
+    }
+
     public static AnimalType byId(String id) {
         AnimalType t = BY_ID.get(id);
         if (t == null) {

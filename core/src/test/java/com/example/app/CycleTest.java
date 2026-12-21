@@ -1,0 +1,69 @@
+package com.example.app;
+
+import com.example.app.Checks.Check;
+import com.example.app.game.SaveData;
+import com.example.app.game.World;
+import com.example.app.game.bots.BotShaman;
+
+import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.same;
+
+/** The Ember Dragon beaten: the next cycle (the user: "Rivals start again"). */
+final class CycleTest {
+
+    private static SaveData save() {
+        SaveData save = SaveData.create(4);
+        save.bots.setProperty("bots.personalities", "TRAITOR,KIND");
+        save.bots.setProperty("bots.count", "2");
+        save.bots.setProperty("bots.maxStartZone", "1");
+        return save;
+    }
+
+    /** Both rivals far on, a run ended. */
+    private static World played(SaveData save, boolean dragonBeaten) {
+        World w = HeadlessApp.adventure(save).world();
+        for (BotShaman b : w.bots) {
+            b.level = 60;
+            b.gold = 5000;
+            b.bossBeaten[0] = b.bossBeaten[1] = b.bossBeaten[2] = true;
+        }
+        w.bots.get(0).beatenByYou = true;
+        w.level = 70;
+        save.cycleWon = dragonBeaten;
+        w.commitRun();
+        return HeadlessApp.adventure(save).world();
+    }
+
+    @Check("in a new cycle the rivals start again: same names and characters, level 1, no boss beaten, gates shut")
+    void rivalsStartAgain() {
+        SaveData save = save();
+        World w = HeadlessApp.adventure(save).world();
+        String names = w.bots.get(0).name + w.bots.get(1).name;
+        World next = played(save, true);
+        same("cycle", 1, save.cycle);
+        same("the player's level", 1, next.level);
+        same("rivals", 2, next.bots.size());
+        same("names", names, next.bots.get(0).name + next.bots.get(1).name);
+        same("characters", "TRAITOR KIND", next.bots.get(0).personality + " " + next.bots.get(1).personality);
+        for (BotShaman b : next.bots) {
+            same(b.name + " level", 1, b.level);
+            same(b.name + " zone", 0, b.zone);
+            isTrue(b.name + " bosses", !b.bossBeaten[0] && !b.bossBeaten[2]);
+            isTrue(b.name + " gold", b.gold < 100);
+        }
+        isTrue("the player's win over a rival still counts", next.bots.get(0).beatenByYou && !next.bots.get(1).beatenByYou);
+        for (int z = 0; z < 3; z++) {
+            isTrue("gate of zone " + (z + 1), !next.gc.tileM.isGateOpen(z));
+        }
+    }
+
+    @Check("without the dragon beaten the rivals go on as they were")
+    void rivalsGoOn() {
+        SaveData save = save();
+        World next = played(save, false);
+        same("cycle", 0, save.cycle);
+        same("level", 60, next.bots.get(0).level);
+        isTrue("bosses", next.bots.get(0).bossBeaten[2]);
+        isTrue("gate of zone 3 open", next.gc.tileM.isGateOpen(2));
+    }
+}

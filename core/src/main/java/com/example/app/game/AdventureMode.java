@@ -188,6 +188,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private void resume(SaveData save, SaveData.RunState r) {
         w.spawnPlayer(r.x, r.y, SHAMAN_HP, SHAMAN_DMG);
         startZone = Math.max(0, zoneAt(r.x, r.y));
+        double[] waystone = waystoneSpot(save.startZone(info.zones));
+        runStartX = waystone[0];
+        runStartY = waystone[1];
         w.level = r.level;
         w.xp = r.xp;
         w.stats.level = r.level;
@@ -482,8 +485,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         for (int i = 0; i < count; i++) {
             com.example.app.game.bots.BotShaman b = com.example.app.game.bots.BotShaman.load(w, this, i, save.bots);
             if (b == null) {
-                b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
-                b.name = names[i];
+                b = com.example.app.game.bots.BotShaman.again(w, this, i, save.bots, rnd, maxStart);
+                if (b == null) {
+                    b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
+                    b.name = names[i];
+                }
                 System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,
                         b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level, b.deployed.size(), b.stored.size());
                 b.save(save.bots);
@@ -535,7 +541,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
         if (phoenix.isUnit(victim)) {
             phoenix.onKilled(victim);
-            Achievements.unlock(w, Achievements.Id.PHOENIX);
             banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
             return;
         }
@@ -1102,6 +1107,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void onWildKilled(Unit victim, Unit killer) {
         if (phoenix.isUnit(victim)) {
             phoenix.onKilled(victim);
+            Achievements.unlock(w, Achievements.Id.PHOENIX);
             w.stats.bossesKilled++;
             banner("The Ashborn Phoenix falls", "It will rise again on another islet", 4);
             return;
@@ -1222,6 +1228,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             java.util.Arrays.fill(save.bossDefeated, false);
             java.util.Arrays.fill(save.sideGateOpen, false);
             save.waystone = 0;
+            com.example.app.game.bots.BotShaman.startAgain(save.bots);
         }
         save.save();
     }

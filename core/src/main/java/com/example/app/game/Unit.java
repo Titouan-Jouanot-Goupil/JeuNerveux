@@ -66,7 +66,7 @@ public class Unit {
     /** Height over the ground in pixels (a party flying over water with Wind Feathers, see World.flight). */
     public double hover;
     public double specialTimer, healTimer;   // ability cooldowns
-    public double dashTime;                  // charging toward the target
+    public boolean charging;                 // toward its target, until it hits
     public boolean dashHit;
     public double poisonTime, poisonDps, poisonTick;
     public Unit poisonSource;

@@ -23,7 +23,7 @@ public final class Checks {
         String value();
     }
 
-    private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class};
+    private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class, CycleTest.class};
 
     private Checks() {
     }

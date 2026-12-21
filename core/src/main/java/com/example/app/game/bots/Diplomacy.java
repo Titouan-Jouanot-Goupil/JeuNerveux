@@ -422,6 +422,10 @@ public final class Diplomacy {
                     challenged[t] = -1;
                 }
             }
+            // It is over when its fight is (it kept its hunter on the other side for good, and no new challenge came)
+            if (challenged[t] >= 0 && challengeAt[t] == 0 && !hostile(t, challenged[t])) {
+                challenged[t] = -1;
+            }
         }
         // Allies and hired swords share their enemies (a kind ally only defends itself)
         for (BotShaman b : w.bots) {

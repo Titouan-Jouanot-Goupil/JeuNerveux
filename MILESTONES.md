@@ -181,6 +181,7 @@ Each milestone is one commit; the version is in the commit message.
 | M172 | v5.4.18 | No rival frozen by a foe or a prey behind a wall | Done |
 | M173 | v5.4.19 | The Tune tab saves in the project's folder again | Done |
 | M174 | v5.4.20 | Safe saves with a backup, a crash file, first automated tests | Done |
+| M175 | v5.4.21 | Rivals start again at each new cycle, rule bugs of the audit | Done |
 
 ---
 
@@ -1626,6 +1627,21 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M175 — v5.4.21: rivals start again at each new cycle, rule bugs of the audit
+
+The user's two decisions on the audit's questions (2026-12-22: "Rivals start again and the charges stay as they are") and the rule bugs it found.
+- **Rivals start again at each new cycle**: the same names and personalities, nothing else kept. Before, they went into cycle 2 with their level, army and bosses beaten, so the gates of the zones they had passed stood open for a level 1 player.
+- **Charges as they were**, until they hit: only the 0.5 s limit that was never counted is gone from the code.
+- **Venom**: a weak bite after a strong one that had run out dealt the strong one's damage (a 3 a second bite dealt 5,000).
+- **The army leaves a rival alone without your order, even one that attacks** (README-LARGE said so; a creature that was hit fought back). The order taken back, it lets go at once.
+- **An enraged boss's army copy** no longer keeps its rage through a save, faster each time.
+- **"Ashes to ashes"** is earned by your own win over the phoenix (it was a rival's win that gave it, never yours).
+- **An Honorable rival's challenge ends with its fight**: it hunted that side for good and never challenged again.
+- A rival's Swiftness counts at once; its first "reached zone" line is no longer lost; a pack out of its reach is left alone as a whole; the pack around the run's waystone keeps away after a "Continue" too; angry packs left far behind leave the world like calm ones; a creature replaced in the step it joined no longer stays; one unreadable number in tuning.csv or a rival's save costs that number only.
+- **Tests**: 23 (9 new, for these rules, in a real adventure without a window), `gradlew ruleTests`.
+
+Checks, in copies: 23 tests; each new test fails when its fix is taken out (9 variants). A game without a window gives the same checksums as the real one on 5.4.20 (6 seeded replays, 675 checksums); with these rules they differ, as they must, with no error. Full games to the dragon (the 24-hour target) were still running at this commit: result in M176.
 
 ## M174 — v5.4.20: safe saves with a backup, a crash file, first automated tests
 

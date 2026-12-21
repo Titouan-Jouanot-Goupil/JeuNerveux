@@ -18,9 +18,7 @@ public final class Replay {
         HeadlessApp app = new HeadlessApp();
         app.start();
         while (!app.over()) {
-            app.keyH.beginFrame();
-            app.mouseH.beginFrame();
-            app.update();
+            app.steps(1);
         }
         System.exit(0);       // the world's background loader is still there
     }

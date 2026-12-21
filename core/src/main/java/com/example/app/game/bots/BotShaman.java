@@ -148,6 +148,7 @@ public final class BotShaman {
             b.respawnAt(0);
             b.level = 1;
         }
+        b.newsZone = b.zone;
         return b;
     }
 
@@ -227,6 +228,10 @@ public final class BotShaman {
 
     public double shamanMaxHp() {
         return AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * rank(Upgrade.VITALITY)) * equipment.shamanHpMul();
+    }
+
+    private double shamanSpeed() {
+        return 215 * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
     }
 
     /** Its shaman's hit: 12, plus its staff (4.20.62). */
@@ -922,6 +927,7 @@ public final class BotShaman {
         buyLevels();
         army.cap = armyCap();
         if (unit != null) {
+            unit.speed = shamanSpeed();
             unit.baseMaxHp = shamanMaxHp();
             double r = unit.hpRatio();
             unit.maxHp = unit.baseMaxHp;
@@ -1486,7 +1492,7 @@ public final class BotShaman {
         s.hp = s.maxHp;
         s.dmg = shamanDmg();
         s.atkInterval = 0.6;
-        s.speed = 215 * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
+        s.speed = shamanSpeed();
         s.reach = w.ts * 1.0;
         s.bot = this;
         s.sideColor = color;
@@ -1546,8 +1552,7 @@ public final class BotShaman {
 
     /** Takes a unit of its side out of the world (no death, no rewards). */
     private void removeUnit(Unit u) {
-        u.dead = true;
-        w.units.remove(u);
+        w.takeOut(u);
     }
 
     private void addMinionUnit(Unit m) {
@@ -1916,10 +1921,43 @@ public final class BotShaman {
         return s.toString();
     }
 
-    /** Loads bot `index` from the save (null when it has none). */
+    private static void species(String ids, List<AnimalType> into) {
+        for (String id : ids.split(",")) {
+            AnimalType t = AnimalType.find(id);
+            if (t != null) {
+                into.add(t);
+            }
+        }
+    }
+
+    /**
+     * A new cycle (the user, 2026-12-22: "Rivals start again"): of each rival the save keeps its name, its personality and
+     * whether the player beat it once; its level, army, camp, gear, heroes and bosses are gone, and {@link #load} finds none.
+     */
+    public static void startAgain(Properties p) {
+        for (String key : p.stringPropertyNames()) {
+            if (key.startsWith("bot.") && !key.endsWith(".name") && !key.endsWith(".personality") && !key.endsWith(".byYou")) {
+                p.remove(key);
+            }
+        }
+    }
+
+    /** Rival `index` of the cycle before, created anew: the same name and personality, from its start. Null when the save has none. */
+    public static BotShaman again(World w, AdventureMode adv, int index, Properties p, java.util.Random rnd, int maxStartZone) {
+        String k = "bot." + index + ".", name = p.getProperty(k + "name");
+        if (name == null) {
+            return null;
+        }
+        BotShaman b = create(w, adv, index, Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE), rnd, maxStartZone);
+        b.name = name;
+        b.beatenByYou = Boolean.parseBoolean(p.getProperty(k + "byYou", "false"));
+        return b;
+    }
+
+    /** Loads bot `index` from the save (null when it has none, or only what a new cycle keeps). */
     public static BotShaman load(World w, AdventureMode adv, int index, Properties p) {
         String k = "bot." + index + ".";
-        if (p.getProperty(k + "name") == null) {
+        if (p.getProperty(k + "name") == null || p.getProperty(k + "level") == null) {
             return null;
         }
         BotShaman b = new BotShaman(w, adv, index);
@@ -1961,20 +1999,13 @@ public final class BotShaman {
         b.zone = Math.min(b.zone, b.earnedZone());
         for (String e : p.getProperty(k + "heroKills", "").split(",")) {
             String[] kv = e.split(":");
-            if (kv.length == 2 && AnimalType.byId(kv[0]) != null) {
-                b.heroKills[AnimalType.byId(kv[0]).ordinal()] = parse(kv[1]);
+            AnimalType t = AnimalType.find(kv[0]);
+            if (kv.length == 2 && t != null) {
+                b.heroKills[t.ordinal()] = parse(kv[1]);
             }
         }
-        for (String id : p.getProperty(k + "army", "").split(",")) {
-            if (!id.isEmpty() && AnimalType.byId(id) != null) {
-                b.stored.add(AnimalType.byId(id));
-            }
-        }
-        for (String id : p.getProperty(k + "deployed", "").split(",")) {
-            if (!id.isEmpty() && AnimalType.byId(id) != null) {
-                b.deployed.add(AnimalType.byId(id));
-            }
-        }
+        species(p.getProperty(k + "army", ""), b.stored);
+        species(p.getProperty(k + "deployed", ""), b.deployed);
         int deadLeft = num(p, k + "dead", -1);
         if (deadLeft >= 0) {
             b.dead = true;
@@ -1985,6 +2016,7 @@ public final class BotShaman {
             b.stored.sort(java.util.Comparator.comparingDouble(t -> -tamedPower(t)));
             b.stored.subList(b.army.cap, b.stored.size()).clear();
         }
+        b.newsZone = b.zone;
         return b;
     }
 
@@ -2056,12 +2088,10 @@ public final class BotShaman {
     }
 
     /** Furthest zone it has been seen in this session (news when it goes further). */
-    private int newsZone = -1;
+    private int newsZone;
 
     private void noteZone() {
-        if (newsZone < 0) {
-            newsZone = zone;
-        } else if (zone > newsZone) {
+        if (zone > newsZone) {
             newsZone = zone;
             w.event(name + " (" + personality.displayName + ") reached zone " + (zone + 1), color);
         }

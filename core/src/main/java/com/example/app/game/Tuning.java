@@ -92,18 +92,12 @@ public final class Tuning {
                     System.out.println("[TUNING] unknown species " + f[0] + ", skipped");
                     continue;
                 }
-                for (int i = 0; i < NAMES.length; i++) {
-                    int c = i < BEFORE_PACK ? i + 1 : i + 2;
-                    if (c < f.length && !f[c].isBlank()) {
-                        t.tune[i] = Double.parseDouble(f[c].trim());
-                    }
+                try {
+                    readLine(t, f);
+                    n++;
+                } catch (NumberFormatException e) {
+                    System.out.println("[TUNING] a number of " + t.id + " cannot be read, the rest of its line skipped: " + e.getMessage());
                 }
-                if (f.length > 7 && !f[7].isBlank()) {
-                    String[] p = f[7].trim().split("-");
-                    t.tunePackMin = Integer.parseInt(p[0]);
-                    t.tunePackMax = Integer.parseInt(p.length > 1 ? p[1] : p[0]);
-                }
-                n++;
             }
             applyPacks();
             if (n > 0) {
@@ -113,6 +107,20 @@ public final class Tuning {
             // no hand tuning
         } catch (Exception e) {
             System.out.println("[TUNING] cannot read " + FILE + ": " + e);
+        }
+    }
+
+    private static void readLine(AnimalType t, String[] f) {
+        for (int i = 0; i < NAMES.length; i++) {
+            int c = i < BEFORE_PACK ? i + 1 : i + 2;
+            if (c < f.length && !f[c].isBlank()) {
+                t.tune[i] = Double.parseDouble(f[c].trim());
+            }
+        }
+        if (f.length > 7 && !f[7].isBlank()) {
+            String[] p = f[7].trim().split("-");
+            t.tunePackMin = Integer.parseInt(p[0]);
+            t.tunePackMax = Integer.parseInt(p.length > 1 ? p[1] : p[0]);
         }
     }
 

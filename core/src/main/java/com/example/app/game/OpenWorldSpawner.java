@@ -197,7 +197,7 @@ public final class OpenWorldSpawner {
         timer = 0.5;
         int ts = w.ts;
 
-        // Despawn calm packs left far behind by every centre (the player and the live bots)
+        // Despawn packs left far behind by every centre (the player and the live bots)
         scratch.clear();
         scratch.addAll(w.packs);
         for (WildPack pack : scratch) {
@@ -205,7 +205,8 @@ public final class OpenWorldSpawner {
                 continue;     // the boss's pack is handled below; once it is dead its escorts leave like any pack
             }
             double d = nearestCentre(pack.homeX, pack.homeY);
-            if (d > DESPAWN_TILES * ts && !pack.aggro && !pack.returning) {
+            // Angry ones too: so far away nobody moves or calms down, and it stayed in the world for good
+            if (d > DESPAWN_TILES * ts) {
                 boolean allFar = true;
                 for (Unit m : pack.members) {
                     if (nearestCentre(m.x, m.y) < DESPAWN_TILES * ts) {
