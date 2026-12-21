@@ -839,7 +839,20 @@ public final class BalanceSim {
         return n <= 1 ? 1 : i / (double) (n - 1);
     }
 
+    /** The tune's targets, measured in zones 1-2 without the pace of the game (5.4.17, AnimalType.GUARD_POWER), in the report too. */
     private static Slope measureSlope() {
+        boolean pace = AnimalType.guardPace;
+        AnimalType.guardPace = false;
+        AnimalType.layout();
+        try {
+            return measureSlopeAsTuned();
+        } finally {
+            AnimalType.guardPace = pace;
+            AnimalType.layout();
+        }
+    }
+
+    private static Slope measureSlopeAsTuned() {
         Slope s = new Slope();
         int[] eliteN = new int[s.eliteWeak.length], miniN = new int[s.mini.length];
         for (int z = 0; z < SANDBOX_ZONES; z++) {
@@ -871,7 +884,7 @@ public final class BalanceSim {
         AnimalType next = AnimalType.weakestOf(SANDBOX_ZONES - 1);
         s.entry = entryWin(next, next.packMin, next.packMax, true, true, WILD_TRIALS);
 
-        System.out.println("Targets of zones 3-10, from the sandbox (zones 1-2 as tuned, " + WILD_TRIALS + " fights each):");
+        System.out.println("Targets of zones 3-10, from the sandbox (zones 1-2 as tuned, without the pace of the game, AnimalType.GUARD_POWER, " + WILD_TRIALS + " fights each):");
         for (int z = 0; z < SANDBOX_ZONES; z++) {
             StringBuilder sb = new StringBuilder();
             List<AnimalType> natives = AnimalType.natives(z);
@@ -1345,6 +1358,7 @@ public final class BalanceSim {
             inside.removeIf(BalanceSim::isEntry);
             double target = inside.stream().mapToDouble(BalanceSim::insideTarget).average().orElse(0);
             double lo = Math.log(2), hi = Math.log(16), before = meanInside(inside, TRIALS);
+            double base = Progression.zoneStep(z);
             for (int it = 0; it < 14; it++) {
                 double mid = (lo + hi) / 2;
                 Progression.setZoneStep(z, Math.exp(mid));
@@ -1358,8 +1372,8 @@ public final class BalanceSim {
             double step = Math.round(Math.exp((lo + hi) / 2) * 100) / 100.0;
             Progression.setZoneStep(z, step);
             AnimalType.layout();
-            System.out.printf(Locale.ROOT, "zone %d: x%.2f a species, the army of the species before wins %s on average (target %s; x%.0f: %s)%n", z + 1, step,
-                    pct(meanInside(inside, 3 * TRIALS)), pct(target), Progression.STEEP_STEP, pct(before));
+            System.out.printf(Locale.ROOT, "zone %d: x%.2f a species, the army of the species before wins %s on average (target %s; x%.1f: %s)%n", z + 1, step,
+                    pct(meanInside(inside, 3 * TRIALS)), pct(target), base, pct(before));
             for (AnimalType t : inside) {
                 System.out.printf(Locale.ROOT, "  %-16s army of %-16s wins %s (target %s)%n", t.id, before(t).id, pct(winRate(t, t.packMin, t.packMax, 1, 3 * TRIALS)),
                         pct(insideTarget(t)));
@@ -1422,7 +1436,7 @@ public final class BalanceSim {
         if (args.length > 0 && args[0].equals("sandboxguards")) {
             sandboxGuards();
             if (args.length > 1 && args[1].equals("tune")) {
-                tune();
+                withoutPace(BalanceSim::tune);
             }
             report();
             return;
@@ -1432,16 +1446,35 @@ public final class BalanceSim {
             return;
         }
         if (args.length > 0 && args[0].equals("tuneguards")) {
-            tuneGuardsOnly();
+            withoutPace(BalanceSim::tuneGuardsOnly);
         }
         if (args.length > 0 && args[0].equals("elitewindow")) {
             eliteWindow();
             return;
         }
         if (args.length > 0 && args[0].equals("tune")) {
-            tune();
+            withoutPace(BalanceSim::tune);
         }
         report();
+    }
+
+    private interface Step {
+        void run() throws Exception;
+    }
+
+    /**
+     * A tune of the guards to their odds, without the pace of the game (5.4.17, AnimalType.GUARD_POWER): the tune measures and writes the
+     * guards as before, and the game moves them by its pace on top, so a tune never undoes the 24-hour curve.
+     */
+    private static void withoutPace(Step s) throws Exception {
+        AnimalType.guardPace = false;
+        AnimalType.layout();
+        try {
+            s.run();
+        } finally {
+            AnimalType.guardPace = true;
+            AnimalType.layout();
+        }
     }
 
     /**

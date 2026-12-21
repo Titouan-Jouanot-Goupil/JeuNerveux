@@ -8,8 +8,8 @@ package com.example.app.game;
  *   square root of the health times the damage per second, so health and damage both grow by {@link #RUNG_STAT} per
  *   rung (each role keeps its own split, see AnimalType).</li>
  *   <li>4.16.0, the user's new ladder: inside a zone each species is a little stronger than the one before it
- *   ({@link #stepPower}, x1.25 at the zone's start to x2 at its top; zones 1-2: {@link #EVEN_STEP} each, the user); the zone's weakest species is
- *   {@link #ENTRY_STEP} times the zone before's strongest (a hard step: it needs the zone boss's copy or hero).
+ *   ({@link #stepPower}; since 5.4.17 one step a zone, {@link #zoneStep}, x1.6 in zone 1 to x3.9 in zone 10); the zone's weakest
+ *   species is the same step above the zone before's strongest.
  *   Elites, mini bosses and the boss sit above the zone's top (see AnimalType.layout).</li>
  *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
  *   the rung he is expected to fight) and the army size.</li>
@@ -51,43 +51,36 @@ public final class Progression {
     public static final double ENTRY_STEP = 2.0;
 
     /**
-     * The user, for zones 1 and 2: "make every normal species twice as strong as the one before" (4.20.35), then "i want a x3
-     * ratio between species now" (4.20.36), zone 2's weakest over zone 1's strongest too. Zones 3-10 keep their own steps and start
-     * from there (zone 3's weakest species is still ENTRY_STEP times zone 2's strongest).
+     * Power of each species of zone z over the one before it, the zone's weakest over the zone before's strongest too (5.4.17, the user,
+     * asked why zone 1 was the slowest zone: « It should be harder and harder », « And the start easy », "I want 24h to reach dragpn and
+     * kill it", "you can tune anything ... The old constraints are gone"): small steps in zone 1, where a small army must grow by levels,
+     * up to x3.9 in zone 10. x3 everywhere before (the user: zones 1-2 in 4.20.36, zones 3-10 in 4.20.55). A big army climbs any of these
+     * steps by taming small packs, so the later zones' pace comes from their guards (AnimalType.GUARD_POWER).
      */
-    public static final int EVEN_ZONES = 2;
-    public static final double EVEN_STEP = 3.0;
-    /**
-     * Zones 3-10: each species, a zone's weakest too, is this much stronger than the one before. x3 since 4.20.55, like zones 1-2 (the user:
-     * "less than x4 between every species", with an army growing to 30 by zone 10, World.armyCap). x4 in 4.20.52 (the user, asked how to make the
-     * progression like zone 1, chose « x4 a species, packs 1-10 »), x5.3-5.6 in zones 3-5 in 4.20.54; x1.25-x2 inside a zone and ENTRY_STEP
-     * into it before.
-     */
-    public static final double STEEP_STEP = 3.0;
+    private static final double[] ZONE_STEPS = {1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9};
 
     /** Power of the weakest species of zone z over the strongest of the zone before. */
     private static double entryStep(int z) {
-        return z < EVEN_ZONES ? EVEN_STEP : STEEP_STEP;
+        return zoneStep(z);
     }
 
     /** Power of species `index` (1 to n-1) of a zone of n species over species index-1. */
     public static double stepPower(int zone, int index, int n) {
-        if (zone < EVEN_ZONES) {
-            return EVEN_STEP;
-        }
-        return ZONE_STEP[zone] > 0 ? ZONE_STEP[zone] : STEEP_STEP;
+        return zoneStep(zone);
     }
 
-    /**
-     * A zone's own step between its species (0: STEEP_STEP; its weakest stays STEEP_STEP over the zone before's strongest), for
-     * `tools.BalanceSim steps`. 4.20.54 had x5.63, x5.3, x5.27 in zones 3-5 (the user: "fine tune up to zone 5 accordingly to the odds in zone 1
-     * and 2"); none since 4.20.55 (the user: "less than x4 between every species").
-     */
-    private static final double[] ZONE_STEP = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    /** The step of zone z: ZONE_STEPS, or the one the balance tool tries. */
+    public static double zoneStep(int z) {
+        z = clampZone(z);
+        return STEP_TRY[z] > 0 ? STEP_TRY[z] : ZONE_STEPS[z];
+    }
 
-    /** For the balance tool: zone z's step (0 for STEEP_STEP); then AnimalType.layout(). */
+    /** `tools.BalanceSim steps`: the step it tries in each zone (0: ZONE_STEPS). */
+    private static final double[] STEP_TRY = new double[ZONES];
+
+    /** For the balance tool: zone z's step (0 for ZONE_STEPS); then AnimalType.layout(). */
     public static void setZoneStep(int z, double step) {
-        ZONE_STEP[z] = step;
+        STEP_TRY[z] = step;
     }
 
     private static double slopeStep(int index, int n) {

@@ -43,6 +43,18 @@ public final class AnimalType {
     public static final double SPECIAL_ANCHOR = 4;
     public static final double[] MINI_COPY = {2.5, 3.5};
     /**
+     * Pace of the game (5.4.17, the user: "I want 24h to reach dragpn and kill it", « the start easy », « harder and harder », "you can
+     * tune anything"): the wild power of every elite, mini boss and boss of zone z is GUARD_POWER[z] times what it was (army copies and
+     * heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its odds are good: a zone
+     * lasts the climb of its ladder, the hunt of its heroes (3 kills each), then the growth its guards ask for. Set with dragon runs
+     * (FEATURE-DIFFICULTY.md, Goal 3) toward 30, 55, 95, 105, 120, 145, 175, 205, 240, 270 minutes from boss to boss, the Ember Dragon
+     * beaten at 24 hours; past about x5 a rival may never grow enough (x10 in zone 5, x19 in zone 9: stuck for hours). Declared before
+     * the static block, which lays the species out.
+     */
+    public static final double[] GUARD_POWER = {0.05, 0.3, 0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6};
+    /** False while `tools.BalanceSim` tunes the guards to its odds, which GUARD_POWER then moves: the tune leaves the pace as it is. */
+    public static boolean guardPace = true;
+    /**
      * Wild state of mini bosses and bosses: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this
      * many times more health (bosses keep long fights rather than one-shot wipes, as their old 25-90 x health, 2-5 x
      * damage did). Elites have no wild extra since 4.19.0 (the user: wild = army copy; they had ELITE_TANK 3).
@@ -223,7 +235,8 @@ public final class AnimalType {
 
     /**
      * Stats of a creature on its ladder rung (second pass, once every species is known). Regular species: the rung
-     * of their army copy; since 4.19.0 (the user) the wild state of a regular species or an elite is its army copy.
+     * of their army copy; since 4.19.0 (the user) the wild state of a regular species or an elite is its army copy (an elite's x GUARD_POWER
+     * since 5.4.17).
      * Elites, mini bosses and bosses (4.16.0): the rung of their army copy; the wild state of mini bosses and bosses
      * is fix_wild times the copy (and its kind's TANK times more health). Rewards follow
      * `rewardRung` (special kinds: their zone's strongest species).
@@ -235,13 +248,19 @@ public final class AnimalType {
         baseTamedDmg = BASE_DMG * mul * dmgShape * fixTamed;
         if (kind == Kind.REGULAR || kind == Kind.ELITE) {
             // 4.19.0, the user (#30, #32: "army = wild = heroe ... should be always true"): a regular species or an elite
-            // fights in the wild exactly like its army copy (fix_wild and wild_hp no longer count for them)
+            // fights in the wild exactly like its army copy (fix_wild and wild_hp no longer count for them); since 5.4.17 an elite's wild
+            // state is GUARD_POWER times it (the pace of the game)
             baseWildHp = baseTamedHp;
             baseWildDmg = baseTamedDmg;
         } else {
             double tank = kind == Kind.BOSS ? BOSS_TANK : MINI_TANK;
             baseWildHp = BASE_HP * mul * hpShape * fixWild * tank * wildHp;
             baseWildDmg = BASE_DMG * mul * dmgShape * fixWild;
+        }
+        if (kind != Kind.REGULAR && guardPace) {
+            double g = Progression.statMulOfPower(GUARD_POWER[Math.min(zone, GUARD_POWER.length - 1)]);
+            baseWildHp *= g;
+            baseWildDmg *= g;
         }
         applyTuning();
         rewards(rewardRung);

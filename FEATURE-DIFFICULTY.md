@@ -1,5 +1,94 @@
 # FEATURE-DIFFICULTY
 
+## Goal 3 (2026-12-21): a 24-hour game, easy start, every zone harder
+- The user (asked why zone 1 is the hardest, then easier): « It should be harder and harder », « And the start easy », « I will no longer
+  fine une zone 1 and 2 myself, the auto tune can tune them », « I want 24h to reach dragpn and kill it, adapt the curve ».
+- Target (rival bots, median minutes between first defeats of consecutive bosses; zone 1 from the start): 30, 55, 95, 105, 120, 145, 175,
+  205, 240, 270 (24 h). The first target, x1.324 a zone (30, 40, 53, 70 ...), is out of reach in zone 3 (the floor below). Rules DIFF-01,
+  TUNE-08 (TUNE-05, TUNE-06, BOT-05 replaced).
+- Every old constraint gave way (the user, later the same day), x4 between species included; the steps stay under x4. Play tests are the user's.
+- **Result (5.4.17, done):** Progression.ZONE_STEPS 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9; AnimalType.GUARD_POWER 0.05, 0.3,
+  0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6; zone 2 Boar and Stag packs 3-7. F6 (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216,
+  254, 288 min, rising every zone; 34 of 36 beat the dragon at 19.3-31.4 h, median 24.6 h. Open: the zone 6 endless fight (below).
+
+### Current state (Goal 3)
+- Baseline 5.4.16 (9 rivals, dragon2.sh spd16): 190, 118, 104, 59, 41, 72, 55, 55, 21, 40 (12.6 h); deaths 9, 15, 12, 3, 11, 1, 4, 2, 9, 1.
+- Why: every zone has the same ladder (about 10 species x3 each, entry x3), so the same climb; zone 1 starts from nothing (Mouse to
+  Mole 86 min at about 9 min a species, then about 100 min of elites and mini bosses before the Rat King, tuned to need 10 Moles); from
+  zone 3 what a rival carries (army limit 12 -> 30, heroes, boss copies, gear) skips most of the next ladder (zone 4: straight to the
+  Scorpion, boss in 43 min). The auto tune evens odds, not time.
+- Rivals take a boss at a simulated win chance >= 0.45 (1/3 after 20 min in the zone once its power stops growing): a zone's time is
+  mostly the time to grow until its boss is beatable.
+- Plan: each zone's own step between species, and into it, rising (Progression.ZONE_STEP; carried power skips fewer rungs of a steeper
+  zone; a gentle zone 1 climbs faster), then the auto tune on every zone (its guard targets came from zones 1-2), then per-zone fitting.
+- 2026-12-21 later: the user: « Note that you can tune anything, the only constraint is 24h for reaching dragon and zones harder and harder.
+  The old constraints are gone. » (x3 steps, under x4, sandbox odds, copies, army limits may all change).
+- Test A (copy `zst`, zsteps.pl: -Djn.zoneSteps = the step between species and into the zone), steps 1.6, 1.9, 2.2 ... 3.9, no re-tune:
+  zone 1 116 min (74-191), 0 deaths; Garn reached Mole at 27 min (94 before), then 45 min of elites and mini bosses, boss at 74.
+  Zone 2 92 min, 17 deaths; zone 3 72 min.
+- Knob B (copy `zg` = zsteps.pl + gmul.pl: -Djn.guardMul = wild power of each zone's elites, mini bosses, boss). First build had no
+  effect: AnimalType lays out its species in its static init before a static field below it is set (now read in a holder class).
+- Zone 1 guard sweep (steps as test A, zone 1 only, 9 rivals): guards x1 116 min, x0.3 50, x0.1 34, x0.03 30. About linear: time =
+  floor (the ladder, about 25 min) + 91 min x g.
+- Sweep S (guards 0.05, 0.3, 0.5, 1 in zones 1-4, then x3 / x10 / x30 in zones 5-10): zone 1 28-30, zone 2 54-59, zones 3-4 81-116
+  (test A 100 and 70: rivals arrive weaker after easy zones 1-2); zone 5 at x3 127 min (x1: 38), about linear again.
+- Shipped form (working tree): Progression.ZONE_STEPS (one step a zone, inside and into it), AnimalType.GUARD_POWER (wild power of a
+  zone's elites, mini bosses, boss; copies and heroes unchanged); BalanceSim tune / tuneguards run without it (guardPace false), so a
+  tune keeps the pace. Bench copy: scratch pace.pl (-Djn.guardPower, -Djn.zoneSteps override the arrays), snap `pc1`.
+- Sweep S at x3 (zones 5-10) went to the end: 30, 59, 110, 116, 127, 120, 153, 123, 90, 128 (17.6 h, 9 of 9 beat the dragon). At x10 and
+  x30 every rival stuck in zone 5 (lv 23, army 21/21, power +37 % in 5.5 h): a guard above what a rival can grow to is never beaten.
+- Try P1 (pc1, guards 0.05, 0.2, 0.27, 0.64, 2.2, 2.65, 2.3, 3.75, 19, 8.5): 31, 51, 90, 76, 105, 146, 107, 115; zone 9 at x19 not beaten
+  after 2-3 h (army 30/30, lv 38: the ceiling).
+- Floor of every zone: a hero of an elite, mini boss or boss needs 3 kills (HeroRoster SPECIAL_UNLOCK_KILLS), each back minutes later;
+  rivals hunt them, after the boss if the boss is easy (P1, Garn: 65 min in zone 2 after its boss, counted in zone 3). Zone 3 stays
+  90-110 min whatever its guards (x0.27 to x1). So the x1.324 curve (53 min in zone 3) is out of reach.
+- Target 2 (24 h, easy start, each zone longer): 30, 55, 75, 95, 120, 145, 175, 205, 240, 300 min (pace.sh default, TARGET to change).
+- P1 zone 9 at x19: no rival beat it in 8-9 game hours (stopped).
+- Try P2 (pc1, 6 games, 18 rivals: 0.05, 0.25, 0.15, 0.8, 2.8, 2.9, 3.3, 5, 7, 7): zones 1-5 30, 56, 98, 95, 111 (zone 3 the floor again).
+- Target 3 (around zone 3's floor, still 24 h, each zone longer): 30, 55, 95, 105, 120, 145, 175, 205, 240, 270 (pace.sh default).
+- P2 to the end: 30, 56, 98, 95, 115, 118, 114, 228, 302, 353 (25.2 h); 18 of 18 beat the dragon at 21.6-29.5 h (median about 25.5).
+  Zones 8-10 at x5, x7, x7 are finite (zone 9 at x19 was not).
+- Try P3 (0.05, 0.25, 0.15, 1.0, 2.9, 3.6, 4.5, 4.6, 5.9, 5.6; seeds 1-6): zones 1-5 30, 53, 92, 124, 135. Noise about +-15 % per zone.
+- Zone 2 is the deadliest zone in every run (P2 31 deaths for 18 rivals, P3 33; zone 1 3-4, zone 3 6-12; 5.4.16 too: 15 for 9): rivals
+  reach it under-levelled (lv 6-7, its Boars are lv 8: a short zone 1 gives fewer packs, XP is counted in packs) and Boars (aggressive
+  chargers, packs 5-10) and Stags (chargers, 5-10) kill the shaman: 29 and 14 of the zone 2 deaths in P2+P3. Packs now 3-7 (creatures.csv).
+- Try P4 (pc2 = P3 code + Boar and Stag packs 3-7; 0.05, 0.25, 0.15, 0.87, 2.75, 3.6, 4.5, 4.6, 5.9, 5.6): zone 2 deaths 29 (P3 33:
+  noise; spread over Wildcat 7, Boar 6, Stag 4..., shamans lv 6-7; 5.4.16 had the same rate, 15 for 9 rivals). Same late values as P3,
+  different results (zone 6 158 / 242): about +-30 % per zone with 18 rivals.
+- P3 + P4 pooled (36 rivals): 30, 53, 81, 120, 122, 192, 173, 152, 302, 338; dragon 22.5-29.2 h (P3, median about 26).
+- Candidate F1 (code default, snap fin1; 0.05, 0.25, 0.35, 0.75, 2.8, 3.2, 4.5, 5.0, 5.0, 4.5; seeds 1-12, 36 rivals): 32, 48, 93, 83, 147,
+  216, 227, 190, 293, 272; 36 of 36 beat the dragon at 22.6-29.3 h (median about 25.6). Dips at zones 4, 8, 10. Zone 9: 90 min at x3,
+  about 300 at x5 to x7 (steep, then flat).
+- Candidate F2 (snap fin2; 0.05, 0.3, 0.35, 0.95, 2.5, 2.7, 3.9, 5.2, 4.3, 4.5; seeds 1-12): 33, 58, 81, 113, 105, 134, 138, 238, 129, 226;
+  36 of 36 beat the dragon at 16.7-26.1 h (median about 22). Zone 9: 129 min at x4.3, 293 at x5.0 (F1): very steep there.
+- F3 (snap fin3; 0.05, 0.3, 0.35, 0.88, 2.75, 3.0, 4.3, 5.0, 4.7, 4.8; new seeds 13-24): 33, 50, 88, 100, 136, 192, 156, 211, 198, 294
+  (24.3 h); 33 of 36 beat the dragon at 20.4-34.4 h (median about 23.6). Seed 18: two rivals held 21 h at the dragon (odds 0.09-0.38,
+  12 deaths): x4.8 too near the ceiling (x4.5 in F1 and F2: 72 of 72). Seed 21: Dorn stuck in zone 6 from 11.2 h, no fight at all for
+  33 h while "hunting Troll": a movement trap (bot bug, not balance), left for a follow-up.
+- Frame rate (gfps.sh, 400 s, no cap): 5.4.16 1252 and 1232, 5.4.17 1411 and 1158 frames a second (noise); no errors.
+- F4 (snap r517 = the working tree; 0.05, 0.3, 0.4, 0.9, 2.6, 2.75, 4.4, 5.0, 4.7, 4.5; new seeds 25-36): 32, 56, 92, 99, 120, 155,
+  169, 230, 195, 222 (22.8 h); 36 of 36 beat the dragon at 17.0-31.1 h (median about 24); 0 exceptions. Rising up to zone 8, then
+  zones 9-10 under zone 8 (zone 8 longer than zone 9 in F2-F4).
+- F5 (snap r517b; 0.05, 0.3, 0.4, 0.95, 2.6, 2.75, 4.4, 4.8, 4.8, 4.6; the same seeds 25-36): 34, 54, 92, 101, 109, 135, 154, 176, 162,
+  210 (20.5 h); 36 of 36 at 17.4-26.6 h (median about 22). Zones 8-10 swap order from run to run (noise +-20 %); zone 10 cannot go much
+  past x4.6 (x4.8: two rivals held 21 h).
+- F6 (snap r517c; 0.05, 0.3, 0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6; seeds 25-36): 30, 54, 93, 101, 129, 164, 210, 216, 254, 288
+  (25.6 h); 34 of 36 at 19.3-31.4 h (median 24.6); deaths 6, 54, 22, 9, 44, 6, 19, 7, 19, 7; 0 exceptions. Shipped (5.4.17).
+- Found, not fixed (a bot trap, not the pace): a rival frozen in zone 6 in an endless fight, status "fighting (near)", army full, level
+  fixed, tamed count rising, no fight ever ends, so no XP (F6 seed 25 Seren 27 h from 12.6 h; F6 seed 27 Toma lv 38 at 6.8 h when
+  stopped; P3 seed 6 Halde 12.6 h; P4 seed 4 Ruk 13 h; 5.4.15's run Ruk 7.9 h and Vela 8.6 h, before the 5.4.16 rule). 5.4.16's rule
+  (BotBrain.futile) misses it: damage is dealt, so the combat timer keeps resetting. Variant: F3 seed 21 Dorn 36 h "hunting Troll" in
+  zone 6 with no fight at all.
+- Report (BalanceSim, 6 s, pace on): a reference army wins guards about 100 % in zones 1-3, 26-45 % in zone 4, 0-3 % from zone 5 (rivals
+  grow past it); wild guards of zones 1-3 are x0.1-x0.6 their own copy (the copy and hero stay as they were). The report's targets are now
+  measured without the pace, as the tune's.
+- Why later zones are fast: a full army climbs the ladder by taming (zone 9: Phoenix Chick to Fire Beetle, power x8 in 1 minute); 27
+  creatures against packs of 1-10 beat the next species and the one after; zone 1 has 5-9 against 1-6, so it must grow by levels.
+
+### Test setup (Goal 3)
+- `JX="-Djn.zoneSteps=..." TAG=-x build/bench/i51/dragon2.sh <snap> <HH:MM> 1 2 3` (3 games, x64, until the 3 rivals beat the
+  dragon); `build/bench/i51/pace.sh build/bench/i51/logs/dragon-<snap><TAG>-{1,2,3}.log`: medians against the target, deaths.
+
 ## Goal
 Make the game a real challenge ("roulette russe"): patience must not make progress safe. Full brief and every user
 decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In short:

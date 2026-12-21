@@ -177,6 +177,7 @@ Each milestone is one commit; the version is in the commit message.
 | M168 | v5.4.14 | Debug speed limit x64, the fastest speed | Done |
 | M169 | v5.4.15 | No shaman pushed by its own army; no rival respawn in a closed ring of rocks | Done |
 | M170 | v5.4.16 | A rival leaves a fight that hurts nobody | Done |
+| M171 | v5.4.17 | A 24-hour game, an easy start, every zone harder | Done |
 
 ---
 
@@ -1622,6 +1623,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M171 — v5.4.17: a 24-hour game, an easy start, every zone harder
+
+The pace of the game reworked (the user, asked why zone 1 was the slowest zone, then easier: « It should be harder and harder », « And the start easy », « I will no longer fine une zone 1 and 2 myself, the auto tune can tune them », "I want 24h to reach dragpn and kill it, adapt the curve", "Note that you can tune anything, the only constraint is 24h for reaching dragon and zones harder and harder. The old constraints are gone.").
+- Why zone 1 was the slowest: a rival starts it with nothing (army of 5, no heroes) and every zone had the same climb (about 10 species, x3 each); from zone 3 an army of 15-30 climbs any ladder by taming small packs, and heroes and boss copies carry over, so later zones were skipped through. 5.4.16 (9 rivals): 190, 118, 104, 59, 41, 72, 55, 55, 21, 40 minutes from boss to boss, the dragon at 11-16 hours.
+- **One step a zone** between its species, and into it from the zone before (Progression.ZONE_STEPS): x1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9 (x3 everywhere before). A small army climbs zone 1 in about 25 minutes (94 before).
+- **The pace of each zone: the wild power of its elites, mini bosses and boss** (AnimalType.GUARD_POWER): x0.05, 0.3, 0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6 from zone 1 to 10 (copies and heroes unchanged). Rivals take a boss when its odds are good, so a zone lasts the climb, the hunt of its heroes (3 kills each), then the growth its guards ask for: about linear in the guards' power, up to a ceiling (x10 in zone 5, x19 in zone 9: rivals at army 30, level 38 never beat them).
+- `BalanceSim tune` and `tuneguards` run without the pace (AnimalType.guardPace false) and the game adds it on top, so a tune never undoes the curve; the report measures its targets without it too.
+- Zone 2's Boars and Stags come in packs of 3-7 (5-10): zone 2 was and stays the deadliest zone (shamans arrive under-levelled; 1.5 deaths a rival, 1.7 in 5.4.16).
+- Target (24 hours, each zone longer): 30, 55, 95, 105, 120, 145, 175, 205, 240, 270 minutes. The first idea, x1.32 a zone (53 minutes in zone 3), is out of reach: rivals hunt zone 2's heroes after its boss, about an hour.
+
+Checks: tuned with 9 sets of dragon runs (3 rivals a game from zone 1, x64, 3 to 12 games a set, about 30 game hours each; FEATURE-DIFFICULTY.md, Goal 3). Final values on 12 games (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216, 254, 288 minutes, each zone longer than the one before; 34 of 36 rivals beat the dragon at 19 to 31 hours, 24.6 in the middle (5.4.16: 12.6 hours); deaths a zone 6, 54, 22, 9, 44, 6, 19, 7, 19, 7. Balance report: the reference army wins the guards of zones 1-3 86-100 %, zone 4 23-47 %, from zone 5 0-3 % (rivals grow past it). Frame rate the same (400 s bench, no cap, near-final values: 1 252 and 1 232 frames a second for 5.4.16, 1 411 and 1 158; no code runs a frame more). No errors. The jar builds.
+Rules: DIFF-01 (new), TUNE-08 (new); struck: POWER-16, POWER-17, POWER-02, POWER-08, POWER-19, POWER-21, TUNE-05, TUNE-06, BOT-05. Found, not fixed (older than 5.4.17, not the pace): a rival frozen in zone 6 in an endless fight, army full, no level gained (2 of 36 rivals in the final set; also in 5.4.15's run); a variant held one 36 game hours "hunting Troll" with no fight at all.
 
 ## M170 — v5.4.16: a rival leaves a fight that hurts nobody
 

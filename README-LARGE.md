@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.16.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.17.jar
 ```
 
 ### Launch options
@@ -205,9 +205,11 @@ buy, wins a boss's first defeat only about a quarter of the time.
   aggressive, pack size, spawn weight, escort, summons, tint, strength corrections (`fix_wild`, `fix_tamed`), wild health (`wild_hp`, 4.16.0;
   since 4.19.0 both only shape mini bosses and bosses) and
   **kind**:
-  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder**: **zones 3-10: each one 3 times as strong as the one before**, a zone's weakest too (4.20.55, the user: « less than x4 between every species »,
-    with armies growing to 30; x4 in 4.20.52, zones 3-5 x5.27 to x5.63 in 4.20.54, x1.25 to x2 since 4.16.0, a zone's weakest twice the strongest of the zone before); **zones 1-2: each one 3 times as strong as the one before** (4.20.36, the user, x2 in 4.20.35). Packs grow with the army in
-    zones 1-2, from **1-6** to **6-10** creatures (4.20.48, the user: 10 at most), and hold **1 to 10** past them (4.20.52, the user; 1-6 since 4.20.37); since 4.19.0 (the user,
+  - **93 regular species** (7 to 10 per zone): the zone's packs, on the **species ladder**: **each one stronger than the one before by its zone's step,
+    a zone's weakest too: x1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9 in zones 1 to 10** (5.4.17, `Progression.ZONE_STEPS`, the user: « the start easy »,
+    « harder and harder », "I want 24h to reach dragpn and kill it"; x3 everywhere from 4.20.55, the user: « less than x4 between every species »; zones 3-10 x4
+    in 4.20.52, x5.27 to x5.63 in zones 3-5 in 4.20.54, x1.25 to x2 since 4.16.0). Packs grow with the army in
+    zones 1-2, from **1-6** to **6-10** creatures (4.20.48, the user: 10 at most; zone 2's Boars and Stags 3-7 since 5.4.17), and hold **1 to 10** past them (4.20.52, the user; 1-6 since 4.20.37); since 4.19.0 (the user,
     issues #30 and #32) a wild creature fights exactly like its army copy (no more extra wild health);
   - **30 elites** (3 per zone): rare species (roaming: **at night only**, about **1 pack in 50**, 4.20.11, the user, #27, 1 in 12.5 until 4.20.34, #38, 1 in 25 until 5.2.10; **one elite a pack**,
     anywhere in their zone but near its entrance), and each one always at its **elite spot** (4.17.0: a clearing
@@ -233,7 +235,9 @@ buy, wins a boss's first defeat only about a quarter of the time.
   (swarm, skirmisher, brute, tank, assassin, ranged, flyer, support, bomber) only moves that power between health
   and damage. Special kinds (4.16.0) sit at their army copy's power (boss copy x3 the strongest mini boss), their wild
   state has more health (mini boss x8, boss x10) and its own correction; elites (4.19.0) and regular species are
-  their army copy in the wild. The corrections and pack sizes are measured by `tools.BalanceSim tune`. Hand tuning on
+  their army copy in the wild. Since 5.4.17 the wild elites, mini bosses and boss of zone z have **`AnimalType.GUARD_POWER[z]` times that power**
+  (the pace of the game: x0.05, 0.3, 0.4, 0.95 in zones 1-4, x2.7 to x4.9 in zones 5-10; copies and heroes unchanged), see "Balance targets". The corrections and
+  pack sizes are measured by `tools.BalanceSim tune` (without the pace, which the game adds on top). Hand tuning on
   top of it (wild, army copy, hero, pack size): the debug panel's **Tune** tab and `tuning.csv` (4.19.0).
 - Behaviors (kept when tamed): **ranged** (straight shots, 4.14.0: they aim where the target is heading and miss if it turns; steps back), **flyer** (crosses water, bog and lava),
   **charger** (dash for x1.6 damage), **healer** (heals the most wounded ally), **exploder** (fuse then blast;
@@ -678,6 +682,25 @@ bots do it in less than 2 hours »: mini bosses x0.6, bosses x0.56, smaller pack
 of 4.20.0, still tuned to the sandbox of that time. Zones 1-2 are out of date here: their normal species are x3 each since
 4.20.36, and since 4.20.39 their elites lose only to the Rabbit and up (the Wildcat in zone 2), their mini bosses and bosses only to about a full army of
 Moles (Stags in zone 2), the user: see MECHANICS, "Zones 1-2: who can beat...". Heroes reach x9 strength at level 100 since 4.20.43 (at level 20 since 4.20.38; x2.83 in this table). Packs have 1 to 6 creatures since 4.20.37, and up to 10 in zones 1-2 since 4.20.48 (3-8 in zones 1-2 and 8-10 past them in this table):
+
+**Since 5.4.17: a 24-hour game, an easy start, every zone harder** (the user, asked why zone 1 was the slowest zone, then easier: « It
+should be harder and harder », « And the start easy », "I want 24h to reach dragpn and kill it, adapt the curve", "you can tune anything, the
+only constraint is 24h for reaching dragon and zones harder and harder. The old constraints are gone"). The pace is measured on live rivals (3 a
+game, from zone 1, at x64 with `-Djn.autopilot` and `-Djn.botsMode=real`, until all three beat the dragon): the minutes between a rival's first defeats of two zone bosses. Before
+(5.4.16, 9 rivals): 190, 118, 104, 59, 41, 72, 55, 55, 21, 40, the dragon at 11-16 hours: zone 1 the slowest because a rival starts it with
+nothing, and later zones skipped through on carried power (an army of 30 climbs any ladder by taming small packs, plus heroes and boss copies).
+Two knobs, every zone its own: the step between species (`Progression.ZONE_STEPS`, x1.6 in zone 1 to x3.9 in zone 10: a small army climbs zone 1
+fast) and the wild power of the zone's elites, mini bosses and boss (`AnimalType.GUARD_POWER`, x0.05 in zone 1 to x4.9; their copies and heroes
+unchanged). Target: 30, 55, 95, 105, 120, 145, 175, 205, 240, 270 minutes (24 hours). Zone 3 cannot go much under 90: a hero of an elite or a
+mini boss takes 3 kills, each guard back a few minutes later, and rivals hunt zone 2's after its boss. Measured on 12 new games (36 rivals):
+**30, 54, 93, 101, 129, 164, 210, 216, 254, 288 minutes; 34 beat the dragon, at 19 to 31 hours, 24.6 in the middle**; the two others
+froze in an endless fight in zone 6 (a bot trap also seen before 5.4.17, not the pace). One set of 12 games moves a zone about +-20 %:
+slightly lower values in zones 5-10 gave 22.8 and 20.5 hours, with zones 8-10 out of order. A guard much past x5 is out of reach: rivals at their ceiling (army 30, level
+38-43) never beat it (x10 in zone 5, x19 in zone 9, and two rivals 21 hours at the dragon at x4.8). `BalanceSim tune` and `tuneguards` work without
+the pace (the game adds it on top), so a tune keeps the curve; the report's targets are measured without it, its first defeats with it: the
+reference army wins the guards of zones 1-3 86-100 %, of zone 4 23-47 %, from zone 5 0-3 % (rivals grow past it). Zone 2 stays the deadliest
+zone (about 1.5 rival deaths each, 1.7 in 5.4.16): shamans arrive under-levelled; its Boars and Stags come in packs of 3-7 (5-10 before). Work
+log: `FEATURE-DIFFICULTY.md`, Goal 3. The older paragraphs below describe the odds before the pace.
 
 **Since 4.20.52** (the user: zones 3-10 « x4 a species, packs 1-10 », then « Army limit 12 »; `BalanceSim tune` then report, no heroes unless
 said): the army of the species before wins on average 38% in zone 1, 46% in zone 2, **48-60% in zones 3-10** (37-88% a species; 83-90% in
@@ -1185,7 +1208,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.16.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.17.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1213,7 +1236,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.16.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.17.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs
