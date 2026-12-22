@@ -67,6 +67,27 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M186 | v5.4.32 | Zone 6's rock is solid, no way around a side gate, zones 8 to 10 harder again | Done |
 | M187 | v5.4.33 | The debug panel opens over the pause menu | Done |
 | M188 | v5.4.34 | The order to attack makes no enemy by itself, 10 s to answer a challenge | Done |
+| M189 | v5.4.35 | A hero's last level is 20, x9 power, about an hour of farming | Done |
+
+## M189 — v5.4.35: a hero's last level is 20, x9 power, about an hour of farming
+
+The user: "reaching level 100 for a heroe (boss, mini boss or normal) should take 1 hour, not more", then "maybe level 20 is better : one kill
+doesn't give more than one level at once, level 20 = x9 power = 1hour of farming".
+
+- **A hero's last level is 20, at x9 power** (level 100 before, same power). The strength grows the same way: quick at first, x3 at level 2.
+- **400 kills in all for a regular species** (10 000 before), **60 for a mini boss or boss** (3 800 before), unlocking included. Each level takes
+  a few more kills than the one before, and no kill gives two levels.
+- **23 for an elite or the phoenix**, the least that one level a kill allows. They come back every 5 minutes: about 2 hours, not one.
+- Kills are kept in a save, so no hero gets weaker: on a copy of a 7-hour save a Mole at x5.2 is now at x9.
+- The hero panel, the achievement, the debug buttons (-5, +5) and the tables of [MECHANICS.md](MECHANICS.md) follow.
+
+**It shortens the game.** Rivals play by the same rule: on 6 whole games all 18 beat the dragon at 13.9 to 17.7 hours, 15.4 in the middle (24.5 in
+5.4.32), and zones 7 to 10 no longer get harder one after the other. Nothing was tuned for it: that is the user's to decide.
+
+**Checks:** `gradlew check` (two hero tests: x9 at 20, never two levels a kill, 400 / 60 / 23 kills; the second fails without its rule). A shaman hunting one
+species, in 7 zones: level 20 after 5 to 69 minutes for 21 regular species (20 in the middle; the fox at 66 and the penguin at 69 are over the hour),
+10 to 42 for 9 bosses and mini bosses. The bosses of zones 5, 7, 8 and 10 were not reached: that shaman's army was too weak to beat them in a row.
+Not tested: a real play session.
 
 ## M188 — v5.4.34: the order to attack makes no enemy by itself, 10 s to answer a challenge
 

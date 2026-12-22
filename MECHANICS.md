@@ -250,23 +250,25 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 
 - **Unlocked** by 8 kills of a regular species, 3 of an elite, mini boss or boss, in any run. It starts with the army copy's
   strength, x1.3 size, x1.1 speed, a gold crown.
-- **Power** at level L: 1 + 8 x ln(1 + L / 15) / ln(1 + 100 / 15). Each level takes a few more kills than the one before.
+- **Power** at level L, 20 at most: 1 + 8 x ln(1 + L / 3) / ln(1 + 20 / 3). Each level takes a few more kills than the one before; one
+  kill never gives two levels.
+- **Time to level 20**, hunting nothing else: about an hour at most, often 10 to 30 minutes, once your army beats that species with ease.
+  A boss or mini boss is called back in its ring. An elite is not: 2 hours at its spot.
 - **5** at most are deployed, outside the army's limit. In Adventure they change only within 4 tiles of a camp hut.
 - A fallen hero comes back after 30 s. War Cry, Rally and gear count for heroes too.
 
 <!-- table: heroes -->
-| Hero level | Power | Health and hit, each | Kills, regular species | Kills, elite, mini boss, boss |
-|---|---|---|---|---|
-| 0 (unlocked) | x1 | x1 | 8 | 3 |
-| 1 | x1.25 | x1.16 | 19 | 7 |
-| 2 | x1.49 | x1.31 | 49 | 18 |
-| 5 | x2.13 | x1.66 | 179 | 68 |
-| 10 | x3.01 | x2.08 | 475 | 181 |
-| 20 | x4.33 | x2.66 | 1232 | 468 |
-| 30 | x5.31 | x3.05 | 2120 | 806 |
-| 50 | x6.76 | x3.57 | 4138 | 1572 |
-| 75 | x8.04 | x4.01 | 6956 | 2643 |
-| 100 | x9 | x4.33 | 10000 | 3800 |
+| Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss or boss | Kills, elite or phoenix |
+|---|---|---|---|---|---|
+| 0 (unlocked) | x1 | x1 | 8 | 3 | 3 |
+| 1 | x2.13 | x1.66 | 14 | 4 | 4 |
+| 2 | x3.01 | x2.08 | 23 | 5 | 5 |
+| 3 | x3.72 | x2.4 | 35 | 7 | 6 |
+| 5 | x4.85 | x2.87 | 65 | 11 | 8 |
+| 7 | x5.73 | x3.2 | 100 | 16 | 10 |
+| 10 | x6.76 | x3.57 | 159 | 25 | 13 |
+| 15 | x8.04 | x4.01 | 273 | 42 | 18 |
+| 20 | x9 | x4.33 | 400 | 60 | 23 |
 <!-- end -->
 
 ## Levels and rewards
@@ -409,7 +411,7 @@ those they only joined.
 
 21, earned once for every save; none makes anything stronger (`Achievements`). Rivals: ally with a Traitor, be betrayed, hire a
 Mercenary, beat a rival, beat them all, win an Honorable's challenge. Progress: first boss, every boss, zone 5, zone 10, 100
-creatures tamed, every species, 10 heroes, a hero at level 100, the Phoenix, the Dragon. Feats: a boss before any rival, a boss
+creatures tamed, every species, 10 heroes, a hero at level 20, the Phoenix, the Dragon. Feats: a boss before any rival, a boss
 with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a rival that began in zone 5 or later.
 
 ## How it is tuned

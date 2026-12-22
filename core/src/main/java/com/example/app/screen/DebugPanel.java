@@ -343,8 +343,8 @@ public final class DebugPanel {
                 level, HeroRoster.strength(level)) : ": locked"), r.x, y + 12, TextStyle.SMALL_BOLD, unlocked ? Ui.GOLD : Ui.TEXT);
         y += 18;
         int hw = (r.w - 5 * 4) / 6, max = HeroRoster.MAX_LEVEL;
-        int[] to = {0, level - 10, level - 1, level + 1, level + 10, max};
-        String[] names = {"0", "-10", "-1", "+1", "+10", String.valueOf(max)};
+        int[] to = {0, level - 5, level - 1, level + 1, level + 5, max};
+        String[] names = {"0", "-5", "-1", "+1", "+5", String.valueOf(max)};
         for (int i = 0; i < to.length; i++) {
             if (btn(app, g, r.x + i * (hw + 4), y, hw, names[i], can)) {
                 DevTools.heroLevel(w, t, to[i]);

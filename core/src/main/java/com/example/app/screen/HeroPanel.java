@@ -101,15 +101,10 @@ public final class HeroPanel {
                     : Rgb.of(255, 170, 110));
             return;
         }
-        Ui.textCenteredFit(g, HeroRoster.UNLOCK_KILLS + " kills unlock a hero, " + thousands(HeroRoster.MAX_KILLS)
-                + " reach level " + HeroRoster.MAX_LEVEL
-                + " (x" + Math.round(HeroRoster.MAX_STRENGTH) + "), the first levels quicker (elites, bosses: "
-                        + HeroRoster.SPECIAL_UNLOCK_KILLS + ", " + thousands(HeroRoster.SPECIAL_MAX_KILLS) + "). Click to deploy.",
+        Ui.textCenteredFit(g, HeroRoster.UNLOCK_KILLS + " kills unlock a hero, " + HeroRoster.MAX_KILLS + " reach level "
+                + HeroRoster.MAX_LEVEL + " (elites: " + HeroRoster.SPECIAL_UNLOCK_KILLS + " and " + HeroRoster.ELITE_MAX_KILLS
+                + ", bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS + " and " + HeroRoster.BOSS_MAX_KILLS + "). Click to deploy.",
                 x, y, width, TextStyle.SMALL, Ui.MUTED);
-    }
-
-    private static String thousands(int n) {
-        return String.format(Locale.ROOT, "%,d", n).replace(',', ' ');
     }
 
     /** " (n)" heroes unlocked in a zone, nothing when none. */

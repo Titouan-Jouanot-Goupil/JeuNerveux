@@ -1140,10 +1140,9 @@ public final class BalanceSim {
     }
 
     /**
-     * Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 25, 50 and 100 (of 20: 0, 5, 10,
-     * 20).
+     * Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 5, 10 and 20.
      */
-    private static final int[] SOLO_KILLS = IntStream.of(0, 25, 50, 100)
+    private static final int[] SOLO_KILLS = IntStream.of(0, 5, 10, 20)
             .map(lv -> HeroRoster.killsForLevel(AnimalType.bossOfZone(0), lv)).toArray();
 
     /** The shaman and one boss hero alone (no army) against the wild boss and its escort, per kill count. */

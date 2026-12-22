@@ -164,14 +164,13 @@ public final class MechanicsTables {
     }
 
     private static List<String> heroes() {
-        List<String> rows = table("| Hero level | Power | Health and hit, each | Kills, regular species | Kills, elite, mini boss, boss |");
-        AnimalType regular = AnimalType.strongestOf(0), boss = AnimalType.bossOfZone(0);
-        for (int level : new int[]{0, 1, 2, 5, 10, 20, 30, 50, 75, 100}) {
+        List<String> rows = table("| Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss or boss | Kills, elite or phoenix |");
+        AnimalType regular = AnimalType.strongestOf(0), boss = AnimalType.bossOfZone(0), elite = AnimalType.elitesOf(0).get(0);
+        for (int level : new int[]{0, 1, 2, 3, 5, 7, 10, 15, 20}) {
             double p = HeroRoster.strength(level);
-            rows.add(f("| %s | %s | %s | %s | %s |", level == 0 ? "0 (unlocked)"
-                    : "" + level, times(p), times(Progression.statMulOfPower(p)),
-                    level == 0 ? HeroRoster.UNLOCK_KILLS : HeroRoster.killsForLevel(regular, level),
-                    level == 0 ? HeroRoster.SPECIAL_UNLOCK_KILLS : HeroRoster.killsForLevel(boss, level)));
+            rows.add(f("| %s | %s | %s | %d | %d | %d |", level == 0 ? "0 (unlocked)" : "" + level, times(p),
+                    times(Progression.statMulOfPower(p)), HeroRoster.killsForLevel(regular, level),
+                    HeroRoster.killsForLevel(boss, level), HeroRoster.killsForLevel(elite, level)));
         }
         return rows;
     }

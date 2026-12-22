@@ -51,21 +51,32 @@ final class GrowthTest {
         }
     }
 
-    @Check("a hero grows at every level, to x9 strength at level 100, the last, after 10 000 kills")
+    @Check("a hero grows at every level, to x9 strength at level 20, the last")
     void heroes() {
         near("fresh", 1, HeroRoster.strength(0), 1e-9);
-        near("level 100", 9, HeroRoster.strength(100), 1e-9);
-        AnimalType t = AnimalType.MOUSE;
-        int before = 0;
-        for (int l = 1; l <= HeroRoster.MAX_LEVEL; l++) {
+        near("level 20", 9, HeroRoster.strength(20), 1e-9);
+        for (int l = 1; l <= 20; l++) {
             isTrue("level " + l + " is stronger", HeroRoster.strength(l) > HeroRoster.strength(l - 1));
-            int kills = HeroRoster.killsForLevel(t, l);
-            isTrue("level " + l + " takes more kills", kills > before);
-            same("level after " + kills + " kills", l, HeroRoster.levelOf(t, kills));
-            before = kills;
         }
-        same("kills for level 100", 10_000, before);
-        same("no level 101", 100, HeroRoster.levelOf(t, 1_000_000));
+        near("no level 21", 9, HeroRoster.strength(21), 1e-9);
+    }
+
+    @Check("a kill never gives a hero two levels; the last takes 400 kills, 60 of a boss or mini boss, 23 of an elite")
+    void heroKills() {
+        for (AnimalType t : AnimalType.values()) {
+            same(t.id + " just unlocked", 0, HeroRoster.levelOf(t, HeroRoster.killsToUnlock(t)));
+            int last = t.isRegular() ? 400 : t.isMiniBoss() || t.isZoneBoss() ? 60 : 23;
+            for (int kills = 1; kills <= last; kills++) {
+                int more = HeroRoster.levelOf(t, kills) - HeroRoster.levelOf(t, kills - 1);
+                isTrue(t.id + " kill " + kills + " gives " + more + " levels", more == 0 || more == 1);
+            }
+            same(t.id + " before the last kill", 19, HeroRoster.levelOf(t, last - 1));
+            same(t.id + " at the last kill", 20, HeroRoster.levelOf(t, last));
+            same(t.id + " long after", 20, HeroRoster.levelOf(t, 1_000_000));
+            for (int l = 0; l <= 20; l++) {
+                same(t.id + " kills for level " + l, l, HeroRoster.levelOf(t, HeroRoster.killsForLevel(t, l)));
+            }
+        }
     }
 
     @Check("the army's limit: 12 at most in zones 1-2, 30 from zone 10, one more every 2 Leadership ranks at first")

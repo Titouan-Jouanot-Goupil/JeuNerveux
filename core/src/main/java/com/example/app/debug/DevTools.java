@@ -104,7 +104,7 @@ public final class DevTools {
         System.out.println("[DEBUG] army: " + armyNote);
     }
 
-    /** The hero of t gets this level (0 to 100); a locked one is unlocked. */
+    /** The hero of t gets this level (0 to 20); a locked one is unlocked. */
     public static void heroLevel(World w, AnimalType t, int level) {
         w.heroes.setLevel(t, level);
         armyNote = "Hero " + t.displayName + ": level " + w.heroes.level(t);

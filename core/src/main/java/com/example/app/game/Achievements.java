@@ -33,7 +33,7 @@ public final class Achievements {
         ALL_SPECIES("Naturalist", "Discover every species."),
         HEROES_10("Hall of heroes", "Unlock 10 heroes in a save."),
         // 4.20.59
-        HERO_100("Legend of its kind", "Raise a hero to level 100, its last."),
+        HERO_100("Legend of its kind", "Raise a hero to level " + HeroRoster.MAX_LEVEL + ", its last."),
         PHOENIX("Ashes to ashes", "Defeat the Ashborn Phoenix."),
         DRAGON("Dragonslayer", "Defeat the Ember Dragon."),
         // Feats
