@@ -11,7 +11,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.4.32 and `master` at 5.4.18 (`c346626`). Merge into `master` only when the user asks.
+- **Git:** GitHub has `phone` and `master` at 5.4.32 (merged on 2026-12-22). Merge into `master` only when the user asks.
 - **5.4.32** makes zone 6's rock solid, closes a gap beside the side gate between zones 2 and 6, and tunes zones 8 to 10 again.
 - **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
   (`tools/hooks`, turned on for this PC). The next audit is due at milestone M194.
