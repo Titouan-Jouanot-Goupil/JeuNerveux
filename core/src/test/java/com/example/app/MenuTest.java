@@ -1,6 +1,8 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.core.DebugFlags;
+import com.example.app.core.DevMode;
 import com.example.app.core.Keys;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
@@ -54,6 +56,34 @@ final class MenuTest {
         same("paused", "PAUSE stops", press(Keys.VK_ESCAPE));
         same("nothing opens over the pause", "PAUSE stops", press(Keys.VK_H));
         same("resumed", "NONE goes on", press(Keys.VK_ESCAPE));
+    }
+
+    @Check("the debug settings change while the game is paused, beside the pause menu")
+    void debugWhilePaused() throws ReflectiveOperationException {
+        var unlocked = DevMode.class.getDeclaredField("unlocked");
+        unlocked.setAccessible(true);
+        DevMode.unlock();
+        DebugFlags.gameSpeed = 64;
+        try {
+            same("paused", "PAUSE stops", press(Keys.VK_ESCAPE));
+            same("the panel leaves it open", "PAUSE stops", press(Keys.VK_F12));
+            app.click(630, 250);        // Cheats, game speed: x1
+            same("speed", 1.0, DebugFlags.gameSpeed);
+            app.click(656, 56);         // the Spawn tab
+            app.click(500, 155);        // its search box
+            app.keyH.typed(27);
+            same("Escape ends the typing only", "PAUSE stops", press(Keys.VK_ESCAPE));
+            app.click(194, 212);        // Resume, in the middle of what the panel leaves
+            same("resumed", "NONE goes on", press(Keys.VK_F9));
+            same("the panel closes", "NONE goes on", press(Keys.VK_F12));
+            same("paused again", "PAUSE stops", press(Keys.VK_ESCAPE));
+            app.click(384, 212);        // Resume, back in the middle of the screen
+            same("resumed again", "NONE goes on", press(Keys.VK_F9));
+        } finally {
+            DevMode.panel = false;
+            DebugFlags.gameSpeed = 1;
+            unlocked.setBoolean(null, false);
+        }
     }
 
     @Check("a talk closes when the rival falls, every menu when the run ends")

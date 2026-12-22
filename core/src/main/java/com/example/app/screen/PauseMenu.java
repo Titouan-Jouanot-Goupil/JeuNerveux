@@ -38,14 +38,15 @@ final class PauseMenu {
         saveFailed = false;
     }
 
-    void draw(Gfx g) {
+    /** In the middle of the first `width` pixels of the screen: the debug panel may be open beside it. */
+    void draw(Gfx g, int width) {
         if (controls.isOpen()) {
             controls.draw(app, g);
             return;
         }
         boolean rivals = run.hasLeaderboard();
         AdventureMode adventure = world.mode instanceof AdventureMode a ? a : null;
-        int cx = app.screenWidth / 2, x = cx - WIDTH / 2, timeH = adventure != null ? 22 : 0;
+        int cx = width / 2, x = cx - WIDTH / 2, timeH = adventure != null ? 22 : 0;
         Ui.panel(g, cx - 170, 110, 340, (rivals ? 412 : 356) + timeH, Ui.PANEL_SEE);
         Ui.textCentered(g, "Paused", cx, 160, TextStyle.H1, Ui.GOLD);
         int y = 190;

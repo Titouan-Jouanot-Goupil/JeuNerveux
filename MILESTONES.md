@@ -65,6 +65,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M184 | v5.4.30 | The picture no longer waits for the save | Done |
 | M185 | v5.4.31 | The build refuses code worse than the audit left it | Done |
 | M186 | v5.4.32 | Zone 6's rock is solid, no way around a side gate, zones 8 to 10 harder again | Done |
+| M187 | v5.4.33 | The debug panel opens over the pause menu | Done |
+
+## M187 — v5.4.33: the debug panel opens over the pause menu
+
+The user died in a loop to rivals while the debug speed was too high: "add the possibility to modify the debugs settings even when on the pause
+menu".
+
+- **F12 opens the debug panel over the pause menu too.** The pause menu moves to the left, into the room the panel leaves; the game stays paused.
+- **Escape in the panel's search box** ends the typing only: it no longer reaches the pause menu, which would have started the game again.
+- The panel still hides while the Controls screen waits for a key.
+
+**Checks:** `gradlew check` (a new test: paused, F12, speed x64 to x1, still paused, Escape in the search box, Resume where the menu has moved;
+it fails without either fix). A picture from a window that never shows: both panels side by side, nothing overlaps. Not tested: a real play session.
 
 ## M186 — v5.4.32: zone 6's rock is solid, no way around a side gate, zones 8 to 10 harder again
 

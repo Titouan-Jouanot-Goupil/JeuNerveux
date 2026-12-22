@@ -214,10 +214,9 @@ public class PlayScreen implements Screen {
         if (DevMode.available()) {
             DebugOverlay.draw(g, app, world);
         }
-        boolean debugPanel = DevMode.available() && DevMode.panel && menu != Menu.PAUSE;
         if (menu == Menu.NONE) {       // a menu hides the HUD behind it, the debug panel only what it covers
             Object clip = g.getClip();
-            if (debugPanel && !Minimap.of(world).isWorldMap()) {
+            if (debugPanelOpen() && !Minimap.of(world).isWorldMap()) {
                 g.clipRect(0, 0, DebugPanel.x(app), app.screenHeight);
             }
             if (world.mode.showHud()) {
@@ -236,6 +235,16 @@ public class PlayScreen implements Screen {
             Ui.textCentered(g, world.endTitle, app.screenWidth / 2, app.screenHeight / 2 - 40, TextStyle.TITLE,
                     world.victory ? Ui.GOLD : Rgb.of(235, 90, 80));
         }
+        drawMenus(g);
+    }
+
+    /** The debug panel shows over every menu, but not while the Controls screen waits for keys. */
+    private boolean debugPanelOpen() {
+        return DevMode.available() && DevMode.panel && !pause.controlsOpen();
+    }
+
+    /** The menu open and the debug panel; their buttons answer as they are drawn. */
+    public void drawMenus(Gfx g) {
         switch (menu) {
             case HEROES -> HeroPanel.draw(app, g, world);
             case BESTIARY -> BestiaryPanel.draw(app, g, world);
@@ -247,11 +256,12 @@ public class PlayScreen implements Screen {
             default -> {
             }
         }
+        boolean debugPanel = debugPanelOpen();
         if (debugPanel) {
             DebugPanel.draw(app, g, world);
         }
         if (menu == Menu.PAUSE) {
-            pause.draw(g);
+            pause.draw(g, debugPanel ? DebugPanel.x(app) : app.screenWidth);
         }
     }
 }

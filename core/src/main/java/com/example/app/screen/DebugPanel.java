@@ -43,6 +43,8 @@ public final class DebugPanel {
     /** Spawn tab: species filter, scroll, selection and pack size. */
     private static final StringBuilder search = new StringBuilder();
     private static boolean typing;
+    /** The search box still holds the keys, one step longer than it is typed in. */
+    private static boolean holdsKeys;
     private static int scroll, selected = -1, packCount = 4;
     private static boolean angry = true;
     /** Log / tools output scroll (lines from the end). */
@@ -83,6 +85,8 @@ public final class DebugPanel {
             app.mouseH.wheel = 0;
         }
         if (typing) {
+            holdsKeys = true;       // also for the key that ends the typing: Escape must not close the pause menu
+            app.keyH.capturing = true;
             int c = app.keyH.getLastKeyCode();
             if (c == Keyboard.ERASE && search.length() > 0) {
                 search.setLength(search.length() - 1);
@@ -92,7 +96,9 @@ public final class DebugPanel {
                 search.append((char) c);
                 scroll = 0;
             }
-            app.keyH.capturing = typing;
+        } else if (holdsKeys) {
+            holdsKeys = false;
+            app.keyH.capturing = false;
         }
         if (teleportArmed && !covers(app) && app.mouseH.leftClickClicked && w.player != null) {
             app.mouseH.consumeLeftClick();

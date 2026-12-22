@@ -1,13 +1,16 @@
 package com.example.app;
 
+import com.example.app.core.Gfx;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.screen.App;
+import com.example.app.screen.PlayScreen;
 import com.example.app.screen.Screen;
 
 import java.io.File;
+import java.lang.reflect.Proxy;
 
 /** The game without a window, a picture or a sound: its rules, screens and autopilot, one step at a time. */
 final class HeadlessApp extends App {
@@ -54,6 +57,18 @@ final class HeadlessApp extends App {
             update();
         }
     }
+
+    /** A left click at (x, y) of a run's menus, drawn nowhere for their buttons to answer, then one more step. */
+    void click(int x, int y) {
+        mouseH.injectPosition(x, y);
+        mouseH.injectClick();
+        steps(1);
+        ((PlayScreen) shown).drawMenus(NOWHERE);
+        steps(1);
+    }
+
+    private static final Gfx NOWHERE = (Gfx) Proxy.newProxyInstance(Gfx.class.getClassLoader(), new Class<?>[]{Gfx.class},
+            (picture, method, arguments) -> method.getReturnType() == int.class ? 0 : null);
 
     boolean over() {
         return over;
