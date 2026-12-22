@@ -24,14 +24,18 @@ public class PlayScreen implements Screen {
 
     /** The menu open over the run: one at a time, they are see-through and two could not be read. */
     private enum Menu {
-        NONE(false), PAUSE(true), HEROES(false), BESTIARY(false), SHOP(true), TALK(true), CAMP(true), LEADERBOARD(false),
-                ACHIEVEMENTS(true);
+        NONE(false, null), PAUSE(true, null), HEROES(false, "show.heroes_menu"), BESTIARY(false, "show.bestiary_menu"),
+                SHOP(true, null), TALK(true, null), CAMP(true, null), LEADERBOARD(false, "show.leaderboard"),
+                ACHIEVEMENTS(true, "show.achievements");
 
         /** The game stops under it; under the others the shaman still moves and fights. */
         final boolean stops;
+        /** Its rule in ui.properties (Shown); null: the game alone says where it opens (a hut, a merchant, a rival). */
+        final String rule;
 
-        Menu(boolean stops) {
+        Menu(boolean stops, String rule) {
             this.stops = stops;
+            this.rule = rule;
         }
     }
 
@@ -71,9 +75,7 @@ public class PlayScreen implements Screen {
         }
         if (!pause.controlsOpen()) {
             menuKeys();
-            if (app.keyH.isPressed(Action.MAP)) {
-                Minimap.of(world).cycle();
-            }
+            mapKey();
             worldMapControls();
         }
         if (!stillHolds()) {
@@ -84,6 +86,17 @@ public class PlayScreen implements Screen {
         }
         world.paused = menu.stops;
         playWorld(dt);
+    }
+
+    /** Minimap, world map, no map; the world map only while its rule lets it show. */
+    private void mapKey() {
+        Minimap map = Minimap.of(world);
+        boolean may = Shown.is("show.world_map", world);
+        if (app.keyH.isPressed(Action.MAP)) {
+            map.cycle(may);
+        } else if (map.isWorldMap() && !may) {
+            map.closeWorldMap();
+        }
     }
 
     private void menuKeys() {
@@ -100,7 +113,7 @@ public class PlayScreen implements Screen {
             shopFlock = flock;
         }
         toggle(Action.CAMP, Menu.CAMP, !busy && !trading && atCampHut());
-        toggle(Action.LEADERBOARD, Menu.LEADERBOARD, !busy && !trading && menu != Menu.CAMP && hasLeaderboard());
+        toggle(Action.LEADERBOARD, Menu.LEADERBOARD, !busy && !trading && menu != Menu.CAMP);
         if (app.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
             world.attackRivals = !world.attackRivals;
         }
@@ -122,7 +135,7 @@ public class PlayScreen implements Screen {
             menu = Menu.NONE;
             return false;
         }
-        if (may && canOpen()) {
+        if (may && mayShow(m) && canOpen()) {
             menu = m;
             return true;
         }
@@ -135,10 +148,9 @@ public class PlayScreen implements Screen {
 
     /** What the open menu needs is still there; no menu stays open over the end of a run. */
     private boolean stillHolds() {
-        return !world.ending && switch (menu) {
+        return !world.ending && mayShow(menu) && switch (menu) {
             case CAMP -> atCampHut();
             case TALK -> talkTo.unit != null && !talkTo.dead;
-            case LEADERBOARD -> hasLeaderboard();
             default -> true;
         };
     }
@@ -198,12 +210,17 @@ public class PlayScreen implements Screen {
         menu = Menu.LEADERBOARD;
     }
 
-    /**
-     * The rival shamans' leaderboard, only with rivals in the world: at a camp hut, elsewhere while the debug mode's panel
-     * (F12) or overlays (F10) are in use.
-     */
+    /** Whether the rule of ui.properties lets this menu show now; the leaderboard needs rivals too. */
+    private boolean mayShow(Menu m) {
+        return (m.rule == null || Shown.is(m.rule, world)) && (m != Menu.LEADERBOARD || !world.bots.isEmpty());
+    }
+
     boolean hasLeaderboard() {
-        return !world.bots.isEmpty() && Shown.is("show.leaderboard", world);
+        return mayShow(Menu.LEADERBOARD);
+    }
+
+    boolean hasAchievements() {
+        return mayShow(Menu.ACHIEVEMENTS);
     }
 
     // ------------------------------------------------------------------ THE PICTURE
@@ -252,7 +269,7 @@ public class PlayScreen implements Screen {
             case CAMP -> CampPanel.draw(app, g, world, this::closeMenu);
             case TALK -> TalkPanel.draw(app, g, world, talkTo, this::closeMenu);
             case LEADERBOARD -> LeaderboardPanel.draw(app, g, world);
-            case ACHIEVEMENTS -> AchievementsPanel.draw(app, g, this::closeMenu);
+            case ACHIEVEMENTS -> AchievementsPanel.draw(app, g, world, this::closeMenu);
             default -> {
             }
         }

@@ -119,12 +119,13 @@ color.gold = FFD250
 | Line | Meaning |
 |---|---|
 | `# @group Name` | A tab, for this setting and the next ones; the plain comment lines right under it are the tab's note |
-| `# @type ...` | `colour` (RRGGBB), `colour+alpha` (RRGGBBAA, with an opacity slider), `int 1..9`, `number 0..1`, `choice a b c`, `flags a b c` (ticks joined by `\|`, none ticked writes `never`), `bool`, `text` (the default) |
+| `# @type ...` | `colour` (RRGGBB), `colour+alpha` (RRGGBBAA, with an opacity slider), `int 1..9`, `number 0..1`, `choice a b c`, `flags a b c` (ticks joined by `\|`, none ticked writes `never`; while `always` is ticked the others are grey), `bool`, `text` (the default) |
+| `# @word hut at a camp hut` | Anywhere: how the form writes a word of the `flags`, `never` included; without it, the word itself |
 | `# text` | The last plain comment above a setting is its description in the form |
 
 Saving changes only the values: comments, blank lines, order and line endings stay. A value that does not fit its
-type is marked in red and nothing is saved until it is fixed. Find filters the settings by key or description; Revert
-reads the file again.
+type is marked in red and nothing is saved until it is fixed. Find filters the settings by key or description, greys
+the tabs without one and names the others; Revert reads the file again.
 
 ### Table
 

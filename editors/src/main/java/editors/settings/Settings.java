@@ -18,7 +18,8 @@ import java.util.Map;
  *   # @group Colours            a tab, for this setting and the next ones
  *   # Gold: titles               the last plain comment line above a setting says what it is
  *   # @type colour               colour (RRGGBB), colour+alpha (RRGGBBAA), int 1..9, number 0..1, choice a b c,
- *   color.gold = FFD250          flags a b c (any of them, joined by |; none: never), bool, text (the default)
+ *   color.gold = FFD250          flags a b c (any of them, joined by |; none: never; always: the others add nothing), bool, text
+ *   # @word hut at a camp hut    anywhere: how the form writes a word of the flags, never included
  * </pre>
  * Other comment lines of a group's first block are the group's note. Saving changes only the values: every comment,
  * blank line and the order stay as they are.
@@ -130,6 +131,7 @@ final class Settings {
     private boolean endsWithNewline = true;
     final List<Setting> settings = new ArrayList<>();
     final Map<String, String> groupNotes = new LinkedHashMap<>();
+    private final Map<String, String> wordTexts = new LinkedHashMap<>();
 
     private Settings(Path file, List<String> lines) {
         this.file = file;
@@ -169,6 +171,11 @@ final class Settings {
                     groupNotes.putIfAbsent(group, "");
                     block.clear();
                     block.add("@group");
+                } else if (c.startsWith("@word ")) {
+                    String[] w = c.split("\\s+", 3);
+                    if (w.length == 3) {
+                        wordTexts.put(w[1], w[2]);
+                    }
                 } else {
                     block.add(c);
                 }
@@ -231,6 +238,11 @@ final class Settings {
             default -> kind = Kind.TEXT;
         }
         return new Setting(key, group, description.isEmpty() ? key : description, kind, min, max, rest, line, value);
+    }
+
+    /** What the form writes for a word of a setting: the file's @word line, else the word itself. */
+    String textOf(String word) {
+        return wordTexts.getOrDefault(word, word);
     }
 
     List<String> groups() {

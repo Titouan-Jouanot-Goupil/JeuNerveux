@@ -50,10 +50,15 @@ public final class ShopPanel {
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
         Ui.text(g, "The " + Merchants.NAMES[flock], px + 20, py + 38, TextStyle.H1, Merchants.COLORS[flock]);
-        String wares = items.isEmpty() ? "They sell" : "They sell " + Merchants.WARES[flock] + " and";
-        Ui.textFit(g, wares + " the armor and staff of the zone they roost in, for gold. Gear is kept for good.", px + 22, py + 62,
-                pw - 44, TextStyle.SMALL, Ui.MUTED);
-        Ui.textRight(g, "Gold  " + (int) save.gold, px + pw - 20, py + 38, TextStyle.H2, Ui.GOLD);
+        if (Shown.is("show.shop_hint", world)) {
+            String wares = items.isEmpty() ? "They sell" : "They sell " + Merchants.WARES[flock] + " and";
+            Ui.textFit(g, wares + " the armor and staff of the zone they roost in, for gold. Gear is kept for good.", px + 22, py + 62,
+                    pw - 44, TextStyle.SMALL, Ui.MUTED);
+        }
+        if (Shown.is("show.shop_gold", world)) {
+            Ui.textRight(g, "Gold  " + (int) save.gold, px + pw - 20, py + 38, TextStyle.H2, Ui.GOLD);
+        }
+        boolean effects = Shown.is("show.shop_effects", world), owned = Shown.is("show.shop_owned", world);
 
         int y = py + 78;
         for (Item it : items) {
@@ -61,23 +66,12 @@ public final class ShopPanel {
             g.setColor(Ui.ROW_SEE);
             g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
             Ui.text(g, it.displayName, x + 10, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
-            Ui.text(g, it.description, x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
-            int have = save.count(it);
-            String state;
-            if (it.isGear()) {
-                int pipX = x + 250, step = 14;
-                for (int i = 0; i < it.max; i++) {
-                    g.setColor(i < have ? PIP_ON : PIP_OFF);
-                    g.fillRoundRect(pipX + i * step, y + 10, 11, 11, 3, 3);
-                }
-                state = null;
-            } else if (it.kind == Item.Kind.CONSUMABLE) {
-                state = "Carried " + have + "/" + it.max + "   key " + Keybinds.first(slotAction(it.slot));
-            } else {
-                state = save.roostSeen == Merchants.ALL_SEEN ? "All roosts known" : "Once a season";
+            if (effects) {
+                Ui.text(g, it.description, x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
             }
-            if (state != null) {
-                Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
+            int have = save.count(it);
+            if (owned) {
+                drawOwned(g, save, it, have, x + 250, y);
             }
             boolean full = it.kind == Item.Kind.INSTANT ? save.roostSeen == Merchants.ALL_SEEN : have >= it.max;
             int bw = 130, bx = x + rw - bw - 8;
@@ -102,6 +96,20 @@ public final class ShopPanel {
         Ui.textCentered(g, "Esc / " + Keybinds.first(Action.INTERACT) + ": leave", sw / 2, py + ph - 14, TextStyle.SMALL, Ui.MUTED);
     }
 
+    /** What you have of an item: a gear's ranks, how many are carried, the roosts known. */
+    private static void drawOwned(Gfx g, SaveData save, Item it, int have, int x, int y) {
+        if (it.isGear()) {
+            for (int i = 0; i < it.max; i++) {
+                g.setColor(i < have ? PIP_ON : PIP_OFF);
+                g.fillRoundRect(x + i * 14, y + 10, 11, 11, 3, 3);
+            }
+            return;
+        }
+        String state = it.kind == Item.Kind.CONSUMABLE ? "Carried " + have + "/" + it.max + "   key " + Keybinds.first(slotAction(it.slot))
+                : save.roostSeen == Merchants.ALL_SEEN ? "All roosts known" : "Once a season";
+        Ui.text(g, state, x, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
+    }
+
     /** What zone z's piece does from level 0 to 20, without any health or damage number (UI-10, UI-11; F10 shows them). */
     public static String pieceEffect(Equipment.Kind k, int z) {
         int lo = (int) Math.round(100 * Equipment.armyBonus(z, 0)),
@@ -123,7 +131,9 @@ public final class ShopPanel {
         g.setColor(Ui.ROW_SEE);
         g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
         Ui.text(g, Equipment.name(k, z), x + 10, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
-        Ui.text(g, Ui.fit(g, pieceEffect(k, z), TextStyle.SMALL, rw - 146), x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
+        if (Shown.is("show.shop_effects", world)) {
+            Ui.text(g, Ui.fit(g, pieceEffect(k, z), TextStyle.SMALL, rw - 146), x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
+        }
         String state;
         if (e.zone(k) == z) {
             state = "Worn, level " + e.level(k) + "/" + Equipment.MAX_LEVEL;
@@ -132,7 +142,9 @@ public final class ShopPanel {
         } else {
             state = e.has(k) ? "Wearing zone " + (e.zone(k) + 1) + "'s" : (k == Equipment.Kind.ARMOR ? "No armor yet" : "No staff yet");
         }
-        Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
+        if (Shown.is("show.shop_owned", world)) {
+            Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
+        }
         int bw = 130, bx = x + rw - bw - 8, price = Equipment.buyPrice(z);
         boolean can = e.canBuy(k, z);
         Ui.button(g, app.keyH, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price, () -> {

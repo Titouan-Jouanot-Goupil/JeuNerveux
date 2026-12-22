@@ -7,6 +7,7 @@ import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.SaveData;
+import com.example.app.game.Shown;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
@@ -70,13 +71,7 @@ public final class TalkPanel {
         g.setColor(b.color);
         g.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
         Ui.text(g, b.name, px + 40, py + 42, TextStyle.H1, b.color);
-        Ui.textRight(g, "Level " + b.level + ", zone " + (b.zone + 1), px + pw - 20, py + 40, TextStyle.BODY_BOLD, Ui.GOLD);
-        Ui.text(g, b.personality.displayName, px + 22, py + 72, TextStyle.BODY_BOLD, b.personality.color);
-        Ui.text(g, Ui.fit(g, b.personality.description, TextStyle.SMALL, pw - 44), px + 22, py + 92, TextStyle.SMALL, Ui.MUTED);
-        double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);
-        Ui.text(g, "Power " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
-                theirs > mine ? Rgb.of(240, 120, 100) : Rgb.of(140, 220, 140));
-        Ui.textRight(g, "Relation: " + dip.relationWithPlayer(b.team), px + pw - 22, py + 118, TextStyle.SMALL_BOLD, Ui.TEXT);
+        drawRival(g, w, b, px, py, pw);
 
         // Its answer
         g.setColor(Ui.ROW_SEE);
@@ -114,10 +109,32 @@ public final class TalkPanel {
             y += 44;
         }
         y += bh + 10;
-        Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
-                sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
+        if (Shown.is("show.talk_hint", w)) {
+            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
+                    sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
+        }
         Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);
         Ui.textCentered(g, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, TextStyle.SMALL, Ui.MUTED);
+    }
+
+    /** Who it is: its level and zone, personality, power against yours, relation with you; each by its rule (Shown). */
+    private static void drawRival(Gfx g, World w, BotShaman b, int px, int py, int pw) {
+        Diplomacy dip = w.diplomacy;
+        if (Shown.is("show.talk_level", w)) {
+            Ui.textRight(g, "Level " + b.level + ", zone " + (b.zone + 1), px + pw - 20, py + 40, TextStyle.BODY_BOLD, Ui.GOLD);
+        }
+        if (Shown.is("show.talk_personality", w)) {
+            Ui.text(g, b.personality.displayName, px + 22, py + 72, TextStyle.BODY_BOLD, b.personality.color);
+            Ui.text(g, Ui.fit(g, b.personality.description, TextStyle.SMALL, pw - 44), px + 22, py + 92, TextStyle.SMALL, Ui.MUTED);
+        }
+        if (Shown.is("show.talk_power", w)) {
+            double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);
+            Ui.text(g, "Power " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
+                    theirs > mine ? Rgb.of(240, 120, 100) : Rgb.of(140, 220, 140));
+        }
+        if (Shown.is("show.talk_relation", w)) {
+            Ui.textRight(g, "Relation: " + dip.relationWithPlayer(b.team), px + pw - 22, py + 118, TextStyle.SMALL_BOLD, Ui.TEXT);
+        }
     }
 
     /** The next job in the cycle: guard you, then each living rival that is not mercenary b and not your ally. */

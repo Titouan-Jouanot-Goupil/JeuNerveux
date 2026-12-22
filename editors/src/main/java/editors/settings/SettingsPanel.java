@@ -108,7 +108,7 @@ public final class SettingsPanel extends JPanel {
         for (String g : settings.groups()) {
             JPanel form = new JPanel(new GridBagLayout());
             GridBagConstraints c = new GridBagConstraints();
-            c.insets = new Insets(4, 8, 4, 8);
+            c.insets = new Insets(3, 8, 3, 8);
             c.anchor = GridBagConstraints.WEST;
             int y = 0;
             String note = settings.groupNotes.getOrDefault(g, "");
@@ -144,26 +144,29 @@ public final class SettingsPanel extends JPanel {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /** Shows only the settings whose key or description has this text; brings a tab with one to the front. */
+    /** Shows only the settings whose key or description has this text, greys the tabs without one, brings a tab with one to the front. */
     public void filter(String text) {
         filterText = text;
         String f = text.trim().toLowerCase(Locale.ROOT);
         String now = tabs.getSelectedIndex() >= 0 ? tabs.getTitleAt(tabs.getSelectedIndex()) : "";
-        String first = null;
-        boolean here = false;
+        Set<String> found = new LinkedHashSet<>();
+        int n = 0;
         for (Row r : rows) {
             boolean on = f.isEmpty() || r.s.key.toLowerCase(Locale.ROOT).contains(f)
                     || r.s.description.toLowerCase(Locale.ROOT).contains(f);
             r.show(on);
             if (on) {
-                first = first == null ? r.s.group : first;
-                here |= r.s.group.equals(now);
+                found.add(r.s.group);
+                n++;
             }
         }
-        if (!here && first != null) {
-            tabs.setSelectedIndex(tabs.indexOfTab(first));
+        for (int i = 0; i < tabs.getTabCount(); i++) {
+            tabs.setEnabledAt(i, found.isEmpty() || found.contains(tabs.getTitleAt(i)));
         }
-        status.accept(first == null ? "No setting has " + f : " ");
+        if (!found.isEmpty() && !found.contains(now)) {
+            tabs.setSelectedIndex(tabs.indexOfTab(found.iterator().next()));
+        }
+        status.accept(f.isEmpty() ? " " : found.isEmpty() ? "No setting has " + f : n + " found: " + String.join(", ", found));
         tabs.revalidate();
         tabs.repaint();
     }
@@ -262,23 +265,33 @@ public final class SettingsPanel extends JPanel {
                 on.add(w.trim());
             }
             List<JCheckBox> boxes = new ArrayList<>();
+            JLabel none = new JLabel(settings.textOf("never"));
+            none.setForeground(new Color(180, 60, 40));
             for (String w : s.words) {
-                JCheckBox b = new JCheckBox(w, on.contains(w));
+                JCheckBox b = new JCheckBox(settings.textOf(w), on.contains(w));
+                b.setActionCommand(w);
                 boxes.add(b);
                 p.add(b);
             }
+            p.add(none);
+            showUse(boxes, none);
             for (JCheckBox b : boxes) {
                 b.addActionListener(e -> {
-                    List<String> picked = new ArrayList<>();
-                    for (JCheckBox x : boxes) {
-                        if (x.isSelected()) {
-                            picked.add(x.getText());
-                        }
-                    }
+                    List<String> picked = boxes.stream().filter(JCheckBox::isSelected).map(JCheckBox::getActionCommand).toList();
+                    showUse(boxes, none);
                     set(picked.isEmpty() ? "never" : String.join("|", picked));
                 });
             }
             return p;
+        }
+
+        /** Always ticked: the other ticks are greyed, they add nothing. No tick: the word for never. */
+        private void showUse(List<JCheckBox> boxes, JLabel none) {
+            boolean always = boxes.stream().anyMatch(b -> b.isSelected() && b.getActionCommand().equals("always"));
+            for (JCheckBox b : boxes) {
+                b.setEnabled(!always || b.getActionCommand().equals("always"));
+            }
+            none.setVisible(boxes.stream().noneMatch(JCheckBox::isSelected));
         }
 
         private JComponent colour() {

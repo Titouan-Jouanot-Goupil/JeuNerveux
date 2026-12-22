@@ -54,7 +54,7 @@ public class TitleScreen implements Screen {
             return;
         }
         if (achievements) {
-            AchievementsPanel.draw(app, g, () -> achievements = false);
+            AchievementsPanel.draw(app, g, null, () -> achievements = false);
             return;
         }
         Ui.dim(g, app.screenWidth, app.screenHeight, 110);

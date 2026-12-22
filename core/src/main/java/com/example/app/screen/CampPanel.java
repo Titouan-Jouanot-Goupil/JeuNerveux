@@ -9,6 +9,7 @@ import com.example.app.game.Camp;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
 import com.example.app.game.SaveData;
+import com.example.app.game.Shown;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
@@ -34,7 +35,10 @@ public final class CampPanel {
     /** The armor and staff rows: the piece worn, its level, what it gives now, and its next level for gold. */
     private static void drawEquipmentRows(App app, Gfx g, int x, int y, int rw, World world, SaveData save) {
         Ui.text(g, "Armor and staff: levels for gold", x + 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
-        Ui.textRight(g, "Gold  " + (int) save.gold, x + rw - 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
+        if (Shown.is("show.camp_gold", world)) {
+            Ui.textRight(g, "Gold  " + (int) save.gold, x + rw - 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
+        }
+        boolean effects = Shown.is("show.camp_effects", world);
         y += 22;
         Equipment e = save.equipment;
         for (Equipment.Kind k : Equipment.Kind.values()) {
@@ -44,8 +48,10 @@ public final class CampPanel {
             int bw = 124, bx = x + rw - bw - 5, pipX = bx - 70;
             String title = z < 0 ? (k == Equipment.Kind.ARMOR ? "Armor" : "Staff") : Equipment.name(k, z);
             Ui.text(g, title, x + 10, y + 20, TextStyle.SMALL_BOLD, Ui.TEXT);
-            int tx = x + 18 + g.stringWidth(TextStyle.SMALL_BOLD, title);
-            Ui.text(g, Ui.fit(g, describe(k, z, lv), TextStyle.SMALL, pipX - 10 - tx), tx, y + 20, TextStyle.SMALL, Ui.MUTED);
+            if (effects) {
+                int tx = x + 18 + g.stringWidth(TextStyle.SMALL_BOLD, title);
+                Ui.text(g, Ui.fit(g, describe(k, z, lv), TextStyle.SMALL, pipX - 10 - tx), tx, y + 20, TextStyle.SMALL, Ui.MUTED);
+            }
             if (z >= 0) {
                 Ui.text(g, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, TextStyle.SMALL_BOLD, lv >= Equipment.MAX_LEVEL
                         ? PIP_ON : Ui.TEXT);
@@ -88,10 +94,13 @@ public final class CampPanel {
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
         Ui.text(g, "Camp upgrades", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
-        int run = (int) world.essenceEarned;
-        Ui.textRight(g, "Essence  " + world.essenceAtHut(save), px + pw - 20, py + 38, TextStyle.H2, Ui.ESSENCE);
-        Ui.textFit(g, "This run's essence (" + run + ") is spent first, then the camp's (" + save.essence
-                + "). Ranks apply at once; Companions from the next run.", px + 22, py + 62, pw - 44, TextStyle.SMALL, Ui.MUTED);
+        if (Shown.is("show.camp_essence", world)) {
+            Ui.textRight(g, "Essence  " + world.essenceAtHut(save), px + pw - 20, py + 38, TextStyle.H2, Ui.ESSENCE);
+        }
+        if (Shown.is("show.camp_hint", world)) {
+            Ui.textFit(g, "This run's essence (" + (int) world.essenceEarned + ") is spent first, then the camp's (" + save.essence
+                    + "). Ranks apply at once; Companions from the next run.", px + 22, py + 62, pw - 44, TextStyle.SMALL, Ui.MUTED);
+        }
 
         CampScreen.drawUpgradeRows(app, g, px + 8, py + 76, pw - 16, world,
                 u -> flash(u.displayName + " rank " + save.rank(u) + "!" + (u == Upgrade.COMPANIONS ? " (from the next run)" : "")));

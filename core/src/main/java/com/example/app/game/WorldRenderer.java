@@ -92,32 +92,43 @@ public final class WorldRenderer {
         GameModeRenderer.drawWeather(self.mode, g2, camX, camY);
         drawNight(self, g2, camX, camY);
         GameModeRenderer.drawSky(self.mode, g2, camX, camY);
-        for (Unit u : drawList) {
-            UnitRenderer.drawHealthBar(u, g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
+        if (Shown.is("show.creature_bars", self)) {
+            for (Unit u : drawList) {
+                UnitRenderer.drawHealthBar(u, g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
+            }
         }
-        // Bot shamans: name, level and personality above the health bar
+        drawRivals(self, g2, camX, camY);
+        BehaviorsRenderer.draw(self.behaviors, g2, camX, camY);
+        EffectsRenderer.drawTop(self.effects, g2, camX, camY);
+    }
+
+    /** Over a rival shaman's health bar: its name and level, what it says, its relation with the player; under it, the key to talk. */
+    private static void drawRivals(World self, Gfx g2, int camX, int camY) {
+        boolean names = Shown.is("show.rival_names", self), bubbles = Shown.is("show.rival_bubbles", self);
+        boolean relations = Shown.is("show.rival_relation", self), prompts = Shown.is("show.hud_prompts", self);
         for (BotShaman b : self.bots) {
             Unit s = b.unit;
-            if (s != null && !s.dead && self.isOnScreen(s.x, s.y, self.ts * 2)) {
-                int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
+            if (s == null || s.dead || !self.isOnScreen(s.x, s.y, self.ts * 2)) {
+                continue;
+            }
+            int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
+            if (names) {
                 String tag = b.name + "  Lv " + b.level;
                 Ui.textCentered(g2, tag, nx + 1, ny + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, 160));
                 Ui.textCentered(g2, tag, nx, ny, TextStyle.SMALL_BOLD, b.color);
-                if (b.bubble != null && self.time < b.bubbleUntil) {
-                    drawBubble(g2, b.bubble, nx, ny - 28, b.color);
-                }
-                String rel = self.diplomacy.relationWithPlayer(b.team);
-                if (!rel.equals("neutral")) {
-                    boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
-                    Ui.textCentered(g2, rel, nx, ny - 13, TextStyle.SMALL, friend ? Rgb.of(130, 230, 140) : Rgb.of(255, 110, 90));
-                }
-                if (self.player != null && !self.player.dead && s.distanceTo(self.player) < Diplomacy.TALK_TILES * self.ts) {
-                    Ui.textCentered(g2, "[" + self.host.input.name(Action.TALK) + "] Talk", nx,
-                            ny + 44 + (int) (s.drawPx() * 0.95), TextStyle.SMALL_BOLD, Palette.WHITE);
-                }
+            }
+            if (bubbles && b.bubble != null && self.time < b.bubbleUntil) {
+                drawBubble(g2, b.bubble, nx, ny - 28, b.color);
+            }
+            String rel = self.diplomacy.relationWithPlayer(b.team);
+            if (relations && !rel.equals("neutral")) {
+                boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
+                Ui.textCentered(g2, rel, nx, ny - 13, TextStyle.SMALL, friend ? Rgb.of(130, 230, 140) : Rgb.of(255, 110, 90));
+            }
+            if (prompts && self.player != null && !self.player.dead && s.distanceTo(self.player) < Diplomacy.TALK_TILES * self.ts) {
+                Ui.textCentered(g2, "[" + self.host.input.name(Action.TALK) + "] Talk", nx,
+                        ny + 44 + (int) (s.drawPx() * 0.95), TextStyle.SMALL_BOLD, Palette.WHITE);
             }
         }
-        BehaviorsRenderer.draw(self.behaviors, g2, camX, camY);
-        EffectsRenderer.drawTop(self.effects, g2, camX, camY);
     }
 }

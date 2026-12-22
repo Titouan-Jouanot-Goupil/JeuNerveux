@@ -22,31 +22,41 @@ public final class Shown {
     public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
 
     static {
-        // Numbers in play: only with F10
-        DEFAULTS.put("show.damage_numbers", "f10");
-        DEFAULTS.put("show.heal_numbers", "f10");
-        DEFAULTS.put("show.health_numbers", "f10");
-        // Hero tab: each hero's health and attack numbers (no bar either)
-        DEFAULTS.put("show.hero_stats", "f10");
-        // Bestiary: army stats at a hut or with F10, wild stats with F10, strength with F12 or F10
-        DEFAULTS.put("show.bestiary_army", "hut|f10");
-        DEFAULTS.put("show.bestiary_wild", "f10");
-        DEFAULTS.put("show.bestiary_strength", "f10|f12");
-        // Leaderboard: at a hut, or with F12 or F10; its power column with F10
-        DEFAULTS.put("show.leaderboard", "hut|f10|f12");
-        DEFAULTS.put("show.leaderboard_power", "f10");
-        DEFAULTS.put("show.shop_staff_damage", "f10");
-        // Every creature on the maps whatever the fog (debug, UI-06)
-        DEFAULTS.put("show.map_all_creatures", "f10");
-        // The HUD's parts (when no menu is open)
-        DEFAULTS.put("show.hud_stats", "always");
-        DEFAULTS.put("show.hud_heroes", "always");
-        DEFAULTS.put("show.hud_rivals_button", "always");
-        DEFAULTS.put("show.hud_abilities", "always");
-        DEFAULTS.put("show.hud_minimap", "always");
-        DEFAULTS.put("show.hud_news", "always");
-        DEFAULTS.put("show.hud_keys", "always");
-        DEFAULTS.put("show.hud_boss_bar", "always");
+        // A menu each: when it opens, where that is not the game's own affair (a hut, a merchant, a rival), then its parts
+        put("hut|f10|f12", "leaderboard");
+        put("always", "leaderboard_personality", "leaderboard_level", "leaderboard_zone", "leaderboard_bosses", "leaderboard_kills",
+                "leaderboard_rivals", "leaderboard_deaths", "leaderboard_relation");
+        put("f10", "leaderboard_power");
+        put("always", "bestiary_menu", "bestiary_level", "bestiary_killed", "bestiary_tamed");
+        put("hut|f10", "bestiary_army");
+        put("f10", "bestiary_wild", "bestiary_details");
+        put("f10|f12", "bestiary_strength");
+        put("always", "heroes_menu", "hero_level", "hero_kills", "hero_state", "hero_kind", "hero_locked", "hero_hint");
+        put("f10", "hero_stats");
+        put("always", "shop_gold", "shop_effects", "shop_owned", "shop_hint");
+        put("f10", "shop_staff_damage");
+        put("always", "camp_essence", "camp_gold", "camp_effects", "camp_hint");
+        put("always", "talk_level", "talk_personality", "talk_power", "talk_relation", "talk_hint");
+        put("always", "achievements", "achievements_locked", "achievements_date", "achievements_how");
+        put("always", "pause_leaderboard", "pause_time", "pause_keys");
+        // The maps: the world map's key, and what both mark; every creature whatever the fog for debugging (UI-06)
+        put("always", "world_map", "map_army", "map_rivals", "map_bosses", "map_gates", "map_huts", "map_merchants", "map_zone_names",
+                "map_hint");
+        put("f10", "map_all_creatures");
+        // Over the creatures and the rival shamans
+        put("always", "creature_bars", "rival_names", "rival_bubbles", "rival_relation");
+        put("f10", "damage_numbers", "heal_numbers");
+        // The HUD's parts (when no menu is open), the stats panel's lines among them
+        put("always", "hud_stats", "hud_level", "hud_army", "hud_kills", "hud_day", "hud_gold", "hud_heroes", "hud_cycle", "hud_abilities",
+                "hud_items", "hud_dash", "hud_rivals_button", "hud_minimap", "hud_news", "hud_keys", "hud_prompts", "hud_banners",
+                "hud_boss_bar", "hud_boss_timer", "hud_wave");
+        put("f10", "health_numbers");
+    }
+
+    private static void put(String rule, String... parts) {
+        for (String part : parts) {
+            DEFAULTS.put("show." + part, rule);
+        }
     }
 
     private static final Map<String, Integer> masks = new HashMap<>();

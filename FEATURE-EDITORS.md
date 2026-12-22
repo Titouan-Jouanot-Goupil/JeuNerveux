@@ -118,6 +118,10 @@ configs in `editors/configs`, the game reading `ui.properties` and `balance.prop
 - Live UI: `App.update` calls `UiFile.poll` while `DevMode.available()`; it compares the file's time once a second and
   calls `Ui.restyle()` and `TextStyle.resize()`; `Shown` rebuilds its masks when `UiFile.version()` grows.
 
+- 2026-12-22, 5.4.36 (the user: "there is missing parameters in the ui editor", "each menu should have its tab"): a tab per menu, 84 rules
+  (18 before) and 26 colours (14 before); `# @word` lines give the ticks plain names; Find greys the tabs without a match. The leaderboard's
+  rule was there since 5.3.1, 8th line of a flat list with `hut f10 f12` for labels: nobody could find it. `ShownTest` fails when the file
+  lacks a rule the game reads.
 - SettingsEditor keeps the file's line endings (read as text, split on `\r?\n`, joined with the file's own).
 
 - TableEditor: the JTable and its TableRowSorter are made before the file is read; `fireTableStructureChanged()`

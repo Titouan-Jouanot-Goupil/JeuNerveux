@@ -24,7 +24,8 @@ import java.util.Locale;
  * boss). Each line has its level (the shaman's level it matches, coloured against his) and how many were killed and tamed; its
  * health and damage once in your army only at a camp hut or with F10. With the debug mode's F10 everything it had before: the
  * wild stats (the creature you fight), the pack size, and the three states (wild, army, hero) of the hovered line. Strength
- * (debug mode only) is the power compared with the weakest species of the zone. The game keeps running while it is open.
+ * (debug mode only) is the power compared with the weakest species of the zone. When each column shows is a rule of
+ * ui.properties (Shown). The game keeps running while it is open.
  */
 public final class BestiaryPanel {
 
@@ -45,8 +46,8 @@ public final class BestiaryPanel {
     private final Gfx g;
     private final World w;
     private final ZoneTabs tabs;
-    /** With F10 the wild stats and the pack size; the army stats with them, or at a camp hut. */
-    private final boolean full, army, strengthShown;
+    /** Its rules (Shown): full shows the wild stats and the pack size, and brings the army stats; details, the hovered species'. */
+    private final boolean full, army, strengthShown, levelShown, killedShown, tamedShown, detailsShown;
     private final int px, py, pw, ph;
     private final List<AnimalType> list = new ArrayList<>();
     private int rowH;
@@ -67,10 +68,19 @@ public final class BestiaryPanel {
         // overlays (F10) are on (the debug mode is always available with gradlew run, so it showed all the time). Without it Lv
         // takes its place and the names get the room
         strengthShown = Shown.is("show.bestiary_strength", w);
+        levelShown = Shown.is("show.bestiary_level", w);
+        killedShown = Shown.is("show.bestiary_killed", w);
+        tamedShown = Shown.is("show.bestiary_tamed", w);
+        detailsShown = Shown.is("show.bestiary_details", w);
         pw = full ? 748 : 620;
-        ph = full ? 556 : 540;
+        ph = tall() ? 556 : 540;
         px = (app.screenWidth - pw) / 2;
         py = (app.screenHeight - ph) / 2;
+    }
+
+    /** Two more lines at the bottom: what the states mean, or the hovered species. */
+    private boolean tall() {
+        return full || detailsShown;
     }
 
     public static void draw(App app, Gfx g, World w) {
@@ -87,7 +97,7 @@ public final class BestiaryPanel {
                 list.add(t);
             }
         }
-        rowH = Math.min(30, (ph - (full ? 206 : 188)) / Math.max(1, list.size()));
+        rowH = Math.min(30, (ph - (tall() ? 206 : 188)) / Math.max(1, list.size()));
         frame();
         page = tabs.draw(app, g, px, pw, py + 46, full ? 66 : 54, page, z -> "Z" + (z + 1));
         if (tabs.known[page] == 0) {
@@ -123,7 +133,7 @@ public final class BestiaryPanel {
         Ui.frame(g, px, py, pw, ph);
         int top = tabs.known[page] == 0 ? 126 : 142 + list.size() * rowH;
         Ui.strip(g, px, pw, py + 4, top);
-        int foot = Math.max(py + ph - (full ? 76 : 40), py + 6 + top);
+        int foot = Math.max(py + ph - (tall() ? 76 : 40), py + 6 + top);
         Ui.strip(g, px, pw, foot, py + ph - 4 - foot);
         Ui.textCentered(g, "Bestiary", app.screenWidth / 2, py + 34, TextStyle.H2, Ui.GOLD);
     }
@@ -139,6 +149,9 @@ public final class BestiaryPanel {
                 : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510};
         if (!strengthShown) {
             col[LEVEL] = col[STRENGTH];
+        }
+        if (!killedShown) {
+            col[TAMED] = col[KILLED];
         }
         wildHp = x0 + 268;
         wildDmg = x0 + 328;
@@ -160,16 +173,26 @@ public final class BestiaryPanel {
             groupHeader(g, armyX, y - 40, armyW, "IN YOUR ARMY", "once tamed", ARMY_HEAD, ARMY_TEXT);
         }
         for (int i = NAME; i < HEADS.length; i++) {
-            boolean stat = i == HEALTH || i == DAMAGE;
-            if (i == STRENGTH ? strengthShown : !stat || army) {
-                Ui.text(g, HEADS[i], col[i], y, TextStyle.SMALL_BOLD, stat ? ARMY_TEXT : Ui.GOLD);
+            if (shows(i)) {
+                Ui.text(g, HEADS[i], col[i], y, TextStyle.SMALL_BOLD, i == HEALTH || i == DAMAGE ? ARMY_TEXT : Ui.GOLD);
             }
         }
     }
 
-    /** One species; true when the pointer is on it (with F10). */
+    private boolean shows(int column) {
+        return switch (column) {
+            case LEVEL -> levelShown;
+            case STRENGTH -> strengthShown;
+            case HEALTH, DAMAGE -> army;
+            case KILLED -> killedShown;
+            case TAMED -> tamedShown;
+            default -> true;
+        };
+    }
+
+    /** One species; true when the pointer is on it and its details may show. */
     private boolean row(AnimalType t, int y) {
-        boolean hover = full && Ui.hover(app.keyH, px + 8, y, pw - 16, rowH - 2);
+        boolean hover = detailsShown && Ui.hover(app.keyH, px + 8, y, pw - 16, rowH - 2);
         g.setColor(hover ? ROW_HOVER : ROW);
         g.fillRoundRect(px + 8, y, pw - 16, rowH - 2, 8, 8);
         if (full) {
@@ -185,8 +208,10 @@ public final class BestiaryPanel {
         Rgb kind = HeroPanel.kindColor(t);
         Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, col[LEVEL] - col[NAME] - 6), col[NAME], ty,
                 TextStyle.SMALL_BOLD, kind != null ? kind : Ui.TEXT);
-        int lv = w.levelOf(t);
-        Ui.text(g, String.valueOf(lv), col[LEVEL], ty, TextStyle.SMALL_BOLD, levelColor(lv, w.level));
+        if (levelShown) {
+            int lv = w.levelOf(t);
+            Ui.text(g, String.valueOf(lv), col[LEVEL], ty, TextStyle.SMALL_BOLD, levelColor(lv, w.level));
+        }
         if (strengthShown) {
             double strength = strength(t, Progression.baseRung(page));
             Ui.text(g, "x" + (strength < 10 ? String.format(Locale.ROOT, "%.1f", strength) : Text.num(strength)), col[STRENGTH],
@@ -202,9 +227,13 @@ public final class BestiaryPanel {
             Ui.text(g, Text.num(t.tamedHp), col[HEALTH], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
             Ui.text(g, Text.num(t.tamedDmg), col[DAMAGE], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
         }
-        Ui.text(g, String.valueOf(w.heroes.kills[t.ordinal()]), col[KILLED], ty, TextStyle.SMALL, w.heroes.isUnlocked(t)
-                ? Ui.GOLD : Ui.TEXT);
-        Ui.text(g, String.valueOf(w.tamed[t.ordinal()]), col[TAMED], ty, TextStyle.SMALL, Ui.TEXT);
+        if (killedShown) {
+            Ui.text(g, String.valueOf(w.heroes.kills[t.ordinal()]), col[KILLED], ty, TextStyle.SMALL, w.heroes.isUnlocked(t)
+                    ? Ui.GOLD : Ui.TEXT);
+        }
+        if (tamedShown) {
+            Ui.text(g, String.valueOf(w.tamed[t.ordinal()]), col[TAMED], ty, TextStyle.SMALL, Ui.TEXT);
+        }
         return hover;
     }
 

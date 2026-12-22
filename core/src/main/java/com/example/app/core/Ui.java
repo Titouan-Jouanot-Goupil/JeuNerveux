@@ -24,6 +24,10 @@ public final class Ui {
     public static Rgb ESSENCE = Rgb.of(140, 220, 255);
     public static Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
             BUTTON_DISABLED = Rgb.of(40, 42, 48), BUTTON_EDGE = Rgb.of(110, 110, 120), BAR_EDGE = Rgb.of(0, 0, 0, 160);
+    /** The HUD's bars, slots and army text. */
+    public static Rgb HEALTH, HEALTH_BACK, XP, XP_BACK, DASH, ARMY, HERO_OK, HERO_HURT, SLOT;
+    /** The abilities' colours: Rally, War Cry, Spirit Bolt. */
+    public static Rgb[] ABILITIES;
 
     static {
         restyle();
@@ -45,6 +49,21 @@ public final class Ui {
         BUTTON_EDGE = UiFile.color("color.button_edge", Rgb.of(110, 110, 120));
         BAR_EDGE = UiFile.color("color.bar_edge", Rgb.of(0, 0, 0, 160));
         SHADOW = UiFile.color("color.text_shadow", Rgb.of(0, 0, 0, 170));
+        restyleHud();
+    }
+
+    private static void restyleHud() {
+        HEALTH = UiFile.color("color.health", Rgb.of(210, 50, 50));
+        HEALTH_BACK = UiFile.color("color.health_back", Rgb.of(60, 20, 20, 220));
+        XP = UiFile.color("color.xp", Rgb.of(110, 170, 255));
+        XP_BACK = UiFile.color("color.xp_back", Rgb.of(20, 30, 60, 220));
+        DASH = UiFile.color("color.dash", Rgb.of(170, 210, 255));
+        ARMY = UiFile.color("color.army", Rgb.of(140, 255, 150));
+        HERO_OK = UiFile.color("color.hero_ok", Rgb.of(90, 190, 90));
+        HERO_HURT = UiFile.color("color.hero_hurt", Rgb.of(230, 160, 50));
+        SLOT = UiFile.color("color.slot", Rgb.of(25, 30, 42, 220));
+        ABILITIES = new Rgb[]{UiFile.color("color.rally", Rgb.of(110, 230, 140)), UiFile.color("color.war_cry", Rgb.of(255, 130, 60)),
+                UiFile.color("color.spirit_bolt", Rgb.of(140, 190, 255))};
     }
 
     /** Text with its baseline at y and a shadow. */

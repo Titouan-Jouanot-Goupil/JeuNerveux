@@ -5,9 +5,13 @@ import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.Achievements;
+import com.example.app.game.Shown;
+import com.example.app.game.World;
 
 import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -23,10 +27,14 @@ public final class AchievementsPanel {
     private AchievementsPanel() {
     }
 
-    public static void draw(App app, Gfx g, Runnable close) {
+    /** w: the run it is opened over, null on the title screen. */
+    public static void draw(App app, Gfx g, World w, Runnable close) {
         int sw = app.screenWidth, sh = app.screenHeight;
         Achievements a = Achievements.get();
         Achievements.Id[] all = Achievements.Id.values();
+        boolean locked = Shown.is("show.achievements_locked", w), dates = Shown.is("show.achievements_date", w);
+        boolean how = Shown.is("show.achievements_how", w);
+        List<Achievements.Id> list = Arrays.stream(all).filter(id -> locked || a.has(id)).toList();
         // Rows of 42 px, tighter when they would not fit the screen (21 achievements: 39 px)
         int rows = (all.length + 1) / 2, rowH = Math.min(42, (sh - 76 - 56 - 12) / rows), colW = 352;
         int pw = 2 * colW + 36, ph = 76 + rows * rowH + 56, px = (sw - pw) / 2, py = Math.max(6, (sh - ph) / 2);
@@ -34,8 +42,8 @@ public final class AchievementsPanel {
         Ui.text(g, "Achievements", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         Ui.textRight(g, a.count() + " / " + all.length + " earned (for every save)", px + pw - 20, py + 36, TextStyle.SMALL_BOLD,
                 a.count() > 0 ? Ui.GOLD : Ui.MUTED);
-        for (int i = 0; i < all.length; i++) {
-            Achievements.Id id = all[i];
+        for (int i = 0; i < list.size(); i++) {
+            Achievements.Id id = list.get(i);
             boolean on = a.has(id);
             int x = px + 14 + (i / rows) * (colW + 8), y = py + 60 + (i % rows) * rowH;
             g.setColor(on ? EARNED : LOCKED);
@@ -47,9 +55,11 @@ public final class AchievementsPanel {
             } else {
                 g.fillOval(x + 12, y + 12, 12, 12);
             }
-            String title = id.title + (on ? "   " + DATE.format(new Date(a.earnedAt(id))) : "");
+            String title = id.title + (on && dates ? "   " + DATE.format(new Date(a.earnedAt(id))) : "");
             Ui.text(g, Ui.fit(g, title, TextStyle.SMALL_BOLD, colW - 46), x + 36, y + 16, TextStyle.SMALL_BOLD, on ? Ui.GOLD : Ui.TEXT);
-            Ui.text(g, Ui.fit(g, id.description, TextStyle.SMALL, colW - 46), x + 36, y + 31, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
+            if (how) {
+                Ui.text(g, Ui.fit(g, id.description, TextStyle.SMALL, colW - 46), x + 36, y + 31, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
+            }
         }
         Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 48, 160, 38, "Close", true, close);
     }

@@ -68,6 +68,29 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M187 | v5.4.33 | The debug panel opens over the pause menu | Done |
 | M188 | v5.4.34 | The order to attack makes no enemy by itself, 10 s to answer a challenge | Done |
 | M189 | v5.4.35 | A hero's last level is 20, x9 power, about an hour of farming | Done |
+| M190 | v5.4.36 | The UI editor has a tab per menu and says when each one opens | Done |
+
+## M190 — v5.4.36: the UI editor has a tab per menu and says when each one opens
+
+The user: "there is missing parameters in the ui editor : for example "What Shows When", missing when we can see the leaderboard (L) [...] i want
+to be able to edit that too. Make editors more relevant (at least the ui editor)", then "why not a bestiary tab, a heroe tab too", "each menu should
+have its tab".
+
+- **A tab per menu**: Leaderboard, Bestiary, Heroes, World map, Shop, Camp, Talk, Achievements, Pause. The first line says when the menu opens, the
+  next ones when each column or part shows. The leaderboard's rule existed, 8th line of a flat list with `hut f10 f12` for labels: it now comes first.
+- **84 rules instead of 19**: the HUD line by line, what the maps mark, names, bubbles and health bars over the creatures and rivals. The shop, the
+  camp and a talk keep needing the merchants, the hut or the rival: rules of the game, not of the editor.
+- **12 more colours**: the HUD's bars, slots and abilities.
+- **A clearer form**: "at a camp hut", "with F10", "never shows" in plain words; the other ticks turn grey under "always"; Find greys the tabs
+  without a match and names the ones that have some.
+- A menu whose rule stops holding closes, and its key hint and pause menu button go away with it.
+- As shipped, nothing changes in the game.
+
+**Checks:** `gradlew check`: 56 rule tests (three new: each menu follows its rule, the file has every rule the game reads, the words) and 14 editor checks
+(six new). The code broken in four ways, one at a time, in a copy: a test failed each time. Against 5.4.35, on the same seeded world: 36 pictures (every menu, the maps, the
+HUD, with and without F10) and 12 of a boss fight and Endless are the same to the pixel, but for the frame time F10 writes; `tools/bench/same.sh`: six
+games, every checksum the same. Every rule on never, then on always: nothing breaks. The editor drawn without its window: every tab fits
+without scrolling. Not tested: a real play session, the editor used by hand, the seconds before a called boss drawn old against new.
 
 ## M189 — v5.4.35: a hero's last level is 20, x9 power, about an hour of farming
 

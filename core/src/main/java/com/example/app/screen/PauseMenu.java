@@ -8,6 +8,7 @@ import com.example.app.core.Ui;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.RunStats;
 import com.example.app.game.SaveData;
+import com.example.app.game.Shown;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 
@@ -44,10 +45,11 @@ final class PauseMenu {
             controls.draw(app, g);
             return;
         }
-        boolean rivals = run.hasLeaderboard();
+        boolean rivals = run.hasLeaderboard() && Shown.is("show.pause_leaderboard", world), time = Shown.is("show.pause_time", world);
         AdventureMode adventure = world.mode instanceof AdventureMode a ? a : null;
-        int cx = width / 2, x = cx - WIDTH / 2, timeH = adventure != null ? 22 : 0;
-        Ui.panel(g, cx - 170, 110, 340, (rivals ? 412 : 356) + timeH, Ui.PANEL_SEE);
+        int cx = width / 2, x = cx - WIDTH / 2, timeH = adventure != null && time ? 22 : 0;
+        boolean keys = Shown.is("show.pause_keys", world);
+        Ui.panel(g, cx - 170, 110, 340, (rivals ? 412 : 356) + timeH - (keys ? 0 : 24), Ui.PANEL_SEE);
         Ui.textCentered(g, "Paused", cx, 160, TextStyle.H1, Ui.GOLD);
         int y = 190;
         button(g, x, y, WIDTH, "Resume", true, run::closeMenu);
@@ -64,8 +66,11 @@ final class PauseMenu {
             });
         }
         y += STEP;
-        button(g, x, y, 108, "Controls", true, controls::open);
-        button(g, x + 114, y, 146, "Achievements", true, run::showAchievements);
+        boolean achievements = run.hasAchievements();
+        button(g, x, y, achievements ? 108 : WIDTH, "Controls", true, controls::open);
+        if (achievements) {
+            button(g, x + 114, y, 146, "Achievements", true, run::showAchievements);
+        }
         y += STEP;
         if (adventure != null && adventure.canEndCycle()) {
             // The Ember Dragon fell during this run: ending it starts the next cycle
@@ -85,13 +90,15 @@ final class PauseMenu {
             y += STEP;
         }
         y += 24;
-        if (adventure != null) {
+        if (timeH > 0) {
             Ui.textCentered(g, "Time played in this save: " + RunStats.formatDuration(adventure.totalPlayTime()), cx, y,
                     TextStyle.SMALL_BOLD, Ui.TEXT);
             y += timeH;
         }
-        Ui.textCentered(g, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH), cx,
-                y, TextStyle.SMALL, Ui.MUTED);
+        if (keys) {
+            Ui.textCentered(g, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH), cx,
+                    y, TextStyle.SMALL, Ui.MUTED);
+        }
     }
 
     private void button(Gfx g, int x, int y, int w, String label, boolean enabled, Runnable does) {

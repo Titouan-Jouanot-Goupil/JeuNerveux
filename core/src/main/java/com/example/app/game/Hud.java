@@ -18,38 +18,54 @@ import java.util.Locale;
  */
 public final class Hud {
 
-    private static final Rgb HP = Rgb.of(210, 50, 50);
-    private static final Rgb HP_BACK = Rgb.of(60, 20, 20, 220);
-    private static final Rgb XP = Rgb.of(110, 170, 255);
-    private static final Rgb XP_BACK = Rgb.of(20, 30, 60, 220);
-    private static final Rgb DASH = Rgb.of(170, 210, 255);
-    private static final Rgb ARMY = Rgb.of(140, 255, 150);
     private static final Rgb NIGHT_TEXT = Rgb.of(150, 170, 255);
     private static final Rgb SUN = Rgb.of(255, 210, 80);
     private static final Rgb MOON = Rgb.of(215, 225, 255);
     private static final Rgb MOON_SHADOW = Rgb.of(26, 30, 40);
-    private static final Rgb HERO_OK = Rgb.of(90, 190, 90);
-    private static final Rgb HERO_HURT = Rgb.of(230, 160, 50);
 
-    private static final Rgb[] ABILITY_COLORS = {Rgb.of(110, 230, 140), Rgb.of(255, 130, 60), Rgb.of(140, 190, 255)};
-    private static final Rgb SLOT = Rgb.of(25, 30, 42, 220);
     private static final Rgb COOLDOWN = Rgb.of(0, 0, 0, 170);
 
     private Hud() {
     }
 
-    /** Top of the HUD panel, its height, and the height of one hero row under it. */
-    private static final int PANEL_Y = 10, PANEL_H = 124, ECONOMY_ROW = 18, HERO_ROW = 22;
+    /** Top of the HUD panel, its height with the health bar alone, and the height of one hero row under it. */
+    private static final int PANEL_Y = 10, PANEL_H = 39, HERO_ROW = 22;
 
-    /** Height of the HUD panel: one more row (season and gold) in modes with an economy. */
+    /** The lines of the stats panel under the health bar: its rule (Shown), the pixels it takes. */
+    private enum Line {
+        LEVEL("show.hud_level", 24), ARMY("show.hud_army", 22), KILLS("show.hud_kills", 21), DAY("show.hud_day", 18), GOLD("show.hud_gold", 18);
+
+        private final String rule;
+        private final int height;
+
+        Line(String rule, int height) {
+            this.rule = rule;
+            this.height = height;
+        }
+
+        /** Season and gold: only in modes with an economy. */
+        private boolean shows(World w) {
+            return (this != GOLD || w.mode.hasEconomy()) && Shown.is(rule, w);
+        }
+    }
+
     private static int panelH(World w) {
-        return PANEL_H + (w.mode.hasEconomy() ? ECONOMY_ROW : 0);
+        int h = PANEL_H;
+        for (Line l : Line.values()) {
+            h += l.shows(w) ? l.height : 0;
+        }
+        return h;
+    }
+
+    /** Top of the deployed heroes: under the stats panel, or in its place when it does not show. */
+    private static int heroesY(World w) {
+        return PANEL_Y + (Shown.is("show.hud_stats", w) ? panelH(w) + 6 : 0);
     }
 
     /** First free y on the left under the HUD panel and the deployed heroes (for the mode's own lines). */
     public static int belowPanel(World w) {
-        int n = w.heroes.deployedCount();
-        return PANEL_Y + panelH(w) + (n > 0 ? 6 + n * HERO_ROW + 8 : 0);
+        int n = Shown.is("show.hud_heroes", w) ? w.heroes.deployedCount() : 0;
+        return heroesY(w) + (n > 0 ? n * HERO_ROW + 8 : -6);
     }
 
     /** Deployed heroes under the panel: portrait, name and health bar, or the seconds before they come back. */
@@ -59,7 +75,7 @@ public final class Hud {
         if (n == 0) {
             return;
         }
-        int y = PANEL_Y + panelH(w) + 6;
+        int y = heroesY(w);
         Ui.panel(g, x, y, width, n * HERO_ROW + 8);
         int ry = y + 4;
         int bx = x + 112, bw = width - 122;
@@ -74,7 +90,7 @@ public final class Hud {
                     ? Ui.GOLD : Ui.MUTED);
             if (alive) {
                 double r = u.hpRatio();
-                Ui.bar(g, bx, ry + 4, bw, 14, r, r > 0.5 ? HERO_OK : r > 0.25 ? HERO_HURT : HP, HP_BACK);
+                Ui.bar(g, bx, ry + 4, bw, 14, r, r > 0.5 ? Ui.HERO_OK : r > 0.25 ? Ui.HERO_HURT : Ui.HEALTH, Ui.HEALTH_BACK);
                 if (Shown.is("show.health_numbers", w)) {
                     Ui.textCentered(g, Text.num(Math.max(0, u.hp)) + " / " + Text.num(u.maxHp), bx + bw / 2, ry + 16,
                             TextStyle.SMALL, Ui.WHITE);
@@ -95,10 +111,10 @@ public final class Hud {
         Abilities a = w.abilities;
         for (int i = 0; i < Abilities.COUNT; i++) {
             int x = x0 + i * (size + gap);
-            g.setColor(SLOT);
+            g.setColor(Ui.SLOT);
             g.fillRoundRect(x, y0, size, size, 10, 10);
             boolean unlocked = a.unlocked[i];
-            Rgb c = unlocked ? ABILITY_COLORS[i] : Rgb.of(90, 90, 100);
+            Rgb c = unlocked ? Ui.ABILITIES[i] : Rgb.of(90, 90, 100);
             drawIcon(g, i, x + size / 2, y0 + size / 2, c);
             if (!unlocked) {
                 g.setColor(0, 0, 0, 120);
@@ -133,7 +149,7 @@ public final class Hud {
         for (int i = 0; i < Item.SLOTS; i++) {
             Item it = Item.ofSlot(i);
             int x = x0 + i * (size + gap), n = save.count(it);
-            g.setColor(SLOT);
+            g.setColor(Ui.SLOT);
             g.fillRoundRect(x, y0, size, size, 8, 8);
             Rgb c = n > 0 ? ITEM_COLORS[i] : Rgb.of(85, 85, 95);
             drawItemIcon(g, i, x + size / 2, y0 + size / 2 + 1, c);
@@ -242,9 +258,10 @@ public final class Hud {
 
     /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font). */
     private static void drawKeys(Gfx g, World w) {
-        String panels = "[" + w.host.input.name(Action.HEROES) + "] Heroes   [" + w.host.input.name(Action.BESTIARY) + "] Bestiary";
-        String others = "[" + w.host.input.name(Action.MAP) + "] Map   [" + w.host.input.name(Action.PAUSE) + "] Pause";
-        String keys = panels + "   " + others;
+        String panels = keyHint(w, "show.heroes_menu", Action.HEROES, "Heroes") + keyHint(w, "show.bestiary_menu", Action.BESTIARY, "Bestiary");
+        String others = keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
+        String keys = panels + others;
+        panels = panels.stripTrailing();
         int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10) / 2;
         if (g.stringWidth(TextStyle.SMALL, keys) <= right - abilitiesRight - 8) {
             Ui.textRight(g, keys, right, w.host.screenHeight - 12, TextStyle.SMALL, Ui.MUTED);
@@ -253,6 +270,11 @@ public final class Hud {
         int line = g.ascent(TextStyle.SMALL) + g.descent(TextStyle.SMALL) + 4;
         Ui.textRight(g, panels, right, w.host.screenHeight - 8 - line, TextStyle.SMALL, Ui.MUTED);
         Ui.textRight(g, others, right, w.host.screenHeight - 8, TextStyle.SMALL, Ui.MUTED);
+    }
+
+    /** The key of a menu, nothing while its rule keeps it shut. */
+    private static String keyHint(World w, String rule, Action key, String menu) {
+        return Shown.is(rule, w) ? "[" + w.host.input.name(key) + "] " + menu + "   " : "";
     }
 
     public static void draw(Gfx g, World w) {
@@ -265,13 +287,13 @@ public final class Hud {
         if (Shown.is("show.hud_stats", w)) {
             drawStats(g, w, p, x, y, width);
         }
-        if (w.mode.hasEconomy() && Shown.is("show.hud_abilities", w)) {
+        if (w.mode.hasEconomy() && Shown.is("show.hud_items", w)) {
             drawItems(g, w, SaveData.get());
         }
         if (Shown.is("show.hud_heroes", w)) {
             drawHeroes(g, w, x, width);
         }
-        if (Shown.is("show.hud_abilities", w)) {
+        if (Shown.is("show.hud_dash", w)) {
             drawDash(g, w);
         }
         // The order about rival shamans (Adventure with bots): a button and its key
@@ -312,54 +334,73 @@ public final class Hud {
         Ui.panel(g, x, y, width, panelH(w));
 
         // Health: the bar only, its numbers with the debug mode's F10
-        Ui.bar(g, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
+        Ui.bar(g, x + 10, y + 10, width - 20, 16, p.hpRatio(), Ui.HEALTH, Ui.HEALTH_BACK);
         if (Shown.is("show.health_numbers", w)) {
             Ui.textCentered(g, Text.num(Math.max(0, p.hp)) + " / " + Text.num(p.maxHp), x + width / 2, y + 23,
                     TextStyle.SMALL_BOLD, Ui.WHITE);
         }
-
-        // Level and experience
-        Ui.text(g, "Lv " + w.level, x + 10, y + 46, TextStyle.BODY_BOLD, Ui.GOLD);
-        double need = w.xpForNext();
-        Ui.bar(g, x + 62, y + 35, width - 72, 12, w.xp / need, XP, XP_BACK);
-
-        // Army, heroes and time
-        Ui.text(g, "Army " + w.army.size() + "/" + w.army.cap, x + 10, y + 70, TextStyle.BODY_BOLD, ARMY);
-        Ui.text(g, "Heroes " + w.heroes.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED, x + 120, y + 70, TextStyle.BODY_BOLD, Ui.GOLD);
-        Ui.text(g, "Kills " + w.stats.kills, x + 10, y + 92, TextStyle.SMALL, Ui.MUTED);
-        Ui.textRight(g, RunStats.formatTime(w.stats.time), x + width - 10, y + 92, TextStyle.SMALL_BOLD, Ui.TEXT);
-
-        // Time of day (a day lasts 24 minutes; roaming elites come out at night only, Adventure)
-        if (w.mode.hasDayNight()) {
-            double h = w.clockHours();
-            boolean night = w.isNight();
-            drawSky(g, x + 18, y + 108, night);
-            Ui.text(g, String.format(Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113,
-                    TextStyle.SMALL_BOLD, Ui.TEXT);
-            Ui.textRight(g, night ? w.mode.nightLabel() : "Day", x + width - 10, y + 113, TextStyle.SMALL, night ? NIGHT_TEXT : Ui.MUTED);
+        int base = y + 46;
+        for (Line l : Line.values()) {
+            if (l.shows(w)) {
+                drawLine(g, w, l, x, base, x + width - 10);
+                base += l.height;
+            }
         }
+    }
 
-        // Season and gold (Adventure)
-        if (w.mode.hasEconomy()) {
-            SaveData save = SaveData.get();
-            int season = Weather.seasonOf(save.calendar);
-            Ui.text(g, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, TextStyle.SMALL_BOLD,
-                    WeatherRenderer.TEXT[season]);
-            String gold = "Gold " + (int) save.gold;
-            int coinX = x + width - 10 - g.stringWidth(TextStyle.SMALL_BOLD, gold) - 15;
-            g.setColor(Ui.GOLD);
-            g.fillOval(coinX, y + 121, 10, 10);
-            g.setColor(GOLD_DARK);
-            g.drawOval(coinX, y + 121, 10, 10);
-            Ui.textRight(g, gold, x + width - 10, y + 131, TextStyle.SMALL_BOLD, Ui.GOLD);
+    /** A line of the stats panel, from x + 10 to right, its text standing on y. */
+    private static void drawLine(Gfx g, World w, Line line, int x, int y, int right) {
+        switch (line) {
+            case LEVEL -> {
+                Ui.text(g, "Lv " + w.level, x + 10, y, TextStyle.BODY_BOLD, Ui.GOLD);
+                Ui.bar(g, x + 62, y - 11, right - x - 62, 12, w.xp / w.xpForNext(), Ui.XP, Ui.XP_BACK);
+            }
+            case ARMY -> {
+                Ui.text(g, "Army " + w.army.size() + "/" + w.army.cap, x + 10, y, TextStyle.BODY_BOLD, Ui.ARMY);
+                Ui.text(g, "Heroes " + w.heroes.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED, x + 120, y, TextStyle.BODY_BOLD, Ui.GOLD);
+            }
+            case KILLS -> {
+                Ui.text(g, "Kills " + w.stats.kills, x + 10, y, TextStyle.SMALL, Ui.MUTED);
+                Ui.textRight(g, RunStats.formatTime(w.stats.time), right, y, TextStyle.SMALL_BOLD, Ui.TEXT);
+            }
+            case DAY -> drawDay(g, w, x, y, right);
+            case GOLD -> drawGold(g, x, y, right);
         }
+    }
+
+    /** Time of day (a day lasts 24 minutes; roaming elites come out at night only, Adventure). */
+    private static void drawDay(Gfx g, World w, int x, int y, int right) {
+        if (!w.mode.hasDayNight()) {
+            return;
+        }
+        double h = w.clockHours();
+        boolean night = w.isNight();
+        drawSky(g, x + 18, y - 5, night);
+        Ui.text(g, String.format(Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y,
+                TextStyle.SMALL_BOLD, Ui.TEXT);
+        Ui.textRight(g, night ? w.mode.nightLabel() : "Day", right, y, TextStyle.SMALL, night ? NIGHT_TEXT : Ui.MUTED);
+    }
+
+    /** Season and gold (Adventure). */
+    private static void drawGold(Gfx g, int x, int y, int right) {
+        SaveData save = SaveData.get();
+        int season = Weather.seasonOf(save.calendar);
+        Ui.text(g, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y, TextStyle.SMALL_BOLD,
+                WeatherRenderer.TEXT[season]);
+        String gold = "Gold " + (int) save.gold;
+        int coinX = right - g.stringWidth(TextStyle.SMALL_BOLD, gold) - 15;
+        g.setColor(Ui.GOLD);
+        g.fillOval(coinX, y - 10, 10, 10);
+        g.setColor(GOLD_DARK);
+        g.drawOval(coinX, y - 10, 10, 10);
+        Ui.textRight(g, gold, right, y, TextStyle.SMALL_BOLD, Ui.GOLD);
     }
 
     /** Dash cooldown (bottom left). */
     private static void drawDash(Gfx g, World w) {
         int dx = 14, dy = w.host.screenHeight - 30;
         double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
-        Ui.bar(g, dx, dy, 90, 10, ready, DASH, Rgb.of(30, 40, 60, 200));
+        Ui.bar(g, dx, dy, 90, 10, ready, Ui.DASH, Rgb.of(30, 40, 60, 200));
         Ui.text(g, ready >= 1 ? "Dash [" + w.host.input.name(Action.DASH) + "]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1
                 ? Ui.WHITE : Ui.MUTED);
     }

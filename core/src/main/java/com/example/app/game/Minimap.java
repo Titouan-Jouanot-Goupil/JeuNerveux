@@ -57,10 +57,26 @@ public final class Minimap {
     private int mode;           // 0 minimap, 1 world map, 2 hidden
     public boolean visible = true;
 
-    public void cycle() {
-        mode = (mode + 1) % 3;
+    /** What the maps mark, by the rules of ui.properties (Shown); read once a picture. */
+    private boolean marksArmy, marksRivals, marksBosses, marksHuts, marksMerchants;
+
+    private void readRules(World w) {
+        marksArmy = Shown.is("show.map_army", w);
+        marksRivals = Shown.is("show.map_rivals", w);
+        marksBosses = Shown.is("show.map_bosses", w);
+        marksHuts = Shown.is("show.map_huts", w);
+        marksMerchants = Shown.is("show.map_merchants", w);
+    }
+
+    /** Minimap, world map (when it may show), nothing. */
+    public void cycle(boolean worldMap) {
+        mode = mode == 0 && !worldMap ? 2 : (mode + 1) % 3;
         visible = mode != 2;
         recentre = true;     // the world map opens on the shaman
+    }
+
+    public void closeWorldMap() {
+        mode = 0;
     }
 
     public boolean isWorldMap() {
@@ -256,8 +272,11 @@ public final class Minimap {
     private static void drawSpots(Gfx g, World w, double ox, double oy, double scale, boolean names) {
         var tm = w.host.tileM;
         WorldInfo info = tm.regions.info;
-        if (names) {
+        if (names && Shown.is("show.map_zone_names", w)) {
             drawBosses(g, w, ox, oy, scale, true);      // the zones' names, under every mark
+        }
+        if (!Shown.is("show.map_bosses", w)) {
+            return;
         }
         for (List<WorldInfo.Gate> list : List.of(info.gates, info.lairs)) {
             for (WorldInfo.Gate gate : list) {
@@ -468,6 +487,7 @@ public final class Minimap {
             return;
         }
         refresh(g, w);
+        readRules(w);
         if (mode == 1) {
             drawWorldMap(g, w);
             return;
@@ -500,7 +520,7 @@ public final class Minimap {
             drawSpots(g, w, x0 - srcX * scale, y0 - srcY * scale, scale, false);
         }
         for (BotShaman b : w.bots) {
-            if (b.unit != null && !b.dead && inSight(w, b.unit)) {
+            if (marksRivals && b.unit != null && !b.dead && inSight(w, b.unit)) {
                 drawRival(g, w, b, v.x(b.unit.x), v.y(b.unit.y), 3, false);
             }
         }
@@ -511,7 +531,7 @@ public final class Minimap {
         }
         if (w.mode instanceof AdventureMode adv) {
             drawHuts(g, adv, v, 3);
-            if (w.player != null) {
+            if (w.player != null && marksMerchants) {
                 drawFlyers(g, w, adv, v);
             }
         }
@@ -528,6 +548,9 @@ public final class Minimap {
     /** A creature on the minimap: the player's side, a rival's in its colour, wild bosses and elites. */
     private void drawUnit(Gfx g, Unit u, View v) {
         int x = v.x(u.x), y = v.y(u.y);
+        if (!(u.team == Unit.TEAM_PLAYER ? marksArmy : u.bot != null ? marksRivals : marksBosses)) {
+            return;
+        }
         if (u.team == Unit.TEAM_PLAYER || u.bot != null) {
             g.setColor(u.team != Unit.TEAM_PLAYER ? u.bot.color : u.hero ? HERO : ARMY);
             g.fillRect(x - 1, y - 1, 2, 2);
@@ -547,7 +570,7 @@ public final class Minimap {
 
     /** Camp huts (heroes are changed there). */
     private void drawHuts(Gfx g, AdventureMode adv, View v, int size) {
-        for (double[] h : adv.huts()) {
+        for (double[] h : marksHuts ? adv.huts() : List.<double[]>of()) {
             drawHutMark(g, v.x(h[0]), v.y(h[1]), size);
         }
     }
@@ -600,14 +623,20 @@ public final class Minimap {
         mapTitle(g, w);
         g.clipRect(x0, y0, frameW, frameH);
         if (tm.isStreamed()) {
-            drawGates(g, w, ox, oy, scale);
+            if (Shown.is("show.map_gates", w)) {
+                drawGates(g, w, ox, oy, scale);
+            }
             drawSpots(g, w, ox, oy, scale, true);
             if (w.mode instanceof AdventureMode adv) {
                 drawHuts(g, adv, v, 4);
-                drawRoosts(g, adv.merchants(), ox, oy, scale);
+                if (marksMerchants) {
+                    drawRoosts(g, adv.merchants(), ox, oy, scale);
+                }
             }
         }
-        drawRivals(g, w, v);
+        if (marksRivals) {
+            drawRivals(g, w, v);
+        }
         if (showAll()) {
             int shown = drawAllUnits(g, w, ox, oy, scale, 0, 0, true);
             Ui.text(g, "Debug (F10): all " + shown + " creatures shown", x0 + 8, y0 + 16, TextStyle.SMALL_BOLD, Ui.GOLD);
@@ -644,7 +673,9 @@ public final class Minimap {
         int hintX = frameX + frameW - g.stringWidth(TextStyle.SMALL, hint);
         // A wider font (libGDX's pixel font): the title smaller rather than over the hint
         Ui.text(g, title, frameX, frameY - 8, Ui.fitting(g, title, hintX - frameX - 8, TextStyle.H2, TextStyle.BODY_BOLD), Ui.GOLD);
-        Ui.text(g, hint, hintX, frameY - 8, TextStyle.SMALL, Ui.MUTED);
+        if (Shown.is("show.map_hint", w)) {
+            Ui.text(g, hint, hintX, frameY - 8, TextStyle.SMALL, Ui.MUTED);
+        }
     }
 
     /** Gates once seen or glimpsed: route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens. */

@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.35.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.36.jar
 ```
 
 ### Launch options
@@ -300,7 +300,9 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
 - The menus over the game are see-through, one at a time, and hide the HUD. The heroes, bestiary and leaderboard keep the game
   running; pause, shop, talk and camp upgrades stop it.
 - **No number without the debug overlays (F10)**: damage, heals, health and attack values, the power column and the species' wild
-  strength show only then. When each part shows is a rule of `ui.properties` (`game.Shown`).
+  strength show only then.
+- When each menu opens, and when each of its parts, of the HUD and of the maps' marks shows, is a rule of `ui.properties`
+  (`game.Shown`), a tab per menu in the UI editor. A new part gets its rule in both: a test compares them.
 - 21 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
 
 ### Balance
@@ -317,7 +319,7 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 5.4.32, 36 rivals, median | 32 | 55 | 76 | 99 | 106 | 136 | 205 | 205 | 261 | 329 |
 | Now (5.4.35, heroes at x9 in an hour, 18 rivals, median) | 24 | 47 | 77 | 95 | 94 | 119 | 108 | 132 | 129 | 99 |
 
-With 5.4.35's heroes the dragon falls after 13.9 to 17.7 hours, 15.4 in the middle, and the last zones no longer get harder: to be tuned
+With 5.4.35's heroes the dragon falls after 13.4 to 19.1 hours (36 rivals), 15.2 in the middle, and the last zones no longer get harder: to be tuned
 again when the user says so.
 
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
@@ -374,7 +376,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.35.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.36.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -475,7 +477,7 @@ editor, reusable in other projects. A project says what an editor edits in a `.p
 | Editor | Edits | Open it |
 |---|---|---|
 | World map | `maps/world.png`, painted with the legend of "World from a picture" | `.\gradlew.bat :editors:worldMap` |
-| UI | `ui.properties`: menu colours, text sizes, when each part shows (always, at a hut, F10, F12, never) | `.\gradlew.bat :editors:ui` |
+| UI | `ui.properties`: when each menu opens and each part shows (always, at a hut, F10, F12, never), a tab per menu; colours, text sizes | `.\gradlew.bat :editors:ui` |
 | Balance | `creatures.csv` as a table, `balance.properties` (packs, elites, Endless waves) | `.\gradlew.bat :editors:balance` |
 | Tile maps | The title screen's and the arena's maps | `.\gradlew.bat :editors:tileMaps` |
 
@@ -507,7 +509,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.35.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.36.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -515,7 +517,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.4.35.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.4.36.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -570,7 +572,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.35.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.36.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -605,7 +607,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.4.35.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.4.36.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

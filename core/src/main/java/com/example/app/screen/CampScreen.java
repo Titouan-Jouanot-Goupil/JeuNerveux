@@ -7,6 +7,7 @@ import com.example.app.core.Ui;
 import com.example.app.game.Camp;
 import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
+import com.example.app.game.Shown;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.world.WorldBuilder;
@@ -83,6 +84,7 @@ public class CampScreen implements Screen {
     static void drawUpgradeRows(App app, Gfx g, int x, int y, int rw, World run, Consumer<Upgrade> bought) {
         SaveData save = SaveData.get();
         int rowH = 31;
+        boolean effects = run == null || Shown.is("show.camp_effects", run);
         for (Upgrade u : Upgrade.values()) {
             int rank = save.rank(u);
             boolean maxed = rank >= u.maxRank;
@@ -91,7 +93,9 @@ public class CampScreen implements Screen {
             Ui.text(g, u.displayName, x + 10, y + 20, TextStyle.BODY_BOLD, Ui.TEXT);
             // Rank pips (narrower for upgrades with many ranks)
             int pipX = x + 420;
-            Ui.text(g, Ui.fit(g, u.description, TextStyle.SMALL, pipX - 6 - (x + 116)), x + 116, y + 20, TextStyle.SMALL, Ui.MUTED);
+            if (effects) {
+                Ui.text(g, Ui.fit(g, u.description, TextStyle.SMALL, pipX - 6 - (x + 116)), x + 116, y + 20, TextStyle.SMALL, Ui.MUTED);
+            }
             int step = Math.min(15, 170 / Math.max(1, u.maxRank)), pip = Math.max(3, step - 3);
             for (int i = 0; i < u.maxRank; i++) {
                 g.setColor(i < rank ? PIP_ON : PIP_OFF);

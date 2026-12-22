@@ -4,9 +4,13 @@ import com.example.app.Checks.Check;
 import com.example.app.core.DebugFlags;
 import com.example.app.core.DevMode;
 import com.example.app.core.Keys;
+import com.example.app.core.UiFile;
+import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
+
+import java.util.Map;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
@@ -96,5 +100,28 @@ final class MenuTest {
         same("heroes", "HEROES goes on", press(Keys.VK_H));
         w.endRun(false, "Run abandoned");
         isTrue("closed", press(Keys.VK_F9).startsWith("NONE"));
+    }
+
+    @Check("a menu opens where its rule says, the leaderboard too, and closes where it may not show")
+    void whereTheRuleSays() throws ReflectiveOperationException {
+        same("the leaderboard at the start's hut", "LEADERBOARD goes on", press(Keys.VK_L));
+        w.player.setPosition(w.player.x + 40 * w.ts, w.player.y);
+        same("closed away from the hut", "NONE goes on", press(Keys.VK_F9));
+        same("shut there", "NONE goes on", press(Keys.VK_L));
+        UiFile.apply(Map.of("show.leaderboard", "always", "show.heroes_menu", "never", "show.world_map", "hut"));
+        same("anywhere", "LEADERBOARD goes on", press(Keys.VK_L));
+        same("no heroes", "LEADERBOARD goes on", press(Keys.VK_H));
+        UiFile.apply(Map.of("show.leaderboard", "never", "show.world_map", "hut"));
+        same("closed by its new rule", "NONE goes on", press(Keys.VK_F9));
+        press(Keys.VK_M);
+        isTrue("no world map away from a hut", !Minimap.of(w).isWorldMap() && !Minimap.of(w).visible);
+        UiFile.apply(Map.of());
+        press(Keys.VK_M);
+        press(Keys.VK_M);
+        isTrue("the world map everywhere again", Minimap.of(w).isWorldMap());
+        UiFile.apply(Map.of("show.world_map", "hut"));
+        press(Keys.VK_F9);
+        isTrue("the minimap in its place", !Minimap.of(w).isWorldMap() && Minimap.of(w).visible);
+        UiFile.apply(Map.of());
     }
 }

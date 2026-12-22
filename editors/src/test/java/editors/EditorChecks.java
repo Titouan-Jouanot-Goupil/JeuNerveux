@@ -1,6 +1,7 @@
 package editors;
 
 import editors.common.OpenFiles;
+import editors.settings.SettingsChecks;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -14,7 +15,7 @@ public final class EditorChecks {
     private EditorChecks() {
     }
 
-    private static void check(String what, boolean ok) {
+    public static void check(String what, boolean ok) {
         System.out.println((ok ? "  ok    " : "  FAIL  ") + what);
         failed += ok ? 0 : 1;
     }
@@ -41,6 +42,7 @@ public final class EditorChecks {
         check("removed by another program", OpenFiles.changedOutside(f));
         check("no temporary file is left", !Files.exists(f.resolveSibling("a.properties.tmp")));
         check("a file never opened here is not asked about", !OpenFiles.changedOutside(Path.of("other.txt")));
+        SettingsChecks.run();
         System.out.println(failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }
