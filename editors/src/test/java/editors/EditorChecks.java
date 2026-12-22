@@ -2,6 +2,7 @@ package editors;
 
 import editors.common.OpenFiles;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -21,13 +22,20 @@ public final class EditorChecks {
     public static void main(String[] args) throws Exception {
         Path f = Files.createTempDirectory("editors").resolve("a.properties");
         Files.writeString(f, "k=1\n");
-        OpenFiles.opened(f);
+        OpenFiles.read(f, Files::readString);
         check("a file nobody touched may be written", !OpenFiles.changedOutside(f) && OpenFiles.mayWrite(null, f));
         OpenFiles.write(f, "k=2\n".getBytes());
         check("the editor's own save is not a change from outside", !OpenFiles.changedOutside(f));
         Files.writeString(f, "k=33\n");
         check("another program's change is seen", OpenFiles.changedOutside(f));
-        OpenFiles.opened(f);
+        try {
+            OpenFiles.read(f, p -> {
+                throw new IOException("not text");
+            });
+        } catch (IOException refused) {
+            check("a file that could not be read again is still asked about", OpenFiles.changedOutside(f));
+        }
+        OpenFiles.read(f, Files::readString);
         check("read again, it is known", !OpenFiles.changedOutside(f));
         Files.delete(f);
         check("removed by another program", OpenFiles.changedOutside(f));

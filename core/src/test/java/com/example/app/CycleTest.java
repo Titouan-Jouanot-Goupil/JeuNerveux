@@ -21,7 +21,9 @@ final class CycleTest {
 
     /** Both rivals far on, a run ended. */
     private static World played(SaveData save, boolean dragonBeaten) {
-        World w = HeadlessApp.adventure(save).world();
+        HeadlessApp app = HeadlessApp.adventure(save);
+        World w = app.world();
+        app.steps(8 * 60);            // the rivals' save of every 10 seconds falls in the end's animation
         for (BotShaman b : w.bots) {
             b.level = 60;
             b.gold = 5000;
@@ -30,7 +32,8 @@ final class CycleTest {
         w.bots.get(0).beatenByYou = true;
         w.level = 70;
         save.cycleWon = dragonBeaten;
-        w.commitRun();
+        w.endRun(dragonBeaten, "The end");
+        app.steps(4 * 60);
         return HeadlessApp.adventure(save).world();
     }
 

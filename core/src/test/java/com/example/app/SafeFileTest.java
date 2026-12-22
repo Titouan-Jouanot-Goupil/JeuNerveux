@@ -61,6 +61,32 @@ final class SafeFileTest {
         same("once let go", "k=3\n", Files.readString(file));
     }
 
+    @Check("a file held for a moment by another program is waited for, not taken for a damaged one")
+    void waited() throws Exception {
+        write("k=1\n");
+        write("k=2\n");
+        try (RandomAccessFile other = new RandomAccessFile(file.toFile(), "rw")) {
+            var lock = other.getChannel().lock();
+            Thread letGo = new Thread(() -> {
+                try {
+                    Thread.sleep(50);
+                    lock.release();
+                } catch (IOException | InterruptedException e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            letGo.start();
+            same("the file, not its backup", "2", SafeFile.properties(file).getProperty("k"));
+            letGo.join();
+        }
+    }
+
+    @Check("a file edited by hand without its last line's end is read, unless there is a backup")
+    void byHand() throws IOException {
+        Files.writeString(file, "k=1\nl=2");
+        same("read", "2", SafeFile.properties(file).getProperty("l"));
+    }
+
     @Check("a damaged file is replaced by its backup")
     void damaged() throws IOException {
         write("k=1\n");

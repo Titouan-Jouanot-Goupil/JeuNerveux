@@ -133,10 +133,12 @@ final class Table {
     }
 
     static Table read(EditorConfig c) throws IOException {
-        Path file = c.path("file");
+        return OpenFiles.read(c.path("file"), file -> parse(c, file));
+    }
+
+    private static Table parse(EditorConfig c, Path file) throws IOException {
         String sep = c.get("separator", ",");
         String comment = c.get("comment", "#");
-        OpenFiles.opened(file);
         String text = Files.readString(file, StandardCharsets.UTF_8);
         List<String> lines = new ArrayList<>(List.of(text.split("\r?\n", -1)));
         boolean endsWithNewline = !lines.isEmpty() && lines.getLast().isEmpty();

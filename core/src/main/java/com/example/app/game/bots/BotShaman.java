@@ -1454,7 +1454,7 @@ public final class BotShaman {
     }
 
     private void autosave(double dt) {
-        if ((autosave -= dt) > 0) {
+        if (w.ending || (autosave -= dt) > 0) {     // the run's end is saved: a new cycle may have made it start again
             return;
         }
         autosave = 10;

@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileSystemException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Properties;
@@ -54,12 +55,16 @@ public final class SafeFile {
         replace(next, file);
     }
 
-    /** The keys of a file written by {@link #write}, or of its backup if it is damaged or gone; empty when there is neither. */
+    /**
+     * The keys of a file written by {@link #write}, or of its backup if it is damaged or gone; empty when there is neither.
+     * Without a backup, a file that only lacks the end of its last line (edited by hand) is read as it is.
+     */
     public static Properties properties(Path file) {
-        for (Path p : new Path[]{file, beside(file, BACKUP)}) {
+        Path backup = beside(file, BACKUP);
+        for (Path p : new Path[]{file, backup}) {
             try {
                 if (Files.exists(p)) {
-                    return read(p);
+                    return read(p, p.equals(backup) || Files.exists(backup));
                 }
             } catch (IOException | RuntimeException e) {
                 System.err.println("Could not read " + p.getFileName() + ": " + e);
@@ -70,14 +75,43 @@ public final class SafeFile {
 
     /** The keys of a file; an IOException if it is empty, full of zeros or cut in a line (a power cut while it was written). */
     public static Properties read(Path file) throws IOException {
-        byte[] bytes = Files.readAllBytes(file);
+        return read(file, true);
+    }
+
+    private static Properties read(Path file, boolean whole) throws IOException {
+        byte[] bytes = bytes(file);
         String text = new String(bytes, StandardCharsets.ISO_8859_1);
-        if (text.isBlank() || text.indexOf('\0') >= 0 || !text.endsWith("\n")) {
+        if (text.isBlank() || text.indexOf('\0') >= 0 || whole && !text.endsWith("\n")) {
             throw new IOException(file.getFileName() + " is damaged (" + bytes.length + " bytes)");
         }
         Properties keys = new Properties();
         keys.load(new StringReader(text));
         return keys;
+    }
+
+    /** A file's content, asked again when another program holds it. */
+    private static byte[] bytes(Path file) throws IOException {
+        for (int i = 1; ; i++) {
+            try {
+                return Files.readAllBytes(file);
+            } catch (NoSuchFileException e) {
+                throw e;
+            } catch (IOException e) {
+                waitOrGiveUp(i, e);
+            }
+        }
+    }
+
+    private static void waitOrGiveUp(int tries, IOException e) throws IOException {
+        if (tries == TRIES) {
+            throw e;
+        }
+        try {
+            Thread.sleep(WAIT_MS);
+        } catch (InterruptedException stop) {
+            Thread.currentThread().interrupt();
+            throw e;
+        }
     }
 
     /** The file named like this one plus an ending, in the same folder. */
@@ -94,15 +128,7 @@ public final class SafeFile {
                 Files.move(next, file, StandardCopyOption.REPLACE_EXISTING);
                 return;
             } catch (FileSystemException e) {
-                if (i == TRIES) {
-                    throw e;
-                }
-                try {
-                    Thread.sleep(WAIT_MS);
-                } catch (InterruptedException stop) {
-                    Thread.currentThread().interrupt();
-                    throw e;
-                }
+                waitOrGiveUp(i, e);
             }
         }
     }

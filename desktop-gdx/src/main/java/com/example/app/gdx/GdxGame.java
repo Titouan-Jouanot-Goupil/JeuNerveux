@@ -99,11 +99,10 @@ final class GdxGame extends ApplicationAdapter {
      */
     private void stopped(Throwable e) {
         Path file = CrashFile.write(e);
-        String kept = "Your progress was saved.";
+        String kept = "";
         try {
-            app.onWindowClosing();
-            if (SaveData.writeFailed()) {
-                kept = "The last automatic save is kept.";
+            if (app.onWindowClosing()) {
+                kept = SaveData.writeFailed() ? "The last automatic save is kept." : "Your progress was saved.";
             }
         } catch (RuntimeException | Error again) {
             again.printStackTrace();

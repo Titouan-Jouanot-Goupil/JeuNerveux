@@ -129,8 +129,9 @@ public class SaveSlotsScreen implements Screen {
 
         Ui.button(g, app.keyH, bx - dw - 8, by, dw, bh, "Delete", active, () -> confirmDelete = slot);
         Ui.button(g, app.keyH, bx, by, bw, bh, s.run != null ? "Continue" : "Play", active, () -> {
-            SaveData.select(slot);
-            if (s.run != null) {
+            if (SaveData.select(slot) == null) {
+                reload();                      // it can no longer be read: shown as it is now
+            } else if (s.run != null) {
                 app.startAdventure();          // back where the run was saved
             } else {
                 app.setScreen(new CampScreen(app));

@@ -6,6 +6,7 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.RunStats;
+import com.example.app.game.SaveData;
 import com.example.app.game.World;
 
 import java.util.ArrayList;
@@ -68,6 +69,10 @@ public class RunEndScreen implements Screen {
         boolean adventure = world.mode.banksEssence();
         if (adventure) {
             Ui.textCentered(g, "Spirit Essence +" + world.stats.essence, cx, py + ph - 92, TextStyle.H2, Ui.ESSENCE);
+        }
+
+        if (adventure && SaveData.writeFailed()) {
+            Ui.textCenteredFit(g, "The game could not be saved. Is the disk full?", cx, py + ph + 24, pw, TextStyle.BODY_BOLD, Rgb.of(235, 90, 80));
         }
 
         int buttons = adventure ? 3 : 2;

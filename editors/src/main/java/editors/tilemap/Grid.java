@@ -44,7 +44,10 @@ final class Grid {
     }
 
     static Grid read(Path file, String cellSep, String layerSep) throws IOException {
-        OpenFiles.opened(file);
+        return OpenFiles.read(file, f -> parse(f, cellSep, layerSep));
+    }
+
+    private static Grid parse(Path file, String cellSep, String layerSep) throws IOException {
         String text = Files.readString(file, StandardCharsets.UTF_8);
         List<String> lines = new ArrayList<>();
         for (String l : text.split("\r?\n", -1)) {

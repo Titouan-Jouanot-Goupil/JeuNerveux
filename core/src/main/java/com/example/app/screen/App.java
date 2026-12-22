@@ -185,16 +185,20 @@ public abstract class App implements Host.Display {
         }
     }
 
-    /** Window closed during a run: an adventure is saved to continue later, other modes keep their rewards. */
-    public void onWindowClosing() {
-        Screen s = screen;
-        if (s instanceof PlayScreen ps) {
-            if (ps.world.mode.canSaveRun() && !ps.world.ending) {
-                ps.world.mode.saveRun();
-            } else {
-                ps.world.commitRun();
-            }
+    /**
+     * Window closed during a run: an adventure is saved to continue later, other modes keep their rewards. False when there was
+     * no run to keep.
+     */
+    public boolean onWindowClosing() {
+        if (!(screen instanceof PlayScreen ps)) {
+            return false;
         }
+        if (ps.world.mode.canSaveRun() && !ps.world.ending) {
+            ps.world.mode.saveRun();
+        } else {
+            ps.world.commitRun();
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ THE PLATFORM'S PART

@@ -137,7 +137,10 @@ final class Settings {
     }
 
     static Settings read(Path file) throws IOException {
-        OpenFiles.opened(file);
+        return OpenFiles.read(file, Settings::load);
+    }
+
+    private static Settings load(Path file) throws IOException {
         String text = Files.readString(file, StandardCharsets.UTF_8);
         Settings s = new Settings(file, new ArrayList<>(List.of(text.split("\r?\n", -1))));
         if (!s.lines.isEmpty() && s.lines.getLast().isEmpty()) {

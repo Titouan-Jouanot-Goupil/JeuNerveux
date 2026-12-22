@@ -145,6 +145,36 @@ final class SaveDataTest {
         same("the new save", 42, SaveData.peek(SLOT).level);
     }
 
+    @Check("any save that fails is told to the player at once, one time, and again after one that worked")
+    void toldOnce() throws IOException, ReflectiveOperationException {
+        SaveData s = SaveData.create(SLOT);
+        HeadlessApp app = HeadlessApp.adventure(s);
+        Path tmp = SafeFile.beside(file, SafeFile.NEW);
+        same("nothing to tell", 0, warnings(app));
+        for (int turn = 1; turn <= 2; turn++) {
+            Files.createDirectory(tmp);
+            try {
+                s.save();              // a purchase, a boss beaten: not the clock's save
+                same("told", 1, warnings(app));
+                s.save();
+                same("once", 0, warnings(app));
+            } finally {
+                Files.delete(tmp);
+            }
+            s.save();
+            same("nothing to tell again", 0, warnings(app));
+        }
+    }
+
+    /** One step of the game: 1 when it warned that it could not save. */
+    private static int warnings(HeadlessApp app) throws ReflectiveOperationException {
+        var title = app.world().mode.getClass().getDeclaredField("bannerTitle");
+        title.setAccessible(true);
+        title.set(app.world().mode, null);
+        app.steps(1);
+        return "The game could not be saved".equals(title.get(app.world().mode)) ? 1 : 0;
+    }
+
     @Check("a save from an older version (no end mark, no phoenix, no level) still opens")
     void olderSave() throws IOException {
         game();

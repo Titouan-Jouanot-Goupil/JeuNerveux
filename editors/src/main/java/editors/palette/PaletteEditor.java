@@ -150,8 +150,11 @@ public final class PaletteEditor {
         }
     }
 
-    private static BufferedImage read(Path f) throws IOException {
-        OpenFiles.opened(f);
+    private static BufferedImage read(Path file) throws IOException {
+        return OpenFiles.read(file, PaletteEditor::picture);
+    }
+
+    private static BufferedImage picture(Path f) throws IOException {
         BufferedImage img = ImageIO.read(f.toFile());
         if (img == null) {
             throw new IOException(f + " is not a picture");
@@ -248,7 +251,7 @@ public final class PaletteEditor {
             swatches.add(b);
             legendRows.add(b);
         }
-        swatches.getFirst().setSelected(true);
+        setColor(color);
         unknownLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         unknownLabel.setBorder(BorderFactory.createEmptyBorder(8, 4, 4, 4));
         legendRows.add(unknownLabel);
@@ -511,6 +514,7 @@ public final class PaletteEditor {
                 file = ch.getSelectedFile().toPath();
                 pic = p;
                 build();
+                refreshOverlay();
                 frame.revalidate();
                 SwingUtilities.invokeLater(canvas::fit);
             } catch (IOException e) {

@@ -3,11 +3,13 @@ package editors.common;
 import javax.swing.JOptionPane;
 import java.awt.Component;
 import java.io.IOException;
+import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.locks.LockSupport;
 
 /**
  * The files the editors opened: written in one step, through a temporary file, and never over what another program (a text
@@ -21,9 +23,17 @@ public final class OpenFiles {
     private OpenFiles() {
     }
 
-    /** Call right before reading the file. */
-    public static void opened(Path file) {
-        KNOWN.put(key(file), stamp(file));
+    /** Reads a file into what an editor shows. */
+    public interface Reader<T> {
+        T read(Path file) throws IOException;
+    }
+
+    /** Opens a file. When it cannot be read the editor keeps what it had, so what it knew of the file stays too. */
+    public static <T> T read(Path file, Reader<T> reader) throws IOException {
+        String now = stamp(file);           // before the reading: a change made meanwhile is seen later
+        T content = reader.read(file);
+        KNOWN.put(key(file), now);
+        return content;
     }
 
     /** Another program changed or removed the file since it was opened or saved here. */
@@ -41,9 +51,28 @@ public final class OpenFiles {
 
     public static void write(Path file, byte[] content) throws IOException {
         Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.write(tmp, content);
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        opened(file);
+        try {
+            Files.write(tmp, content);
+            replace(tmp, file);
+        } finally {
+            Files.deleteIfExists(tmp);
+        }
+        KNOWN.put(key(file), stamp(file));
+    }
+
+    /** Puts the new file in place, tried again for a moment when another program (the running game, an antivirus) holds the old one. */
+    private static void replace(Path tmp, Path file) throws IOException {
+        for (int tries = 5; ; tries--) {
+            try {
+                Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                return;
+            } catch (FileSystemException e) {
+                if (tries == 1) {
+                    throw e;
+                }
+                LockSupport.parkNanos(30_000_000);
+            }
+        }
     }
 
     private static Path key(Path file) {

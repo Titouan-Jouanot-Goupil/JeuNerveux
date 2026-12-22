@@ -60,6 +60,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M179 | v5.4.25 | The giant methods cut into named steps, same game | Done |
 | M180 | v5.4.26 | Comments without history, clearer names | Done |
 | M181 | v5.4.27 | Shorter documentation that says what the game is today | Done |
+| M182 | v5.4.28 | Failed saves are told, held files are waited for, new-cycle rivals stay new | Done |
+
+## M182 — v5.4.28: failed saves are told, held files are waited for, new-cycle rivals stay new
+
+Two independent reviews of versions 5.4.20 to 5.4.27 were asked for; this version mends what they found in the saves, the editors and the
+new cycle. The rules of a game under way do not change.
+
+- **New cycle:** the rivals start again for good. Their save of every 10 seconds could fall in the end's animation and write the old
+  rivals back (about 3 times in 10); the next run then found them at their old level, with the gates open.
+- **A save that fails** is told at once, whichever it was (a purchase, a boss, the clock's), once for each trouble; the run's end screen
+  says it too. The message came only when the clock's save was the first to fail.
+- **A file held for a moment** by an antivirus or a backup program is waited for (5 tries). It was taken for a damaged one: the older
+  backup was played and the good save put aside.
+- Records, achievements or keys edited by hand without the last line's end are read. A slot that can no longer be read opens nothing.
+- After an error on the title screen, the window no longer says that progress was saved.
+- **Editors:** a file that could not be read again is still guarded against overwriting another program's change; a write waits for a held
+  file and leaves no `.tmp` behind; another picture opened in the palette editor keeps the colour in hand selected and "unknown colours" shown.
+
+**Checks:** 38 rule tests (three new; the new cycle's now plays the end's animation: it failed before the fix) and 8 checks of the
+editors (one new), all pass; six seeded games against 5.4.24: 675 checksums the same.
 
 ## M181 — v5.4.27: shorter documentation that says what the game is today
 

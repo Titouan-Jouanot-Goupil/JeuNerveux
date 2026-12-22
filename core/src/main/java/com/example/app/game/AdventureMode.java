@@ -54,6 +54,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** Seconds between automatic saves of the run in progress (a crash or a closed window keeps it). */
     public static final double AUTOSAVE = 60;
     private double autosaveTimer = AUTOSAVE;
+    /** The player knows that the last save failed. */
+    private boolean saveFailedTold;
     private double unsavedPlayTime;
     private int fogCellX = Integer.MIN_VALUE, fogCellY;
     Merchants merchants;
@@ -1106,9 +1108,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             autosaveTimer -= dt;
             if (autosaveTimer <= 0 && !w.ending) {
                 autosaveTimer = AUTOSAVE;
-                boolean failedBefore = SaveData.writeFailed();
                 saveRun();
-                if (SaveData.writeFailed() && !failedBefore) {
+            }
+            if (SaveData.writeFailed() != saveFailedTold) {     // whichever save it was: a purchase, a boss, the clock's
+                saveFailedTold = !saveFailedTold;
+                if (saveFailedTold) {
                     banner("The game could not be saved", "Is the disk full? It tries again every minute", 6);
                 }
             }
