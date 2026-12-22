@@ -13,6 +13,10 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-22 (5.4.30, seeds 25-36 and 41-46, 54 rivals): 31, 56, 88, 103, 120, 133, 202, 175, 185, 194 min; the dragon at 18.6-26.2 h,
+  median 22.3, 54 of 54. Before 5.4.29 on the same seeds (5.4.18, 5.4.21): 31, 52, 87, 112, 123, 156, 192, 186, 201, 269; median 23.8 h.
+  Permutation test by game: zone 10 p 0.03, dragon time p 0.07, the others not told from luck. Likely cause, not isolated: 5.4.29's rage
+  that ends at full health (a boss met again is no longer enraged). Next: raise GUARD_POWER of zones 8-10, 12 games a try (30 min).
 - Baseline 5.4.16 (9 rivals, dragon2.sh spd16): 190, 118, 104, 59, 41, 72, 55, 55, 21, 40 (12.6 h); deaths 9, 15, 12, 3, 11, 1, 4, 2, 9, 1.
 - Why: every zone has the same ladder (about 10 species x3 each, entry x3), so the same climb; zone 1 starts from nothing (Mouse to
   Mole 86 min at about 9 min a species, then about 100 min of elites and mini bosses before the Rat King, tuned to need 10 Moles); from

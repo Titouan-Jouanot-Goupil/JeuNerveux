@@ -312,7 +312,8 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Target | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 |
-| Measured (36 rivals, median) | 30 | 54 | 93 | 101 | 129 | 164 | 210 | 216 | 254 | 288 |
+| Measured when it was tuned (5.4.17, 36 rivals, median) | 30 | 54 | 93 | 101 | 129 | 164 | 210 | 216 | 254 | 288 |
+| Now (5.4.30, 54 rivals): zones 8 to 10 to be tuned again | 31 | 56 | 88 | 103 | 120 | 133 | 202 | 175 | 185 | 194 |
 
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
 - A guard much past x5 is out of reach: a rival at its ceiling (30 creatures, level 38-43) never beats it.

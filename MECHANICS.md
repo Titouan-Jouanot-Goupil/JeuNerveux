@@ -414,8 +414,8 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a 
 ## How it is tuned
 
 - **Aim:** the Ember Dragon beaten in about 24 hours of play, an easy start, each zone harder than the one before. Measured with
-  rivals playing whole games (`tools/bench/dragon.sh`); on 5.4.29's rules 18 of 18 beat it, at 20.2 to 25.9 hours, 22.9 in
-  the middle. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
+  rivals playing whole games (`tools/bench/dragon.sh`); on 5.4.29's rules 54 of 54 beat it, at 18.6 to 26.2 hours, 22.3 in
+  the middle. Zones 1 to 7 last longer and longer; 8 to 10 no longer do, to be tuned. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
 - **By hand:** the debug panel's Tune tab (F12) multiplies the health, damage, attack speed, speed, reach, size and pack of a
   species, each on its own; kept in `tuning.csv`, on top of everything above.

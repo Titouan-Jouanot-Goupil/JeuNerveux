@@ -97,8 +97,10 @@ The older bugs the review of the rules found. These change the game a little; in
 
 **Checks:** 45 rule tests (seven new, run twenty times without a failure) and 8 of the editors. The fixes for later cycles, saves, the bell and your heroes: six
 seeded games, 675 checksums the same as before. Whole games, first cycle (seeds 41 to 46):
-18 rivals of 18 beat the dragon, at 20.2 to 25.9 hours, 22.9 in the middle (18.8 to 27.2 and 24.4 before: too few games to tell the
-difference from luck). Second cycle, 9 rivals over 30 hours: all past zone 6 (1 of 9 before), 30 deaths (61).
+18 rivals of 18 beat the dragon, at 20.2 to 25.9 hours, 22.9 in the middle (18.8 to 27.2 and 24.4 before). Twelve
+more games, played after this version: 54 of 54 in all, 22.3 hours in the middle against 23.8 on the same 18 seeds. Zones 1 to 7 last
+longer and longer as before, zones 8 to 10 no longer do (175, 185, 194 minutes; 186, 201, 269 before; zone 10's change has 3 chances in
+100 to be luck). Second cycle, 9 rivals over 30 hours: all past zone 6 (1 of 9 before), 30 deaths (61).
 
 Also: six whole games replayed on 5.4.26's code are the same as on 5.4.21's rules from the first second to the last rival's dragon,
 272,790 checksums; `samelong.sh` no longer calls a game that goes on past its log different.

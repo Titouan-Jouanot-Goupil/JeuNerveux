@@ -22,7 +22,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
-  5.4.29's rules 18 rivals of 18 beat it, at 20.2 to 25.9 h, 22.9 in the middle (5.4.21: 18.8 to 27.2 h, 24.4).
+  5.4.29's rules 54 rivals of 54 beat it, at 18.6 to 26.2 h, 22.3 in the middle (23.8 before, same 18 seeds). **Zones 8 to 10 went
+  flat:** minutes a zone 31, 56, 88, 103, 120, 133, 202, 175, 185, 194; the last four were 192, 186, 201, 269.
 
 ## Waiting for the user
 
@@ -30,6 +31,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 |---|---|
 | Push | 5.4.20 to 5.4.30, on `phone` |
 | Howling Peaks (zone 6) | Since 2.3.0 its inner walls and rocks can be walked through (`WorldLand.PEAKS_WALL` is grass; the gates hold). Making them solid needs a new `WorldBuilder.VERSION` and a check of the 24-hour curve |
+| Zones 8 to 10 | No longer harder one after the other since 5.4.29's fixes (DIFF-01); `GUARD_POWER` of these zones, then 12 whole games (30 minutes). After the Howling Peaks' walls, if they change |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |
