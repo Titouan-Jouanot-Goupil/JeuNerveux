@@ -22,7 +22,7 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   1e (the rules no longer name a sprite maker). 5.0.5 = step 1f (world pictures as core pixels: no Swing left in the
   rules' compiled classes). 5.0.6 = step 1g (no Java 21 list calls in the core). 5.0.7 = step 1h (`gradlew checkCore`: the
   build fails if a rule file uses Swing, AWT or a desktop class). **Step 1 is done.** Next: step 2 on a `phone`
-  branch, after the user's answers (HANDOFF-PHONE.md "Step 2: first moves").
+  branch, after the user's answers (docs/archive/HANDOFF-PHONE-STEPS-1-2.md, "Step 2: first moves").
 - 2026-12-18, step 2 on `phone`: the user answered (libGDX download allowed when needed; a pixel font; sprites "pick
   the best optimisation": a PNG atlas baked at build time). 5.1.0 = 2a: the world's renderers draw through `core.Gfx`
   (`ui.AwtGfx` on Swing) and take sprites from `core.Art` (`ui.AwtArt`): one set of renderers for Swing and libGDX; they

@@ -102,7 +102,7 @@ more time in zone 2 (3640 bot-minutes against 2958), about the same per minute.
 - Build: `export JAVA_HOME="C:/Program Files/JetBrains/IntelliJ IDEA 2025.3/jbr" && ./gradlew classes -q`.
 - Live full run: `ZONE=10 EXTRA="-Duser.home=$H" tools/bench/batch.sh <P> real 380 16 > build/bench/batch-<P>.log 2>&1`
   (48 bots, about 95 wall minutes with 16 at once). `$H` = an own home folder with its own world cache. L7-L9 used
-  `C:/Users/Pc/AppData/Local/Temp/claude/s/774889309504/scratchpad/home2` (VERSION 8) and L6 `.../home1`
+  `<scratch folder>/home2` (VERSION 8) and L6 `.../home1`
   (VERSION 7); that scratchpad may be gone. For a new `$H` (e.g. `build/bench/home`), build the world first with
   ONE short run (`ZONE=10 EXTRA="-Duser.home=$H" tools/bench/pace.sh WB real 2`), never 16 at once on an empty
   cache, and never delete or rebuild a cache while runs use it.

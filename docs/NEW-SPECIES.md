@@ -1,7 +1,7 @@
 # New boss, mini boss and elite species (proposal, for the user's approval)
 
 Every boss and mini boss gets a species of its own instead of a bigger copy of a regular species (decision 11 in
-HANDOFF-DIFFICULTY.md). Zone 10 gets 2 more elites (decision 12). All designs are original.
+archive/HANDOFF-DIFFICULTY.md). Zone 10 gets 2 more elites (decision 12). All designs are original.
 
 Rules used:
 - No boss or mini boss shares the body + features of a regular species or an elite of its zone.

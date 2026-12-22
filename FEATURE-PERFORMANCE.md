@@ -1,7 +1,7 @@
 # FEATURE-PERFORMANCE
 
 ## Goal
-GitHub #15 "need optimisation": "try to reach the more frames possible". The user's method (HANDOFF-DIFFICULTY.md, "Issue #15"):
+GitHub #15 "need optimisation": "try to reach the more frames possible". The user's method (docs/archive/HANDOFF-DIFFICULTY.md, "Issue #15"):
 no frame cap, one game window, the same scenario every time, measure, change one thing, measure again, keep only what raises
 the frame rate. The user's rule: optimisation never changes gameplay (no fewer packs, no smaller bot rings, the same
 simulation results).

@@ -92,7 +92,7 @@
 
 ## Goal
 Make the game a real challenge ("roulette russe"): patience must not make progress safe. Full brief and every user
-decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In short:
+decision: docs/archive/HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In short:
 - New ladder: same species, slow steps inside a zone (x1.1-x2.5 power), elites > top regular, mini bosses > elites,
   boss on top; hard entry into the next zone.
 - Real-play win targets: elite pack 1/2 (full army of the zone's best regular species), mini boss 1/3 (+ elite heroes),
@@ -487,7 +487,7 @@ decision: HANDOFF-DIFFICULTY.md ("The user's direction", decisions 1-13). In sho
     spot kills 410, no stall on the way to a spot (rule never fired), 21 side gate leaks, no errors: passes.
   - Seen, not touched: "going to its camp" stalls are larger and older (L6 43 episodes of 6+ spells, 736 spells).
 - Side gate leak (user saw it 2026-12-08: a zone 3 bot with 0 bosses): every "zone 3" bot of L6 (15) and L7 (24) fled
-  through the zone 1 mini boss's open side gate. Next session: HANDOFF-SPOTS-SIDE-GATE.md (finish L9, v4.18.1, the fix).
+  through the zone 1 mini boss's open side gate. Next session: docs/archive/HANDOFF-SPOTS-SIDE-GATE.md (finish L9, v4.18.1, the fix).
 - v4.18.1 committed (`db3a44e`, M59, not pushed). The user approved docs/NEW-SPECIES.md (2026-12-11: "the new species
   are good").
 - **Power rule (the user, 2026-12-11, issues #30, #31, #32), "should be always true":**
