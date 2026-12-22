@@ -183,7 +183,7 @@ public final class BotBrain {
         }
         // It comes back 15-45 tiles from the waystone of its furthest zone (BotShaman.spawnSpot): that one must be this camp.
         // Past zone 1 only: in zone 1 a death left it weaker (63 minutes for the zone, 47 without sacrifices)
-        int fz = b.furthestWaystone();
+        int fz = b.earnedZone();
         if (fz < 1) {
             return false;
         }
@@ -307,7 +307,7 @@ public final class BotBrain {
             simMine(u);
             for (Unit c : scratch) {
                 if (!c.dead) {
-                    sim.addFoe(c.hp, c.dmg / c.atkInterval, c.type);
+                    sim.addFoe(c);
                 }
             }
             double v = simValue(u);
@@ -1063,7 +1063,7 @@ public final class BotBrain {
         }
         for (Unit m : p.members) {
             if (!m.dead) {
-                sim.addFoe(m.hp, m.dmg / m.atkInterval, m.type);
+                sim.addFoe(m);
             }
         }
         sim.run();
@@ -1082,7 +1082,7 @@ public final class BotBrain {
             return 0;
         }
         double tp = BotShaman.tamedPower(t), c = b.captureChance(t);
-        double xp = t.xp * World.xpLevelMul(t.level(), b.level) / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
+        double xp = b.xpOf(t) / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
         return c * (room ? tp : Math.max(0, tp - weakest)) + xp;
     }
 
@@ -1150,7 +1150,7 @@ public final class BotBrain {
             if (!sim.foeDead[j] || t == null) {
                 continue;
             }
-            xp += t.xp * World.xpLevelMul(t.level(), b.level);
+            xp += b.xpOf(t);
             double tp = BotShaman.tamedPower(t), c = b.captureChance(t);
             if (slots > 0) {
                 tame += c * tp;

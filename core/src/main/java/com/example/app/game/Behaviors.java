@@ -51,6 +51,8 @@ public final class Behaviors {
     static final double BREATH_COOLDOWN = 6, BREATH_ENRAGED = 4, BREATH_WARN = 0.9, BREATH_TILES = 5, BREATH_HALF_ANGLE = 0.62;
     public static final double BREATH_DMG = 1.4, BURN_TIME = 3, BURN_SHARE = 0.15;
     static final double ENRAGE_AT = 0.30;
+    /** An enraged boss: the time between its attacks and its speed, times this. */
+    private static final double RAGE_INTERVAL = 0.75, RAGE_SPEED = 1.15;
     /** Phoenix: a flame nova around it (burns), every NOVA_COOLDOWN s (less when enraged). */
     public static final double NOVA_TILES = 2.6, NOVA_DMG = 0.5, NOVA_COOLDOWN = 8, NOVA_ENRAGED = 6;
     public static final int NOVA_TARGETS = 4;
@@ -117,6 +119,8 @@ public final class Behaviors {
         boolean hasTarget = t != null && !t.dead;
         if (u.boss && !u.enraged && u.hpRatio() < ENRAGE_AT) {
             enrage(u);
+        } else if (u.enraged && u.hp >= u.maxHp) {
+            calm(u);
         }
         // Exploders stand still while the fuse burns
         if (u.fuse >= 0) {
@@ -158,10 +162,19 @@ public final class Behaviors {
 
     private void enrage(Unit u) {
         u.enraged = true;
-        u.atkInterval *= 0.75;
-        u.speed *= 1.15;
+        u.atkInterval *= RAGE_INTERVAL;
+        u.speed *= RAGE_SPEED;
         w.effects.text(u.x, u.y - u.px, "Enraged!", ENRAGE_COLOR, Effects.MEDIUM, 2);
         w.effects.ring(u.x, u.y, 6, ts * 3, ENRAGE_COLOR, 0.6);
+    }
+
+    /** Healed to the full, or born again: its rage is over. */
+    void calm(Unit u) {
+        if (u.enraged) {
+            u.enraged = false;
+            u.atkInterval /= RAGE_INTERVAL;
+            u.speed /= RAGE_SPEED;
+        }
     }
 
     /** One that fights from afar steps back when its target comes close (bosses stand their ground). */

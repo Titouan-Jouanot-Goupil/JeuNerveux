@@ -144,6 +144,78 @@ final class FightRulesTest {
         }
     }
 
+    @Check("a boss under 30% of its health is enraged until it is healed to the full")
+    void rageEnds() {
+        AnimalType boss = AnimalType.bossOfZone(0);
+        Unit b = minion(boss);
+        app.steps(1);
+        b.hp = b.maxHp * 0.2;
+        app.steps(1);
+        isTrue("enraged", b.enraged && b.atkInterval < boss.atk);
+        b.hp = b.maxHp * 0.9;
+        app.steps(1);
+        isTrue("still", b.enraged);
+        b.hp = b.maxHp;
+        app.steps(1);
+        isTrue("calm", !b.enraged);
+        near("attack", boss.atk, b.atkInterval, 1e-9);
+        near("speed", boss.speed, b.speed, 1e-9);
+    }
+
+    @Check("peace made: a rival's creatures let go, and an arrow already in flight does not start the war again")
+    void peace() {
+        BotShaman b = w.bots.get(0);
+        Unit m = minion(AnimalType.BEAR);
+        m.baseMaxHp = m.maxHp = m.hp = 1e18;      // these shamans' health makes huge blows
+        rivalNextTo(m);
+        Unit c = new Unit(AnimalType.WOLF, b.team, w.ts);
+        c.bot = b;
+        c.setPosition(m.x + w.ts, m.y);
+        w.addUnit(c);
+        w.damage(m, 1, c);
+        app.steps(1);
+        c.target = m;
+        isTrue("at war", w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER));
+        w.diplomacy.makePeace(b.team, Unit.TEAM_PLAYER);
+        app.steps(20);
+        isTrue("let go", c.target != m);
+        w.damage(m, 1, c);
+        isTrue("the arrow", !w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER));
+        w.time += 5;
+        w.damage(m, 1, c);
+        isTrue("a new attack", w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER));
+    }
+
+    @Check("the Taming Bell spends a charge only for a creature that joins")
+    void bell() {
+        while (!w.army.isFull()) {
+            minion(AnimalType.BEAR);
+        }
+        w.sureTames = 2;
+        Unit mouse = new Unit(AnimalType.MOUSE, Unit.TEAM_WILD, w.ts);
+        isTrue("no room for a weaker one", w.tryCapture(mouse) == null);
+        same("charges", 2, w.sureTames);
+        w.removeUnit(w.army.minions.get(0));
+        isTrue("it joins", w.tryCapture(mouse) != null);
+        same("charges left", 1, w.sureTames);
+    }
+
+    @Check("a fallen hero taken out and sent again still waits its 30 seconds")
+    void fallenHeroWaits() {
+        AnimalType t = AnimalType.BEAR;
+        w.heroes.kills[t.ordinal()] = 100;
+        isTrue("sent", w.heroes.deploy(t));
+        app.steps(1);
+        w.damage(w.heroes.unitOf(t), 2 * w.heroes.unitOf(t).maxHp, null);
+        app.steps(1);
+        w.heroes.recall(t);
+        isTrue("sent again", w.heroes.deploy(t));
+        app.steps(1);
+        isTrue("not there yet", w.heroes.unitOf(t) == null && w.heroes.respawnLeft(t) > 29);
+        app.steps(31 * 60);
+        isTrue("back", w.heroes.unitOf(t) != null);
+    }
+
     @Check("an Honorable rival's challenge ends with its fight")
     void challengeEnds() {
         BotShaman b = w.bots.get(0);

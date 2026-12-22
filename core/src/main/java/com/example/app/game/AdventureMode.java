@@ -256,6 +256,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             w.restoreMinion(m);
         }
         w.player.hp = Math.max(1, w.player.maxHp * Math.min(1, r.hpRatio));
+        System.arraycopy(r.cooldown, 0, w.abilities.cooldown, 0, r.cooldown.length);
+        w.calmTimer = r.calm;
+        w.sureTames = r.sureTames;
+        w.diplomacy.load(r.pacts);
         w.heroes.spawnDeployed();
         playerZone = startZone;
         save.zoneSeen[startZone] = true;
@@ -710,6 +714,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         r.phoenixRespawn = phoenix.respawnLeft();
         r.phoenixIslet = phoenix.islet();
+        System.arraycopy(w.abilities.cooldown, 0, r.cooldown, 0, r.cooldown.length);
+        r.calm = w.calmTimer;
+        r.sureTames = w.sureTames;
+        w.diplomacy.save(r.pacts);
         save.run = r;
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);

@@ -11,6 +11,7 @@ import com.example.app.game.World;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Properties;
 
 /**
  * Relations between the shamans of a world (team 0 = the player, bots from Unit.FIRST_BOT_TEAM), and the rules of the
@@ -41,6 +42,8 @@ public final class Diplomacy {
     /** The player talks to a rival shaman closer than this (tiles; was the desktop's TalkPanel.REACH_TILES). */
     public static final double TALK_TILES = 5;
     public static final double DECIDE_SECONDS = 1;
+    /** An ally's war is shared for this long, again at each decision. */
+    private static final double SHARED_SECONDS = 3;
     private static final Rgb ALLY = Rgb.of(130, 230, 140), DANGER = Rgb.of(255, 110, 90),
             NEWS = Rgb.of(220, 220, 230);
     /** The player's attack order reaches the rivals this close (tiles). */
@@ -56,6 +59,9 @@ public final class Diplomacy {
     /** A kind side avoids another until then; a side refuses alliances with another until then. */
     private final double[][] avoidUntil = new double[TEAMS][TEAMS];
     private final double[][] refuseUntil = new double[TEAMS][TEAMS];
+    /** Peace was just made: arrows in flight and venom from before it do not start the war again. */
+    private final double[][] truceUntil = new double[TEAMS][TEAMS];
+    private static final double TRUCE_SECONDS = 5;
     /** Next time a may offer, challenge or decide to attack b again. */
     private final double[][] nextMove = new double[TEAMS][TEAMS];
     /** Who hired a mercenary side (-1 none), until when, and for how much gold. */
@@ -75,6 +81,64 @@ public final class Diplomacy {
         Arrays.fill(hiredBy, -1);
         Arrays.fill(huntOrder, -1);
         Arrays.fill(challenged, -1);
+    }
+
+    // ------------------------------------------------------------------ a run left in the middle
+
+    /** Alliances and wars (the seconds left), grudges and contracts under way. Offers, challenges and refusals are forgotten. */
+    public void save(Properties p) {
+        for (int a = 0; a < TEAMS; a++) {
+            for (int b = 0; b < TEAMS; b++) {
+                if (a < b && allyUntil[a][b] > w.time) {
+                    p.setProperty("ally." + a + "." + b, String.valueOf(allyUntil[a][b] - w.time));
+                }
+                if (a < b && hostileUntil[a][b] > w.time) {
+                    p.setProperty("war." + a + "." + b, String.valueOf(hostileUntil[a][b] - w.time));
+                }
+                if (grudge[a][b]) {
+                    p.setProperty("grudge." + a + "." + b, "1");
+                }
+            }
+            if (employer(a) >= 0) {
+                p.setProperty("hired." + a + "." + hiredBy[a], String.valueOf(hiredUntil[a] - w.time));
+                p.setProperty("paid." + a + "." + hiredBy[a], String.valueOf(hirePaid[a]));
+                if (huntOrder[a] >= 0) {
+                    p.setProperty("hunt." + a + "." + huntOrder[a], "1");
+                }
+            }
+        }
+    }
+
+    /** Takes up what {@link #save} kept; a line that cannot be read is left out. */
+    public void load(Properties p) {
+        for (String key : p.stringPropertyNames()) {
+            String[] k = key.split("\\.");
+            try {
+                int a = Integer.parseInt(k[1]), b = Integer.parseInt(k[2]);
+                double value = Double.parseDouble(p.getProperty(key));
+                if (valid(a, b)) {
+                    take(k[0], a, b, value);
+                }
+            } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+                System.err.println("Pact left out of the save: " + key);
+            }
+        }
+    }
+
+    private void take(String what, int a, int b, double value) {
+        switch (what) {
+            case "ally" -> allyUntil[a][b] = allyUntil[b][a] = w.time + value;
+            case "war" -> hostileUntil[a][b] = hostileUntil[b][a] = w.time + value;
+            case "grudge" -> grudge[a][b] = true;
+            case "hired" -> {
+                hiredBy[a] = b;
+                hiredUntil[a] = w.time + value;
+            }
+            case "paid" -> hirePaid[a] = value;
+            case "hunt" -> huntOrder[a] = b;
+            default -> {
+            }
+        }
     }
 
     // ------------------------------------------------------------------ state
@@ -187,6 +251,7 @@ public final class Diplomacy {
         hostileUntil[b][a] = 0;
         grudge[a][b] = false;
         grudge[b][a] = false;
+        truceUntil[a][b] = truceUntil[b][a] = w.time + TRUCE_SECONDS;
     }
 
     public void ally(int a, int b, double seconds) {
@@ -228,7 +293,7 @@ public final class Diplomacy {
 
     /** A unit of side `attacker` hit a unit of side `victim`: both fight on for a while (allies forgive a stray hit). */
     public void onAttack(int attacker, int victim) {
-        if (!valid(attacker, victim) || allied(attacker, victim)) {
+        if (!valid(attacker, victim) || allied(attacker, victim) || truceUntil[attacker][victim] > w.time) {
             return;
         }
         boolean was = hostile(attacker, victim);
@@ -455,6 +520,11 @@ public final class Diplomacy {
         }
     }
 
+    /** A war of side a's own, not one it only shares with an ally: two allies would keep each other's war going for good. */
+    private boolean ownWar(int a, int x) {
+        return hostile(a, x) && (hostileUntil[a][x] - w.time > SHARED_SECONDS || grudge[a][x] || grudge[x][a]);
+    }
+
     /** Allies and hired swords share their enemies (a kind ally only defends itself). */
     private void shareEnemies(int t) {
         for (int f = 0; f < TEAMS; f++) {
@@ -462,8 +532,8 @@ public final class Diplomacy {
                 continue;
             }
             for (int x = 0; x < TEAMS; x++) {
-                if (x != t && x != f && hostile(f, x) && !allied(t, x) && side(x)) {
-                    setHostile(t, x, 3);
+                if (x != t && x != f && ownWar(f, x) && !allied(t, x) && side(x)) {
+                    setHostile(t, x, SHARED_SECONDS);
                 }
             }
         }

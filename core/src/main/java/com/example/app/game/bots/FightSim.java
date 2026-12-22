@@ -1,6 +1,7 @@
 package com.example.app.game.bots;
 
 import com.example.app.game.AnimalType;
+import com.example.app.game.Unit;
 import com.example.app.game.World;
 
 import java.util.Arrays;
@@ -49,12 +50,12 @@ final class FightSim {
         }
     }
 
-    void addFoe(double hp, double dps, AnimalType type) {
-        if (foes < MAX && hp > 0) {
-            foeType[foes] = type;
-            foeHp[foes] = hp;
-            foeDps[foes] = dps;
-            foeRegen[foes] = type != null ? type.hp * World.FIGHT_REGEN : 0;
+    void addFoe(Unit u) {
+        if (foes < MAX && u.hp > 0) {
+            foeType[foes] = u.type;
+            foeHp[foes] = u.hp;
+            foeDps[foes] = u.dmg / u.atkInterval;
+            foeRegen[foes] = u.type != null ? u.maxHp * World.FIGHT_REGEN : 0;
             foes++;
         }
     }

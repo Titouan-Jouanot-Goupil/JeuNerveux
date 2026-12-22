@@ -1120,9 +1120,12 @@ public class World {
     private final Comparator<Unit> byDistance = (u1, u2) ->
             Double.compare(losRefUnit.distanceTo(u1), losRefUnit.distanceTo(u2));
 
-    /** The player's creatures fight a rival's only on the player's order [R], even one that attacks them. */
+    /**
+     * A shaman's creatures fight another shaman's only while their sides are at war: the player's on the player's order [R]
+     * alone, even one that attacks them; a rival's no longer once peace is made.
+     */
     private boolean mayFight(Unit u, Unit foe) {
-        return u.team != Unit.TEAM_PLAYER || (hostileMask(u.team) & 1 << foe.team) != 0;
+        return u.team == Unit.TEAM_WILD || (hostileMask(u.team) & 1 << foe.team) != 0;
     }
 
     /**
@@ -1402,6 +1405,7 @@ public class World {
     /** The Ashborn Phoenix rises from its ashes once per fight, at half health, in a burst of flames. */
     private void rebirth(Unit phoenix) {
         phoenix.reborn = true;
+        behaviors.calm(phoenix);
         phoenix.hp = phoenix.maxHp * Phoenix.REBIRTH_HP;
         phoenix.poisonTime = 0;
         effects.text(phoenix.x, phoenix.y - phoenix.px, "Reborn from its ashes!", Rgb.of(255, 170, 60), Effects.LARGE, 2.5);
@@ -1942,9 +1946,7 @@ public class World {
         // Taming is not guaranteed (the Taming upgrade raises the chance); elites, mini bosses and bosses always join
         boolean bossKind = victim.type.boss, always = victim.type.alwaysTamed;
         boolean bell = !always && sureTames > 0;
-        if (bell) {
-            sureTames--;     // Taming Bell: this one joins for sure
-        } else if (!always && Math.random() >= captureChance) {
+        if (!bell && !always && Math.random() >= captureChance) {
             effects.text(victim.x, victim.y - victim.px * 0.6, "fled", ESCAPED_TEXT);
             return null;
         }
@@ -1973,6 +1975,9 @@ public class World {
             }
             removeUnit(weakest);
             effects.ring(weakest.x, weakest.y, 4, ts * 0.8, Palette.LIGHT_GRAY, 0.4);
+        }
+        if (bell) {
+            sureTames--;     // Taming Bell: this one joined for sure
         }
         army.minions.add(m);
         army.assignSlots();

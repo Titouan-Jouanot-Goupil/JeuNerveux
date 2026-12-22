@@ -330,6 +330,11 @@ public final class BotShaman {
         return new double[]{hp, dps};
     }
 
+    /** Fight ratio of this health and damage a second against n wild creatures of species t, as strong as this cycle makes them. */
+    private double packRatio(double hp, double dps, AnimalType t, double n) {
+        return fightRatio(hp, dps, t.hp * w.enemyMul * n, t.dmg * w.enemyMul / t.atk * n);
+    }
+
     /** Fight ratio of its side (paper army) against a wild pack of n creatures of species t. */
     double paperRatio(AnimalType t, double n) {
         double[] s = side();
@@ -341,7 +346,7 @@ public final class BotShaman {
             hp *= 1 + Abilities.RALLY_ARMY_HEAL;
             dps *= warCryMul(FARM_FIGHT_SECONDS);
         }
-        return fightRatio(hp, dps, t.hp * n, t.dmg / t.atk * n);
+        return packRatio(hp, dps, t, n);
     }
 
     /** Average damage multiplier of War Cry (x1.5 damage, x1.2 attack speed for 6 s) over a fight this long, once bought. */
@@ -450,7 +455,7 @@ public final class BotShaman {
 
     /**
      * Win odds against this elite, mini boss or boss: from the win rate BalanceSim measured for it (creatures.csv column win),
-     * or its kind's first target where none is. A guard made stronger or weaker by hand (Tune tab) counts too. Elites keep 1/2
+     * or its kind's first target where none is. A guard made stronger by the cycle or by hand (Tune tab) counts too. Elites keep 1/2
      * though they are easier: going for them sooner left bots weaker (16K power at 60 minutes against 23K).
      */
     public double oddsAgainst(AnimalType foe) {
@@ -458,7 +463,7 @@ public final class BotShaman {
         double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG)
                 * Tuning.mul(foe, Tuning.ATTACK_SPEED);
         double ref = foe.isElite() ? refPower(foe.zone, List.of()) : refPower(foe.zone, refHeroes(foe.zone, !foe.isMiniBoss()));
-        return odds(win, ref * byHand);
+        return odds(win, ref * byHand * Progression.power(w.enemyMul, w.enemyMul));
     }
 
     /** Win odds against the hardest of a zone's elites (the reference: a full army of the zone's strongest species). */
@@ -834,7 +839,7 @@ public final class BotShaman {
         // it takes (species of earlier zones that also live there do not count)
         AnimalType t = AnimalType.weakestOf(z);
         double n = t.averagePack();
-        return fightRatio(hp, dps, t.hp * n, t.dmg / t.atk * n) <= FIGHT_RATIO;
+        return packRatio(hp, dps, t, n) <= FIGHT_RATIO;
     }
 
     /** It does this now, to or with `of` (a name, a zone; null: nothing to add). */
@@ -1104,7 +1109,7 @@ public final class BotShaman {
         deployed.addAll(best);
         if (unit != null) {
             for (AnimalType t : best) {
-                if (heroUnit(t) == null) {
+                if (heroUnit(t) == null && heroRespawn[t.ordinal()] <= 0) {
                     spawnHero(t);
                 }
             }
@@ -1123,6 +1128,11 @@ public final class BotShaman {
 
     // ------------------------------------------------------------------ kills and deaths
 
+    /** Experience of a kill of this species, by the player's rule: less when it is below its level, more in a harder cycle. */
+    double xpOf(AnimalType t) {
+        return t.xp * w.rewardMul * World.xpLevelMul(w.levelOf(t), level);
+    }
+
     /** One of its side killed a wild creature: the player's rewards and taming. */
     public void onWildKilled(Unit v) {
         kills++;
@@ -1130,9 +1140,9 @@ public final class BotShaman {
         if (t == null) {
             return;
         }
-        gainXp(t.xp * v.rewardMul * World.xpLevelMul(t.level(), level));
-        essence += t.essence * v.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
-        gold += t.gold * v.rewardMul;
+        gainXp(xpOf(t) * v.rewardMul);
+        essence += t.essence * w.rewardMul * v.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
+        gold += t.gold * w.rewardMul * v.rewardMul;
         if (HeroRoster.canBeHero(t)) {
             int n = ++heroKills[t.ordinal()];
             if (HeroRoster.levelOf(t, n) > HeroRoster.levelOf(t, n - 1)) {
@@ -1353,16 +1363,6 @@ public final class BotShaman {
         return seen;
     }
 
-    int furthestWaystone() {
-        int z = homeZone;
-        for (int i = 0; i < adv.info().zones - 1; i++) {
-            if (bossBeaten[i]) {
-                z = i + 1;
-            }
-        }
-        return z;
-    }
-
     /**
      * Highest zone it has earned: its start zone, or the zone after the furthest boss it beat. Shared side gates can lead it
      * further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still plays this zone, so it walks
@@ -1470,7 +1470,7 @@ public final class BotShaman {
         if (respawnTimer > 0) {
             return;
         }
-        respawnAt(furthestWaystone());
+        respawnAt(earnedZone());
         boolean cut = cutOff();
         if (cut) {
             startArmy(zone);
@@ -1844,9 +1844,9 @@ public final class BotShaman {
             for (int i = 0; i < n; i++) {
                 kills++;
                 heroKills[t.ordinal()]++; // the player's rule: 8 kills of a species unlock its hero
-                gainXp(t.xp * World.xpLevelMul(t.level(), level));
-                essence += t.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
-                gold += t.gold;
+                gainXp(xpOf(t));
+                essence += t.essence * w.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
+                gold += t.gold * w.rewardMul;
                 if (Math.random() < captureChance(t)) {
                     tamePaper(t);
                 }
@@ -1912,9 +1912,9 @@ public final class BotShaman {
         }
         kills++;
         heroKills[foe.ordinal()]++;
-        gainXp(foe.xp * World.xpLevelMul(foe.level(), level));
-        essence += foe.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
-        gold += foe.gold;
+        gainXp(xpOf(foe));
+        essence += foe.essence * w.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
+        gold += foe.gold * w.rewardMul;
         int lose = (int) Math.round(stored.size() * Math.max(0.1, 0.8 - 0.6 * p));
         Collections.shuffle(stored);
         for (int i = 0; i < lose && !stored.isEmpty(); i++) {
@@ -1936,9 +1936,9 @@ public final class BotShaman {
         if (Math.random() < p) {
             kills++;
             bossKills++;
-            gainXp(boss.xp);
-            essence += boss.essence;
-            gold += boss.gold;
+            gainXp(boss.xp * w.rewardMul);
+            essence += boss.essence * w.rewardMul;
+            gold += boss.gold * w.rewardMul;
             heroKills[boss.ordinal()]++;
             int lose = (int) Math.round(stored.size() * 0.7);
             Collections.shuffle(stored);

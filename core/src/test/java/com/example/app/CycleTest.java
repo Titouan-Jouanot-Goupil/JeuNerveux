@@ -1,11 +1,14 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
+import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
 import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.near;
 import static com.example.app.Checks.same;
 
 /** The Ember Dragon beaten: the next cycle. */
@@ -58,6 +61,28 @@ final class CycleTest {
         for (int z = 0; z < 3; z++) {
             isTrue("gate of zone " + (z + 1), !next.host.tileM.isGateOpen(z));
         }
+    }
+
+    @Check("in a harder cycle a rival earns what the player earns and knows its foes are stronger")
+    void rivalsInTheSecondCycle() {
+        SaveData save = save();
+        save.cycle = 1;
+        World w = HeadlessApp.adventure(save).world();
+        BotShaman b = w.bots.get(0);
+        AnimalType t = AnimalType.BEAR;
+        b.level = 60;       // no level gained, which brings essence too
+        double gold = b.gold, essence = b.essence;
+        b.onWildKilled(new Unit(t, Unit.TEAM_WILD, w.ts));
+        near("gold", t.gold * 1.25, b.gold - gold, 1e-9);
+        near("essence", t.essence * 1.25, b.essence - essence, 1e-9);
+        AnimalType boss = AnimalType.bossOfZone(0);
+        w.enemyMul = 1;
+        for (b.level = 1; b.oddsAgainst(boss) < 0.4; b.level++) {
+            isTrue("a level good enough", b.level < 100);
+        }
+        double odds = b.oddsAgainst(boss);
+        w.enemyMul = 1.5;
+        isTrue("a boss is harder than in the first cycle", b.oddsAgainst(boss) < odds - 0.1);
     }
 
     @Check("without the dragon beaten the rivals go on as they were")

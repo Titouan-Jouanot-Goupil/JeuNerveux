@@ -209,15 +209,15 @@ public class HeroRoster {
             return false;
         }
         deployed[i] = true;
-        respawn[i] = 0;
-        spawn(t);
+        if (respawn[i] <= 0) {     // one that fell a moment ago comes back in its time
+            spawn(t);
+        }
         return true;
     }
 
     public void recall(AnimalType t) {
         int i = t.ordinal();
         deployed[i] = false;
-        respawn[i] = 0;
         Unit u = units[i];
         if (u != null && !u.dead) {
             w.removeUnit(u);
@@ -293,10 +293,9 @@ public class HeroRoster {
     public void update(double dt) {
         for (AnimalType t : AnimalType.values()) {
             int i = t.ordinal();
-            if (deployed[i] && units[i] == null && respawn[i] > 0) {
-                respawn[i] -= dt;
-                if (respawn[i] <= 0) {
-                    respawn[i] = 0;
+            if (respawn[i] > 0) {
+                respawn[i] = Math.max(0, respawn[i] - dt);
+                if (respawn[i] == 0 && deployed[i] && units[i] == null) {
                     spawn(t);
                 }
             }

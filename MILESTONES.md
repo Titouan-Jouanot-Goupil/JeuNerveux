@@ -61,6 +61,33 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M180 | v5.4.26 | Comments without history, clearer names | Done |
 | M181 | v5.4.27 | Shorter documentation that says what the game is today | Done |
 | M182 | v5.4.28 | Failed saves are told, held files are waited for, new-cycle rivals stay new | Done |
+| M183 | v5.4.29 | Peace ends a fight, rage ends with healing, rivals play later cycles by your rules | Done |
+
+## M183 — v5.4.29: peace ends a fight, rage ends with healing, rivals play later cycles by your rules
+
+The older bugs the review of the rules found. These change the game a little; in a first cycle, nothing else does.
+
+- **Peace is peace.** After an alliance, a hire or a beaten army, a rival's creatures let go of their foe at once, and hits still in flight
+  (5 s) no longer start the war again. They went on until their foe fell.
+- **Two allied rivals** share the wars each began, no longer those they only joined: each kept the other's going until the alliance ended.
+- **A boss's rage ends** when it is healed to the full, and when the Phoenix is reborn. It lasted for good: a boss left at 29% was met
+  enraged at full health, a tamed one kept its bonus.
+- **Later cycles:** rivals earn the +25% too, and count their foes' +50% on paper, before a farm and before an elite. Nothing changes in a
+  first cycle.
+- **"Save and quit" keeps** alliances, paid contracts, wars and grudges, the abilities' waits, the incense and the Taming Bell.
+- **Taming Bell:** a creature that a full army would not take costs no charge.
+- **A fallen hero** taken out and sent again waits the rest of its 30 seconds, for you and for the rivals.
+- A rival comes back at the furthest zone it earned, never at an earlier one; it counts a split copy's healing right.
+- "No heroes needed" asks for no hero sent, not for heroes that all fell.
+- **MECHANICS.md:** eight statements on the rivals and on rage say what the code does.
+
+**Checks:** 45 rule tests (seven new, run twenty times without a failure) and 8 of the editors. The fixes for later cycles, saves, the bell and your heroes: six
+seeded games, 675 checksums the same as before. Whole games, first cycle (seeds 41 to 46):
+18 rivals of 18 beat the dragon, at 20.2 to 25.9 hours, 22.9 in the middle (18.8 to 27.2 and 24.4 before: too few games to tell the
+difference from luck). Second cycle, 9 rivals over 30 hours: all past zone 6 (1 of 9 before), 30 deaths (61).
+
+Also: six whole games replayed on 5.4.26's code are the same as on 5.4.21's rules from the first second to the last rival's dragon,
+272,790 checksums; `samelong.sh` no longer calls a game that goes on past its log different.
 
 ## M182 — v5.4.28: failed saves are told, held files are waited for, new-cycle rivals stay new
 

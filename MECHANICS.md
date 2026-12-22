@@ -152,10 +152,11 @@ far from you judge from it.
 
 - **Healing:** 1% of their health a second in a fight, 10% out of one (no target and 2 s without a hit).
 - **Attacks:** melee bosses slam (1.3 hits on up to 6 creatures every 7 s), summoners call 2 creatures (3 when enraged)
-  every 9 s, chargers charge again every 4 s, many-headed ones shoot two more foes. Enraged under 30% health.
+  every 9 s, chargers charge again every 4 s, many-headed ones shoot two more foes. Under 30% health it is
+  enraged (attacks every 0.75 of its time, +15% speed) until it is healed to the full.
 - **Calling one back:** stay 10 s inside the ring of a beaten boss or mini boss and it appears at once (`BossCall`).
 - **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies +50%
-  health and damage a cycle, rewards +25%, bosses, waystones and rivals start again.
+  health and damage a cycle, rewards +25% (the rivals' too), bosses, waystones and rivals start again.
 - **Ashborn Phoenix**, a legend: flies between the islets of the sea, about as strong as the dragon with a flame nova every
   8 s and one rebirth at half health. Twice the dragon's rewards; back 5 minutes later on another islet.
 
@@ -327,7 +328,7 @@ one tamed creature of the zone's strongest species.
 | **Wind Feathers** | The party flies over water; over the open sea the wind carries it (2.6 tiles a second, gusts x0.6 to x1.4) |
 | **Roost Chart** | This season's four roosts on the world map |
 | **Healing Draught** (key 4, 5 at most) | Shaman +60% health, army and heroes +30% |
-| **Taming Bell** (key 5, 3 at most) | The next 3 creatures beaten join for sure |
+| **Taming Bell** (key 5, 3 at most) | The next 3 creatures beaten join for sure (one that a full army would not take costs nothing) |
 | **Calming Incense** (key 6, 3 at most) | 30 s: wild packs leave the party alone, but not bosses, mini bosses or packs you hit |
 
 ## Camp upgrades
@@ -378,13 +379,18 @@ everyone.
   play is worked out: 0.9 packs a minute, at a human's pace.
 - **What it does next**, first that applies: flee or drink; step back; stay away from a pack it would lose to; fight; help
   its ally; walk back to its own zone; camp; merchants; boss, mini boss, elite; next zone; rest; hunt or roam.
-- **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.7 on paper). A boss or mini boss when the simulator
-  gives it at least 45% to win (a third after 20 minutes of waiting).
+- **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.65 for a calm pack alone, 0.7 on
+  paper). A boss or mini boss when the simulator
+  gives it at least 45% to win, or a third after 20 minutes in the zone once its power stops growing. An elite, or any of them on
+  paper: from the odds measured for that guard, 45% or a quarter in the same way.
 - **Camp:** the best weight for the price: War Cry 4, Leadership and Companions 3, Vitality 2, Taming 1.5, Wisdom 1.2, Spirit
   Bolt 1.1, Fortune 1, Swiftness 0.8, Herbalism 0.6.
-- **Death:** back after 10 s at its furthest waystone, at its own level, with its Companions only.
+- **Not like you:** its potions are not picked up (3.5% of its kills, +2% a rank of Herbalism, none more from a boss) and give 40%
+  back instead of 25%; a level up brings it back to half its health, not to the full.
+- **Death:** back after 10 s at its furthest waystone, at its own level, with its Companions only. One that began in a later zone
+  and cannot walk back to the zone before gets its first army again.
 - **First place:** zone 1 at level 1, or one time in two (never a Traitor) a later zone, up to the one chosen with the save, with
-  the ranks and army of that zone.
+  the ranks, the heroes and a full army of the zone before.
 
 | Personality | Attacks | Alliances |
 |---|---|---|
@@ -395,7 +401,8 @@ everyone.
 | Mercenary | Its employer's enemies | For gold: 5 minutes; an enemy can pay 1.5 times to turn it |
 
 Your side fights rivals only on your order (R), within 12 tiles. A hit makes both sides hostile for 25 s, a declared attack
-lasts 90 s, an alliance 5 minutes.
+lasts 90 s, an alliance 5 minutes. Once peace is made, hits of the next 5 s start nothing. Two allies share the wars each began, not
+those they only joined.
 
 ## Achievements
 
@@ -407,7 +414,7 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a 
 ## How it is tuned
 
 - **Aim:** the Ember Dragon beaten in about 24 hours of play, an easy start, each zone harder than the one before. Measured with
-  rivals playing whole games (`tools/bench/dragon.sh`); on 5.4.21's rules 18 of 18 beat it, at 18.8 to 27.2 hours, 24.4 in
+  rivals playing whole games (`tools/bench/dragon.sh`); on 5.4.29's rules 18 of 18 beat it, at 20.2 to 25.9 hours, 22.9 in
   the middle. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
 - **By hand:** the debug panel's Tune tab (F12) multiplies the health, damage, attack speed, speed, reach, size and pack of a

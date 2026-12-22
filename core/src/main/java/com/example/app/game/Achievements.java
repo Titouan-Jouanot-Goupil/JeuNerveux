@@ -176,11 +176,7 @@ public final class Achievements {
         if (worldFirst && !w.bots.isEmpty()) {
             unlock(w, Id.FIRST_TO_BOSS);
         }
-        boolean heroes = false;
-        for (Unit h : w.army.heroes) {
-            heroes |= !h.dead;
-        }
-        if (!heroes) {
+        if (w.heroes.deployedCount() == 0) {
             unlock(w, Id.NO_HEROES);
         }
         if (z == adv.info().zones - 1) {

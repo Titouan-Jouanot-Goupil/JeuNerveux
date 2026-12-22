@@ -126,6 +126,12 @@ public final class SaveData {
         /** Seconds before the Ashborn Phoenix comes back (0 = alive) and the islet it was last on. */
         public double phoenixRespawn;
         public int phoenixIslet = -1;
+        /** Seconds before each ability is ready, seconds of incense left, sure tames left of the Taming Bell. */
+        public final double[] cooldown = new double[Abilities.COUNT];
+        public double calm;
+        public int sureTames;
+        /** Alliances, contracts, wars and grudges ({@link com.example.app.game.bots.Diplomacy#save}). */
+        public final Properties pacts = new Properties();
         public final List<Minion> minions = new ArrayList<>();
     }
 
@@ -579,6 +585,9 @@ public final class SaveData {
         }
     }
 
+    /** The keys of a run's pacts. */
+    private static final String PACT = "run.pact.";
+
     /** The run it left in the middle. */
     private static RunState readRun(Properties props) {
         RunState r = new RunState();
@@ -599,6 +608,14 @@ public final class SaveData {
         doublesOf(props, "run.elite.", r.eliteRespawn);
         r.phoenixRespawn = doubleOf(props, "run.phoenix");
         r.phoenixIslet = props.getProperty("run.phoenixIslet") == null ? -1 : intOf(props, "run.phoenixIslet");
+        doublesOf(props, "run.cooldown.", r.cooldown);
+        r.calm = doubleOf(props, "run.calm");
+        r.sureTames = intOf(props, "run.sureTames");
+        for (String key : props.stringPropertyNames()) {
+            if (key.startsWith(PACT)) {
+                r.pacts.setProperty(key.substring(PACT.length()), props.getProperty(key));
+            }
+        }
         boolean oldBalance = intOf(props, "balance") < BALANCE;
         int n = intOf(props, "run.minions");
         for (int i = 0; i < n; i++) {
@@ -805,6 +822,12 @@ public final class SaveData {
             put(props, "run.phoenix", Math.round(r.phoenixRespawn));
         }
         put(props, "run.phoenixIslet", r.phoenixIslet);
+        writeTimers(props, "run.cooldown.", r.cooldown);
+        put(props, "run.calm", r.calm);
+        put(props, "run.sureTames", r.sureTames);
+        for (String key : r.pacts.stringPropertyNames()) {
+            put(props, PACT + key, r.pacts.getProperty(key));
+        }
         put(props, "run.minions", r.minions.size());
         for (int i = 0; i < r.minions.size(); i++) {
             Minion m = r.minions.get(i);

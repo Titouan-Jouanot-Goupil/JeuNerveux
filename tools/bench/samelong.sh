@@ -12,6 +12,7 @@ for f in "$@"; do s=$(basename "$f" .log); s=${s##*-}
 done
 sleep $((min * 60)); kill "${pids[@]}" 2>/dev/null; wait; bad=0
 for f in "$@"; do l="$S/logs/$(name "$f").log"; n=$(grep -c "^\[SIM\]" "$l"); n=$((n > 0 ? n - 1 : 0))      # the last line may be cut
+  r=$(grep -c "^\[SIM\]" "$f"); [ $n -ge $r ] && n=$((r > 0 ? r - 1 : 0))      # played further than the log goes
   if [ $n -gt 0 ] && cmp -s <(grep "^\[SIM\]" "$f" | head -$n) <(grep "^\[SIM\]" "$l" | head -$n) && ! grep -q Exception "$l"; then
     echo "$(basename "$l"): same, $(grep "^\[SIM\]" "$l" | head -$n | tail -1 | grep -o 't=[0-9]*') s of game"
   else echo "$(basename "$l"): DIFFERENT from $(diff <(grep "^\[SIM\]" "$f" | head -$n) <(grep "^\[SIM\]" "$l" | head -$n) | grep -m1 -o 't=[0-9]*'), $(grep -c Exception "$l") exceptions"; bad=1; fi
