@@ -78,12 +78,18 @@ repository and not kept in git:
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.22.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.23.jar
 ```
 
 ### Test
 
-No unit test suite yet. The balance simulator, the scripted autopilot and its road-travel mode are used as checks (see README-LARGE.md).
+The rules of the game (saves, species, fights, cycles, menus, growth, gates) and the editors have tests of their own, about 10 seconds:
+
+```powershell
+.\gradlew.bat check
+```
+
+GitHub runs them and builds the jar on each push (`.github/workflows/checks.yml`). The balance simulator, the scripted autopilot and its road-travel mode are further checks (see README-LARGE.md).
 The game's rules are their own module, `core/`, built without Swing for the port to phones (every build compiles it
 first; this compiles it alone). The game (`desktop-gdx`) is also built without them, and `gameJar` fails on a jar whose
 classes use Swing, AWT, ImageIO or Java Sound.

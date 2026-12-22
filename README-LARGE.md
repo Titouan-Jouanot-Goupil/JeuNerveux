@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.22.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.23.jar
 ```
 
 ### Launch options
@@ -1214,7 +1214,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.22.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.23.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1228,7 +1228,13 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 
 ## Testing
 
-There is no unit test suite. Three automated checks are used instead:
+- **Tests** (`.\gradlew.bat check`, about 10 seconds): `:core:ruleTests` checks the rules in `core/src/test` (each `@Check` method's text is
+  its rule; `Checks` runs them, no test library) in a real adventure without a window (`HeadlessApp`), and `:editors:editorTests` the
+  editors. `ReplayTest` plays two minutes with the autopilot twice with one seed: both games must be the same step for step. Their saves
+  stay in `core/build/tests`, never yours. A new test is a method with `@Check("the rule")`, its class added to `Checks.ALL`.
+- **GitHub** runs the tests and builds the jar on a clean Windows machine for each push and pull request (`.github/workflows/checks.yml`).
+
+Other automated checks:
 
 - **Balance simulator** (`tools.BalanceSim`, run from the project folder): 160 simulated brawls per species
   (army of the species just below, and of the one below that), per zone entrance (with and without the previous
@@ -1242,7 +1248,7 @@ There is no unit test suite. Three automated checks are used instead:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.22.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.23.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

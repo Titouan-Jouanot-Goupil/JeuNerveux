@@ -183,6 +183,7 @@ Each milestone is one commit; the version is in the commit message.
 | M174 | v5.4.20 | Safe saves with a backup, a crash file, first automated tests | Done |
 | M175 | v5.4.21 | Rivals start again at each new cycle, rule bugs of the audit | Done |
 | M176 | v5.4.22 | One menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting | Done |
+| M177 | v5.4.23 | 35 rule tests, a replayed game among them, and a check on GitHub at each push | Done |
 
 ---
 
@@ -1628,6 +1629,17 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M177 — v5.4.23: 35 rule tests, a replayed game among them, and a check on GitHub at each push
+
+Tests that run by themselves: 35 rules and the editors, in about 10 seconds, and on GitHub at each push.
+- **10 new tests**: a regular species is as strong wild, tamed and as a hero; each zone climbs in bigger steps; a boss is above its mini bosses; a hero reaches x9 at level 100 after 10 000 kills; the army's limits; Companions; a mini boss beaten five times is no stronger; a beaten side gate stays open after the run; the way after a zone's boss; two minutes of autopilot play, the same twice with one seed.
+- `gradlew check` runs everything; the tests start from an empty save folder and refuse any other.
+- **GitHub check** (`.github/workflows/checks.yml`): the tests and the jar on a clean Windows machine, for each push and pull request. It starts working with the next push.
+- README and README-LARGE: how to run and add a test.
+
+Checks, in copies: 35 + 7 tests; five rules broken on purpose (a boss that grows with its defeats, a gate forgotten by the save, an army of 40, luck from the clock, nothing), each break fails its test and only it; `gradlew check gameJar`, the command GitHub runs, 21 s here. Not run: the check on GitHub itself (nothing pushed).
+Rules: POWER-01, POWER-10, POWER-15, WORLD-03, WORLD-E2 (mini bosses), START-02, ARMY-01, ARMY-02, ARMY-03, DIFF-01 (steps).
 
 ## M176 — v5.4.22: one menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting
 
