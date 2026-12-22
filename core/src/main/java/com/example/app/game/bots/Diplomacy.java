@@ -21,13 +21,14 @@ import java.util.Properties;
  *       accepts them from anyone it does not avoid;</li>
  *   <li>Traitor: attacks a shaman whose total power is under 90% of its own, or whose shaman is under 40% health;
  *       offers an alliance when under half the other's power, and breaks it once 1.5 times stronger;</li>
- *   <li>Honorable: never attacks a lower level shaman; challenges equal or higher level ones it can face (a 3 s
- *       warning first); never breaks a truce; refuses traitors and whoever attacked it;</li>
+ *   <li>Honorable: never attacks a lower level shaman; challenges equal or higher level ones it can face (a
+ *       warning first: 3 s, 10 s for the player); never breaks a truce; refuses traitors and whoever attacked it;</li>
  *   <li>Vengeful: ignores everyone until hit, then holds a grudge until one of them falls (it hunts its enemy across
  *       the map);</li>
  *   <li>Mercenary: works for gold (hired 5 minutes); a bot that offers half again what it was paid turns it.</li>
  * </ul>
- * Two sides fight while they are hostile and not allied. A side hit by another one fights back for 25 s.
+ * Two sides fight while they are hostile and not allied. A side hit by another one fights back for 25 s. The player's order
+ * to attack makes no enemy by itself: a rival answers the first hit.
  */
 public final class Diplomacy {
 
@@ -72,6 +73,10 @@ public final class Diplomacy {
     /** An honorable bot's challenge: the side it challenged and when the fight starts (-1 none). */
     private final int[] challenged = new int[TEAMS];
     private final double[] challengeAt = new double[TEAMS];
+    /** From a challenge to its fight: the player needs the time to read it and to give his army the order. */
+    private static final double WARNING_SECONDS = 3, PLAYER_WARNING_SECONDS = 10;
+    /** The rivals the player's order sends his army against now, as a bit mask of their sides. */
+    private int ordered;
     /** A bot's offer of alliance to the player, waiting for an answer in the talk panel (until then). */
     private final double[] offerUntil = new double[TEAMS];
     private double decideTimer;
@@ -167,6 +172,22 @@ public final class Diplomacy {
     /** The side that challenged bot side t is fighting (Honorable), or -1. */
     public int challengeOf(int t) {
         return t >= 0 && t < TEAMS ? challenged[t] : -1;
+    }
+
+    /** Seconds before a rival that challenged the player attacks him, or -1 when none did. */
+    public double challengeLeft() {
+        double left = -1;
+        for (int t = 0; t < TEAMS; t++) {
+            if (challenged[t] == Unit.TEAM_PLAYER && challengeAt[t] > w.time && (left < 0 || challengeAt[t] - w.time < left)) {
+                left = challengeAt[t] - w.time;
+            }
+        }
+        return left;
+    }
+
+    /** True while the player's order sends his army against side t, at war with him or not yet. */
+    public boolean ordered(int t) {
+        return (ordered & 1 << t) != 0 && !allied(t, Unit.TEAM_PLAYER);
     }
 
     /** The side that hired mercenary side m, or -1. */
@@ -471,9 +492,7 @@ public final class Diplomacy {
                 decide(b);
             }
         }
-        if (w.attackRivals && w.player != null && !w.player.dead) {
-            attackCloseRivals();
-        }
+        ordered = w.attackRivals && w.player != null && !w.player.dead ? closeRivals() : 0;
     }
 
     private void endContract(int t) {
@@ -509,7 +528,9 @@ public final class Diplomacy {
         int t = b.team;
         if (challengeAt[t] > 0 && w.time >= challengeAt[t]) {
             challengeAt[t] = 0;
-            if (!b.dead && !allied(t, challenged[t]) && tilesBetween(t, challenged[t]) < ENCOUNTER_TILES * 1.5) {
+            if (challenged[t] == Unit.TEAM_PLAYER && hostile(t, Unit.TEAM_PLAYER)) {
+                setHostile(t, Unit.TEAM_PLAYER, ATTACK_SECONDS);        // he took it up before the end of the warning
+            } else if (!b.dead && !allied(t, challenged[t]) && tilesBetween(t, challenged[t]) < ENCOUNTER_TILES * 1.5) {
                 declareAttack(t, challenged[t], "En garde!");
             } else {
                 challenged[t] = -1;
@@ -539,19 +560,15 @@ public final class Diplomacy {
         }
     }
 
-    /** The player's order to attack: every rival close to him that is not his ally. */
-    private void attackCloseRivals() {
-        int me = Unit.TEAM_PLAYER;
+    /** The rivals the player's order is about, as a bit mask: every one close to him that is not his ally. */
+    private int closeRivals() {
+        int close = 0;
         for (BotShaman b : w.bots) {
-            if (b.dead || b.unit == null || allied(b.team, me) || tilesBetween(b.team, me) >= ORDER_TILES) {
-                continue;
-            }
-            if (hostile(me, b.team)) {
-                setHostile(me, b.team, DEFEND_SECONDS);
-            } else {
-                declareAttack(me, b.team, null);
+            if (!b.dead && b.unit != null && !allied(b.team, Unit.TEAM_PLAYER) && tilesBetween(b.team, Unit.TEAM_PLAYER) < ORDER_TILES) {
+                close |= 1 << b.team;
             }
         }
+        return close;
     }
 
     /** True for the player's side and the bots' sides. */
@@ -626,11 +643,11 @@ public final class Diplomacy {
                 && mine >= theirs * 0.7 && Math.random() < 0.5) {
             nextMove[t][o] = w.time + 180;
             challenged[t] = o;
-            challengeAt[t] = w.time + 3;
+            challengeAt[t] = w.time + (o == Unit.TEAM_PLAYER ? PLAYER_WARNING_SECONDS : WARNING_SECONDS);
             b.say("I challenge you, " + shortName(o) + "!");
             System.out.printf("[BOT] %s challenges %s%n", b.name, name(o));
             if (o == Unit.TEAM_PLAYER) {
-                w.event(b.name + " challenges you!", DANGER);
+                w.event(b.name + " challenges you! " + (int) PLAYER_WARNING_SECONDS + " s to get ready", DANGER);
             }
         } else if (neutral && (ob == null || ob.personality != Personality.TRAITOR) && refuseUntil[t][o] <= w.time) {
             nextMove[t][o] = w.time + 180;

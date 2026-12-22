@@ -278,13 +278,7 @@ public final class Hud {
         int dx = 14, dy = w.host.screenHeight - 30;
         Minimap map = Minimap.of(w);
         if (!w.bots.isEmpty() && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_rivals_button", w)) {
-            String k = w.host.input.name(Action.RIVALS);
-            String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
-            Ui.button(g, w.host.input, dx, dy - 52, 150, 28, label, true, () -> w.attackRivals = !w.attackRivals);
-            if (w.attackRivals) {
-                g.setColor(235, 90, 80);
-                g.drawRoundRect(dx - 1, dy - 53, 151, 29, 8, 8);
-            }
+            drawOrder(g, w, dx, dy - 52);
         }
         if (Shown.is("show.hud_abilities", w)) {
             drawAbilities(g, w);
@@ -297,6 +291,19 @@ public final class Hud {
         }
         if (Shown.is("show.hud_keys", w)) {
             drawKeys(g, w);
+        }
+    }
+
+    /** The order about rival shamans; challenged and without it, the seconds left to give it. */
+    private static void drawOrder(Gfx g, World w, int x, int y) {
+        String k = w.host.input.name(Action.RIVALS);
+        double left = w.attackRivals ? -1 : w.diplomacy.challengeLeft();
+        String label = left >= 0 ? "Fight [" + k + "]: " + (int) Math.ceil(left) + " s"
+                : w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
+        Ui.button(g, w.host.input, x, y, 150, 28, label, true, () -> w.attackRivals = !w.attackRivals);
+        if (w.attackRivals || left >= 0) {
+            g.setColor(235, 90, 80);
+            g.drawRoundRect(x - 1, y - 1, 151, 29, 8, 8);
         }
     }
 

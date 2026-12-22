@@ -66,6 +66,22 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M185 | v5.4.31 | The build refuses code worse than the audit left it | Done |
 | M186 | v5.4.32 | Zone 6's rock is solid, no way around a side gate, zones 8 to 10 harder again | Done |
 | M187 | v5.4.33 | The debug panel opens over the pause menu | Done |
+| M188 | v5.4.34 | The order to attack makes no enemy by itself, 10 s to answer a challenge | Done |
+
+## M188 — v5.4.34: the order to attack makes no enemy by itself, 10 s to answer a challenge
+
+Two reports from the user: "the honorable challenge us but doesn't let us the time to fight back (click on R)" and "everyone is hostile as soon as
+we are near them and R activated even if we don't attack them", the Vengeful swearing revenge for nothing.
+
+- **The order to attack ([R]) makes no enemy by itself.** It declared war in the player's name on every rival within 12 tiles, so each answered an
+  attack that had not happened: the Vengeful swore revenge, the Kind fled, the others fought. The order now only sends the army; a rival
+  answers the first real hit.
+- **An Honorable's challenge leaves the player 10 seconds** (3 before; between rivals still 3). The order's button counts them down: "Fight [R]: 7 s".
+  His first hit takes the challenge up at once.
+
+**Checks:** `gradlew check` (two new tests, each fails with the old rule). Played step by step: 20 s beside each of the five personalities, order on and
+no army: never an enemy; with six bears the army goes for the rival at once, and the Vengeful swears revenge at the first hit. A picture of the
+countdown. Not tested: a real play session.
 
 ## M187 — v5.4.33: the debug panel opens over the pause menu
 

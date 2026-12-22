@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -16,12 +17,16 @@ final class DiplomacyTest {
     private static final int SLOT = 5, ME = Unit.TEAM_PLAYER;
 
     private static World world(String personalities) {
+        return HeadlessApp.adventure(save(personalities)).world();
+    }
+
+    private static SaveData save(String personalities) {
         SaveData save = SaveData.create(SLOT);
         save.gold = 1_000_000;
         save.bots.setProperty("bots.personalities", personalities);
         save.bots.setProperty("bots.count", String.valueOf(personalities.split(",").length));
         save.bots.setProperty("bots.maxStartZone", "1");
-        return HeadlessApp.adventure(save).world();
+        return save;
     }
 
     @Check("two allies at war with a third stop when nobody hits any more: they do not keep each other's war going")
@@ -39,6 +44,79 @@ final class DiplomacyTest {
             w.diplomacy.update(1);
         }
         isTrue("over", !w.diplomacy.hostile(a.team, ME) && !w.diplomacy.hostile(b.team, ME));
+    }
+
+    @Check("the order to attack rivals makes no enemy by itself, whatever its personality: a rival answers the first hit")
+    void orderAloneAngersNobody() {
+        for (String personality : new String[]{"VENGEFUL", "KIND", "HONORABLE", "TRAITOR", "MERCENARY"}) {
+            World w = rivalNear(personality);       // no creature of its own: it starts no fight
+            BotShaman b = w.bots.get(0);
+            w.attackRivals = true;
+            for (int s = 0; s < 5; s++) {
+                w.diplomacy.update(1);
+                isTrue(personality + " is no enemy", !w.diplomacy.hostile(b.team, ME) && !w.diplomacy.grudge(b.team, ME));
+                isTrue(personality + " does not flee", !w.diplomacy.avoids(b.team, ME));
+                isTrue(personality + "'s creatures stay calm", (w.hostileMask(b.team) & 1 << ME) == 0);
+            }
+            isTrue("the army goes after " + personality, (w.hostileMask(ME) & 1 << b.team) != 0);
+            w.diplomacy.onAttack(ME, b.team);
+            isTrue(personality + " answers a hit", w.diplomacy.hostile(b.team, ME));
+            same(personality + " swears revenge", personality.equals("VENGEFUL"), w.diplomacy.grudge(b.team, ME));
+        }
+    }
+
+    @Check("an Honorable's challenge leaves the player 10 seconds, and is taken up at once by his first hit")
+    void challengeWarning() {
+        World w = rivalNear("HONORABLE", AnimalType.BEAR);
+        BotShaman b = w.bots.get(0);
+        for (boolean hit : new boolean[]{false, true}) {
+            challenged(w, b);
+            near("the warning", 10, w.diplomacy.challengeLeft(), 0.01);
+            for (int s = 0; s < 9; s++) {
+                w.time++;
+                w.diplomacy.update(1);
+                isTrue("no fight after " + (s + 1) + " s", !w.diplomacy.hostile(b.team, ME));
+            }
+            if (hit) {
+                w.diplomacy.onAttack(ME, b.team);
+                isTrue("taken up", w.diplomacy.hostile(b.team, ME));
+            }
+            w.time += 1.01;
+            w.diplomacy.update(1);
+            isTrue("the fight", w.diplomacy.hostile(b.team, ME));
+            same("no warning any more", -1.0, w.diplomacy.challengeLeft());
+            w.diplomacy.makePeace(b.team, ME);
+            w.diplomacy.update(1);
+            same("over", -1, w.diplomacy.challengeOf(b.team));
+        }
+    }
+
+    /** A world with one rival, a real shaman 8 tiles from the player, of his level and with these creatures. */
+    private static World rivalNear(String personality, AnimalType... creatures) {
+        SaveData save = save(personality);
+        save.bots.setProperty("bots.alwaysReal", "true");
+        HeadlessApp app = HeadlessApp.adventure(save);
+        World w = app.world();
+        BotShaman b = w.bots.get(0);
+        for (int i = 0; i < 600 && b.unit == null; i++) {
+            app.steps(1);
+        }
+        b.unit.setPosition(w.player.x + 8 * w.ts, w.player.y);
+        b.level = w.level;
+        b.army.minions.clear();
+        for (AnimalType t : creatures) {
+            b.army.minions.add(new Unit(t, b.team, w.ts));
+        }
+        return w;
+    }
+
+    /** Waits until bot b challenges the player: it decides on it by chance, every 3 minutes. */
+    private static void challenged(World w, BotShaman b) {
+        for (int i = 0; i < 1000 && w.diplomacy.challengeOf(b.team) != ME; i++) {
+            w.time += 200;
+            w.diplomacy.update(1);
+        }
+        same("challenged", ME, w.diplomacy.challengeOf(b.team));
     }
 
     @Check("a run left and taken up again keeps its contract, its grudges, the bell, the incense and the abilities' waits")

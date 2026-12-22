@@ -1130,7 +1130,8 @@ public class World {
 
     /**
      * Teams a unit of this team fights, as a bit mask (bit t = team t): wild creatures fight every shaman side; a
-     * shaman side fights the wild creatures and the sides it is hostile to (see bots.Diplomacy).
+     * shaman side fights the wild creatures and the sides it is hostile to, the player's also those of his order (see
+     * bots.Diplomacy).
      */
     public int hostileMask(int team) {
         if (team == Unit.TEAM_WILD) {
@@ -1149,7 +1150,7 @@ public class World {
         }
         for (int i = 0; i < bots.size(); i++) {
             int t = bots.get(i).team;
-            if (t != team && diplomacy.hostile(team, t)) {
+            if (t != team && (diplomacy.hostile(team, t) || team == Unit.TEAM_PLAYER && diplomacy.ordered(t))) {
                 m |= 1 << t;
             }
         }
