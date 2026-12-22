@@ -11,7 +11,7 @@ import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.tile.TileRegistry;
-import com.example.app.tile.TileRenderer;
+import com.example.app.tile.TilePictures;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -162,10 +162,10 @@ public final class AtlasBake {
         add("hut", CampHutRenderer.image(), null, 0);
     }
 
-    /** Every tile at the game's tile size (TileRenderer's pictures, scaled as Swing scales them). */
+    /** Every tile at the game's tile size (TilePictures, scaled as Swing scales them). */
     private void tiles() {
         for (int id = 0; id < TileRegistry.ALL.length; id++) {
-            add("t|" + id, Assets.scaled(TileRenderer.image(id), TS, TS), null, 0);
+            add("t|" + id, Assets.scaled(TilePictures.of(id), TS, TS), null, 0);
         }
     }
 

@@ -3,19 +3,9 @@ package com.example.app.utils;
 import com.example.app.tile.TileMap;
 
 import java.io.*;
-import java.net.JarURLConnection;
-import java.net.URISyntaxException;
-import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.ArrayList;
-import java.util.Enumeration;
-import java.util.List;
-import java.util.jar.JarEntry;
-import java.util.jar.JarFile;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 public class FileUtils {
 
@@ -63,87 +53,6 @@ public class FileUtils {
 
     public static InputStream loadFile(String fileName) throws IOException {
         return loadFile("", fileName);
-    }
-
-    public static Path writeNewFile(String fileName, List<String> lines) throws IOException {
-        Path file = getUserGameDir().resolve(fileName);
-        Files.write(file, lines);
-        return file;
-    }
-
-    public static Path writeNewFile(String directory, String fileName, List<String> lines) throws IOException {
-        Path file = getUserGameDir(directory).resolve(fileName);
-        Files.write(file, lines);
-        return file;
-    }
-
-    public static List<String> listResources(String directory) throws IOException, URISyntaxException {
-        ClassLoader cl = Thread.currentThread().getContextClassLoader();
-
-        assert !directory.isEmpty();
-        URL url = cl.getResource(directory);
-
-        if (url == null) {
-            throw new IllegalArgumentException("Resource dir not found: " + directory);
-        }
-
-        String protocol = url.getProtocol();
-
-        if (protocol.equals("file")) {
-            // Running from IDE (filesystem)
-            Path path = Paths.get(url.toURI());
-            try (var stream = Files.walk(path)) {
-                return stream
-                        .filter(Files::isRegularFile)
-                        .map(p -> path.relativize(p).toString())
-                        .toList();
-            }
-        }
-
-        if (protocol.equals("jar")) {
-            // Running from JAR
-            JarURLConnection jarConn = (JarURLConnection) url.openConnection();
-            JarFile jar = jarConn.getJarFile();
-            String prefix = jarConn.getEntryName();
-
-            List<String> result = new ArrayList<>();
-            Enumeration<JarEntry> entries = jar.entries();
-
-            while (entries.hasMoreElements()) {
-                JarEntry entry = entries.nextElement();
-                String name = entry.getName();
-
-                if (name.startsWith(prefix) && !entry.isDirectory()) {
-                    result.add(name.substring(prefix.length() + 1));
-                }
-            }
-            return result;
-        }
-
-        throw new UnsupportedOperationException("Unsupported protocol: " + protocol);
-    }
-
-    public static List<String> listUserFiles(String directory) throws IOException {
-        Path userHome = Paths.get(System.getProperty("user.home"), GAME_PATH + directory);
-
-        try (Stream<Path> paths = Files.list(userHome)) {
-            return paths
-                    .map(path -> path.getFileName().toString())
-                    .collect(Collectors.toList());
-        }
-    }
-
-    public static List<String> listUserFiles() throws IOException {
-        return listUserFiles("");
-    }
-
-    public static List<String> listAllResources(String directory) throws IOException, URISyntaxException {
-        List<String> userResources = listUserFiles(directory);
-        List<String> baseResources = listResources(directory);
-
-        userResources.addAll(baseResources);
-
-        return userResources;
     }
 
     public static int[] getMapDimensions(String mapName){

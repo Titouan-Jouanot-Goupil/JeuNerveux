@@ -1,13 +1,13 @@
 package com.example.app.tile;
 
 import com.example.app.core.Host;
-import com.example.app.utils.*;
+import com.example.app.utils.FileUtils;
 import com.example.app.world.RegionTiles;
 import com.example.app.world.WorldInfo;
 
 /**
- * Holds the current map: tiles, collisions, gates, streamed regions. Drawn by tile/TileRenderer on desktop (5.0.x, phone
- * port step 1d), which hears of changed tiles through {@link Listener}.
+ * Holds the current map: tiles, collisions, gates, streamed regions. Drawn by the platform (gdx.GdxTiles),
+ * which hears of changed tiles through {@link Listener}.
  */
 public class TileManager {
 
@@ -18,7 +18,6 @@ public class TileManager {
     private int maxWorldWidth, maxWorldHeight;
 
     // CLASS VARIABLES
-    public final TileLinkedList tiles = new TileLinkedList();
     private String mapName;
     public TileMap tileMap;
     public RegionTiles regions;
@@ -28,10 +27,6 @@ public class TileManager {
 
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
-    private int[] spawnable = new int[0];
-
-    // If the map is 50x50 the 50th tile will be nbCol=0, nbRow = 1...
-    public ILinkedList<Integer> spawnableTiles = new LinkedList<>();
 
     /** Told when tiles change, so a display drops what it drew of them (5.0.x: the desktop's chunk cache). */
     public interface Listener {
@@ -49,7 +44,6 @@ public class TileManager {
         this.gc = gc;
 
         // Tile types
-        getTileImage();
     }
 
     public void setMapName(String mapName) {
@@ -82,17 +76,6 @@ public class TileManager {
 
     public int getLayerCount() {
         return layerCount;
-    }
-
-    private void addTile(int color, boolean collision) {
-        tiles.add(new Tile(color, collision));
-    }
-
-    private void getTileImage(){
-        // THE FIRST TILE MUST BE TRANSPARENT (SKIPPED WHEN DRAWN). Ids and properties: TileRegistry
-        for (TileRegistry.Def def : TileRegistry.ALL) {
-            addTile(def.colorNum(), def.solid());
-        }
     }
 
     // ---------------------------------------------------------------- LOOKUPS
@@ -152,67 +135,19 @@ public class TileManager {
         return layer < layerCount ? tileMap.getTileNum(col, row, layer) : 0;
     }
 
-    /** Random walkable tile index (col + row * maxCol), or -1. */
-    public int randomSpawnableTile() {
-        if (spawnable.length == 0) {
-            return -1;
-        }
-        return spawnable[(int) (Math.random() * spawnable.length)];
-    }
-
-    public int[] getSpawnableArray() {
-        return spawnable;
-    }
-
     private void computeLookups() {
         solid = new boolean[maxWorldCol * maxWorldRow];
-        spawnableTiles.clear();
-        int count = 0;
         for (int row = 0; row < maxWorldRow; row++) {
             for (int col = 0; col < maxWorldCol; col++) {
                 boolean blocked = false;
                 for (int layer = 0; layer < layerCount; layer++) {
-                    if (tiles.getTile(tileMap.getTileNum(col, row, layer)).isCollision()) {
+                    if (TileRegistry.isSolid(tileMap.getTileNum(col, row, layer))) {
                         blocked = true;
                     }
                 }
                 solid[col + row * maxWorldCol] = blocked;
-                if (!blocked) {
-                    count++;
-                }
             }
         }
-        spawnable = new int[count];
-        int i = 0;
-        for (int t = 0; t < solid.length; t++) {
-            if (!solid[t]) {
-                spawnable[i++] = t;
-                spawnableTiles.add(t);
-            }
-        }
-    }
-
-    /** Change one tile (gates opening, editor...) and refresh the caches. */
-    public void setTile(int col, int row, int layer, int tileId) {
-        if (col < 0 || row < 0 || col >= maxWorldCol || row >= maxWorldRow || layer >= layerCount) {
-            return;
-        }
-        if (regions != null) {
-            regions.set(col, row, layer, tileId);
-            tileChanged(col, row);
-            version++;
-            return;
-        }
-        tileMap.setTileNum(tileId, col, row, layer);
-        boolean blocked = false;
-        for (int l = 0; l < layerCount; l++) {
-            if (tiles.getTile(tileMap.getTileNum(col, row, l)).isCollision()) {
-                blocked = true;
-            }
-        }
-        solid[col + row * maxWorldCol] = blocked;
-        tileChanged(col, row);
-        version++;
     }
 
     /** Recompute everything after many direct edits of tileMap. */
@@ -228,8 +163,8 @@ public class TileManager {
     public void loadWorld(WorldInfo info) {
         closeRegions();
         boolean[] solidById = new boolean[256];
-        for (int id = 0; id < tiles.size(); id++) {
-            solidById[id] = tiles.getTile(id).isCollision();
+        for (int id = 0; id < TileRegistry.ALL.length; id++) {
+            solidById[id] = TileRegistry.isSolid(id);
         }
         regions = new RegionTiles(info, solidById);
         tileMap = null;
@@ -240,8 +175,6 @@ public class TileManager {
         maxWorldWidth = maxWorldCol * gc.tileSize;
         maxWorldHeight = maxWorldRow * gc.tileSize;
         solid = new boolean[0];
-        spawnable = new int[0];
-        spawnableTiles.clear();
         allChanged();
         version++;
     }
@@ -345,10 +278,6 @@ public class TileManager {
         maxWorldWidth = maxWorldCol * gc.tileSize;
         maxWorldHeight = maxWorldRow * gc.tileSize;
         refreshAll();
-    }
-
-    public void setTileMapNum(int[][][] tileMapNum) {
-        setTileMap(new TileMap(tileMapNum));
     }
 
     private void tileChanged(int col, int row) {

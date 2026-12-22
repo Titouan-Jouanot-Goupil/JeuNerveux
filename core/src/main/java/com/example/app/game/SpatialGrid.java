@@ -104,11 +104,6 @@ public final class SpatialGrid {
         }
     }
 
-    /** Number of windows after merging (debug overlay and logs). */
-    public int windows() {
-        return winCount;
-    }
-
     /** The window holding (x, y), or null. */
     private Win winAt(double x, double y) {
         for (int k = 0; k < winCount; k++) {

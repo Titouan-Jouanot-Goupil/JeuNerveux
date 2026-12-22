@@ -43,14 +43,6 @@ public final class Progression {
     }
 
     /**
-     * Power of a zone's species over the one before it (4.16.0, the user: x1.1 to x2.5, slow steps inside a zone):
-     * STEP_FIRST between its two weakest species, rising evenly to STEP_LAST between its two strongest.
-     */
-    public static final double STEP_FIRST = 1.25, STEP_LAST = 2.0;
-    /** Power of a zone's weakest species over the zone before's strongest (4.16.0; was 2, one rung). */
-    public static final double ENTRY_STEP = 2.0;
-
-    /**
      * Power of each species of zone z over the one before it, the zone's weakest over the zone before's strongest too (5.4.17, the user,
      * asked why zone 1 was the slowest zone: « It should be harder and harder », « And the start easy », "I want 24h to reach dragpn and
      * kill it", "you can tune anything ... The old constraints are gone"): small steps in zone 1, where a small army must grow by levels,
@@ -81,14 +73,6 @@ public final class Progression {
     /** For the balance tool: zone z's step (0 for ZONE_STEPS); then AnimalType.layout(). */
     public static void setZoneStep(int z, double step) {
         STEP_TRY[z] = step;
-    }
-
-    private static double slopeStep(int index, int n) {
-        if (n <= 2) {
-            return STEP_LAST;
-        }
-        double f = (index - 1) / (double) (n - 2);
-        return STEP_FIRST + (STEP_LAST - STEP_FIRST) * f;
     }
 
     /** First and last rung of each zone's regular species; BASE[ZONES] is where an eleventh zone would start. */
@@ -173,10 +157,6 @@ public final class Progression {
             }
         }
         return 1;
-    }
-
-    public static int zoneSize(int z) {
-        return SIZE[clampZone(z)];
     }
 
     /** Hp (or damage) multiplier of a rung over rung 0. */

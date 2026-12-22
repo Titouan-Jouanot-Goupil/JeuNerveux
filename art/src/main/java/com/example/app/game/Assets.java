@@ -110,17 +110,6 @@ public final class Assets {
         return image;
     }
 
-    /** Any image scaled once and cached. */
-    public static BufferedImage scaledCached(String directory, String name, int w, int h) {
-        String key = "s|" + directory + "/" + name + "|" + w + "|" + h;
-        BufferedImage image = CACHE.get(key);
-        if (image == null) {
-            image = scaled(raw(directory, name), w, h);
-            CACHE.put(key, image);
-        }
-        return image;
-    }
-
     public static BufferedImage createImage(int w, int h, boolean transparent) {
         if (!GraphicsEnvironment.isHeadless()) {
             GraphicsConfiguration gcfg = GraphicsEnvironment.getLocalGraphicsEnvironment()

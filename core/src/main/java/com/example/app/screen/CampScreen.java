@@ -5,7 +5,6 @@ import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.Camp;
-import com.example.app.game.AdventureMode;
 import com.example.app.game.Progression;
 import com.example.app.world.WorldBuilder;
 import com.example.app.world.WorldInfo;

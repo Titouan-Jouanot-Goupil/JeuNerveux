@@ -52,7 +52,7 @@ public class Unit {
     public Unit lastAttacker;
     public WildPack pack;
     public int slot;
-    public double goalX, goalY, goalSpeedMul = 1;
+    public double goalX, goalY;
     public boolean hasGoal;
     public double wanderTimer;
     public Unit killer;

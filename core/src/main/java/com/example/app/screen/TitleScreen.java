@@ -6,7 +6,6 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
 import com.example.app.game.WorldRenderer;
-import com.example.app.game.AdventureMode;
 import com.example.app.game.TitleMode;
 import com.example.app.game.World;
 

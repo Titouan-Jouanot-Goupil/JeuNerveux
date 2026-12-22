@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.23.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.24.jar
 ```
 
 ### Launch options
@@ -897,7 +897,7 @@ src/main/resources/
   tiles/                  16x16 tile images
   entities/               original PNG illustrations (the Swing game's -Djn.classicArt, gone in 5.4.0: the atlas
                           holds one mirrored picture a creature, these have their own left and right)
-  sounds/                 the first music (introscene.wav, no longer played since 4.20.17)
+  sounds/                 the first music (introscene.wav, no longer played since 4.20.17; not in the jar)
 ```
 
 ### Rendering and performance
@@ -1214,7 +1214,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.23.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.24.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1234,6 +1234,10 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
   stay in `core/build/tests`, never yours. A new test is a method with `@Check("the rule")`, its class added to `Checks.ALL`.
 - **GitHub** runs the tests and builds the jar on a clean Windows machine for each push and pull request (`.github/workflows/checks.yml`).
 
+- **Before and after a change** (`tools/bench`, Git Bash, `JAVA_HOME` set): `snap.sh <name>` builds the project as it is now;
+  `same.sh <a> <b>` plays six seeded games on two of them and says whether every step is the same (about 40 seconds);
+  `dragon.sh <name> <minutes> <seeds>` plays whole games to the dragon and gives the minutes a zone against the 24-hour target.
+
 Other automated checks:
 
 - **Balance simulator** (`tools.BalanceSim`, run from the project folder): 160 simulated brawls per species
@@ -1248,7 +1252,7 @@ Other automated checks:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.23.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.24.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

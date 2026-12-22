@@ -104,21 +104,6 @@ public final class Phoenix {
         return y;
     }
 
-    /** Islet closest to a world position (pixels). */
-    public int nearestIslet(double px, double py) {
-        int best = 0;
-        double bd = Double.MAX_VALUE;
-        for (int i = 0; i < info.islands.size(); i++) {
-            int[] s = info.islands.get(i);
-            double d = Math.hypot(s[0] * w.ts - px, s[1] * w.ts - py);
-            if (d < bd) {
-                bd = d;
-                best = i;
-            }
-        }
-        return best;
-    }
-
     /** Debug: perch now on islet i for `seconds`. */
     public void perchNow(int i, double seconds) {
         removeUnit();

@@ -58,8 +58,6 @@ public final class BotShaman {
     public static final double FAR_SPEED = 150;
     /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
     public static final double LATE_START_CHANCE = 0.5;
-    /** Paper farming: the strongest species whose average pack is worth at most this share of its power (4.9.0: 1.4, it was 0.8 and bots never climbed past the weak species). */
-    public static final double FARM_RATIO = 1.4;
     public static final Rgb[] COLORS = {Rgb.of(80, 170, 255), Rgb.of(255, 150, 50), Rgb.of(225, 90, 210),
             Rgb.of(70, 215, 200), Rgb.of(160, 130, 255)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
@@ -267,10 +265,6 @@ public final class BotShaman {
 
     static double tamedPower(AnimalType t) {
         return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
-    }
-
-    static double wildPower(AnimalType t) {
-        return Progression.power(t.hp, t.dmg / t.atk);
     }
 
     double heroPower(AnimalType t) {

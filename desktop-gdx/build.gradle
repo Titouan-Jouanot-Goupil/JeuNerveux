@@ -54,9 +54,10 @@ def bakeAtlas = tasks.register('bakeAtlas', JavaExec) {
 sourceSets {
     main {
         resources {
-            // The game's data (creatures, maps, sounds...); its pictures come from the atlas
+            // The game's data (creatures, maps...); its pictures come from the atlas. Not in the game: the first music (not
+            // played since 4.20.17) and old copies of a map, kept in the project only
             srcDir rootProject.file('src/main/resources')
-            exclude 'tiles/**', 'entities/**'
+            exclude 'tiles/**', 'entities/**', 'sounds/**', 'maps/map2-sav*'
         }
     }
 }
@@ -88,6 +89,7 @@ tasks.register('gameJar', Jar) {
         attributes('Main-Class': 'com.example.app.gdx.GdxMain', 'Multi-Release': 'true')
     }
     from sourceSets.main.output
+    from rootProject.file('LICENSE')       // the libraries' are in licenses/THIRD-PARTY.txt
     dependsOn configurations.runtimeClasspath
     from { configurations.runtimeClasspath.collect { zipTree(it) } } {
         exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', '**/module-info.class'

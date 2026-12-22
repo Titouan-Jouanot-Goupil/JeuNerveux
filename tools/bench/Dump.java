@@ -1,5 +1,5 @@
 // tools/bench/Dump.java (4.18.1): ASCII map of world tiles, to see where bots stand stuck ([ROAD] lines give the tile).
-// Run: "$JAVA_HOME/bin/java" -cp "build/classes/java/main;build/resources/main" tools/bench/Dump.java \
+// Run: "$JAVA_HOME/bin/java" -cp "build/bench/snap/now/lib/*" tools/bench/Dump.java \
 //   <home>/.myapp/jeuNerveux/worlds/world x0 y0 x1 y1 [col,row=char ...]   (# solid, ~ water, . free)
 import com.example.app.tile.TileRegistry; import com.example.app.world.WorldFormat; import java.nio.file.*;
 // Dump <worldDir> x0 y0 x1 y1 [c,r=ch ...]: ASCII tiles, # solid, . free, marks on top

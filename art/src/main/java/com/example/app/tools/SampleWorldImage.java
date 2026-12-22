@@ -465,27 +465,11 @@ public final class SampleWorldImage {
         return -1;
     }
 
-    private int deepestPixel(int z) {
-        int best = -1;
-        for (int i = 0; i < W * H; i++) {
-            if (label[i] == z && (best < 0 || depth[i] > depth[best])) {
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    private int farthestFrom(int z, int[] p) {
-        List<int[]> any = route(z, p, null, 10);
-        return any == null ? deepestPixel(z) : any.getLast()[0] + any.getLast()[1] * W;
-    }
-
     /**
      * Shortest 8-neighbour path inside zone z keeping `margin` pixels from its border (except near the ends).
      * With a null target, returns the path to the farthest reachable pixel.
      */
     private final int[] rPrev = filled(W * H, -2);
-    private final int[] rQueue = new int[W * H];
 
     private static int[] filled(int n, int v) {
         int[] a = new int[n];

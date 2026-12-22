@@ -196,10 +196,6 @@ public abstract class App implements Host.Display {
         }
     }
 
-    public boolean isDebug() {
-        return showDebug;
-    }
-
     // ------------------------------------------------------------------ THE PLATFORM'S PART
 
     /** Frames drawn in the last second. */

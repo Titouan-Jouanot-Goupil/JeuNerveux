@@ -57,3 +57,6 @@ TESTS_METIERS.md
 
 # Pictures of the game, its menus and the editors (gallery/, the user's request 2026-12-19), not kept in git
 /gallery/
+
+# Native libraries LWJGL unpacks when it cannot use the user folder
+/.lwjgl/

@@ -1,6 +1,10 @@
 package com.example.app.tile;
 
-public class Tile {
+/** The colour codes of the tiles (TileRegistry), for the overview of a classic map. */
+public final class Tile {
+
+    private Tile() {
+    }
 
     public final static int TRANSPARENT = 0;
     public final static int GREEN = 1;
@@ -16,8 +20,7 @@ public class Tile {
     public final static int GATE = 11;
 
     /**
-     * The colour (0xRRGGBB) of a tile colour code: the map editor's colours and the overview of a classic map (5.2.4, moved
-     * from TileRenderer so the libGDX build draws the same overview).
+     * The colour (0xRRGGBB) of a tile colour code: the map editor's colours and the overview of a classic map.
      */
     public static int overviewRgb(int colorNum) {
         return switch (colorNum) {
@@ -35,38 +38,5 @@ public class Tile {
             case GATE -> 0xC87828;     // 200, 120, 40
             default -> throw new IllegalStateException("Unexpected value: " + colorNum);
         };
-    }
-
-    // CLASS VARIABLES
-    private final int colorNum;
-    private final boolean collision;
-
-    // Match with the numbers in the map
-    private int ID;
-
-    public Tile(int colorNum){
-        this.colorNum = colorNum;
-        collision = false;
-    }
-
-    public Tile(int colorNum, boolean collision){
-        this.colorNum = colorNum;
-        this.collision = collision;
-    }
-
-    public int getColorNum() {
-        return colorNum;
-    }
-
-    public boolean isCollision() {
-        return collision;
-    }
-
-    public int getID() {
-        return ID;
-    }
-
-    public void setID(int ID) {
-        this.ID = ID;
     }
 }

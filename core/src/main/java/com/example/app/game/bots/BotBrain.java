@@ -1492,17 +1492,6 @@ public final class BotBrain {
         return new double[]{u.x + Math.cos(bestA) * run, u.y + Math.sin(bestA) * run};
     }
 
-    private double liveArmyPower() {
-        double p = Army.power(b.unit) * 0.5;
-        for (Unit m : b.army.minions) {
-            p += Army.power(m);
-        }
-        for (Unit h : b.army.heroes) {
-            p += Army.power(h);
-        }
-        return p;
-    }
-
     private Unit bossNear(World w, double lx, double ly) {
         w.grid.query(lx, ly, w.ts * (World.HUNT_AWAY_TILES + 2), Unit.TEAM_WILD, scratch);     // 4.20.31: it may be out hunting
         for (Unit c : scratch) {

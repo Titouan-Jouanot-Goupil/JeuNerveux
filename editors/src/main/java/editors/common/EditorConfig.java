@@ -72,11 +72,6 @@ public final class EditorConfig {
         return v == null ? def : Integer.parseInt(v);
     }
 
-    public double getDouble(String key, double def) {
-        String v = get(key, null);
-        return v == null ? def : Double.parseDouble(v);
-    }
-
     /** A path value, relative to the config's folder. */
     public Path path(String key) {
         return resolve(require(key));

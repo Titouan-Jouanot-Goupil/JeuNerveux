@@ -87,8 +87,6 @@ public final class BalanceSim {
      *  the nearest like other species: off by default, -Dsim.weakestFirst=true to compare. */
     private static final boolean WEAKEST_FIRST = Boolean.getBoolean("sim.weakestFirst");
     private static final int TRIALS = 160;
-    /** Win rate of the shaman alone against the first species (zone 1: the sandbox since 4.20.0, never tuned). */
-    private static final double FIRST_TARGET = 0.75;
     /*
      * 4.16.0-4.19.0, the user's fixed targets in real play: inside a zone 1/2, an elite 1/2, a mini boss 1/3, a boss 1/5,
      * the next zone's weakest species 1/5. Since 4.20.0 zones 3-10 take theirs from the sandbox (zones 1-2), see Slope.
@@ -100,8 +98,6 @@ public final class BalanceSim {
     private static final double BOLT_REACH = 0.5;
     /** The army's health share under which the shaman casts Rally (live bots: 60%), and its own (50%). */
     private static final double RALLY_ARMY_BELOW = 0.6, RALLY_SELF_BELOW = 0.5;
-    /** The shaman and a boss hero alone (no army) win at most this against the wild boss, even at the last hero level (report). */
-    private static final double SOLO_MAX = 0.02;
     /** Army copies of the boss tamed before its hero is unlocked (one per kill). */
     private static final int COPIES = HeroRoster.SPECIAL_UNLOCK_KILLS;
     /** Creatures per side when measuring a species against reference skirmishers of its rung. */
@@ -1011,29 +1007,6 @@ public final class BalanceSim {
     private static final int PACK_MAX = 10, PACK_CAPPED_MIN = 1;     // 10 since 4.20.52 (the user: packs 1-10 in zones 3-10)
 
     /**
-     * Pack size range and wild strength factor (over the calibrated fix_wild) of a regular species t, not a zone's
-     * weakest (see {@link #tuneEntryPack}): an army of the species before wins `target` (4.20.0: from the sandbox), the shaman alone ~75% against the
-     * first species. Packs over PACK_MAX are capped (stronger creatures instead). 4.16.0: no "two species below" cap
-     * any more (steps inside a zone are slow, the user's ladder).
-     */
-    private static double[] tunePack(AnimalType t, double target) {
-        AnimalType prev = before(t);
-        if (prev == null) {
-            // The first species (the shaman alone): the biggest packs he still beats FIRST_TARGET of the time (the win rate
-            // falls off a cliff from one creature to the next, so an average around the target would be a coin flip)
-            int[] ok = {1, 1};
-            for (int a = 1; a < PACK_MAX; a++) {
-                if (winRate(t, a, a + 1, TRIALS) < FIRST_TARGET) {
-                    break;
-                }
-                ok = new int[]{a, a + 1};
-            }
-            return new double[]{ok[0], ok[1], 1};
-        }
-        return capped((a, b, n) -> winRate(t, a, b, n), m -> winRate(t, PACK_CAPPED_MIN, PACK_MAX, m, WILD_TRIALS), target);
-    }
-
-    /**
      * Pack size range and wild strength factor of a zone's weakest species (zones 2-10): the army with one boss copy and
      * the heroes wins `target` (the sandbox's zone 2 entrance, 4.20.0).
      */
@@ -1078,14 +1051,6 @@ public final class BalanceSim {
             }
         }
         return Math.sqrt(lo * hi);
-    }
-
-    /** Army copy correction (fix_tamed) of a special kind: it fights like a tamed skirmisher of its own rung. */
-    private static void calibrateCopy(AnimalType t) {
-        t.fixTamed = 1;
-        AnimalType.layout();
-        t.fixTamed = round3(calibrate(t, false, t.rung));
-        AnimalType.layout();
     }
 
     private static AnimalType escort(AnimalType boss) {
@@ -1941,37 +1906,6 @@ public final class BalanceSim {
         writeWins(SANDBOX_ZONES + 1, Progression.ZONES);
         handTuning(true);
         System.out.println();
-    }
-
-    /**
-     * The user (4.16.0): an exploder takes the wild health of the species around it in its zone (the geometric mean of
-     * the regular species just before and after it, entrances and other exploders left out). Its wild creatures die
-     * in their own blast, so at most 10 of them cannot beat a big army at any strength.
-     */
-    private static String exploderNeighbours(List<AnimalType> ladder) {
-        StringBuilder log = new StringBuilder();
-        for (int i = 0; i < ladder.size(); i++) {
-            AnimalType t = ladder.get(i);
-            if (!t.behavior.equals("exploder") || isEntry(t)) {
-                continue;
-            }
-            double logSum = 0;
-            int n = 0;
-            for (int dir = -1; dir <= 1; dir += 2) {
-                for (int j = i + dir; j >= 0 && j < ladder.size() && ladder.get(j).zone == t.zone; j += dir) {
-                    AnimalType o = ladder.get(j);
-                    if (!o.behavior.equals("exploder") && !isEntry(o)) {
-                        logSum += Math.log(o.wildHp);
-                        n++;
-                        break;
-                    }
-                }
-            }
-            double was = t.wildHp;
-            t.wildHp = n == 0 ? 1 : round3(Math.exp(logSum / n));
-            log.append(String.format(Locale.ROOT, "%-18s exploder: wild health x%.2f from its neighbours (tuned x%.2f)%n", t.id, t.wildHp, was));
-        }
-        return log.toString();
     }
 
     private static double round3(double v) {

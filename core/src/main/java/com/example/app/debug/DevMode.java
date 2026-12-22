@@ -22,11 +22,6 @@ public final class DevMode {
         return unlocked;
     }
 
-    /** The debug mode is being used now: its panel (F12) or its overlays (F10) are on. */
-    public static boolean inUse() {
-        return unlocked && (panel || overlays);
-    }
-
     /**
      * Every number of the game is shown (F10, 4.20.45, the user): damage dealt and taken, healing, health on the bars, the wild
      * creatures' stats in the bestiary. Without it a fight shows no number at all.

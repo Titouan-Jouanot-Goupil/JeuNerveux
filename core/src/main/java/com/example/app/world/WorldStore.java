@@ -129,28 +129,6 @@ public final class WorldStore {
         return info != null ? info : buildWorld(null, new java.util.ArrayList<>());
     }
 
-    /** Center of the gate tiles of each zone. */
-    public static int[][] gateCenters(int cols, int rows, byte[] obstacle, byte[] zone, int zones) {
-        long[] sx = new long[zones], sy = new long[zones], count = new long[zones];
-        for (int i = 0; i < cols * rows; i++) {
-            if ((obstacle[i] & 255) == Tiles.GATE && zone[i] != (byte) 255) {
-                int z = zone[i] & 255;
-                if (z < zones) {
-                    sx[z] += i % cols;
-                    sy[z] += i / cols;
-                    count[z]++;
-                }
-            }
-        }
-        int[][] out = new int[zones][];
-        for (int z = 0; z < zones; z++) {
-            if (count[z] > 0) {
-                out[z] = new int[]{(int) (sx[z] / count[z]), (int) (sy[z] / count[z])};
-            }
-        }
-        return out;
-    }
-
     /** Write regions, overview and world.properties. */
     public static void save(WorldInfo w, byte[] ground, byte[] decor, byte[] obstacle, byte[] zone) throws IOException {
         WorldFormat.writeRegions(w.dir, w.cols, w.rows, ground, decor, obstacle, zone);

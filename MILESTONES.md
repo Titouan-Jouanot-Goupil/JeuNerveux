@@ -184,6 +184,7 @@ Each milestone is one commit; the version is in the commit message.
 | M175 | v5.4.21 | Rivals start again at each new cycle, rule bugs of the audit | Done |
 | M176 | v5.4.22 | One menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting | Done |
 | M177 | v5.4.23 | 35 rule tests, a replayed game among them, and a check on GitHub at each push | Done |
+| M178 | v5.4.24 | Clean-up: dead code and unused files out, licenses in the jar, bench tools that run again | Done |
 
 ---
 
@@ -1630,6 +1631,16 @@ setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot l
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
 
+## M178 — v5.4.24: clean-up: dead code and unused files out, licenses in the jar, bench tools that run again
+
+Clean-up: code nothing used, files nobody reads, and the bench tools that no longer ran since Swing left.
+- **Dead code out**: 25 methods and constants, the hand-made linked list (5 files), the Swing tile renderer (only its pictures are left, `TilePictures`), the second copy of the tile list and the spawn tables nothing read.
+- **The jar**: without `introscene.wav` (3.2 MB, not played since 4.20.17) and two old copies of a map; both stay in the project. It now holds the game's license and those of its libraries (`licenses/`: libGDX, LWJGL, OpenAL Soft, FreeType...), which they ask for.
+- **`tools/bench` works again** and needs nothing outside the project: `snap.sh`, `same.sh` (are two versions the same game?), `dragon.sh` (whole games to the dragon), `pace.sh` and the scripts that use it.
+- `.lwjgl/` is ignored by git; `JeuNerveux.iml` (IntelliJ's own file, from before the modules) is no longer kept in git, only on disk.
+
+Checks: 35 + 7 tests; six seeded games the same as 5.4.23 step for step (675 checksums); the sprite atlas the same byte for byte; the new scripts run (`same.sh`, `pace.sh`, `dragon.awk` over six long games); the new jar starts.
+
 ## M177 — v5.4.23: 35 rule tests, a replayed game among them, and a check on GitHub at each push
 
 Tests that run by themselves: 35 rules and the editors, in about 10 seconds, and on GitHub at each push.
@@ -1638,7 +1649,7 @@ Tests that run by themselves: 35 rules and the editors, in about 10 seconds, and
 - **GitHub check** (`.github/workflows/checks.yml`): the tests and the jar on a clean Windows machine, for each push and pull request. It starts working with the next push.
 - README and README-LARGE: how to run and add a test.
 
-Checks, in copies: 35 + 7 tests; five rules broken on purpose (a boss that grows with its defeats, a gate forgotten by the save, an army of 40, luck from the clock, nothing), each break fails its test and only it; `gradlew check gameJar`, the command GitHub runs, 21 s here. Not run: the check on GitHub itself (nothing pushed).
+Checks, in copies: 35 + 7 tests; four rules broken on purpose (a boss that grows with its defeats, a gate forgotten by the save, an army of 40, luck from the clock), each break fails its test and only it; `gradlew check gameJar`, the command GitHub runs, 21 s here. Not run: the check on GitHub itself (nothing pushed).
 Rules: POWER-01, POWER-10, POWER-15, WORLD-03, WORLD-E2 (mini bosses), START-02, ARMY-01, ARMY-02, ARMY-03, DIFF-01 (steps).
 
 ## M176 — v5.4.22: one menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting

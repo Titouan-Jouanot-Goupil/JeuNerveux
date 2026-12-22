@@ -2,6 +2,7 @@ package com.example.app.gdx;
 
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.example.app.core.Pixels;
+import com.example.app.tile.TileRegistry;
 import com.example.app.tile.Tile;
 import com.example.app.tile.TileManager;
 import com.example.app.world.WorldFormat;
@@ -45,7 +46,7 @@ final class GdxTiles {
                         break;
                     }
                 }
-                rgb[col + row * w] = 0xFF000000 | Tile.overviewRgb(tm.tiles.getTile(id).getColorNum());
+                rgb[col + row * w] = 0xFF000000 | Tile.overviewRgb(TileRegistry.ALL[id].colorNum());
             }
         }
         return new Pixels(w, h, rgb);
@@ -59,7 +60,7 @@ final class GdxTiles {
         int c0 = Math.max(0, Math.floorDiv(camX, ts)), r0 = Math.max(0, Math.floorDiv(camY, ts));
         int c1 = Math.min(tm.getMaxWorldCol() - 1, Math.floorDiv(camX + GdxGame.WIDTH, ts));
         int r1 = Math.min(tm.getMaxWorldRow() - 1, Math.floorDiv(camY + GdxGame.HEIGHT, ts));
-        int layers = tm.getLayerCount(), count = Math.min(tm.tiles.size(), art.tileCount());
+        int layers = tm.getLayerCount(), count = Math.min(TileRegistry.ALL.length, art.tileCount());
         for (int layer = 0; layer < layers; layer++) {
             for (int row = r0; row <= r1; row++) {
                 for (int col = c0; col <= c1; col++) {

@@ -337,15 +337,6 @@ public class World {
         }
     }
 
-    /** World position (feet) at the center-bottom of tile index t. */
-    public void tileToWorld(int tileIndex, double[] out) {
-        int cols = gc.tileM.getMaxWorldCol();
-        int col = tileIndex % cols;
-        int row = tileIndex / cols;
-        out[0] = col * ts + ts / 2.0;
-        out[1] = row * ts + ts * 0.8;
-    }
-
     /** Random walkable spot inside the tile rectangle, at least minDist pixels away from the shaman. -1 if none found. */
     public boolean randomSpotIn(int col0, int row0, int col1, int row1, double minDistFromPlayer, double[] out) {
         for (int attempt = 0; attempt < 40; attempt++) {
@@ -1415,11 +1406,6 @@ public class World {
             }
         }
         return null;
-    }
-
-    /** Nearest unit of a team within range that can be seen (optionally within leash of an anchor unit). */
-    public Unit nearestVisible(Unit from, double range, int team, Unit anchor, double leash) {
-        return nearestVisibleIn(from, range, 1 << team, anchor, leash);
     }
 
     /** Nearest unit whose team is in the mask within range that can be seen (optionally within leash of an anchor unit). */
