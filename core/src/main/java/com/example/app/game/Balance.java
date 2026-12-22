@@ -10,16 +10,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Properties;
+import java.util.TreeSet;
 
 /**
- * The spawn numbers' file, {@code balance.properties} (5.3.2, the user chose "Balance values": species and spawn numbers
- * tuned without code; the balance editor, editors/configs/balance.properties, writes it next to creatures.csv). Read once
- * when the game starts, like creatures.csv: the user's game folder first, else the game's own resources;
- * {@code -Djn.balance=<file>} reads another file. A missing or wrong line keeps the value in the code.
+ * The spawn numbers' file, {@code balance.properties} (the user chose "Balance values": species and spawn numbers tuned without
+ * code; the balance editor, editors/configs/balance.properties, writes it next to creatures.csv). Read once when the game
+ * starts, like creatures.csv: the user's game folder first, else the game's own resources; {@code -Djn.balance=<file>} reads
+ * another file. A missing or wrong line keeps the value in the code.
  * <p>
- * Debug mode (5.4.3): a save of the project's file shows in the running game (debug.LiveFiles reads it off the game
- * thread, {@link #apply} gives the numbers to the game), as if the game had started with it.
+ * Debug mode: a save of the project's file shows in the running game (debug.LiveFiles reads it off the game thread, {@link
+ * #apply} gives the numbers to the game), as if the game had started with it.
  */
 public final class Balance {
 
@@ -56,11 +58,11 @@ public final class Balance {
         EndlessMode.balance();
         World.balance();
         StringBuilder changed = new StringBuilder();
-        java.util.TreeSet<String> keys = new java.util.TreeSet<>(old.keySet());
+        TreeSet<String> keys = new TreeSet<>(old.keySet());
         keys.addAll(read.keySet());
         for (String k : keys) {
             String a = old.get(k), b = read.get(k);
-            if (!java.util.Objects.equals(a, b)) {
+            if (!Objects.equals(a, b)) {
                 changed.append(changed.isEmpty() ? "" : ", ").append(k).append(' ')
                         .append(a == null ? "(none)" : a).append(" -> ").append(b == null ? "(none)" : b);
             }

@@ -5,10 +5,7 @@ import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 
-/**
- * Drawing of {@link Phoenix} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
- * every platform; FEATURE-PHONE.md).
- */
+/** Drawing of {@link Phoenix} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md). */
 public final class PhoenixRenderer {
     private PhoenixRenderer() {
     }
@@ -21,7 +18,7 @@ public final class PhoenixRenderer {
             return;
         }
         int sx = (int) self.x - camX, sy = (int) self.y - camY;
-        if (sx < -300 || sy < -300 || sx > self.w.gc.screenWidth + 300 || sy > self.w.gc.screenHeight + 300) {
+        if (sx < -300 || sy < -300 || sx > self.w.host.screenWidth + 300 || sy > self.w.host.screenHeight + 300) {
             return;
         }
         if (self.state == Phoenix.State.FLYING) {
@@ -58,7 +55,7 @@ public final class PhoenixRenderer {
             return;
         }
         int sx = (int) self.x - camX, sy = (int) (self.y - self.alt) - camY;
-        if (sx < -200 || sy < -200 || sx > self.w.gc.screenWidth + 200 || sy > self.w.gc.screenHeight + 200) {
+        if (sx < -200 || sy < -200 || sx > self.w.host.screenWidth + 200 || sy > self.w.host.screenHeight + 200) {
             return;
         }
         int r = (int) (self.w.ts * 2.6);

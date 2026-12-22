@@ -16,9 +16,9 @@ public class WildPack {
     /** The pack is angry at the shaman's side (not only fighting another species): it looks for him farther. */
     public boolean angryAtPlayer;
     /**
-     * Forgetting a shaman's side (4.20.26, the user, #28: "they should forget you sooner : 2 tiles away is fine"): closedIn once
-     * one of that side was within World.FORGET_TILES of the pack's attack reach, nearTime the last time one was near enough to
-     * keep chasing, gaveUp once the pack forgot (it then ignores that side until attacked or within FORGET_TILES of it).
+     * Forgetting a shaman's side: closedIn once one of that side was within World.FORGET_TILES of the pack's attack reach,
+     * nearTime the last time one was near enough to keep chasing, gaveUp once the pack forgot (it then ignores that side until
+     * attacked or within FORGET_TILES of it).
      */
     boolean closedIn, gaveUp;
     double nearTime;
@@ -39,9 +39,8 @@ public class WildPack {
     public double returnStart, returnHp;
 
     /**
-     * Hunger (4.20.31, the user: "species have hunger level and a really angry specie will attack anyway"): world time of the
-     * last meal, creatures killed since it is hungry, the pack it goes after and the seconds it keeps after it (or waits for
-     * another look). See {@link World#isHungry}.
+     * Hunger: world time of the last meal, creatures killed since it is hungry, the pack it goes after and the seconds it keeps
+     * after it (or waits for another look). See {@link World#isHungry}.
      */
     double fedAt, huntTimer;
     int meals;

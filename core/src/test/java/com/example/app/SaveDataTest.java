@@ -9,6 +9,7 @@ import com.example.app.utils.SafeFile;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
@@ -62,11 +63,11 @@ final class SaveDataTest {
         same("gold", a.gold, b.gold);
         same("cycle", a.cycle, b.cycle);
         same("kills", a.totalKills, b.totalKills);
-        isTrue("bosses", java.util.Arrays.equals(a.bossDefeated, b.bossDefeated));
-        isTrue("side gates", java.util.Arrays.equals(a.sideGateOpen, b.sideGateOpen));
-        isTrue("camp ranks", java.util.Arrays.equals(a.upgrades, b.upgrades));
-        isTrue("hero kills", java.util.Arrays.equals(a.heroKills, b.heroKills));
-        isTrue("known species", java.util.Arrays.equals(a.discovered, b.discovered));
+        isTrue("bosses", Arrays.equals(a.bossDefeated, b.bossDefeated));
+        isTrue("side gates", Arrays.equals(a.sideGateOpen, b.sideGateOpen));
+        isTrue("camp ranks", Arrays.equals(a.upgrades, b.upgrades));
+        isTrue("hero kills", Arrays.equals(a.heroKills, b.heroKills));
+        isTrue("known species", Arrays.equals(a.discovered, b.discovered));
         same("rivals", a.bots, b.bots);
         same("position", a.run.x + "," + a.run.y, b.run.x + "," + b.run.y);
         same("phoenix islet", 5, b.run.phoenixIslet);

@@ -170,7 +170,8 @@ final class WorldSites {
             if (g.guard != null) {
                 land.clearCircle(g.guard[0], g.guard[1], 5);
             }
-            report.add(String.format("Side gate %d: zones %d-%d at %d,%d, mini boss at %s", id, joins[0] + 1, joins[1] + 1, center[0], center[1],
+            report.add(String.format("Side gate %d: zones %d-%d at %d,%d, mini boss at %s", id, joins[0] + 1, joins[1] + 1,
+                    center[0], center[1],
                     g.guard == null ? "none" : g.guard[0] + "," + g.guard[1]));
         }
         info.gates.add(g);
@@ -239,9 +240,9 @@ final class WorldSites {
     static final int LAIR_MINIS = 2, LAIR_AWAY = 15, LAIR_APART = 30, LAIR_CLEAR = 6;
 
     /**
-     * Mini boss lairs (4.16.0): a zone with fewer side gates than {@link #LAIR_MINIS} gets a clearing per missing mini
-     * boss, 15 tiles or more from the road, the gates, the bosses, the start, the gate guards and the roosts when the
-     * zone has room, cleared to a radius of 6 for the fight.
+     * Mini boss lairs: a zone with fewer side gates than {@link #LAIR_MINIS} gets a clearing per missing mini boss, 15 tiles or
+     * more from the road, the gates, the bosses, the start, the gate guards and the roosts when the zone has room, cleared to a
+     * radius of 6 for the fight.
      */
     void placeLairs() {
         List<int[]> roosts = new ArrayList<>();
@@ -264,24 +265,24 @@ final class WorldSites {
     }
 
     /**
-     * Elite spots per zone (4.17.0, the user: one per elite species), how far one stands from the road and everything
-     * above (lairs included), how far apart, the radius cleared for the fight, and the share of the way from the
-     * zone's entrance to its boss before the first one (random elites: {@code AdventureMode.ELITE_MIN_PROGRESS}).
+     * Elite spots per zone (one per elite species), how far one stands from the road and everything above (lairs included), how
+     * far apart, the radius cleared for the fight, and the share of the way from the zone's entrance to its boss before the
+     * first one (random elites: {@code AdventureMode.ELITE_MIN_PROGRESS}).
      */
     static final int ELITE_SPOTS = 3, ELITE_AWAY = 40, ELITE_APART = 25, ELITE_CLEAR = 5;
     static final double ELITE_FROM = 0.25;
     /**
-     * An elite spot stands at most this many tiles from the road when the zone has room: 40-60 tiles in a straight line,
-     * out of sight from the road (4.18.1, the user: "too many elites around the path"; was 12-30 grid steps).
+     * An elite spot stands at most this many tiles from the road when the zone has room: 40-60 tiles in a straight line, out of
+     * sight from the road.
      */
     static final int ELITE_NEAR = 60;
     /** ... and at most this many tiles to walk from the road when the zone has room (no detour round a lake). */
     static final int ELITE_WALK = 90;
 
     /**
-     * Elite spots (4.17.0, the user): in every zone, {@link #ELITE_SPOTS} clearings off the road where an elite always
-     * stands, spread along the zone past its first quarter (spot k in the k-th third of the way from the entrance to
-     * the boss, measured by walking distance), so the weakest elite stands nearest the entrance.
+     * Elite spots: in every zone, {@link #ELITE_SPOTS} clearings off the road where an elite always stands, spread along the
+     * zone past its first quarter (spot k in the k-th third of the way from the entrance to the boss, measured by walking
+     * distance), so the weakest elite stands nearest the entrance.
      */
     void placeEliteSpots() {
         List<int[]> more = new ArrayList<>();
@@ -307,17 +308,20 @@ final class WorldSites {
                             i -> dist[i] <= ELITE_NEAR && walk[i] >= 0 && walk[i] <= ELITE_WALK && inShare(i, dIn, dOut, lo, hi)
                                     && apart(i, spots, ELITE_APART));
                     if (c.isEmpty()) {
-                        c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, lo, hi) && apart(i, spots, ELITE_APART));
+                        c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, lo, hi)
+                                && apart(i, spots, ELITE_APART));
                     }
                     if (c.isEmpty()) {
-                        c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, ELITE_FROM, 1) && apart(i, spots, ELITE_APART / 2));
+                        c = pickClearings(z, 1, ELITE_AWAY, 0, dist, pick, i -> inShare(i, dIn, dOut, ELITE_FROM, 1)
+                                && apart(i, spots, ELITE_APART / 2));
                     }
                     if (!c.isEmpty()) {
                         int[] s = c.get(0);
                         spots.add(s);
                         land.clearCircle(s[0], s[1], ELITE_CLEAR);
                         report.add(String.format("Elite spot zone %d #%d: %d,%d (%d tiles from the road, %d to walk, %.0f%% of the way)", z + 1, k,
-                                s[0], s[1], dist[land.idx(s[0], s[1])], walk[land.idx(s[0], s[1])], 100 * share(land.idx(s[0], s[1]), dIn, dOut)));
+                                s[0], s[1], dist[land.idx(s[0], s[1])], walk[land.idx(s[0], s[1])],
+                                        100 * share(land.idx(s[0], s[1]), dIn, dOut)));
                     }
                 }
             }
@@ -326,9 +330,8 @@ final class WorldSites {
     }
 
     /**
-     * Straight-line distance (tiles, within about 8%) from every tile to the nearest tile where a grid field is 0
-     * (4.18.1, elite spots: the grid field counts a diagonal step as two, so 40 grid steps can be 28 tiles away).
-     * Chamfer 3-4 in two passes.
+     * Straight-line distance (tiles, within about 8%) from every tile to the nearest tile where a grid field is 0 (elite spots:
+     * the grid field counts a diagonal step as two, so 40 grid steps can be 28 tiles away). Chamfer 3-4 in two passes.
      */
     private int[] straightAway(int[] grid) {
         int n = cols * rows, far = Integer.MAX_VALUE / 2;
@@ -466,7 +469,7 @@ final class WorldSites {
         return land.flood().source(tile(from)).spread(i -> land.walkable(i) && (land.zone(i) == z || land.isGate(i))).dist;
     }
 
-    /** Walking distance (tiles) inside zone z from its road (the world report's elite spots, 4.18.1), -1 where it cannot go. */
+    /** Walking distance (tiles) inside zone z from its road (the world report's elite spots), -1 where it cannot go. */
     private int[] roadWalk(int z) {
         return land.flood().sources(i -> land.road[i] && land.zone(i) == z).spread(i -> land.walkable(i) && land.zone(i) == z).dist;
     }
@@ -505,7 +508,8 @@ final class WorldSites {
         // By the road and the gates when they lead there, else over everything walkable
         IntPredicate open = i -> land.walkable(i) && land.tgate[i] < zones - 1;
         Flood f = land.flood().source(start).spread(i -> open.test(i) && (land.road[i] || land.isGate(i)
-                || Math.hypot(i % cols - info.startCol, i / cols - info.startRow) < 8 || Math.hypot(i % cols - last[0], i / cols - last[1]) < 16));
+                || Math.hypot(i % cols - info.startCol, i / cols - info.startRow) < 8
+                        || Math.hypot(i % cols - last[0], i / cols - last[1]) < 16));
         if (f.dist[goal] < 0) {
             f = land.flood().source(start).spread(open);
         }
@@ -521,6 +525,7 @@ final class WorldSites {
         lines.add(last[0] + "," + last[1]);
         Files.createDirectories(info.dir);
         Files.write(info.dir.resolve("road.txt"), lines);
-        report.add(String.format("Road from start to the final boss: %d tiles (%.1f min of running)", path.length, path.length / 4.48 / 60));
+        report.add(String.format("Road from start to the final boss: %d tiles (%.1f min of running)", path.length,
+                path.length / 4.48 / 60));
     }
 }

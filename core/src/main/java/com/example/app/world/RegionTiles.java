@@ -13,17 +13,17 @@ import java.util.concurrent.*;
 public final class RegionTiles {
 
     public static final int R = WorldFormat.REGION;
-    private static final int MAX_CACHED = 240; // 25 regions around each simulation centre (the player and up to 5 live bots, 4.11.0)
+    private static final int MAX_CACHED = 240; // 25 regions around each simulation centre (the player and up to 5 live bots)
 
     public final WorldInfo info;
     private final boolean[] solidById;
     private final Set<Integer> openedGates = new HashSet<>();
 
     /**
-     * The regions in memory, by index rx + ry * gridCols (4.20.58, #15). A LinkedHashMap<Long, Region> in access order
-     * before: its keys hashed to rx ^ ry, so most lookups walked tree buckets and boxed a Long, 40% of the game's update
-     * and 45% of what it allocated. Same rule as before: at most MAX_CACHED, the least recently used one (looked up or
-     * installed) is dropped when one more is installed, so the same regions are dropped at the same moments.
+     * The regions in memory, by index rx + ry * gridCols. A LinkedHashMap<Long, Region> in access order before: its keys hashed
+     * to rx ^ ry, so most lookups walked tree buckets and boxed a Long, 40% of the game's update and 45% of what it allocated.
+     * Same rule as before: at most MAX_CACHED, the least recently used one (looked up or installed) is dropped when one more is
+     * installed, so the same regions are dropped at the same moments.
      */
     private final Region[] cache;
     private final int gridCols;
@@ -45,7 +45,7 @@ public final class RegionTiles {
     public static final class Region {
         final byte[] ground, decor, obstacle, zone;
         final boolean[] solid = new boolean[R * R];
-        /** Its index in the cache, and its last use (4.20.58). */
+        /** Its index in the cache, and its last use. */
         int index;
         long used;
 

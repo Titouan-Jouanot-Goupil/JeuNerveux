@@ -6,9 +6,9 @@ import java.util.function.IntFunction;
 import static java.util.Map.entry;
 
 /**
- * Key codes of the keyboard (5.2.2, phone port step 2): the numbers of Java's java.awt.event.KeyEvent, so the key mapping
- * file (keys.properties) and the autopilot's scripts keep their meaning on every platform. The desktop's Swing game gets
- * them from AWT; the libGDX build turns its keys into them (letters and signs as the keyboard's layout writes them).
+ * Key codes of the keyboard: the numbers of Java's java.awt.event.KeyEvent, so the key mapping file (keys.properties) and the
+ * autopilot's scripts mean the same on every platform. The platform turns its own keys into them (gdx.GdxInput; letters and
+ * signs as the keyboard's layout writes them).
  */
 public final class Keys {
     public static final int VK_BACK_SPACE = 8, VK_TAB = 9, VK_ENTER = 10, VK_SHIFT = 16, VK_CONTROL = 17, VK_ALT = 18,
@@ -37,7 +37,7 @@ public final class Keys {
 
     /**
      * Name of a key, for the keys handler.Keybinds does not name itself: Java's English names. The desktop sets its own
-     * (KeyEvent.getKeyText, in the system's language as before).
+     * (KeyEvent.getKeyText).
      */
     public static IntFunction<String> text = Keys::english;
 
@@ -48,14 +48,18 @@ public final class Keys {
             entry(VK_END, "End"), entry(VK_HOME, "Home"), entry(VK_LEFT, "Left"), entry(VK_UP, "Up"),
             entry(VK_RIGHT, "Right"), entry(VK_DOWN, "Down"), entry(VK_COMMA, "Comma"), entry(VK_MINUS, "Minus"),
             entry(VK_PERIOD, "Period"), entry(VK_SLASH, "Slash"), entry(VK_SEMICOLON, "Semicolon"), entry(VK_EQUALS, "Equals"),
-            entry(VK_OPEN_BRACKET, "Open Bracket"), entry(VK_BACK_SLASH, "Back Slash"), entry(VK_CLOSE_BRACKET, "Close Bracket"), entry(VK_MULTIPLY, "NumPad *"),
+            entry(VK_OPEN_BRACKET, "Open Bracket"), entry(VK_BACK_SLASH, "Back Slash"), entry(VK_CLOSE_BRACKET, "Close Bracket"),
+                    entry(VK_MULTIPLY, "NumPad *"),
             entry(VK_ADD, "NumPad +"), entry(VK_SEPARATOR, "NumPad ,"), entry(VK_SUBTRACT, "NumPad -"), entry(VK_DECIMAL, "NumPad ."),
             entry(VK_DIVIDE, "NumPad /"), entry(VK_DELETE, "Delete"), entry(VK_NUM_LOCK, "Num Lock"), entry(VK_SCROLL_LOCK, "Scroll Lock"),
             entry(VK_AMPERSAND, "Ampersand"), entry(VK_ASTERISK, "Asterisk"), entry(VK_QUOTEDBL, "Double Quote"), entry(VK_LESS, "Less"),
-            entry(VK_PRINTSCREEN, "Print Screen"), entry(VK_INSERT, "Insert"), entry(VK_GREATER, "Greater"), entry(VK_BRACELEFT, "Left Brace"),
+            entry(VK_PRINTSCREEN, "Print Screen"), entry(VK_INSERT, "Insert"), entry(VK_GREATER, "Greater"),
+                    entry(VK_BRACELEFT, "Left Brace"),
             entry(VK_BRACERIGHT, "Right Brace"), entry(VK_BACK_QUOTE, "Back Quote"), entry(VK_QUOTE, "Quote"), entry(VK_AT, "At"),
-            entry(VK_COLON, "Colon"), entry(VK_CIRCUMFLEX, "Circumflex"), entry(VK_DOLLAR, "Dollar"), entry(VK_EXCLAMATION_MARK, "Exclamation Mark"),
-            entry(VK_LEFT_PARENTHESIS, "Left Parenthesis"), entry(VK_NUMBER_SIGN, "Number Sign"), entry(VK_PLUS, "Plus"), entry(VK_RIGHT_PARENTHESIS, "Right Parenthesis"),
+            entry(VK_COLON, "Colon"), entry(VK_CIRCUMFLEX, "Circumflex"), entry(VK_DOLLAR, "Dollar"),
+                    entry(VK_EXCLAMATION_MARK, "Exclamation Mark"),
+            entry(VK_LEFT_PARENTHESIS, "Left Parenthesis"), entry(VK_NUMBER_SIGN, "Number Sign"), entry(VK_PLUS, "Plus"),
+                    entry(VK_RIGHT_PARENTHESIS, "Right Parenthesis"),
             entry(VK_UNDERSCORE, "Underscore"), entry(VK_WINDOWS, "Windows"), entry(VK_CONTEXT_MENU, "Context Menu"));
 
     /** Java's English key names (KeyEvent.getKeyText on an English system) of the keys the platforms give. */

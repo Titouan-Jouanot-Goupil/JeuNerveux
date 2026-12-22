@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.core.DebugFlags;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
@@ -23,7 +24,7 @@ final class GuardsTest {
     private final WorldInfo.Gate gate = mode.info().sideGates().get(0);
 
     GuardsTest() {
-        com.example.app.debug.DebugFlags.bossRespawn = 0;      // back at once
+        DebugFlags.bossRespawn = 0;      // back at once
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
     }
 
@@ -39,7 +40,8 @@ final class GuardsTest {
         for (int i = 0; i < 600 && guard == null; i++) {
             app.steps(1);
             for (Unit u : w.units) {
-                if (u.type != null && u.type.boss && !u.dead && u.team == Unit.TEAM_WILD && Math.hypot(u.x / w.ts - at[0], u.y / w.ts - at[1]) < 12) {
+                if (u.type != null && u.type.boss && !u.dead && u.team == Unit.TEAM_WILD
+                        && Math.hypot(u.x / w.ts - at[0], u.y / w.ts - at[1]) < 12) {
                     guard = u;
                 }
             }
@@ -62,19 +64,19 @@ final class GuardsTest {
 
     @Check("a beaten side gate is open, also after the run and for the next one; a mini boss always joins the army")
     void gateStaysOpen() {
-        isTrue("shut at first", !w.gc.tileM.isGateOpen(gate.id));
+        isTrue("shut at first", !w.host.tileM.isGateOpen(gate.id));
         AnimalType mini = beat(gate.guard);
         isTrue("in the army", w.army.minions.stream().anyMatch(m -> m.type == mini));
-        isTrue("open", w.gc.tileM.isGateOpen(gate.id));
+        isTrue("open", w.host.tileM.isGateOpen(gate.id));
         w.commitRun();
         isTrue("saved", SaveData.peek(5).sideGateOpen[gate.id]);
-        isTrue("open in the next run", adventure().world().gc.tileM.isGateOpen(gate.id));
+        isTrue("open in the next run", adventure().world().host.tileM.isGateOpen(gate.id));
     }
 
     @Check("a zone's boss beaten: the gates to the next zone open, the next run starts there, the boss keeps its health")
     void zoneBoss() {
         for (int i = 0; i < 3; i++) {
-            same("the way is open after the first win", i > 0, w.gc.tileM.isGateOpen(0));
+            same("the way is open after the first win", i > 0, w.host.tileM.isGateOpen(0));
             beat(mode.info().boss[0]);
         }
         same("next start", 1, save.waystone);

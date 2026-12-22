@@ -7,10 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Calling a beaten boss or mini boss back (4.20.42, the user, #42: "When we stay in the structure of a boss, it appears after 10
- * seconds (show the timer)"; mini bosses too): the player's shaman stays inside its ring of stones for SECONDS, without leaving
- * it, and it appears at its spot at once instead of 5 minutes after its death. Same creature, never stronger. Nothing happens
- * while it is alive (also when it is out hunting). Rival shamans do not call them.
+ * Calling a beaten boss or mini boss back (mini bosses too): the player's shaman stays inside its ring of stones for SECONDS,
+ * without leaving it, and it appears at its spot at once instead of 5 minutes after its death. Same creature, never stronger.
+ * Nothing happens while it is alive (also when it is out hunting). Rival shamans do not call them.
  */
 final class BossCall {
 

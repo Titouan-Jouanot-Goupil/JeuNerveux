@@ -17,11 +17,15 @@ import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
 import com.example.app.tile.TileManager;
 
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
 /**
- * The world's drawing calls on libGDX (5.2.0, port step 2, FEATURE-PHONE.md): the same meaning as the desktop's Java2D calls
- * (ui.AwtGfx), drawn with OpenGL in one batch. Shapes are triangles textured with the white texel of the texture pages, so
- * shapes, sprites and tiles share one texture and a frame needs few draw calls; texts use the pixel font (GdxFonts).
- * Coordinates are the game's view pixels, y downwards. Shapes are not smoothed, like the desktop's.
+ * The game's drawing calls on libGDX, with the meaning {@link Gfx} gives them, drawn with OpenGL in one batch. Shapes are
+ * triangles textured with the white texel of the texture pages, so shapes, sprites and tiles share one texture and a frame
+ * needs few draw calls; texts use the pixel font (GdxFonts). Coordinates are the game's view pixels, y downwards. Shapes are
+ * not smoothed.
  */
 final class GdxGfx implements Gfx {
     private final PolygonSpriteBatch batch;
@@ -38,7 +42,7 @@ final class GdxGfx implements Gfx {
     private float alpha = 1;
     private Stroke stroke = Stroke.of(1, false);
     private TextStyle font = TextStyle.SMALL;
-    // The clip (5.2.1): x, y, w, h in view pixels, null for none (a new array each time, so a kept one stays as it was)
+    // The clip: x, y, w, h in view pixels, null for none (a new array each time, so a kept one stays as it was)
     private int[] clip;
 
     // Geometry of the shape being drawn: x, y, colour, u, v per vertex
@@ -113,7 +117,7 @@ final class GdxGfx implements Gfx {
 
     /**
      * OpenGL's scissor on this rectangle of the view (its y goes up), or off. The frame is drawn at the view's size, in the
-     * window or in a frame buffer that is then scaled (5.2.6), so one pixel of the view is one of the scissor.
+     * window or in a frame buffer that is then scaled, so one pixel of the view is one of the scissor.
      */
     private void scissor(int[] r) {
         if (r == null) {
@@ -154,7 +158,7 @@ final class GdxGfx implements Gfx {
     private record Radial(float cx, float cy, float radius, float[] fractions, Rgb[] colors) {
     }
 
-    /** A linear gradient (Java's GradientPaint, no cycle: the end colours beyond its ends; 5.2.3). */
+    /** A linear gradient (Java's GradientPaint, no cycle: the end colours beyond its ends). */
     private record Linear(float x1, float y1, Rgb c1, float x2, float y2, Rgb c2) {
         /** The colour at (x, y), packed. */
         float at(float x, float y, float alpha) {
@@ -205,7 +209,7 @@ final class GdxGfx implements Gfx {
 
     /** A line style: width, and round or square ends. */
     private record Stroke(float width, boolean round) {
-        private static final java.util.Map<Float, Stroke> SQUARE = new java.util.HashMap<>(), ROUND = new java.util.HashMap<>();
+        private static final Map<Float, Stroke> SQUARE = new HashMap<>(), ROUND = new HashMap<>();
 
         static Stroke of(float width, boolean round) {
             return (round ? ROUND : SQUARE).computeIfAbsent(width, w -> new Stroke(w, round));
@@ -269,7 +273,7 @@ final class GdxGfx implements Gfx {
 
     private int vertex(float x, float y, float color) {
         if (nv * 5 + 5 > v.length) {
-            v = java.util.Arrays.copyOf(v, v.length * 2);
+            v = Arrays.copyOf(v, v.length * 2);
         }
         int i = nv * 5;
         v[i] = x;
@@ -282,7 +286,7 @@ final class GdxGfx implements Gfx {
 
     private void triangle(int a, int b, int c) {
         if (nt + 3 > tri.length) {
-            tri = java.util.Arrays.copyOf(tri, tri.length * 2);
+            tri = Arrays.copyOf(tri, tri.length * 2);
         }
         tri[nt++] = (short) a;
         tri[nt++] = (short) b;

@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Rgb;
+import com.example.app.game.bots.BotShaman;
 
 /**
  * A creature of the world: the shaman (type == null) or an animal.
@@ -10,10 +11,10 @@ public class Unit {
 
     public static final int TEAM_PLAYER = 0;
     public static final int TEAM_WILD = 1;
-    /** Bot shamans (4.3.0) use teams FIRST_BOT_TEAM, FIRST_BOT_TEAM + 1, ... */
+    /** Bot shamans use teams FIRST_BOT_TEAM, FIRST_BOT_TEAM + 1,... */
     public static final int FIRST_BOT_TEAM = 2;
     /** Bot shaman owning this unit (its shaman, army and heroes), or null. */
-    public com.example.app.game.bots.BotShaman bot;
+    public BotShaman bot;
     /** Colour of a bot side (feet ring, health bar), or null. */
     public Rgb sideColor;
 
@@ -29,7 +30,7 @@ public class Unit {
     public double homeX, homeY;
     public double moveX, moveY;       // desired direction this frame (length <= 1)
     public double moveSpeedMul = 1;   // extra speed factor this frame (catching up...)
-    /** Measured velocity in pixels a second, smoothed over about 0.1 s (shots lead their target, 4.14.0). */
+    /** Measured velocity in pixels a second, smoothed over about 0.1 s (shots lead their target). */
     public double velX, velY;
     public boolean facingLeft;
 
@@ -45,7 +46,7 @@ public class Unit {
     public Unit target;
     public double thinkTimer;
     public double combatTimer = 99;   // seconds since the unit last took or dealt damage
-    public double hurtTimer = 99;     // seconds since the unit last took damage (5.4.18: a rival's foe its creatures never hurt)
+    public double hurtTimer = 99;     // seconds since the unit last took damage (a rival's foe its creatures never hurt)
     public double flashTimer;
     public double attackAnimTimer;
     public double animTime;

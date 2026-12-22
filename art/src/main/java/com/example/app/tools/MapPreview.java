@@ -1,20 +1,24 @@
 package com.example.app.tools;
 
+import com.example.app.tile.TileRegistry;
+
 import javax.imageio.ImageIO;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Arrays;
 import java.util.List;
 
 /**
  * Dev tool: renders a whole map file to a PNG with the real tile images.
- *   java -cp build/classes/java/main com.example.app.tools.MapPreview <map file> <tiles dir> <out.png> [pixelsPerTile]
+ * {@code java -cp art/build/libs/art.jar;<the game jar> com.example.app.tools.MapPreview <map file> <tiles dir> <out.png>
+ * [pixelsPerTile]}
  */
 public final class MapPreview {
 
-    private static final String[] TILE_FILES = java.util.Arrays.stream(com.example.app.tile.TileRegistry.ALL)
-            .map(com.example.app.tile.TileRegistry.Def::file).toArray(String[]::new);
+    private static final String[] TILE_FILES = Arrays.stream(TileRegistry.ALL)
+            .map(TileRegistry.Def::file).toArray(String[]::new);
 
     public static void main(String[] args) throws Exception {
         List<String> lines = Files.readAllLines(new File(args[0]).toPath());

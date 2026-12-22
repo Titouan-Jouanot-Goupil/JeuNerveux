@@ -76,7 +76,8 @@ final class WorldPicture {
         for (int i = 0; i < pw * ph; i++) {
             int x = i % pw, y = i / pw, z = pcomp[i] >= 0 ? zoneOfComp[pcomp[i]] : -1;
             classes.set(x, y, pskel[i] ? 0xFF0000 : colors[pcls[i]]);
-            int rgb = pcls[i] == SEA ? 0x2F6FD6 : z < 0 ? 0x000000 : BIOME_RGB[(z * 3) % BIOME_RGB.length] ^ (z >= BIOME_RGB.length ? 0x303030 : 0);
+            int rgb = pcls[i] == SEA ? 0x2F6FD6 : z < 0 ? 0x000000
+                    : BIOME_RGB[(z * 3) % BIOME_RGB.length] ^ (z >= BIOME_RGB.length ? 0x303030 : 0);
             byZone.set(x, y, pskel[i] ? 0xFFFFFF : rgb);
             if (z >= 0) {
                 area[z]++;
@@ -294,7 +295,8 @@ final class WorldPicture {
         int n = pw * ph, minArea = Math.max(200, n / 400);
         Flood.Areas colors = Flood.areas(pw, ph, i -> pcls[i] == LAND ? pbiome[i] : -1);
         // Every land or road pixel takes the color of the nearest big area
-        int[] big = new Flood(pw, ph).sources(i -> colors.sizeAt(i) >= minArea).spread(i -> pcls[i] == LAND || pcls[i] == ROAD).nearestSource();
+        int[] big = new Flood(pw, ph).sources(i -> colors.sizeAt(i) >= minArea).spread(i -> pcls[i] == LAND
+                || pcls[i] == ROAD).nearestSource();
         byte[] biome = pbiome.clone(), before = pcls.clone();
         for (int i = 0; i < n; i++) {
             if (before[i] == LAND && big[i] >= 0) {
@@ -664,7 +666,7 @@ final class WorldPicture {
 
     /**
      * Gate ids in the world: a route gate takes its owner zone's id; each pair of zones joined by side gates gets one id after
-     * the route ones (zones - 1, zones, ...).
+     * the route ones (zones - 1, zones,...).
      */
     private void numberGates(List<int[]> gateTouches) {
         int gates = gateTouches.size();
@@ -675,9 +677,11 @@ final class WorldPicture {
             int za = a >= 0 ? zoneOfComp[a] : -1, zb = b >= 0 ? zoneOfComp[b] : -1;
             boolean two = za >= 0 && zb >= 0;
             gateOwner[g] = two ? Math.min(za, zb) : Math.max(za, zb);
-            report.add("  gate " + g + " joins zones " + (za + 1) + " and " + (zb + 1) + (gateSide[g] ? " (side gate)" : " -> opened by boss " + (gateOwner[g] + 1)));
+            report.add("  gate " + g + " joins zones " + (za + 1) + " and " + (zb + 1)
+                    + (gateSide[g] ? " (side gate)" : " -> opened by boss " + (gateOwner[g] + 1)));
             gateSide[g] &= two && za != zb;
-            gateId[g] = gateSide[g] ? zones - 1 + sidePair(Math.min(za, zb), Math.max(za, zb)) : Math.max(0, Math.min(zones - 2, gateOwner[g]));
+            gateId[g] = gateSide[g] ? zones - 1 + sidePair(Math.min(za, zb), Math.max(za, zb))
+                    : Math.max(0, Math.min(zones - 2, gateOwner[g]));
         }
     }
 
@@ -791,7 +795,8 @@ final class WorldPicture {
                 sb.append(String.format("%n  zone %d (%s): no road found", z + 1, BIOMES[zoneBiome[z]]));
             } else {
                 double tiles = lengths[z] * scale;
-                sb.append(String.format("%n  zone %d (%s): %.0f tiles = %.0f s of running", z + 1, BIOMES[zoneBiome[z]], tiles, tiles / 4.48));
+                sb.append(String.format("%n  zone %d (%s): %.0f tiles = %.0f s of running", z + 1, BIOMES[zoneBiome[z]], tiles,
+                        tiles / 4.48));
             }
         }
         report.add(sb.toString());

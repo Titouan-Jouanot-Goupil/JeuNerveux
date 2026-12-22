@@ -6,6 +6,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -43,7 +44,8 @@ public final class WorldBuilder {
     }
 
     public static final String[] BIOMES = {"meadow", "forest", "swamp", "dunes", "canyon", "peaks", "tundra", "grotto", "ash", "lair"};
-    public static final int[] BIOME_RGB = {0x7CCB5A, 0x1F6B2A, 0x5E6B2E, 0xE6CF7A, 0xC8743A, 0x8C8C8C, 0xA9D6E5, 0x8E44AD, 0x4D4D57, 0x8B1E1E};
+    public static final int[] BIOME_RGB = {0x7CCB5A, 0x1F6B2A, 0x5E6B2E, 0xE6CF7A, 0xC8743A, 0x8C8C8C, 0xA9D6E5, 0x8E44AD,
+            0x4D4D57, 0x8B1E1E};
     public static final String[] BIOME_NAMES = {"Whisper Meadow", "Thornwood Forest", "Mirefen Swamp", "Sunscorch Dunes",
             "Redrock Canyon", "Howling Peaks", "Frostveil Tundra", "Glimmer Grotto", "Ashen Wastes", "Dragon's Maw"};
 
@@ -79,11 +81,13 @@ public final class WorldBuilder {
         }
         File pic = new File(args[0]).getAbsoluteFile();
         List<String> rep = new ArrayList<>();
-        WorldInfo info = build(Pixels.png().read(Files.readAllBytes(pic.toPath())), Path.of(args[1]), "dev", (w, f) -> System.out.printf("  %3.0f%% %s%n", f * 100, w), rep);
+        WorldInfo info = build(Pixels.png().read(Files.readAllBytes(pic.toPath())), Path.of(args[1]), "dev",
+                (w, f) -> System.out.printf("  %3.0f%% %s%n", f * 100, w), rep);
         rep.forEach(System.out::println);
         File preview = new File(pic.getParentFile(), pic.getName().replaceFirst("\\.[^.]+$", "") + "_world.png");
-        Files.copy(info.dir.resolve("overview.png"), preview.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        System.out.println("World " + info.cols + "x" + info.rows + ", " + info.zones + " zones -> " + info.dir + " (preview " + preview + ")");
+        Files.copy(info.dir.resolve("overview.png"), preview.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        System.out.println("World " + info.cols + "x" + info.rows + ", " + info.zones + " zones -> " + info.dir + " (preview "
+                + preview + ")");
     }
 
     private WorldInfo run(Pixels img, Path dir, String sourceHash) throws IOException {

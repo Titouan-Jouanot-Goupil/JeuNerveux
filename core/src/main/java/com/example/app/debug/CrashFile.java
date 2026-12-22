@@ -26,13 +26,15 @@ public final class CrashFile {
             StringWriter text = new StringWriter();
             PrintWriter out = new PrintWriter(text);
             out.println("JeuNerveux " + GameVersion.get() + ", " + now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
-            out.println(System.getProperty("os.name") + " " + System.getProperty("os.version") + ", Java " + System.getProperty("java.version"));
+            out.println(System.getProperty("os.name") + " " + System.getProperty("os.version") + ", Java "
+                    + System.getProperty("java.version"));
             out.println();
             error.printStackTrace(out);
             out.println();
             out.println("Last lines of the console:");
             LogCapture.last(LOG_LINES).forEach(out::println);
-            Path file = FileUtils.getUserGameDir("crashes").resolve("crash-" + now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".txt");
+            Path file = FileUtils.getUserGameDir("crashes").resolve("crash-"
+                    + now.format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".txt");
             Files.writeString(file, text.toString());
             System.out.println("[CRASH] details in " + file);
             return file;

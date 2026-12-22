@@ -1,30 +1,40 @@
 package com.example.app.game.bots;
 
-import com.example.app.core.Rgb;
+import com.example.app.core.DebugFlags;
 import com.example.app.core.Palette;
+import com.example.app.core.Rgb;
 import com.example.app.core.Text;
 import com.example.app.game.Abilities;
+import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
 import com.example.app.game.Brawl;
+import com.example.app.game.Effects;
 import com.example.app.game.Equipment;
+import com.example.app.game.FogMap;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.Item;
 import com.example.app.game.Merchants;
 import com.example.app.game.Progression;
+import com.example.app.game.SaveData;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.Random;
 
 /**
- * A bot shaman (Adventure, 4.3.0): another player of the same world, with its own level, army, heroes, camp ranks,
- * essence and gold, playing by the player's rules.
+ * A bot shaman (Adventure): another player of the same world, with its own level, army, heroes, camp ranks, essence and gold,
+ * playing by the player's rules.
  * <ul>
  *   <li>Near the player (within {@link #MATERIALIZE_TILES}) it is real: its shaman and creatures are units of the
  *   world, driven by its {@link BotBrain} (it hunts, tames, goes to its camp, fights bosses, crosses gates).</li>
@@ -39,20 +49,20 @@ public final class BotShaman {
 
     /** At most one bot per personality (5); saves made before 4.7.0 have 3. */
     public static final int MAX = Personality.values().length, DEFAULT_COUNT = 3;
-    /** Furthest zone (1-based) a new rival may first appear in: chosen at new game, 1 to 9 (4.10.0); 5 before. */
+    /** Furthest zone (1-based) a new rival may first appear in: chosen at new game, 1 to 9; 5 before. */
     public static final int DEFAULT_MAX_START_ZONE = 5, MAX_START_ZONE = 9;
     public static final double MATERIALIZE_TILES = 24, DEMATERIALIZE_TILES = 32;
-    /** A fallen bot is back this long after its death (4.14.1: 10 s, was 60). */
+    /** A fallen bot is back this long after its death (10 s, was 60). */
     public static final double RESPAWN_SECONDS = 10;
     /**
-     * Packs a bot farms per minute when it is far (4.11.0: 0.9, was 3.2). Matched to a human player rather than to
-     * the raw kill rate: walking, resting and losses included, about 90K power at 30 minutes and the Rat King around
-     * 40 (paper bots: 40-90K at 30 minutes, first Rat King win from 33 minutes).
+     * Packs a bot farms per minute when it is far (0.9, was 3.2). Matched to a human player rather than to the raw kill rate:
+     * walking, resting and losses included, about 90K power at 30 minutes and the Rat King around 40 (paper bots: 40-90K at 30
+     * minutes, first Rat King win from 33 minutes).
      */
     public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "0.9"));
     /**
-     * Length of a farm fight and of a boss fight on paper, for the share of it War Cry covers (6 s): live bots' real
-     * fights last 7 s (median), their Rat King fights 20-35 s (4.13.0).
+     * Length of a farm fight and of a boss fight on paper, for the share of it War Cry covers (6 s): live bots' real fights
+     * last 7 s (median), their Rat King fights 20-35 s.
      */
     static final double FARM_FIGHT_SECONDS = 7, BOSS_FIGHT_SECONDS = 30;
     /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
@@ -78,7 +88,7 @@ public final class BotShaman {
     public double xp, essence, gold;
     public int potions;
     public final int[] ranks = new int[Upgrade.values().length];
-    /** Its armor and staff (4.20.62, the user chose "Yes, like you"): bought from the flock roosting in its zone, levels at a camp. */
+    /** Its armor and staff: bought from the flock roosting in its zone, levels at a camp. */
     public final Equipment equipment = new Equipment();
     public final int[] heroKills = new int[AnimalType.count()];
     public final boolean[] bossBeaten = new boolean[Progression.ZONES];
@@ -99,9 +109,9 @@ public final class BotShaman {
     Act act = Act.START;
     public String goal = Act.START.words;
     public final double[] abilityCooldown = new double[Abilities.COUNT];
-    /** Its dash, the player's rule (4.11.0): a 0.2 s burst at 3.2 times the speed, unhurt while it lasts. */
+    /** Its dash, the player's rule: a 0.2 s burst at 3.2 times the speed, unhurt while it lasts. */
     public double dashTimer, dashCooldown;
-    /** Creatures tamed and lost while live (test logs of the autopilot, 4.11.0). */
+    /** Creatures tamed and lost while live (test logs of the autopilot). */
     public int dbgTamed, dbgLost;
     public final BotBrain brain;
     /** Seconds in its current zone, and the paper clocks. */
@@ -122,18 +132,18 @@ public final class BotShaman {
     }
 
     /**
-     * A new bot with this personality: at the world's start, level 1, or (not a Traitor, LATE_START_CHANCE) first
-     * appearing in zones 2 to maxStartZone, geared for its zone. maxStartZone (1 to 9) is chosen at new game (4.10.0):
-     * 1 keeps every rival in zone 1 with the player.
+     * A new bot with this personality: at the world's start, level 1, or (not a Traitor, LATE_START_CHANCE) first appearing in
+     * zones 2 to maxStartZone, geared for its zone. maxStartZone (1 to 9) is chosen at new game: 1 keeps every rival in zone 1
+     * with the player.
      */
-    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, java.util.Random rnd, int maxStartZone) {
+    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, Random rnd, int maxStartZone) {
         BotShaman b = new BotShaman(w, adv, index);
         b.personality = p;
         b.name = NAMES[rnd.nextInt(NAMES.length)];
         String[] dr = System.getProperty("jn.luckDare", "").split(",");
         if (dr.length == 2) {
             double lo = Double.parseDouble(dr[0]), hi = Double.parseDouble(dr[1]);
-            b.dare = lo * Math.pow(hi / lo, new java.util.Random(System.nanoTime() + index).nextDouble());
+            b.dare = lo * Math.pow(hi / lo, new Random(System.nanoTime() + index).nextDouble());
             System.out.printf(Locale.ROOT, "[DARE] %s takes special fights from ratio %.2f%n", b.name, b.dare);
         }
         // A bot that never attacks on sight may first appear further on (zones 2 to maxStartZone), geared for that zone; a
@@ -154,14 +164,13 @@ public final class BotShaman {
     }
 
     /**
-     * First appearance in zone z (> 0) as if it had played there: the zone's entry level (where its weakest species
-     * live), the camp ranks of 20 minutes of the zone before, some gold and 2 potions. 4.16.0 (the new ladder): the
-     * heroes of the zone before's elites, mini bosses and boss (and of the strongest species of the zones before),
-     * a full army of the zone before's strongest species and as many of its boss's copies as it takes to farm this
-     * zone's entrance (at most 8). Its earlier bosses are not marked beaten (no gate opens for it): its home waystone
-     * is this zone.
+     * First appearance in zone z (> 0) as if it had played there: the zone's entry level (where its weakest species live), the
+     * camp ranks of 20 minutes of the zone before, some gold and 2 potions. (the new ladder): the heroes of the zone before's
+     * elites, mini bosses and boss, a full army of the zone before's strongest species and as many of its boss's copies as it
+     * takes to farm this zone's entrance (at most 8). Its earlier bosses are not marked beaten (no gate opens for it): its home
+     * waystone is this zone.
      */
-    void gearFor(int z, java.util.Random rnd) {
+    void gearFor(int z, Random rnd) {
         homeZone = z;
         for (Upgrade u : Upgrade.values()) {
             ranks[u.ordinal()] = Progression.campRank(u, z - 1);
@@ -181,15 +190,15 @@ public final class BotShaman {
             }
         }
         respawnAt(z);
-        gold = Math.round(com.example.app.game.Item.goldPerMinute(z - 1) * 10);
+        gold = Math.round(Item.goldPerMinute(z - 1) * 10);
         potions = 2;
         startArmy(z);
     }
 
     /**
-     * The army of its first appearance in zone z (> 0): a full army of the zone before's strongest species, then as
-     * many of that zone's boss copies as it takes to farm zone z's entrance (at most 8). Also after each death while
-     * the gate behind its start zone is shut (4.16.0, the user): it cannot walk back to farm the zone before.
+     * The army of its first appearance in zone z (> 0): a full army of the zone before's strongest species, then as many of
+     * that zone's boss copies as it takes to farm zone z's entrance (at most 8). Also after each death while the gate behind
+     * its start zone is shut: it cannot walk back to farm the zone before.
      */
     void startArmy(int z) {
         AnimalType top = AnimalType.strongestOf(z - 1), boss = AnimalType.bossOfZone(z - 1);
@@ -207,13 +216,13 @@ public final class BotShaman {
 
     /** A late starter whose way back is shut: the gate behind its start zone is still closed (nobody beat that boss). */
     boolean cutOff() {
-        return homeZone > 0 && zone == homeZone && !w.gc.tileM.isGateOpen(homeZone - 1);
+        return homeZone > 0 && zone == homeZone && !w.host.tileM.isGateOpen(homeZone - 1);
     }
 
     /** Distinct names for the n bots of a new save. */
-    public static String[] pickNames(java.util.Random rnd, int n) {
+    public static String[] pickNames(Random rnd, int n) {
         List<String> pool = new ArrayList<>(List.of(NAMES));
-        java.util.Collections.shuffle(pool, rnd);
+        Collections.shuffle(pool, rnd);
         return pool.subList(0, Math.min(n, pool.size())).toArray(new String[0]);
     }
 
@@ -235,7 +244,7 @@ public final class BotShaman {
         return 215 * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
     }
 
-    /** Its shaman's hit: 12, plus its staff (4.20.62). */
+    /** Its shaman's hit: 12, plus its staff. */
     public double shamanDmg() {
         return equipment.shamanDamage();
     }
@@ -274,12 +283,12 @@ public final class BotShaman {
         return tamedPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()]));
     }
 
-    /** Fights it takes on (paper and live, 4.11.0): their Σhp × Σdps at most this share of its own (about 45% hp lost). */
+    /** Fights it takes on (paper and live): their Σhp × Σdps at most this share of its own (about 45% hp lost). */
     public static final double FIGHT_RATIO = 0.7;
 
     /**
-     * Lanchester ratio of a fight (4.11.0): (their total health × total damage per second) / (ours). Under 1 we win,
-     * losing about 1 - √(1 - r) of our health; over 1 we lose.
+     * Lanchester ratio of a fight: (their total health × total damage per second) / (ours). Under 1 we win, losing about 1 -
+     * √(1 - r) of our health; over 1 we lose.
      */
     public static double fightRatio(double myHp, double myDps, double hp, double dps) {
         return myHp <= 0 || myDps <= 0 ? Double.MAX_VALUE : hp * dps / (myHp * myDps);
@@ -326,9 +335,9 @@ public final class BotShaman {
         double[] s = side();
         double hp = s[0], dps = s[1];
         if (unit == null) {
-            // On paper (4.13.0): its shaman's abilities, as in a live fight: one Rally heals its side by a quarter, War
-            // Cry (once bought) covers most of the fight. Without them the ladder past zone 1 has rungs no full army of
-            // the rung below beats by the fight ratio (sprite -> goblin archer 1.33), so paper bots stalled for an hour
+            // On paper: its shaman's abilities, as in a live fight: one Rally heals its side by a quarter, War Cry (once
+            // bought) covers most of the fight. Without them the ladder past zone 1 has rungs no full army of the rung below
+            // beats by the fight ratio (sprite -> goblin archer 1.33), so paper bots stalled for an hour
             hp *= 1 + Abilities.RALLY_ARMY_HEAL;
             dps *= warCryMul(FARM_FIGHT_SECONDS);
         }
@@ -358,7 +367,7 @@ public final class BotShaman {
                 p += Army.power(h);
             }
         } else {
-            double g = gearPowerMul();       // 4.20.62: its armor and staff
+            double g = gearPowerMul();       // Its armor and staff
             for (AnimalType t : stored) {
                 p += tamedPower(t) * g;
             }
@@ -373,12 +382,12 @@ public final class BotShaman {
         return unit != null ? army.minions.size() : stored.size();
     }
 
-    /** BalanceSim's win targets of the special fights (4.16.0, the user): an elite 1/2, a mini boss 1/3, a boss 1/5. */
+    /** BalanceSim's win targets of the special fights: an elite 1/2, a mini boss 1/3, a boss 1/5. */
     public static final double ELITE_ODDS = 0.5, MINI_ODDS = 1.0 / 3, BOSS_ODDS = 0.2;
 
     /**
-     * Power of BalanceSim's reference side at a zone's special fights (4.16.0): the shaman at the next zone's entry
-     * level, a full army of the zone's strongest species and these heroes, just unlocked.
+     * Power of BalanceSim's reference side at a zone's special fights: the shaman at the next zone's entry level, a full army
+     * of the zone's strongest species and these heroes, just unlocked.
      */
     static double refPower(int z, List<AnimalType> heroes) {
         int lvl = Progression.entryLevel(z + 1);
@@ -401,9 +410,8 @@ public final class BotShaman {
     }
 
     /**
-     * Win odds of a special fight with this power (4.16.0): BalanceSim's target at its reference power, then the
-     * live curve: Phi(z(target) + ln(power / reference) / ODDS_SPREAD). Abilities are in the target, so none are
-     * added on paper (before 4.16.0 the reference left them out).
+     * Win odds of a special fight with this power: BalanceSim's target at its reference power, then the live curve:
+     * Phi(z(target) + ln(power / reference) / ODDS_SPREAD). Abilities are in the target, so none are added on paper.
      */
     private double odds(double target, double ref) {
         if (dare > 0) {
@@ -421,7 +429,8 @@ public final class BotShaman {
     /** Standard normal distribution function (Abramowitz-Stegun 7.1.26, error under 1.5e-7). */
     static double phi(double x) {
         double t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.sqrt(2));
-        double y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+        double y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t
+                * Math.exp(-x * x / 2);
         return x < 0 ? (1 - y) / 2 : (1 + y) / 2;
     }
 
@@ -440,13 +449,14 @@ public final class BotShaman {
     }
 
     /**
-     * Win odds against this elite, mini boss or boss (4.20.21): from the win rate BalanceSim measured for it (creatures.csv
-     * column win), or its kind's first target where none is. A guard made stronger or weaker by hand (Tune tab) counts too.
-     * Elites keep 1/2 though they are easier: going for them sooner left bots weaker (16K power at 60 minutes against 23K).
+     * Win odds against this elite, mini boss or boss: from the win rate BalanceSim measured for it (creatures.csv column win),
+     * or its kind's first target where none is. A guard made stronger or weaker by hand (Tune tab) counts too. Elites keep 1/2
+     * though they are easier: going for them sooner left bots weaker (16K power at 60 minutes against 23K).
      */
     public double oddsAgainst(AnimalType foe) {
         double win = foe.win > 0 ? foe.win : foe.isElite() ? ELITE_ODDS : foe.isMiniBoss() ? MINI_ODDS : BOSS_ODDS;
-        double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG) * Tuning.mul(foe, Tuning.ATTACK_SPEED);
+        double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG)
+                * Tuning.mul(foe, Tuning.ATTACK_SPEED);
         double ref = foe.isElite() ? refPower(foe.zone, List.of()) : refPower(foe.zone, refHeroes(foe.zone, !foe.isMiniBoss()));
         return odds(win, ref * byHand);
     }
@@ -472,9 +482,9 @@ public final class BotShaman {
     }
 
     /**
-     * Live bots judge mini boss and boss fights with the balance sim (4.20.53, the user: "Fix it"): the paper formula above
-     * gave 45-60% for Elder Stag fights they won 17% of (AF, 82 fights), and 25-45% for Rat King fights they won 9% of (44).
-     * -Djn.simOdds=false goes back to the formula (to compare).
+     * Live bots judge mini boss and boss fights with the balance sim: the paper formula above gave 45-60% for Elder Stag fights
+     * they won 17% of (AF, 82 fights), and 25-45% for Rat King fights they won 9% of (44). -Djn.simOdds=false goes back to the
+     * formula (to compare).
      */
     static final boolean SIM_ODDS = !"false".equals(System.getProperty("jn.simOdds"));
     /** Sim fights a live estimate runs (about 4 ms). */
@@ -482,9 +492,9 @@ public final class BotShaman {
     /** Game seconds a live estimate is kept, unless its level, army or heroes change. */
     static final double SIM_ODDS_EVERY = 15;
     /**
-     * Every estimate starts the sim's draws from this seed (4.20.53): with fresh draws each time, a bot waiting below 45% asked
-     * again every 15 s and went at its first lucky answer (AG: Rat King fights it put at 45-60% started at 41% and were won
-     * 35%). Now only a change of its side changes the answer.
+     * Every estimate starts the sim's draws from this seed: with fresh draws each time, a bot waiting below 45% asked again
+     * every 15 s and went at its first lucky answer (AG: Rat King fights it put at 45-60% started at 41% and were won 35%). Now
+     * only a change of its side changes the answer.
      */
     static final long SIM_ODDS_SEED = 42053;
     private final double[] simOddsValue = new double[AnimalType.count()], simOddsAt = new double[AnimalType.count()];
@@ -511,8 +521,9 @@ public final class BotShaman {
         int i = foe.ordinal();
         long key = (((long) level * 64 + army.minions.size()) * 16 + army.heroes.stream().filter(h -> !h.dead).count()) * 16
                 + rank(Upgrade.WAR_CRY) * 4L + rank(Upgrade.SPIRIT_BOLT);
-        // 4.20.62: its armor and staff (zone and level of each)
-        key = key * 53361 + ((equipment.armorZone + 1) * 21L + equipment.armorLevel) * 231 + (equipment.staffZone + 1) * 21L + equipment.staffLevel;
+        // Its armor and staff (zone and level of each)
+        key = key * 53361 + ((equipment.armorZone + 1) * 21L + equipment.armorLevel) * 231 + (equipment.staffZone + 1) * 21L
+                + equipment.staffLevel;
         if (simOddsAt[i] > 0 && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY) {
             return simOddsValue[i];
         }
@@ -529,7 +540,8 @@ public final class BotShaman {
             }
         }
         int escorts = foe.isZoneBoss() ? 3 : 2;
-        double p = new Brawl(SIM_ODDS_SEED).winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1, escorts, w.enemyMul,
+        double p = new Brawl(SIM_ODDS_SEED).winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1,
+                escorts, w.enemyMul,
                 SIM_ODDS_TRIALS)[0];
         p = Math.max(0.01, Math.min(0.99, p));
         simOddsValue[i] = p;
@@ -539,15 +551,15 @@ public final class BotShaman {
     }
 
     /**
-     * Odds it calls good for a special fight (0.45); -Djn.fairOdds=<odds> lowers it for the luck test (4.16.0: bots
-     * take special fights at every strength, and the [LUCK] log measures how much luck real fights have).
+     * Odds it calls good for a special fight (0.45); -Djn.fairOdds=<odds> lowers it for the luck test (bots take special fights
+     * at every strength, and the [LUCK] log measures how much luck real fights have).
      */
     static final double FAIR_ODDS = Double.parseDouble(System.getProperty("jn.fairOdds", "0.45"));
 
     /**
-     * The luck test's daring (4.16.0, -Djn.luckDare=<lo>,<hi>): each bot takes special fights from its own share of the
-     * reference power up, drawn between lo and hi (evenly on a log scale), so the [LUCK] fights spread over every
-     * strength. 0 = off (the odds above).
+     * The luck test's daring (-Djn.luckDare=<lo>,<hi>): each bot takes special fights from its own share of the reference power
+     * up, drawn between lo and hi (evenly on a log scale), so the [LUCK] fights spread over every strength. 0 = off (the odds
+     * above).
      */
     private double dare;
 
@@ -557,8 +569,8 @@ public final class BotShaman {
     }
 
     /**
-     * The same for a fight against foe: after 20 minutes a live bot takes a mini boss or boss on the sim's odds from 1/3
-     * (4.20.53; 1/4 on the paper formula, whose 25-45% Rat King fights were won 9% of the time live).
+     * The same for a fight against foe: after 20 minutes a live bot takes a mini boss or boss on the sim's odds from 1/3 (1/4
+     * on the paper formula, whose 25-45% Rat King fights were won 9% of the time live).
      */
     private boolean fairOdds(double p, AnimalType foe) {
         return fairOdds(p, usesSim(foe) ? PATIENT_SIM_ODDS : 0.25);
@@ -570,27 +582,27 @@ public final class BotShaman {
         return p >= FAIR_ODDS || (zoneTime > 20 * 60 && p >= Math.min(patient, FAIR_ODDS) && !powerGrowing());
     }
 
-    // ------------------------------------------------------------------ luck log (4.16.0)
+    // ------------------------------------------------------------------ luck log
 
     /** The elite, mini boss or boss of its zone it fights live, its power over the reference then, and how long it is away. */
     private Unit luckFoe;
     private double luckRatio, luckOdds, luckAway;
     private String luckSetup = "set=";
-    /** Its army size and creatures lost so far as the fight starts (4.17.0: a fight it leaves with its army gone is lost). */
+    /** Its army size and creatures lost so far as the fight starts (a fight it leaves with its army gone is lost). */
     private int luckArmy, luckLost0;
-    /** The special fight was one it chose: fair odds as it started (4.17.0). */
+    /** The special fight was one it chose: fair odds as it started. */
     private boolean luckChosen;
 
     /**
-     * In a special fight it chose (fair odds as it started) with the foe alive and near (4.17.0): it fights it out like a
-     * player, no retreat on the fight ratio. L4 (4.16.0): bots fell back in 159 of 173 mini boss fights they took at 45%
-     * or more, and their slow creatures were caught and killed while they ran (3 wins, all where they stayed).
+     * In a special fight it chose (fair odds as it started) with the foe alive and near: it fights it out like a player, no
+     * retreat on the fight ratio. L4: bots fell back in 159 of 173 mini boss fights they took at 45% or more, and their slow
+     * creatures were caught and killed while they ran (3 wins, all where they stayed).
      */
     boolean committed() {
         return luckFoe != null && luckChosen && !luckFoe.dead && unit != null && luckFoe.distanceTo(unit) < w.ts * 12;
     }
 
-    /** Share of its army lost in a fight it leaves at which the fight counts as lost (4.17.0). */
+    /** Share of its army lost in a fight it leaves at which the fight counts as lost. */
     static final double LUCK_WIPED = 0.7;
 
     /**
@@ -625,7 +637,8 @@ public final class BotShaman {
             return "set=";
         }
         StringBuilder s = new StringBuilder("set=");
-        s.append(String.format(Locale.ROOT, "S:%d:%.0f:%.0f:%.1f:%d:%d", level, unit.maxHp, unit.hp, unit.dmg, rank(Upgrade.WAR_CRY), rank(Upgrade.SPIRIT_BOLT)));
+        s.append(String.format(Locale.ROOT, "S:%d:%.0f:%.0f:%.1f:%d:%d", level, unit.maxHp, unit.hp, unit.dmg,
+                rank(Upgrade.WAR_CRY), rank(Upgrade.SPIRIT_BOLT)));
         for (Unit m : army.minions) {
             s.append(unitTag("M", m));
         }
@@ -641,7 +654,8 @@ public final class BotShaman {
     }
 
     private static String unitTag(String side, Unit u) {
-        return String.format(Locale.ROOT, "|%s:%s:%.0f:%.0f:%.2f", side, u.type == null ? "shaman" : u.type.id, u.maxHp, Math.max(0, u.hp), u.dmg);
+        return String.format(Locale.ROOT, "|%s:%s:%.0f:%.0f:%.2f", side, u.type == null ? "shaman"
+                : u.type.id, u.maxHp, Math.max(0, u.hp), u.dmg);
     }
 
     /** Live, every thought: the fight noted ends when the foe falls, or after 20 s with it over 25 tiles away. */
@@ -651,8 +665,8 @@ public final class BotShaman {
         }
         if (luckFoe.dead) {
             Unit k = luckFoe.killer;
-            // 4.17.0: "other" names the killer (a creature id, "shaman", "bot:<name>" for another bot's side); dead with
-            // no killer = its pack despawned far from everyone (World.removePack): it was left
+            // "other" names the killer (a creature id, "shaman", "bot:<name>" for another bot's side); dead with no killer =
+            // its pack despawned far from everyone (World.removePack): it was left
             logLuck(k == null ? "left" : k == unit || k.bot == this ? "win"
                     : "other:" + (k.bot != null ? "bot:" + k.bot.name : k.type == null ? "shaman" : k.type.id));
         } else if (unit != null && luckFoe.distanceTo(unit) > w.ts * 25 && (luckAway += dt) > 20) {
@@ -661,13 +675,14 @@ public final class BotShaman {
     }
 
     private void logLuck(String outcome) {
-        // 4.17.0: a fight it leaves after losing most of the army it came with is a lost fight (its shaman escaped), and
-        // so is one another side ends after that (a wild pack or another bot finishes the foe its army could not)
+        // A fight it leaves after losing most of the army it came with is a lost fight (its shaman escaped), and so is one
+        // another side ends after that (a wild pack or another bot finishes the foe its army could not)
         if ((outcome.equals("left") || outcome.startsWith("other")) && luckArmy > 0 && dbgLost - luckLost0 >= luckArmy * LUCK_WIPED) {
             outcome = "loss";
         }
         AnimalType t = luckFoe.type;
-        System.out.printf(Locale.ROOT, "[LUCK] %s %s %s zone %d ratio %.3f odds %.2f %s %s%n", name, t.isElite() ? "elite" : t.isMiniBoss() ? "mini" : "boss",
+        System.out.printf(Locale.ROOT, "[LUCK] %s %s %s zone %d ratio %.3f odds %.2f %s %s%n", name, t.isElite() ? "elite"
+                : t.isMiniBoss() ? "mini" : "boss",
                 t.id, t.zone + 1, luckRatio, luckOdds, luckSetup, outcome);
         luckFoe = null;
     }
@@ -677,8 +692,8 @@ public final class BotShaman {
         if (zone >= Progression.ZONES || bossBeaten[zone] || w.time < bossAt) {
             return false;
         }
-        // 4.13.0: not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a
-        // plateau, and a lost one sends it back to the zone's entry level with no army
+        // Not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a plateau, and a
+        // lost one sends it back to the zone's entry level with no army
         return fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
@@ -686,8 +701,8 @@ public final class BotShaman {
     private double miniAt;
 
     /**
-     * Ready to fight one of its zone's mini bosses (4.16.0): fair odds, its boss not beaten yet or a mini boss hero
-     * still locked, and none beaten in the last 5 minutes.
+     * Ready to fight one of its zone's mini bosses: fair odds, its boss not beaten yet or a mini boss hero still locked, and
+     * none beaten in the last 5 minutes.
      */
     public boolean miniReady() {
         if (zone >= Progression.ZONES || AnimalType.miniBossesOf(zone).isEmpty() || w.time < miniAt) {
@@ -713,10 +728,10 @@ public final class BotShaman {
 
     /** A mini boss fell to it (live or on paper): the next one in 5 minutes. */
     public void onMiniDefeated() {
-        miniLater(com.example.app.debug.DebugFlags.bossRespawn);
+        miniLater(DebugFlags.bossRespawn);
     }
 
-    /** Game time from which it goes to its boss's lair again (4.20.63: live, it found the lair empty). */
+    /** Game time from which it goes to its boss's lair again (live, it found the lair empty). */
     private double bossAt;
 
     /** No boss fight for that many seconds (live: its lair was empty, the boss not back yet). */
@@ -729,12 +744,12 @@ public final class BotShaman {
         miniAt = Math.max(miniAt, w.time + seconds);
     }
 
-    /** Game time from which each elite may be fought at its spot again (4.17.0; index = species ordinal). */
+    /** Game time from which each elite may be fought at its spot again (index = species ordinal). */
     private final double[] spotEliteAt = new double[AnimalType.count()];
 
     /**
-     * Ready to fight an elite of its zone at its spot (4.17.0, the user's elite spots): fair odds, and an elite of its
-     * zone whose hero is still locked that it has not beaten there in the last 5 minutes.
+     * Ready to fight an elite of its zone at its spot: fair odds, and an elite of its zone whose hero is still locked that it
+     * has not beaten there in the last 5 minutes.
      */
     public boolean spotEliteReady() {
         AnimalType next = nextSpotElite();
@@ -768,16 +783,19 @@ public final class BotShaman {
         System.out.printf(Locale.ROOT, "[BOT] %s takes on %s at its spot%n", name, elite.displayName);
         farSpecialFight(elite, oddsAgainst(elite));
         if (!dead) {
-            spotEliteLater(elite, com.example.app.debug.DebugFlags.bossRespawn);
+            spotEliteLater(elite, DebugFlags.bossRespawn);
         }
     }
 
-    /** It takes on its zone's elites now (4.16.0): fair odds against one. */
+    /** It takes on its zone's elites now: fair odds against one. */
     public boolean eliteFair() {
         return zone < Progression.ZONES && !AnimalType.elitesOf(zone).isEmpty() && fairOdds(eliteOdds(zone));
     }
 
-    /** Ready to go on to the next zone: its boss beaten, about the level of the next zone (4.13.0: a level lower once its army is full again). */
+    /**
+     * Ready to go on to the next zone: its boss beaten, about the level of the next zone (a level lower once its army is full
+     * again).
+     */
     public boolean wantsNextZone() {
         if (zone >= adv.info().zones - 1 || !bossBeaten[zone]) {
             return false;
@@ -787,9 +805,9 @@ public final class BotShaman {
     }
 
     /**
-     * It can farm zone z (4.16.0): it beats an average pack of the zone's weakest species within FIGHT_RATIO (the paper
-     * rule with its abilities, its creatures at full health). A zone's entrance species need the zone before's boss
-     * copies and heroes, so a bot back at a waystone without them walks back to farm the zone before (the user's #20).
+     * It can farm zone z: it beats an average pack of the zone's weakest species within FIGHT_RATIO (the paper rule with its
+     * abilities, its creatures at full health). A zone's entrance species need the zone before's boss copies and heroes, so a
+     * bot back at a waystone without them walks back to farm the zone before.
      */
     public boolean canFarm(int z) {
         if (z <= 0) {
@@ -825,10 +843,10 @@ public final class BotShaman {
         goal = act.text(of);
     }
 
-    /** The zone it farms (4.16.0): its own, or the nearest one before it that it can farm, back through open gates. */
+    /** The zone it farms: its own, or the nearest one before it that it can farm, back through open gates. */
     public int farmZone() {
         int z = Math.min(zone, Progression.ZONES - 1);
-        while (z > 0 && !canFarm(z) && w.gc.tileM.isGateOpen(z - 1)) {
+        while (z > 0 && !canFarm(z) && w.host.tileM.isGateOpen(z - 1)) {
             z--;
         }
         return z;
@@ -838,8 +856,8 @@ public final class BotShaman {
     private double bossAgainAt;
 
     /**
-     * It fights its zone's beaten boss again for one more copy (4.16.0, copies stack): it cannot farm the next zone yet,
-     * the boss is back, and its odds are fair.
+     * It fights its zone's beaten boss again for one more copy (copies stack): it cannot farm the next zone yet, the boss is
+     * back, and its odds are fair.
      */
     public boolean bossAgain() {
         return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt && w.time >= bossAt
@@ -874,7 +892,7 @@ public final class BotShaman {
                 unit.baseMaxHp = shamanMaxHp();
                 unit.maxHp = unit.baseMaxHp;
                 unit.hp = Math.max(1, unit.maxHp * Math.max(r, 0.5));
-                w.effects.text(unit.x, unit.y - unit.px - 8, name + " level " + level, color, com.example.app.game.Effects.MEDIUM, 1.5);
+                w.effects.text(unit.x, unit.y - unit.px - 8, name + " level " + level, color, Effects.MEDIUM, 1.5);
             }
         }
     }
@@ -885,19 +903,19 @@ public final class BotShaman {
         double bestScore = Double.MAX_VALUE;
         for (Upgrade u : Upgrade.values()) {
             int r = rank(u);
-            if (r >= u.maxRank || u == Upgrade.LEADERSHIP && armyCap() >= World.armyLimit(level)) { // 4.20.47: no rank that adds nothing (4.20.55: at its level's limit)
+            // No rank that adds nothing (at its level's limit)
+            if (r >= u.maxRank || u == Upgrade.LEADERSHIP && armyCap() >= World.armyLimit(level)) {
                 continue;
             }
             double weight = switch (u) {
                 case LEADERSHIP -> 3;
-                // 4.20.61 (the user: "it is a really good upgrade now", chose "Buy it first"): its creatures of the shaman's level at
-                // every start (4.20.56) and the only army at a waystone start (4.20.57); 0.8 before, rank 1 after 70-100 min
+                // Bought first: its creatures of the shaman's level at every start, and the only army at a waystone start
                 case COMPANIONS -> 3;
                 case VITALITY -> 2;
                 case TAMING -> 1.5;
                 case WISDOM -> 1.2;
-                // 4.11.1: War Cry (+50% army damage for 6 s) ends fights before they cost creatures: it buys it early
-                // (4.13.0: on paper too, where its fights now count it)
+                // War Cry (+50% army damage for 6 s) ends fights before they cost creatures: it buys it early (on paper too,
+                // where its fights now count it)
                 case WAR_CRY -> 4;
                 case SPIRIT_BOLT -> 1.1;
                 case FORTUNE -> 1;
@@ -913,7 +931,7 @@ public final class BotShaman {
         return best;
     }
 
-    /** A camp rank it can afford, or a level of its armor or staff (4.20.62). */
+    /** A camp rank it can afford, or a level of its armor or staff. */
     public boolean canBuy() {
         Upgrade u = nextPurchase();
         return u != null && essence >= u.cost(rank(u)) || nextLevel() != null;
@@ -938,7 +956,7 @@ public final class BotShaman {
         }
     }
 
-    // ------------------------------------------------------------------ armor and staff (4.20.62)
+    // ------------------------------------------------------------------ armor and staff
 
     /** A flock roosting in its zone this season with a piece it wants and can pay for, or -1. */
     public int shopFlock() {
@@ -971,7 +989,8 @@ public final class BotShaman {
             if (equipment.canBuy(k, z) && gold >= price) {
                 gold -= price;
                 equipment.buy(k, z);
-                System.out.printf("[BOT] %s bought %s %s (zone %d) for %d gold (gold left %.0f)%n", name, k, Equipment.name(k, z), z + 1, price, gold);
+                System.out.printf("[BOT] %s bought %s %s (zone %d) for %d gold (gold left %.0f)%n", name, k,
+                        Equipment.name(k, z), z + 1, price, gold);
             }
         }
         refreshGear();
@@ -1058,7 +1077,7 @@ public final class BotShaman {
         return !deployed.containsAll(bestHeroes());
     }
 
-    /** Power its best heroes would add over those deployed now (4.11.1: a live bot walks back to a hut for it). */
+    /** Power its best heroes would add over those deployed now (a live bot walks back to a hut for it). */
     public double heroGain() {
         double gain = 0;
         for (AnimalType t : bestHeroes()) {
@@ -1117,7 +1136,7 @@ public final class BotShaman {
         if (HeroRoster.canBeHero(t)) {
             int n = ++heroKills[t.ordinal()];
             if (HeroRoster.levelOf(t, n) > HeroRoster.levelOf(t, n - 1)) {
-                for (Unit h : army.heroes) { // 4.20.22: a hero's level counts at once, like the player's
+                for (Unit h : army.heroes) { // A hero's level counts at once, like the player's
                     if (h.type == t && !h.dead) {
                         applyHeroStats(h, t);
                     }
@@ -1173,7 +1192,8 @@ public final class BotShaman {
         if (v == unit) {
             if (System.getProperty("jn.autopilot") != null) { // test log (autopilot only): how it fell
                 double[] c = brain.nearestCamp();
-                System.out.printf(Locale.ROOT, "[DEATH] %s goal=%s camp=%.1f tiles power=%.0f threatRatio=%.2f army=%d dashCd=%.1f%n", name, goal,
+                System.out.printf(Locale.ROOT,
+                        "[DEATH] %s goal=%s camp=%.1f tiles power=%.0f threatRatio=%.2f army=%d dashCd=%.1f%n", name, goal,
                         Math.hypot(c[0] - v.x, c[1] - v.y) / w.ts, power(), brain.threatRatio(w, v), army.minions.size(), dashCooldown);
             }
             Unit k = v.killer;
@@ -1182,11 +1202,12 @@ public final class BotShaman {
                     : w.diplomacy.name(k.team);
             if (k != null && k.bot != null && k.team != team) {
                 k.bot.shamanKills++;
-                w.event(k.bot.name + " (" + k.bot.personality.displayName + ") defeated " + name + " (" + personality.displayName + ")", k.bot.color);
+                w.event(k.bot.name + " (" + k.bot.personality.displayName + ") defeated " + name + " (" + personality.displayName
+                        + ")", k.bot.color);
             }
             if (k != null && k.team == Unit.TEAM_PLAYER) {
                 w.rivalsBeaten++;
-                com.example.app.game.Achievements.onRivalDefeated(w, this, w.diplomacy.challengeOf(team) == Unit.TEAM_PLAYER);
+                Achievements.onRivalDefeated(w, this, w.diplomacy.challengeOf(team) == Unit.TEAM_PLAYER);
                 w.event("You defeated " + name + " (" + personality.displayName + ")", Palette.GOLD);
             }
             die(by);
@@ -1194,7 +1215,10 @@ public final class BotShaman {
         }
         if (!v.hero) {
             dbgLost++;
-            if (System.getProperty("jn.autopilot") != null) System.out.printf(Locale.ROOT, "[LOST] %s %s by %s goal=%s army=%d%n", name, v.type == null ? "?" : v.type.id, v.killer == null || v.killer.type == null ? "?" : v.killer.type.id, goal, army.minions.size()); // test log (autopilot only)
+            // Test log (autopilot only)
+            if (System.getProperty("jn.autopilot") != null) System.out.printf(Locale.ROOT,
+                    "[LOST] %s %s by %s goal=%s army=%d%n", name, v.type == null ? "?" : v.type.id, v.killer == null
+                    || v.killer.type == null ? "?" : v.killer.type.id, goal, army.minions.size());
         }
         if (v.hero && v.type != null) {
             heroRespawn[v.type.ordinal()] = HeroRoster.RESPAWN;
@@ -1212,7 +1236,7 @@ public final class BotShaman {
         w.diplomacy.onShamanDeath(team);
         System.out.printf(Locale.ROOT, "[BOT] %s (%s, level %d) fell to %s%n", name, personality.displayName, level, by);
         if (unit != null) {
-            w.effects.text(unit.x, unit.y - unit.px, name + " falls!", color, com.example.app.game.Effects.LARGE, 2.5);
+            w.effects.text(unit.x, unit.y - unit.px, name + " falls!", color, Effects.LARGE, 2.5);
             for (Unit m : new ArrayList<>(army.minions)) {
                 removeUnit(m);
             }
@@ -1231,9 +1255,9 @@ public final class BotShaman {
     }
 
     /**
-     * Back like a new run: at its furthest waystone, at its own level (4.14.0: a death keeps it, like the player's) or
-     * that waystone's if higher, with its camp companions only, like the player's new run (4.20.57, #20; a full army
-     * past zone 1 from 4.13.1). A late starter whose way back is shut gets its start army after it ({@link #startArmy}).
+     * Back like a new run: at its furthest waystone, at its own level (a death keeps it, like the player's) or that waystone's
+     * if higher, with its camp companions only, like the player's new run. A late starter whose way back is shut gets its start
+     * army after it ({@link #startArmy}).
      */
     void respawnAt(int z) {
         zone = z;
@@ -1246,17 +1270,15 @@ public final class BotShaman {
         x = spot[0];
         y = spot[1];
         stored.clear();
-        AnimalType companion = Progression.startCompanion(Math.max(0, z), level);   // 4.20.56 (#19): its level's in zone 1
-        // 4.20.57 (the user, #20): its camp companions only, like the player's new run at a waystone; it walks back to farm
-        // the zone before (farmZone, 4.16.0). A full army of them past zone 1 from 4.13.1 to 4.20.55 (it fell again and
-        // again among packs of 9 foxes with 2 companions then, before it could walk back)
+        AnimalType companion = Progression.startCompanion(Math.max(0, z), level);   // Its level's in zone 1
+        // Its camp companions only, like the player's new run at a waystone; it walks back to farm the zone before (farmZone)
         int n = rank(Upgrade.COMPANIONS);
         for (int i = 0; i < n; i++) {
             stored.add(companion);
         }
         deployed.clear();
         deployed.addAll(bestHeroes());
-        java.util.Arrays.fill(heroRespawn, 0);
+        Arrays.fill(heroRespawn, 0);
         dead = false;
         zoneTime = 0;
         travelX = -1;
@@ -1264,17 +1286,17 @@ public final class BotShaman {
     }
 
     /**
-     * Where it (re)appears in zone z: an open tile in the first fifth of the zone's road, where its weakest species
-     * live (the mice of zone 1), at least 15 tiles from the start camp or the zone's waystone; the waystone itself when
-     * no such tile is found. 5.4.15: only a tile it can walk to the waystone from (1 respawn in 60 in zone 6 landed in
-     * a closed ring of rocks; a rival stayed there for 495 game hours).
+     * Where it (re)appears in zone z: an open tile in the first fifth of the zone's road, where its weakest species live (the
+     * mice of zone 1), at least 15 tiles from the start camp or the zone's waystone; the waystone itself when no such tile is
+     * found. Only a tile it can walk to the waystone from (1 respawn in 60 in zone 6 landed in a closed ring of rocks; a rival
+     * stayed there for 495 game hours).
      */
     double[] spawnSpot(int z) {
         int[] e = z > 0 ? adv.entrance(z) : new int[]{adv.info().startCol, adv.info().startRow};
         if (e == null) {
             e = new int[]{adv.info().startCol, adv.info().startRow};
         }
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         boolean[] reach = null;
         for (int i = 0; i < 400; i++) {
             double a = Math.random() * Math.PI * 2, r = 15 + Math.random() * 30;
@@ -1300,11 +1322,11 @@ public final class BotShaman {
     static final int SPAWN_REACH = 80;
 
     /**
-     * 5.4.15: the tiles within SPAWN_REACH of (c0, r0) it walks to from there, over open tiles of zone z or below (as
+     * The tiles within SPAWN_REACH of (c0, r0) it walks to from there, over open tiles of zone z or below (as
      * its long path search: 4 ways, no zone it has not earned), as a square of 2 * SPAWN_REACH + 1 tiles a side.
      */
     private boolean[] walkableFrom(int c0, int r0, int z) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         int wd = 2 * SPAWN_REACH + 1;
         boolean[] seen = new boolean[wd * wd];
         int[] queue = new int[wd * wd];
@@ -1342,9 +1364,9 @@ public final class BotShaman {
     }
 
     /**
-     * Highest zone it has earned (4.18.2): its start zone, or the zone after the furthest boss it beat. Shared side
-     * gates can lead it further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still
-     * plays this zone, so it walks back to it.
+     * Highest zone it has earned: its start zone, or the zone after the furthest boss it beat. Shared side gates can lead it
+     * further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still plays this zone, so it walks
+     * back to it.
      */
     int earnedZone() {
         int z = homeZone;
@@ -1370,7 +1392,7 @@ public final class BotShaman {
             strayAt = w.time;
             System.out.printf("[BOT] %s strays into zone %d (earned: zone %d): walks back%n", name, here + 1, earned + 1);
         } else if (here >= 0 && here <= earned && !Double.isNaN(strayAt)) {
-            System.out.printf(java.util.Locale.ROOT, "[BOT] %s is back in zone %d after %.0f s astray%n", name, here + 1, w.time - strayAt);
+            System.out.printf(Locale.ROOT, "[BOT] %s is back in zone %d after %.0f s astray%n", name, here + 1, w.time - strayAt);
             strayAt = Double.NaN;
         }
     }
@@ -1382,7 +1404,7 @@ public final class BotShaman {
         }
         boolean first = !bossBeaten[z];
         bossBeaten[z] = true;
-        bossAgainAt = w.time + com.example.app.debug.DebugFlags.bossRespawn;
+        bossAgainAt = w.time + DebugFlags.bossRespawn;
         AnimalType boss = AnimalType.bossOfZone(z);
         w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
                 + (first ? ": its gates open" : ""), first ? Palette.GOLD : color);
@@ -1412,8 +1434,8 @@ public final class BotShaman {
         } else if (unit != null && !live) {
             dematerialize();
         }
-        // 4.20.63: a rival that plays live waits for its unit (a game's first second) instead of playing that second on paper:
-        // in full reality it took boss and elite fights on paper there
+        // A rival that plays live waits for its unit (a game's first second) instead of playing that second on paper: in full
+        // reality it took boss and elite fights on paper there
         if (unit == null && live) {
             return;
         }
@@ -1436,7 +1458,7 @@ public final class BotShaman {
             return;
         }
         autosave = 10;
-        save(com.example.app.game.SaveData.get().bots);
+        save(SaveData.get().bots);
         if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
             statusLog = 30;
             System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost);
@@ -1456,7 +1478,7 @@ public final class BotShaman {
         System.out.printf("[BOT] %s is back at zone %d, level %d%s%n", name, zone + 1, level, cut ? " (way back shut: start army)" : "");
     }
 
-    /** Live near the player, on paper far away; or always live (full reality) or always on paper (4.11.0). */
+    /** Live near the player, on paper far away; or always live (full reality) or always on paper. */
     private boolean playsLive(Unit p) {
         double dist = p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
         String m = playMode();
@@ -1467,12 +1489,12 @@ public final class BotShaman {
     private void liveUpdate(Unit p, double dt) {
         x = unit.x;
         y = unit.y;
-        if (p != null && !p.dead && unit.distanceTo(p) < com.example.app.game.FogMap.VISION * w.ts) {
+        if (p != null && !p.dead && unit.distanceTo(p) < FogMap.VISION * w.ts) {
             noteSeen();
         }
         int here = adv.zoneAt(x, y), earned = earnedZone();
         noteStray(here, earned);
-        // 4.18.2: past an open side gate into a zone it has not earned, it still plays its own and walks back
+        // Past an open side gate into a zone it has not earned, it still plays its own and walks back
         int z = Math.min(here, earned);
         if (z >= 0 && z != zone) {
             zone = z;
@@ -1490,9 +1512,8 @@ public final class BotShaman {
     }
 
     /**
-     * How bots play away from the player (4.11.0): "auto" (live within MATERIALIZE_TILES, on paper beyond), "real"
-     * (always live: the "full reality" option of a new game) or "paper" (always on paper). -Djn.botsMode overrides it
-     * (dev tests).
+     * How bots play away from the player: "auto" (live within MATERIALIZE_TILES, on paper beyond), "real" (always live: the
+     * "full reality" option of a new game) or "paper" (always on paper). -Djn.botsMode overrides it (dev tests).
      */
     public String playMode() {
         String forced = System.getProperty("jn.botsMode");
@@ -1509,7 +1530,7 @@ public final class BotShaman {
         s.setSize(1.6, w.ts);
         s.radius = w.ts * 0.32;
         s.baseMaxHp = shamanMaxHp();
-        s.baseDmg = shamanDmg();          // 4.20.62: with its staff
+        s.baseDmg = shamanDmg();          // With its staff
         s.maxHp = s.baseMaxHp;
         s.hp = s.maxHp;
         s.dmg = shamanDmg();
@@ -1551,7 +1572,8 @@ public final class BotShaman {
             case VENGEFUL -> "...";
             case MERCENARY -> "Swords for hire!";
         });
-        System.out.printf(Locale.ROOT, "[BOT] %s appears near the player (level %d, army %d, zone %d)%n", name, level, army.minions.size(), zone + 1);
+        System.out.printf(Locale.ROOT, "[BOT] %s appears near the player (level %d, army %d, zone %d)%n", name, level,
+                army.minions.size(), zone + 1);
     }
 
     private void dematerialize() {
@@ -1599,7 +1621,7 @@ public final class BotShaman {
         h.hero = true;
         h.setSize(t.tamedSize() * HeroRoster.SIZE_MUL, w.ts);
         h.speed = t.speed * HeroRoster.SPEED_MUL;
-        h.baseMaxHp = t.heroHp;     // 4.19.0: the army copy unless tuned by hand (Tuning)
+        h.baseMaxHp = t.heroHp;     // the army copy unless tuned by hand (Tuning)
         h.baseDmg = t.heroDmg;
         h.maxHp = h.hp = t.heroHp;
         applyHeroStats(h, t);
@@ -1624,7 +1646,7 @@ public final class BotShaman {
                         continue;
                     }
                     double cx = (col + dc + 0.5) * w.ts, cy = (row + dr + 0.8) * w.ts;
-                    if (!w.isBlocked(cx, cy, probe) && !w.gc.tileM.isSolidTile(col + dc, row + dr)) {
+                    if (!w.isBlocked(cx, cy, probe) && !w.host.tileM.isSolidTile(col + dc, row + dr)) {
                         return new double[]{cx, cy};
                     }
                 }
@@ -1635,7 +1657,7 @@ public final class BotShaman {
 
     // ------------------------------------------------------------------ far (on paper)
 
-    /** The species it farms in a zone: the strongest native one whose average pack it beats by FIGHT_RATIO (4.11.0). */
+    /** The species it farms in a zone: the strongest native one whose average pack it beats by FIGHT_RATIO. */
     AnimalType farmSpecies(int z) {
         return farmSpecies(z, FIGHT_RATIO);
     }
@@ -1675,7 +1697,7 @@ public final class BotShaman {
                 double a = Math.random() * Math.PI * 2, r = w.ts * (10 + Math.random() * 30);
                 double nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
                 int c = (int) (nx / w.ts), row = (int) (ny / w.ts);
-                if (adv.zoneAt(nx, ny) == z && !w.gc.tileM.isSolidTile(c, row) && !w.gc.tileM.isSolidTile(c, row - 1)) {
+                if (adv.zoneAt(nx, ny) == z && !w.host.tileM.isSolidTile(c, row) && !w.host.tileM.isSolidTile(c, row - 1)) {
                     wanderX = nx;
                     wanderY = ny;
                     break;
@@ -1759,7 +1781,7 @@ public final class BotShaman {
     }
 
     private void farShopping() {
-        // 4.20.62: on paper it reaches a flock roosting in its zone at once, like its camp
+        // On paper it reaches a flock roosting in its zone at once, like its camp
         if (shopFlock() >= 0) {
             buyPieces(zone);
         }
@@ -1792,7 +1814,7 @@ public final class BotShaman {
         if (wantsNextZone() && setOut(adv.entrance(z + 1))) {
             return true;
         }
-        // 4.16.0: nothing in its zone it can farm (back at a waystone without the boss copies): back to the zone before
+        // Nothing in its zone it can farm (back at a waystone without the boss copies): back to the zone before
         int fz = farmZone();
         return fz < z && setOut(adv.groundsOf(farmSpecies(fz), fz));
     }
@@ -1815,13 +1837,13 @@ public final class BotShaman {
         while (packClock >= 1) {
             packClock -= 1;
             int n = Math.max(1, (int) Math.round(t.averagePack()));
-            // The fight costs creatures, as it does live (heroes come back, the shaman heals): each one falls at
-            // half the share of health the fight costs (4.11.0)
+            // The fight costs creatures, as it does live (heroes come back, the shaman heals): each one falls at half the share
+            // of health the fight costs
             double loss = fightLoss(paperRatio(t, n)) * 0.5;
             stored.removeIf(s -> Math.random() < loss);
             for (int i = 0; i < n; i++) {
                 kills++;
-                heroKills[t.ordinal()]++; // the player's rule: 8 kills of a species unlock its hero (4.9.0)
+                heroKills[t.ordinal()]++; // the player's rule: 8 kills of a species unlock its hero
                 gainXp(t.xp * World.xpLevelMul(t.level(), level));
                 essence += t.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
                 gold += t.gold;
@@ -1833,8 +1855,8 @@ public final class BotShaman {
     }
 
     /**
-     * An elite now and then, met as often as a player sees one (4.16.0): it fights it at fair odds and walks around it otherwise
-     * (their heroes unlock after 3 defeats, a tamed elite is worth 2-4 of its best species).
+     * An elite now and then, met as often as a player sees one: it fights it at fair odds and walks around it otherwise (their
+     * heroes unlock after 3 defeats, a tamed elite is worth 2-4 of its best species).
      */
     private void farElites(int z, double dt) {
         eliteClock += dt * elitesPerMinute() / 60;
@@ -1868,9 +1890,9 @@ public final class BotShaman {
     }
 
     /**
-     * Elite packs a player sees a minute (4.16.0): one pack in World.NIGHT_ELITE_CHANCE is an elite (1 in 50 since 5.2.10, as the
-     * player's), at night only (11 hours of 24, 4.20.34, the user, #38), at about 4 packs a minute (BalanceSim's pace of play). Paper bots fight fewer, bigger packs,
-     * so the elites are counted apart. Follows a live save of balance.properties (5.4.3).
+     * Elite packs a player sees a minute: one pack in World.NIGHT_ELITE_CHANCE is an elite (1 in 50, as the player's), at night
+     * only (11 hours of 24), at about 4 packs a minute (BalanceSim's pace of play). Paper bots fight fewer, bigger packs, so
+     * the elites are counted apart. Follows a live save of balance.properties.
      */
     static double elitesPerMinute() {
         return World.NIGHT_ELITE_CHANCE * 4 * 11 / 24;
@@ -1878,11 +1900,12 @@ public final class BotShaman {
     private double eliteClock;
 
     /**
-     * An elite or mini boss fight on paper (4.16.0): won at odds p, costing a share of its army that shrinks with the
-     * odds (half at even odds); the creature joins (elites too, always, 4.20.28); lost = its shaman falls.
+     * An elite or mini boss fight on paper: won at odds p, costing a share of its army that shrinks with the odds (half at even
+     * odds); the creature joins (elites too, always); lost = its shaman falls.
      */
     void farSpecialFight(AnimalType foe, double p) {
-        System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, foe.displayName, p * 100, level, armySize());
+        System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, foe.displayName, p * 100,
+                level, armySize());
         if (Math.random() >= p) {
             die(foe.displayName);
             return;
@@ -1893,7 +1916,7 @@ public final class BotShaman {
         essence += foe.essence * (1 + 0.10 * rank(Upgrade.FORTUNE));
         gold += foe.gold;
         int lose = (int) Math.round(stored.size() * Math.max(0.1, 0.8 - 0.6 * p));
-        java.util.Collections.shuffle(stored);
+        Collections.shuffle(stored);
         for (int i = 0; i < lose && !stored.isEmpty(); i++) {
             stored.remove(stored.size() - 1);
         }
@@ -1908,7 +1931,8 @@ public final class BotShaman {
     void farBossFight(int z) {
         double p = bossOdds(z);
         AnimalType boss = AnimalType.bossOfZone(z);
-        System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, boss.displayName, p * 100, level, armySize());
+        System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, boss.displayName, p * 100,
+                level, armySize());
         if (Math.random() < p) {
             kills++;
             bossKills++;
@@ -1917,7 +1941,7 @@ public final class BotShaman {
             gold += boss.gold;
             heroKills[boss.ordinal()]++;
             int lose = (int) Math.round(stored.size() * 0.7);
-            java.util.Collections.shuffle(stored);
+            Collections.shuffle(stored);
             for (int i = 0; i < lose && !stored.isEmpty(); i++) {
                 stored.remove(stored.size() - 1);
             }
@@ -1936,7 +1960,7 @@ public final class BotShaman {
         p.setProperty(k + "personality", personality.name());
         p.setProperty(k + "level", String.valueOf(level));
         p.setProperty(k + "home", String.valueOf(homeZone));
-        p.setProperty(k + "xp", String.valueOf(xp));   // 4.20.52: the full number (rounded to a long, then read as an int, before)
+        p.setProperty(k + "xp", String.valueOf(xp));   // the full number (rounded to a long)
         p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
         p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
         equipment.save(p, k + "gear.");
@@ -1992,8 +2016,8 @@ public final class BotShaman {
     }
 
     /**
-     * A new cycle (the user, 2026-12-22: "Rivals start again"): of each rival the save keeps its name, its personality and
-     * whether the player beat it once; its level, army, camp, gear, heroes and bosses are gone, and {@link #load} finds none.
+     * A new cycle: of each rival the save keeps its name, its personality and whether the player beat it once; its level, army,
+     * camp, gear, heroes and bosses are gone, and {@link #load} finds none.
      */
     public static void startAgain(Properties p) {
         for (String key : p.stringPropertyNames()) {
@@ -2004,7 +2028,7 @@ public final class BotShaman {
     }
 
     /** Rival `index` of the cycle before, created anew: the same name and personality, from its start. Null when the save has none. */
-    public static BotShaman again(World w, AdventureMode adv, int index, Properties p, java.util.Random rnd, int maxStartZone) {
+    public static BotShaman again(World w, AdventureMode adv, int index, Properties p, Random rnd, int maxStartZone) {
         String k = "bot." + index + ".", name = p.getProperty(k + "name");
         if (name == null) {
             return null;
@@ -2056,7 +2080,7 @@ public final class BotShaman {
         for (int i = 0; i < Math.min(bosses.length(), b.bossBeaten.length); i++) {
             b.bossBeaten[i] = bosses.charAt(i) == '1';
         }
-        // 4.18.2: a save from before the side gate fix may hold a bot in a zone it has not earned
+        // A save from before the side gate fix may hold a bot in a zone it has not earned
         b.zone = Math.min(b.zone, b.earnedZone());
         for (String e : p.getProperty(k + "heroKills", "").split(",")) {
             String[] kv = e.split(":");
@@ -2073,15 +2097,15 @@ public final class BotShaman {
             b.respawnTimer = deadLeft;
         }
         b.army.cap = b.armyCap();
-        if (b.stored.size() > b.army.cap) { // a save from before the limit of 20 (4.20.47) or 12 (4.20.52): the strongest stay
-            b.stored.sort(java.util.Comparator.comparingDouble(t -> -tamedPower(t)));
+        if (b.stored.size() > b.army.cap) { // a save from before the limit of 20 or 12: the strongest stay
+            b.stored.sort(Comparator.comparingDouble(t -> -tamedPower(t)));
             b.stored.subList(b.army.cap, b.stored.size()).clear();
         }
         b.newsZone = b.zone;
         return b;
     }
 
-    /** A saved number kept whole (4.20.52: a rival's experience passes 10^9 in zone 3 and 10^38 in zone 10; num cut it at 2.1 billion). */
+    /** A saved number kept whole (a rival's experience passes 10^9 in zone 3 and 10^38 in zone 10; num cut it at 2.1 billion). */
     private static double real(Properties p, String key) {
         try {
             double v = Double.parseDouble(p.getProperty(key, "0"));
@@ -2124,7 +2148,8 @@ public final class BotShaman {
         for (int i = 0; i < lost && !winner.stored.isEmpty(); i++) {
             winner.stored.remove(winner.stored.size() - 1);
         }
-        w.event(winner.name + " (" + winner.personality.displayName + ") defeated " + loser.name + " (" + loser.personality.displayName + ")", winner.color);
+        w.event(winner.name + " (" + winner.personality.displayName + ") defeated " + loser.name + " ("
+                + loser.personality.displayName + ")", winner.color);
         winner.shamanKills++;
         loser.die(winner.name);
     }
@@ -2145,7 +2170,8 @@ public final class BotShaman {
         }
         w.diplomacy.kindEscapes(team, hunter.team);
         System.out.printf("[BOT] %s escapes from %s far away (lost %d creatures)%n", name, hunter.name, lost);
-        w.event(name + " (" + personality.displayName + ") escaped from " + hunter.name + " (" + hunter.personality.displayName + ")", color);
+        w.event(name + " (" + personality.displayName + ") escaped from " + hunter.name + " (" + hunter.personality.displayName
+                + ")", color);
     }
 
     /** Furthest zone it has been seen in this session (news when it goes further). */
@@ -2161,7 +2187,7 @@ public final class BotShaman {
     /** Its last line, shown in a speech bubble above it until bubbleUntil (run time). */
     /** Where the player last saw it (world map), NaN until seen. */
     public double seenX = Double.NaN, seenY;
-    /** Run time and level when it was last seen (the world map shows how old its marker is, 4.8.1). */
+    /** Run time and level when it was last seen (the world map shows how old its marker is). */
     public double seenAt;
     public int seenLevel;
 

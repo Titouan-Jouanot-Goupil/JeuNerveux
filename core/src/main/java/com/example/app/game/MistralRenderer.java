@@ -3,10 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 
-/**
- * Drawing of {@link Mistral} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
- * every platform; FEATURE-PHONE.md).
- */
+/** Drawing of {@link Mistral} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md). */
 public final class MistralRenderer {
     private MistralRenderer() {
     }

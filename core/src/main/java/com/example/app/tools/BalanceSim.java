@@ -1,26 +1,38 @@
 package com.example.app.tools;
 
+import com.example.app.core.Text;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
-import com.example.app.game.Brawl;
 import com.example.app.game.Brawl.Brawler;
+import com.example.app.game.Brawl;
+import com.example.app.game.Equipment;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.Item;
+import com.example.app.game.Merchants;
+import com.example.app.game.Phoenix;
 import com.example.app.game.Progression;
-import com.example.app.game.Upgrade;
 import com.example.app.game.Tuning;
+import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
 import java.util.function.DoubleUnaryOperator;
+import java.util.stream.IntStream;
 
 /**
- * Dev tool: headless brawl simulator for the species ladder. 4.16.0, the user's new ladder, tuned in "real play":
- * the shaman casts Rally, War Cry and Spirit Bolt (once its camp has them). The rules it checks (and tunes):
+ * Dev tool: headless brawl simulator for the species ladder. New ladder, tuned in "real play": the shaman casts Rally, War Cry
+ * and Spirit Bolt (once its camp has them). The rules it checks (and tunes):
  * <ul>
  *   <li>inside a zone, a full army of the species just below (at the expected level and army size) beats a pack of a
  *   species about half of the time; the shaman alone beats the first mice 75% of the time;</li>
@@ -29,9 +41,9 @@ import java.util.function.DoubleUnaryOperator;
  *   the elite and the mini boss heroes a fifth of the time;</li>
  *   <li>the next zone's weakest species falls to a full army of the zone's strongest species with one army copy of
  *   its boss (and the same heroes) a fifth of the time; without the copy it stays nearly out of reach;</li>
- *   <li>army copies: an elite has 0.4 to 7 times (4.20.55, the user: "You can make elites stronger than the best species"; at most 1 from 4.20.0, 2 to 4 before) the power of its zone's strongest species, a mini boss 2.5 or 3.5 times
- *   4 times the strongest species (where the strongest elite stood until 4.19.0), the boss 3 times the strongest mini
- *   boss (AnimalType.layout); heroes start from them.</li>
+ *   <li>army copies: an elite has 0.4 to 7 times (at most 1 from 4.20.0) the power of its zone's strongest species, a mini boss
+ *   2.5 or 3.5 times 4 times the strongest species (where the strongest elite stood until 4.19.0), the boss 3 times the
+ *   strongest mini boss (AnimalType.layout); heroes start from them.</li>
  * </ul>
  * The fights are {@link Brawl}'s, which the game uses too.
  * <pre>
@@ -49,11 +61,11 @@ public final class BalanceSim {
     /** Its fights: one engine, the same draws at every run of the tool. */
     private static final Brawl SIM = new Brawl(1);
     private static final int TRIALS = 160;
-    /*
-     * 4.16.0-4.19.0, the user's fixed targets in real play: inside a zone 1/2, an elite 1/2, a mini boss 1/3, a boss 1/5,
-     * the next zone's weakest species 1/5. Since 4.20.0 zones 3-10 take theirs from the sandbox (zones 1-2), see Slope.
+    /**
+     * Fixed targets in real play: inside a zone 1/2, an elite 1/2, a mini boss 1/3, a boss 1/5, the next zone's weakest species
+     * 1/5. Zones 3-10 take theirs from the hand-tuned zones 1-2, see Slope.
      */
-    /** Most the army may win at the next zone's entrance without a boss copy ("nearly impossible", report only). */
+    /** Most the army may win at the next zone's entrance without a boss copy (report only). */
     private static final double ENTRY_NO_COPY_MAX = 0.05;
     /** Army copies of the boss tamed before its hero is unlocked (one per kill). */
     private static final int COPIES = HeroRoster.SPECIAL_UNLOCK_KILLS;
@@ -67,7 +79,8 @@ public final class BalanceSim {
     /** The shaman at a level with a Vitality rank; War Cry and Spirit Bolt when 20 minutes of zone campZone buy them. */
     private static Brawler shaman(int level, int vitality, int campZone) {
         double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * vitality);
-        return Brawl.shaman(hp, AdventureMode.SHAMAN_DMG, Progression.campRank(Upgrade.WAR_CRY, campZone) > 0, Progression.campRank(Upgrade.SPIRIT_BOLT, campZone) > 0);
+        return Brawl.shaman(hp, AdventureMode.SHAMAN_DMG, Progression.campRank(Upgrade.WAR_CRY, campZone) > 0,
+                Progression.campRank(Upgrade.SPIRIT_BOLT, campZone) > 0);
     }
 
     // ------------------------------------------------------------------ STRENGTH CORRECTIONS
@@ -128,10 +141,7 @@ public final class BalanceSim {
 
     // ------------------------------------------------------------------ SETUPS
 
-    /**
-     * The expected state when regular species t is met (in its own zone, camp ranks of 20 minutes in the zone before):
-     * {level, army size, Vitality rank, camp zone}.
-     */
+    /** The expected state when regular species t is met (in its own zone): {level, army size, Vitality rank, camp zone}. */
     private static int[] expected(AnimalType t) {
         int level = (int) Math.round(Progression.levelAtRung(t.rung));
         return new int[]{level, Progression.expectedArmy(level, t.zone - 1), Progression.tierRanks(t.zone - 1)[0], t.zone - 1};
@@ -168,7 +178,8 @@ public final class BalanceSim {
      * The shaman (state e: level, Vitality, camp zone) and `count` creatures (`copies` of them army copies of `copy`,
      * the rest `kind`), plus the heroes listed (each after `heroKills` kills).
      */
-    private static List<Brawler> army(int[] e, AnimalType kind, int count, AnimalType copy, int copies, List<AnimalType> heroes, int heroKills) {
+    private static List<Brawler> army(int[] e, AnimalType kind, int count, AnimalType copy, int copies, List<AnimalType> heroes,
+            int heroKills) {
         List<Brawler> list = new ArrayList<>();
         list.add(shaman(e[0], e[2], e[3]));
         int n = copy == null ? count : Math.max(0, count - copies);
@@ -193,7 +204,7 @@ public final class BalanceSim {
         int n = t == null ? 0 : min + SIM.rnd.nextInt(max - min + 1);
         for (int i = 0; i < n; i++) {
             if (t.isRegular()) {
-                // 4.16.0 (the user): a regular species is made stronger in its health only (wild_hp)
+                // A regular species is made stronger in its health only (wild_hp)
                 Brawler u = SIM.animal(t, true, 1, false, 1);
                 u.maxHp = u.hp = u.hp * packMul;
                 list.add(u);
@@ -227,18 +238,19 @@ public final class BalanceSim {
         return winRate(t, min, max, 1, trials);
     }
 
-    /** An elite pack (one elite since 4.16.0, wild x mul) against a full army of its zone's strongest species: win ratio. */
+    /** An elite pack (one elite, wild x mul) against a full army of its zone's strongest species: win ratio. */
     private static double eliteWin(AnimalType elite, double mul, int trials) {
         return eliteWin(elite, mul, trials, AnimalType.strongestOf(elite.zone));
     }
 
-    /** An elite against a full army of `species` (4.19.0, the user: its zone's strongest always wins, its weakest loses). */
+    /** An elite against a full army of `species` (its zone's strongest always wins, its weakest loses). */
     private static double eliteWin(AnimalType elite, double mul, int trials, AnimalType species) {
         int[] e = bossFight(elite.zone);
         AnimalType top = species;
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            wins += SIM.fight(army(e, top, armyAt(e[1]), null, 0, List.of(), 0), pack(elite, elite.packMin, elite.packMax, mul, null, 1))[3];
+            wins += SIM.fight(army(e, top, armyAt(e[1]), null, 0, List.of(), 0),
+                    pack(elite, elite.packMin, elite.packMax, mul, null, 1))[3];
         }
         return wins / trials;
     }
@@ -284,7 +296,8 @@ public final class BalanceSim {
         List<AnimalType> heroes = withHeroes ? heroesFor(boss, z) : List.of();
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            wins += SIM.fight(army(e, top, e[1], withCopy ? boss : null, withCopy ? 1 : 0, heroes, COPIES), pack(next, min, max, mul, null, 1))[3];
+            wins += SIM.fight(army(e, top, e[1], withCopy ? boss : null, withCopy ? 1 : 0, heroes, COPIES),
+                    pack(next, min, max, mul, null, 1))[3];
         }
         return wins / trials;
     }
@@ -296,10 +309,10 @@ public final class BalanceSim {
     // ------------------------------------------------------------------ THE SANDBOX'S SLOPE
 
     /**
-     * 4.20.0, the user: "I will use the zones 1-2 as a tuning sanbox ... Then the auto tuning should use the same
-     * difficulty slope as the one in zones 1-2". The user chose "same win rates" (the same fight at the same place in a
-     * zone is won as often) and "their average" (zones 1 and 2 averaged). Measured on the sandbox as it is (its hand
-     * tuning on), WILD_TRIALS fights each: these are the targets of zones 3-10.
+     * "I will use the zones 1-2 as a tuning sanbox... Then the auto tuning should use the same difficulty slope as the one in
+     * zones 1-2". The user chose "same win rates" (the same fight at the same place in a zone is won as often) and "their
+     * average" (zones 1 and 2 averaged). Measured on the sandbox as it is (its hand tuning on), WILD_TRIALS fights each: these
+     * are the targets of zones 3-10.
      */
     private static final class Slope {
         /** Per sandbox zone: {place in the zone (0 = its weakest, 1 = its strongest), win} of each regular species but the
@@ -329,7 +342,7 @@ public final class BalanceSim {
         return n <= 1 ? 1 : i / (double) (n - 1);
     }
 
-    /** The tune's targets, measured in zones 1-2 without the pace of the game (5.4.17, AnimalType.GUARD_POWER), in the report too. */
+    /** The tune's targets, measured in zones 1-2 without the pace of the game (AnimalType.GUARD_POWER), in the report too. */
     private static Slope measureSlope() {
         boolean pace = AnimalType.guardPace;
         AnimalType.guardPace = false;
@@ -423,7 +436,7 @@ public final class BalanceSim {
         return curve.get(curve.size() - 1)[1];
     }
 
-    /** An elite is never so strong that a full army of its zone's strongest species wins less often than this (4.20.55, POWER-07). */
+    /** An elite is never so strong that a full army of its zone's strongest species wins less often than this (POWER-07). */
     private static final double STRONGEST_BEATS_ELITE = 0.95;
 
     /** Target of an elite: the sandbox's elite at its place in the zone (weakest first). */
@@ -494,18 +507,18 @@ public final class BalanceSim {
     }
 
     /**
-     * Most creatures in a pack (4.20.37, the user: "make every pack and species to spawn from single to 6 max"; 10 before): a species that would need a
-     * bigger pack to hit its target gets PACK_CAPPED_MIN-PACK_MAX creatures, each stronger than its tamed copy
-     * (fix_wild).
+     * Most creatures in a pack: a species that would need a bigger pack to hit its target gets PACK_CAPPED_MIN-PACK_MAX
+     * creatures, each stronger than its tamed copy (fix_wild).
      */
-    private static final int PACK_MAX = 10, PACK_CAPPED_MIN = 1;     // 10 since 4.20.52 (the user: packs 1-10 in zones 3-10)
+    private static final int PACK_MAX = 10, PACK_CAPPED_MIN = 1;     // 10 (the user: packs 1-10 in zones 3-10)
 
     /**
-     * Pack size range and wild strength factor of a zone's weakest species (zones 2-10): the army with one boss copy and
-     * the heroes wins `target` (the sandbox's zone 2 entrance, 4.20.0).
+     * Pack size range and wild strength factor of a zone's weakest species (zones 2-10): the army with one boss copy and the
+     * heroes wins `target` (the sandbox's zone 2 entrance).
      */
     private static double[] tuneEntryPack(AnimalType t, double target) {
-        return capped((a, b, n) -> entryWin(t, a, b, true, true, n), m -> entryWin(t, PACK_CAPPED_MIN, PACK_MAX, m, true, true, WILD_TRIALS), target);
+        return capped((a, b, n) -> entryWin(t, a, b, true, true, n),
+                m -> entryWin(t, PACK_CAPPED_MIN, PACK_MAX, m, true, true, WILD_TRIALS), target);
     }
 
     /** {min, max, wild factor}: the pack search when the target fits in PACK_MAX plain creatures, else a capped stronger pack. */
@@ -604,7 +617,8 @@ public final class BalanceSim {
 
     private static double phi(double x) {
         double t = 1 / (1 + 0.3275911 * Math.abs(x) / Math.sqrt(2));
-        double y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x / 2);
+        double y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t
+                * Math.exp(-x * x / 2);
         return x < 0 ? (1 - y) / 2 : (1 + y) / 2;
     }
 
@@ -638,14 +652,14 @@ public final class BalanceSim {
     }
 
     /**
-     * luckcal <logs...> (4.16.0): replays every live special fight of the [LUCK] lines (wins and losses with a setup) in
-     * the sim, finds its margin (the foes' stat multiplier at which the sim wins half, natural log: above 0 the sim
-     * expects a win), then fits how live outcomes follow it, per kind and for all. -Dsim.calTrials (default 40).
+     * luckcal <logs...>: replays every live special fight of the [LUCK] lines (wins and losses with a setup) in the sim, finds
+     * its margin (the foes' stat multiplier at which the sim wins half, natural log: above 0 the sim expects a win), then fits
+     * how live outcomes follow it, per kind and for all. -Dsim.calTrials (default 40).
      */
     private static void luckcal(String[] files) throws Exception {
         int trials = Integer.getInteger("sim.calTrials", 40);
         SIM.luckOff = true;
-        java.util.Map<String, List<double[]>> byKind = new java.util.TreeMap<>();
+        Map<String, List<double[]>> byKind = new TreeMap<>();
         List<double[]> all = new ArrayList<>();
         int skipped = 0;
         for (String file : files) {
@@ -693,39 +707,42 @@ public final class BalanceSim {
             List<double[]> rows = e.getValue();
             long wins = rows.stream().filter(r -> r[1] > 0).count();
             System.out.printf(Locale.ROOT, "%s: %d wins, %d losses%n", e.getKey(), wins, rows.size() - wins);
-            java.util.Map<Integer, double[]> bins = new java.util.TreeMap<>();
+            Map<Integer, double[]> bins = new TreeMap<>();
             for (double[] r : rows) {
                 double[] b = bins.computeIfAbsent((int) Math.floor(r[0] / 0.25), k -> new double[2]);
                 b[0]++;
                 b[1] += r[1];
             }
             for (var b : bins.entrySet()) {
-                System.out.printf(Locale.ROOT, "  margin %+.2f to %+.2f: %4.0f fights, won %3.0f%%%n", b.getKey() * 0.25, b.getKey() * 0.25 + 0.25,
+                System.out.printf(Locale.ROOT, "  margin %+.2f to %+.2f: %4.0f fights, won %3.0f%%%n", b.getKey() * 0.25,
+                        b.getKey() * 0.25 + 0.25,
                         b.getValue()[0], 100 * b.getValue()[1] / b.getValue()[0]);
             }
             if (rows.size() >= 10) {
                 double[] fit = probit(rows);
-                System.out.printf(Locale.ROOT, "  fit: -Dsim.luckShift=%.2f -Dsim.luck=%.2f (live wins half where the sim's margin is %+.2f)%n", fit[0], fit[1], fit[0]);
+                System.out.printf(Locale.ROOT,
+                        "  fit: -Dsim.luckShift=%.2f -Dsim.luck=%.2f (live wins half where the sim's margin is %+.2f)%n", fit[0],
+                        fit[1], fit[0]);
             }
         }
     }
 
 
     /**
-     * reach <zone> <logs...> (4.20.21, "so that bots do zones 1-2 in less than 2 hours"): takes the armies live bots
-     * really had (the setups of their [LUCK] lines, elites included) and finds, for each mini boss and the boss of that
-     * zone (1-10), the strength (x its wild stats today, with 3 escorts) each army beats half of the time live
-     * (the sim's even point less REACH_SHIFT). Prints the quartiles per 10 game minutes since the bot entered the zone.
+     * reach <zone> <logs...>: takes the armies live bots really had (the setups of their [LUCK] lines, elites included) and
+     * finds, for each mini boss and the boss of that zone (1-10), the strength (x its wild stats today, with 3 escorts) each
+     * army beats half of the time live (the sim's even point less REACH_SHIFT). Prints the quartiles per 10 game minutes since
+     * the bot entered the zone.
      */
     private static void reach(int z, String[] files) throws Exception {
         SIM.luckOff = true;
         int trials = Integer.getInteger("sim.calTrials", 24);
         List<AnimalType> guards = guards(z);
-        java.util.Map<Integer, List<double[]>> bins = new java.util.TreeMap<>();
+        Map<Integer, List<double[]>> bins = new TreeMap<>();
         for (String file : files) {
             double t = 0;
-            java.util.Map<String, Double> entered = new java.util.HashMap<>();
-            java.util.Set<String> seen = new java.util.HashSet<>();
+            Map<String, Double> entered = new HashMap<>();
+            Set<String> seen = new HashSet<>();
             for (String line : Files.readAllLines(Path.of(file), StandardCharsets.UTF_8)) {
                 if (line.startsWith("[AP] t=")) {
                     t = Double.parseDouble(line.substring(7, line.indexOf(' ', 7)));
@@ -776,22 +793,23 @@ public final class BalanceSim {
         }
         System.out.println("zone " + (z + 1) + ": strength (x today's wild stats) bots beat half of the time, 25% / median / 75% of them");
         for (var e : bins.entrySet()) {
-            StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "%3d-%3d min (%2d bots)", e.getKey() * 10, e.getKey() * 10 + 10, e.getValue().size()));
+            StringBuilder sb = new StringBuilder(String.format(Locale.ROOT, "%3d-%3d min (%2d bots)", e.getKey() * 10,
+                    e.getKey() * 10 + 10, e.getValue().size()));
             for (int g = 0; g < guards.size(); g++) {
                 final int gi = g;
                 double[] v = e.getValue().stream().mapToDouble(r -> r[gi]).sorted().toArray();
-                sb.append(String.format(Locale.ROOT, " | %s %.2f / %.2f / %.2f", guards.get(g).id, v[v.length / 4], v[v.length / 2], v[v.length * 3 / 4]));
+                sb.append(String.format(Locale.ROOT, " | %s %.2f / %.2f / %.2f", guards.get(g).id, v[v.length / 4],
+                        v[v.length / 2], v[v.length * 3 / 4]));
             }
             System.out.println(sb);
         }
     }
 
     /**
-     * steps <from zone> <to zone> (4.20.54, the user: "fine tune up to zone 5 accordingly to the odds in zone 1 and 2"): each zone's own step
-     * between its species (Progression.setZoneStep, the same for all, like x3 in zones 1-2) at which the army of the species before wins as
-     * often on average as at the same places in the sandbox (insideTarget), packs as in creatures.csv (1-10). One step per species was
-     * tried first: the exploders (Will-o-Wisp, Dust Devil: wild ones die in their own blast) needed up to x15. The strength corrections
-     * stay as they are (run tune after it).
+     * steps <from zone> <to zone>: each zone's own step between its species (Progression.setZoneStep, the same for all, like x3
+     * in zones 1-2) at which the army of the species before wins as often on average as at the same places in the sandbox
+     * (insideTarget), packs as in creatures.csv (1-10). One step per species was tried first: the exploders (Will-o-Wisp, Dust
+     * Devil: wild ones die in their own blast) needed up to x15. The strength corrections stay as they are (run tune after it).
      */
     private static void steps(int z0, int z1) {
         handTuning(false);
@@ -816,10 +834,12 @@ public final class BalanceSim {
             double step = Math.round(Math.exp((lo + hi) / 2) * 100) / 100.0;
             Progression.setZoneStep(z, step);
             AnimalType.layout();
-            System.out.printf(Locale.ROOT, "zone %d: x%.2f a species, the army of the species before wins %s on average (target %s; x%.1f: %s)%n", z + 1, step,
+            System.out.printf(Locale.ROOT,
+                    "zone %d: x%.2f a species, the army of the species before wins %s on average (target %s; x%.1f: %s)%n", z + 1, step,
                     pct(meanInside(inside, 3 * TRIALS)), pct(target), base, pct(before));
             for (AnimalType t : inside) {
-                System.out.printf(Locale.ROOT, "  %-16s army of %-16s wins %s (target %s)%n", t.id, before(t).id, pct(winRate(t, t.packMin, t.packMax, 1, 3 * TRIALS)),
+                System.out.printf(Locale.ROOT, "  %-16s army of %-16s wins %s (target %s)%n", t.id, before(t).id,
+                        pct(winRate(t, t.packMin, t.packMax, 1, 3 * TRIALS)),
                         pct(insideTarget(t)));
             }
             table.append("ZONE_STEP[").append(z).append("] = ").append(fmt(step)).append(";\n");
@@ -837,7 +857,7 @@ public final class BalanceSim {
 
     public static void main(String[] args) throws Exception {
         String tool = args.length > 0 ? args[0] : "report";
-        String[] rest = args.length > 0 ? java.util.Arrays.copyOfRange(args, 1, args.length) : args;
+        String[] rest = args.length > 0 ? Arrays.copyOfRange(args, 1, args.length) : args;
         boolean tune = rest.length > 0 && rest[0].equals("tune");
         switch (tool) {
             case "report" -> report();
@@ -870,8 +890,9 @@ public final class BalanceSim {
             case "luckcal" -> luckcal(rest);
             case "wins" -> writeWins(Integer.parseInt(rest[0]), Integer.parseInt(rest[rest.length - 1]));
             case "steps" -> steps(Integer.parseInt(rest[0]) - 1, Integer.parseInt(rest[1]) - 1);
-            case "reach" -> reach(Integer.parseInt(rest[0]) - 1, java.util.Arrays.copyOfRange(rest, 1, rest.length));
-            default -> System.out.println("Unknown tool " + tool + ": report, tune, tuneguards, sandboxguards [tune], rules [tune], camp, gold, solo, "
+            case "reach" -> reach(Integer.parseInt(rest[0]) - 1, Arrays.copyOfRange(rest, 1, rest.length));
+            default -> System.out.println("Unknown tool " + tool
+                    + ": report, tune, tuneguards, sandboxguards [tune], rules [tune], camp, gold, solo, "
                     + "phoenix, cost, elitewindow, probe <species>, luckcal <logs>, wins <from> <to>, steps <zone> <zone>, reach <zone> <logs>");
         }
     }
@@ -881,8 +902,8 @@ public final class BalanceSim {
     }
 
     /**
-     * A tune of the guards to their odds, without the pace of the game (5.4.17, AnimalType.GUARD_POWER): the tune measures and writes the
-     * guards as before, and the game moves them by its pace on top, so a tune never undoes the 24-hour curve.
+     * A tune of the guards to their odds, without the pace of the game (AnimalType.GUARD_POWER): the tune measures and writes
+     * the guards as before, and the game moves them by its pace on top, so a tune never undoes the 24-hour curve.
      */
     private static void withoutPace(Step s) throws Exception {
         AnimalType.guardPace = false;
@@ -896,9 +917,9 @@ public final class BalanceSim {
     }
 
     /**
-     * Mini bosses (with the elite heroes), then bosses (with both): their wild state (fix_wild) so that the zone's
-     * fight is won as often as at the same place in the sandbox (4.20.0). Alone ("tuneguards", 4.19.0): after a change that leaves the
-     * attacking armies as they are, to keep the win ratios (the user), written to creatures.csv.
+     * Mini bosses (with the elite heroes), then bosses (with both): their wild state (fix_wild) so that the zone's fight is won
+     * as often as at the same place in the sandbox. Alone: after a change that leaves the attacking armies as they are, to keep
+     * the win ratios, written to creatures.csv.
      */
     private static void tuneGuards(List<AnimalType> minis, List<AnimalType> bosses) {
         for (List<AnimalType> group : List.of(minis, bosses)) {
@@ -907,22 +928,21 @@ public final class BalanceSim {
                 double s = tuneWild(m -> guardCost(t, m, 0, false, WILD_TRIALS)[0], target);
                 t.fixWild = round3(t.fixWild * s);
                 AnimalType.layout();
-                System.out.printf(Locale.ROOT, "%-18s %s: copy fix %.3f, wild fix %.3f (x%.1f the copy's power)%n", t.id, t.isMiniBoss() ? "mini boss" : "boss",
+                System.out.printf(Locale.ROOT, "%-18s %s: copy fix %.3f, wild fix %.3f (x%.1f the copy's power)%n", t.id,
+                        t.isMiniBoss() ? "mini boss" : "boss",
                         t.fixTamed, t.fixWild, power(t, "wild", 0) / power(t, "tamed", 0));
             }
         }
     }
 
     /**
-     * Zones 1-2 are the user's tuning sandbox (4.20.0: "the zones 1-2 tuning is mine and should not be affected by the
-     * automatic tuning"): the tune keeps their creatures.csv values and fights against them with their hand tuning on.
-     * The hand tuning of later zones (Tuning, the debug panel's Tune tab) is left out while tuning: the ladder is
-     * calibrated without it and it applies on top again after (pack sizes written by the tune become the ones of
-     * creatures.csv).
+     * Zones 1-2 are tuned by hand: the tune keeps their creatures.csv values and fights against them with their hand tuning on.
+     * The hand tuning of later zones (Tuning, the debug panel's Tune tab) is left out while tuning: the ladder is calibrated
+     * without it and it applies on top again after (pack sizes written by the tune become the ones of creatures.csv).
      */
     static final int SANDBOX_ZONES = Tuning.SANDBOX_ZONES;
 
-    /** A species of the user's sandbox (zones 1-2): the auto tune leaves it as it is. */
+    /** A species of the zones tuned by hand (1-2): the auto tune leaves it as it is. */
     static boolean sandbox(AnimalType t) {
         return t.zone < SANDBOX_ZONES;
     }
@@ -944,10 +964,8 @@ public final class BalanceSim {
     }
 
     /**
-     * Once, on the user's request (2026-12-11, « Tune them back once »): with elites no longer above their zone's best
-     * species, the elite heroes got weaker and the sandbox's mini boss and boss fights harder. Their wild state is tuned
-     * back to the targets they had until then (a mini boss 1 in 3, a boss 1 in 5, first defeat), as the starting point of
-     * the user's own tuning; the rest of the sandbox is left alone. "sandboxguards tune" runs the tune of zones 3-10 after.
+     * "sandboxguards [tune]": the wild state of zones 1-2's mini bosses and bosses tuned back to the fixed targets (a mini boss
+     * 1 in 3, a boss 1 in 5, first defeat), the rest of these zones left alone; with "tune", the tune of zones 3-10 after.
      */
     private static void sandboxGuards() throws Exception {
         handTuning(false);   // the sandbox's own hand tuning stays on
@@ -959,8 +977,10 @@ public final class BalanceSim {
                     double s = tuneWild(m -> guardCost(t, m, 0, false, WILD_TRIALS)[0], target);
                     t.fixWild = round3(t.fixWild * s);
                     AnimalType.layout();
-                    System.out.printf(Locale.ROOT, "%-18s sandbox %s, once: wild fix %.3f (x%.2f), first defeat %s -> %s (target %s)%n", t.id,
-                            boss ? "boss" : "mini boss", t.fixWild, s, pct(before), pct(guardCost(t, 1, 0, false, WILD_TRIALS)[0]), pct(target));
+                    System.out.printf(Locale.ROOT,
+                            "%-18s sandbox %s, once: wild fix %.3f (x%.2f), first defeat %s -> %s (target %s)%n", t.id,
+                            boss ? "boss" : "mini boss", t.fixWild, s, pct(before),
+                                    pct(guardCost(t, 1, 0, false, WILD_TRIALS)[0]), pct(target));
                     done.add(t);
                 }
             }
@@ -983,7 +1003,7 @@ public final class BalanceSim {
     private static final double RULE_BOSS = 0.35;
     private static final int RULE_TRIALS = 4000;
 
-    /** A full army of zone 1 or 2 for sandboxRules: 10 creatures in zone 1 (the user), and as close to the most it can be in zone 2 (14). */
+    /** A full army of zone 1 or 2 for sandboxRules: 10 creatures in zone 1, and as close to the most it can be in zone 2 (14). */
     private static int ruleArmy(int z) {
         return bossFight(z)[1] - 1;
     }
@@ -1003,21 +1023,21 @@ public final class BalanceSim {
         e[0] += (foe.isElite() ? -1 : 0) + Integer.getInteger("sim.ruleLevel", 0);
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            List<Brawler> foes = foe.isElite() ? pack(foe, 1, 1, mul, null, 1) : pack(Brawl.escort(foe), foe.isMiniBoss() ? 2 : 3, foe.isMiniBoss() ? 2 : 3, 1, foe, mul);
+            List<Brawler> foes = foe.isElite() ? pack(foe, 1, 1, mul, null, 1)
+                    : pack(Brawl.escort(foe), foe.isMiniBoss() ? 2 : 3, foe.isMiniBoss() ? 2 : 3, 1, foe, mul);
             wins += SIM.fight(army(e, species, n, null, 0, heroes, COPIES), foes)[3];
         }
         return wins / trials;
     }
 
     /**
-     * "rules" (4.20.39, the user, for zones 1-2: "The elites should not be beatable by species weaker than rabbit for zone 1",
-     * "mini bosses and bosses need at least a full army of 10 mole to be beaten"): every special fight of zones 1-2 against a full
-     * army of each regular species of its zone. Zone 2 at the same places: its elites from the 5th strongest species up (the
-     * Wildcat, as the Rabbit), its guards from a full army of its strongest (14 Stags). "rules tune" first sets their strength:
-     * the elites' (wild, army copy and hero alike, never over the zone's strongest species) against the species just below that one,
-     * the guards' against the strongest one (their copy and hero move with them, as far below them as before), at the rates of RULE_*,
-     * and writes creatures.csv. The hand tuning (tuning.csv) is left out;
-     * -Dsim.hand=true counts it in the tables.
+     * "rules" (for zones 1-2: "The elites should not be beatable by species weaker than rabbit for zone 1", "mini bosses and
+     * bosses need at least a full army of 10 mole to be beaten"): every special fight of zones 1-2 against a full army of each
+     * regular species of its zone. Zone 2 at the same places: its elites from the 5th strongest species up (the Wildcat, as the
+     * Rabbit), its guards from a full army of its strongest (14 Stags). "rules tune" first sets their strength: the elites'
+     * (wild, army copy and hero alike, never over the zone's strongest species) against the species just below that one, the
+     * guards' against the strongest one (their copy and hero move with them), at the rates of RULE_*, and writes creatures.csv.
+     * The hand tuning (tuning.csv) is left out; -Dsim.hand=true counts it in the tables.
      */
     private static void sandboxRules(boolean tune) throws Exception {
         Tuning.on = !tune && Boolean.getBoolean("sim.hand");
@@ -1033,7 +1053,8 @@ public final class BalanceSim {
                 double most = Progression.statMulOfPower(power(top, "tamed", 0) / power(t, "tamed", 0));
                 t.fixTamed = t.fixWild = round3(t.fixTamed * Math.min(s, most));
                 AnimalType.layout();
-                System.out.printf(Locale.ROOT, "%-16s elite: fix %.3f (x%.2f%s), x%.2f the power of %s%n", t.id, t.fixTamed, s, s > most ? " capped" : "",
+                System.out.printf(Locale.ROOT, "%-16s elite: fix %.3f (x%.2f%s), x%.2f the power of %s%n", t.id, t.fixTamed, s,
+                        s > most ? " capped" : "",
                         power(t, "tamed", 0) / power(top, "tamed", 0), top.id);
                 done.add(t);
             }
@@ -1047,7 +1068,8 @@ public final class BalanceSim {
                 t.fixWild = round3(t.fixWild * s);
                 t.fixTamed = round3(t.fixTamed * s);
                 AnimalType.layout();
-                System.out.printf(Locale.ROOT, "%-16s %s: wild fix %.3f (x%.2f), wild x%.2f and copy x%.2f the power of %s%n", t.id, t.isMiniBoss() ? "mini boss" : "boss",
+                System.out.printf(Locale.ROOT, "%-16s %s: wild fix %.3f (x%.2f), wild x%.2f and copy x%.2f the power of %s%n",
+                        t.id, t.isMiniBoss() ? "mini boss" : "boss",
                         t.fixWild, s, power(t, "wild", 0) / power(top, "tamed", 0), power(t, "tamed", 0) / power(top, "tamed", 0), top.id);
                 done.add(t);
             }
@@ -1061,7 +1083,8 @@ public final class BalanceSim {
             foes.add(AnimalType.bossOfZone(z));
             AnimalType top = natives.get(natives.size() - 1);
             int n = ruleArmy(z);
-            StringBuilder head = new StringBuilder(String.format(Locale.ROOT, "%n| Zone %d, %d creatures, no hero |", z + 1, n)), line = new StringBuilder("|---|");
+            StringBuilder head = new StringBuilder(String.format(Locale.ROOT, "%n| Zone %d, %d creatures, no hero |", z + 1, n)),
+                    line = new StringBuilder("|---|");
             natives.forEach(a -> head.append(' ').append(a.displayName).append(" |"));
             for (int k : new int[]{n - 2, n / 2}) {
                 head.append(' ').append(k).append(' ').append(top.displayName).append(" |");
@@ -1101,9 +1124,9 @@ public final class BalanceSim {
     }
 
     /**
-     * 4.19.0, the user's elite rule: a full army of the zone's strongest species always wins, one of its weakest loses.
-     * For each elite, the strength (x its wild stats, power x mul^1.5) at which the weakest species' army wins 10%, and
-     * the one at which the strongest species' army still wins 95%: the rule holds between the two when the first is lower.
+     * Elite rule: a full army of the zone's strongest species always wins, one of its weakest loses. For each elite, the
+     * strength (x its wild stats, power x mul^1.5) at which the weakest species' army wins 10%, and the one at which the
+     * strongest species' army still wins 95%: the rule holds between the two when the first is lower.
      */
     private static void eliteWindow() {
         System.out.println("| Zone | Elite | Weakest army wins 10% at | Strongest army wins 95% up to | Window |");
@@ -1116,8 +1139,11 @@ public final class BalanceSim {
         }
     }
 
-    /** Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 25, 50 and 100 (4.20.43; of 20: 0, 5, 10, 20). */
-    private static final int[] SOLO_KILLS = java.util.stream.IntStream.of(0, 25, 50, 100)
+    /**
+     * Kill counts at which a lone boss hero is matched against its wild boss: hero levels 0, 25, 50 and 100 (of 20: 0, 5, 10,
+     * 20).
+     */
+    private static final int[] SOLO_KILLS = IntStream.of(0, 25, 50, 100)
             .map(lv -> HeroRoster.killsForLevel(AnimalType.bossOfZone(0), lv)).toArray();
 
     /** The shaman and one boss hero alone (no army) against the wild boss and its escort, per kill count. */
@@ -1163,7 +1189,7 @@ public final class BalanceSim {
      * and its hero after LATE_KILLS kills. The phoenix should stay at most about PHOENIX_MAX for the first.
      */
     private static void phoenix() {
-        AnimalType dragon = AnimalType.bossOfZone(Progression.ZONES - 1), phx = AnimalType.byId(com.example.app.game.Phoenix.ID);
+        AnimalType dragon = AnimalType.bossOfZone(Progression.ZONES - 1), phx = AnimalType.byId(Phoenix.ID);
         int z = dragon.zone;
         int[] e = bossFight(z);
         AnimalType top = AnimalType.strongestOf(z);
@@ -1180,10 +1206,12 @@ public final class BalanceSim {
             vsPhoenix += SIM.fight(army(e, top, armyAt(e[1]), null, 0, heroes, COPIES), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
             late += SIM.fight(army(e, top, armyAt(e[1]), dragon, COPIES, lateHeroes, LATE_KILLS), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
         }
-        System.out.println("| Wild power vs the dragon | Army (level, " + top.displayName + ") | vs Ember Dragon | vs Ashborn Phoenix | With the dragon's 3 copies and heroes after " + LATE_KILLS + " kills |");
+        System.out.println("| Wild power vs the dragon | Army (level, " + top.displayName
+                + ") | vs Ember Dragon | vs Ashborn Phoenix | With the dragon's 3 copies and heroes after " + LATE_KILLS + " kills |");
         System.out.println("|---|---|---|---|---|");
         System.out.printf(Locale.ROOT, "| x%.2f (x%.2f with its rebirth) | %d, %d | %s | %s (target at most %s) | %s |%n",
-                power(phx, "wild", 0) / power(dragon, "wild", 0), power(phx, "wild", 0) * Math.sqrt(1 + com.example.app.game.Phoenix.REBIRTH_HP) / power(dragon, "wild", 0),
+                power(phx, "wild", 0) / power(dragon, "wild", 0),
+                        power(phx, "wild", 0) * Math.sqrt(1 + Phoenix.REBIRTH_HP) / power(dragon, "wild", 0),
                 e[0], e[1], pct(vsDragon), pct(vsPhoenix), pct(PHOENIX_MAX), pct(late));
     }
 
@@ -1216,10 +1244,12 @@ public final class BalanceSim {
             for (double mul = from; mul <= to; mul *= step) {
                 if (t.isElite()) {
                     SIM.timeouts = SIM.fights = 0;
-                    System.out.printf(Locale.ROOT, "elite x%.3f: %s (%d of %d cut at %.0f s)%n", mul, pct(eliteWin(t, mul, 300)), SIM.timeouts, SIM.fights, Brawl.MAX_TIME);
+                    System.out.printf(Locale.ROOT, "elite x%.3f: %s (%d of %d cut at %.0f s)%n", mul, pct(eliteWin(t, mul, 300)),
+                            SIM.timeouts, SIM.fights, Brawl.MAX_TIME);
                 } else {
                     double[] a = guardCost(t, mul, 0, false, 300), b = guardCost(t, mul, COPIES, true, 300);
-                    System.out.printf(Locale.ROOT, "x%.3f: 1st %s (%s lost), with 3 copies and its hero %s (%s lost)%n", mul, pct(a[0]), pct(a[1]), pct(b[0]), pct(b[1]));
+                    System.out.printf(Locale.ROOT, "x%.3f: 1st %s (%s lost), with 3 copies and its hero %s (%s lost)%n", mul,
+                            pct(a[0]), pct(a[1]), pct(b[0]), pct(b[1]));
                 }
             }
             return;
@@ -1237,7 +1267,8 @@ public final class BalanceSim {
         }
         for (int p = 1; p <= 12 || p <= t.packMax + 6; p++) {
             if (t.zone > 0 && t == AnimalType.weakestOf(t.zone)) {
-                System.out.printf(Locale.ROOT, "pack %d: boss copy + heroes %s, heroes only %s%n", p, pct(entryWin(t, p, p, true, true, 300)), pct(entryWin(t, p, p, false, true, 300)));
+                System.out.printf(Locale.ROOT, "pack %d: boss copy + heroes %s, heroes only %s%n", p,
+                        pct(entryWin(t, p, p, true, true, 300)), pct(entryWin(t, p, p, false, true, 300)));
             } else {
                 System.out.printf(Locale.ROOT, "pack %d: %s army %s%n", p, prev == null ? "-" : prev.id, pct(winRate(t, p, p, 300)));
             }
@@ -1247,7 +1278,7 @@ public final class BalanceSim {
     private static void tune() throws Exception {
         handTuning(false);
         slope = measureSlope();
-        // Zones 1-2 are the user's sandbox: nothing there is tuned or written
+        // Zones 1-2 are tuned by hand: nothing there is tuned or written
         List<AnimalType> ladder = new ArrayList<>(AnimalType.ladder());
         ladder.removeIf(BalanceSim::sandbox);
         List<AnimalType> elites = new ArrayList<>(AnimalType.elites());
@@ -1277,7 +1308,7 @@ public final class BalanceSim {
         double[][] fix = new double[ladder.size()][];
         for (int i = 0; i < ladder.size(); i++) {
             AnimalType t = ladder.get(i);
-            // 4.19.0 (the user): a regular species fights in the wild like its army copy, one correction for both
+            // A regular species fights in the wild like its army copy, one correction for both
             double tamed = round3(calibrate(t, false, t.rung));
             fix[i] = new double[]{tamed, tamed};
         }
@@ -1294,18 +1325,19 @@ public final class BalanceSim {
             specials.get(i).fixTamed = copyFix[i];
         }
         AnimalType.layout();
-        // 2. Pack sizes inside the zones: 4.20.52 (the user chose « x4 a species, packs 1-10 »): creatures.csv's 1-10, not tuned; the log
-        // shows how often an army of the species before wins against the sandbox's rate at the same place (before: the pack tuned to it)
+        // 2. Pack sizes inside the zones: creatures.csv's 1-10, not tuned; the log shows how often an army of the species
+        // before wins against the sandbox's rate at the same place (before: the pack tuned to it)
         for (AnimalType t : ladder) {
             if (isEntry(t)) {
                 continue;
             }
             double target = insideTarget(t);
-            t.wildHp = 1; // 4.19.0 (the user): no extra wild health
-            csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d kept: %s (sandbox %s)%n", t.id, t.rung, t.packMin, t.packMax,
+            t.wildHp = 1; // No extra wild health
+            csvLog.append(String.format(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d kept: %s (sandbox %s)%n", t.id, t.rung,
+                    t.packMin, t.packMax,
                     pct(winRate(t, t.packMin, t.packMax, TRIALS)), pct(target)));
         }
-        // 4.19.0: no wild health, so exploders take none from their neighbours
+        // No wild health, so exploders take none from their neighbours
         for (AnimalType t : elites) {
             t.packMin = 1;      // the user: one elite per pack
             t.packMax = 1;
@@ -1313,18 +1345,18 @@ public final class BalanceSim {
         System.out.print(csvLog);
         AnimalType.layout();     // rewards per creature follow the new pack sizes
 
-        // 3. Elites (4.20.0, the user): wild = army copy = hero, the three moved together until a full army of the zone's
-        // weakest species wins against it as often as at the same place in the sandbox (the strongest species' army follows).
-        // Then mini bosses (with the elite heroes) and bosses (with both): the wild state, in fix_wild
+        // 3. Elites: wild = army copy = hero, the three moved together until a full army of the zone's weakest species wins
+        // against it as often as at the same place in the sandbox (the strongest species' army follows). Then mini bosses (with
+        // the elite heroes) and bosses (with both): the wild state, in fix_wild
         for (AnimalType t : elites) {
             t.fixWild = t.fixTamed;
             AnimalType.layout();
             AnimalType weak = AnimalType.weakestOf(t.zone);
             double target = reachable(eliteTarget(t));
             double s = tuneWild(m -> eliteWin(t, m, WILD_TRIALS, weak), target);
-            // 4.20.55, the user: "You can make elites stronger than the best species" (asked: with armies of up to 30 the weakest species'
-            // army beat elites held at the zone's best species; 4.20.0-4.20.54 capped them there). They may now pass it, but a full army of
-            // the zone's strongest species must still win (POWER-07, "always"): at most the strength at which it wins 95%
+            // An elite may pass its zone's best species (with armies of up to 30 the weakest species' army would beat it
+            // otherwise), but a full army of the zone's strongest species must still win: at most the strength at which it wins
+            // 95%
             AnimalType best = AnimalType.strongestOf(t.zone);
             double cap = tuneWild(m -> eliteWin(t, m, WILD_TRIALS), STRONGEST_BEATS_ELITE);
             boolean capped = s > cap;
@@ -1332,8 +1364,10 @@ public final class BalanceSim {
             t.fixTamed = round3(t.fixTamed * s);
             t.fixWild = t.fixTamed;
             AnimalType.layout();
-            System.out.printf(Locale.ROOT, "%-18s elite: x%.2f (army copy, wild and hero)%s, fix %.3f, x%.2f the best species; weakest species' army %s (target %s), strongest's %s%n",
-                    t.id, s, capped ? ", capped where the strongest species' army wins " + pct(STRONGEST_BEATS_ELITE) : "", t.fixTamed, power(t, "tamed", 0) / power(best, "tamed", 0),
+            System.out.printf(Locale.ROOT,
+                    "%-18s elite: x%.2f (army copy, wild and hero)%s, fix %.3f, x%.2f the best species; weakest species' army %s (target %s), strongest's %s%n",
+                    t.id, s, capped ? ", capped where the strongest species' army wins " + pct(STRONGEST_BEATS_ELITE)
+                            : "", t.fixTamed, power(t, "tamed", 0) / power(best, "tamed", 0),
                     pct(eliteWin(t, 1, TRIALS, weak)), pct(target), pct(eliteWin(t, 1, TRIALS)));
         }
         tuneGuards(minis, bosses);
@@ -1345,17 +1379,18 @@ public final class BalanceSim {
             double[] r = tuneEntryPack(t, slope().entry);
             t.packMin = (int) r[0];
             t.packMax = (int) r[1];
-            t.wildHp = 1; // 4.19.0 (the user): no extra wild health
+            t.wildHp = 1; // No extra wild health
             AnimalType.layout();
-            System.out.printf(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d  wild health x%.2f (zone entrance)%n", t.id, t.rung, t.packMin, t.packMax, r[2]);
+            System.out.printf(Locale.ROOT, "%-18s rung %5.2f  pack %d-%d  wild health x%.2f (zone entrance)%n", t.id, t.rung,
+                    t.packMin, t.packMax, r[2]);
         }
         AnimalType.layout();
 
         List<AnimalType> all = new ArrayList<>(ladder);
         all.addAll(specials);
         writePacks(all);
-        // 4.20.55: the win column of zones 3-10's guards with them (rival bots judge their odds on paper with it; untouched since
-        // 4.20.30, it put Bog Hydra at 10% when the tune left it at 24%, and paper bots waited in zone 3)
+        // The win column of zones 3-10's guards with them: rival bots judge their odds on paper with it, and a stale one makes
+        // them wait in a zone for nothing
         writeWins(SANDBOX_ZONES + 1, Progression.ZONES);
         handTuning(true);
         System.out.println();
@@ -1382,7 +1417,7 @@ public final class BalanceSim {
             } else if (!line.startsWith("#") && f.length > 14) {
                 for (AnimalType t : species) {
                     if (t.id.equals(f[0].trim())) {
-                        String[] g = java.util.Arrays.copyOf(f, Math.max(f.length, t.wildHp != 1 ? 22 : 20));
+                        String[] g = Arrays.copyOf(f, Math.max(f.length, t.wildHp != 1 ? 22 : 20));
                         for (int k = 0; k < g.length; k++) {
                             g[k] = g[k] == null ? "" : g[k];
                         }
@@ -1404,14 +1439,14 @@ public final class BalanceSim {
 
 
     /**
-     * wins <from> <to> (4.20.21, zones 1-10): measures how often the reference army wins the first fight with each mini
-     * boss and boss of these zones and writes it to creatures.csv (column win): rival bots judge their odds with it.
+     * wins <from> <to> (zones 1-10): measures how often the reference army wins the first fight with each mini boss and boss of
+     * these zones and writes it to creatures.csv (column win): rival bots judge their odds with it.
      */
     private static void writeWins(int from, int to) throws Exception {
         handTuning(false);    // the bots add the hand tuning of a guard themselves (BotShaman.oddsAgainst)
         Tuning.on = false;
         AnimalType.layout();
-        java.util.Map<String, String> wins = new java.util.HashMap<>();
+        Map<String, String> wins = new HashMap<>();
         for (AnimalType t : AnimalType.values()) {
             if (t.zone + 1 < from || t.zone + 1 > to || !(t.isMiniBoss() || t.isZoneBoss())) {
                 continue;
@@ -1427,7 +1462,7 @@ public final class BalanceSim {
             if (line.startsWith("id,") && !line.endsWith(",win")) {
                 line += ",win";
             } else if (!line.startsWith("#") && wins.containsKey(f[0].trim())) {
-                String[] g = java.util.Arrays.copyOf(f, 23);
+                String[] g = Arrays.copyOf(f, 23);
                 for (int k = 0; k < g.length; k++) {
                     g[k] = g[k] == null ? "" : g[k];
                 }
@@ -1450,9 +1485,10 @@ public final class BalanceSim {
             AnimalType prev = before(t);
             String w1 = isEntry(t) ? "zone entrance, below" : pct(winRate(t, t.packMin, t.packMax, TRIALS));
             String target = sandbox(t) ? "sandbox" : isEntry(t) ? "-" : pct(insideTarget(t));
-            System.out.printf(Locale.ROOT, "| %.2f | %s | %d | %s | %s | %s | %d | %d | %d-%d | %s %s | %s |%n", t.rung, t.displayName, t.zone + 1,
+            System.out.printf(Locale.ROOT, "| %.2f | %s | %d | %s | %s | %s | %d | %d | %d-%d | %s %s | %s |%n", t.rung,
+                    t.displayName, t.zone + 1,
                     last == null ? "-" : String.format(Locale.ROOT, "x%.2f", Math.pow(2, t.rung - last.rung)),
-                    com.example.app.core.Text.num(t.hp), com.example.app.core.Text.num(t.dmg),
+                    Text.num(t.hp), Text.num(t.dmg),
                     e[0], prev == null ? 0 : e[1], t.packMin, t.packMax, prev == null ? "shaman alone" : prev.displayName, w1, target);
             last = t;
         }
@@ -1464,20 +1500,23 @@ public final class BalanceSim {
             double strongest = power(AnimalType.strongestOf(t.zone), "tamed", 0);
             System.out.printf(Locale.ROOT, "| %d | %s | x%.1f | x%.1f | %s | %s | %s | %s | %s |%n", t.zone + 1, t.displayName,
                     power(t, "tamed", 0) / strongest, power(t, "wild", 0) / power(t, "tamed", 0),
-                    com.example.app.core.Text.num(t.hp), com.example.app.core.Text.num(t.dmg), pct(eliteWin(t, 1, TRIALS)),
+                    Text.num(t.hp), Text.num(t.dmg), pct(eliteWin(t, 1, TRIALS)),
                     pct(eliteWin(t, 1, TRIALS, AnimalType.weakestOf(t.zone))), sandbox(t) ? "sandbox" : pct(eliteTarget(t)));
         }
 
         System.out.println();
         System.out.println("| Zone | Mini boss / boss | Level | Army | Heroes | First defeat | Target"
-                + " | With 3 copies and its hero | Copy vs strongest species | Wild vs copy | Lone hero, level " + HeroRoster.MAX_LEVEL + " |");
+                + " | With 3 copies and its hero | Copy vs strongest species | Wild vs copy | Lone hero, level "
+                        + HeroRoster.MAX_LEVEL + " |");
         System.out.println("|---|---|---|---|---|---|---|---|---|---|---|");
         for (int z = 0; z < Progression.ZONES; z++) {
             int[] e = bossFight(z);
             double strongest = power(AnimalType.strongestOf(z), "tamed", 0);
             for (AnimalType boss : guards(z)) {
-                System.out.printf(Locale.ROOT, "| %d | %s%s | %d | %d | %d | %s | %s | %s | x%.1f | x%.1f | %s |%n", z + 1, boss.displayName,
-                        boss.isMiniBoss() ? " (mini)" : "", e[0], e[1], heroesFor(boss, z).size(), pct(guardCost(boss, 1, 0, false, TRIALS)[0]),
+                System.out.printf(Locale.ROOT, "| %d | %s%s | %d | %d | %d | %s | %s | %s | x%.1f | x%.1f | %s |%n", z + 1,
+                        boss.displayName,
+                        boss.isMiniBoss() ? " (mini)"
+                                : "", e[0], e[1], heroesFor(boss, z).size(), pct(guardCost(boss, 1, 0, false, TRIALS)[0]),
                         sandbox(boss) ? "sandbox" : pct(guardTarget(boss)),
                         pct(guardCost(boss, 1, COPIES, true, TRIALS)[0]), power(boss, "tamed", 0) / strongest,
                         power(boss, "wild", 0) / power(boss, "tamed", 0), pct(soloWin(boss, SOLO_KILLS[SOLO_KILLS.length - 1], 1, TRIALS)));
@@ -1511,7 +1550,7 @@ public final class BalanceSim {
         System.out.println("|---|---|---|---|---|---|");
         for (int level = 1; level <= 41; level += level < 8 ? 1 : 4) {
             double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level);
-            System.out.printf(Locale.ROOT, "| %d | %s | %s | %s |%n", level, com.example.app.core.Text.num(hp), hitsOf(level, hp), hitsOf(level + 1, hp));
+            System.out.printf(Locale.ROOT, "| %d | %s | %s | %s |%n", level, Text.num(hp), hitsOf(level, hp), hitsOf(level + 1, hp));
         }
     }
 
@@ -1528,7 +1567,8 @@ public final class BalanceSim {
             return "- | -";
         }
         double most = hp / Math.max(lo.dmg, 1e-9), least = hp / Math.max(hi.dmg, 1e-9);
-        return lo.displayName + (lo == hi ? "" : " - " + hi.displayName) + " | " + String.format(Locale.ROOT, "%.0f to %.0f", Math.max(most, least), Math.min(most, least));
+        return lo.displayName + (lo == hi ? "" : " - " + hi.displayName) + " | "
+                + String.format(Locale.ROOT, "%.0f to %.0f", Math.max(most, least), Math.min(most, least));
     }
 
     /**
@@ -1557,8 +1597,10 @@ public final class BalanceSim {
         campTable();
 
         System.out.println();
-        System.out.printf(Locale.ROOT, "| Level | Packs of zone 1's strongest (level %d) | Packs of zone 2's weakest (level %d) | Packs of zone 2's strongest (level %d) | Packs of zone 3's weakest (level %d) |%n",
-                AnimalType.strongestOf(0).level(), AnimalType.weakestOf(1).level(), AnimalType.strongestOf(1).level(), AnimalType.weakestOf(2).level());
+        System.out.printf(Locale.ROOT,
+                "| Level | Packs of zone 1's strongest (level %d) | Packs of zone 2's weakest (level %d) | Packs of zone 2's strongest (level %d) | Packs of zone 3's weakest (level %d) |%n",
+                AnimalType.strongestOf(0).level(), AnimalType.weakestOf(1).level(), AnimalType.strongestOf(1).level(),
+                        AnimalType.weakestOf(2).level());
         System.out.println("|---|---|---|---|---|");
         AnimalType[] farm = {AnimalType.strongestOf(0), AnimalType.weakestOf(1), AnimalType.strongestOf(1), AnimalType.weakestOf(2)};
         for (int level = 1; level <= 12; level++) {
@@ -1597,13 +1639,14 @@ public final class BalanceSim {
     }
 
     /**
-     * Gold (3.7.0): gold per pack of each zone's species and per minute at Item.INCOME_PACKS_PER_MINUTE, then every
-     * item's price per rank in minutes of zone 1 income (consumables) or of the zone the price is set on (gear);
-     * since 4.20.62 each zone's armor and staff and their 20 levels.
+     * Gold: gold per pack of each zone's species and per minute at Item.INCOME_PACKS_PER_MINUTE, then every item's price per
+     * rank in minutes of zone 1 income (consumables) or of the zone the price is set on (gear); each zone's armor and staff and
+     * their 20 levels.
      */
     private static void gold() {
         System.out.println();
-        System.out.printf(Locale.ROOT, "| Zone | Gold / pack (species average) | Gold / minute (%.0f packs) |%n", com.example.app.game.Item.INCOME_PACKS_PER_MINUTE);
+        System.out.printf(Locale.ROOT, "| Zone | Gold / pack (species average) | Gold / minute (%.0f packs) |%n",
+                Item.INCOME_PACKS_PER_MINUTE);
         System.out.println("|---|---|---|");
         for (int z = 0; z < Progression.ZONES; z++) {
             double gold = 0;
@@ -1611,36 +1654,37 @@ public final class BalanceSim {
                 gold += t.gold * t.averagePack();
             }
             gold /= Math.max(1, AnimalType.natives(z).size());
-            System.out.printf(Locale.ROOT, "| %d | %.1f | %.0f |%n", z + 1, gold, gold * com.example.app.game.Item.INCOME_PACKS_PER_MINUTE);
+            System.out.printf(Locale.ROOT, "| %d | %.1f | %.0f |%n", z + 1, gold, gold * Item.INCOME_PACKS_PER_MINUTE);
         }
         System.out.println();
         System.out.println("| Item | Flock | Price per rank (gold) | Minutes of income |");
         System.out.println("|---|---|---|---|");
-        for (com.example.app.game.Item it : com.example.app.game.Item.values()) {
+        for (Item it : Item.values()) {
             StringBuilder prices = new StringBuilder(), minutes = new StringBuilder();
             int ranks = it.isGear() ? it.max : 1;
             for (int r = 0; r < ranks; r++) {
                 int price = it.price(r);
                 int zone = it.isGear() ? Math.min(9, 2 * (r + 1 + (it.flock == 2 ? 2 : 0)) - 1) : 0;
                 prices.append(r == 0 ? "" : ", ").append(price);
-                minutes.append(r == 0 ? "" : ", ").append(String.format(Locale.ROOT, "%.1f in zone %d", price / com.example.app.game.Item.goldPerMinute(zone), zone + 1));
+                minutes.append(r == 0 ? ""
+                        : ", ").append(String.format(Locale.ROOT, "%.1f in zone %d", price / Item.goldPerMinute(zone), zone + 1));
             }
-            System.out.printf(Locale.ROOT, "| %s | %s | %s | %s |%n", it.displayName, com.example.app.game.Merchants.NAMES[it.flock], prices, minutes);
+            System.out.printf(Locale.ROOT, "| %s | %s | %s | %s |%n", it.displayName, Merchants.NAMES[it.flock], prices, minutes);
         }
-        // 4.20.62: each zone's armor and staff (the same prices), bought from a flock, levels at a camp hut
+        // Each zone's armor and staff (the same prices), bought from a flock, levels at a camp hut
         System.out.println();
         System.out.println("| Zone | Armor | Staff | Piece (gold, minutes) | Level 1, level 20, all 20 levels (gold) | Minutes for the 20 levels |");
         System.out.println("|---|---|---|---|---|---|");
-        for (int z = 0; z < com.example.app.game.Equipment.ZONES; z++) {
+        for (int z = 0; z < Equipment.ZONES; z++) {
             int all = 0;
-            for (int l = 1; l <= com.example.app.game.Equipment.MAX_LEVEL; l++) {
-                all += com.example.app.game.Equipment.levelPrice(z, l);
+            for (int l = 1; l <= Equipment.MAX_LEVEL; l++) {
+                all += Equipment.levelPrice(z, l);
             }
-            int buy = com.example.app.game.Equipment.buyPrice(z);
-            double gpm = com.example.app.game.Item.goldPerMinute(z);
+            int buy = Equipment.buyPrice(z);
+            double gpm = Item.goldPerMinute(z);
             System.out.printf(Locale.ROOT, "| %d | %s | %s | %d (%.0f) | %d, %d, %d | %.0f |%n", z + 1,
-                    com.example.app.game.Equipment.name(com.example.app.game.Equipment.Kind.ARMOR, z), com.example.app.game.Equipment.name(com.example.app.game.Equipment.Kind.STAFF, z),
-                    buy, buy / gpm, com.example.app.game.Equipment.levelPrice(z, 1), com.example.app.game.Equipment.levelPrice(z, com.example.app.game.Equipment.MAX_LEVEL), all, all / gpm);
+                    Equipment.name(Equipment.Kind.ARMOR, z), Equipment.name(Equipment.Kind.STAFF, z),
+                    buy, buy / gpm, Equipment.levelPrice(z, 1), Equipment.levelPrice(z, Equipment.MAX_LEVEL), all, all / gpm);
         }
     }
 }

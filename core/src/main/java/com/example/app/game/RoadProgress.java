@@ -74,7 +74,7 @@ final class RoadProgress {
         return best;
     }
 
-    /** The road tile {col, row} at progress p (0..1) of zone z, or null (4.11.0: bots walk to their species' grounds). */
+    /** The road tile {col, row} at progress p (0..1) of zone z, or null (bots walk to their species' grounds). */
     int[] point(int zone, double p) {
         if (zone < 0 || zone >= first.length || last[zone] <= first[zone]) {
             return null;
@@ -106,9 +106,8 @@ final class RoadProgress {
     }
 
     /**
-     * Where to walk next on the way from waypoint i to waypoint j along the road (4.14.1: bots walking far follow
-     * the road; a straight line got stuck where a zone bends): the first waypoint toward j at least `ahead` tiles
-     * from (col, row), or j itself.
+     * Where to walk next on the way from waypoint i to waypoint j along the road (bots walking far follow the road; a straight
+     * line got stuck where a zone bends): the first waypoint toward j at least `ahead` tiles from (col, row), or j itself.
      */
     int[] toward(int i, int j, int col, int row, double ahead) {
         int dir = Integer.signum(j - i), k = i;

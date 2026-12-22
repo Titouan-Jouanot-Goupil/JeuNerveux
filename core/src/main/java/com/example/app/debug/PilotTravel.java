@@ -27,7 +27,8 @@ final class PilotTravel {
     }
 
     void log(World w) {
-        System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), next, waypoints == null ? 0 : waypoints.size());
+        System.out.printf("[AP] pos=%d,%d wp=%d/%d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts), next,
+                waypoints == null ? 0 : waypoints.size());
     }
 
     void drive(World w, double t, double dt) {
@@ -49,7 +50,7 @@ final class PilotTravel {
         }
         // Follow a walkable path to the waypoint (roads bend around cliffs and lakes)
         if (p.distanceTo(to[0], to[1]) > w.ts * 2.5) {
-            to = path.next(w, p, to[0], to[1], w.gc.tileM::isSolidTile);
+            to = path.next(w, p, to[0], to[1], w.host.tileM::isSolidTile);
         }
         walkTo(w, to, dt);
     }
@@ -75,7 +76,8 @@ final class PilotTravel {
             return false;
         }
         jumps++;
-        System.out.printf("[TRAVEL] stuck 15 s at tile %d,%d before waypoint %d (%d,%d): jump %d%n", (int) (w.player.x / w.ts), (int) (w.player.y / w.ts),
+        System.out.printf("[TRAVEL] stuck 15 s at tile %d,%d before waypoint %d (%d,%d): jump %d%n", (int) (w.player.x / w.ts),
+                (int) (w.player.y / w.ts),
                 next, wp[0], wp[1], jumps);
         w.player.setPosition(x, wp[1] * w.ts + w.ts * 0.8);
         heading = 0;

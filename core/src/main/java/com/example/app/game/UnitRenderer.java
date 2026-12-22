@@ -6,10 +6,7 @@ import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 
-/**
- * Drawing of {@link Unit} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
- * every platform; FEATURE-PHONE.md).
- */
+/** Drawing of {@link Unit} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md). */
 public final class UnitRenderer {
     private UnitRenderer() {
     }
@@ -88,8 +85,7 @@ public final class UnitRenderer {
 
     /** War Cry's ring and a hero's aura. */
     private static void drawRings(Unit self, Gfx g2, int sx, int sy, int dpx, int shadowW, int shadowH) {
-        // War Cry: a pulsing ember ring under the creature while the buff lasts, fading in its last second (4.20.8,
-        // the user, #16 "more animation for 2 nd ability")
+        // War Cry: a pulsing ember ring under the creature while the buff lasts, fading in its last second
         if (self.buffTimer > 0 && self.buffDmgMul > 1) {
             double pulse = 0.5 + 0.5 * Math.sin(self.buffTimer * 9);
             int grow = 3 + (int) Math.round(4 * pulse);
@@ -131,7 +127,8 @@ public final class UnitRenderer {
             // Feather lines
             for (int f = 1; f <= 3; f++) {
                 double k = f / 4.0;
-                g2.drawLine(cx + side * 4, cy + 2, cx + side * (int) (span * (0.35 + 0.6 * k)), cy - (int) ((span / 2.0 + lift) * (1 - k)) + (int) (span * 0.15 * k));
+                g2.drawLine(cx + side * 4, cy + 2, cx + side * (int) (span * (0.35 + 0.6 * k)),
+                        cy - (int) ((span / 2.0 + lift) * (1 - k)) + (int) (span * 0.15 * k));
             }
         }
         g2.setComposite(old);
@@ -163,7 +160,8 @@ public final class UnitRenderer {
         int sy = (int) self.y - camY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
-        g2.setColor(self.sideColor != null ? self.sideColor : self.team == Unit.TEAM_PLAYER ? (self.hero ? HERO_RING : BAR_ALLY) : (self.elite ? Palette.ELITE : BAR_ENEMY));
+        g2.setColor(self.sideColor != null ? self.sideColor : self.team == Unit.TEAM_PLAYER ? (self.hero ? HERO_RING : BAR_ALLY)
+                : (self.elite ? Palette.ELITE : BAR_ENEMY));
         g2.fillRect(sx, sy, (int) (w * self.hpRatio()), h);
     }
 }

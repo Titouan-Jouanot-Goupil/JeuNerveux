@@ -209,7 +209,8 @@ public final class PixelSprites {
     // ------------------------------------------------------------------ QUADRUPEDS
 
     /** A quadruped's measures (shares of the picture): body centre and radii, head centre and radius, snout, legs, the step of its walk. */
-    private record Beast(double bx, double by, double brx, double bry, double hx, double hy, double hr, double snout, double legW, double step,
+    private record Beast(double bx, double by, double brx, double bry, double hx, double hy, double hr, double snout,
+            double legW, double step,
                          boolean shortLegs, boolean sitting) {
         static Beast of(Look k) {
             boolean shortLegs = k.has("short_legs"), sitting = k.has("sitting"), furry = k.has("hump") || k.has("fur");
@@ -381,7 +382,8 @@ public final class PixelSprites {
             poly(g, 0xF4EEDC, hx + hr * 0.7, hy + hr * 0.55, hx + hr * 1.05, hy + hr * 0.15, hx + hr * 1.0, hy + hr * 0.7);
         }
         if (k.has("trunk")) {
-            curve(g, 0.06, k.main, c, hx + hr * 0.8, hy + hr * 0.2, hx + hr * 1.6, hy + hr * 0.9, hx + hr * 1.1, hy + hr * 2.2 + (k.f1() ? 0.02 : 0));
+            curve(g, 0.06, k.main, c, hx + hr * 0.8, hy + hr * 0.2, hx + hr * 1.6, hy + hr * 0.9, hx + hr * 1.1,
+                    hy + hr * 2.2 + (k.f1() ? 0.02 : 0));
         }
     }
 
@@ -767,7 +769,8 @@ public final class PixelSprites {
             poly(g, k.main, hx - hr * 0.8, hy - hr * 0.1, hx - hr * 1.8, hy - hr * 0.7, hx - hr * 0.6, hy + hr * 0.3);
         }
         if (k.has("hood")) {
-            poly(g, k.dark, hx - hr * 1.3, hy + hr * 0.9, hx - hr * 1.1, hy - hr * 1.0, hx + hr * 0.3, hy - hr * 1.5, hx + hr * 0.6, hy - hr * 0.6, hx - hr * 0.3, hy + hr * 0.9);
+            poly(g, k.dark, hx - hr * 1.3, hy + hr * 0.9, hx - hr * 1.1, hy - hr * 1.0, hx + hr * 0.3, hy - hr * 1.5,
+                    hx + hr * 0.6, hy - hr * 0.6, hx - hr * 0.3, hy + hr * 0.9);
         }
         if (k.has("hat")) {
             poly(g, k.dark, hx - hr * 1.6, hy - hr * 0.5, hx + hr * 1.6, hy - hr * 0.5, hx - hr * 0.2, hy - hr * 3.0);

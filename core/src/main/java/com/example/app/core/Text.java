@@ -1,11 +1,14 @@
 package com.example.app.core;
 
-/** Text helpers of the rules (5.0.x, phone port step 1c: was in ui.Gui, which still offers num). */
+import java.util.Locale;
+
+/** Text helpers of the rules. */
 public final class Text {
     private Text() {
     }
 
-    private static final String[] NUM_SUFFIX = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd", "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"};
+    private static final String[] NUM_SUFFIX = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd",
+            "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"};
 
     /** Compact number for health and damage, which grow x2 per creature rung: 950, 12.3K, 4.56M, 7.8T... */
     public static String num(double v) {
@@ -23,8 +26,8 @@ public final class Text {
             k++;
         }
         String digits = a >= 100 ? String.valueOf((long) a)
-                : a >= 10 ? String.format(java.util.Locale.ROOT, "%.1f", Math.floor(a * 10) / 10)
-                : String.format(java.util.Locale.ROOT, "%.2f", Math.floor(a * 100) / 100);
+                : a >= 10 ? String.format(Locale.ROOT, "%.1f", Math.floor(a * 10) / 10)
+                : String.format(Locale.ROOT, "%.2f", Math.floor(a * 100) / 100);
         return sign + digits + NUM_SUFFIX[k];
     }
 }

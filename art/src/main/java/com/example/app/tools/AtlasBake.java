@@ -6,12 +6,13 @@ import com.example.app.game.Assets;
 import com.example.app.game.Behaviors;
 import com.example.app.game.CampHutRenderer;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.Merchants;
 import com.example.app.game.SkyArt;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
-import com.example.app.tile.TileRegistry;
 import com.example.app.tile.TilePictures;
+import com.example.app.tile.TileRegistry;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -22,14 +23,14 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 
 /**
- * The sprite atlas of the libGDX build, baked at build time (5.2.4, port to every platform, step 2, FEATURE-PHONE.md): the
- * desktop's sprite makers draw every picture the game can ask for (creatures at each size their data gives, the shaman,
- * the merchant birds, the phoenix, the camp hut, the tiles) and each one is stored at its own pixel size: the makers draw
- * on a small canvas and enlarge it 3 times with nearest neighbour, so the atlas keeps the small canvas and the graphics
- * card enlarges it (the same pixels, 9 times less memory). Run by desktop-gdx's {@code bakeAtlas} task:
+ * The game's sprite atlas, baked at build time: the sprite makers draw every picture the game can ask for (creatures at each
+ * size their data gives, the shaman, the merchant birds, the phoenix, the camp hut, the tiles) and each one is stored at its
+ * own pixel size: the makers draw on a small canvas and enlarge it 3 times with nearest neighbour, so the atlas keeps the small
+ * canvas and the graphics card enlarges it (the same pixels, 9 times less memory). Run by desktop-gdx's {@code bakeAtlas} task:
  * {@code AtlasBake <folder>} writes {@code <folder>/atlas/sprites.txt} (one picture a line: key, page, x, y, width, height,
  * scale) and {@code sprites<N>.png}. Facing left is the picture mirrored (checked here); the build fails on any picture the
  * atlas could not give back exactly.
@@ -47,16 +48,16 @@ public final class AtlasBake {
 
     private final List<Entry> entries = new ArrayList<>();
     private int mirrored;
-    /** Pages cut below their last shelf (the species of a live save, 5.4.5: small files for the running game to read). */
+    /** Pages cut below their last shelf (the species of a live save: small files for the running game to read). */
     private boolean crop;
 
     public static void main(String[] args) throws IOException {
-        System.setProperty("java.awt.headless", "true");     // as the libGDX build ran the makers (5.2.0-5.2.3)
+        System.setProperty("java.awt.headless", "true");     // as the libGDX build ran the makers
         AtlasBake bake = new AtlasBake();
         if (args.length == 3 && args[0].equals("--species")) {
-            // Debug mode (5.4.5, FEATURE-LIVE-EDITORS.md; the user chose "Re-bake in background"): the running game asks for
-            // the pictures of the species whose looks a live save of creatures.csv changed (-Djn.creatures=<the file>)
-            bake.creatures(java.util.Set.of(args[1].split(",")));
+            // Debug mode: the running game asks for the pictures of the species whose looks a live save of creatures.csv
+            // changed (-Djn.creatures=<the file>)
+            bake.creatures(Set.of(args[1].split(",")));
             bake.crop = true;
             bake.write(Path.of(args[2], "atlas"));
             return;
@@ -91,7 +92,7 @@ public final class AtlasBake {
     }
 
     /** Every creature (or those of `only`) at every size its data gives: wild, tamed, hero, a splitter's copies, the panels' icons. */
-    private void creatures(java.util.Set<String> only) {
+    private void creatures(Set<String> only) {
         for (AnimalType t : AnimalType.values()) {
             if (only != null && !only.contains(t.id)) {
                 continue;
@@ -138,7 +139,8 @@ public final class AtlasBake {
     private void shaman() {
         int px = (int) Math.round(SHAMAN * TS);
         int c = shamanCanvas(px);
-        String[] right = {"right1", "right2", "attack_right"}, left = {"left1", "left2", "attack_left"}, name = {"walk0", "walk1", "attack"};
+        String[] right = {"right1", "right2", "attack_right"}, left = {"left1", "left2", "attack_left"},
+                name = {"walk0", "walk1", "attack"};
         for (int i = 0; i < right.length; i++) {
             for (boolean flash : new boolean[]{false, true}) {
                 add("p|" + name[i] + "|" + c + "|" + flash, Assets.player(right[i], px, flash), Assets.player(left[i], px, flash), 3);
@@ -148,7 +150,7 @@ public final class AtlasBake {
 
     /** The merchant birds, the phoenix and the camp hut (fixed sizes). */
     private void sky() {
-        for (int flock = 0; flock < com.example.app.game.Merchants.FLOCKS; flock++) {
+        for (int flock = 0; flock < Merchants.FLOCKS; flock++) {
             for (int frame = 0; frame <= Art.GLIDE; frame++) {
                 add("bf|" + flock + "|" + frame, SkyArt.flying(flock, frame, false), SkyArt.flying(flock, frame, true), 0);
             }

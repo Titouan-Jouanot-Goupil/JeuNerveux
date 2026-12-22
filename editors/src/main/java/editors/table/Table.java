@@ -1,7 +1,7 @@
 package editors.table;
 
-import editors.common.OpenFiles;
 import editors.common.EditorConfig;
+import editors.common.OpenFiles;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * A table file (CSV and the like): a header line naming the columns, one line per row, comment and blank lines
@@ -156,7 +157,7 @@ final class Table {
                 continue;
             }
             if (header == null) {
-                header = List.of(s.split(java.util.regex.Pattern.quote(sep), -1));
+                header = List.of(s.split(Pattern.quote(sep), -1));
                 String key = c.get("key", header.getFirst());
                 int k = Math.max(0, header.indexOf(key));
                 t = new Table(file, sep, k);
@@ -165,11 +166,12 @@ final class Table {
                 Set<String> required = new HashSet<>(Arrays.asList(c.get("required", "").trim().split("\\s+")));
                 for (String h : header) {
                     String name = h.trim();
-                    t.columns.add(new Column(name, c.get("column." + name, "text"), required.contains(name) || t.columns.size() == k, c.get("help." + name, "")));
+                    t.columns.add(new Column(name, c.get("column." + name, "text"), required.contains(name)
+                            || t.columns.size() == k, c.get("help." + name, "")));
                 }
                 continue;
             }
-            String[] f = line.split(java.util.regex.Pattern.quote(sep), -1);
+            String[] f = line.split(Pattern.quote(sep), -1);
             List<String> cells = new ArrayList<>();
             for (int i = 0; i < Math.max(f.length, header.size()); i++) {
                 cells.add(i < f.length ? f[i].trim() : "");
@@ -297,7 +299,7 @@ final class Table {
 
     private static String badWord(String v, Column c) {
         if (!c.words.isEmpty()) {
-            for (String w : v.split(java.util.regex.Pattern.quote(c.listSep), -1)) {
+            for (String w : v.split(Pattern.quote(c.listSep), -1)) {
                 if (!c.words.contains(w.trim())) {
                     return w.trim() + " is not one of " + String.join(" ", c.words);
                 }
@@ -344,7 +346,7 @@ final class Table {
         OpenFiles.write(file, content().getBytes(StandardCharsets.UTF_8));
         for (Row r : rows) {
             r.original = text(r);
-            r.fields = r.original.split(java.util.regex.Pattern.quote(separator), -1).length;
+            r.fields = r.original.split(Pattern.quote(separator), -1).length;
             r.dirty = false;
         }
         structureChanged = false;

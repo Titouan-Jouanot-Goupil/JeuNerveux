@@ -25,7 +25,7 @@ public final class Effects {
     final ArrayList<FloatText> texts = new ArrayList<>();
     final ArrayList<Ring> rings = new ArrayList<>();
 
-    // Text sizes of floating texts (5.0.1: rules text styles, drawn with ui.AwtFont on desktop)
+    // Text sizes of floating texts
     public static final TextStyle SMALL = TextStyle.bold(13);
     public static final TextStyle MEDIUM = TextStyle.bold(17);
     public static final TextStyle LARGE = TextStyle.bold(24);

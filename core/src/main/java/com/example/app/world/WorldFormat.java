@@ -69,7 +69,8 @@ public final class WorldFormat {
      * Write a whole map (arrays of cols x rows, index col + row * cols) as regions. Regions that are only
      * sea are not written. zone: -1 = no zone.
      */
-    public static void writeRegions(Path dir, int cols, int rows, byte[] ground, byte[] decor, byte[] obstacle, byte[] zone) throws IOException {
+    public static void writeRegions(Path dir, int cols, int rows, byte[] ground, byte[] decor, byte[] obstacle,
+            byte[] zone) throws IOException {
         Files.createDirectories(dir);
         try (var old = Files.list(dir)) {
             for (Path p : old.toList()) {
@@ -118,7 +119,7 @@ public final class WorldFormat {
         Pixels.png().write(image, overviewFile(dir));
     }
 
-    /** The overview picture of a world (5.0.x: the display reads it). */
+    /** The overview picture of a world (the display reads it). */
     public static Path overviewFile(Path dir) {
         return dir.resolve("overview.png");
     }

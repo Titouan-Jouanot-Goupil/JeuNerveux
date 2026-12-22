@@ -152,7 +152,8 @@ public final class SettingsPanel extends JPanel {
         String first = null;
         boolean here = false;
         for (Row r : rows) {
-            boolean on = f.isEmpty() || r.s.key.toLowerCase(Locale.ROOT).contains(f) || r.s.description.toLowerCase(Locale.ROOT).contains(f);
+            boolean on = f.isEmpty() || r.s.key.toLowerCase(Locale.ROOT).contains(f)
+                    || r.s.description.toLowerCase(Locale.ROOT).contains(f);
             r.show(on);
             if (on) {
                 first = first == null ? r.s.group : first;
@@ -179,7 +180,8 @@ public final class SettingsPanel extends JPanel {
         Row(Settings.Setting s) {
             this.s = s;
             // A long description wraps, so the widgets and keys stay in the window
-            label = new JLabel(s.description.length() > 52 ? "<html><div style='width:340px'>" + escape(s.description) + "</div></html>" : s.description);
+            label = new JLabel(s.description.length() > 52
+                    ? "<html><div style='width:340px'>" + escape(s.description) + "</div></html>" : s.description);
             label.setToolTipText(s.key + "  (" + s.typeText() + ")");
             key = new JLabel(s.key);
             key.setForeground(Color.GRAY);
@@ -303,7 +305,8 @@ public final class SettingsPanel extends JPanel {
             }));
             swatch.addActionListener(e -> {
                 Color now = parse(s.value, false);
-                Color picked = JColorChooser.showDialog(SwingUtilities.getWindowAncestor(SettingsPanel.this), s.description, now != null ? now : Color.WHITE);
+                Color picked = JColorChooser.showDialog(SwingUtilities.getWindowAncestor(SettingsPanel.this), s.description,
+                        now != null ? now : Color.WHITE);
                 if (picked != null) {
                     String rgb = String.format("%02X%02X%02X", picked.getRed(), picked.getGreen(), picked.getBlue());
                     hex.setText(alpha ? rgb + String.format("%02X", opacity.getValue()) : rgb);

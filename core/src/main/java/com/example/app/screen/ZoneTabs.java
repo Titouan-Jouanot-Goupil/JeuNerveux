@@ -38,10 +38,11 @@ final class ZoneTabs {
     }
 
     /** Draws the tabs, centred in the panel (x, w); returns the page shown, another one when a tab is clicked. */
-    int draw(App gc, Gfx g, int x, int w, int y, int tabW, int page, IntFunction<String> label) {
+    int draw(App app, Gfx g, int x, int w, int y, int tabW, int page, IntFunction<String> label) {
         int left = x + (w - (known.length * tabW + (known.length - 1) * GAP)) / 2;
         for (int z = 0; z < known.length; z++) {
-            if (Ui.button(g, gc.keyH, left + z * (tabW + GAP), y, tabW, H, known[z] == 0 ? "?" : label.apply(z), z != page && known[z] > 0)) {
+            if (Ui.button(g, app.keyH, left + z * (tabW + GAP), y, tabW, H, known[z] == 0 ? "?"
+                    : label.apply(z), z != page && known[z] > 0)) {
                 page = z;
             }
         }

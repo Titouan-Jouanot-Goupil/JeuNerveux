@@ -4,8 +4,7 @@ import com.example.app.core.Gfx;
 import com.example.app.core.Palette;
 
 /**
- * Drawing of {@link Projectile} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx},
- * on every platform; FEATURE-PHONE.md).
+ * Drawing of {@link Projectile} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md).
  */
 public final class ProjectileRenderer {
     private ProjectileRenderer() {

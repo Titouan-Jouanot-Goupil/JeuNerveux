@@ -42,9 +42,11 @@ final class GrowthTest {
                 }
             }
             for (AnimalType mini : AnimalType.miniBossesOf(z)) {
-                isTrue(boss.id + " over " + mini.id, Progression.power(boss.hp, boss.dmg / boss.atk) > Progression.power(mini.hp, mini.dmg / mini.atk));
+                isTrue(boss.id + " over " + mini.id,
+                        Progression.power(boss.hp, boss.dmg / boss.atk) > Progression.power(mini.hp, mini.dmg / mini.atk));
                 isTrue(boss.id + " tamed over " + mini.id,
-                        Progression.power(boss.tamedHp, boss.tamedDmg / boss.atk) > Progression.power(mini.tamedHp, mini.tamedDmg / mini.atk));
+                        Progression.power(boss.tamedHp, boss.tamedDmg / boss.atk) > Progression.power(mini.tamedHp,
+                                mini.tamedDmg / mini.atk));
             }
         }
     }

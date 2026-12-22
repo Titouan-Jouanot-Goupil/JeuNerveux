@@ -1,49 +1,49 @@
 package com.example.app.game;
 
-import com.example.app.debug.LiveFiles;
 import com.example.app.utils.FileUtils;
 
 import java.io.BufferedReader;
+import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * Hand tuning of the species (4.19.0, the user: "a complete tool that i can use in game while debugging that allows me
- * to tune in game the health, strength of species and number per pack, along with each variant for wild, heroe and
- * army"). Per species, six multipliers over its ladder stats (wild health and damage, army copy health and damage,
- * hero health and damage when just unlocked; heroes still level up with kills), since 4.20.44 (the user, #39) four more for its
- * three states together (attack speed, movement speed, reach, size), and a wild pack size that replaces the one
- * of creatures.csv. Set in the debug panel (Tune tab), applied at once to the creatures already in the world, saved in
- * {@code tuning.csv}: src/main/resources when the game runs from the project folder (it ships with the game), else the
- * user's game folder (loaded before the packaged one, see FileUtils.loadFile).
+ * Hand tuning of the species. Per species, six multipliers over its ladder stats (wild health and damage, army copy health and
+ * damage, hero health and damage when just unlocked; heroes still level up with kills) four more for its three states together
+ * (attack speed, movement speed, reach, size), and a wild pack size that replaces the one of creatures.csv. Set in the debug
+ * panel (Tune tab), applied at once to the creatures already in the world, saved in {@code tuning.csv}: src/main/resources when
+ * the game runs from the project folder (it ships with the game), else the user's game folder (loaded before the packaged one,
+ * see FileUtils.loadFile).
  */
 public final class Tuning {
 
     public static final String FILE = "tuning.csv";
     /**
-     * Zones 1-2 are the user's tuning sandbox (4.20.0): tools.BalanceSim tune never changes them and gives zones 3-10
-     * their win rates ("the same difficulty slope").
+     * Zones 1-2 are tuned by hand: tools.BalanceSim tune never changes them, and gives zones 3-10 their win rates (the same
+     * difficulty slope).
      */
     public static final int SANDBOX_ZONES = 2;
     public static final int WILD_HP = 0, WILD_DMG = 1, ARMY_HP = 2, ARMY_DMG = 3, HERO_HP = 4, HERO_DMG = 5,
             ATTACK_SPEED = 6, SPEED = 7, REACH = 8, SIZE = 9;
-    public static final String[] NAMES = {"wild_hp", "wild_dmg", "army_hp", "army_dmg", "hero_hp", "hero_dmg", "attack_speed", "speed", "reach", "size"};
-    /** Multipliers written before the pack column of tuning.csv; the others come after it (files of before 4.20.44 stay valid). */
+    public static final String[] NAMES = {"wild_hp", "wild_dmg", "army_hp", "army_dmg", "hero_hp", "hero_dmg", "attack_speed",
+            "speed", "reach", "size"};
+    /** Multipliers written before the pack column of tuning.csv; the others come after it (older files stay valid). */
     private static final int BEFORE_PACK = 6;
     /** Range of the attack speed, speed, reach and size multipliers. */
     public static final double BODY_MIN = 0.1, BODY_MAX = 10, SIZE_MIN = 0.25, SIZE_MAX = 4;
     /**
-     * tools.BalanceSim tune sets this to 2 while it tunes: the hand tuning of zones 1-2 (the user's sandbox, which the
-     * tune leaves alone and measures) stays on, the one of later zones is left out (it goes on top of the tune after).
+     * tools.BalanceSim tune sets this to 2 while it tunes: the hand tuning of zones 1-2 (which the tune leaves alone and
+     * measures) stays on, the one of later zones is left out (it goes on top of the tune after).
      */
     public static int onBelowZone = Integer.MAX_VALUE;
-    /** Range of a multiplier (4.20.36: 1000 at most before, too low for the zone 2 guards now that the Stag is x1555 in health and damage). */
+    /** Range of a multiplier (1000 at most before, too low for the zone 2 guards now that the Stag is x1555 in health and damage). */
     public static final double MUL_MIN = 1e-3, MUL_MAX = 1e6;
     /** Off: no hand tuning at all. */
     public static boolean on = true;
@@ -103,7 +103,7 @@ public final class Tuning {
             if (n > 0) {
                 System.out.println("[TUNING] " + n + " species tuned by hand (" + FILE + ")");
             }
-        } catch (java.io.FileNotFoundException e) {
+        } catch (FileNotFoundException e) {
             // no hand tuning
         } catch (Exception e) {
             System.out.println("[TUNING] cannot read " + FILE + ": " + e);
@@ -143,7 +143,8 @@ public final class Tuning {
      */
     public static void change(World w, AnimalType t, int i, double factor) {
         double[] before = stats(t);
-        double min = i == SIZE ? SIZE_MIN : i >= ATTACK_SPEED ? BODY_MIN : MUL_MIN, max = i == SIZE ? SIZE_MAX : i >= ATTACK_SPEED ? BODY_MAX : MUL_MAX;
+        double min = i == SIZE ? SIZE_MIN : i >= ATTACK_SPEED ? BODY_MIN : MUL_MIN, max = i == SIZE ? SIZE_MAX
+                : i >= ATTACK_SPEED ? BODY_MAX : MUL_MAX;
         t.tune[i] = factor == 0 ? 1 : Math.max(min, Math.min(max, t.tune[i] * factor));
         AnimalType.layout();
         rescaleLive(w, t, before);
@@ -152,7 +153,7 @@ public final class Tuning {
     /** Every multiplier of t back to 1 and its pack to the one of creatures.csv. */
     public static void reset(World w, AnimalType t) {
         double[] before = stats(t);
-        java.util.Arrays.fill(t.tune, 1);
+        Arrays.fill(t.tune, 1);
         t.tunePackMin = t.tunePackMax = 0;
         AnimalType.layout();
         applyPacks();
@@ -164,7 +165,8 @@ public final class Tuning {
         t.tunePackMin = Math.max(1, Math.min(40, min));
         t.tunePackMax = Math.max(t.tunePackMin, Math.min(40, max));
         applyPacks();
-        System.out.printf(Locale.ROOT, "[TUNING] %s: wild pack %d-%d (creatures.csv %d-%d)%n", t.id, t.packMin, t.packMax, t.csvPackMin, t.csvPackMax);
+        System.out.printf(Locale.ROOT, "[TUNING] %s: wild pack %d-%d (creatures.csv %d-%d)%n", t.id, t.packMin, t.packMax,
+                t.csvPackMin, t.csvPackMax);
     }
 
     /** Every stat the tuning changes, in the order of NAMES (attack speed: the seconds between attacks). */
@@ -178,8 +180,8 @@ public final class Tuning {
 
     /**
      * The creatures of t alive in the world (wild, army, heroes, the bots' too) from its stats `before` to its stats now,
-     * health share kept; also used by a live save of creatures.csv (AnimalType.reload, 5.4.4). Prints t's new stats under
-     * `tag` (null: nothing). Returns how many were rescaled.
+     * health share kept; also used by a live save of creatures.csv (AnimalType.reload). Prints t's new stats under `tag` (null:
+     * nothing). Returns how many were rescaled.
      */
     static int rescaleLive(World w, AnimalType t, double[] before, String tag) {
         int n = 0;
@@ -208,9 +210,11 @@ public final class Tuning {
             n++;
         }
         if (tag != null) {
-            System.out.printf(Locale.ROOT, "%s %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
-                    tag, t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg), t.atk, t.speed, t.reach, t.size,
-                    String.join(" ", java.util.Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
+            System.out.printf(Locale.ROOT,
+                    "%s %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
+                    tag, t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg), t.atk,
+                            t.speed, t.reach, t.size,
+                    String.join(" ", Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
                     t.packMin, t.packMax, n);
         }
         return n;
@@ -232,7 +236,8 @@ public final class Tuning {
         out.add("# one of creatures.csv). tools/BalanceSim reports with it and tunes without it.");
         out.add("# Then, for the three states together: attack speed, movement speed, reach and size (4.20.44).");
         List<String> names = List.of(NAMES);
-        out.add("id," + String.join(",", names.subList(0, BEFORE_PACK)) + ",pack," + String.join(",", names.subList(BEFORE_PACK, NAMES.length)));
+        out.add("id," + String.join(",", names.subList(0, BEFORE_PACK)) + ",pack,"
+                + String.join(",", names.subList(BEFORE_PACK, NAMES.length)));
         int n = 0;
         for (AnimalType t : AnimalType.values()) {
             if (!tuned(t)) {
@@ -249,7 +254,7 @@ public final class Tuning {
             n++;
         }
         try {
-            Path src = LiveFiles.resources();
+            Path src = FileUtils.projectResources();
             Path target, user = FileUtils.getUserGameDir().resolve(FILE);
             String where;
             if (src != null) {

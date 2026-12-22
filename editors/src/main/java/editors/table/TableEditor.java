@@ -1,9 +1,9 @@
 package editors.table;
 
-import editors.common.OpenFiles;
 import editors.common.Command;
 import editors.common.EditorConfig;
 import editors.common.Help;
+import editors.common.OpenFiles;
 import editors.common.Play;
 import editors.settings.SettingsEditor;
 import editors.settings.SettingsPanel;
@@ -31,9 +31,12 @@ import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
+import javax.swing.table.JTableHeader;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableRowSorter;
 import java.awt.BorderLayout;
@@ -43,6 +46,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.event.ActionEvent;
+import java.awt.event.MouseEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
@@ -188,19 +192,19 @@ public final class TableEditor {
         bar.add(new JLabel("Find "));
         search.setMaximumSize(new Dimension(220, 28));
         search.setToolTipText("Shows the rows with this text in a cell, and the numbers with it in their name");
-        search.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+        search.getDocument().addDocumentListener(new DocumentListener() {
             @Override
-            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+            public void insertUpdate(DocumentEvent e) {
                 filter();
             }
 
             @Override
-            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+            public void removeUpdate(DocumentEvent e) {
                 filter();
             }
 
             @Override
-            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+            public void changedUpdate(DocumentEvent e) {
                 filter();
             }
         });
@@ -226,9 +230,9 @@ public final class TableEditor {
         grid.setRowHeight(22);
         grid.putClientProperty("terminateEditOnFocusLost", true);
         grid.setDefaultRenderer(Object.class, new Cells());
-        grid.setTableHeader(new javax.swing.table.JTableHeader(grid.getColumnModel()) {
+        grid.setTableHeader(new JTableHeader(grid.getColumnModel()) {
             @Override
-            public String getToolTipText(java.awt.event.MouseEvent e) {
+            public String getToolTipText(MouseEvent e) {
                 int v = columnAtPoint(e.getPoint());
                 return v < 0 ? null : columnTip(TableEditor.this.table.columns.get(grid.convertColumnIndexToModel(v)));
             }
@@ -316,12 +320,14 @@ public final class TableEditor {
         return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
-    /** The help's part made from the config: every column, its type and what it holds (5.4.10). */
+    /** The help's part made from the config: every column, its type and what it holds. */
     private String columnsHelp() {
-        StringBuilder b = new StringBuilder("## Columns of this table\n\nRows are told apart by **" + table.columns.get(table.keyColumn).name
+        StringBuilder b = new StringBuilder("## Columns of this table\n\nRows are told apart by **"
+                + table.columns.get(table.keyColumn).name
                 + "**: each value once. A column marked required cannot be left empty.\n\n");
         for (Table.Column c : table.columns) {
-            b.append("- **").append(c.name).append("** (").append(c.typeText()).append(")").append(c.help.isEmpty() ? "" : ": " + c.help).append('\n');
+            b.append("- **").append(c.name).append("** (").append(c.typeText()).append(")").append(c.help.isEmpty() ? ""
+                    : ": " + c.help).append('\n');
         }
         return b.toString();
     }
@@ -346,7 +352,8 @@ public final class TableEditor {
 
     private void counts() {
         List<String> p = table.problems();
-        status.setText(grid.getRowCount() + " of " + table.rows.size() + " rows shown, " + p.size() + " problem" + (p.size() == 1 ? "" : "s")
+        status.setText(grid.getRowCount() + " of " + table.rows.size() + " rows shown, " + p.size() + " problem"
+                + (p.size() == 1 ? "" : "s")
                 + (p.isEmpty() ? "" : ": " + p.getFirst()));
     }
 
@@ -427,7 +434,7 @@ public final class TableEditor {
         }
     }
 
-    /** The Play button (5.4.8): saves, then starts the project's program on the saved files (play.command). */
+    /** The Play button: saves, then starts the project's program on the saved files (play.command). */
     private void play() {
         if (save()) {
             Map<String, String> names = new HashMap<>();

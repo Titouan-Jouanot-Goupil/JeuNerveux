@@ -22,8 +22,8 @@ final class WorldLand {
     // Classes of a tile, those of the picture (Tiles has a WALL, a GATE and a ROAD of its own)
     private static final byte CLS_WALL = WorldPicture.WALL, CLS_GATE = WorldPicture.GATE;
     /**
-     * What the peaks (zone 6) have for walls since 2.3.0: grass, which does not block. The table below said WALL, which meant
-     * the picture's class (1), not the wall tile (2). Kept as it is: solid walls there would change the zone.
+     * What the peaks (zone 6) have for walls: grass, which does not block. The table below said WALL, which meant the picture's
+     * class (1), not the wall tile (2). Kept as it is: solid walls there would change the zone.
      */
     private static final int PEAKS_WALL = GRASS;
 
@@ -170,7 +170,8 @@ final class WorldLand {
                 boolean any = false;
                 for (int[] d : dirs) {
                     if (pic.pskel[pic.pidx(x + d[0], y + d[1])]) {
-                        roadLine((x + 0.5) * pic.scale, (y + 0.5) * pic.scale, (x + d[0] + 0.5) * pic.scale, (y + d[1] + 0.5) * pic.scale, i);
+                        roadLine((x + 0.5) * pic.scale, (y + 0.5) * pic.scale, (x + d[0] + 0.5) * pic.scale,
+                                (y + d[1] + 0.5) * pic.scale, i);
                         any = true;
                     }
                 }
@@ -496,7 +497,8 @@ final class WorldLand {
         if (tcls[start] == SEA || tzone[start] != (byte) 255) {
             return;
         }
-        Flood f = flood().source(start).spread(i -> tcls[i] != SEA && tzone[i] == (byte) 255 && inside(i) && Math.hypot(i % cols - col, i / cols - row) <= max);
+        Flood f = flood().source(start).spread(i -> tcls[i] != SEA && tzone[i] == (byte) 255 && inside(i)
+                && Math.hypot(i % cols - col, i / cols - row) <= max);
         int cleared = 0;
         for (int k = 0; k < f.reached(); k++) {
             int i = f.cell(k);
@@ -518,10 +520,9 @@ final class WorldLand {
     /** Biome of the forest (zone 2, Thornwood Forest) in {@link #STYLE}. */
     private static final int FOREST = 1;
     /**
-     * 4.20.14 (the user, GitHub #21: "put less trees to allow to move more easily"): the forest keeps its pines only
-     * where the noise is above 0.61 (0.55 when grown) and its leafy trees above 0.68 (0.63), about 25% of its land
-     * instead of 42%. Done by {@link #thinForest} after every placement, so roosts, lairs and elite spots stay where
-     * they were.
+     * The forest keeps its pines only where the noise is above 0.61 (0.55 when grown) and its leafy trees above 0.68
+     * (0.63), about 25% of its land instead of 42%. Done by {@link #thinForest} after every placement, so roosts, lairs and
+     * elite spots stay where they were.
      */
     private static final double FOREST_PINE_THR = 0.61, FOREST_TREE_THR = 0.68;
 

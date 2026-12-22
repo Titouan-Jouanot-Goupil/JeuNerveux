@@ -3,9 +3,9 @@ package com.example.app.game;
 import com.example.app.core.Rgb;
 
 /**
- * A shot (arrow, spit, fireball, healing spark...). A damage shot flies straight (4.14.0): it aims where its target will
- * be if it keeps going (lead), then never turns, so a target that changes course can dodge it and it can miss. It hits
- * the first foe on its path. A healing spark still homes on its ally.
+ * A shot (arrow, spit, fireball, healing spark...). A damage shot flies straight: it aims where its target will be if it keeps
+ * going (lead), then never turns, so a target that changes course can dodge it and it can miss. It hits the first foe on its
+ * path. A healing spark still homes on its ally.
  */
 public final class Projectile {
 

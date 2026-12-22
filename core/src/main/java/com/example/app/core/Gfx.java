@@ -3,10 +3,10 @@ package com.example.app.core;
 import com.example.app.tile.TileManager;
 
 /**
- * Where the world is drawn (5.1.0, phone port step 2, FEATURE-PHONE.md): the drawing calls the world's renderers make,
- * free of any drawing library, so the same renderers draw on the desktop's Swing build and on libGDX (desktop, phones).
- * Names and meanings follow Java2D's {@code Graphics2D}: integer pixels, a current colour, stroke, composite and font
- * that stay set until changed. Every coordinate is in screen pixels of the game's view (768 x 576).
+ * Where the world, the HUD and the menus are drawn: the drawing calls their renderers make, free of any drawing library, so the
+ * same renderers draw on every platform (the desktop: libGDX, gdx.GdxGfx). Names and meanings follow Java2D's {@code
+ * Graphics2D}: integer pixels, a current colour, stroke, composite and font that stay set until changed. Every coordinate is in
+ * screen pixels of the game's view (768 x 576).
  */
 public interface Gfx {
 
@@ -17,12 +17,12 @@ public interface Gfx {
     void drawTiles(TileManager tiles, int camX, int camY);
 
     /**
-     * The map seen from above for the minimap (5.2.1): one pixel a tile, or a pixel every {@code overviewScale} tiles in a
-     * streamed world (its overview picture); colours as 0xRRGGBB, opaque.
+     * The map seen from above for the minimap: one pixel a tile, or a pixel every {@code overviewScale} tiles in a streamed
+     * world (its overview picture); colours as 0xRRGGBB, opaque.
      */
     Pixels overview(TileManager tiles);
 
-    // ------------------------------------------------------------------ clip (5.2.1)
+    // ------------------------------------------------------------------ clip
 
     /** Draw only inside this rectangle and the current clip ({@code Graphics.clipRect}). */
     void clipRect(int x, int y, int w, int h);
@@ -46,10 +46,7 @@ public interface Gfx {
     /** A radial gradient for the next fills, like {@code new RadialGradientPaint(cx, cy, radius, fractions, colors)}. */
     void setRadial(float cx, float cy, float radius, float[] fractions, Rgb[] colors);
 
-    /**
-     * A linear gradient from (x1, y1) in c1 to (x2, y2) in c2, the end colours beyond (Java's GradientPaint; 5.2.3, the
-     * screens' backgrounds).
-     */
+    /** A linear gradient from (x1, y1) in c1 to (x2, y2) in c2, the end colours beyond (the screens' backgrounds). */
     void setGradient(float x1, float y1, Rgb c1, float x2, float y2, Rgb c2);
 
     /** The current colour or gradient, to put back with {@link #setPaint(Object)}. */
@@ -121,10 +118,10 @@ public interface Gfx {
     /** Width in pixels of the text in the current font. */
     int stringWidth(String text);
 
-    /** Width in pixels of the text in this font; the current font stays (5.2.1). */
+    /** Width in pixels of the text in this font; the current font stays. */
     int stringWidth(TextStyle font, String text);
 
-    /** Height of the font's letters above the baseline, and of its tails below ({@code FontMetrics} ascent, descent; 5.2.1). */
+    /** Height of the font's letters above the baseline, and of its tails below ({@code FontMetrics} ascent, descent). */
     int ascent(TextStyle font);
 
     int descent(TextStyle font);
@@ -132,9 +129,9 @@ public interface Gfx {
     /** The sprite with its top left corner at (x, y). */
     void drawImage(Sprite sprite, int x, int y);
 
-    /** The sprite scaled into (x, y, w, h) (5.2.1). */
+    /** The sprite scaled into (x, y, w, h). */
     void drawImage(Sprite sprite, int x, int y, int w, int h);
 
-    /** Its rectangle (sx1, sy1)-(sx2, sy2) scaled into (dx1, dy1)-(dx2, dy2), like {@code Graphics.drawImage}'s (5.2.1). */
+    /** Its rectangle (sx1, sy1)-(sx2, sy2) scaled into (dx1, dy1)-(dx2, dy2), like {@code Graphics.drawImage}'s. */
     void drawImage(Sprite sprite, int dx1, int dy1, int dx2, int dy2, int sx1, int sy1, int sx2, int sy2);
 }

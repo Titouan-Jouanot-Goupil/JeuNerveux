@@ -1,6 +1,9 @@
 package com.example.app.tile;
 
+import com.example.app.utils.FileUtils;
+
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -59,13 +62,24 @@ public class TileMap {
         return new TileMap(t);
     }
 
-    /**
-     * A classic map file read whole (debug mode: a live save of the tile map editor, 5.4.6), the same text FileUtils.loadMap
-     * reads at a start: one line per row, tiles split by spaces, each tile its layers' ids split by ':'. Refused with its
-     * line, where a start would stop: a row of another length, a tile with another layer count, an id that is no tile.
-     */
+    /** A classic map of the user's maps folder or of the game, by name. */
+    public static TileMap load(String name) throws IOException {
+        try (InputStream in = FileUtils.loadFile("maps", name)) {
+            return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    /** A classic map file (debug mode: a live save of the tile map editor). */
     public static TileMap read(Path file) throws IOException {
-        List<String> lines = new ArrayList<>(Files.readAllLines(file, StandardCharsets.UTF_8));
+        return parse(Files.readString(file));
+    }
+
+    /**
+     * One line per row, tiles split by spaces, each tile its layers' ids split by ':'. Refused with its line: a row of another
+     * length, a tile with another layer count, an id that is no tile.
+     */
+    private static TileMap parse(String text) {
+        List<String> lines = new ArrayList<>(text.lines().toList());
         while (!lines.isEmpty() && lines.getLast().isBlank()) {
             lines.removeLast();
         }
@@ -91,7 +105,8 @@ public class TileMap {
             for (int c = 0; c < cols; c++) {
                 String[] ids = cells[c].split(":");
                 if (ids.length != layers) {
-                    throw new IllegalArgumentException("line " + (r + 1) + ", tile " + (c + 1) + ": " + ids.length + " layers, not " + layers);
+                    throw new IllegalArgumentException("line " + (r + 1) + ", tile " + (c + 1) + ": " + ids.length
+                            + " layers, not " + layers);
                 }
                 for (int l = 0; l < layers; l++) {
                     int id;

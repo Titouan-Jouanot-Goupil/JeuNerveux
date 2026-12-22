@@ -43,10 +43,7 @@ final class WildBehaviour {
 
     // ---------------------------------------------------------------- who it fights
 
-    /**
-     * Its target: the nearest foe it notices. 4.20.12 (the user, #29: "focus the nearest entity (like other species)"): bosses
-     * and mini bosses no longer cut through the army's weakest creatures first (3.4.2 to 4.20.11).
-     */
+    /** Its target: the nearest foe it notices, for bosses and mini bosses too. */
     private void think(Unit u, WildPack pack) {
         Unit t = keepsTarget(u, pack) ? u.target : null;
         if (t == null) {
@@ -125,10 +122,9 @@ final class WildBehaviour {
     }
 
     /**
-     * Nobody left to fight nearby (a roaming pack first looks where it last saw its target). 4.20.10 (the user, #28 "they should
-     * forgot shaman and their army quickly if they abandon fight", then "as soon as you are too far away from them they forget
-     * you"): a pack angry at a shaman's side forgets it as soon as none of that side is within its chase range, without
-     * searching where it last saw it (a pack fighting another species still searches).
+     * Nobody left to fight nearby (a roaming pack first looks where it last saw its target). A pack angry at a shaman's side
+     * forgets it as soon as none of that side is within its chase range, without searching where it last saw it (a pack
+     * fighting another species still searches).
      */
     private void calmDown(WildPack pack) {
         for (Unit m : pack.members) {

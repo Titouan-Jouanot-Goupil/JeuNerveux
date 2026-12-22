@@ -6,8 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Little structures around the special spots of the Adventure world (4.20.16, the user, GitHub #27: "i want little
- * structures around the elites spots (same for mini bosses and bosses)", then "yes add structures"):
+ * Little structures around the special spots of the Adventure world:
  * <ul>
  *   <li>an elite spot: a ring of 5 rune stones, their runes glowing gold;</li>
  *   <li>a mini boss (lair or side gate): a ring of 6 taller stones with orange runes and 2 skull totems;</li>
@@ -101,7 +100,7 @@ public final class SpotShrines {
     }
 
     private static void add(List<Piece> list, World w, double x, double y, int kind, double phase) {
-        if (!w.gc.tileM.isSolidTile((int) (x / w.ts), (int) (y / w.ts))) {
+        if (!w.host.tileM.isSolidTile((int) (x / w.ts), (int) (y / w.ts))) {
             list.add(new Piece(x, y, kind, phase));
         }
     }

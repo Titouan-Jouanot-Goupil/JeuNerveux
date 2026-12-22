@@ -34,7 +34,8 @@ final class Checker {
         return c.has("check.command");
     }
 
-    static Result run(EditorConfig c, BufferedImage picture, String fileName, Consumer<String> out) throws IOException, InterruptedException {
+    static Result run(EditorConfig c, BufferedImage picture, String fileName, Consumer<String> out) throws IOException,
+            InterruptedException {
         Path tmp = Files.createTempDirectory("palette-check");
         try {
             Path pic = tmp.resolve(fileName);

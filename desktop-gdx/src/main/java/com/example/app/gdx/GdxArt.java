@@ -10,6 +10,10 @@ import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -20,11 +24,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The world's sprites on libGDX, from the sprite atlas baked at build time (5.2.4, the user's choice for phones,
- * FEATURE-PHONE.md; tools.AtlasBake): each picture is stored at its own pixel size (the sprite makers enlarge a small canvas
- * 3 times), copied on first use into the texture pages and drawn enlarged, so it shows the makers' very pixels; facing left
- * is the same region mirrored. No picture is made at run time. A creature size the atlas lacks (the Tune tab's) is drawn
- * from its nearest baked size.
+ * The world's sprites on libGDX, from the sprite atlas baked at build time (tools.AtlasBake): each picture is stored at its own
+ * pixel size (the sprite makers enlarge a small canvas 3 times), copied on first use into the texture pages and drawn enlarged,
+ * so it shows the makers' very pixels; facing left is the same region mirrored. No picture is made at run time. A creature size
+ * the atlas lacks (the Tune tab's) is drawn from its nearest baked size.
  */
 final class GdxArt implements Art {
     /** A picture of the atlas: its file page, place and size there, and how many times it is enlarged. */
@@ -33,7 +36,7 @@ final class GdxArt implements Art {
 
     private final GdxPages pages;
     private final Map<String, Entry> atlas = new HashMap<>();
-    /** The atlas pages; a live re-bake of some species' looks adds its own (5.4.5, debug mode). */
+    /** The atlas pages; a live re-bake of some species' looks adds its own (debug mode). */
     private final List<Pixmap> files = new ArrayList<>();
     private int placed;
     /** Creatures: per species, by canvas, frame, flash and facing. */
@@ -45,7 +48,7 @@ final class GdxArt implements Art {
     private Sprite hut;
     private final TextureRegion[] tiles;
     private final Set<String> missed = new HashSet<>();
-    // Pictures of pixels (5.2.1, the minimap's): opaque or not, and the big ones in their own texture
+    // Pictures of pixels (the minimap's): opaque or not, and the big ones in their own texture
     private final Map<Sprite, Boolean> opaque = new IdentityHashMap<>();
     private final Map<Sprite, Texture> own = new IdentityHashMap<>();
     /** Pictures this size or smaller go into the pages. */
@@ -79,10 +82,10 @@ final class GdxArt implements Art {
     }
 
     @Override
-    public Object loadSpecies(java.nio.file.Path dir) throws java.io.IOException {
+    public Object loadSpecies(Path dir) throws IOException {
         Map<String, Entry> entries = new HashMap<>();
         int count = 0;
-        for (String line : java.nio.file.Files.readAllLines(dir.resolve("sprites.txt"), java.nio.charset.StandardCharsets.UTF_8)) {
+        for (String line : Files.readAllLines(dir.resolve("sprites.txt"), StandardCharsets.UTF_8)) {
             if (line.isBlank() || line.startsWith("#")) {
                 continue;
             }

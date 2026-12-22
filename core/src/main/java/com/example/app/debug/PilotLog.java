@@ -1,5 +1,6 @@
 package com.example.app.debug;
 
+import com.example.app.core.DevSeed;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
@@ -9,16 +10,17 @@ import java.util.Locale;
 
 /** The lines a test run prints every 2 seconds: [AP] (state, frame rate), [SHOTS], [SIM] (a checksum of the simulation). */
 final class PilotLog {
-    /** When the run started (System.nanoTime), for the wall= of the [AP] lines (4.20.58). */
+    /** When the run started (System.nanoTime), for the wall= of the [AP] lines. */
     private final long wallStart = System.nanoTime();
 
-    void print(App gc, World w, double t) {
+    void print(App app, World w, double t) {
         unitsInWalls(w);
         if (w.player == null) {
             return;
         }
-        state(gc, w, t);
-        System.out.printf("[SHOTS] t=%.0f hits/shots all=%d/%d shamans=%d/%d%n", t, w.behaviors.hits, w.behaviors.shots, w.behaviors.shamanHits, w.behaviors.shamanShots);
+        state(app, w, t);
+        System.out.printf("[SHOTS] t=%.0f hits/shots all=%d/%d shamans=%d/%d%n", t, w.behaviors.hits, w.behaviors.shots,
+                w.behaviors.shamanHits, w.behaviors.shamanShots);
         if (DevSeed.SEED != null) {
             System.out.printf("[SIM] t=%.0f units=%d hash=%016x%n", t, w.units.size(), checksum(w));
         }
@@ -28,7 +30,7 @@ final class PilotLog {
     private static void unitsInWalls(World w) {
         int army = 0, wild = 0;
         for (Unit u : w.units) {
-            if (!u.dead && w.gc.tileM.isSolidAt(u.x, u.y - 2)) {
+            if (!u.dead && w.host.tileM.isSolidAt(u.x, u.y - 2)) {
                 if (u.team == Unit.TEAM_PLAYER) {
                     army++;
                 } else {
@@ -41,19 +43,19 @@ final class PilotLog {
         }
     }
 
-    private void state(App gc, World w, double t) {
+    private void state(App app, World w, double t) {
         Runtime vm = Runtime.getRuntime();
-        System.out.printf("[AP] t=%.0f fps=%d worst=%.1fms units=%d regions=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d rivalKills=%d zone=%d bosses=%d heapMB=%d wall=%d%n", t, gc.getFps(),
-                gc.getWorstFrameMs(), w.units.size(), w.gc.tileM.isStreamed() ? w.gc.tileM.regions.loadedRegions() : 0,
+        System.out.printf("[AP] t=%.0f fps=%d worst=%.1fms units=%d regions=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d rivalKills=%d zone=%d bosses=%d heapMB=%d wall=%d%n", t, app.getFps(),
+                app.getWorstFrameMs(), w.units.size(), w.host.tileM.isStreamed() ? w.host.tileM.regions.loadedRegions() : 0,
                 w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
                 w.rivalKills, Pilot.zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
                 (vm.totalMemory() - vm.freeMemory()) / (1024 * 1024),
-                (System.nanoTime() - wallStart) / 1_000_000);   // wall: ms since the start (4.20.58, frame rate benches)
+                (System.nanoTime() - wallStart) / 1_000_000);   // wall: ms since the start (frame rate benches)
     }
 
     /**
-     * -Djn.seed: a fingerprint of the whole simulation, every unit and rival, so two replays can be shown identical, before
-     * and after an optimisation (4.20.58, #15).
+     * -Djn.seed: a fingerprint of the whole simulation, every unit and rival, so two replays can be shown identical, before and
+     * after an optimisation.
      */
     static long checksum(World w) {
         long h = 17;
@@ -72,7 +74,7 @@ final class PilotLog {
         return h;
     }
 
-    /** The nearest wild boss or mini boss within 40 tiles: its health and whether it fights (boss healing, 4.20.19). */
+    /** The nearest wild boss or mini boss within 40 tiles: its health and whether it fights (boss healing). */
     private static void nearestBoss(World w, double t) {
         Unit boss = null;
         for (Unit u : w.units) {

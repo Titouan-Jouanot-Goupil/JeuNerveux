@@ -18,7 +18,7 @@ final class ClickScript {
     private static final double HOLD = 0.1, DRAG_TIME = 0.5, SHOT_AFTER = 0.4;
 
     private final List<Step> steps;
-    private final App gc;
+    private final App app;
     private int next;
     private int[] held;
     private double heldUntil;
@@ -27,8 +27,8 @@ final class ClickScript {
     private double shotAt = -1;
 
     /** The steps of `spec`, their times counted from `from`. */
-    ClickScript(App gc, String spec, double from) {
-        this.gc = gc;
+    ClickScript(App app, String spec, double from) {
+        this.app = app;
         try {
             steps = parse(spec, from);
         } catch (ReflectiveOperationException e) {
@@ -99,7 +99,7 @@ final class ClickScript {
 
     private void hold(int[] keys, boolean down) {
         for (int k : keys) {
-            gc.keyH.inject(k, down);
+            app.keyH.inject(k, down);
         }
     }
 
@@ -108,9 +108,9 @@ final class ClickScript {
             return;
         }
         double k = Math.min(1, (t - dragStart) / DRAG_TIME);
-        gc.mouseH.injectPosition((int) (drag.x + (drag.to[0] - drag.x) * k), (int) (drag.y + (drag.to[1] - drag.y) * k));
+        app.mouseH.injectPosition((int) (drag.x + (drag.to[0] - drag.x) * k), (int) (drag.y + (drag.to[1] - drag.y) * k));
         if (k >= 1) {
-            gc.mouseH.injectHold(false);
+            app.mouseH.injectHold(false);
             drag = null;
         }
     }
@@ -123,14 +123,14 @@ final class ClickScript {
             System.out.printf("[AP] %s at t=%.1f%n", held.length > 1 ? "key combination" : "key " + Keys.text.apply(held[0]), t);
             return;
         }
-        gc.mouseH.injectPosition(s.x, s.y);
+        app.mouseH.injectPosition(s.x, s.y);
         if (s.to != null) {
             drag = s;
             dragStart = t;
-            gc.mouseH.injectHold(true);
+            app.mouseH.injectHold(true);
             System.out.printf("[AP] drag %d,%d -> %d,%d at t=%.1f%n", s.x, s.y, s.to[0], s.to[1], t);
         } else {
-            gc.mouseH.injectClick();
+            app.mouseH.injectClick();
             System.out.printf("[AP] click %d,%d at t=%.1f%n", s.x, s.y, t);
         }
     }

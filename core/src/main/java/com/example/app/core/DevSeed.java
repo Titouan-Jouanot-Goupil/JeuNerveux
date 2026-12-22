@@ -1,16 +1,15 @@
-package com.example.app.debug;
+package com.example.app.core;
 
 import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.Random;
 
 /**
- * -Djn.seed=N (development, 4.20.58, the user's #15): the same random draws in every run, so a bench run can be
- * replayed exactly and an optimisation shown to change nothing in the game (the user's rule: "optimisation never
- * touches gameplay"). It seeds the generators behind Math.random() and Collections.shuffle(list), which the game
- * uses everywhere, and the bots' set-up; it needs the JVM flags
- * --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED.
- * Without -Djn.seed (and always outside development) nothing changes: the same unseeded generators as before.
+ * -Djn.seed=N: the same random draws in every run, so a bench run can be replayed exactly and an optimisation shown to change
+ * nothing in the game. It seeds the generators behind Math.random() and Collections.shuffle(list), which the game uses
+ * everywhere, and the bots' set-up; it needs the JVM flags --add-opens java.base/java.lang=ALL-UNNAMED --add-opens
+ * java.base/java.util=ALL-UNNAMED. Without -Djn.seed (and always outside development) nothing changes: the same unseeded
+ * generators as before.
  */
 public final class DevSeed {
     /** The seed, or null: only with -Djn.dev=true. */

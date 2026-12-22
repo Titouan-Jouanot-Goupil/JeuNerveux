@@ -6,8 +6,7 @@ import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 
 /**
- * Drawing of {@link Merchants} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx},
- * on every platform; FEATURE-PHONE.md).
+ * Drawing of {@link Merchants} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md).
  */
 public final class MerchantsRenderer {
     private MerchantsRenderer() {
@@ -84,7 +83,8 @@ public final class MerchantsRenderer {
                 }
                 // each bird flaps for a while, then glides
                 double cycle = self.time + i * 0.37;
-                int frame = (cycle % 3.2) < 2.0 ? (int) (cycle * (fl.id == 2 ? 7 : fl.id == 1 ? 9 : fl.id == 3 ? 11 : 14)) % Art.FLAP_FRAMES : Art.GLIDE;
+                int frame = (cycle % 3.2) < 2.0
+                        ? (int) (cycle * (fl.id == 2 ? 7 : fl.id == 1 ? 9 : fl.id == 3 ? 11 : 14)) % Art.FLAP_FRAMES : Art.GLIDE;
                 Sprite img = g2.art().birdFlying(fl.id, frame, left);
                 g2.drawImage(img, (int) bx - camX - img.getWidth() / 2, (int) ay - camY - img.getHeight() / 2);
             });

@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.DebugFlags;
 import com.example.app.world.WorldInfo;
 
 import java.util.ArrayList;
@@ -124,7 +125,7 @@ public final class Phoenix {
 
     /** A land tile near the islet's centre (its centre if walkable). */
     private int[] landingSpot(int[] s) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         for (int r = 0; r <= s[2]; r++) {
             for (int dr = -r; dr <= r; dr++) {
                 for (int dc = -r; dc <= r; dc++) {
@@ -202,7 +203,7 @@ public final class Phoenix {
         WildPack pack = w.spawnPack(type, x, y, 1, LEASH_TILES);
         pack.zone = type.zone;
         unit = pack.members.get(0);
-        if (com.example.app.debug.DebugFlags.weakPhoenix) {
+        if (DebugFlags.weakPhoenix) {
             unit.rescale(300 / unit.maxHp, 0.01);
         }
         unit.hp = unit.maxHp * hpRatio;
@@ -230,9 +231,10 @@ public final class Phoenix {
         }
         unit = null;
         state = State.DEAD;
-        respawnTimer = com.example.app.debug.DebugFlags.phoenixRespawn;
+        respawnTimer = DebugFlags.phoenixRespawn;
         hpRatio = 1;
-        System.out.printf("[PHOENIX] defeated on islet %d, back in %.0f s on another islet (t=%.0f s)%n", islet, com.example.app.debug.DebugFlags.phoenixRespawn, w.stats.time);
+        System.out.printf("[PHOENIX] defeated on islet %d, back in %.0f s on another islet (t=%.0f s)%n", islet,
+                DebugFlags.phoenixRespawn, w.stats.time);
     }
 
     private void takeOff() {

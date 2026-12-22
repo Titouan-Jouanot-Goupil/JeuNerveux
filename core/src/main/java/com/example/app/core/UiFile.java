@@ -13,13 +13,13 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * The UI's own file, {@code ui.properties} (5.3.1, the user: "the ui (style, what is shown and when)"; the UI editor,
- * editors/configs/ui.properties, writes it): the menus' colours and text sizes ({@link Ui}, {@link TextStyle}) and when
- * each panel or HUD part shows (game.Shown). A missing key keeps the value in the code, so the game runs without it.
+ * The UI's own file, {@code ui.properties} (the UI editor, editors/configs/ui.properties, writes it): the menus' colours and
+ * text sizes ({@link Ui}, {@link TextStyle}) and when each panel or HUD part shows (game.Shown). A missing key keeps the value
+ * in the code, so the game runs without it.
  * <p>
- * Read from src/main/resources when the game runs from the project folder (gradlew run: the file the editor saves; while
- * the debug mode is available, debug.LiveFiles reads it again off the game thread within a second of a save, 5.4.2), else
- * from the user's game folder or the game's own resources (FileUtils.loadFile).
+ * Read from src/main/resources when the game runs from the project folder (gradlew run: the file the editor saves; while the
+ * debug mode is available, debug.LiveFiles reads it again off the game thread within a second of a save), else from the user's
+ * game folder or the game's own resources (FileUtils.loadFile).
  */
 public final class UiFile {
 

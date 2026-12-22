@@ -13,7 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * A {@code .properties} file that describes its own settings with comment lines (the project writes them once):
+ * A {@code.properties} file that describes its own settings with comment lines (the project writes them once):
  * <pre>
  *   # @group Colours            a tab, for this setting and the next ones
  *   # Gold: titles               the last plain comment line above a setting says what it is
@@ -38,7 +38,8 @@ final class Settings {
         String original;
         String value;
 
-        Setting(String key, String group, String description, Kind kind, double min, double max, List<String> words, int line, String value) {
+        Setting(String key, String group, String description, Kind kind, double min, double max, List<String> words, int line,
+                String value) {
             this.key = key;
             this.group = group;
             this.description = description;

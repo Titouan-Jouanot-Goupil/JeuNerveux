@@ -1,8 +1,10 @@
 package com.example.app.game;
 
+import com.example.app.core.DebugFlags;
 import com.example.app.world.WorldInfo;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Keeps a huge world alive only around the shaman: packs spawn in a ring around him (from the spawn table
@@ -28,16 +30,16 @@ public final class OpenWorldSpawner {
             return null;
         }
 
-        /** Create the elite of elite spot k of a zone at (x, y) and return it (null = none, 4.17.0). */
+        /** Create the elite of elite spot k of a zone at (x, y) and return it (null = none). */
         default Unit spawnSpotElite(int zone, int k, double x, double y) {
             return null;
         }
     }
 
-    // From balance.properties since 5.3.2 ({@link #balance()}; the defaults there)
+    // From balance.properties ({@link #balance()}; the defaults there)
     public static double SPAWN_MIN_TILES, SPAWN_MAX_TILES, DESPAWN_TILES;
     public static final double BOSS_SPAWN_TILES = 45, BOSS_DESPAWN_TILES = 70;
-    /** Packs kept around the shaman (18 since 3.5.1: you meet packs 1.5x as often as before; -Djn.packs=<n> to test). */
+    /** Packs kept around the shaman (18: you meet packs 1.5x as often as before; -Djn.packs=<n> to test). */
     public static int TARGET_PACKS;
     /** Wild creatures kept around the shaman at most (late zones have big packs). */
     public static int TARGET_UNITS;
@@ -47,8 +49,8 @@ public final class OpenWorldSpawner {
     }
 
     /**
-     * The spawn numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode,
-     * 5.4.3): the next spawn and despawn checks use them.
+     * The spawn numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode): the
+     * next spawn and despawn checks use them.
      */
     static void balance() {
         SPAWN_MIN_TILES = Balance.number("spawn.min_tiles", 24, 1, 200);
@@ -63,7 +65,7 @@ public final class OpenWorldSpawner {
     /** Seconds before a defeated boss comes back (-Djn.respawn=<seconds> to test). */
     /** Seconds before a beaten boss comes back (-Djn.respawn, changeable in the debug panel). */
     public static double respawnSeconds() {
-        return com.example.app.debug.DebugFlags.bossRespawn;
+        return DebugFlags.bossRespawn;
     }
 
     private final World w;
@@ -73,14 +75,14 @@ public final class OpenWorldSpawner {
     /** Run time (World.stats.time) from which each zone's boss may appear again. */
     public final double[] respawnAt;
     /** Side gates of the world, their mini boss (null = not there) and when it may appear again (run time). */
-    public final java.util.List<WorldInfo.Gate> sideGates;
+    public final List<WorldInfo.Gate> sideGates;
     public final Unit[] guards;
     public final double[] guardRespawnAt;
     /**
-     * Elite spots of the world (4.17.0, the user): {zone, k, col, row} each (spot k of its zone), the elite standing
-     * there (null = not there) and when it may appear again (run time).
+     * Elite spots of the world: {zone, k, col, row} each (spot k of its zone), the elite standing there (null = not there) and
+     * when it may appear again (run time).
      */
-    public final java.util.List<int[]> eliteSpots = new java.util.ArrayList<>();
+    public final List<int[]> eliteSpots = new ArrayList<>();
     public final Unit[] spotElites;
     public final double[] spotEliteRespawnAt;
     private double timer;
@@ -138,7 +140,7 @@ public final class OpenWorldSpawner {
         guardRespawnAt[k] = w.stats.time + respawnSeconds();
     }
 
-    /** The boss of zone z appears now (4.20.42, {@link BossCall}). */
+    /** The boss of zone z appears now ({@link BossCall}). */
     void callBoss(int z) {
         respawnAt[z] = w.stats.time;
         timer = 0;
@@ -179,7 +181,7 @@ public final class OpenWorldSpawner {
         return false;
     }
 
-    /** Distance (pixels) from (x, y) to the nearest simulation centre (the player and live bots, 4.11.0). */
+    /** Distance (pixels) from (x, y) to the nearest simulation centre (the player and live bots). */
     private double nearestCentre(double x, double y) {
         double best = Double.MAX_VALUE;
         for (double[] c : w.centres) {
@@ -211,11 +213,12 @@ public final class OpenWorldSpawner {
         for (int k = 0; k < sideGates.size(); k++) {
             WorldInfo.Gate g = sideGates.get(k);
             if (g.guard != null) {
-                guards[k] = stand(guards[k], g.guard[0], g.guard[1], guardRespawnAt[k], "[GUARD] gate " + g.id + " (zones " + g.a + "-" + g.b + ")",
+                guards[k] = stand(guards[k], g.guard[0], g.guard[1], guardRespawnAt[k],
+                        "[GUARD] gate " + g.id + " (zones " + g.a + "-" + g.b + ")",
                         (x, y) -> rules.spawnGuard(g, x, y));
             }
         }
-        // Elites of the elite spots (4.17.0): the same, each at its own spot
+        // Elites of the elite spots: the same, each at its own spot
         for (int s = 0; s < eliteSpots.size(); s++) {
             int[] e = eliteSpots.get(s);
             spotElites[s] = stand(spotElites[s], e[2], e[3], spotEliteRespawnAt[s], "[ELITE] zone " + e[0] + " spot " + e[1],
@@ -281,9 +284,10 @@ public final class OpenWorldSpawner {
         double angle = Math.random() * Math.PI * 2;
         double radius = (SPAWN_MIN_TILES + Math.random() * (SPAWN_MAX_TILES - SPAWN_MIN_TILES)) * ts;
         int col = (int) ((c[0] + Math.cos(angle) * radius) / ts), row = (int) ((c[1] + Math.sin(angle) * radius) / ts);
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         int zone = tm.zoneAt(col, row);
-        if (zone < 0 || tm.isSolidTile(col, row) || tm.isSolidTile(col + 1, row) || tm.isSolidTile(col - 1, row) || tm.isSolidTile(col, row - 1)) {
+        if (zone < 0 || tm.isSolidTile(col, row) || tm.isSolidTile(col + 1, row) || tm.isSolidTile(col - 1, row)
+                || tm.isSolidTile(col, row - 1)) {
             return null;
         }
         double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;

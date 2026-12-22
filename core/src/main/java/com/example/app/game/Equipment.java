@@ -3,21 +3,15 @@ package com.example.app.game;
 import java.util.Properties;
 
 /**
- * The shaman's armor and staff, bought with gold (4.20.62, the user: "now the gold will be used for two new things: armor for
- * the shaman -> give more health, we can buy armor at the birds and improve our armor at the hut with gold; staff -> give more
- * strength to the shaman, new staff can be bought at the birds and be upgraded at the hut with gold"; "armor give a percentage
- * of health improvement to the army too", "staff give a percentage of strength improvement to the army too", "these new
- * equipements have 20 levels max", "there is one new armor per zone and one new staff per zone, everytime sold by birds").
+ * The shaman's armor and staff, bought with gold.
  * <ul>
  *   <li>One armor and one staff per zone, sold by the flock roosting in that zone this season ({@link Merchants}). Buying a
  *   later zone's piece replaces the one worn; it starts at level 0, a bit above the old one at level 20.</li>
  *   <li>20 levels a piece, bought with gold at a camp hut.</li>
- *   <li>Army bonus of zone z's piece (the user chose "+100% at the end"): {@link #armyBonus}, +2% bought in zone 1 up to
- *   +100% for zone 10's at level 20. The armor gives it to the army's health and twice that to the shaman's ("Twice the
- *   army's %"); the staff to the army's damage.</li>
- *   <li>The staff gives the shaman a fixed damage per level (the user: "the shaman's staff gives a fixed amount of damage
- *   per level to the shaman"): at level 20 he hits like one tamed creature of the zone's strongest species ("Like 1
- *   creature"), {@link #staffDamage}.</li>
+ *   <li>Army bonus of zone z's piece: {@link #armyBonus}, +2% bought in zone 1 up to +100% for zone 10's at level 20. The armor
+ *   gives it to the army's health and twice that to the shaman's ("Twice the army's %"); the staff to the army's damage.</li>
+ *   <li>The staff gives the shaman a fixed damage per level: at level 20 he hits like one tamed creature of the zone's
+ *   strongest species ("Like 1 creature"), {@link #staffDamage}.</li>
  *   <li>A piece and its 20 levels cost about 2 hours of that zone's gold ("About 2 hours").</li>
  * </ul>
  * A pure bonus, like the gear before it: no wild creature or boss is made stronger for it. Rivals buy them too.

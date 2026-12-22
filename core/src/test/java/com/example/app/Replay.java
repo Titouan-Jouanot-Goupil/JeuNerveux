@@ -1,7 +1,7 @@
 package com.example.app;
 
 import com.example.app.core.Pixels;
-import com.example.app.debug.DevSeed;
+import com.example.app.core.DevSeed;
 
 /**
  * One seeded game without a window (-Djn.seed, -Djn.autopilot...): the same checksums of the world ("[SIM]") as the real

@@ -233,7 +233,8 @@ public final class SaveData {
                 putAside(slot);
             }
             // The backup first: alone, it would bring the save back
-            for (String file : new String[]{".properties" + SafeFile.BACKUP, ".properties" + SafeFile.NEW, ".properties", ".fog", ".fog" + SafeFile.NEW}) {
+            for (String file : new String[]{".properties" + SafeFile.BACKUP, ".properties" + SafeFile.NEW, ".properties", ".fog",
+                    ".fog" + SafeFile.NEW}) {
                 Files.deleteIfExists(file(slot, file));
             }
             damaged[slot] = false;

@@ -2,9 +2,11 @@ package com.example.app.debug;
 
 import com.example.app.core.Art;
 import com.example.app.game.AnimalType;
+import com.example.app.utils.FileUtils;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,13 +19,12 @@ import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Debug mode: the looks of a live save of creatures.csv (5.4.5, FEATURE-LIVE-EDITORS.md; asked how a species' colours,
- * body and features should follow a live save, the user chose "Re-bake in background"). The pictures come from the atlas
- * baked at build time with AWT, which the game has not: the species whose looks changed are baked again by the art module
- * ({@code tools.AtlasBake --species}) in a separate process, from the saved file, while play goes on; the platform reads
- * the new pictures off the game thread and swaps them in between two frames ({@link Art#loadSpecies}, {@link Art#useSpecies}).
- * Their stats changed at once (game.AnimalType.reload); their looks follow a second or two later. One bake at a time:
- * saves made meanwhile are baked together after it, from the newest file.
+ * Debug mode: the looks of a live save of creatures.csv (FEATURE-LIVE-EDITORS.md). The pictures come from the atlas baked at
+ * build time with AWT, which the game has not: the species whose looks changed are baked again by the art module ({@code
+ * tools.AtlasBake --species}) in a separate process, from the saved file, while play goes on; the platform reads the new
+ * pictures off the game thread and swaps them in between two frames ({@link Art#loadSpecies}, {@link Art#useSpecies}). Their
+ * stats changed at once (game.AnimalType.reload); their looks follow a second or two later. One bake at a time: saves made
+ * meanwhile are baked together after it, from the newest file.
  */
 public final class LiveArt {
 
@@ -48,7 +49,7 @@ public final class LiveArt {
      * is not built.
      */
     public static String artClasspath() {
-        Path res = LiveFiles.resources();
+        Path res = FileUtils.projectResources();
         List<String> artPaths = new ArrayList<>();
         String forced = System.getProperty("jn.artClasses");
         if (forced != null) {
@@ -107,9 +108,9 @@ public final class LiveArt {
     }
 
     /** What a separate java writes its messages in (Windows: the system's code page, not UTF-8). */
-    private static java.nio.charset.Charset nativeCharset() {
+    private static Charset nativeCharset() {
         try {
-            return java.nio.charset.Charset.forName(System.getProperty("native.encoding", "UTF-8"));
+            return Charset.forName(System.getProperty("native.encoding", "UTF-8"));
         } catch (RuntimeException e) {
             return StandardCharsets.UTF_8;
         }

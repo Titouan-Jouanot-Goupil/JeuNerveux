@@ -11,9 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Dev tool: contact sheet of every creature sprite, one row per zone (first zone of the creature),
- * bosses on the last row, plus the shaman.
- *   java -cp "build/classes/java/main;build/resources/main" com.example.app.tools.SpriteSheet out.png [frame]
+ * Dev tool: contact sheet of every creature sprite, one row per zone (first zone of the creature), bosses on the last row, plus
+ * the shaman.
+ * {@code java -cp art/build/libs/art.jar;<the game jar> com.example.app.tools.SpriteSheet out.png [frame]}
  */
 public final class SpriteSheet {
 

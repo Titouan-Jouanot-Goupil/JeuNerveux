@@ -9,9 +9,9 @@ import java.util.List;
  * which replaces the old "every entity scans every entity" loops (attack lag).
  * Cells are linked lists stored in int arrays: no allocation per tick.
  * <p>
- * Since 4.11.0 there is one window per simulation centre (the player, and each live bot shaman): windows that
- * overlap or nearly touch are merged into their bounding rectangle, so a query never falls into a seam. A query
- * uses the window that holds its point; units outside every window are inactive (frozen).
+ * There is one window per simulation centre (the player, and each live bot shaman): windows that overlap or nearly touch are
+ * merged into their bounding rectangle, so a query never falls into a seam. A query uses the window that holds its point; units
+ * outside every window are inactive (frozen).
  */
 public final class SpatialGrid {
 
@@ -212,10 +212,9 @@ public final class SpatialGrid {
     }
 
     /**
-     * Push overlapping units apart (soft collision between creatures). 5.4.15 (the user: "the army too should not push
-     * the shaman"): a shaman, the player's or a rival's, is not pushed by its own army and heroes; they still step
-     * aside for it. In a dead end of zone 7, 12 creatures crowding the tiles below a rival pushed it into the rock
-     * harder than it walked out, for up to 9 game hours.
+     * Push overlapping units apart (soft collision between creatures). A shaman, the player's or a rival's, is not pushed by
+     * its own army and heroes; they still step aside for it. In a dead end of zone 7, 12 creatures crowding the tiles below a
+     * rival pushed it into the rock harder than it walked out, for up to 9 game hours.
      */
     public void separate(Unit u, double strength) {
         Win wn = winAt(u.x, u.y);

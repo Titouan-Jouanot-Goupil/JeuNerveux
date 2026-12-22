@@ -9,7 +9,7 @@ import static com.example.app.tile.Tiles.*;
 
 /**
  * Dev tool: generates the Endless Survival arena (same text format as the editor: "ground:decor:obstacle").
- *   java -cp build/classes/java/main com.example.app.tools.MapGenerator src/main/resources/maps
+ * {@code java -cp art/build/libs/art.jar;<the game jar> com.example.app.tools.MapGenerator src/main/resources/maps}
  * The adventure world is built from a picture instead (see world/WorldBuilder and tools/SampleWorldImage).
  */
 public final class MapGenerator {

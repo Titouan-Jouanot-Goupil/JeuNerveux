@@ -2,7 +2,9 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.game.Achievements;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Phoenix;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -126,12 +128,12 @@ final class FightRulesTest {
 
     @Check("the player's own win over the phoenix is the achievement, not a rival's")
     void phoenix() throws ReflectiveOperationException {
-        var unit = com.example.app.game.Phoenix.class.getDeclaredField("unit");
-        var phoenix = com.example.app.game.AdventureMode.class.getDeclaredField("phoenix");
+        var unit = Phoenix.class.getDeclaredField("unit");
+        var phoenix = AdventureMode.class.getDeclaredField("phoenix");
         unit.setAccessible(true);
         phoenix.setAccessible(true);
         for (boolean byRival : new boolean[]{true, false}) {
-            Unit bird = new Unit(AnimalType.byId(com.example.app.game.Phoenix.ID), Unit.TEAM_WILD, w.ts);
+            Unit bird = new Unit(AnimalType.byId(Phoenix.ID), Unit.TEAM_WILD, w.ts);
             unit.set(phoenix.get(w.mode), bird);
             if (byRival) {
                 w.mode.onWildKilledByBot(bird, w.bots.get(0));

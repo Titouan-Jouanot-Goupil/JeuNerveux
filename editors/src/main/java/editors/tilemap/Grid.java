@@ -1,20 +1,22 @@
 package editors.tilemap;
 
 import editors.common.OpenFiles;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * A tile map as text: one line per row, cells split by a cell separator, each cell the tile id of every layer split by
- * a layer separator ({@code 1:0:2 1:0:0 ...}). The size and the layer count come from the file (its first line and
- * first cell). Saving writes the same format with the file's own line endings. Undo keeps whole copies (small maps).
+ * A tile map as text: one line per row, cells split by a cell separator, each cell the tile id of every layer split by a layer
+ * separator ({@code 1:0:2 1:0:0...}). The size and the layer count come from the file (its first line and first cell). Saving
+ * writes the same format with the file's own line endings. Undo keeps whole copies (small maps).
  */
 final class Grid {
 
@@ -109,7 +111,7 @@ final class Grid {
     }
 
     boolean changed() {
-        return !java.util.Arrays.deepEquals(ids, saved);
+        return !Arrays.deepEquals(ids, saved);
     }
 
     boolean inside(int c, int r) {

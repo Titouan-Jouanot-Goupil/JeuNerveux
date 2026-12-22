@@ -42,7 +42,8 @@ public final class Camp {
         e.upgrade(k);
         world.applyGear(save.items);
         save.save();
-        System.out.printf("[CAMP] %s %s level %d for %d gold (%d gold left)%n", k, Equipment.name(k, e.zone(k)), e.level(k), price, (int) save.gold);
+        System.out.printf("[CAMP] %s %s level %d for %d gold (%d gold left)%n", k, Equipment.name(k, e.zone(k)), e.level(k),
+                price, (int) save.gold);
         return true;
     }
 }

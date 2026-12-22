@@ -4,8 +4,8 @@ import javax.swing.JComponent;
 import javax.swing.SwingUtilities;
 import java.awt.BasicStroke;
 import java.awt.Color;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
@@ -14,9 +14,11 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Ellipse2D;
 import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.IntFunction;
 
 /**
  * The picture, zoomed and panned: the wheel zooms around the pointer, the middle button or Space + drag pans, the right
@@ -34,7 +36,7 @@ final class Canvas extends JComponent {
     /** Picture pixels outside the legend shown alone (the rest darkened). */
     BufferedImage unknownOverlay;
     /** What a colour means, for the status line (set by the editor). */
-    java.util.function.IntFunction<String> nameOf = rgb -> "";
+    IntFunction<String> nameOf = rgb -> "";
 
     private double scale = 1, vx, vy;
     private Point hover, dragFrom, lastPx, panFrom;
@@ -232,7 +234,8 @@ final class Canvas extends JComponent {
             status.accept(String.format("zoom %.0f%%", scale * 100));
             return;
         }
-        status.accept(hover.x + ", " + hover.y + "   #" + Legend.hex(pic.get(hover.x, hover.y)) + " " + nameOf.apply(pic.get(hover.x, hover.y)) + "   zoom " + Math.round(scale * 100) + "%");
+        status.accept(hover.x + ", " + hover.y + "   #" + Legend.hex(pic.get(hover.x, hover.y)) + " "
+                + nameOf.apply(pic.get(hover.x, hover.y)) + "   zoom " + Math.round(scale * 100) + "%");
     }
 
     @Override
@@ -258,14 +261,15 @@ final class Canvas extends JComponent {
             if (tool == Tool.LINE) {
                 g.drawLine(dragFrom.x, dragFrom.y, hover.x, hover.y);
             } else {
-                g.fillRect(Math.min(dragFrom.x, hover.x), Math.min(dragFrom.y, hover.y), Math.abs(hover.x - dragFrom.x) + 1, Math.abs(hover.y - dragFrom.y) + 1);
+                g.fillRect(Math.min(dragFrom.x, hover.x), Math.min(dragFrom.y, hover.y), Math.abs(hover.x - dragFrom.x) + 1,
+                        Math.abs(hover.y - dragFrom.y) + 1);
             }
         }
         if (hover != null && tool != Tool.PICK && tool != Tool.FILL && tool != Tool.RECT) {
             int s = tool == Tool.PENCIL ? 1 : size;
             g.setColor(Color.WHITE);
             double o = s % 2 == 0 ? 0 : 0.5;
-            g.draw(new java.awt.geom.Ellipse2D.Double(hover.x + o - s / 2.0, hover.y + o - s / 2.0, s, s));
+            g.draw(new Ellipse2D.Double(hover.x + o - s / 2.0, hover.y + o - s / 2.0, s, s));
         }
         g.dispose();
     }

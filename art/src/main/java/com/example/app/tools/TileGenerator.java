@@ -6,9 +6,9 @@ import java.io.File;
 import java.util.Random;
 
 /**
- * Dev tool: draws the 16x16 pixel-art tiles added for the zoned adventure map.
- * Run once: java -cp build/classes/java/main com.example.app.tools.TileGenerator src/main/resources/tiles
- * Ground tiles are opaque; overlay tiles (layer 1) have a transparent background.
+ * Dev tool: draws the 16x16 pixel-art tiles added for the zoned adventure map. Ground tiles are opaque; overlay tiles (layer 1)
+ * have a transparent background.
+ * {@code java -cp art/build/libs/art.jar;<the game jar> com.example.app.tools.TileGenerator src/main/resources/tiles}
  */
 public final class TileGenerator {
 

@@ -14,14 +14,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * A project's description of what an editor edits: a {@code .properties} file (UTF-8). Paths in it are relative to the
- * folder the file is in, so a project keeps its configs next to its own files and any project can have its own.
+ * A project's description of what an editor edits: a {@code.properties} file (UTF-8). Paths in it are relative to the folder
+ * the file is in, so a project keeps its configs next to its own files and any project can have its own.
  * <p>
- * Values may hold placeholders, expanded by {@link #expand}: {@code {java}} (the Java running the editor),
- * {@code {config}} (the config's folder), {@code {newest:glob}} (the newest file matching a glob, relative to the config's
- * folder, for example {@code {newest:../JeuNerveux-*.jar}}), {@code {script:path}} (a script relative to the config's folder,
- * with the platform's own extension when there is one: {@code {script:../../gradlew}} is gradlew.bat on Windows; 5.4.8)
- * and any name given by the editor.
+ * Values may hold placeholders, expanded by {@link #expand}: {@code {java}} (the Java running the editor), {@code {config}}
+ * (the config's folder), {@code {newest:glob}} (the newest file matching a glob, relative to the config's folder, for example
+ * {@code {newest:../JeuNerveux-*.jar}}), {@code {script:path}} (a script relative to the config's folder, with the platform's
+ * own extension when there is one: {@code {script:../../gradlew}} is gradlew.bat on Windows) and any name given by the editor.
  */
 public final class EditorConfig {
 
@@ -81,7 +80,7 @@ public final class EditorConfig {
         return dir.resolve(path).normalize();
     }
 
-    /** Values of key.1, key.2, ... in order, up to the first missing number. */
+    /** Values of key.1, key.2,... in order, up to the first missing number. */
     public List<String> list(String key) {
         List<String> out = new ArrayList<>();
         for (int i = 1; ; i++) {
@@ -120,7 +119,7 @@ public final class EditorConfig {
         return sb.toString();
     }
 
-    /** A script relative to the config's folder: on Windows its .bat or .cmd when there is one, else the path itself. */
+    /** A script relative to the config's folder: on Windows its.bat or.cmd when there is one, else the path itself. */
     public Path script(String path) {
         Path p = resolve(path).toAbsolutePath();
         if (System.getProperty("os.name", "").startsWith("Windows")) {
@@ -134,7 +133,7 @@ public final class EditorConfig {
         return p;
     }
 
-    /** The newest file matching a glob such as ../JeuNerveux-*.jar (the folder part has no wildcard). */
+    /** The newest file matching a glob such as../JeuNerveux-*.jar (the folder part has no wildcard). */
     public Path newest(String glob) throws IOException {
         String g = glob.replace('\\', '/');
         int cut = g.lastIndexOf('/');

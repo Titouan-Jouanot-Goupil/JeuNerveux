@@ -5,9 +5,9 @@ import com.example.app.core.Input;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Mouse buttons. Clicks are latched by the platform's input thread and published at the start of a frame,
- * so a click is visible for exactly one frame and never lost. Was the desktop's MouseHandler and MouseMotionHandler
- * until 5.2.2 (the pointer's place, in view pixels): the platforms feed it; it is the core's {@link Input.Pointer}.
+ * Mouse: the pointer's place, in view pixels, its buttons and its wheel, fed by the platform. Clicks are latched by its input
+ * thread and published at the start of a frame, so a click is visible for exactly one frame and never lost. It is the core's
+ * {@link Input.Pointer}.
  */
 public class Mouse implements Input.Pointer {
     /** Wheel notches turned since the last frame (negative: away from the user), for one frame. */
@@ -17,7 +17,7 @@ public class Mouse implements Input.Pointer {
     public boolean leftClickPressed, rightClickPressed; // True while the button is held down
     public boolean leftClickClicked, rightClickClicked; // True only one frame
 
-    private volatile boolean leftDownAwt, rightDownAwt;
+    private volatile boolean leftDownLive, rightDownLive;
     private volatile boolean leftLatch, rightLatch;
     private int screenX, screenY;
     private boolean isDragging = false;
@@ -28,8 +28,8 @@ public class Mouse implements Input.Pointer {
         rightClickClicked = rightLatch;
         leftLatch = false;
         rightLatch = false;
-        leftClickPressed = leftDownAwt || leftClickClicked;
-        rightClickPressed = rightDownAwt || rightClickClicked;
+        leftClickPressed = leftDownLive || leftClickClicked;
+        rightClickPressed = rightDownLive || rightClickClicked;
         wheel = wheelAwt.getAndSet(0);
     }
 
@@ -40,7 +40,7 @@ public class Mouse implements Input.Pointer {
 
     /** Debug (autopilot): hold or release the left button. */
     public void injectHold(boolean down) {
-        leftDownAwt = down;
+        leftDownLive = down;
     }
 
     /** Consume the current left click so that nothing else reacts to it this frame. */
@@ -51,10 +51,10 @@ public class Mouse implements Input.Pointer {
     /** A button went down (left or right). */
     public void press(boolean left) {
         if (left) {
-            leftDownAwt = true;
+            leftDownLive = true;
             leftLatch = true;
         } else {
-            rightDownAwt = true;
+            rightDownLive = true;
             rightLatch = true;
         }
     }
@@ -62,9 +62,9 @@ public class Mouse implements Input.Pointer {
     /** A button went up. */
     public void release(boolean left) {
         if (left) {
-            leftDownAwt = false;
+            leftDownLive = false;
         } else {
-            rightDownAwt = false;
+            rightDownLive = false;
         }
     }
 
@@ -98,7 +98,7 @@ public class Mouse implements Input.Pointer {
         return isDragging;
     }
 
-    // The core's pointer (5.2.1: the HUD's buttons)
+    // The core's pointer (the HUD's buttons)
     @Override
     public int x() {
         return screenX;

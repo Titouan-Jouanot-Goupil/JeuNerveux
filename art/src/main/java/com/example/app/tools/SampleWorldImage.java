@@ -8,12 +8,12 @@ import java.io.File;
 import java.util.*;
 
 /**
- * Dev tool: draws the default world picture (the same kind of picture the user can ask an image AI for):
- * an irregular island with peninsulas, bays and islets, split into 10 zones of twisted shapes (strongly
- * warped Voronoi cells along an inward spiral), black walls between zones, a white road snaking through
- * every zone in order with dead-end side roads, magenta gates where it crosses walls, lakes, a yellow
- * start dot and red boss dots.
- *   java -cp build/classes/java/main com.example.app.tools.SampleWorldImage src/main/resources/maps/world.png [seed]
+ * Dev tool: draws the default world picture (the kind of picture an image AI could draw too): an irregular island with
+ * peninsulas, bays and islets, split into 10 zones of twisted shapes (strongly warped Voronoi cells along an inward spiral),
+ * black walls between zones, a white road snaking through every zone in order with dead-end side roads, magenta gates where it
+ * crosses walls, lakes, a yellow start dot and red boss dots.
+ * {@code java -cp art/build/libs/art.jar;<the game jar> com.example.app.tools.SampleWorldImage
+ * src/main/resources/maps/world.png [seed]}
  */
 public final class SampleWorldImage {
 
@@ -291,7 +291,8 @@ public final class SampleWorldImage {
         for (int z = 0; z < ZONES - 1; z++) {
             List<Integer> border = borderPixels(z, z + 1);
             final int za = z;
-            border.sort(Comparator.comparingInt(p -> -(Math.min(depthAround(p, za), depthAround(p, za + 1)) - (thirdZoneNear(p, za, za + 1) ? 1000 : 0))));
+            border.sort(Comparator.comparingInt(p -> -(Math.min(depthAround(p, za), depthAround(p, za + 1))
+                    - (thirdZoneNear(p, za, za + 1) ? 1000 : 0))));
             int p = border.get(0);
             gate[z] = new int[]{p % W, p / W};
         }
@@ -553,7 +554,8 @@ public final class SampleWorldImage {
                     if (label[j] != z) {
                         continue;
                     }
-                    boolean nearEnd = Math.hypot(xx - from[0], yy - from[1]) < 26 || (to != null && Math.hypot(xx - to[0], yy - to[1]) < 26);
+                    boolean nearEnd = Math.hypot(xx - from[0], yy - from[1]) < 26
+                            || (to != null && Math.hypot(xx - to[0], yy - to[1]) < 26);
                     if (depth[j] < margin && !nearEnd) {
                         continue;
                     }

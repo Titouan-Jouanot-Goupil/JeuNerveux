@@ -5,9 +5,8 @@ import com.badlogic.gdx.audio.AudioDevice;
 import com.example.app.Chiptune;
 
 /**
- * The music on libGDX (5.2.5): the game's chiptune (the core renders it, as for Swing's Clip) looped through an
- * AudioDevice, fed by a thread of its own: the device takes the samples as fast as it plays them. One track at a time, as
- * on Swing (Sound); the music key stops and starts it.
+ * The music on libGDX: the game's chiptune (the core renders it) looped through an AudioDevice, fed by a thread of its own: the
+ * device takes the samples as fast as it plays them. One track at a time; the music key stops and starts it.
  */
 final class GdxMusic {
     /** Samples given to the device at once (about 46 ms). */

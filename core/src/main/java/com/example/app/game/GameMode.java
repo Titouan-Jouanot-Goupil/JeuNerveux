@@ -2,6 +2,9 @@ package com.example.app.game;
 
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
+import com.example.app.game.bots.BotShaman;
+
+import java.util.List;
 
 /** Rules of a world: map, spawns, victory / defeat. */
 public abstract class GameMode {
@@ -23,7 +26,7 @@ public abstract class GameMode {
     }
 
     /** A wild unit was killed by a bot shaman's side (Adventure). */
-    public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
+    public void onWildKilledByBot(Unit victim, BotShaman bot) {
     }
 
     /** A wild unit was killed by another species (Adventure, 4.20.31: a guard can die while it hunts). */
@@ -38,7 +41,7 @@ public abstract class GameMode {
     }
 
     /** Extra lines for the end of run summary (label, value). */
-    public void addEndLines(java.util.List<String[]> lines) {
+    public void addEndLines(List<String[]> lines) {
     }
 
     /** A new instance of this mode, to play again. */

@@ -1,14 +1,14 @@
 package com.example.app.core;
 
 /**
- * A colour of the game's rules, free of any drawing library (5.0.0, phone port step 1, FEATURE-PHONE.md): the rules say
- * which colour with it, and each platform turns it into its own colour once and keeps it in {@link #platform} (the desktop:
- * {@code ui.AwtColor.of}). Components are checked like {@code java.awt.Color}'s: 0 to 255, else IllegalArgumentException.
+ * A colour of the game's rules, free of any drawing library: the rules say which colour with it, and each platform turns it
+ * into its own colour once and keeps it in {@link #platform} (the sprite tools: {@code ui.AwtColor.of}). Each component goes
+ * from 0 to 255, else IllegalArgumentException.
  */
 public final class Rgb {
     /** Alpha, red, green, blue, 8 bits each (alpha highest). */
     public final int argb;
-    /** The platform's own colour made from this one (on desktop a {@code java.awt.Color}), made on first use. */
+    /** The platform's own colour made from this one, made on first use. */
     public Object platform;
 
     private Rgb(int argb) {
@@ -29,7 +29,7 @@ public final class Rgb {
         return new Rgb(a << 24 | r << 16 | g << 8 | b);
     }
 
-    /** An opaque colour from 0xRRGGBB (higher bits ignored, like {@code new java.awt.Color(int)}). */
+    /** An opaque colour from 0xRRGGBB (higher bits ignored, like AWT's). */
     public static Rgb ofRgb(int rgb) {
         return new Rgb(0xFF000000 | rgb & 0xFFFFFF);
     }
@@ -56,7 +56,7 @@ public final class Rgb {
         return argb >>> 24;
     }
 
-    /** A darker shade, the same as {@code java.awt.Color.darker()}: each component x0.7, the alpha kept (5.1.0). */
+    /** A darker shade, the same as AWT's Color.darker(): each component x0.7, the alpha kept. */
     public Rgb darker() {
         return of(Math.max((int) (red() * 0.7), 0), Math.max((int) (green() * 0.7), 0), Math.max((int) (blue() * 0.7), 0), alpha());
     }

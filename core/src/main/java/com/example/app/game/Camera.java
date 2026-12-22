@@ -6,11 +6,11 @@ import com.example.app.ITrackable;
 /** Smoothly follows a point and clamps to the map borders. */
 public class Camera implements ITrackable {
 
-    private final Host gc;
+    private final Host host;
     private double x, y;
 
-    public Camera(Host gc) {
-        this.gc = gc;
+    public Camera(Host host) {
+        this.host = host;
     }
 
     public void snapTo(double x, double y) {
@@ -36,19 +36,19 @@ public class Camera implements ITrackable {
 
     @Override
     public int getCameraWorldX() {
-        int worldW = gc.tileM.getWorldWidth();
-        if (worldW <= gc.screenWidth) {
-            return -(gc.screenWidth - worldW) / 2;
+        int worldW = host.tileM.getWorldWidth();
+        if (worldW <= host.screenWidth) {
+            return -(host.screenWidth - worldW) / 2;
         }
-        return (int) calcCameraWorldX(gc.screenWidth, worldW);
+        return (int) calcCameraWorldX(host.screenWidth, worldW);
     }
 
     @Override
     public int getCameraWorldY() {
-        int worldH = gc.tileM.getWorldHeight();
-        if (worldH <= gc.screenHeight) {
-            return -(gc.screenHeight - worldH) / 2;
+        int worldH = host.tileM.getWorldHeight();
+        if (worldH <= host.screenHeight) {
+            return -(host.screenHeight - worldH) / 2;
         }
-        return (int) calcCameraWorldY(gc.screenHeight, worldH);
+        return (int) calcCameraWorldY(host.screenHeight, worldH);
     }
 }

@@ -9,10 +9,10 @@ import com.example.app.handler.Keyboard;
 import com.example.app.world.WorldInfo;
 
 /**
- * Drives the player's shaman with the keys, for the test runs and the debug panel. Its mode (-Djn.autopilot.mode):
- * hunt ("", {@link PilotHunt}), boss (hunt that waits at the zone's boss), travel ({@link PilotTravel}), merchant (walk to
- * the flock -Djn.startRoost=N and stop within trade reach), fly (straight to the islet of -Djn.feathers), phoenix (walk to
- * the Ashborn Phoenix and fight it); idle, camp, slots and title: it stands still.
+ * Drives the player's shaman with the keys, for the test runs and the debug panel. Its mode (-Djn.autopilot.mode): hunt ({@link
+ * PilotHunt}), boss (hunt that waits at the zone's boss), travel ({@link PilotTravel}), merchant (walk to the flock
+ * -Djn.startRoost=N and stop within trade reach), fly (straight to the islet of -Djn.feathers), phoenix (walk to the Ashborn
+ * Phoenix and fight it); idle, camp, slots and title: it stands still.
  */
 final class Pilot {
     private final Keyboard keys;
@@ -116,7 +116,7 @@ final class Pilot {
         }
         int[] s = adv.info().islands.get(adv.flyIslet);
         steer(w, s[0] * w.ts + w.ts / 2.0, s[1] * w.ts + w.ts / 2.0, landed);
-        boolean onLand = !w.gc.tileM.isWaterTile((int) (w.player.x / w.ts), (int) ((w.player.y - 2) / w.ts));
+        boolean onLand = !w.host.tileM.isWaterTile((int) (w.player.x / w.ts), (int) ((w.player.y - 2) / w.ts));
         if (!landed && onLand && Math.hypot(w.player.x / w.ts - s[0], w.player.y / w.ts - s[1]) < Math.max(3, s[2] * 0.5)) {
             landed = true;
             System.out.printf("[FLY] landed on islet %d at tile %d,%d (t=%.0f s), zone %d%n", adv.flyIslet, (int) (w.player.x / w.ts),
@@ -150,7 +150,7 @@ final class Pilot {
         }
         flightShotTimer -= 1.0 / 60;
         double sx = ph.x() - w.camera.getCameraWorldX(), sy = ph.y() - ph.altitude() - w.camera.getCameraWorldY();
-        boolean inView = sx > 40 && sx < w.gc.screenWidth - 40 && sy > 40 && sy < w.gc.screenHeight - 40;
+        boolean inView = sx > 40 && sx < w.host.screenWidth - 40 && sy > 40 && sy < w.host.screenHeight - 40;
         if (flightShots < 4 && flightShotTimer <= 0 && inView) {
             shotWanted = true;
             flightShots++;
@@ -162,10 +162,11 @@ final class Pilot {
         for (double s = 8; s < 60 && !flightJump; s += 1) {
             double[] q = ph.pointAhead(s);
             int c = (int) (q[0] / w.ts), r = (int) (q[1] / w.ts);
-            if (adv.zoneAt(q[0], q[1]) >= 0 && !w.gc.tileM.isSolidTile(c, r) && !w.gc.tileM.isSolidTile(c, r - 1)) {
+            if (adv.zoneAt(q[0], q[1]) >= 0 && !w.host.tileM.isSolidTile(c, r) && !w.host.tileM.isSolidTile(c, r - 1)) {
                 w.player.setPosition(q[0], q[1] + w.ts * 2);
                 flightJump = true;
-                System.out.printf("[AP] waiting under the phoenix's path at tile %d,%d, zone %d (it passes in about %.0f s)%n", c, r, adv.zoneAt(q[0], q[1]), s);
+                System.out.printf("[AP] waiting under the phoenix's path at tile %d,%d, zone %d (it passes in about %.0f s)%n",
+                        c, r, adv.zoneAt(q[0], q[1]), s);
             }
         }
     }

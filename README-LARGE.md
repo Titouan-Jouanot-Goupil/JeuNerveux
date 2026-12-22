@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.25.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.26.jar
 ```
 
 ### Launch options
@@ -857,7 +857,7 @@ Sound (a microphone recorder, `JavaSoundAudioRecorder`).
 ```
 core/src/main/java/com/example/app/      the rules, menus and screens (Java's base module only)
   core/                   types of the rules free of any drawing library: Gfx, Art, Sprite, Pixels, Rgb, Palette, TextStyle, Ui, UiFile
-                          (drawing), Host, Input, Action, Keys, Text
+                          (drawing), Host, Input, Action, Keys, Text; DevMode, DebugFlags, DevSeed (development switches the rules read)
   screen/
     App                   the game: screens, fixed 1/60 s steps, F3, F11 and music keys, autopilot
     TitleScreen, SaveSlotsScreen, CampScreen, WorldBuildScreen, PlayScreen, RunEndScreen   the screens
@@ -886,7 +886,7 @@ core/src/main/java/com/example/app/      the rules, menus and screens (Java's ba
   handler/                Keyboard, Mouse (input latched once per frame), Keybinds (keys.properties)
   utils/                  SafeFile (a file replaced in one step, with a backup), FileUtils, GameVersion
   tools/                  SpeciesReport, BalanceSim (dev tools, not used by the game)
-  debug/                  DevMode, DebugFlags, DevTools, DevKeys, DebugOverlay, LogCapture, CrashFile, LiveFiles and LiveArt (live editing);
+  debug/                  DevTools, DevKeys, DebugOverlay, LogCapture, CrashFile, LiveFiles and LiveArt (live editing);
                           AutoPilot (scripted player) with Pilot, PilotHunt, PilotTravel, ClickScript, PilotLog
 core/src/test, editors/src/test          the tests (Checks runs them; see Testing)
 desktop-gdx/src/main/java/com/example/app/gdx/   the game on libGDX
@@ -1093,7 +1093,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Tune | (4.19.0, the user) Hand tuning per species: the Spawn tab's search and list, then for the selected species its **health and damage** in the wild, as an army copy and as a hero (when unlocked; heroes still level up with kills), each with its multiplier and its power against the army copy of the zone's strongest species; pick a cell (or a row with "Both together"), x0.5 / x0.8 / x0.95 / x1.05 / x1.25 / x2, reset the row or the species; "Speeds, reach, size..." shows the **attack speed, movement speed, reach and size** (4.20.44, the user, #39: the same for the three states; x0.1 to x10, size x0.25 to x4); the **wild pack size** (min / max, new packs); changes apply at once to the creatures in the world (the bots' too, `[TUNING]` log lines); **Save** writes `tuning.csv` (the project's `src/main/resources` when the game runs in the project, so it ships with the game; else `<user home>/.myapp/jeuNerveux`, which overrides the packaged one), read at the next start; "Tuned only" lists the tuned species. **Zones 1-2 are your sandbox** (4.20.0, marked in the title): the simulator's tune (Tools tab) never changes them and gives zones 3-10 the same win rates (MECHANICS, "Hand tuning") |
 
 The launch flags below still work; the debug panel changes the same switches at run time
-(`debug/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
+(`core/DebugFlags.java`). Click scripts also accept key combinations: `t:key=ctrl+alt+shift+d`.
 
 ## Editors
 
@@ -1222,7 +1222,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.25.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.26.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1262,7 +1262,7 @@ Other automated checks:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.25.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.26.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

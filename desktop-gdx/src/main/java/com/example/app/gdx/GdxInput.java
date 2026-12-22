@@ -15,11 +15,10 @@ import java.util.Map;
 import static java.util.Map.entry;
 
 /**
- * The player's controls on libGDX (5.2.2): the core's keyboard and mouse, as the Swing game's, fed from GLFW's events.
- * Keys get Java's key codes (core.Keys), so the player's key mapping (keys.properties) and the Controls screen are the
- * same on both builds: letters, digits and signs as the keyboard's layout writes them (the key that writes M is M on
- * AZERTY too, as AWT gives it), the other keys by their place (arrows, F keys, the number row, the numeric pad). The
- * mouse is in the view's pixels.
+ * The player's controls on libGDX: the core's keyboard and mouse, fed from GLFW's events. Keys get Java's key codes
+ * (core.Keys), so the player's key mapping (keys.properties) and the Controls screen mean the same on every platform: letters,
+ * digits and signs as the keyboard's layout writes them (the key that writes M is M on AZERTY too), the other keys by their
+ * place (arrows, F keys, the number row, the numeric pad). The mouse is in the view's pixels.
  */
 final class GdxInput extends Keyboard {
     final Mouse mouse = new Mouse();
@@ -145,7 +144,8 @@ final class GdxInput extends Keyboard {
             entry(',', Keys.VK_COMMA), entry('-', Keys.VK_MINUS), entry('.', Keys.VK_PERIOD), entry('/', Keys.VK_SLASH),
             entry(';', Keys.VK_SEMICOLON), entry('=', Keys.VK_EQUALS), entry('[', Keys.VK_OPEN_BRACKET), entry('\\', Keys.VK_BACK_SLASH),
             entry(']', Keys.VK_CLOSE_BRACKET), entry('`', Keys.VK_BACK_QUOTE), entry('\'', Keys.VK_QUOTE), entry(':', Keys.VK_COLON),
-            entry('!', Keys.VK_EXCLAMATION_MARK), entry('(', Keys.VK_LEFT_PARENTHESIS), entry(')', Keys.VK_RIGHT_PARENTHESIS), entry('$', Keys.VK_DOLLAR),
+            entry('!', Keys.VK_EXCLAMATION_MARK), entry('(', Keys.VK_LEFT_PARENTHESIS), entry(')', Keys.VK_RIGHT_PARENTHESIS),
+                    entry('$', Keys.VK_DOLLAR),
             entry('*', Keys.VK_ASTERISK), entry('<', Keys.VK_LESS), entry('>', Keys.VK_GREATER), entry('&', Keys.VK_AMPERSAND),
             entry('"', Keys.VK_QUOTEDBL), entry('#', Keys.VK_NUMBER_SIGN), entry('+', Keys.VK_PLUS), entry('_', Keys.VK_UNDERSCORE),
             entry('^', Keys.VK_CIRCUMFLEX), entry('@', Keys.VK_AT), entry('{', Keys.VK_BRACELEFT), entry('}', Keys.VK_BRACERIGHT));
@@ -200,13 +200,13 @@ final class GdxInput extends Keyboard {
         return PLACES.getOrDefault(key, 0);
     }
 
-    /** The pointer, from the window's pixels to the view's (fullscreen: the frame scaled with black bars, 5.2.6). */
+    /** The pointer, from the window's pixels to the view's (fullscreen: the frame scaled with black bars). */
     private void move(int x, int y, boolean dragging) {
         int[] v = GdxGame.view(x, y);
         mouse.moveTo(v[0], v[1], dragging);
     }
 
-    /** Called once at the start of every step, like the Swing game's handlers. */
+    /** Called once at the start of every step. */
     void beginStep() {
         beginFrame();
         mouse.beginFrame();

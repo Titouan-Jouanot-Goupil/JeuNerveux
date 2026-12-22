@@ -5,11 +5,10 @@ import java.io.FileOutputStream;
 import java.util.Random;
 
 /**
- * The game's theme, a small chiptune made in code (4.20.17, the user, GitHub #26 "make new music", answer "start with
- * small chiptune"): 16 bars in A minor at 132 beats a minute (about 29 s, looped), four channels like an old console:
- * a pulse-wave lead, a thin pulse arpeggio of the chords, a triangle bass and noise drums. Rendered once to 16-bit PCM.
- * Dev: {@code java -cp core/build/classes/java/main com.example.app.Chiptune out.wav} writes it to a file. Since 5.2.5 a rule of
- * the core (no Java sound): Swing plays it with a Clip (Sound), libGDX with an AudioDevice (GdxMusic).
+ * The game's theme, a small chiptune made in code: 16 bars in A minor at 132 beats a minute (about 29 s, looped), four channels
+ * like an old console: a pulse-wave lead, a thin pulse arpeggio of the chords, a triangle bass and noise drums. Rendered once
+ * to 16-bit PCM; the platform plays it (gdx.GdxMusic). Dev: {@code java -cp <the jar> com.example.app.Chiptune out.wav} writes
+ * it to a file.
  */
 public final class Chiptune {
 

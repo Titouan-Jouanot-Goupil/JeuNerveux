@@ -1,8 +1,8 @@
 package editors.settings;
 
-import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 import editors.common.Help;
+import editors.common.OpenFiles;
 import editors.common.Play;
 
 import javax.swing.AbstractAction;
@@ -22,16 +22,18 @@ import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Settings editor: a {@code .properties} file whose comment lines describe its settings (see {@link Settings}), shown
- * as a form, a tab per group, with a widget per type ({@link SettingsPanel}).
+ * Settings editor: a {@code.properties} file whose comment lines describe its settings (see {@link Settings}), shown as a form,
+ * a tab per group, with a widget per type ({@link SettingsPanel}).
  * <pre>
  *   java -jar settings-editor.jar &lt;config.properties&gt;                      the editor
  *   java -jar settings-editor.jar &lt;config.properties&gt; --list               every setting: group, key, type, value
@@ -77,7 +79,7 @@ public final class SettingsEditor {
         });
     }
 
-    /** --list or --set key=value ... on a settings file; the exit code (0 done, 1 a value refused, 2 a wrong option). */
+    /** --list or --set key=value... on a settings file; the exit code (0 done, 1 a value refused, 2 a wrong option). */
     public static int headless(Path file, List<String> args) throws Exception {
         Settings s = Settings.read(file);
         if (args.getFirst().equals("--list")) {
@@ -167,8 +169,8 @@ public final class SettingsEditor {
                 }
             }
         });
-        // the help beside the form (5.4.10): the window wider by the help's width, so the form keeps its room
-        frame.setSize(Math.min(980 + (help.shown() ? 400 : 0), java.awt.Toolkit.getDefaultToolkit().getScreenSize().width - 40), 760);
+        // the help beside the form: the window wider by the help's width, so the form keeps its room
+        frame.setSize(Math.min(980 + (help.shown() ? 400 : 0), Toolkit.getDefaultToolkit().getScreenSize().width - 40), 760);
         frame.setLocationRelativeTo(null);
         title();
         if (!Boolean.getBoolean("editors.offscreen")) {
@@ -197,10 +199,10 @@ public final class SettingsEditor {
         }
     }
 
-    /** The Play button (5.4.8): saves, then starts the project's program on the saved file (play.command). */
+    /** The Play button: saves, then starts the project's program on the saved file (play.command). */
     private void play() {
         if (save()) {
-            Play.start(config, java.util.Map.of("file", panel.file().toString(), "name", panel.file().getFileName().toString()),
+            Play.start(config, Map.of("file", panel.file().toString(), "name", panel.file().getFileName().toString()),
                     status::setText);
         }
     }

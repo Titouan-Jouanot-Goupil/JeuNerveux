@@ -13,7 +13,7 @@ public interface Screen {
     default void onEnter() {
     }
 
-    /** The world it shows, or null (5.2.3: a platform frees that world's pictures once no screen shows it). */
+    /** The world it shows, or null (a platform frees that world's pictures once no screen shows it). */
     default World world() {
         return null;
     }

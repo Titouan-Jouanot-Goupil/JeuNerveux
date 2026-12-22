@@ -1,5 +1,6 @@
 package com.example.app.game.bots;
 
+import com.example.app.core.Action;
 import com.example.app.core.Rgb;
 import com.example.app.game.Achievements;
 import com.example.app.game.Army;
@@ -8,6 +9,7 @@ import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
@@ -36,7 +38,7 @@ public final class Diplomacy {
     public static final double ALLIANCE_SECONDS = 300, HIRE_SECONDS = 300, AVOID_SECONDS = 240;
     /** Shamans closer than this (tiles) notice each other (attacks, offers, challenges). */
     public static final double ENCOUNTER_TILES = 20;
-    /** The player talks to a rival shaman closer than this (tiles; 5.1.0, was the desktop's TalkPanel.REACH_TILES). */
+    /** The player talks to a rival shaman closer than this (tiles; was the desktop's TalkPanel.REACH_TILES). */
     public static final double TALK_TILES = 5;
     public static final double DECIDE_SECONDS = 1;
     private static final Rgb ALLY = Rgb.of(130, 230, 140), DANGER = Rgb.of(255, 110, 90),
@@ -70,9 +72,9 @@ public final class Diplomacy {
 
     public Diplomacy(World w) {
         this.w = w;
-        java.util.Arrays.fill(hiredBy, -1);
-        java.util.Arrays.fill(huntOrder, -1);
-        java.util.Arrays.fill(challenged, -1);
+        Arrays.fill(hiredBy, -1);
+        Arrays.fill(huntOrder, -1);
+        Arrays.fill(challenged, -1);
     }
 
     // ------------------------------------------------------------------ state
@@ -147,11 +149,10 @@ public final class Diplomacy {
     }
 
     /**
-     * 4.11.1: bot l's army fell in its fight with rival bot v close by: like the loser of a duel far away, it is beaten
-     * and the fight is over. Their war ends (a grudge too: revenge taken, or given up), l keeps away from v for 4
-     * minutes and neither picks a fight with the other as long. Live shamans run once their creatures fall, so two
-     * rivals of the same strength fought on for 30 minutes and neither grew; far away the first duel settles it. Fights
-     * with the player are not settled this way.
+     * Bot l's army fell in its fight with rival bot v close by: like the loser of a duel far away, it is beaten and the fight
+     * is over. Their war ends (a grudge too: revenge taken, or given up), l keeps away from v for 4 minutes and neither picks a
+     * fight with the other as long. Live shamans run once their creatures fall, so two rivals of the same strength fought on
+     * for 30 minutes and neither grew; far away the first duel settles it. Fights with the player are not settled this way.
      */
     public void beaten(int l, int v) {
         if (!valid(l, v) || l == Unit.TEAM_PLAYER || v == Unit.TEAM_PLAYER || !hostile(l, v)) {
@@ -429,8 +430,7 @@ public final class Diplomacy {
             }
             w.event((target != null ? target.name + " fell: " : "") + b.name + "'s job is done", ALLY);
             huntOrder[t] = -1;
-            // 4.20.9 (the user, #9 "mercenary when done are no longer allies -> neutral"): the job done, the contract ends at
-            // once (it used to run out its 5 minutes as an ally)
+            // The job done, the contract ends at once
             if (hiredBy[t] >= 0) {
                 System.out.printf("[BOT] %s's contract with %s ends: job done%n", b.name, name(hiredBy[t]));
                 hiredUntil[t] = 0;
@@ -522,7 +522,7 @@ public final class Diplomacy {
         }
     }
 
-    /** A shaman with no army starts no fight (4.11.0): a level-1 duel only throws away both starts. */
+    /** A shaman with no army starts no fight: a level-1 duel only throws away both starts. */
     private static boolean armed(BotShaman b) {
         return b.armySize() > 0;
     }
@@ -602,7 +602,7 @@ public final class Diplomacy {
         }
         if (o == Unit.TEAM_PLAYER) {
             offerUntil[b.team] = w.time + 30;
-            b.say(line + " [" + w.gc.input.name(com.example.app.core.Action.TALK) + "]");
+            b.say(line + " [" + w.host.input.name(Action.TALK) + "]");
             System.out.printf("[BOT] %s offers the player an alliance%n", b.name);
             return;
         }
@@ -644,7 +644,8 @@ public final class Diplomacy {
         makePeace(merc, by);
         allyUntil[merc][by] = allyUntil[by][merc] = hiredUntil[merc];
         System.out.printf(Locale.ROOT, "[BOT] %s hires %s for %.0f gold%n", name(by), name(merc), gold);
-        w.event(by == Unit.TEAM_PLAYER ? name(merc) + " works for you for 5 minutes" : name(by) + " hired " + name(merc), by == Unit.TEAM_PLAYER ? ALLY : NEWS);
+        w.event(by == Unit.TEAM_PLAYER ? name(merc) + " works for you for 5 minutes"
+                : name(by) + " hired " + name(merc), by == Unit.TEAM_PLAYER ? ALLY : NEWS);
     }
 
     // ------------------------------------------------------------------ the player's talk panel
@@ -680,8 +681,8 @@ public final class Diplomacy {
     }
 
     /**
-     * The player hires mercenary bot b, to guard him (target -1) or to hunt rival side target across the map for the
-     * 5 minutes (4.9.0): it takes that job only against a shaman weaker than itself.
+     * The player hires mercenary bot b, to guard him (target -1) or to hunt rival side target across the map for the 5 minutes:
+     * it takes that job only against a shaman weaker than itself.
      */
     public String playerHires(BotShaman b, int target) {
         int t = b.team;
@@ -808,8 +809,8 @@ public final class Diplomacy {
             // Self-defence fights only last while the enemy is close; grudges and declared attacks go further
             boolean chase = grudge[t][o] || hostileUntil[t][o] - w.time > DEFEND_SECONDS;
             if (b.armySize() == 0 || b.power() < power(o) * 0.8) {
-                // 4.11.1: with no army, or much weaker, it does not go after its enemy (it rebuilds first; it still
-                // defends itself close by): a vengeful bot chased its foe alone for 20 minutes, beaten back again and again
+                // With no army, or much weaker, it does not go after its enemy (it rebuilds first; it still defends itself
+                // close by): a vengeful bot chased its foe alone for 20 minutes, beaten back again and again
                 chase = false;
             }
             double d = tilesBetween(t, o);

@@ -1,9 +1,12 @@
 package com.example.app.game;
 
+import com.example.app.core.Art;
+
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
@@ -16,7 +19,7 @@ import java.util.Map;
 public final class SkyArt {
 
     /** Flap frames in a cycle; frame GLIDE is the glide pose. */
-    public static final int FLAP_FRAMES = com.example.app.core.Art.FLAP_FRAMES, GLIDE = com.example.app.core.Art.GLIDE;
+    public static final int FLAP_FRAMES = Art.FLAP_FRAMES, GLIDE = Art.GLIDE;
     /** Ground poses (the rules' numbers, Merchants). */
     public static final int STAND = Merchants.STAND, PECK = Merchants.PECK, HOP = Merchants.HOP, FLAP = Merchants.FLAP;
 
@@ -26,7 +29,7 @@ public final class SkyArt {
             {0xB4532A, 0xF2C27A, 0x5A2E1A, 0xF2C230, 0x6A4A30},
             {0xEFEBE0, 0xFFFFFF, 0x2A2A2E, 0xF4A62A, 0x3A3A3A},
             {0xF0F2F4, 0xFFFFFF, 0x46505E, 0xF0C850, 0xC8A090},
-            // 4.20.62: the Ash Ravens (armor and staves, zones 7-10), drawn with the finches' shape
+            // The Ash Ravens (armor and staves, zones 7-10), drawn with the finches' shape
             {0x2E2A30, 0x4A4250, 0x1A161C, 0xE8642A, 0x3A3036},
     };
     /** Canvas size (small pixels) in flight and on the ground. */
@@ -80,7 +83,7 @@ public final class SkyArt {
     // ------------------------------------------------------------------ ASHBORN PHOENIX
 
     /** Phoenix flap frames in a cycle; frame PHOENIX_GLIDE is its glide pose. */
-    public static final int PHOENIX_FRAMES = com.example.app.core.Art.PHOENIX_FRAMES, PHOENIX_GLIDE = com.example.app.core.Art.PHOENIX_GLIDE;
+    public static final int PHOENIX_FRAMES = Art.PHOENIX_FRAMES, PHOENIX_GLIDE = Art.PHOENIX_GLIDE;
     /** Main, light, dark, accent (feather tips, crest), flame yellow. */
     private static final int[] PHX = {0xE04818, 0xFFA030, 0x801808, 0xFFF0A0, 0xFFD040};
     private static final int PHOENIX_CANVAS = 40;
@@ -282,7 +285,7 @@ public final class SkyArt {
     /** A one-pixel dot (canvas units are normalized: one pixel = 1/c). */
     private static void dot(Graphics2D g, double x, double y) {
         double p = 1 / g.getTransform().getScaleX();
-        g.fill(new java.awt.geom.Rectangle2D.Double(Math.floor(x / p) * p, Math.floor(y / p) * p, p, p));
+        g.fill(new Rectangle2D.Double(Math.floor(x / p) * p, Math.floor(y / p) * p, p, p));
     }
 
     // ------------------------------------------------------------------ GROUND

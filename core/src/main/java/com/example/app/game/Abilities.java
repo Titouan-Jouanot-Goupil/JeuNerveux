@@ -26,9 +26,9 @@ public final class Abilities {
     public static final double WAR_CRY_TIME = 6;
     public static final double BOLT_RADIUS_TILES = 3;
     /**
-     * 4.15.0 (the user): every enemy in the blast takes this share of the caster's own max health (150K health: 15K
-     * damage), bosses too; the caster takes nothing. It grows with levels and Vitality, like the shaman's health. Was
-     * 4 x the shaman's damage + 8% of each creature's max health (2% on bosses).
+     * Every enemy in the blast takes this share of the caster's own max health (150K health: 15K damage), bosses too; the
+     * caster takes nothing. It grows with levels and Vitality, like the shaman's health. Was 4 x the shaman's damage + 8% of
+     * each creature's max health (2% on bosses).
      */
     public static final double BOLT_SHAMAN_HP_SHARE = 0.10;
 
@@ -83,7 +83,7 @@ public final class Abilities {
             case WAR_CRY -> {
                 buff(army.minions);
                 buff(army.heroes);
-                // 4.20.8 (the user, #16): a second, golden shockwave and a burst on every creature it fires up
+                // A second, golden shockwave and a burst on every creature it fires up
                 w.effects.ring(p.x, p.y, 8, w.ts * 5, CRY, 0.6);
                 w.effects.ring(p.x, p.y, 4, w.ts * 3.2, CRY_GOLD, 0.45);
                 for (Unit u : army.minions) {

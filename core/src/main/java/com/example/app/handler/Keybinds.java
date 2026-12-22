@@ -5,6 +5,7 @@ import com.example.app.core.Keys;
 import com.example.app.game.SaveData;
 import com.example.app.utils.SafeFile;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Properties;
@@ -29,7 +30,7 @@ public final class Keybinds {
             entry(Keys.VK_PAGE_DOWN, "Page Down"), entry(Keys.VK_ADD, "Num +"), entry(Keys.VK_SUBTRACT, "Num -"),
             entry(Keys.VK_MULTIPLY, "Num *"), entry(Keys.VK_DIVIDE, "Num /"), entry(Keys.VK_EQUALS, "="), entry(Keys.VK_MINUS, "-"));
 
-    /** Default keys of each action (the actions themselves are core.Action, 5.0.x). */
+    /** Default keys of each action (the actions themselves are core.Action). */
     private static int[] defaults(Action a) {
         return switch (a) {
             case UP -> new int[]{Keys.VK_Z, Keys.VK_W, Keys.VK_UP};
@@ -174,7 +175,7 @@ public final class Keybinds {
         return false;
     }
 
-    private static Path file() throws java.io.IOException {
+    private static Path file() throws IOException {
         return SaveData.dir().resolve(FILE);
     }
 

@@ -1,13 +1,18 @@
 package com.example.app.debug;
 
+import com.example.app.core.DevMode;
 import com.example.app.core.UiFile;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Balance;
+import com.example.app.game.EndlessMode;
+import com.example.app.game.TitleMode;
 import com.example.app.game.World;
 import com.example.app.screen.App;
 import com.example.app.tile.TileManager;
 import com.example.app.tile.TileMap;
+import com.example.app.utils.FileUtils;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
@@ -20,15 +25,13 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
- * Debug mode: a save in one of the editors shows in the running game, without restarting it (5.4.2,
- * FEATURE-LIVE-EDITORS.md; the user: "Can the editor edit the game and the debug play be updated dynamically ?", "Yes,
- * all four", "Is there possibility to make the debug play update almost seemlessly ?").
+ * Debug mode: a save in one of the editors shows in the running game, without restarting it.
  * <p>
- * A daemon thread looks every half second at the time and size of each watched file of the project (its
- * src/main/resources, or the file a -Djn.* switch names). A changed file is read once its time and size have not moved
- * between two looks, so a file being written is never read half way; it is read and parsed on that thread, and what was
- * read is applied by the game thread between two steps ({@link #step}), so a frame only pays for the apply. A file that
- * cannot be read or parsed leaves the game as it is and says why ({@code [LIVE] ...}).
+ * A daemon thread looks every half second at the time and size of each watched file of the project (its src/main/resources, or
+ * the file a -Djn.* switch names). A changed file is read once its time and size have not moved between two looks, so a file
+ * being written is never read half way; it is read and parsed on that thread, and what was read is applied by the game thread
+ * between two steps ({@link #step}), so a frame only pays for the apply. A file that cannot be read or parsed leaves the game
+ * as it is and says why ({@code [LIVE]...}).
  * <p>
  * Started the first time a step runs with the debug mode available (-Djn.dev=true, which gradlew run sets, or the secret
  * keys), and only when a project file is found: a player's jar has no watcher thread.
@@ -51,8 +54,8 @@ public final class LiveFiles {
     private static App app;
     private static Thread thread;
     /**
-     * After a file is applied, the longest time between two steps in the next second, reported (EDIT-07, the user: "will
-     * the debug mode be laggy ?"): what the save cost the frames, measured where the player sees it.
+     * After a file is applied, the longest time between two steps in the next second, reported: what the save cost the frames,
+     * measured where the player sees it.
      */
     private static long lastStep, watchUntil, secondStart;
     private static double longestMs, beforeMs, secondMax, lastSecondMax;
@@ -82,23 +85,9 @@ public final class LiveFiles {
     }
 
     /**
-     * The project's src/main/resources, seen from the game's folder or its parent; null outside the project. Known by its
-     * creatures.csv: desktop-gdx has a src/main/resources of its own (the fonts), taken for the project's until 5.4.19.
-     */
-    public static Path resources() {
-        for (String dir : new String[]{"src/main/resources", "../src/main/resources"}) {
-            Path p = Path.of(dir);
-            if (Files.isRegularFile(p.resolve("creatures.csv"))) {
-                return p;
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Debug mode, at the start (App.begin, no autopilot): an editor's Play button (5.4.8) opens what it edits:
-     * {@code -Djn.play=adventure} (the world map, the species), {@code endless}, {@code title}, or {@code map:<name>} (the tile
-     * map editor: the title's scenery stays on the title screen, another classic map opens in Endless).
+     * Debug mode, at the start (App.begin, no autopilot): an editor's Play button opens what it edits: {@code
+     * -Djn.play=adventure} (the world map, the species), {@code endless}, {@code title}, or {@code map:<name>} (the tile map
+     * editor: the title's scenery stays on the title screen, another classic map opens in Endless).
      */
     public static void play(App game) {
         String what = System.getProperty("jn.play");
@@ -108,16 +97,16 @@ public final class LiveFiles {
         if (what.equals("adventure")) {
             game.startAdventure();
         } else if (what.equals("endless")) {
-            game.startRun(new com.example.app.game.EndlessMode());
+            game.startRun(new EndlessMode());
         } else if (what.startsWith("map:")) {
             String name = what.substring(4);
-            if (name.equals(com.example.app.game.TitleMode.MAP)) {
+            if (name.equals(TitleMode.MAP)) {
                 System.out.println("[PLAY] " + name + ": the title screen");
                 return;
             }
-            try (var in = com.example.app.utils.FileUtils.loadFile("maps", name)) {
-                game.startRun(new com.example.app.game.EndlessMode(name));
-            } catch (java.io.IOException e) {
+            try (var in = FileUtils.loadFile("maps", name)) {
+                game.startRun(new EndlessMode(name));
+            } catch (IOException e) {
                 System.out.println("[PLAY] no map " + name + " (" + e.getMessage() + "): the title screen");
                 return;
             }
@@ -126,7 +115,9 @@ public final class LiveFiles {
             return;
         }
         var tm = game.host.tileM;
-        System.out.println("[PLAY] " + what + (!what.equals("adventure") && tm != null && tm.getMapName() != null ? ": map " + tm.getMapName() + " (" + tm.getMaxWorldCol()
+        System.out.println("[PLAY] " + what
+                + (!what.equals("adventure") && tm != null && tm.getMapName() != null
+                ? ": map " + tm.getMapName() + " (" + tm.getMaxWorldCol()
                 + " x " + tm.getMaxWorldRow() + ")" : ""));
     }
 
@@ -198,23 +189,23 @@ public final class LiveFiles {
 
     /** The editors' files, then the thread (none if no file of the project was found). */
     private static void start() {
-        // The UI editor (5.3.1): colours, text sizes and what shows when
+        // The UI editor: colours, text sizes and what shows when
         Path ui = UiFile.live();
         if (ui != null) {
             watch(UiFile.FILE, ui, UiFile::read, (v, w) -> UiFile.apply(v));
         }
-        // The balance editor (5.3.2): the spawn numbers (5.4.3)
+        // The balance editor: the spawn numbers
         Path balance = project("jn.balance", Balance.FILE);
         if (balance != null) {
             watch(Balance.FILE, balance, Balance::read, (v, w) -> Balance.apply(v));
         }
-        // The balance editor: the species (5.4.4), copied into the species the game holds, their creatures rescaled; the
-        // species whose looks changed baked again in the background (5.4.5)
+        // The balance editor: the species, copied into the species the game holds, their creatures rescaled; the species whose
+        // looks changed baked again in the background
         Path creatures = project("jn.creatures", "creatures.csv");
         if (creatures != null) {
             watch("creatures.csv", creatures, AnimalType::parseLive, (rows, w) -> LiveArt.bake(AnimalType.reload(rows, w), creatures));
         }
-        // The tile map editor: the classic maps (5.4.6): the one on screen swapped at once, the others when they next open
+        // The tile map editor: the classic maps: the one on screen swapped at once, the others when they next open
         Path maps = project("jn.maps", "maps");
         if (maps != null && Files.isDirectory(maps)) {
             try (var list = Files.list(maps)) {
@@ -222,11 +213,11 @@ public final class LiveFiles {
                     String name = f.getFileName().toString();
                     watch("maps/" + name, f, TileMap::read, (map, w) -> mapSaved(name, map, w));
                 }
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 System.out.println("[LIVE] maps: cannot be listed (" + e.getMessage() + ")");
             }
         }
-        // The world map editor: Adventure's island (5.4.7), built again in the background, then swapped in, the save adapted
+        // The world map editor: Adventure's island, built again in the background, then swapped in, the save adapted
         Path world = project("jn.world", "maps/world.png");
         if (world != null) {
             watch("world.png", world, Files::readAllBytes, (bytes, w) -> LiveWorld.build(bytes));
@@ -260,8 +251,8 @@ public final class LiveFiles {
      */
     private static void mapSaved(String name, TileMap map, World w) {
         TileManager.useLive(name, map);
-        if (w != null && w.gc.tileM.shows(name)) {
-            w.gc.tileM.setTileMap(map.copy());
+        if (w != null && w.host.tileM.shows(name)) {
+            w.host.tileM.setTileMap(map.copy());
             int moved = w.unstick(40);
             System.out.println("[MAP] " + name + " read again: on screen now (" + map.getMaxCol() + " x " + map.getMaxRow() + ")"
                     + (moved > 0 ? ", " + moved + " creature" + (moved > 1 ? "s" : "") + " moved off its walls" : ""));

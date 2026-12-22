@@ -4,11 +4,12 @@ import com.example.app.core.Action;
 import com.example.app.core.Input;
 import com.example.app.core.Keys;
 
+import java.util.Arrays;
+
 /**
- * Keyboard state.
- * The platform's key events are latched and only published to the game at the start of each frame
- * ({@link #beginFrame()}), so a key tapped between two frames is never lost. Key codes are core.Keys' (Java's). Was the
- * desktop's KeyHandler until 5.2.2: the platforms feed it with {@link #press}, {@link #release} and {@link #typed}.
+ * Keyboard state. The platform's key events are latched ({@link #press}, {@link #release}, {@link #typed}) and only published
+ * to the game at the start of each frame ({@link #beginFrame()}), so a key tapped between two frames is never lost. Key codes
+ * are core.Keys' (Java's).
  */
 public class Keyboard extends Input {
 
@@ -54,9 +55,9 @@ public class Keyboard extends Input {
         rightPressed = isDown(Action.RIGHT);
     }
 
-    /** The keys that went down count for one step only: several steps in this frame (debug game speed, 4.20.44). */
+    /** The keys that went down count for one step only: several steps in this frame (debug game speed). */
     public void clearPressed() {
-        java.util.Arrays.fill(pressed, false);
+        Arrays.fill(pressed, false);
     }
 
     /** True while one of the keys of the action is held. */

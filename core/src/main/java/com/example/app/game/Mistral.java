@@ -33,7 +33,7 @@ public final class Mistral {
 
     /** True over the open sea. */
     public boolean blowsAt(double x, double y) {
-        return w.gc.tileM.isSea((int) Math.floor(x / w.ts), (int) Math.floor(y / w.ts));
+        return w.host.tileM.isSea((int) Math.floor(x / w.ts), (int) Math.floor(y / w.ts));
     }
 
     /** Wind at a world position in pixels a second, or null away from the open sea. */
@@ -84,7 +84,7 @@ public final class Mistral {
             if (count >= MAX_STREAKS) {
                 continue;
             }
-            double x = camX + Math.random() * w.gc.screenWidth, y = camY + Math.random() * w.gc.screenHeight;
+            double x = camX + Math.random() * w.host.screenWidth, y = camY + Math.random() * w.host.screenHeight;
             if (!blowsAt(x, y)) {
                 continue;
             }

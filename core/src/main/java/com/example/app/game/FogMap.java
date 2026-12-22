@@ -6,6 +6,7 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.function.IntConsumer;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -14,9 +15,8 @@ import java.util.zip.InflaterInputStream;
  * {@link #CELL} x {@link #CELL} tiles. Kept per save slot (a small compressed file next to the save) and
  * tied to the world it was explored on: a new world picture starts a new fog.
  * <p>
- * Three states (4.20.15, the user, GitHub #25: "Black: unexplored; transparent: almost explored, bigger area than the
- * explored, you can view interest points in this transparent fog of war; removed: actually the explored map", the band
- * "3 times the range"): explored within {@link #VISION} tiles of the shaman, glimpsed within {@link #GLIMPSE} tiles.
+ * Three states (the band "3 times the range"): explored within {@link #VISION} tiles of the shaman, glimpsed within {@link
+ * #GLIMPSE} tiles.
  */
 public final class FogMap {
 
@@ -24,7 +24,7 @@ public final class FogMap {
     public static final int CELL = 4;
     /** Tiles seen around the shaman (a bit more than half a screen). */
     public static final double VISION = 18;
-    /** Tiles glimpsed around the shaman: the see-through fog, 3 times the sight (4.20.15, #25). */
+    /** Tiles glimpsed around the shaman: the see-through fog, 3 times the sight. */
     public static final double GLIMPSE = VISION * 3;
 
     private static final int MAGIC = 0x4A4E4647; // "JNFG": explored cells only (before 4.20.15)
@@ -72,8 +72,8 @@ public final class FogMap {
     }
 
     /**
-     * Debug mode, a world.png saved while the game runs (5.4.7, the user: "Adapt the save"): this explored map on another
-     * island, explored and glimpsed where its cells are inside both, dark elsewhere.
+     * Debug mode, a world.png saved while the game runs: this explored map on another island, explored and glimpsed where its
+     * cells are inside both, dark elsewhere.
      */
     public FogMap movedTo(int tileCols, int tileRows, String newWorldId) {
         FogMap f = new FogMap(tileCols, tileRows, newWorldId);
@@ -97,7 +97,7 @@ public final class FogMap {
         return mark(bits, tileX, tileY, radius);
     }
 
-    /** Glimpse every cell whose center is within `radius` tiles of (tileX, tileY): the see-through fog (#25). */
+    /** Glimpse every cell whose center is within `radius` tiles of (tileX, tileY): the see-through fog. */
     public boolean glimpse(double tileX, double tileY, double radius) {
         return mark(glimpsed, tileX, tileY, radius);
     }
@@ -147,8 +147,8 @@ public final class FogMap {
     }
 
     /**
-     * Fog saved before 4.20.15 knew only the explored cells: the glimpsed band is rebuilt around them, as far beyond
-     * them as the shaman glimpses beyond what it sees ({@link #GLIMPSE} - {@link #VISION} tiles).
+     * Fog of an old save, which knew only the explored cells: the glimpsed band is rebuilt around them, as far beyond them as
+     * the shaman glimpses beyond what it sees ({@link #GLIMPSE} - {@link #VISION} tiles).
      */
     private void glimpseAroundExplored() {
         int reach = (int) Math.round((GLIMPSE - VISION) / CELL), reach2 = reach * reach;
@@ -185,7 +185,7 @@ public final class FogMap {
     }
 
     /** Hands the cells revealed or glimpsed since the last call to `sink` (cell index = cx + cy * cols). False if too many to list. */
-    public boolean drainFresh(java.util.function.IntConsumer sink) {
+    public boolean drainFresh(IntConsumer sink) {
         boolean ok = !freshOverflow;
         if (ok) {
             for (int i = 0; i < freshCount; i++) {

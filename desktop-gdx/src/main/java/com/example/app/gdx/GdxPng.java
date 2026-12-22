@@ -11,10 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * The rules' PNG files on libGDX (5.2.4, in place of the desktop's ImageIO): the world picture the world is built from,
- * the world's overview for the minimap. Colours as Java's getRGB gives them (0xAARRGGBB; a picture without alpha is
- * opaque); written without alpha, as the desktop writes them. A command without the game's window (WorldBuilder from the
- * game's jar, the world map editor's check: core.Pixels.png) loads libGDX's natives first (5.4.0).
+ * The rules' PNG files on libGDX (in place of the desktop's ImageIO): the world picture the world is built from, the world's
+ * overview for the minimap. Colours as Java's getRGB gives them (0xAARRGGBB; a picture without alpha is opaque); written
+ * without alpha, as the desktop writes them. A command without the game's window (WorldBuilder from the game's jar, the world
+ * map editor's check: core.Pixels.png) loads libGDX's natives first.
  */
 final class GdxPng implements Pixels.Png {
     @Override

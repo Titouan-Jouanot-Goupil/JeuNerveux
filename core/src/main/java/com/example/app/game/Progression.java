@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import java.util.Arrays;
+
 /**
  * The species ladder and the expected progression through the 10 zones, shared by the game and the balance
  * simulator.
@@ -7,10 +9,10 @@ package com.example.app.game;
  *   <li>Every species sits on a <b>rung</b>, a measure of power: one rung up doubles it. Power is {@link #power}: the
  *   square root of the health times the damage per second, so health and damage both grow by {@link #RUNG_STAT} per
  *   rung (each role keeps its own split, see AnimalType).</li>
- *   <li>4.16.0, the user's new ladder: inside a zone each species is a little stronger than the one before it
- *   ({@link #stepPower}; since 5.4.17 one step a zone, {@link #zoneStep}, x1.6 in zone 1 to x3.9 in zone 10); the zone's weakest
- *   species is the same step above the zone before's strongest.
- *   Elites, mini bosses and the boss sit above the zone's top (see AnimalType.layout).</li>
+ *   <li>4.16.0, the user's new ladder: inside a zone each species is a little stronger than the one before it ({@link
+ *   #stepPower}; one step a zone, {@link #zoneStep}, x1.6 in zone 1 to x3.9 in zone 10); the zone's weakest species is the same
+ *   step above the zone before's strongest. Elites, mini bosses and the boss sit above the zone's top (see
+ *   AnimalType.layout).</li>
  *   <li>The shaman enters zone z around level {@link #entryLevel(int)}; levels only raise his health (it follows
  *   the rung he is expected to fight) and the army size.</li>
  * </ul>
@@ -22,7 +24,7 @@ public final class Progression {
     /** Hp and damage gained per rung: sqrt(m) x m = 2, so the power (sqrt(health) x damage per second) doubles. */
     public static final double RUNG_STAT = Math.pow(2, 2.0 / 3);
 
-    /** Power of a creature (since 4.0.0): the square root of its health times its damage per second. */
+    /** Power of a creature: the square root of its health times its damage per second. */
     public static double power(double hp, double dps) {
         return Math.sqrt(hp) * dps;
     }
@@ -43,11 +45,10 @@ public final class Progression {
     }
 
     /**
-     * Power of each species of zone z over the one before it, the zone's weakest over the zone before's strongest too (5.4.17, the user,
-     * asked why zone 1 was the slowest zone: « It should be harder and harder », « And the start easy », "I want 24h to reach dragpn and
-     * kill it", "you can tune anything ... The old constraints are gone"): small steps in zone 1, where a small army must grow by levels,
-     * up to x3.9 in zone 10. x3 everywhere before (the user: zones 1-2 in 4.20.36, zones 3-10 in 4.20.55). A big army climbs any of these
-     * steps by taming small packs, so the later zones' pace comes from their guards (AnimalType.GUARD_POWER).
+     * Power of each species of zone z over the one before it, the zone's weakest over the zone before's strongest too: each
+     * zone is harder than the one before, with an easy start. Small steps in zone 1, where a small army must grow by levels, up
+     * to x3.9 in zone 10. A big army climbs any of these steps by taming small packs, so the later zones' pace comes from their
+     * guards (AnimalType.GUARD_POWER).
      */
     private static final double[] ZONE_STEPS = {1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9};
 
@@ -81,7 +82,7 @@ public final class Progression {
 
     static {
         int[] defaults = new int[ZONES];
-        java.util.Arrays.fill(defaults, 10);
+        Arrays.fill(defaults, 10);
         setZoneSizes(defaults);
     }
 
@@ -187,10 +188,10 @@ public final class Progression {
     }
 
     /**
-     * The species of the Companions camp upgrade, one creature a rank at a run's start (4.20.56, the user, #19 "start with
-     * +1 tamed creature useless", chose "Match your level"): at the zone 1 start the strongest zone 1 species a shaman of
-     * this level is expected to have met ({@link #levelAtRung}: the mouse at level 1, the rabbit at 3, the mole from 4.6;
-     * always the mouse before), at a waystone (zone > 0) the zone before's strongest. Rivals the same.
+     * The species of the Companions camp upgrade, one creature a rank at a run's start, chosen to match the shaman's level: at
+     * the zone 1 start the strongest zone 1 species a shaman of this level is expected to have met ({@link #levelAtRung}: the
+     * mouse at level 1, the rabbit at 3, the mole from 4.6), at a waystone (zone > 0) the zone before's strongest. Rivals the
+     * same.
      */
     public static AnimalType startCompanion(int zone, int level) {
         if (zone > 0) {
@@ -214,14 +215,14 @@ public final class Progression {
     }
 
     /**
-     * Shaman health multiplier of a level: it follows the creatures' damage one level behind (4.1.0: level L has the
-     * health level L-1 had before; levels 1 and 2 share the base health).
+     * Shaman health multiplier of a level: it follows the creatures' damage one level behind (levels 1 and 2 share the base
+     * health).
      */
     public static double shamanHpMul(int level) {
         return rungMul(rungAtLevel(level - HP_LAG));
     }
 
-    /** Test switch (4.14.0, -Djn.hpLag=0): the shaman's health of its own level instead of the level before. */
+    /** Test switch (-Djn.hpLag=0): the shaman's health of its own level instead of the level before. */
     static final int HP_LAG = Integer.getInteger("jn.hpLag", 1);
 
     /** Level of a run started at the entrance of zone z (waystone), and the expected level when entering it. */

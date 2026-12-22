@@ -6,7 +6,7 @@ import com.example.app.game.World;
 
 import java.util.ArrayList;
 
-/** A live rival's shaman steps out of the way of shots (4.14.0). */
+/** A live rival's shaman steps out of the way of shots. */
 final class BotDodge {
 
     private final BotShaman b;
@@ -15,7 +15,7 @@ final class BotDodge {
         this.b = b;
     }
 
-    /** Its shaman steps aside from foe shots, which fly straight since 4.14.0 (-Djn.dodge=false to test without). */
+    /** Its shaman steps aside from foe shots, which fly straight (-Djn.dodge=false to test without). */
     static final boolean DODGE = !"false".equals(System.getProperty("jn.dodge"));
     /** Shots looked at: within this many tiles, and their course over the next DODGE_HORIZON seconds. */
     private static final double DODGE_TILES = 7, DODGE_HORIZON = 0.9;

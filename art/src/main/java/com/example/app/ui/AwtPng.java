@@ -8,7 +8,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Path;
 
-/** The desktop's PNG files for the rules (5.0.x, phone port step 1f): ImageIO, as the world builder used it before. */
+/** The desktop's PNG files for the rules: ImageIO, as the world builder used it before. */
 public final class AwtPng implements Pixels.Png {
     @Override
     public Pixels read(byte[] png) throws IOException {

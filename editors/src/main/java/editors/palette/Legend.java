@@ -8,7 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** The colours a picture may use and what each means, from the config's color.1, color.2, ... lines ("RRGGBB Name"). */
+/** The colours a picture may use and what each means, from the config's color.1, color.2,... lines ("RRGGBB Name"). */
 final class Legend {
 
     record Entry(int rgb, String name) {

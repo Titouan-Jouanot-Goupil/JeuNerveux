@@ -15,15 +15,15 @@ import java.util.ArrayList;
  */
 public class WorldBuildScreen implements Screen {
 
-    private final App gc;
+    private final App app;
     private volatile String step = "Preparing";
     private volatile double fraction;
     private volatile boolean done;
     private volatile String error;
     private double time;
 
-    public WorldBuildScreen(App gc) {
-        this.gc = gc;
+    public WorldBuildScreen(App app) {
+        this.app = app;
         Thread t = new Thread(() -> {
             try {
                 WorldStore.buildWorld((what, f) -> {
@@ -45,21 +45,21 @@ public class WorldBuildScreen implements Screen {
         time += dt;
         if (done) {
             done = false;
-            gc.startRun(new AdventureMode());
+            app.startRun(new AdventureMode());
         }
     }
 
     @Override
     public void draw(Gfx g) {
-        int w = gc.screenWidth, h = gc.screenHeight;
+        int w = app.screenWidth, h = app.screenHeight;
         g.setGradient(0, 0, Rgb.of(20, 26, 40), 0, h, Rgb.of(40, 30, 24));
         g.fillRect(0, 0, w, h);
         Ui.textCentered(g, "Building the world", w / 2, h / 2 - 60, TextStyle.H1, Ui.GOLD);
         if (error != null) {
             Ui.textCentered(g, "The world could not be built:", w / 2, h / 2, TextStyle.BODY, Rgb.of(255, 120, 110));
             Ui.textCentered(g, error, w / 2, h / 2 + 24, TextStyle.SMALL, Ui.TEXT);
-            if (Ui.button(g, gc.keyH, w / 2 - 100, h / 2 + 60, 200, 40, "Back", true)) {
-                gc.showTitle();
+            if (Ui.button(g, app.keyH, w / 2 - 100, h / 2 + 60, 200, 40, "Back", true)) {
+                app.showTitle();
             }
             return;
         }

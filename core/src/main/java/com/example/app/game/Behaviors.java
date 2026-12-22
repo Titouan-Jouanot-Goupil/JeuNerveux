@@ -2,8 +2,10 @@ package com.example.app.game;
 
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
+import com.example.app.core.Text;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 
 /**
  * Creature behaviors (creatures.csv "behavior" column). They work for both teams, so tamed creatures keep them:
@@ -30,7 +32,7 @@ public final class Behaviors {
     static final double PROJECTILE_SPEED = 7.5;     // tiles per second
     public static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_SPEED = 3.2, DASH_DMG = 1.6;
     static final double DASH_COOLDOWN = 5;
-    /** Public for the balance simulator (4.17.0: it counts the boss slam, summons and charge). */
+    /** Public for the balance simulator (it counts the boss slam, summons and charge). */
     public static final double BOSS_DASH_COOLDOWN = 4;
     static final double POISON_TIME = 4, POISON_SHARE = 0.125;     // dps = hit damage x share
     // Healers: a light heal (the army only really heals with Rally); public for the balance simulator
@@ -63,7 +65,7 @@ public final class Behaviors {
     final int ts;
 
     public final ArrayList<Projectile> projectiles = new ArrayList<>();
-    /** Test counters (autopilot [SHOTS] line): damage shots fired and hits, all and at shamans (4.14.0). */
+    /** Test counters (autopilot [SHOTS] line): damage shots fired and hits, all and at shamans. */
     public long shots, hits, shamanShots, shamanHits;
     private final ArrayList<Unit> scratch = new ArrayList<>();
     private final ArrayList<Unit> expired = new ArrayList<>();
@@ -132,7 +134,8 @@ public final class Behaviors {
             case CHARGER -> charge(u, t, hasTarget);
             case SUMMONER -> {
                 if (hasTarget && u.combatTimer < 6) {
-                    summon(u, u.boss ? BOSS_SUMMON_COOLDOWN : SUMMON_COOLDOWN, u.boss ? BOSS_SUMMONS_AT_ONCE + (u.enraged ? 1 : 0) : 2, u.boss ? BOSS_SUMMONS_MAX : 4);
+                    summon(u, u.boss ? BOSS_SUMMON_COOLDOWN : SUMMON_COOLDOWN, u.boss
+                            ? BOSS_SUMMONS_AT_ONCE + (u.enraged ? 1 : 0) : 2, u.boss ? BOSS_SUMMONS_MAX : 4);
                 }
             }
             case DRAGON -> dragon(u, t, hasTarget, dt, true);
@@ -174,7 +177,7 @@ public final class Behaviors {
         }
     }
 
-    /** A charge goes on until it hits or its target is gone: no time limit (the user, 2026-12-22: "the charges stay as they are"). */
+    /** A charge goes on until it hits or its target is gone: no time limit. */
     private void charge(Unit u, Unit t, boolean hasTarget) {
         if (u.charging) {
             if (!hasTarget) {
@@ -313,7 +316,8 @@ public final class Behaviors {
                     for (Unit o : scratch) {
                         if (o != v && !o.dead && extra < 2) {
                             shots++;
-                            projectiles.add(new Projectile(a, o, dmg * 0.7, ts * PROJECTILE_SPEED, c, ts * 0.16, a.type.has("venom"), false));
+                            projectiles.add(new Projectile(a, o, dmg * 0.7, ts * PROJECTILE_SPEED, c, ts * 0.16,
+                                    a.type.has("venom"), false));
                             extra++;
                         }
                     }
@@ -379,7 +383,7 @@ public final class Behaviors {
         }
         hit.removeIf(v -> v == skip || v.dead);
         if (hit.size() > max) {
-            hit.sort(java.util.Comparator.comparingDouble(v -> (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y)));
+            hit.sort(Comparator.comparingDouble(v -> (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y)));
             hit.subList(max, hit.size()).clear();
         }
         for (Unit v : hit) {
@@ -536,7 +540,7 @@ public final class Behaviors {
         p.steer(dt);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
-        if (p.life <= 0 || w.gc.tileM.isBlockedForFlyer(p.x, p.y + ts * 0.3)) {
+        if (p.life <= 0 || w.host.tileM.isBlockedForFlyer(p.x, p.y + ts * 0.3)) {
             return true;
         }
         if (p.heal) {
@@ -568,7 +572,7 @@ public final class Behaviors {
         }
         a.hp = Math.min(a.maxHp, a.hp + p.damage);
         if (Shown.is("show.heal_numbers", w)) {
-            w.effects.text(a.x, a.y - a.px, "+" + com.example.app.core.Text.num(p.damage), HEAL_COLOR);
+            w.effects.text(a.x, a.y - a.px, "+" + Text.num(p.damage), HEAL_COLOR);
         }
         return true;
     }

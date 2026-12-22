@@ -4,12 +4,17 @@ import com.example.app.core.Action;
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
+import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
- * Heads-up display shared by every mode: health, level, army, heroes, time, dash. Drawn through {@code core.Gfx} since 5.2.1
- * (phone port step 2), so every platform shows the same HUD; the desktop the same pixels as before.
+ * Heads-up display shared by every mode: health, level, army, heroes, time, dash. Drawn through {@code core.Gfx}, so every
+ * platform shows the same HUD; the desktop the same pixels as before.
  */
 public final class Hud {
 
@@ -65,12 +70,14 @@ public final class Hud {
             Unit u = roster.unitOf(t);
             boolean alive = u != null && !u.dead;
             g.drawImage(g.art().animal(t, false, Art.V_NORMAL, HERO_ROW - 4, 0), x + 8, ry + 2);
-            Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, bx - x - 36), x + 32, ry + 16, TextStyle.SMALL_BOLD, alive ? Ui.GOLD : Ui.MUTED);
+            Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, bx - x - 36), x + 32, ry + 16, TextStyle.SMALL_BOLD, alive
+                    ? Ui.GOLD : Ui.MUTED);
             if (alive) {
                 double r = u.hpRatio();
                 Ui.bar(g, bx, ry + 4, bw, 14, r, r > 0.5 ? HERO_OK : r > 0.25 ? HERO_HURT : HP, HP_BACK);
                 if (Shown.is("show.health_numbers", w)) {
-                    Ui.textCentered(g, com.example.app.core.Text.num(Math.max(0, u.hp)) + " / " + com.example.app.core.Text.num(u.maxHp), bx + bw / 2, ry + 16, TextStyle.SMALL, Ui.WHITE);
+                    Ui.textCentered(g, Text.num(Math.max(0, u.hp)) + " / " + Text.num(u.maxHp), bx + bw / 2, ry + 16,
+                            TextStyle.SMALL, Ui.WHITE);
                 }
             } else {
                 double left = roster.respawnLeft(t);
@@ -83,8 +90,8 @@ public final class Hud {
     private static void drawAbilities(Gfx g, World w) {
         int size = 52, gap = 10;
         int total = Abilities.COUNT * size + (Abilities.COUNT - 1) * gap;
-        int x0 = (w.gc.screenWidth - total) / 2;
-        int y0 = w.gc.screenHeight - size - 14;
+        int x0 = (w.host.screenWidth - total) / 2;
+        int y0 = w.host.screenHeight - size - 14;
         Abilities a = w.abilities;
         for (int i = 0; i < Abilities.COUNT; i++) {
             int x = x0 + i * (size + gap);
@@ -101,12 +108,14 @@ public final class Hud {
                 int hCd = (int) (size * a.cooldown[i] / Abilities.COOLDOWN[i]);
                 g.setColor(COOLDOWN);
                 g.fillRect(x, y0, size, hCd);
-                Ui.textCentered(g, String.valueOf((int) Math.ceil(a.cooldown[i])), x + size / 2, y0 + size / 2 + 6, TextStyle.BODY_BOLD, Ui.WHITE);
+                Ui.textCentered(g, String.valueOf((int) Math.ceil(a.cooldown[i])), x + size / 2, y0 + size / 2 + 6,
+                        TextStyle.BODY_BOLD, Ui.WHITE);
             }
             g.setStroke(2f);
             g.setColor(unlocked && a.cooldown[i] <= 0 ? c : Rgb.of(80, 80, 90));
             g.drawRoundRect(x, y0, size, size, 10, 10);
-            Ui.text(g, Ui.fit(g, w.gc.input.name(KEYS[i]), TextStyle.SMALL_BOLD, size - 6), x + 4, y0 + 14, TextStyle.SMALL_BOLD, Ui.WHITE);
+            Ui.text(g, Ui.fit(g, w.host.input.name(KEYS[i]), TextStyle.SMALL_BOLD, size - 6), x + 4, y0 + 14,
+                    TextStyle.SMALL_BOLD, Ui.WHITE);
         }
     }
 
@@ -117,9 +126,9 @@ public final class Hud {
     /** Consumable slots (keys 4, 5, 6) left of the abilities: count carried, and what is running. */
     private static void drawItems(Gfx g, World w, SaveData save) {
         int size = 40, gap = 6;
-        int abilitiesLeft = (w.gc.screenWidth - (Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10)) / 2;
+        int abilitiesLeft = (w.host.screenWidth - (Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10)) / 2;
         int x0 = abilitiesLeft - 16 - Item.SLOTS * size - (Item.SLOTS - 1) * gap;
-        int y0 = w.gc.screenHeight - size - 14;
+        int y0 = w.host.screenHeight - size - 14;
         Action[] keys = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
         for (int i = 0; i < Item.SLOTS; i++) {
             Item it = Item.ofSlot(i);
@@ -131,9 +140,10 @@ public final class Hud {
             g.setStroke(1.5f);
             g.setColor(n > 0 ? c : Rgb.of(70, 70, 80));
             g.drawRoundRect(x, y0, size, size, 8, 8);
-            Ui.text(g, w.gc.input.name(keys[i]), x + 3, y0 + 12, TextStyle.SMALL_BOLD, Ui.WHITE);
+            Ui.text(g, w.host.input.name(keys[i]), x + 3, y0 + 12, TextStyle.SMALL_BOLD, Ui.WHITE);
             Ui.textRight(g, String.valueOf(n), x + size - 3, y0 + size - 3, TextStyle.SMALL_BOLD, n > 0 ? Ui.WHITE : Ui.MUTED);
-            String running = i == 1 && w.sureTames > 0 ? "x" + w.sureTames : i == 2 && w.calmTimer > 0 ? (int) Math.ceil(w.calmTimer) + "s" : null;
+            String running = i == 1 && w.sureTames > 0 ? "x" + w.sureTames : i == 2 && w.calmTimer > 0
+                    ? (int) Math.ceil(w.calmTimer) + "s" : null;
             if (running != null) {
                 Ui.textCentered(g, running, x + size / 2, y0 - 4, TextStyle.SMALL_BOLD, ITEM_COLORS[i]);
             }
@@ -214,8 +224,8 @@ public final class Hud {
 
     /** News of the rival shamans: the last lines, bottom right above the minimap, fading after 8 s. */
     private static void drawEvents(Gfx g, World w) {
-        int y = Minimap.of(w).isWorldMap() ? 120 : w.gc.screenHeight - 232;
-        java.util.List<World.Event> list = new java.util.ArrayList<>(w.events);
+        int y = Minimap.of(w).isWorldMap() ? 120 : w.host.screenHeight - 232;
+        List<World.Event> list = new ArrayList<>(w.events);
         for (int i = list.size() - 1; i >= 0; i--) {
             World.Event e = list.get(i);
             double age = w.time - e.time();
@@ -224,25 +234,25 @@ public final class Hud {
             }
             int a = (int) (255 * Math.min(1, (10 - age) / 2));
             Rgb c = Rgb.of(e.color().red(), e.color().green(), e.color().blue(), a);
-            Ui.textRight(g, e.text(), w.gc.screenWidth - 13, y + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, a * 2 / 3));
-            Ui.textRight(g, e.text(), w.gc.screenWidth - 14, y, TextStyle.SMALL_BOLD, c);
+            Ui.textRight(g, e.text(), w.host.screenWidth - 13, y + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, a * 2 / 3));
+            Ui.textRight(g, e.text(), w.host.screenWidth - 14, y, TextStyle.SMALL_BOLD, c);
             y -= 17;
         }
     }
 
-    /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font, 5.2.1). */
+    /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font). */
     private static void drawKeys(Gfx g, World w) {
-        String panels = "[" + w.gc.input.name(Action.HEROES) + "] Heroes   [" + w.gc.input.name(Action.BESTIARY) + "] Bestiary";
-        String others = "[" + w.gc.input.name(Action.MAP) + "] Map   [" + w.gc.input.name(Action.PAUSE) + "] Pause";
+        String panels = "[" + w.host.input.name(Action.HEROES) + "] Heroes   [" + w.host.input.name(Action.BESTIARY) + "] Bestiary";
+        String others = "[" + w.host.input.name(Action.MAP) + "] Map   [" + w.host.input.name(Action.PAUSE) + "] Pause";
         String keys = panels + "   " + others;
-        int right = w.gc.screenWidth - 12, abilitiesRight = (w.gc.screenWidth + Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10) / 2;
+        int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10) / 2;
         if (g.stringWidth(TextStyle.SMALL, keys) <= right - abilitiesRight - 8) {
-            Ui.textRight(g, keys, right, w.gc.screenHeight - 12, TextStyle.SMALL, Ui.MUTED);
+            Ui.textRight(g, keys, right, w.host.screenHeight - 12, TextStyle.SMALL, Ui.MUTED);
             return;
         }
         int line = g.ascent(TextStyle.SMALL) + g.descent(TextStyle.SMALL) + 4;
-        Ui.textRight(g, panels, right, w.gc.screenHeight - 8 - line, TextStyle.SMALL, Ui.MUTED);
-        Ui.textRight(g, others, right, w.gc.screenHeight - 8, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, panels, right, w.host.screenHeight - 8 - line, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, others, right, w.host.screenHeight - 8, TextStyle.SMALL, Ui.MUTED);
     }
 
     public static void draw(Gfx g, World w) {
@@ -251,7 +261,7 @@ public final class Hud {
             return;
         }
         int x = 10, y = PANEL_Y, width = 240;
-        // Each part of the HUD shows by its rule in ui.properties (5.3.1, Shown; all always by default)
+        // Each part of the HUD shows by its rule in ui.properties (Shown; all always by default)
         if (Shown.is("show.hud_stats", w)) {
             drawStats(g, w, p, x, y, width);
         }
@@ -265,12 +275,12 @@ public final class Hud {
             drawDash(g, w);
         }
         // The order about rival shamans (Adventure with bots): a button and its key
-        int dx = 14, dy = w.gc.screenHeight - 30;
+        int dx = 14, dy = w.host.screenHeight - 30;
         Minimap map = Minimap.of(w);
         if (!w.bots.isEmpty() && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_rivals_button", w)) {
-            String k = w.gc.input.name(Action.RIVALS);
+            String k = w.host.input.name(Action.RIVALS);
             String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
-            Ui.button(g, w.gc.input, dx, dy - 52, 150, 28, label, true, () -> w.attackRivals = !w.attackRivals);
+            Ui.button(g, w.host.input, dx, dy - 52, 150, 28, label, true, () -> w.attackRivals = !w.attackRivals);
             if (w.attackRivals) {
                 g.setColor(235, 90, 80);
                 g.drawRoundRect(dx - 1, dy - 53, 151, 29, 8, 8);
@@ -294,10 +304,11 @@ public final class Hud {
     private static void drawStats(Gfx g, World w, Unit p, int x, int y, int width) {
         Ui.panel(g, x, y, width, panelH(w));
 
-        // Health: the bar only (4.20.41, the user, #43), its numbers with the debug mode's F10 (4.20.45)
+        // Health: the bar only, its numbers with the debug mode's F10
         Ui.bar(g, x + 10, y + 10, width - 20, 16, p.hpRatio(), HP, HP_BACK);
         if (Shown.is("show.health_numbers", w)) {
-            Ui.textCentered(g, com.example.app.core.Text.num(Math.max(0, p.hp)) + " / " + com.example.app.core.Text.num(p.maxHp), x + width / 2, y + 23, TextStyle.SMALL_BOLD, Ui.WHITE);
+            Ui.textCentered(g, Text.num(Math.max(0, p.hp)) + " / " + Text.num(p.maxHp), x + width / 2, y + 23,
+                    TextStyle.SMALL_BOLD, Ui.WHITE);
         }
 
         // Level and experience
@@ -316,7 +327,8 @@ public final class Hud {
             double h = w.clockHours();
             boolean night = w.isNight();
             drawSky(g, x + 18, y + 108, night);
-            Ui.text(g, String.format(java.util.Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113, TextStyle.SMALL_BOLD, Ui.TEXT);
+            Ui.text(g, String.format(Locale.ROOT, "Day %d  %02d:%02d", w.day(), (int) h, (int) ((h % 1) * 60)), x + 32, y + 113,
+                    TextStyle.SMALL_BOLD, Ui.TEXT);
             Ui.textRight(g, night ? w.mode.nightLabel() : "Day", x + width - 10, y + 113, TextStyle.SMALL, night ? NIGHT_TEXT : Ui.MUTED);
         }
 
@@ -324,7 +336,8 @@ public final class Hud {
         if (w.mode.hasEconomy()) {
             SaveData save = SaveData.get();
             int season = Weather.seasonOf(save.calendar);
-            Ui.text(g, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, TextStyle.SMALL_BOLD, WeatherRenderer.TEXT[season]);
+            Ui.text(g, Weather.NAMES[season] + ", year " + Weather.yearOf(save.calendar), x + 10, y + 131, TextStyle.SMALL_BOLD,
+                    WeatherRenderer.TEXT[season]);
             String gold = "Gold " + (int) save.gold;
             int coinX = x + width - 10 - g.stringWidth(TextStyle.SMALL_BOLD, gold) - 15;
             g.setColor(Ui.GOLD);
@@ -337,9 +350,10 @@ public final class Hud {
 
     /** Dash cooldown (bottom left). */
     private static void drawDash(Gfx g, World w) {
-        int dx = 14, dy = w.gc.screenHeight - 30;
+        int dx = 14, dy = w.host.screenHeight - 30;
         double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
         Ui.bar(g, dx, dy, 90, 10, ready, DASH, Rgb.of(30, 40, 60, 200));
-        Ui.text(g, ready >= 1 ? "Dash [" + w.gc.input.name(Action.DASH) + "]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1 ? Ui.WHITE : Ui.MUTED);
+        Ui.text(g, ready >= 1 ? "Dash [" + w.host.input.name(Action.DASH) + "]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1
+                ? Ui.WHITE : Ui.MUTED);
     }
 }

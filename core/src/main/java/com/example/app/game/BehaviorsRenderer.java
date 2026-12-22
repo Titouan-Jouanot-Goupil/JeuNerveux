@@ -3,8 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Gfx;
 
 /**
- * Drawing of {@link Behaviors} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx},
- * on every platform; FEATURE-PHONE.md).
+ * Drawing of {@link Behaviors} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md).
  */
 public final class BehaviorsRenderer {
     private BehaviorsRenderer() {

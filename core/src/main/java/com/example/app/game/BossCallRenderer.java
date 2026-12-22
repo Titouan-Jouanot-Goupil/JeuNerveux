@@ -3,10 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 
-/**
- * Drawing of {@link BossCall} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx},
- * on every platform; FEATURE-PHONE.md).
- */
+/** Drawing of {@link BossCall} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md). */
 public final class BossCallRenderer {
     private BossCallRenderer() {
     }
@@ -17,7 +14,8 @@ public final class BossCallRenderer {
             return;
         }
         Rgb c = self.at.boss() ? BossCall.BOSS : BossCall.MINI;
-        int rx = (int) self.at.radius(), ry = (int) (self.at.radius() * SpotShrines.FLAT), x = (int) self.at.x() - camX, y = (int) self.at.y() - camY;
+        int rx = (int) self.at.radius(), ry = (int) (self.at.radius() * SpotShrines.FLAT), x = (int) self.at.x() - camX,
+                y = (int) self.at.y() - camY;
         g2.setColor(c.red(), c.green(), c.blue(), 28);
         g2.fillOval(x - rx, y - ry, 2 * rx, 2 * ry);
         g2.setColor(c.red(), c.green(), c.blue(), 200);

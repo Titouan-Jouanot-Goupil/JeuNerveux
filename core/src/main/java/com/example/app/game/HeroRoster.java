@@ -1,7 +1,10 @@
 package com.example.app.game;
 
-import com.example.app.core.TextStyle;
 import com.example.app.core.Rgb;
+import com.example.app.core.TextStyle;
+
+import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
@@ -19,26 +22,19 @@ public class HeroRoster {
     public static final double RESPAWN = 30;
 
     /**
-     * Hero levels (4.20.43, the user, #40: "now i want 100 levels to reach x9 power, have to kill 10 000 species to reach level
-     * 100"; 20 levels and 694 kills before): level 0 when unlocked, each level adds strength (+8% of the tamed strength until 4.20.59)
-     * (Progression.power, as for the species). 4.20.46 (the user: "the number of creatures required killed to increase a level
-     * should be the same for every level : 100 kill to unlock one level"; each level asked for 7% more kills before): a level every
-     * KILLS_PER_LEVEL kills of the species, counted from the first one. Elites, mini bosses and bosses: 38, so 3 800 for the last
-     * level (the user chose 3 750 in 4.20.43, 37.5 a level).
-     * 4.20.59 (the user: "i want the hero leveling up to be a little quicker at the start: still 10 000 kill for max level, the
-     * amount required per level should increase like a logarithme"): level n takes kills in proportion to ln(1 + n), scaled so
-     * that level 100 still takes MAX_KILLS in all (SPECIAL_MAX_KILLS for elites, mini bosses and bosses): 19 kills for level 1,
-     * 65 for level 10, 107 for level 50, 125 for level 100; level 10 after 475 kills (1 000 before), level 50 after 4 138 (5 000).
-     * 4.20.60 (the user: "it should be faster to reach x3 power for a heroe, like only 500 kills needed, still 10 000 to reach x9
-     * power"): each level is worth less than the one before, see strength: x3 at level 10 (475 kills), x9 at level 100 (10 000).
+     * Hero levels: level 0 when unlocked, then a level every few kills of the species, counted from the first one. Level n
+     * takes kills in proportion to ln(1 + n), scaled so that level 100 takes MAX_KILLS in all (SPECIAL_MAX_KILLS for elites,
+     * mini bosses and bosses). Regular species: 19 kills for level 1, 65 for level 10, 107 for level 50, 125 for level 100;
+     * level 10 after 475 kills, level 50 after 4 138. Each level is worth less than the one before, see {@link #strength}: x3
+     * at level 10, x9 at level 100.
      */
     public static final int MAX_LEVEL = 100;
     /** Kills of its species for level 100 in all: regular species, then elites, mini bosses and bosses. */
     public static final int MAX_KILLS = 10_000, SPECIAL_MAX_KILLS = 3_800;
     public static final double MAX_STRENGTH = 9;
-    /** Strength by level grows like ln(1 + level / STRENGTH_SCALE): 15 puts x3.0 at level 10, the level 500 kills give (4.20.60). */
+    /** Strength by level grows like ln(1 + level / STRENGTH_SCALE): 15 puts x3.0 at level 10, the level 500 kills give. */
     public static final double STRENGTH_SCALE = 15;
-    /** Kills of its species a hero needs for each level 0..MAX_LEVEL, counted from the first one (4.20.59). */
+    /** Kills of its species a hero needs for each level 0..MAX_LEVEL, counted from the first one. */
     private static final int[] LEVEL_KILLS = levelKills(MAX_KILLS), SPECIAL_LEVEL_KILLS = levelKills(SPECIAL_MAX_KILLS);
 
     /** Total kills for each level: level n takes total x ln(1 + n) / (ln 2 + ln 3 + ... + ln 101). */
@@ -76,7 +72,7 @@ public class HeroRoster {
         this.w = w;
     }
 
-    /** Every species can become a hero (bosses and mini bosses too, since 3.4.0). */
+    /** Every species can become a hero (bosses and mini bosses too). */
     public static boolean canBeHero(AnimalType t) {
         return t != null;
     }
@@ -121,13 +117,13 @@ public class HeroRoster {
         if (kills >= k[MAX_LEVEL]) {
             return MAX_LEVEL;
         }
-        int i = java.util.Arrays.binarySearch(k, 1, MAX_LEVEL + 1, Math.max(0, kills));
+        int i = Arrays.binarySearch(k, 1, MAX_LEVEL + 1, Math.max(0, kills));
         return i >= 0 ? i : -i - 2;
     }
 
     /**
-     * Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL), quick at first
-     * (4.20.60): x1.25 at level 1, x2.1 at 5, x3.0 at 10, x4.9 at 25, x6.8 at 50, x9 at 100; +8% every level before.
+     * Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL), quick at
+     * first: x1.25 at level 1, x2.1 at 5, x3.0 at 10, x4.9 at 25, x6.8 at 50, x9 at 100; +8% every level before.
      */
     public static double strength(int level) {
         int l = Math.max(0, Math.min(MAX_LEVEL, level));
@@ -139,7 +135,7 @@ public class HeroRoster {
         return Progression.statMulOfPower(strength(levelOf(t, kills)));
     }
 
-    /** Debug panel (4.20.44, #39): the hero of t gets this level (0 to MAX_LEVEL) and the kills it takes; a locked one is unlocked. */
+    /** Debug panel: the hero of t gets this level (0 to MAX_LEVEL) and the kills it takes; a locked one is unlocked. */
     public void setLevel(AnimalType t, int level) {
         kills[t.ordinal()] = killsForLevel(t, Math.max(0, Math.min(MAX_LEVEL, level)));
         Unit h = units[t.ordinal()];
@@ -188,7 +184,8 @@ public class HeroRoster {
             // Adventure: a new hero joins only at a camp hut (it waits in the hero panel until then)
             boolean here = w.mode.canChangeHeroes();
             if (w.player != null) {
-                w.effects.text(w.player.x, w.player.y - w.ts * 2.2, "Hero " + t.displayName + " unlocked!" + (here ? "" : " Deploy it at a camp hut"),
+                w.effects.text(w.player.x, w.player.y - w.ts * 2.2,
+                        "Hero " + t.displayName + " unlocked!" + (here ? "" : " Deploy it at a camp hut"),
                         GOLD, HERO_UNLOCKED, here ? 2.5 : 3.5);
             }
             if (here && deployedCount() < MAX_DEPLOYED) {
@@ -196,10 +193,12 @@ public class HeroRoster {
             }
         } else if (levelOf(t, kills[i]) > levelOf(t, kills[i] - 1)) {
             Unit h = units[i];
-            System.out.printf(java.util.Locale.ROOT, "[HERO] %s reaches level %d (%d kills): strength x%.1f, health and damage x%.2f%n", t.id, level(t), kills[i], strength(level(t)), statMul(t));
+            System.out.printf(Locale.ROOT, "[HERO] %s reaches level %d (%d kills): strength x%.1f, health and damage x%.2f%n",
+                    t.id, level(t), kills[i], strength(level(t)), statMul(t));
             if (h != null && !h.dead) {
                 applyStats(h, t);
-                w.effects.text(h.x, h.y - w.ts * 1.2, t.displayName + " level " + level(t) + (level(t) == MAX_LEVEL ? " (max)" : ""), GOLD, HERO_LEVEL, 1.5);
+                w.effects.text(h.x, h.y - w.ts * 1.2,
+                        t.displayName + " level " + level(t) + (level(t) == MAX_LEVEL ? " (max)" : ""), GOLD, HERO_LEVEL, 1.5);
             }
         }
     }
@@ -245,14 +244,14 @@ public class HeroRoster {
         Unit h = new Unit(t, Unit.TEAM_PLAYER, w.ts);
         h.hero = true;
         h.setSize(t.tamedSize() * SIZE_MUL, w.ts);
-        h.baseMaxHp = t.heroHp;     // 4.19.0: the army copy unless tuned by hand (Tuning)
+        h.baseMaxHp = t.heroHp;     // the army copy unless tuned by hand (Tuning)
         h.baseDmg = t.heroDmg;
         h.speed = t.speed * SPEED_MUL;
         h.maxHp = 1;
         h.hp = 1;
         applyStats(h, t);
         h.hp = h.maxHp;
-        System.out.printf(java.util.Locale.ROOT, "[HERO] %s level %d, x%.2f (%d kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
+        System.out.printf(Locale.ROOT, "[HERO] %s level %d, x%.2f (%d kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
                 level(t), statMul(t), kills[t.ordinal()], h.maxHp, h.dmg, t.heroHp, t.heroDmg);
         double angle = Math.random() * Math.PI * 2;
         h.setPosition(w.player.x + Math.cos(angle) * w.ts, w.player.y + Math.sin(angle) * w.ts * 0.6);

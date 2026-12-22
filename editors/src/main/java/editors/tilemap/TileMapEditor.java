@@ -1,14 +1,15 @@
 package editors.tilemap;
 
-import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 import editors.common.Help;
+import editors.common.OpenFiles;
 import editors.common.Play;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
+import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
@@ -32,14 +33,15 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import javax.swing.ButtonGroup;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.GridLayout;
 import java.awt.Point;
 import java.awt.RenderingHints;
@@ -58,9 +60,11 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * Tile map editor: text tile maps ({@link Grid}) drawn with the project's tile pictures, layer by layer. Pencil,
@@ -99,7 +103,8 @@ public final class TileMapEditor {
     private final JList<Tile> palette = new JList<>(paletteModel);
     private final JComboBox<String> layerBox = new JComboBox<>();
     private final JComboBox<String> mapBox = new JComboBox<>();
-    private final JCheckBox gridBox = new JCheckBox("Grid", true), solidBox = new JCheckBox("Solid"), onlyBox = new JCheckBox("This layer only");
+    private final JCheckBox gridBox = new JCheckBox("Grid", true), solidBox = new JCheckBox("Solid"),
+            onlyBox = new JCheckBox("This layer only");
     private enum Tool {
         PENCIL("Pencil (P)", "Click or drag: the chosen tile on the chosen layer"),
         RECT("Rectangle (R)", "Drag from one corner to the other: a rectangle of the chosen tile"),
@@ -215,7 +220,8 @@ public final class TileMapEditor {
                             }
                         }
                     }
-                    System.out.println(n + ": " + g.cols + " x " + g.rows + ", " + g.layers + " layer" + (g.layers == 1 ? "" : "s") + ", " + p.size() + " problems");
+                    System.out.println(n + ": " + g.cols + " x " + g.rows + ", " + g.layers + " layer"
+                            + (g.layers == 1 ? "" : "s") + ", " + p.size() + " problems");
                     p.forEach(x -> System.out.println("  " + x));
                     if (what.equals("--stats")) {
                         for (int l = 0; l < g.layers; l++) {
@@ -343,7 +349,8 @@ public final class TileMapEditor {
         });
         frame.setSize(1280, 820);
         frame.setLocationRelativeTo(null);
-        Path start = first != null ? mapPath(first) : config.has("file") ? config.path("file") : maps().isEmpty() ? null : mapPath(maps().getFirst());
+        Path start = first != null ? mapPath(first) : config.has("file") ? config.path("file") : maps().isEmpty() ? null
+                : mapPath(maps().getFirst());
         if (start != null) {
             load(start);
         }
@@ -376,19 +383,19 @@ public final class TileMapEditor {
         showTiles("");
         JTextField find = new JTextField();
         find.setToolTipText("Shows the tiles whose name or id has this text");
-        find.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+        find.getDocument().addDocumentListener(new DocumentListener() {
             @Override
-            public void insertUpdate(javax.swing.event.DocumentEvent e) {
+            public void insertUpdate(DocumentEvent e) {
                 showTiles(find.getText());
             }
 
             @Override
-            public void removeUpdate(javax.swing.event.DocumentEvent e) {
+            public void removeUpdate(DocumentEvent e) {
                 showTiles(find.getText());
             }
 
             @Override
-            public void changedUpdate(javax.swing.event.DocumentEvent e) {
+            public void changedUpdate(DocumentEvent e) {
                 showTiles(find.getText());
             }
         });
@@ -402,10 +409,10 @@ public final class TileMapEditor {
 
     /** Lists the tiles with this text in their name, or this id. */
     private void showTiles(String text) {
-        String f = text.trim().toLowerCase(java.util.Locale.ROOT);
+        String f = text.trim().toLowerCase(Locale.ROOT);
         paletteModel.clear();
         for (Tile t : tiles.values()) {
-            if (f.isEmpty() || t.name.toLowerCase(java.util.Locale.ROOT).contains(f) || String.valueOf(t.id).equals(f)) {
+            if (f.isEmpty() || t.name.toLowerCase(Locale.ROOT).contains(f) || String.valueOf(t.id).equals(f)) {
                 paletteModel.addElement(t);
             }
         }
@@ -479,7 +486,7 @@ public final class TileMapEditor {
         onlyBox.setToolTipText("Draws the chosen layer alone");
     }
 
-    /** The help's part made from the config: this project's layers, empty tile and solid tiles (5.4.10). */
+    /** The help's part made from the config: this project's layers, empty tile and solid tiles. */
     private String layersHelp() {
         StringBuilder b = new StringBuilder("## This project's layers and tiles\n\n");
         if (!layerNames.isEmpty()) {
@@ -488,7 +495,7 @@ public final class TileMapEditor {
         b.append("- Tile ").append(empty).append(" (").append(name(empty)).append(") draws nothing above the first layer.\n");
         if (!solid.isEmpty()) {
             List<String> s = new ArrayList<>();
-            for (int id : new java.util.TreeSet<>(solid)) {
+            for (int id : new TreeSet<>(solid)) {
                 s.add(id + " " + name(id));
             }
             b.append("- Solid tiles, which walkers cannot cross (the Solid view): ").append(String.join(", ", s)).append(".\n");
@@ -607,8 +614,8 @@ public final class TileMapEditor {
     }
 
     /**
-     * The Play button (5.4.8): saves the map if it changed, then starts the project's program on it (play.command; {name}
-     * is the map's file name). A new map is saved first with Save as.
+     * The Play button: saves the map if it changed, then starts the project's program on it (play.command; {name} is the map's
+     * file name). A new map is saved first with Save as.
      */
     private void play() {
         if (grid == null) {
@@ -712,7 +719,8 @@ public final class TileMapEditor {
 
     private void title() {
         String name = file == null ? "new map" : file.getFileName().toString();
-        frame.setTitle((grid != null && grid.changed() || file == null && grid != null ? "* " : "") + name + " - " + config.get("title", "Tile map editor"));
+        frame.setTitle((grid != null && grid.changed() || file == null && grid != null ? "* " : "") + name + " - "
+                + config.get("title", "Tile map editor"));
     }
 
     private void say() {
@@ -900,7 +908,8 @@ public final class TileMapEditor {
                 g.drawRect(x + (int) (c0 * scale), y + (int) (r0 * scale), (int) ((c1 - c0 + 1) * scale), (int) ((r1 - r0 + 1) * scale));
             } else if (hover != null && grid.inside(hover.x, hover.y)) {
                 g.setColor(new Color(255, 255, 255, 160));
-                g.drawRect(x + (int) Math.floor(hover.x * scale), y + (int) Math.floor(hover.y * scale), (int) Math.ceil(scale), (int) Math.ceil(scale));
+                g.drawRect(x + (int) Math.floor(hover.x * scale), y + (int) Math.floor(hover.y * scale), (int) Math.ceil(scale),
+                        (int) Math.ceil(scale));
             }
             g.dispose();
         }

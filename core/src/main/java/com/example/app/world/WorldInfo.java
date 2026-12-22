@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Properties;
 
 /** Description of a streamed world ({@code world.properties}). Tile coordinates are (col, row). */
@@ -26,9 +28,9 @@ public final class WorldInfo {
     /** Center of the gates a zone's boss opens (null = no gate, e.g. the last zone). */
     public int[][] gate = new int[0][];
     /** Every gate: route gates have the id of the zone whose boss opens them (0..zones-2), side gates come after. */
-    public final java.util.List<Gate> gates = new java.util.ArrayList<>();
+    public final List<Gate> gates = new ArrayList<>();
     /** Islets with no zone: col, row, radius (tiles). */
-    public final java.util.List<int[]> islands = new java.util.ArrayList<>();
+    public final List<int[]> islands = new ArrayList<>();
     /** Hidden merchant roosts per zone: roosts[zone][k] = {col, row} (up to 3 per zone). */
     public int[][][] roosts = new int[0][][];
     /** Tiles per pixel of overview.png. */
@@ -45,7 +47,7 @@ public final class WorldInfo {
         public final int id, a, b;
         public final boolean route;
         public int[] center, guard;
-        /** A mini boss lair (4.16.0): no tiles to open, a == b, the mini boss stands on {@code guard}. */
+        /** A mini boss lair: no tiles to open, a == b, the mini boss stands on {@code guard}. */
         public boolean lair;
 
         public Gate(int id, int a, int b, boolean route) {
@@ -57,16 +59,16 @@ public final class WorldInfo {
     }
 
     /**
-     * Mini boss lairs (4.16.0): a zone with fewer side gates than mini bosses gets one lair per missing mini boss, a
-     * clearing off the road chosen by the builder ({@code zone.<z>.lair.<k>}). Each is a {@link Gate} with no tiles
-     * (a == b) and an id after every gate's, so the guard code treats it as a side gate that opens nothing.
+     * Mini boss lairs: a zone with fewer side gates than mini bosses gets one lair per missing mini boss, a clearing off the
+     * road chosen by the builder ({@code zone.<z>.lair.<k>}). Each is a {@link Gate} with no tiles (a == b) and an id after
+     * every gate's, so the guard code treats it as a side gate that opens nothing.
      */
-    public final java.util.List<Gate> lairs = new java.util.ArrayList<>();
+    public final List<Gate> lairs = new ArrayList<>();
 
     /**
-     * Elite spots (4.17.0, the user): eliteSpots[zone][k] = {col, row}, a clearing off the road past the zone's first
-     * quarter where an elite always stands (back 5 minutes after a kill), ordered along the road: spot k holds the
-     * zone's k-th weakest elite ({@code zone.<z>.elite.<k>}).
+     * Elite spots: eliteSpots[zone][k] = {col, row}, a clearing off the road past the zone's first quarter where an elite
+     * always stands (back 5 minutes after a kill), ordered along the road: spot k holds the zone's k-th weakest elite ({@code
+     * zone.<z>.elite.<k>}).
      */
     public int[][][] eliteSpots = new int[0][][];
 
@@ -91,10 +93,10 @@ public final class WorldInfo {
     }
 
     /** Side gates, then the lairs (a zone's mini bosses stand in this order). */
-    public java.util.List<Gate> sideGates() {
-        java.util.List<Gate> list = new java.util.ArrayList<>(gates.stream().filter(g -> !g.route).toList());
+    public List<Gate> sideGates() {
+        List<Gate> list = new ArrayList<>(gates.stream().filter(g -> !g.route).toList());
         list.addAll(lairs);
-        return java.util.List.copyOf(list);
+        return List.copyOf(list);
     }
 
     /** Side gates of zone z (its mini bosses stand there, in zone z). */
@@ -180,7 +182,7 @@ public final class WorldInfo {
         }
         w.roosts = new int[w.zones][][];
         for (int z = 0; z < w.zones; z++) {
-            java.util.List<int[]> list = new java.util.ArrayList<>();
+            List<int[]> list = new ArrayList<>();
             for (int k = 0; ; k++) {
                 int[] r = pair(p.getProperty("zone." + z + ".roost." + k));
                 if (r == null) {
@@ -201,7 +203,7 @@ public final class WorldInfo {
         }
         w.eliteSpots = new int[w.zones][][];
         for (int z = 0; z < w.zones; z++) {
-            java.util.List<int[]> list = new java.util.ArrayList<>();
+            List<int[]> list = new ArrayList<>();
             for (int k = 0; ; k++) {
                 int[] e = pair(p.getProperty("zone." + z + ".elite." + k));
                 if (e == null) {

@@ -8,9 +8,9 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Every species as the game loads it (5.3.2, the balance editor's Check): its rung, level, wild and army stats, pack
- * and spawn weight, then what looks wrong (escort or summon ids that do not exist). Reads another species file with
- * {@code -Djn.creatures=<file>}; a file the game cannot read prints why and exits with 1.
+ * Every species as the game loads it (the balance editor's Check): its rung, level, wild and army stats, pack and spawn weight,
+ * then what looks wrong (escort or summon ids that do not exist). Reads another species file with {@code
+ * -Djn.creatures=<file>}; a file the game cannot read prints why and exits with 1.
  * <pre>
  *   java -Djn.creatures=my.csv -cp JeuNerveux-x.y.z.jar com.example.app.tools.SpeciesReport
  * </pre>
@@ -46,7 +46,8 @@ public final class SpeciesReport {
                 z.append(z.isEmpty() ? "" : "|").append(k);
             }
             System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5.1f %5d %10s %9s %10s %9s %6s %4d%n",
-                    t.id, t.kind.name().toLowerCase(Locale.ROOT), z, t.rung, t.level(), Text.num(t.hp), Text.num(t.dmg), Text.num(t.tamedHp), Text.num(t.tamedDmg),
+                    t.id, t.kind.name().toLowerCase(Locale.ROOT), z, t.rung, t.level(), Text.num(t.hp), Text.num(t.dmg),
+                            Text.num(t.tamedHp), Text.num(t.tamedDmg),
                     t.packMin + "-" + t.packMax, t.weight);
         }
         for (AnimalType t : all) {

@@ -9,7 +9,9 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.ArrayList;
 import java.util.HexFormat;
+import java.util.List;
 
 /**
  * Builds streamed worlds from their source and caches them in the user folder.
@@ -78,8 +80,8 @@ public final class WorldStore {
     }
 
     /**
-     * Debug mode: the island built from a world.png saved while the game runs (5.4.7, debug.LiveWorld), used instead of the
-     * picture's for the rest of the run. Null without the debug mode. Set on the game thread.
+     * Debug mode: the island built from a world.png saved while the game runs (debug.LiveWorld), used instead of the picture's
+     * for the rest of the run. Null without the debug mode. Set on the game thread.
      */
     private static volatile WorldInfo live;
 
@@ -95,7 +97,7 @@ public final class WorldStore {
     }
 
     /** Debug mode, off the game thread: an island built from these picture bytes into the cache folder `name` (seconds). */
-    public static WorldInfo buildLive(byte[] bytes, String name, java.util.List<String> report) throws IOException {
+    public static WorldInfo buildLive(byte[] bytes, String name, List<String> report) throws IOException {
         Pixels img = Pixels.png().read(bytes);
         return WorldBuilder.build(img, WorldFormat.worldDir(name), pictureHash(bytes), layoutHash(bytes), null, report);
     }
@@ -115,7 +117,7 @@ public final class WorldStore {
     }
 
     /** Build the adventure world from the picture (a few seconds); the report is saved next to it. */
-    public static WorldInfo buildWorld(WorldBuilder.Progress progress, java.util.List<String> report) throws IOException {
+    public static WorldInfo buildWorld(WorldBuilder.Progress progress, List<String> report) throws IOException {
         byte[] bytes = pictureBytes();
         Pixels img = Pixels.png().read(bytes);
         WorldInfo info = WorldBuilder.build(img, WorldFormat.worldDir(WORLD), pictureHash(bytes), layoutHash(bytes), progress, report);
@@ -126,7 +128,7 @@ public final class WorldStore {
     /** Cached world, or built now (blocking). */
     public static WorldInfo ensureWorld() throws IOException {
         WorldInfo info = cachedWorld();     // a live island (debug mode) first
-        return info != null ? info : buildWorld(null, new java.util.ArrayList<>());
+        return info != null ? info : buildWorld(null, new ArrayList<>());
     }
 
     /** Write regions, overview and world.properties. */
@@ -145,7 +147,8 @@ public final class WorldStore {
             for (int x = 0; x < w; x++) {
                 int c = Math.min(cols - 1, x * scale + scale / 2), r = Math.min(rows - 1, y * scale + scale / 2);
                 int i = c + r * cols;
-                int id = obstacle[i] != 0 ? obstacle[i] & 255 : (decor[i] != 0 && (decor[i] & 255) != Tiles.FLOWERS ? decor[i] & 255 : ground[i] & 255);
+                int id = obstacle[i] != 0 ? obstacle[i] & 255
+                        : (decor[i] != 0 && (decor[i] & 255) != Tiles.FLOWERS ? decor[i] & 255 : ground[i] & 255);
                 img.set(x, y, TileColors.of(id));
             }
         }

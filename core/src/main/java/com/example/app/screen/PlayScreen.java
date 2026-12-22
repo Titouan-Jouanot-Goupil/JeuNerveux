@@ -5,10 +5,10 @@ import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
-import com.example.app.debug.DebugFlags;
+import com.example.app.core.DebugFlags;
 import com.example.app.debug.DebugOverlay;
 import com.example.app.debug.DevKeys;
-import com.example.app.debug.DevMode;
+import com.example.app.core.DevMode;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
 import com.example.app.game.Hud;
@@ -24,7 +24,8 @@ public class PlayScreen implements Screen {
 
     /** The menu open over the run: one at a time, they are see-through and two could not be read. */
     private enum Menu {
-        NONE(false), PAUSE(true), HEROES(false), BESTIARY(false), SHOP(true), TALK(true), CAMP(true), LEADERBOARD(false), ACHIEVEMENTS(true);
+        NONE(false), PAUSE(true), HEROES(false), BESTIARY(false), SHOP(true), TALK(true), CAMP(true), LEADERBOARD(false),
+                ACHIEVEMENTS(true);
 
         /** The game stops under it; under the others the shaman still moves and fights. */
         final boolean stops;
@@ -34,7 +35,7 @@ public class PlayScreen implements Screen {
         }
     }
 
-    private final App gc;
+    private final App app;
     public final World world;
     /** The adventure played, or null in the other modes. */
     private final AdventureMode adventure;
@@ -47,12 +48,12 @@ public class PlayScreen implements Screen {
     private boolean dragging;
     private int dragX, dragY;
 
-    public PlayScreen(App gc, GameMode mode) {
-        this.gc = gc;
-        world = new World(gc.host, mode);
+    public PlayScreen(App app, GameMode mode) {
+        this.app = app;
+        world = new World(app.host, mode);
         world.start();
         adventure = mode instanceof AdventureMode a ? a : null;
-        pause = new PauseMenu(gc, this);
+        pause = new PauseMenu(app, this);
     }
 
     @Override
@@ -64,13 +65,13 @@ public class PlayScreen implements Screen {
 
     @Override
     public void update(double dt) {
-        DevKeys.handleKeys(gc);
+        DevKeys.handleKeys(app);
         if (DevMode.available()) {
-            DebugPanel.update(gc, world);
+            DebugPanel.update(app, world);
         }
         if (!pause.controlsOpen()) {
             menuKeys();
-            if (gc.keyH.isPressed(Action.MAP)) {
+            if (app.keyH.isPressed(Action.MAP)) {
                 Minimap.of(world).cycle();
             }
             worldMapControls();
@@ -87,7 +88,7 @@ public class PlayScreen implements Screen {
 
     private void menuKeys() {
         // Escape or the Pause keys: close the open menu, else pause
-        if (gc.keyH.backPressed() && !world.ending) {
+        if (app.keyH.backPressed() && !world.ending) {
             menu = menu == Menu.NONE ? Menu.PAUSE : Menu.NONE;
         }
         toggle(Action.HEROES, Menu.HEROES, true);
@@ -100,10 +101,10 @@ public class PlayScreen implements Screen {
         }
         toggle(Action.CAMP, Menu.CAMP, !busy && !trading && atCampHut());
         toggle(Action.LEADERBOARD, Menu.LEADERBOARD, !busy && !trading && menu != Menu.CAMP && hasLeaderboard());
-        if (gc.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
+        if (app.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
             world.attackRivals = !world.attackRivals;
         }
-        if (gc.keyH.isPressed(Action.TALK)) {
+        if (app.keyH.isPressed(Action.TALK)) {
             BotShaman near = TalkPanel.nearest(world);
             if (toggle(Action.TALK, Menu.TALK, !busy && menu != Menu.SHOP && near != null)) {
                 talkTo = near;
@@ -114,7 +115,7 @@ public class PlayScreen implements Screen {
 
     /** A menu's key closes it, or opens it in place of the one open now; true when it opened. */
     private boolean toggle(Action key, Menu m, boolean may) {
-        if (!gc.keyH.isPressed(key)) {
+        if (!app.keyH.isPressed(key)) {
             return false;
         }
         if (menu == m) {
@@ -153,20 +154,20 @@ public class PlayScreen implements Screen {
             dragging = false;
             return;
         }
-        int mx = gc.mouseH.getScreenX(), my = gc.mouseH.getScreenY();
-        if (gc.mouseH.wheel != 0) {
-            map.zoomBy(Math.pow(1.25, -gc.mouseH.wheel), mx, my);
+        int mx = app.mouseH.getScreenX(), my = app.mouseH.getScreenY();
+        if (app.mouseH.wheel != 0) {
+            map.zoomBy(Math.pow(1.25, -app.mouseH.wheel), mx, my);
         }
-        if (gc.keyH.isPressed(Action.MAP_ZOOM_IN)) {
+        if (app.keyH.isPressed(Action.MAP_ZOOM_IN)) {
             map.zoomBy(1.5, -1, -1);
         }
-        if (gc.keyH.isPressed(Action.MAP_ZOOM_OUT)) {
+        if (app.keyH.isPressed(Action.MAP_ZOOM_OUT)) {
             map.zoomBy(1 / 1.5, -1, -1);
         }
-        if (gc.mouseH.leftClickPressed && dragging && !DebugPanel.covers(gc)) {
+        if (app.mouseH.leftClickPressed && dragging && !DebugPanel.covers(app)) {
             map.panBy(mx - dragX, my - dragY);
         }
-        dragging = gc.mouseH.leftClickPressed;
+        dragging = app.mouseH.leftClickPressed;
         dragX = mx;
         dragY = my;
     }
@@ -180,7 +181,7 @@ public class PlayScreen implements Screen {
         } else {
             for (int i = 0; i < (int) speed; i++) {
                 world.update(dt);      // whole steps, the same simulation only faster
-                gc.keyH.clearPressed();
+                app.keyH.clearPressed();
             }
         }
     }
@@ -198,8 +199,8 @@ public class PlayScreen implements Screen {
     }
 
     /**
-     * The rival shamans' leaderboard, only with rivals in the world: at a camp hut (the user, #47: "It can be seen at the hut
-     * even not in debug mode"), elsewhere while the debug mode's panel (F12) or overlays (F10) are in use.
+     * The rival shamans' leaderboard, only with rivals in the world: at a camp hut, elsewhere while the debug mode's panel
+     * (F12) or overlays (F10) are in use.
      */
     boolean hasLeaderboard() {
         return !world.bots.isEmpty() && Shown.is("show.leaderboard", world);
@@ -211,13 +212,13 @@ public class PlayScreen implements Screen {
     public void draw(Gfx g) {
         WorldRenderer.draw(world, g);
         if (DevMode.available()) {
-            DebugOverlay.draw(g, gc, world);
+            DebugOverlay.draw(g, app, world);
         }
         boolean debugPanel = DevMode.available() && DevMode.panel && menu != Menu.PAUSE;
         if (menu == Menu.NONE) {       // a menu hides the HUD behind it, the debug panel only what it covers
             Object clip = g.getClip();
             if (debugPanel && !Minimap.of(world).isWorldMap()) {
-                g.clipRect(0, 0, DebugPanel.x(gc), gc.screenHeight);
+                g.clipRect(0, 0, DebugPanel.x(app), app.screenHeight);
             }
             if (world.mode.showHud()) {
                 Hud.draw(g, world);
@@ -227,26 +228,27 @@ public class PlayScreen implements Screen {
         }
         double speed = DebugFlags.gameSpeed;
         if (speed != 1 && DevMode.available() && menu != Menu.PAUSE) {
-            Ui.text(g, speed <= 0 ? "Frozen (F12, Cheats)" : "Game speed x" + (speed < 1 ? "0.5" : String.valueOf((int) speed)) + " (F12, Cheats)",
-                    14, gc.screenHeight - 100, TextStyle.SMALL_BOLD, Ui.GOLD);
+            Ui.text(g, speed <= 0 ? "Frozen (F12, Cheats)"
+                    : "Game speed x" + (speed < 1 ? "0.5" : String.valueOf((int) speed)) + " (F12, Cheats)",
+                    14, app.screenHeight - 100, TextStyle.SMALL_BOLD, Ui.GOLD);
         }
         if (world.ending) {
-            Ui.textCentered(g, world.endTitle, gc.screenWidth / 2, gc.screenHeight / 2 - 40, TextStyle.TITLE,
+            Ui.textCentered(g, world.endTitle, app.screenWidth / 2, app.screenHeight / 2 - 40, TextStyle.TITLE,
                     world.victory ? Ui.GOLD : Rgb.of(235, 90, 80));
         }
         switch (menu) {
-            case HEROES -> HeroPanel.draw(gc, g, world);
-            case BESTIARY -> BestiaryPanel.draw(gc, g, world);
-            case SHOP -> ShopPanel.draw(gc, g, world, shopFlock);
-            case CAMP -> CampPanel.draw(gc, g, world, this::closeMenu);
-            case TALK -> TalkPanel.draw(gc, g, world, talkTo, this::closeMenu);
-            case LEADERBOARD -> LeaderboardPanel.draw(gc, g, world);
-            case ACHIEVEMENTS -> AchievementsPanel.draw(gc, g, this::closeMenu);
+            case HEROES -> HeroPanel.draw(app, g, world);
+            case BESTIARY -> BestiaryPanel.draw(app, g, world);
+            case SHOP -> ShopPanel.draw(app, g, world, shopFlock);
+            case CAMP -> CampPanel.draw(app, g, world, this::closeMenu);
+            case TALK -> TalkPanel.draw(app, g, world, talkTo, this::closeMenu);
+            case LEADERBOARD -> LeaderboardPanel.draw(app, g, world);
+            case ACHIEVEMENTS -> AchievementsPanel.draw(app, g, this::closeMenu);
             default -> {
             }
         }
         if (debugPanel) {
-            DebugPanel.draw(gc, g, world);
+            DebugPanel.draw(app, g, world);
         }
         if (menu == Menu.PAUSE) {
             pause.draw(g);

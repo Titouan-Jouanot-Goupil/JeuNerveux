@@ -1,9 +1,8 @@
 package com.example.app.core;
 
 /**
- * The player's actions (5.0.x, phone port step 1c: was handler.Keybinds.Action). The desktop maps each one to keys
- * (handler.Keybinds, Controls screen); a phone build would map them to touch controls. The order and names are those of
- * the key mapping file (keys.properties): never reorder or rename.
+ * The player's actions. The desktop maps each one to keys (handler.Keybinds, Controls screen); a phone build would map them to
+ * touch controls. The order and names are those of the key mapping file (keys.properties): never reorder or rename.
  */
 public enum Action {
     UP("Move up"),

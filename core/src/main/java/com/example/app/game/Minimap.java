@@ -1,22 +1,27 @@
 package com.example.app.game;
 
 import com.example.app.core.Action;
+import com.example.app.core.Art;
 import com.example.app.core.Gfx;
 import com.example.app.core.Pixels;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
+import com.example.app.game.bots.BotShaman;
 import com.example.app.world.WorldInfo;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
 /**
- * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden.
- * The terrain picture is the map overview (re-read when tiles change). On huge streamed worlds the minimap
- * shows a window around the shaman; the world map shows the whole island with bosses and gates.
- * With a fog of war (Adventure) the explored parts are shown clear, the glimpsed band around them (3 times the sight,
- * 4.20.15, #25) darkened but visible with its gates, lairs, elite spots and bosses, the rest dark; zone names once entered.
- * Drawn through {@code core.Gfx} since 5.2.1 (phone port step 2): the terrain and fog are pixels the platform makes into its
- * own picture, so every platform shows the same maps.
+ * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden. The terrain picture is the map overview
+ * (re-read when tiles change). On huge streamed worlds the minimap shows a window around the shaman; the world map shows the
+ * whole island with bosses and gates. With a fog of war (Adventure) the explored parts are shown clear, the glimpsed band
+ * around them (3 times the sight) darkened but visible with its gates, lairs, elite spots and bosses, the rest dark; zone names
+ * once entered. Drawn through {@code core.Gfx}: the terrain and fog are pixels the platform makes into its own picture, so
+ * every platform shows the same maps.
  */
 public final class Minimap {
     /** The minimap of a world (kept in its display slot, made on first use). */
@@ -41,7 +46,7 @@ public final class Minimap {
     private static final Rgb MINI_BOSS = Rgb.of(255, 150, 70);
 
     private Pixels terrain;
-    // The platform's pictures of the terrain (no fog of war) and of the fogged terrain (5.2.1), made on first use
+    // The platform's pictures of the terrain (no fog of war) and of the fogged terrain, made on first use
     private Sprite terrainPicture, foggedPicture;
     private int version = -1;
     // Fog of war: the terrain with the unexplored parts hidden (Adventure)
@@ -102,14 +107,14 @@ public final class Minimap {
     }
 
     private int tilesPerPixel(World w) {
-        if (w.gc.tileM.isStreamed()) {
-            return w.gc.tileM.regions.info.overviewScale;
+        if (w.host.tileM.isStreamed()) {
+            return w.host.tileM.regions.info.overviewScale;
         }
         return 1;
     }
 
     /** Its pictures freed (a platform calls it when the world goes; they are made again if it is drawn again). */
-    public void dispose(com.example.app.core.Art art) {
+    public void dispose(Art art) {
         for (Sprite s : new Sprite[]{terrainPicture, foggedPicture}) {
             if (s != null) {
                 art.forget(s);
@@ -121,7 +126,7 @@ public final class Minimap {
     }
 
     private void refresh(Gfx g, World w) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         if (terrain == null || version != tm.getVersion()) {
             version = tm.getVersion();
             terrain = g.overview(tm);
@@ -170,7 +175,7 @@ public final class Minimap {
 
     /**
      * Copy the terrain pixels of a rectangle (picture pixels): explored as they are, glimpsed darkened but visible (the
-     * see-through fog, 4.20.15, #25), the rest dark.
+     * see-through fog), the rest dark.
      */
     private void paintFog(Gfx g, FogMap fog, int tpp, int x0, int y0, int x1, int y1) {
         x0 = Math.max(0, x0);
@@ -229,8 +234,8 @@ public final class Minimap {
     }
 
     /**
-     * A shrine: two standing stones and their lintel in the kind's colour, its foot at (x, y + s). 4.20.25 (the user, #27:
-     * "we should see their structures even when they are in the big circle fog"): elite spots were a 5 pixel square.
+     * A shrine: two standing stones and their lintel in the kind's colour, its foot at (x, y + s). Elite spots were a 5 pixel
+     * square.
      */
     private static void drawShrineMark(Gfx g, int x, int y, int s, Rgb c) {
         g.setColor(Ui.BLACK);
@@ -244,19 +249,20 @@ public final class Minimap {
     }
 
     /**
-     * The special spots once seen or glimpsed (the see-through fog, 4.20.15, #25): mini boss skulls until their first defeat,
-     * elite shrines (always: back 5 minutes after a kill) and horned boss skulls, grey once beaten, with the zone's name on the world
-     * map. The corner map has them too since 4.20.25 (the user, #27). A tile (col, row) is drawn at (ox + col * scale, ...).
+     * The special spots once seen or glimpsed (the see-through fog): mini boss skulls until their first defeat, elite shrines
+     * (always: back 5 minutes after a kill) and horned boss skulls, grey once beaten, with the zone's name on the world map.
+     * The corner map has them too. A tile (col, row) is drawn at (ox + col * scale,...).
      */
     private static void drawSpots(Gfx g, World w, double ox, double oy, double scale, boolean names) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         WorldInfo info = tm.regions.info;
         if (names) {
             drawBosses(g, w, ox, oy, scale, true);      // the zones' names, under every mark
         }
-        for (java.util.List<WorldInfo.Gate> list : java.util.List.of(info.gates, info.lairs)) {
+        for (List<WorldInfo.Gate> list : List.of(info.gates, info.lairs)) {
             for (WorldInfo.Gate gate : list) {
-                if (!gate.route && gate.guard != null && !tm.isGateOpen(gate.id) && (w.fog == null || w.fog.isGlimpsedTile(gate.guard[0], gate.guard[1]))) {
+                if (!gate.route && gate.guard != null && !tm.isGateOpen(gate.id)
+                        && (w.fog == null || w.fog.isGlimpsedTile(gate.guard[0], gate.guard[1]))) {
                     drawMark(g, MINI_MARK, (int) (ox + (gate.guard[0] + 0.5) * scale), (int) (oy + (gate.guard[1] + 0.5) * scale));
                 }
             }
@@ -273,7 +279,7 @@ public final class Minimap {
 
     /** The bosses' skulls (see {@link #drawSpots}), or only their zones' names. */
     private static void drawBosses(Gfx g, World w, double ox, double oy, double scale, boolean names) {
-        WorldInfo info = w.gc.tileM.regions.info;
+        WorldInfo info = w.host.tileM.regions.info;
         SaveData save = SaveData.get();
         for (int z = 0; z < info.zones; z++) {
             int[] b = info.boss[z];
@@ -289,13 +295,13 @@ public final class Minimap {
                 drawMark(g, beaten ? BEATEN_MARK : BOSS_MARK, bx, by);
             } else {
                 boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
-                Ui.text(g, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 11, by + 4, TextStyle.SMALL_BOLD, beaten ? Ui.MUTED : Ui.TEXT);
+                Ui.text(g, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 11, by + 4, TextStyle.SMALL_BOLD, beaten
+                        ? Ui.MUTED : Ui.TEXT);
             }
         }
     }
 
-    // Bosses and mini bosses are skulls that grow with the danger (4.20.27, the user: "a better marker on the map for bosses and
-    // mini bosses, we should understand that it is harder than elites spots"; small dots before). # outline, o skull, h horn, y eye
+    // Bosses and mini bosses are skulls that grow with the danger. # outline, o skull, h horn, y eye
     private static final String[] MINI_SKULL = {
             "..#######..",
             ".#ooooooo#.",
@@ -368,7 +374,7 @@ public final class Minimap {
 
     /** Wild creatures show on the map only while the shaman can see them. */
     /** A rival bot shaman's mark: a dot in its colour, ringed green for an ally or red when hostile, its name on the world map. */
-    private static void drawRival(Gfx g, World w, com.example.app.game.bots.BotShaman b, int x, int y, int r, boolean name) {
+    private static void drawRival(Gfx g, World w, BotShaman b, int x, int y, int r, boolean name) {
         g.setColor(Ui.BLACK);
         g.fillOval(x - r - 1, y - r - 1, 2 * r + 3, 2 * r + 3);
         g.setColor(b.color);
@@ -392,9 +398,9 @@ public final class Minimap {
     private static final Rgb WILD = Rgb.of(230, 230, 230);
 
     /**
-     * Debug layer (4.20.6, the user, #10 "allow to see the place of every entities in the map"): every living creature
-     * (wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures in their colour, your army green)
-     * and every rival shaman with its name, at x0 + (tile - src) * scale. Reads only: no sighting is noted.
+     * Debug layer: every living creature (wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures in
+     * their colour, your army green) and every rival shaman with its name, at x0 + (tile - src) * scale. Reads only: no
+     * sighting is noted.
      */
     private static int drawAllUnits(Gfx g, World w, int x0, int y0, double scale, double srcX, double srcY, boolean names) {
         int n = 0;
@@ -413,9 +419,10 @@ public final class Minimap {
                 g.fillRect(ux - 1, uy - 1, s, s);
             }
         }
-        for (com.example.app.game.bots.BotShaman b : w.bots) {
+        for (BotShaman b : w.bots) {
             if (b.unit != null && !b.dead) {
-                drawRival(g, w, b, x0 + (int) ((b.unit.x / w.ts - srcX) * scale), y0 + (int) ((b.unit.y / w.ts - srcY) * scale), names ? 4 : 3, names);
+                drawRival(g, w, b, x0 + (int) ((b.unit.x / w.ts - srcX) * scale), y0 + (int) ((b.unit.y / w.ts - srcY) * scale),
+                        names ? 4 : 3, names);
             }
         }
         return n;
@@ -456,7 +463,7 @@ public final class Minimap {
     }
 
     public void draw(Gfx g, World w) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         if (mode == 2 || tm.getMaxWorldCol() == 0) {
             return;
         }
@@ -475,7 +482,7 @@ public final class Minimap {
         }
         double scale = Math.min(SMALL / srcW, SMALL / srcH);
         int tpp = tilesPerPixel(w), dw = (int) (srcW * scale), dh = (int) (srcH * scale);
-        int x0 = w.gc.screenWidth - dw - 12, y0 = w.gc.screenHeight - dh - 34;
+        int x0 = w.host.screenWidth - dw - 12, y0 = w.host.screenHeight - dh - 34;
         g.setColor(Ui.PANEL);
         g.fillRect(x0 - 4, y0 - 4, dw + 8, dh + 8);
         g.drawImage(picture(g, w), x0, y0, x0 + dw, y0 + dh,
@@ -492,7 +499,7 @@ public final class Minimap {
         if (tm.isStreamed()) {
             drawSpots(g, w, x0 - srcX * scale, y0 - srcY * scale, scale, false);
         }
-        for (com.example.app.game.bots.BotShaman b : w.bots) {
+        for (BotShaman b : w.bots) {
             if (b.unit != null && !b.dead && inSight(w, b.unit)) {
                 drawRival(g, w, b, v.x(b.unit.x), v.y(b.unit.y), 3, false);
             }
@@ -513,7 +520,7 @@ public final class Minimap {
         }
         g.setColor(VIEW);
         g.drawRect(v.x(w.camera.getCameraWorldX()), v.y(w.camera.getCameraWorldY()),
-                (int) (w.gc.screenWidth * (scale / w.ts)), (int) (w.gc.screenHeight * (scale / w.ts)));
+                (int) (w.host.screenWidth * (scale / w.ts)), (int) (w.host.screenHeight * (scale / w.ts)));
         drawPlayer(g, w, v, 3);
         g.setClip(oldClip);
     }
@@ -575,8 +582,8 @@ public final class Minimap {
     }
 
     private void drawWorldMap(Gfx g, World w) {
-        var tm = w.gc.tileM;
-        Ui.dim(g, w.gc.screenWidth, w.gc.screenHeight, 170);
+        var tm = w.host.tileM;
+        Ui.dim(g, w.host.screenWidth, w.host.screenHeight, 170);
         frameMap(w);
         double scale = frameScale;
         int x0 = frameX, y0 = frameY;
@@ -611,12 +618,12 @@ public final class Minimap {
 
     /** Where the world map stands on the screen and which part of the world it shows (frameX... frameScale). */
     private void frameMap(World w) {
-        int cols = w.gc.tileM.getMaxWorldCol(), rows = w.gc.tileM.getMaxWorldRow();
-        double base = Math.min((w.gc.screenWidth - 60) / (double) cols, (w.gc.screenHeight - 90) / (double) rows);
+        int cols = w.host.tileM.getMaxWorldCol(), rows = w.host.tileM.getMaxWorldRow();
+        double base = Math.min((w.host.screenWidth - 60) / (double) cols, (w.host.screenHeight - 90) / (double) rows);
         frameW = (int) (cols * base);
         frameH = (int) (rows * base);
-        frameX = (w.gc.screenWidth - frameW) / 2;
-        frameY = (w.gc.screenHeight - frameH) / 2 + 10;
+        frameX = (w.host.screenWidth - frameW) / 2;
+        frameY = (w.host.screenHeight - frameH) / 2 + 10;
         // Zoom: the view is centred on viewCol / viewRow (the shaman when the map opens), kept inside the world
         if (recentre && w.player != null) {
             viewCol = w.player.x / w.ts;
@@ -631,18 +638,18 @@ public final class Minimap {
     }
 
     private void mapTitle(Gfx g, World w) {
-        String title = "World map  [" + w.gc.input.name(Action.MAP) + "]";
-        String hint = String.format(java.util.Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
-                w.gc.input.name(Action.MAP_ZOOM_IN), w.gc.input.name(Action.MAP_ZOOM_OUT));
+        String title = "World map  [" + w.host.input.name(Action.MAP) + "]";
+        String hint = String.format(Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
+                w.host.input.name(Action.MAP_ZOOM_IN), w.host.input.name(Action.MAP_ZOOM_OUT));
         int hintX = frameX + frameW - g.stringWidth(TextStyle.SMALL, hint);
-        // A wider font (libGDX's pixel font, 5.2.1): the title smaller rather than over the hint
+        // A wider font (libGDX's pixel font): the title smaller rather than over the hint
         Ui.text(g, title, frameX, frameY - 8, Ui.fitting(g, title, hintX - frameX - 8, TextStyle.H2, TextStyle.BODY_BOLD), Ui.GOLD);
         Ui.text(g, hint, hintX, frameY - 8, TextStyle.SMALL, Ui.MUTED);
     }
 
-    /** Gates once seen or glimpsed (4.20.15, #25): route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens. */
+    /** Gates once seen or glimpsed: route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens. */
     private static void drawGates(Gfx g, World w, int ox, int oy, double scale) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         for (WorldInfo.Gate gate : tm.regions.info.gates) {
             if (gate.center == null || (w.fog != null && !w.fog.isGlimpsedTile(gate.center[0], gate.center[1]))) {
                 continue;
@@ -672,8 +679,8 @@ public final class Minimap {
 
     /** Rival shamans where they were last seen (live while in sight). */
     private void drawRivals(Gfx g, World w, View v) {
-        java.util.List<int[]> labels = new java.util.ArrayList<>();
-        for (com.example.app.game.bots.BotShaman b : w.bots) {
+        List<int[]> labels = new ArrayList<>();
+        for (BotShaman b : w.bots) {
             boolean live = b.unit != null && !b.dead && inSight(w, b.unit);
             if (live) {
                 b.noteSeen();
@@ -700,7 +707,7 @@ public final class Minimap {
     }
 
     /** Names of shamans standing together are stacked: the first line from y on with no other name beside it. */
-    private static int freeLine(java.util.List<int[]> labels, int x, int y) {
+    private static int freeLine(List<int[]> labels, int x, int y) {
         for (boolean moved = true; moved; ) {
             moved = false;
             for (int[] l : labels) {

@@ -13,7 +13,7 @@ import java.util.List;
 public class EndlessMode extends GameMode {
 
     public static final String MAP = "arena";
-    /** The classic map of this run: the arena, or in the debug mode another map an editor's Play button names (5.4.8). */
+    /** The classic map of this run: the arena, or in the debug mode another map an editor's Play button names. */
     private final String map;
 
     public EndlessMode() {
@@ -24,7 +24,7 @@ public class EndlessMode extends GameMode {
     public EndlessMode(String map) {
         this.map = map;
     }
-    // From balance.properties since 5.3.2 ({@link #balance()}; the defaults there)
+    // From balance.properties ({@link #balance()}; the defaults there)
     public static double WAVE_TIME;
     public static final double CLEAR_DELAY = 4;
     public static int MAX_WILD;
@@ -39,8 +39,8 @@ public class EndlessMode extends GameMode {
     }
 
     /**
-     * The Endless numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode,
-     * 5.4.3): the next wave uses them, the one counting down keeps its time.
+     * The Endless numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode): the
+     * next wave uses them, the one counting down keeps its time.
      */
     static void balance() {
         WAVE_TIME = Balance.number("endless.wave_seconds", 35, 1, 600);
@@ -62,9 +62,9 @@ public class EndlessMode extends GameMode {
     @Override
     public void start() {
         bestBefore = Records.get().endlessBestScore;
-        w.gc.tileM.loadMap(map);
-        double cx = w.gc.tileM.getMaxWorldCol() / 2 * w.ts + w.ts / 2.0;
-        double cy = w.gc.tileM.getMaxWorldRow() / 2 * w.ts + w.ts * 0.8;
+        w.host.tileM.loadMap(map);
+        double cx = w.host.tileM.getMaxWorldCol() / 2 * w.ts + w.ts / 2.0;
+        double cy = w.host.tileM.getMaxWorldRow() / 2 * w.ts + w.ts * 0.8;
         w.spawnPlayer(cx, cy, AdventureMode.SHAMAN_HP, AdventureMode.SHAMAN_DMG);
         w.applyUpgrades(new int[Upgrade.values().length]);
         w.abilities.unlocked[Abilities.WAR_CRY] = true;
@@ -76,7 +76,7 @@ public class EndlessMode extends GameMode {
         // A few calm packs of the two weakest species to tame before the first wave
         List<AnimalType> ladder = AnimalType.ladder();
         for (int i = 0; i < 3; i++) {
-            if (w.randomSpotIn(3, 3, w.gc.tileM.getMaxWorldCol() - 4, w.gc.tileM.getMaxWorldRow() - 4, w.ts * 5, w.tmp)) {
+            if (w.randomSpotIn(3, 3, w.host.tileM.getMaxWorldCol() - 4, w.host.tileM.getMaxWorldRow() - 4, w.ts * 5, w.tmp)) {
                 w.spawnPack(ladder.get(i == 0 ? 1 : 0), w.tmp[0], w.tmp[1], 3, 6);
             }
         }
@@ -95,7 +95,7 @@ public class EndlessMode extends GameMode {
     // ------------------------------------------------------------------ WAVES
 
     private boolean edgeSpot(double[] out) {
-        int cols = w.gc.tileM.getMaxWorldCol(), rows = w.gc.tileM.getMaxWorldRow();
+        int cols = w.host.tileM.getMaxWorldCol(), rows = w.host.tileM.getMaxWorldRow();
         for (int attempt = 0; attempt < 20; attempt++) {
             int side = (int) (Math.random() * 4);
             int c0, c1, r0, r1;

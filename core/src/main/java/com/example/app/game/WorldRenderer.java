@@ -1,17 +1,17 @@
 package com.example.app.game;
 
+import com.example.app.core.Action;
 import com.example.app.core.Gfx;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
+import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Diplomacy;
 
 import java.util.ArrayList;
 
-/**
- * Drawing of {@link World} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
- * every platform; FEATURE-PHONE.md).
- */
+/** Drawing of {@link World} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md). */
 public final class WorldRenderer {
     private WorldRenderer() {
     }
@@ -51,7 +51,7 @@ public final class WorldRenderer {
         } else {
             g2.setColor(full);
         }
-        g2.fillRect(0, 0, self.gc.screenWidth, self.gc.screenHeight);
+        g2.fillRect(0, 0, self.host.screenWidth, self.host.screenHeight);
         g2.setPaint(old);
     }
 
@@ -59,7 +59,7 @@ public final class WorldRenderer {
         int camX = self.camera.getCameraWorldX();
         int camY = self.camera.getCameraWorldY();
 
-        g2.drawTiles(self.gc.tileM, camX, camY);
+        g2.drawTiles(self.host.tileM, camX, camY);
         EffectsRenderer.drawGround(self.effects, g2, camX, camY);
         for (Pickup pk : self.pickups) {
             if (self.isOnScreen(pk.x, pk.y, self.ts)) {
@@ -96,7 +96,7 @@ public final class WorldRenderer {
             UnitRenderer.drawHealthBar(u, g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
         }
         // Bot shamans: name, level and personality above the health bar
-        for (com.example.app.game.bots.BotShaman b : self.bots) {
+        for (BotShaman b : self.bots) {
             Unit s = b.unit;
             if (s != null && !s.dead && self.isOnScreen(s.x, s.y, self.ts * 2)) {
                 int nx = (int) s.x - camX, ny = (int) s.y - camY - (int) (s.drawPx() * 0.95) - 14;
@@ -111,8 +111,9 @@ public final class WorldRenderer {
                     boolean friend = rel.startsWith("ally") || rel.startsWith("hired") || rel.startsWith("offers");
                     Ui.textCentered(g2, rel, nx, ny - 13, TextStyle.SMALL, friend ? Rgb.of(130, 230, 140) : Rgb.of(255, 110, 90));
                 }
-                if (self.player != null && !self.player.dead && s.distanceTo(self.player) < com.example.app.game.bots.Diplomacy.TALK_TILES * self.ts) {
-                    Ui.textCentered(g2, "[" + self.gc.input.name(com.example.app.core.Action.TALK) + "] Talk", nx, ny + 44 + (int) (s.drawPx() * 0.95), TextStyle.SMALL_BOLD, Palette.WHITE);
+                if (self.player != null && !self.player.dead && s.distanceTo(self.player) < Diplomacy.TALK_TILES * self.ts) {
+                    Ui.textCentered(g2, "[" + self.host.input.name(Action.TALK) + "] Talk", nx,
+                            ny + 44 + (int) (s.drawPx() * 0.95), TextStyle.SMALL_BOLD, Palette.WHITE);
                 }
             }
         }

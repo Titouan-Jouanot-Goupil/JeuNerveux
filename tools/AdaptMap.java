@@ -407,7 +407,8 @@ public class AdaptMap {
         for (int k = 0; k + 1 < pts.size(); k++) {
             List<Integer> seg = route(z, extra, clear, pts.get(k), pts.get(k + 1));
             if (seg == null) {
-                System.out.println("WARNING: zone " + z + " no path " + Arrays.toString(pts.get(k)) + " -> " + Arrays.toString(pts.get(k + 1)));
+                System.out.println("WARNING: zone " + z + " no path " + Arrays.toString(pts.get(k)) + " -> "
+                        + Arrays.toString(pts.get(k + 1)));
                 continue;
             }
             path.addAll(seg);

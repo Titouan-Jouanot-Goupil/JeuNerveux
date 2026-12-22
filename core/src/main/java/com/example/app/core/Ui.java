@@ -1,9 +1,8 @@
 package com.example.app.core;
 
 /**
- * Drawing helpers of the world's renderers and the HUD (5.1.0, phone port step 2, FEATURE-PHONE.md; the HUD's in 5.2.1): the
- * same drawing as the desktop's {@code ui.Gui} (texts with a shadow one pixel right and two down, panels, bars, buttons), on
- * a {@link Gfx}, so the desktop draws the same pixels and every platform the same HUD. The menus still use {@code ui.Gui}.
+ * Drawing helpers of the world's renderers, the HUD and the menus, on a {@link Gfx}: texts with a shadow one pixel right and
+ * two down, panels, bars, buttons.
  */
 public final class Ui {
     private Ui() {
@@ -12,14 +11,13 @@ public final class Ui {
     private static Rgb SHADOW = Rgb.of(0, 0, 0, 170);
 
     /**
-     * The colours of the desktop's former {@code ui.Gui} (same values; the menus' since 5.2.3). Since 5.3.1 the ones below
-     * come from ui.properties ({@link UiFile}, the UI editor) when it gives them, and change while the game runs (debug mode).
+     * The menus' colours. They come from ui.properties ({@link UiFile}, the UI editor) when it gives them, and change while the
+     * game runs (debug mode).
      */
     public static Rgb PANEL = Rgb.of(18, 22, 30, 215), PANEL_BORDER = Rgb.of(200, 170, 90), GOLD = Palette.GOLD,
             TEXT = Rgb.of(235, 235, 235), MUTED = Palette.MUTED;
     public static final Rgb WHITE = Palette.WHITE, BLACK = Rgb.of(0, 0, 0), GRAY = Rgb.of(128, 128, 128), LIGHT_GRAY = Palette.LIGHT_GRAY;
-    /** See-through panel: every menu over the game, with no dark backdrop (4.14.0: bestiary and leaderboard; 4.20.32:
-     * all, #36). */
+    /** See-through panel: every menu over the game, with no dark backdrop. */
     public static Rgb PANEL_SEE = Rgb.of(18, 22, 30, 140);
     /** See-through row or card in those menus. */
     public static Rgb ROW_SEE = Rgb.of(36, 42, 58, 120);
@@ -85,8 +83,8 @@ public final class Ui {
     }
 
     /**
-     * The first of these fonts the text fits in maxWidth with (the last if none), 5.2.1: the desktop's layouts were made for
-     * its own font, which keeps the first; a wider font (libGDX's pixel font) takes a smaller size rather than leave the view.
+     * The first of these fonts the text fits in maxWidth with (the last if none): the layouts are made for the first; a wide
+     * font (the libGDX pixel font) takes a smaller size rather than leave the view.
      */
     public static TextStyle fitting(Gfx g, String text, int maxWidth, TextStyle... fonts) {
         for (TextStyle f : fonts) {
@@ -98,8 +96,8 @@ public final class Ui {
     }
 
     /**
-     * Text centred on cx with its baseline at y, kept within maxWidth (5.2.3): as {@link #textCentered} when it fits (the
-     * desktop's font); a wider font (libGDX's pixel font) writes it on two lines around y, each cut with "..." if needed.
+     * Text centred on cx with its baseline at y, kept within maxWidth: as {@link #textCentered} when it fits (the desktop's
+     * font); a wider font (libGDX's pixel font) writes it on two lines around y, each cut with "..." if needed.
      */
     public static void textCenteredFit(Gfx g, String text, int cx, int y, int maxWidth, TextStyle font, Rgb color) {
         if (g.stringWidth(font, text) <= maxWidth) {
@@ -153,8 +151,7 @@ public final class Ui {
     }
 
     /**
-     * A panel's gold border with nothing inside: the game stays clear in it, and {@link #strip} darkens only behind its texts
-     * (5.2.9, the user: "When we check the bestiary or leaderboard of heroe tab the screen is darker everywhere... not good").
+     * A panel's gold border with nothing inside: the game stays clear in it, and {@link #strip} darkens only behind its texts.
      */
     public static void frame(Gfx g, int x, int y, int w, int h) {
         g.setStroke(2f);
@@ -208,7 +205,7 @@ public final class Ui {
         g.drawRoundRect(x, y, w, h, 10, 10);
         TextStyle font = h >= 40 ? TextStyle.H2 : TextStyle.BODY_BOLD;
         if (g.stringWidth(font, label) > w - 4) {
-            // A wider font than the desktop's (libGDX's pixel font, 5.2.3): a smaller size, then cut, never past the button
+            // A wider font than the desktop's (libGDX's pixel font): a smaller size, then cut, never past the button
             font = fitting(g, label, w - 8, font == TextStyle.H2 ? TextStyle.BODY_BOLD : font, TextStyle.SMALL_BOLD);
             label = fit(g, label, font, w - 8);
         }

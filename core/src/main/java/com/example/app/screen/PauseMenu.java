@@ -16,15 +16,15 @@ final class PauseMenu {
 
     private static final int BUTTON_H = 44, STEP = 56, WIDTH = 260;
 
-    private final App gc;
+    private final App app;
     private final PlayScreen run;
     private final World world;
     private final ControlsPanel controls = new ControlsPanel();
     /** "Save and quit" could not write the save: the button now quits without it. */
     private boolean saveFailed;
 
-    PauseMenu(App gc, PlayScreen run) {
-        this.gc = gc;
+    PauseMenu(App app, PlayScreen run) {
+        this.app = app;
         this.run = run;
         this.world = run.world;
     }
@@ -40,12 +40,12 @@ final class PauseMenu {
 
     void draw(Gfx g) {
         if (controls.isOpen()) {
-            controls.draw(gc, g);
+            controls.draw(app, g);
             return;
         }
         boolean rivals = run.hasLeaderboard();
         AdventureMode adventure = world.mode instanceof AdventureMode a ? a : null;
-        int cx = gc.screenWidth / 2, x = cx - WIDTH / 2, timeH = adventure != null ? 22 : 0;
+        int cx = app.screenWidth / 2, x = cx - WIDTH / 2, timeH = adventure != null ? 22 : 0;
         Ui.panel(g, cx - 170, 110, 340, (rivals ? 412 : 356) + timeH, Ui.PANEL_SEE);
         Ui.textCentered(g, "Paused", cx, 160, TextStyle.H1, Ui.GOLD);
         int y = 190;
@@ -59,7 +59,7 @@ final class PauseMenu {
         } else {
             button(g, x, y, WIDTH, "Quit to title", true, () -> {
                 world.commitRun();
-                gc.showTitle();
+                app.showTitle();
             });
         }
         y += STEP;
@@ -85,14 +85,16 @@ final class PauseMenu {
         }
         y += 24;
         if (adventure != null) {
-            Ui.textCentered(g, "Time played in this save: " + RunStats.formatDuration(adventure.totalPlayTime()), cx, y, TextStyle.SMALL_BOLD, Ui.TEXT);
+            Ui.textCentered(g, "Time played in this save: " + RunStats.formatDuration(adventure.totalPlayTime()), cx, y,
+                    TextStyle.SMALL_BOLD, Ui.TEXT);
             y += timeH;
         }
-        Ui.textCentered(g, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH), cx, y, TextStyle.SMALL, Ui.MUTED);
+        Ui.textCentered(g, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH), cx,
+                y, TextStyle.SMALL, Ui.MUTED);
     }
 
     private void button(Gfx g, int x, int y, int w, String label, boolean enabled, Runnable does) {
-        Ui.button(g, gc.keyH, x, y, w, BUTTON_H, label, enabled, does);
+        Ui.button(g, app.keyH, x, y, w, BUTTON_H, label, enabled, does);
     }
 
     /** Adventure: the run is kept in the save slot and continues from here next time. */
@@ -101,7 +103,7 @@ final class PauseMenu {
             world.mode.saveRun();
         }
         if (saveFailed || !SaveData.writeFailed()) {
-            gc.setScreen(new SaveSlotsScreen(gc));
+            app.setScreen(new SaveSlotsScreen(app));
         }
         saveFailed = SaveData.writeFailed();
     }

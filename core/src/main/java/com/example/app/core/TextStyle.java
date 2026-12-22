@@ -1,9 +1,8 @@
 package com.example.app.core;
 
 /**
- * How the rules want a text written (5.0.1, phone port step 1b, FEATURE-PHONE.md): a font family, bold or not and a
- * size in pixels, free of any drawing library. Each platform turns it into its own font once and keeps it in
- * {@link #platform} (the desktop: {@code ui.AwtFont.of}).
+ * How the rules want a text written: a font family, bold or not and a size in pixels, free of any drawing library. Each
+ * platform turns it into its own font once and keeps it in {@link #platform}.
  */
 public final class TextStyle {
     /** The family the game uses everywhere ("Dialog" on desktop). */
@@ -14,7 +13,7 @@ public final class TextStyle {
     public final String family;
     public final boolean bold;
     public final int size;
-    /** The platform's own font made from this style (on desktop a {@code java.awt.Font}), made on first use. */
+    /** The platform's own font made from this style, made on first use. */
     public Object platform;
 
     private TextStyle(String family, boolean bold, int size) {
@@ -33,15 +32,12 @@ public final class TextStyle {
         return new TextStyle(DIALOG, false, size);
     }
 
-    /** The monospaced font at this size (5.2.3, the debug panel). */
+    /** The monospaced font at this size (the debug panel). */
     public static TextStyle mono(int size) {
         return new TextStyle(MONOSPACED, false, size);
     }
 
-    /**
-     * The menus' fonts (5.1.0; the desktop's {@code ui.Gui} makes its fonts of the same name from these). Since 5.3.1 their
-     * sizes come from ui.properties ({@link UiFile}, the UI editor) when it gives them.
-     */
+    /** The menus' fonts. Their sizes come from ui.properties ({@link UiFile}, the UI editor) when it gives them. */
     public static TextStyle TITLE = bold(46), H1 = bold(30), H2 = bold(20), BODY = plain(16), BODY_BOLD = bold(16),
             SMALL = plain(13), SMALL_BOLD = bold(13);
 

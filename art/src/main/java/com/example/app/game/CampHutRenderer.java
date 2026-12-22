@@ -4,9 +4,8 @@ import java.awt.*;
 import java.awt.image.BufferedImage;
 
 /**
- * The camp hut's picture on the desktop (5.0.x, phone port step 1d, FEATURE-PHONE.md): a sprite maker. Its drawing on
- * the ground (shadow, fire, smoke) moved to {@link AdventureModeRenderer} in 5.1.0, which takes the picture through
- * {@code core.Art}.
+ * The camp hut's picture on the desktop: a sprite maker. Its drawing on the ground (shadow, fire, smoke) moved to {@link
+ * AdventureModeRenderer} in 5.1.0, which takes the picture through {@code core.Art}.
  */
 public final class CampHutRenderer {
     private CampHutRenderer() {

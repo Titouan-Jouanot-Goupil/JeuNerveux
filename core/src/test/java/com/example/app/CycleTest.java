@@ -8,7 +8,7 @@ import com.example.app.game.bots.BotShaman;
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
 
-/** The Ember Dragon beaten: the next cycle (the user: "Rivals start again"). */
+/** The Ember Dragon beaten: the next cycle. */
 final class CycleTest {
 
     private static SaveData save() {
@@ -53,7 +53,7 @@ final class CycleTest {
         }
         isTrue("the player's win over a rival still counts", next.bots.get(0).beatenByYou && !next.bots.get(1).beatenByYou);
         for (int z = 0; z < 3; z++) {
-            isTrue("gate of zone " + (z + 1), !next.gc.tileM.isGateOpen(z));
+            isTrue("gate of zone " + (z + 1), !next.host.tileM.isGateOpen(z));
         }
     }
 
@@ -64,6 +64,6 @@ final class CycleTest {
         same("cycle", 0, save.cycle);
         same("level", 60, next.bots.get(0).level);
         isTrue("bosses", next.bots.get(0).bossBeaten[2]);
-        isTrue("gate of zone 3 open", next.gc.tileM.isGateOpen(2));
+        isTrue("gate of zone 3 open", next.host.tileM.isGateOpen(2));
     }
 }

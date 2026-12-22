@@ -118,7 +118,7 @@ A save in any of the four editors shows in a running debug game, without restart
   next start. Benches pass `-Djn.artClasses=<snapshot>/art/build/classes/java/main` (build/bench/gsrc), which hid a bug until
   5.4.19: under a real `gradlew run` the game started in `desktop-gdx`, whose own `src/main/resources` (the fonts) was taken
   for the project's, so the art module was not found and looks waited for the next start. Now `gradlew run` starts in the
-  project folder and `LiveFiles.resources()` knows the project's folder by its `creatures.csv` (checked under `gradlew run`).
+  project folder and `FileUtils.projectResources()` knows the project's folder by its `creatures.csv` (checked under `gradlew run`).
 - The editors save `creatures.csv` and `balance.properties` changing only the edited lines, line endings kept.
 - Bench at 60 FPS (gfps.sh, AJ1, zone 4 idle; 2026-12-20): worst frame per 2 s is 2-8 ms, with spikes of 13-75 ms at the
   same times in runs with and without edits (region loading): judge a live apply by the window that holds it, against a

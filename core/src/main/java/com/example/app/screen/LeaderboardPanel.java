@@ -19,9 +19,9 @@ import java.util.List;
 
 /**
  * The rival shamans' leaderboard (Adventure): the player and the bots (up to 5), ranked by bosses beaten, then level, then
- * power, with their personality, zone, kills, rivals beaten, deaths and their relation with the player. Opened with
- * [L] or from the pause menu, at a camp hut or in debug mode (5.2.7, #47); the game keeps running while it is open and shows
- * through it, darkened only behind the texts (5.2.9).
+ * power, with their personality, zone, kills, rivals beaten, deaths and their relation with the player. Opened with [L] or from
+ * the pause menu, at a camp hut or in debug mode; the game keeps running while it is open and shows through it, darkened only
+ * behind the texts.
  */
 public final class LeaderboardPanel {
 
@@ -31,24 +31,25 @@ public final class LeaderboardPanel {
     private LeaderboardPanel() {
     }
 
-    /** color: the shaman's own colour (map, name over its head, news: 4.20.4, #14); personalityColor: its personality's. */
+    /** color: the shaman's own colour (map, name over its head, news: #14); personalityColor: its personality's. */
     private record Row(String name, String personality, Rgb color, Rgb personalityColor, int level, int zone, int bosses, double power,
                        int kills, int rivals, String deaths, String relation, boolean you, boolean fallen) {
     }
 
-    public static void draw(App gc, Gfx g, World w) {
-        int sw = gc.screenWidth, sh = gc.screenHeight;
-        // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
+    public static void draw(App app, Gfx g, World w) {
+        int sw = app.screenWidth, sh = app.screenHeight;
+        // No backdrop and a see-through panel, so the game behind stays visible
         List<Row> rows = rows(w);
         int rowH = 42, pw = 740, ph = 112 + rows.size() * rowH + 40, px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
-        // 5.2.9, the user ("the screen is darker everywhere... not good"): the dark only behind the title and rows, and the footer
+        // ("the screen is darker everywhere... not good"): the dark only behind the title and rows, and the footer
         Ui.frame(g, px, py, pw, ph);
         Ui.strip(g, px, pw, py + 4, 78 + rows.size() * rowH);
         Ui.strip(g, px, pw, py + ph - 30, 26);
         Ui.text(g, "Rival shamans", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
-        // 4.20.50, the user: "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as since 4.20.45
+        // "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as
         boolean power = Shown.is("show.leaderboard_power", w);
-        Ui.textRight(g, power ? "Ranked by bosses beaten, level, power" : "Ranked by bosses beaten, then level", px + pw - 20, py + 36, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, power ? "Ranked by bosses beaten, level, power"
+                : "Ranked by bosses beaten, then level", px + pw - 20, py + 36, TextStyle.SMALL, Ui.MUTED);
         int[] cx = {px + 46, px + 160, px + 262, px + 296, px + 342, px + 402, px + 470, px + 520, px + 574, px + 634};
         if (!power) {
             for (int i = 6; i < cx.length; i++) {
@@ -107,7 +108,8 @@ public final class LeaderboardPanel {
             rows.add(new Row(b.name, b.personality.displayName, b.color, b.personality.color, b.level, b.zone, bosses, b.power(), b.kills,
                     b.shamanKills, String.valueOf(b.deaths), w.diplomacy.relationWithPlayer(b.team), false, b.dead));
         }
-        rows.sort((a, b) -> a.bosses != b.bosses ? b.bosses - a.bosses : a.level != b.level ? b.level - a.level : Double.compare(b.power, a.power));
+        rows.sort((a, b) -> a.bosses != b.bosses ? b.bosses - a.bosses : a.level != b.level ? b.level - a.level
+                : Double.compare(b.power, a.power));
         return rows;
     }
 }

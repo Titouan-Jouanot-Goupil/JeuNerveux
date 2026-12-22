@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.core.Art;
+import com.example.app.ui.AwtColor;
 import com.example.app.utils.FileUtils;
 
 import javax.imageio.ImageIO;
@@ -16,8 +18,8 @@ import java.util.Map;
  */
 public final class Assets {
 
-    public static final int V_NORMAL = com.example.app.core.Art.V_NORMAL;
-    public static final int V_FLASH = com.example.app.core.Art.V_FLASH;
+    public static final int V_NORMAL = Art.V_NORMAL;
+    public static final int V_FLASH = Art.V_FLASH;
 
     /** -Djn.classicArt=true uses the original PNG illustrations instead of the pixel art. */
     public static final boolean CLASSIC = Boolean.getBoolean("jn.classicArt");
@@ -29,7 +31,7 @@ public final class Assets {
     }
 
     /** Load "directory/name.png" from the resources (or the user folder). Missing images are generated. */
-    private static final java.util.Map<String, Boolean> HAS_RAW = new java.util.HashMap<>();
+    private static final Map<String, Boolean> HAS_RAW = new HashMap<>();
 
     /** True if an original PNG exists (classic art only covers the first animals). */
     public static boolean hasRaw(String directory, String name) {
@@ -81,7 +83,7 @@ public final class Assets {
                     base = left ? flipped(right) : right;
                 }
                 if (type.tint != null) {
-                    base = tinted(base, com.example.app.ui.AwtColor.of(type.tint), 0.45f);
+                    base = tinted(base, AwtColor.of(type.tint), 0.45f);
                 }
             }
             image = base;
@@ -90,7 +92,7 @@ public final class Assets {
         return image;
     }
 
-    /** Player frame ("left1", "right2", "attack_left"...), scaled. */
+    /** Player frame ("attack_left"...), scaled. */
     public static BufferedImage player(String frame, int px, boolean flash) {
         String key = "p|" + frame + "|" + px + "|" + flash;
         BufferedImage image = CACHE.get(key);

@@ -2,10 +2,7 @@ package com.example.app.game;
 
 import com.example.app.core.Gfx;
 
-/**
- * Drawing of {@link Effects} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code core.Gfx}, on
- * every platform; FEATURE-PHONE.md).
- */
+/** Drawing of {@link Effects} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md). */
 public final class EffectsRenderer {
     private EffectsRenderer() {
     }

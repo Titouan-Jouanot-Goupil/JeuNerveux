@@ -1,16 +1,18 @@
 package com.example.app.game;
 
+import com.example.app.core.DebugFlags;
 import com.example.app.core.Palette;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Personality;
 import com.example.app.utils.SafeFile;
 
 import java.util.Properties;
 
 /**
- * Achievements (4.8.0): earned once for the whole game, across every save slot, and kept in the saves folder as
- * achievements.properties (the time each one was earned). State achievements (bosses, zones, tamed, species, heroes,
- * gold, level) are checked once a second in Adventure ({@link #check}); event achievements unlock where they happen
- * (alliances, hires, betrayals, rival defeats, boss kills).
+ * Achievements: earned once for the whole game, across every save slot, and kept in the saves folder as achievements.properties
+ * (the time each one was earned). State achievements (bosses, zones, tamed, species, heroes, gold, level) are checked once a
+ * second in Adventure ({@link #check}); event achievements unlock where they happen (alliances, hires, betrayals, rival
+ * defeats, boss kills).
  */
 public final class Achievements {
 
@@ -30,7 +32,7 @@ public final class Achievements {
         TAMED_100("Beast tamer", "Tame 100 creatures in a save."),
         ALL_SPECIES("Naturalist", "Discover every species."),
         HEROES_10("Hall of heroes", "Unlock 10 heroes in a save."),
-        // 4.20.59 (the user: "Reaching level 100 for a specie should be an achievement")
+        // 4.20.59
         HERO_100("Legend of its kind", "Raise a hero to level 100, its last."),
         PHOENIX("Ashes to ashes", "Defeat the Ashborn Phoenix."),
         DRAGON("Dragonslayer", "Defeat the Ember Dragon."),
@@ -158,7 +160,7 @@ public final class Achievements {
         if (save.gold >= 10_000) {
             unlock(w, Id.RICH);
         }
-        if (w.level >= 10 && w.bots.isEmpty() && com.example.app.debug.DebugFlags.bots) {
+        if (w.level >= 10 && w.bots.isEmpty() && DebugFlags.bots) {
             unlock(w, Id.LONE_SHAMAN);
         }
     }
@@ -183,7 +185,7 @@ public final class Achievements {
         }
         if (z == adv.info().zones - 1) {
             unlock(w, Id.DRAGON);
-            // A rival that first appeared in zone 5 or further (4.9.0) and has not beaten the dragon yet
+            // A rival that first appeared in zone 5 or further and has not beaten the dragon yet
             boolean lateRival = false;
             for (BotShaman b : w.bots) {
                 lateRival |= b.homeZone >= Math.min(4, adv.info().zones - 1) && b.homeZone > 0;
@@ -197,7 +199,7 @@ public final class Achievements {
     /** The player defeated rival bot b: rival down, the Honorable challenge, every rival of the save. */
     public static void onRivalDefeated(World w, BotShaman b, boolean challengedYou) {
         unlock(w, Id.RIVAL_DOWN);
-        if (challengedYou && b.personality == com.example.app.game.bots.Personality.HONORABLE) {
+        if (challengedYou && b.personality == Personality.HONORABLE) {
             unlock(w, Id.HONOUR);
         }
         b.beatenByYou = true;
@@ -220,7 +222,8 @@ public final class Achievements {
 
     private void save() {
         try {
-            SafeFile.write(SaveData.dir().resolve(FILE), true, out -> earned.store(out, "JeuNerveux achievements (earned once for every save)"));
+            SafeFile.write(SaveData.dir().resolve(FILE), true,
+                    out -> earned.store(out, "JeuNerveux achievements (earned once for every save)"));
         } catch (Exception e) {
             System.err.println("Could not write the achievements: " + e);
         }

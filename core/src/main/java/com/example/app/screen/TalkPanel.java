@@ -1,11 +1,11 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
-import com.example.app.core.Action;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -14,6 +14,8 @@ import com.example.app.game.bots.Diplomacy;
 import com.example.app.game.bots.Personality;
 import com.example.app.handler.Keybinds;
 
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Talk with a rival shaman ([T] next to it, Adventure): its personality, level and power against yours, your
@@ -23,10 +25,10 @@ import com.example.app.handler.Keybinds;
 public final class TalkPanel {
 
     /** Talk reach (tiles from the bot's shaman). */
-    public static final double REACH_TILES = com.example.app.game.bots.Diplomacy.TALK_TILES;
+    public static final double REACH_TILES = Diplomacy.TALK_TILES;
     private static String reply = "";
     private static BotShaman replyFrom;
-    /** A mercenary's job when hired: -1 guard the player, else the rival side it hunts (4.9.0). */
+    /** A mercenary's job when hired: -1 guard the player, else the rival side it hunts. */
     private static int job = -1;
 
     private TalkPanel() {
@@ -53,15 +55,16 @@ public final class TalkPanel {
 
     public static void open(BotShaman b) {
         reply = b.personality == Personality.KIND ? "Hello, friend!" : b.personality == Personality.TRAITOR ? "Well, well..."
-                : b.personality == Personality.HONORABLE ? "Greetings, shaman." : b.personality == Personality.VENGEFUL ? "What do you want?"
+                : b.personality == Personality.HONORABLE ? "Greetings, shaman." : b.personality == Personality.VENGEFUL
+                        ? "What do you want?"
                 : "Looking for a sword?";
         job = -1;
         replyFrom = b;
     }
 
-    public static void draw(App gc, Gfx g, World w, BotShaman b, Runnable close) {
+    public static void draw(App app, Gfx g, World w, BotShaman b, Runnable close) {
         Diplomacy dip = w.diplomacy;
-        int sw = gc.screenWidth, sh = gc.screenHeight;
+        int sw = app.screenWidth, sh = app.screenHeight;
         int pw = 520, ph = 410, px = (sw - pw) / 2, py = (sh - ph) / 2;
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
         g.setColor(b.color);
@@ -85,13 +88,14 @@ public final class TalkPanel {
         boolean allied = dip.allied(b.team, Unit.TEAM_PLAYER);
         int bw = (pw - 52) / 2, bh = 40, x1 = px + 20, x2 = px + 32 + bw, y = py + 194;
         String ally = dip.offersAlliance(b.team) ? "Accept the alliance" : "Offer an alliance";
-        Ui.button(g, gc.keyH, x1, y, bw, bh, ally, !allied, () -> say(b, dip.playerOffersAlliance(b)));
+        Ui.button(g, app.keyH, x1, y, bw, bh, ally, !allied, () -> say(b, dip.playerOffersAlliance(b)));
         boolean merc = b.personality == Personality.MERCENARY;
         String hire = merc ? "Hire (" + Diplomacy.hirePrice(b) + " gold)" : "Hire";
-        Ui.button(g, gc.keyH, x2, y, bw, bh, hire, merc && dip.employer(b.team) != Unit.TEAM_PLAYER, () -> say(b, dip.playerHires(b, job)));
+        Ui.button(g, app.keyH, x2, y, bw, bh, hire, merc
+                && dip.employer(b.team) != Unit.TEAM_PLAYER, () -> say(b, dip.playerHires(b, job)));
         y += bh + 10;
-        Ui.button(g, gc.keyH, x1, y, bw, bh, "End the alliance", allied, () -> say(b, dip.playerEndsAlliance(b)));
-        Ui.button(g, gc.keyH, x2, y, bw, bh, "Challenge", true, () -> {
+        Ui.button(g, app.keyH, x1, y, bw, bh, "End the alliance", allied, () -> say(b, dip.playerEndsAlliance(b)));
+        Ui.button(g, app.keyH, x2, y, bw, bh, "Challenge", true, () -> {
             b.say(dip.playerChallenges(b));
             reply = "";
             close.run();
@@ -104,20 +108,21 @@ public final class TalkPanel {
                 job = -1;
                 target = null;
             }
-            String label = target == null ? "Job: guard you" : "Job: hunt " + target.name + " (" + target.personality.displayName + ", power " + Text.num(dip.power(job)) + ")";
-            Ui.button(g, gc.keyH, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER, () -> job = nextJob(w, b, job));
+            String label = target == null ? "Job: guard you"
+                    : "Job: hunt " + target.name + " (" + target.personality.displayName + ", power " + Text.num(dip.power(job)) + ")";
+            Ui.button(g, app.keyH, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER, () -> job = nextJob(w, b, job));
             y += 44;
         }
         y += bh + 10;
         Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
                 sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
-        Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);
+        Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);
         Ui.textCentered(g, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, TextStyle.SMALL, Ui.MUTED);
     }
 
     /** The next job in the cycle: guard you, then each living rival that is not mercenary b and not your ally. */
     private static int nextJob(World w, BotShaman b, int current) {
-        java.util.List<Integer> jobs = new java.util.ArrayList<>();
+        List<Integer> jobs = new ArrayList<>();
         jobs.add(-1);
         for (BotShaman o : w.bots) {
             if (o != b && !o.dead && !w.diplomacy.allied(o.team, Unit.TEAM_PLAYER)) {

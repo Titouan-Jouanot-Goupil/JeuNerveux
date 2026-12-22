@@ -1,27 +1,29 @@
 package com.example.app.screen;
 
+import com.example.app.core.Action;
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
-import com.example.app.core.Action;
-import com.example.app.game.Shop;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
-import com.example.app.game.Shown;
 import com.example.app.game.Item;
 import com.example.app.game.Merchants;
 import com.example.app.game.SaveData;
+import com.example.app.game.Shop;
+import com.example.app.game.Shown;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * A merchant flock's shop (Adventure): its items, their price in gold, what is carried or the rank owned, and Buy
- * buttons, then the armor and staff of the zone it roosts in (4.20.62, {@link Equipment}). The game is paused while it is
- * open. Gear applies at once (the army and heroes are rescaled).
+ * A merchant flock's shop (Adventure): its items, their price in gold, what is carried or the rank owned, and Buy buttons, then
+ * the armor and staff of the zone it roosts in ({@link Equipment}). The game is paused while it is open. Gear applies at once
+ * (the army and heroes are rescaled).
  */
 public final class ShopPanel {
 
@@ -33,10 +35,10 @@ public final class ShopPanel {
     private ShopPanel() {
     }
 
-    public static void draw(App gc, Gfx g, World world, int flock) {
+    public static void draw(App app, Gfx g, World world, int flock) {
         SaveData save = SaveData.get();
-        int sw = gc.screenWidth, sh = gc.screenHeight;
-        java.util.List<Item> items = new java.util.ArrayList<>();
+        int sw = app.screenWidth, sh = app.screenHeight;
+        List<Item> items = new ArrayList<>();
         for (Item it : Item.values()) {
             if (it.flock == flock) {
                 items.add(it);
@@ -80,7 +82,7 @@ public final class ShopPanel {
             boolean full = it.kind == Item.Kind.INSTANT ? save.roostSeen == Merchants.ALL_SEEN : have >= it.max;
             int bw = 130, bx = x + rw - bw - 8;
             String label = full ? (it.isGear() ? "Max" : "Full") : save.price(it) + " gold";
-            Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, label, !full && save.canBuy(it), () -> {
+            Ui.button(g, app.keyH, bx, y + 9, bw, rowH - 24, label, !full && save.canBuy(it), () -> {
                 if (Shop.buy(world, save, it)) {
                     flash(it == Item.ROOST_CHART ? "This season's roosts are on your world map"
                             : it.displayName + (it.isGear() ? " rank " + save.count(it) + "!" : " x" + save.count(it)), 2);
@@ -90,7 +92,7 @@ public final class ShopPanel {
         }
         if (pieces > 0) {
             for (Equipment.Kind k : Equipment.Kind.values()) {
-                pieceRow(gc, g, world, save, k, zone, px + 16, y, pw - 32, rowH);
+                pieceRow(app, g, world, save, k, zone, px + 16, y, pw - 32, rowH);
                 y += rowH;
             }
         }
@@ -102,19 +104,21 @@ public final class ShopPanel {
 
     /** What zone z's piece does from level 0 to 20, without any health or damage number (UI-10, UI-11; F10 shows them). */
     public static String pieceEffect(Equipment.Kind k, int z) {
-        int lo = (int) Math.round(100 * Equipment.armyBonus(z, 0)), hi = (int) Math.round(100 * Equipment.armyBonus(z, Equipment.MAX_LEVEL));
+        int lo = (int) Math.round(100 * Equipment.armyBonus(z, 0)),
+                hi = (int) Math.round(100 * Equipment.armyBonus(z, Equipment.MAX_LEVEL));
         if (k == Equipment.Kind.ARMOR) {
             return "Shaman +" + Math.round(Equipment.SHAMAN_ARMOR * lo) + "-" + Math.round(Equipment.SHAMAN_ARMOR * hi)
                     + "% health, army and heroes +" + lo + "-" + hi + "%";
         }
         AnimalType best = AnimalType.strongestOf(z);
         String name = best == null ? "creature" : best.displayName;
-        String hit = "at level " + Equipment.MAX_LEVEL + " the shaman hits like " + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name
+        String hit = "at level " + Equipment.MAX_LEVEL + " the shaman hits like "
+                + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name
                 + (Shown.is("show.shop_staff_damage", null) ? " (" + Text.num(Equipment.staffDamage(z, Equipment.MAX_LEVEL)) + ")" : "");
         return "Army and heroes +" + lo + "-" + hi + "% damage; " + hit;
     }
 
-    private static void pieceRow(App gc, Gfx g, World world, SaveData save, Equipment.Kind k, int z, int x, int y, int rw, int rowH) {
+    private static void pieceRow(App app, Gfx g, World world, SaveData save, Equipment.Kind k, int z, int x, int y, int rw, int rowH) {
         Equipment e = save.equipment;
         g.setColor(Ui.ROW_SEE);
         g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
@@ -131,7 +135,7 @@ public final class ShopPanel {
         Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
         int bw = 130, bx = x + rw - bw - 8, price = Equipment.buyPrice(z);
         boolean can = e.canBuy(k, z);
-        Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price, () -> {
+        Ui.button(g, app.keyH, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price, () -> {
             if (Shop.buyPiece(world, save, k, z)) {
                 flash(Equipment.name(k, z) + "! Upgrade it at a camp hut", 2.5);
             }

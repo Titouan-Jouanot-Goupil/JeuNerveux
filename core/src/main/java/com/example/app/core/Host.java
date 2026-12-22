@@ -5,9 +5,8 @@ import com.example.app.game.World;
 import com.example.app.tile.TileManager;
 
 /**
- * What the rules need from the program that runs them (5.0.x, phone port step 1c: the rules held the desktop's window,
- * GameCanvas, before): the map, the tile and view sizes, the player's controls and the display's hooks. The desktop's
- * GameCanvas makes one; a phone build makes its own.
+ * What the rules need from the program that runs them: the map, the tile and view sizes, the player's controls and the
+ * display's hooks. The running game ({@link com.example.app.screen.App}) makes one.
  */
 public final class Host {
     /** Size of a tile on screen, and of the view the camera shows (pixels). */

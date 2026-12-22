@@ -1,13 +1,22 @@
 package com.example.app.game;
 
+import com.example.app.core.DebugFlags;
+import com.example.app.core.DevSeed;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
+import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Personality;
 import com.example.app.world.WorldInfo;
 import com.example.app.world.WorldStore;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Adventure: a streamed world of zones. Each zone's boss guards the gates to the next one.
@@ -33,7 +42,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     BossCall bossCall;
     private int playerZone = -1;
     private int startZone;
-    /** Spawn choice: species within this many species of the road target, gaussian weight of this spread (x the zone's mean step in rungs, 4.16.0). */
+    /**
+     * Spawn choice: species within this many species of the road target, gaussian weight of this spread (x the zone's mean step
+     * in rungs).
+     */
     public static final double SPAWN_RUNG_RANGE = 2.5, SPAWN_RUNG_SPREAD = 0.7;
     private RoadProgress road;
     double bannerTimer;
@@ -56,7 +68,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     final Weather weather = new Weather();
     private long seasonShown = -1;
 
-    /** The zones' spawn pools again, after a live save of creatures.csv moved species between zones (debug mode, 5.4.4). */
+    /** The zones' spawn pools again, after a live save of creatures.csv moved species between zones (debug mode). */
     static void refreshPools() {
         ZONE_POOLS = zonePools();
     }
@@ -76,7 +88,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     /** Zone under a world position (-1 = none). */
     public int zoneAt(double x, double y) {
-        return w.gc.tileM.zoneAt((int) (x / w.ts), (int) (y / w.ts));
+        return w.host.tileM.zoneAt((int) (x / w.ts), (int) (y / w.ts));
     }
 
     @Override
@@ -115,7 +127,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot build the adventure world", e);
         }
-        w.gc.tileM.loadWorld(info);
+        w.host.tileM.loadWorld(info);
         road = RoadProgress.load(info);
         merchants = new Merchants(w, info);
         merchants.update(0, save.calendar);      // the flocks start at their roosts
@@ -140,23 +152,23 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (info.layoutHash.equals(save.gatesWorld)) {
             return;
         }
-        java.util.Arrays.fill(save.sideGateOpen, false);
+        Arrays.fill(save.sideGateOpen, false);
         save.gatesWorld = info.layoutHash;
         if (save.run != null) {
             double[] spot = waystoneSpot(save.startZone(info.zones));
             save.run.x = spot[0];
             save.run.y = spot[1];
-            java.util.Arrays.fill(save.run.guardRespawn, 0);
-            java.util.Arrays.fill(save.run.eliteRespawn, 0);
+            Arrays.fill(save.run.guardRespawn, 0);
+            Arrays.fill(save.run.eliteRespawn, 0);
             System.out.println("[RESUME] the world changed: the run goes on from its waystone");
         }
         save.save();
     }
 
     private void wearGear(SaveData save) {
-        w.equipment = save.equipment;      // 4.20.62: the shop and the hut change the save's armor and staff
+        w.equipment = save.equipment;      // the shop and the hut change the save's armor and staff
         w.applyGear(save.items);
-        if (com.example.app.debug.DebugFlags.feathers) {
+        if (DebugFlags.feathers) {
             int[] ranks = save.items.clone();
             ranks[Item.WIND_FEATHERS.ordinal()] = 1;
             w.applyGear(ranks);
@@ -168,25 +180,25 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     private void openBeatenGates(SaveData save) {
-        boolean openAll = com.example.app.debug.DebugFlags.openGates;
+        boolean openAll = DebugFlags.openGates;
         for (int z = 0; z < info.zones; z++) {
             if (openAll || has(save.bossDefeated, z)) {
-                w.gc.tileM.openZoneGates(z);
+                w.host.tileM.openZoneGates(z);
             }
         }
         for (WorldInfo.Gate g : info.sideGates()) {
             if (openAll || has(save.sideGateOpen, g.id)) {
-                w.gc.tileM.openGate(g.id);
+                w.host.tileM.openGate(g.id);
             }
         }
     }
 
     /**
-     * Defeated bosses and side gate guards come back 5 minutes into a new run, or when the saved run's timer ends. Elite spots
-     * (4.17.0): their elites stand there at the start of every run; a saved run keeps the timers.
+     * Defeated bosses and side gate guards come back 5 minutes into a new run, or when the saved run's timer ends. Elite spots:
+     * their elites stand there at the start of every run; a saved run keeps the timers.
      */
     private void startGuardTimers(SaveData save, SaveData.RunState run) {
-        double now = w.stats.time, wait = com.example.app.debug.DebugFlags.bossRespawn;
+        double now = w.stats.time, wait = DebugFlags.bossRespawn;
         for (int z = 0; z < info.zones; z++) {
             spawner.respawnAt[z] = now + (run != null ? timer(run.respawn, z) : has(save.bossDefeated, z) ? wait : 0);
         }
@@ -233,8 +245,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         ranks[Upgrade.COMPANIONS.ordinal()] = 0;
         w.applyUpgrades(ranks);
         List<SaveData.Minion> back = r.minions;
-        if (back.size() > w.army.cap) { // a save from before the limit of 20 (4.20.47): the strongest stay
-            back = back.stream().sorted(java.util.Comparator.comparingDouble(
+        if (back.size() > w.army.cap) { // a save from before the limit of 20: the strongest stay
+            back = back.stream().sorted(Comparator.comparingDouble(
                     (SaveData.Minion m) -> -Progression.power(m.baseHp(), m.baseDmg() / m.atkInterval()))).limit(w.army.cap).toList();
             System.out.println("[RESUME] army of " + r.minions.size() + " cut to its " + back.size() + " strongest");
         }
@@ -273,10 +285,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             if (t != null) {
                 sx = t[0] * w.ts + w.ts / 2.0;
                 sy = t[1] * w.ts + w.ts * 0.8;
-                System.out.printf("[MERCHANT] debug start near the %s (zone %d, roost %d,%d)%n", Merchants.NAMES[debugRoost], r[0] + 1, r[2], r[3]);
+                System.out.printf("[MERCHANT] debug start near the %s (zone %d, roost %d,%d)%n", Merchants.NAMES[debugRoost],
+                        r[0] + 1, r[2], r[3]);
             }
         }
-        if ((com.example.app.debug.DebugFlags.feathers || !PHOENIX_DEBUG.isEmpty()) && !info.islands.isEmpty()) {
+        if ((DebugFlags.feathers || !PHOENIX_DEBUG.isEmpty()) && !info.islands.isEmpty()) {
             // Debug: the islet closest to the start; on it (phoenix near) or on the coast facing it
             int best = 0;
             for (int i = 1; i < info.islands.size(); i++) {
@@ -298,7 +311,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         runStartX = sx;
         runStartY = sy;
         w.spawnPlayer(sx, sy, SHAMAN_HP, SHAMAN_DMG);
-        // Start at the level the shaman had (4.14.0: a death keeps it), or the one expected when entering that zone
+        // Start at the level the shaman had (a death keeps it), or the one expected when entering that zone
         int entry = startZone > 0 ? Progression.entryLevel(tier(startZone)) : 1;
         w.level = Math.max(save.level, entry);
         w.xp = save.level >= entry ? save.xp : 0;
@@ -316,9 +329,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.applyUpgrades(save);
         w.heroes.spawnDeployed();
         if (startZone > 0) {
-            // 4.20.57 (the user, #20 "don't make shaman start with full army when zone > 1", decision 3 of 2026-12-07): only
-            // the Companions (above: the zone before's strongest species); walk back to the zone before to farm a full army.
-            // A full army of them, the one expected at that zone's entrance, from 4.13.1 to 4.20.55.
+            // Only the Companions (above: the zone before's strongest species), no full army: the player walks back to the zone
+            // before to farm one
             banner("Waystone", info.names[startZone], 3);
             playerZone = startZone;
             save.zoneSeen[startZone] = true;
@@ -329,7 +341,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private double[] waystoneSpot(int z) {
         int[] entrance = z > 0 ? entrance(z) : null;
         if (entrance != null) {
-            System.out.println("[WAYSTONE] zone " + z + " (" + info.names[z] + ") gate " + java.util.Arrays.toString(info.gate[z - 1]) + " -> tile " + entrance[0] + "," + entrance[1] + " zoneAt=" + w.gc.tileM.zoneAt(entrance[0], entrance[1]));
+            System.out.println("[WAYSTONE] zone " + z + " (" + info.names[z] + ") gate " + Arrays.toString(info.gate[z - 1])
+                    + " -> tile " + entrance[0] + "," + entrance[1] + " zoneAt=" + w.host.tileM.zoneAt(entrance[0], entrance[1]));
             return new double[]{entrance[0] * w.ts + w.ts / 2.0, entrance[1] * w.ts + w.ts * 0.8};
         }
         return new double[]{info.startCol * w.ts + w.ts / 2.0, info.startRow * w.ts + w.ts * 0.8};
@@ -346,14 +359,14 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             fogCellX = cx;
             fogCellY = cy;
             w.fog.reveal(tx, ty, FogMap.VISION);
-            w.fog.glimpse(tx, ty, FogMap.GLIMPSE);     // the see-through fog (4.20.15, #25)
+            w.fog.glimpse(tx, ty, FogMap.GLIMPSE);     // the see-through fog
         }
     }
 
     // ------------------------------------------------------------------ CAMP HUTS
 
     /** Camp huts (pixels, the door's spot): the world's start and every waystone opened. */
-    final List<double[]> huts = new java.util.ArrayList<>();
+    final List<double[]> huts = new ArrayList<>();
 
     public List<double[]> huts() {
         return huts;
@@ -363,7 +376,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private void refreshHuts() {
         huts.clear();
         SaveData save = SaveData.get();
-        addHut(info.startCol, info.startRow, w.gc.tileM.zoneAt(info.startCol, info.startRow));
+        addHut(info.startCol, info.startRow, w.host.tileM.zoneAt(info.startCol, info.startRow));
         for (int z = 1; z < info.zones; z++) {
             if (z - 1 < save.bossDefeated.length && save.bossDefeated[z - 1]) {
                 int[] e = entrance(z);
@@ -394,7 +407,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return best;
     }
 
-    /** The shaman stands at a camp hut: heroes are changed and camp upgrades bought there (4.20.13, #12). */
+    /** The shaman stands at a camp hut: heroes are changed and camp upgrades bought there. */
     public boolean atCampHut() {
         return nearestHutTiles() <= CampHut.REACH_TILES;
     }
@@ -409,7 +422,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public String heroChangeHint() {
         double d = nearestHutTiles();
         return canChangeHeroes() ? "At the camp hut: click to deploy / recall."
-                : "Heroes are changed at a camp hut (the start or an opened waystone)" + (Double.isInfinite(d) ? "." : ": the nearest is " + (int) Math.round(d) + " tiles away.");
+                : "Heroes are changed at a camp hut (the start or an opened waystone)"
+                        + (Double.isInfinite(d) ? "." : ": the nearest is " + (int) Math.round(d) + " tiles away.");
     }
 
     // ------------------------------------------------------------------ SAVE
@@ -460,68 +474,69 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
 
 
-    // ------------------------------------------------------------------ BOT SHAMANS (4.3.0)
+    // ------------------------------------------------------------------ BOT SHAMANS
 
     /** Loads the 3 bot shamans of the save, or creates them (level 1 at the start); gates they opened stay open. */
-    /** Full reality (4.11.0, chosen at new game): rival shamans are always live units, never played on paper. */
+    /** Full reality (chosen at new game): rival shamans are always live units, never played on paper. */
     public boolean botsAlwaysReal;
 
     private void initBots(SaveData save) {
         w.bots.clear();
         botsAlwaysReal = Boolean.parseBoolean(save.bots.getProperty("bots.alwaysReal", "false").trim());
-        if (!com.example.app.debug.DebugFlags.bots) {
+        if (!DebugFlags.bots) {
             return;
         }
-        java.util.Random rnd = com.example.app.debug.DevSeed.random();     // new Random(), or seeded with -Djn.seed (4.20.58)
-        List<com.example.app.game.bots.Personality> pick = new java.util.ArrayList<>();
+        Random rnd = DevSeed.random();     // new Random(), or seeded with -Djn.seed
+        List<Personality> pick = new ArrayList<>();
         String forced = System.getProperty("jn.botPersonalities");
         for (String s : (forced != null ? forced : save.bots.getProperty("bots.personalities", "")).toUpperCase().split(",")) {
-            com.example.app.game.bots.Personality p = com.example.app.game.bots.Personality.byName(s, null);
+            Personality p = Personality.byName(s, null);
             if (p != null && !pick.contains(p)) {
                 pick.add(p);
             }
         }
-        // How many rivals: chosen at new game (0 to 5, one per personality, 4.7.0); older saves have 3
+        // How many rivals: chosen at new game (0 to 5, one per personality); older saves have 3
         int count;
         if (forced != null) {
             count = pick.size();
         } else {
             try {
-                count = Integer.parseInt(save.bots.getProperty("bots.count", String.valueOf(com.example.app.game.bots.BotShaman.DEFAULT_COUNT)).trim());
+                count = Integer.parseInt(save.bots.getProperty("bots.count", String.valueOf(BotShaman.DEFAULT_COUNT)).trim());
             } catch (NumberFormatException e) {
-                count = com.example.app.game.bots.BotShaman.DEFAULT_COUNT;
+                count = BotShaman.DEFAULT_COUNT;
             }
         }
-        count = Math.max(0, Math.min(com.example.app.game.bots.BotShaman.MAX, count));
-        List<com.example.app.game.bots.Personality> rest = new java.util.ArrayList<>(List.of(com.example.app.game.bots.Personality.values()));
+        count = Math.max(0, Math.min(BotShaman.MAX, count));
+        List<Personality> rest = new ArrayList<>(List.of(Personality.values()));
         rest.removeAll(pick);
-        java.util.Collections.shuffle(rest, rnd);
+        Collections.shuffle(rest, rnd);
         pick.addAll(rest);
-        // How far a new rival may first appear: chosen at new game (1 to 9, 4.10.0); older saves zone 5
-        int maxStart = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
+        // How far a new rival may first appear: chosen at new game (1 to 9); older saves zone 5
+        int maxStart = BotShaman.DEFAULT_MAX_START_ZONE;
         try {
             maxStart = Integer.parseInt(save.bots.getProperty("bots.maxStartZone", String.valueOf(maxStart)).trim());
         } catch (NumberFormatException e) {
             // keep the default
         }
-        maxStart = Math.max(1, Math.min(com.example.app.game.bots.BotShaman.MAX_START_ZONE, maxStart));
-        String[] names = com.example.app.game.bots.BotShaman.pickNames(rnd, count);
+        maxStart = Math.max(1, Math.min(BotShaman.MAX_START_ZONE, maxStart));
+        String[] names = BotShaman.pickNames(rnd, count);
         for (int i = 0; i < count; i++) {
-            com.example.app.game.bots.BotShaman b = com.example.app.game.bots.BotShaman.load(w, this, i, save.bots);
+            BotShaman b = BotShaman.load(w, this, i, save.bots);
             if (b == null) {
-                b = com.example.app.game.bots.BotShaman.again(w, this, i, save.bots, rnd, maxStart);
+                b = BotShaman.again(w, this, i, save.bots, rnd, maxStart);
                 if (b == null) {
-                    b = com.example.app.game.bots.BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
+                    b = BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
                     b.name = names[i];
                 }
                 System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,
-                        b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level, b.deployed.size(), b.stored.size());
+                        b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level,
+                                b.deployed.size(), b.stored.size());
                 b.save(save.bots);
             }
             w.bots.add(b);
             for (int z = 0; z < info.zones - 1; z++) {
                 if (b.bossBeaten[z]) {
-                    w.gc.tileM.openZoneGates(z);
+                    w.host.tileM.openZoneGates(z);
                 }
             }
             System.out.println("[BOT] " + b.summary());
@@ -529,7 +544,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     private void saveBots(SaveData save) {
-        for (com.example.app.game.bots.BotShaman b : w.bots) {
+        for (BotShaman b : w.bots) {
             b.save(save.bots);
         }
     }
@@ -543,16 +558,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (z < save.bossDefeated.length && save.bossDefeated[z]) {
             return;
         }
-        w.gc.tileM.openZoneGates(z);
+        w.host.tileM.openZoneGates(z);
         banner(who + " opened the way", "The gates to " + info.names[z + 1] + " are open", 4);
     }
 
     /**
-     * A bot beat the mini boss of a side gate: it opens for everyone and stays open (side gates are shared). 4.20.40 (the user,
-     * #41: "after i died the door was closed again"): kept in the save, it was open for the run only.
+     * A bot beat the mini boss of a side gate: it opens for everyone and stays open (side gates are shared). Kept in the save,
+     * it was open for the run only.
      */
     private void openSideGateShared(WorldInfo.Gate gate) {
-        w.gc.tileM.openGate(gate.id);
+        w.host.tileM.openGate(gate.id);
         SaveData save = SaveData.get();
         if (!gate.lair && gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id]) {
             save.sideGateOpen[gate.id] = true;
@@ -562,7 +577,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     @Override
-    public void onWildKilledByBot(Unit victim, com.example.app.game.bots.BotShaman bot) {
+    public void onWildKilledByBot(Unit victim, BotShaman bot) {
         if (phoenix.isUnit(victim)) {
             phoenix.onKilled(victim);
             banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
@@ -608,19 +623,19 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     /** Every beaten boss and side gate mini boss comes back now. */
     public void debugRespawnAll() {
-        java.util.Arrays.fill(spawner.respawnAt, Math.min(w.stats.time, 0));
-        java.util.Arrays.fill(spawner.guardRespawnAt, Math.min(w.stats.time, 0));
-        java.util.Arrays.fill(spawner.spotEliteRespawnAt, Math.min(w.stats.time, 0));
+        Arrays.fill(spawner.respawnAt, Math.min(w.stats.time, 0));
+        Arrays.fill(spawner.guardRespawnAt, Math.min(w.stats.time, 0));
+        Arrays.fill(spawner.spotEliteRespawnAt, Math.min(w.stats.time, 0));
         System.out.println("[DEBUG] bosses, mini bosses and spot elites respawn now");
     }
 
     /** Opens every zone and side gate for this run (the save is not changed). */
     public void debugOpenGates() {
         for (int z = 0; z < info.zones; z++) {
-            w.gc.tileM.openZoneGates(z);
+            w.host.tileM.openZoneGates(z);
         }
         for (WorldInfo.Gate g : info.sideGates()) {
-            w.gc.tileM.openGate(g.id);
+            w.host.tileM.openGate(g.id);
         }
         System.out.println("[DEBUG] every gate open for this run");
     }
@@ -647,12 +662,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return null;
     }
 
-    /** Season of the calendar (0 spring .. 3 winter). */
+    /** Season of the calendar (0 spring.. 3 winter). */
     public int season() {
         return Weather.seasonOf(SaveData.get().calendar);
     }
 
-    /** Keep the run in progress in the save slot ("Save and quit", autosave, window closed). */
+    /** Keep the run in progress in the save slot (autosave, window closed). */
     @Override
     public void saveRun() {
         if (w.player == null || w.player.dead || w.ending) {
@@ -700,7 +715,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.save();
     }
 
-    /** Time played in this save, this run included (seconds; 4.20.49, the user, #44: shown in the pause menu). */
+    /** Time played in this save, this run included (seconds; shown in the pause menu). */
     public double totalPlayTime() {
         return SaveData.get().playTime + unsavedPlayTime;
     }
@@ -713,7 +728,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     /** A walkable tile of zone z at least minR tiles from (col, row), the closest found, or null. */
     private int[] walkableNear(int col, int row, int z, int minR) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         for (int r = minR; r <= minR + 20; r++) {
             for (int dy = -r; dy <= r; dy++) {
                 for (int dx = -r; dx <= r; dx++) {
@@ -733,12 +748,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     /** The first walkable tile of a zone going from an islet towards the island's centre (a few tiles inland). */
     private int[] coastFacing(int[] islet) {
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         double dx = info.cols / 2.0 - islet[0], dy = info.rows / 2.0 - islet[1], d = Math.hypot(dx, dy);
         for (int k = islet[2]; k < d; k++) {
             int c = (int) Math.round(islet[0] + dx / d * k), r = (int) Math.round(islet[1] + dy / d * k);
             if (tm.zoneAt(c, r) >= 0 && !tm.isSolidTile(c, r)) {
-                int[] t = walkableNear((int) Math.round(islet[0] + dx / d * (k + 3)), (int) Math.round(islet[1] + dy / d * (k + 3)), tm.zoneAt(c, r), 0);
+                int[] t = walkableNear((int) Math.round(islet[0] + dx / d * (k + 3)),
+                        (int) Math.round(islet[1] + dy / d * (k + 3)), tm.zoneAt(c, r), 0);
                 return t != null ? t : new int[]{c, r};
             }
         }
@@ -751,7 +767,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (g == null) {
             return null;
         }
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         for (int r = 6; r <= 20; r++) {
             for (int dy = -r; dy <= r; dy++) {
                 for (int dx = -r; dx <= r; dx++) {
@@ -802,8 +818,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
      * gaussian weight (times their spawn weight), so neighbouring rungs show up too.
      */
     /**
-     * Where species s lives along the road of zone z: the progress whose spawn target is its rung (4.11.0, for the
-     * bots that walk to their prey's grounds), and the road tile {col, row} there (null without a road).
+     * Where species s lives along the road of zone z: the progress whose spawn target is its rung (for the bots that walk to
+     * their prey's grounds), and the road tile {col, row} there (null without a road).
      */
     public int[] groundsOf(AnimalType s, int z) {
         int t = tier(z);
@@ -812,9 +828,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /**
-     * Next point (world pixels) on the way from (x, y) to (tx, ty) along the road (4.14.1: bots walking far follow it,
-     * since a straight line got stuck where a zone bends), or null to walk straight: no road, or both ends at about
-     * the same place on it.
+     * Next point (world pixels) on the way from (x, y) to (tx, ty) along the road (bots walking far follow it, since a straight
+     * line got stuck where a zone bends), or null to walk straight: no road, or both ends at about the same place on it.
      */
     public double[] roadVia(double x, double y, double tx, double ty, double aheadTiles) {
         if (road == null) {
@@ -829,7 +844,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return new double[]{(p[0] + 0.5) * ts, (p[1] + 0.8) * ts};
     }
 
-    /** Tiles walked from (x, y) to (tx, ty) along the road (4.14.1), never less than the straight line. */
+    /** Tiles walked from (x, y) to (tx, ty) along the road, never less than the straight line. */
     public double roadTiles(double x, double y, double tx, double ty) {
         int ts = w.ts;
         double straight = Math.hypot(tx - x, ty - y) / ts;
@@ -853,7 +868,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public AnimalType pickType(int zone, int col, int row) {
         int t = tier(zone);
-        // Roaming elites: 1 pack in 50 at night only (4.20.11, #27; 4.20.34, #38; 5.2.10), anywhere in the zone but near its entrance
+        // Roaming elites: 1 pack in 50 at night only, anywhere in the zone but near its entrance
         double p = road != null ? road.progress(zone, col, row) : 0.5;
         if (p >= ELITE_MIN_PROGRESS && Math.random() < w.naturalEliteChance()) {
             AnimalType elite = AnimalType.pickWeighted(AnimalType.elitesOf(t));
@@ -902,8 +917,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /**
-     * For a bot (4.16.0): the side gate or lair of zone z where that mini boss stands (else the zone's first one):
-     * {guard index, col, row}, or null.
+     * For a bot: the side gate or lair of zone z where that mini boss stands (else the zone's first one): {guard index, col,
+     * row}, or null.
      */
     public int[] guardSpot(int z, AnimalType mini) {
         int[] first = null;
@@ -929,7 +944,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return u == null || u.dead ? null : u;
     }
 
-    /** Seconds before the boss of zone z is back (0: it is there or can appear; 4.20.63). */
+    /** Seconds before the boss of zone z is back (0: it is there or can appear). */
     public double bossRespawnLeft(int z) {
         return spawner.respawnLeft(z);
     }
@@ -951,7 +966,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         WildPack pack = w.spawnPack(mini, x, y, 1, BOSS_LEASH_TILES);
         pack.zone = gate.a;
         Unit u = pack.members.get(0);
-        if (com.example.app.debug.DebugFlags.weakGuards) {
+        if (DebugFlags.weakGuards) {
             u.rescale(0.02, 0.02);     // debug: -Djn.weakGuards makes side gate mini bosses easy to beat
             u.hp = u.maxHp;
         }
@@ -962,23 +977,20 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return u;
     }
 
-    /**
-     * The elite of elite spot k of a zone (4.17.0, the user): the zone's elites weakest first, spot 0 the nearest the
-     * entrance, or null.
-     */
+    /** The elite of elite spot k of a zone: the zone's elites weakest first, spot 0 the nearest the entrance, or null. */
     public AnimalType spotEliteOf(int zone, int k) {
-        List<AnimalType> elites = new java.util.ArrayList<>(AnimalType.elitesOf(tier(zone)));
+        List<AnimalType> elites = new ArrayList<>(AnimalType.elitesOf(tier(zone)));
         if (elites.isEmpty()) {
             return null;
         }
-        elites.sort(java.util.Comparator.comparingDouble(AnimalType::power));
+        elites.sort(Comparator.comparingDouble(AnimalType::power));
         return elites.get(k % elites.size());
     }
 
     /**
-     * The elite of elite spot k, alone like any elite pack, kept home by the bosses' leash (4.17.0). 4.20.25 (the user, #27:
-     * "they don't spawn at their spots too while day"): it roamed off like any pack, died to other wild packs and left its
-     * stones empty; now it stays around them day and night and other wild species leave it alone, like a boss.
+     * The elite of elite spot k, alone like any elite pack, kept home by the bosses' leash. It roamed off like any pack, died
+     * to other wild packs and left its stones empty; now it stays around them day and night and other wild species leave it
+     * alone, like a boss.
      */
     @Override
     public Unit spawnSpotElite(int zone, int k, double x, double y) {
@@ -1005,7 +1017,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return true;
     }
 
-    /** For a bot (4.17.0): the elite spot of zone z where that elite stands: {spot index, col, row}, or null. */
+    /** For a bot: the elite spot of zone z where that elite stands: {spot index, col, row}, or null. */
     public int[] spotOfElite(int z, AnimalType elite) {
         for (int s = 0; s < spawner.eliteSpots.size(); s++) {
             int[] e = spawner.eliteSpots.get(s);
@@ -1029,7 +1041,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     @Override
     public String nightLabel() {
-        return "Elites roam";     // none by day (4.20.34, the user, #38: the text was not up to date)
+        return "Elites roam";     // none by day (the text was not up to date)
     }
 
     @Override
@@ -1045,7 +1057,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** Wild species fight each other's roaming packs (-Djn.infight=false to test without). */
     @Override
     public boolean wildInfighting() {
-        return com.example.app.debug.DebugFlags.infighting;
+        return DebugFlags.infighting;
     }
 
     /** Roaming packs do not walk into the area around the world's start and the run's waystone. */
@@ -1105,10 +1117,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         spawner.update(dt);
         phoenix.update(dt);
         merchants.update(dt, SaveData.get().calendar);
-        weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.gc.screenWidth, w.gc.screenHeight);
+        weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.host.screenWidth,
+                w.host.screenHeight);
     }
 
-    /** 4.14.0: the day clock follows the season calendar of the save, so it goes on across runs and deaths. */
+    /** The day clock follows the season calendar of the save, so it goes on across runs and deaths. */
     @Override
     public double clockTime() {
         return SaveData.get().calendar;
@@ -1122,7 +1135,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (s != seasonShown) {
             seasonShown = s;
             int season = (int) (s % 4);
-            System.out.printf("[SEASON] %s of year %d (calendar %.0f s)%n", Weather.NAMES[season], Weather.yearOf(save.calendar), save.calendar);
+            System.out.printf("[SEASON] %s of year %d (calendar %.0f s)%n", Weather.NAMES[season], Weather.yearOf(save.calendar),
+                    save.calendar);
             banner(Weather.NAMES[season], "The merchant birds are migrating", 5);
         }
     }
@@ -1157,7 +1171,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
         Achievements.onPlayerBoss(w, this, zone);
         System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, victim.type.id,
-                first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
+                first ? "first time" : "again", DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
         if (!first) {
             // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
             w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Palette.GOLD, Effects.LARGE, 3);
@@ -1174,7 +1188,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             save.cycleWon = true;
             banner("Victory!", "Cycle " + (save.cycle + 2) + " starts when this run ends (pause menu)", 6);
         } else {
-            w.gc.tileM.openZoneGates(zone);
+            w.host.tileM.openZoneGates(zone);
             banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
             int[] g = info.gate[zone];
             if (g != null) {
@@ -1194,13 +1208,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
         System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
-                first ? "first time" : "again", com.example.app.debug.DebugFlags.bossRespawn);
-        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + (w.heroes.kills[victim.type.ordinal()] > 1 ? " defeated again!" : " defeated!"), Palette.GOLD, Effects.LARGE, 3);
+                first ? "first time" : "again", DebugFlags.bossRespawn);
+        w.effects.text(victim.x, victim.y - victim.px,
+                victim.type.displayName + (w.heroes.kills[victim.type.ordinal()] > 1 ? " defeated again!" : " defeated!"),
+                Palette.GOLD, Effects.LARGE, 3);
         if (!first) {
             return;
         }
         save.sideGateOpen[gate.id] = true;
-        w.gc.tileM.openGate(gate.id);
+        w.host.tileM.openGate(gate.id);
         if (gate.lair) {
             save.save();        // a lair opens nothing: its first defeat is only kept (the mini boss is back 5 min later)
             return;
@@ -1239,7 +1255,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
         save.runs++;
         save.totalKills += w.stats.kills;
-        // 4.14.0: a death keeps the shaman's level (the next run starts at it, or at the waystone's level if higher)
+        // A death keeps the shaman's level (the next run starts at it, or at the waystone's level if higher)
         save.level = Math.max(1, w.level);
         save.xp = w.xp;
         if (save.cycleWon) {
@@ -1249,10 +1265,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             save.cycle++;
             save.level = 1;
             save.xp = 0;
-            java.util.Arrays.fill(save.bossDefeated, false);
-            java.util.Arrays.fill(save.sideGateOpen, false);
+            Arrays.fill(save.bossDefeated, false);
+            Arrays.fill(save.sideGateOpen, false);
             save.waystone = 0;
-            com.example.app.game.bots.BotShaman.startAgain(save.bots);
+            BotShaman.startAgain(save.bots);
         }
         save.save();
     }

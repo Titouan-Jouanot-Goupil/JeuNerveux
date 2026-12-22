@@ -1,11 +1,12 @@
 package com.example.app.core;
 
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.nio.file.Path;
 
 /**
- * A picture as the rules see it (5.0.x, phone port step 1f): its size and its colours row by row, as 0xAARRGGBB (alpha as
- * read; written pictures keep red, green and blue only). Reading and writing PNG files is the platform's: {@link #png}.
+ * A picture as the rules see it: its size and its colours row by row, as 0xAARRGGBB (alpha as read; written pictures keep red,
+ * green and blue only). Reading and writing PNG files is the platform's: {@link #png}.
  */
 public final class Pixels {
     public final int width, height;
@@ -41,14 +42,14 @@ public final class Pixels {
     public static Png png;
 
     /**
-     * The platform's PNG files; a command that set none (WorldBuilder's, the editors' checks) gets the one on its class
-     * path: the sprite code's (art, AWT, build time) or the game jar's (libGDX, 5.4.0).
+     * The platform's PNG files; a command that set none (WorldBuilder's, the editors' checks) gets the one on its class path:
+     * the sprite code's (art, AWT, build time) or the game jar's (libGDX).
      */
     public static Png png() {
         if (png == null) {
             for (String name : new String[]{"com.example.app.ui.AwtPng", "com.example.app.gdx.GdxPng"}) {
                 try {
-                    java.lang.reflect.Constructor<?> c = Class.forName(name).getDeclaredConstructor();
+                    Constructor<?> c = Class.forName(name).getDeclaredConstructor();
                     c.setAccessible(true);
                     png = (Png) c.newInstance();
                     break;

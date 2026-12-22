@@ -1,5 +1,6 @@
 package editors.common;
 
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -20,13 +21,13 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 
 /**
- * An editor's help pane (5.4.10, the user: "add explanations on how to use the editors and what is expected ... in the
- * editors ui directly"). Two parts: how to use the editor, its own text shipped with it (the same in every project), then
- * what the project expects of its file, from the config's {@code help} file (relative to the config), plus what the editor
- * adds from the config itself (a table's columns, a tile map's layers).
+ * An editor's help pane. Two parts: how to use the editor, its own text shipped with it (the same in every project), then what
+ * the project expects of its file, from the config's {@code help} file (relative to the config), plus what the editor adds from
+ * the config itself (a table's columns, a tile map's layers).
  * <p>
  * The texts are a small Markdown: {@code #} and {@code ##} headings, {@code - } list items (a line indented under one
  * goes on with it), a blank line between paragraphs, {@code **bold**} and {@code `code`}.
@@ -165,13 +166,12 @@ public final class Help extends JPanel {
         display(!shown);
     }
 
-    private java.util.function.Consumer<Boolean> onShow;
+    private Consumer<Boolean> onShow;
 
     /**
-     * For an editor that shows the help itself (a tab): what to do on show and hide. Returns whether it shows at the start
-     * (not closed for this config before).
+     * For an editor that shows the help itself (a tab): what to do on show and hide. Returns whether it shows at the start.
      */
-    public boolean placedBy(java.util.function.Consumer<Boolean> onShow) {
+    public boolean placedBy(Consumer<Boolean> onShow) {
         this.onShow = onShow;
         shown = !closedBefore();
         return shown;
@@ -191,7 +191,7 @@ public final class Help extends JPanel {
         b.setToolTipText("How to use this editor and what the project expects of the file (F1)");
         b.addActionListener(e -> toggle());
         root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("F1"), "help");
-        root.getActionMap().put("help", new javax.swing.AbstractAction() {
+        root.getActionMap().put("help", new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 toggle();

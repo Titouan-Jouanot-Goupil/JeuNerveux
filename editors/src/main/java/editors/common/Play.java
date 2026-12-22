@@ -8,12 +8,12 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 /**
- * The Play button (5.4.8): starts the project's own program on what is being edited, once the editor saved it. The config
- * gives the command ({@code play.command}, with the placeholders of {@link EditorConfig#expand} and the editor's names) and
- * the folder to run it in ({@code play.folder}, relative to the config; its own folder if none). The program keeps running
- * beside the editor; its output goes to a log file in the system's temporary folder. One at a time: while it runs, Play
- * says so (the editor's saves reach it if the program follows its files). A program that needs a JDK (a Gradle script)
- * gets the editor's own Java as {@code JAVA_HOME} when none is set.
+ * The Play button: starts the project's own program on what is being edited, once the editor saved it. The config gives the
+ * command ({@code play.command}, with the placeholders of {@link EditorConfig#expand} and the editor's names) and the folder to
+ * run it in ({@code play.folder}, relative to the config; its own folder if none). The program keeps running beside the editor;
+ * its output goes to a log file in the system's temporary folder. One at a time: while it runs, Play says so (the editor's
+ * saves reach it if the program follows its files). A program that needs a JDK (a Gradle script) gets the editor's own Java as
+ * {@code JAVA_HOME} when none is set.
  */
 public final class Play {
 
@@ -55,7 +55,8 @@ public final class Play {
             Thread watch = new Thread(() -> {
                 try {
                     int exit = p.waitFor();
-                    SwingUtilities.invokeLater(() -> status.accept("Play: the program ended (exit " + exit + ", its console: " + log + ")"));
+                    SwingUtilities.invokeLater(() -> status.accept("Play: the program ended (exit " + exit + ", its console: "
+                            + log + ")"));
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }

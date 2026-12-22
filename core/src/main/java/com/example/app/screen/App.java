@@ -7,20 +7,22 @@ import com.example.app.core.Keys;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.debug.AutoPilot;
+import com.example.app.debug.LiveFiles;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
 import com.example.app.game.World;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
 import com.example.app.tile.TileManager;
+import com.example.app.world.WorldStore;
 
 import java.io.File;
+import java.io.IOException;
 
 /**
- * The game as a platform runs it (5.2.3, phone port step 2): the screens (title, saves, camp, a run, its end), the step of
- * 1/60 s and the picture, as the Swing game's GameCanvas did them. A platform (the desktop's GameCanvas, libGDX's GdxGame)
- * makes one, feeds its keyboard and mouse, calls {@link #update()} once per fixed step and {@link #draw(Gfx)} once per
- * frame, and gives what only it can do: music, fullscreen, quitting, saving a picture, its frame times.
- * The screens and the autopilot hold it under the name {@code gc}, the name of the desktop's window they held before.
+ * The game as a platform runs it: the screens (title, saves, camp, a run, its end), the step of 1/60 s and the picture. A
+ * platform (gdx.GdxGame) makes one, feeds its keyboard and mouse, calls {@link #update()} once per fixed step and {@link
+ * #draw(Gfx)} once per frame, and gives what only it can do: music, fullscreen, quitting, saving a picture, its frame times.
  */
 public abstract class App implements Host.Display {
 
@@ -38,18 +40,17 @@ public abstract class App implements Host.Display {
     public static final int FPS = 60;
     public static final double STEP = 1.0 / FPS;
     /**
-     * The debug speed limit, steps per drawn frame (5.4.14, 16 before; the user: "find the largest speed up that doesn't
-     * change the run"). Every speed gives the run of x1, bit for bit (whole steps of 1/60 s; checked up to 4096), and
-     * above 64 the game runs no faster (about 53 to 63 times the clock with no frame cap on the 90 s bench, 81 on a
-     * zone 1-2 save): the window only answers less often. Also the debug panel's fastest game speed.
+     * The debug speed limit, steps per drawn frame. Every speed gives the run of x1, bit for bit (whole steps of 1/60 s;
+     * checked up to 4096), and above 64 the game runs no faster (about 53 to 63 times the clock with no frame cap on the 90 s
+     * bench, 81 on a zone 1-2 save): the window only answers less often. Also the debug panel's fastest game speed.
      */
     public static final int SPEED_MAX = 64;
-    /** Fixed steps per drawn frame: 1, or -Djn.speed=N in development (fast tests, 4.11.0), at most {@link #SPEED_MAX}. */
+    /** Fixed steps per drawn frame: 1, or -Djn.speed=N in development (fast tests), at most {@link #SPEED_MAX}. */
     public static final int SPEED = Boolean.getBoolean("jn.dev") ? Math.max(1, Math.min(SPEED_MAX, Integer.getInteger("jn.speed", 1))) : 1;
     /**
-     * Frame cap, frames a second: 60, or -Djn.fps=N in development; 0 = no cap, to measure how many frames the game
-     * can draw (4.20.58, the user's #15 "try to reach the more frames possible"). Each frame still does SPEED fixed
-     * steps of 1/60 s, so with no cap the game time runs faster than the clock: the same simulation, only sooner.
+     * Frame cap, frames a second: 60, or -Djn.fps=N in development; 0 = no cap, to measure how many frames the game can draw.
+     * Each frame still does SPEED fixed steps of 1/60 s, so with no cap the game time runs faster than the clock: the same
+     * simulation, only sooner.
      */
     public static final int FRAME_CAP = Boolean.getBoolean("jn.dev") ? Math.max(0, Integer.getInteger("jn.fps", FPS)) : FPS;
 
@@ -73,7 +74,7 @@ public abstract class App implements Host.Display {
     protected App(Keyboard keyH, Mouse mouseH) {
         this.keyH = keyH;
         this.mouseH = mouseH;
-        // The pointer the shared HUD and menus read (5.2.1): the mouse, its clicks taken as the menus take them
+        // The pointer the shared HUD and menus read: the mouse, its clicks taken as the menus take them
         keyH.pointer = mouseH;
         host = new Host(tileSize, screenWidth, screenHeight, keyH, this);
         tileM = new TileManager(host);
@@ -85,7 +86,7 @@ public abstract class App implements Host.Display {
         screen = new TitleScreen(this);
         autoPilot = AutoPilot.fromProperties(this);
         if (autoPilot == null) {
-            com.example.app.debug.LiveFiles.play(this);     // debug mode: an editor's Play button opens what it edits (5.4.8)
+            LiveFiles.play(this);     // debug mode: an editor's Play button opens what it edits
         }
     }
 
@@ -124,11 +125,11 @@ public abstract class App implements Host.Display {
     /** Start an adventure: builds the world first when the picture is new (loading screen). */
     public void startAdventure() {
         try {
-            if (com.example.app.world.WorldStore.cachedWorld() != null) {
-                setScreen(new PlayScreen(this, new com.example.app.game.AdventureMode()));
+            if (WorldStore.cachedWorld() != null) {
+                setScreen(new PlayScreen(this, new AdventureMode()));
                 return;
             }
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             System.err.println("Could not read the built world, it is built again: " + e);
         }
         setScreen(new WorldBuildScreen(this));
@@ -153,15 +154,15 @@ public abstract class App implements Host.Display {
             }
             screen.onEnter();
         }
-        // The editors' saves show while the game runs (5.3.1 the UI file, 5.4.2 read off the game thread): debug mode only
-        com.example.app.debug.LiveFiles.step(this, screen != null ? screen.world() : null);
+        // The editors' saves show while the game runs: debug mode only
+        LiveFiles.step(this, screen != null ? screen.world() : null);
         if (keyH.isPressed(Keys.VK_F3) && !keyH.capturing) {
             showDebug = !showDebug;
         }
         if (keyH.isPressed(Action.FULLSCREEN) && !keyH.capturing) {
             toggleFullscreen();
         }
-        // Not while a key or a text is being typed (debug panel, controls), like F11 (4.20.5, #26)
+        // Not while a key or a text is being typed (debug panel, controls), like F11
         if (keyH.isPressed(Action.MUSIC) && !keyH.capturing) {
             musicOn = !musicOn;
             music(musicOn);
@@ -217,7 +218,7 @@ public abstract class App implements Host.Display {
     public abstract void closeWindow();
 
     /** Writes the picture of the frame just drawn (the autopilot's captures) as a PNG file. */
-    public abstract void savePicture(File file) throws java.io.IOException;
+    public abstract void savePicture(File file) throws IOException;
 
     /** A world no screen shows any more: its pictures can go (libGDX: the minimap's textures). */
     protected void worldLeft(World w) {

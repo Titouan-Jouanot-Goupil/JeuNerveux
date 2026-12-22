@@ -9,31 +9,32 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
+import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.debug.AutoPilot;
 import com.example.app.debug.CrashFile;
+import com.example.app.debug.LiveArt;
 import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.screen.App;
 
 import java.io.File;
+import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
 /**
- * The libGDX game (5.2.0, port step 2, FEATURE-PHONE.md). Since 5.2.3 it runs the shared {@link App}, the same screens,
- * menus and loop as the Swing game: every frame does fixed steps of 1/60 s (1, or -Djn.speed=N in development), the
- * controls read once a step, then one picture drawn with OpenGL. The seeded autopilot (-Djn.autopilot) is the Swing game's.
+ * The libGDX game. It runs the shared {@link App}: every frame does fixed steps of 1/60 s (1, or -Djn.speed=N in development),
+ * the controls read once a step, then one picture drawn with OpenGL.
  */
 final class GdxGame extends ApplicationAdapter {
     static final int TILE = 48, WIDTH = TILE * 16, HEIGHT = TILE * 12;
 
     private PolygonSpriteBatch batch;
     private OrthographicCamera camera;
-    /** Fullscreen or a larger window (5.2.6): the frame drawn at the game's size, then scaled to fit with black bars. */
+    /** Fullscreen or a larger window: the frame drawn at the game's size, then scaled to fit with black bars. */
     private FrameBuffer frame;
     private OrthographicCamera screenCamera;
     private GdxPages pages;
@@ -59,7 +60,7 @@ final class GdxGame extends ApplicationAdapter {
         camera.setToOrtho(true, WIDTH, HEIGHT);
         pages = new GdxPages();
         art = new GdxArt(pages);
-        com.example.app.debug.LiveArt.platform(art);     // debug mode: a species' new looks swapped in (5.4.5)
+        LiveArt.platform(art);     // debug mode: a species' new looks swapped in
         fonts = new GdxFonts(pages);
         gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, WIDTH, HEIGHT);
         Gdx.input.setInputProcessor(input.processor);
@@ -70,7 +71,7 @@ final class GdxGame extends ApplicationAdapter {
         if (Boolean.getBoolean("jn.fullscreen")) {
             setFullscreen(true);
         }
-        music.play();     // as Swing's game starts it (GameCanvas.startGameThread)
+        music.play();
         fpsTimer = System.nanoTime();
     }
 
@@ -110,7 +111,8 @@ final class GdxGame extends ApplicationAdapter {
         }
         quitting = true;       // closing the window saves nothing more
         crash = new String[]{"The game stopped on an error", kept, file == null ? "" : "Details for the developer:",
-                file == null ? "" : file.getParent().toString(), file == null ? "" : file.getFileName().toString(), "Close the window, then start the game again."};
+                file == null ? "" : file.getParent().toString(), file == null ? ""
+                        : file.getFileName().toString(), "Close the window, then start the game again."};
         if (batch.isDrawing()) {
             batch.end();
         }
@@ -184,8 +186,8 @@ final class GdxGame extends ApplicationAdapter {
     }
 
     /**
-     * The frame on the whole window, as the Swing game shows it (4.20.58): as large as it fits, centred, black bars;
-     * nearest pixels at a whole scale, smoothed otherwise. The mouse goes back through {@link #view}.
+     * The frame on the whole window: as large as it fits, centred, black bars; nearest pixels at a whole scale, smoothed
+     * otherwise. The mouse goes back through {@link #view}.
      */
     private void showScaled(int bw, int bh) {
         Gdx.gl.glViewport(0, 0, bw, bh);
@@ -199,8 +201,8 @@ final class GdxGame extends ApplicationAdapter {
         screenCamera.setToOrtho(false, bw, bh);
         batch.setProjectionMatrix(screenCamera.combined);
         batch.begin();
-        // 5.4.9, the user ("fullscreen there is a shadow over the whole screen: bad"): the frame copied as it is, whatever
-        // colour or see-through the frame's last picture left on the batch (a locked hero's card at 30% darkened it all)
+        // ("fullscreen there is a shadow over the whole screen: bad"): the frame copied as it is, whatever colour or
+        // see-through the frame's last picture left on the batch (a locked hero's card at 30% darkened it all)
         batch.setPackedColor(Color.WHITE_FLOAT_BITS);
         batch.disableBlending();
         // The frame buffer's first row is the frame's bottom: v from 0 at the bottom to 1 at the top
@@ -210,8 +212,8 @@ final class GdxGame extends ApplicationAdapter {
     }
 
     /**
-     * The view's pixel under a point of the window (the window's own units, as the mouse gives them): the frame's scale
-     * and black bars taken out, as on Swing (MouseMotionHandler).
+     * The view's pixel under a point of the window (the window's own units, as the mouse gives them): the frame's scale and
+     * black bars taken out.
      */
     static int[] view(int x, int y) {
         int w = Math.max(1, Gdx.graphics.getWidth()), h = Math.max(1, Gdx.graphics.getHeight());
@@ -308,7 +310,7 @@ final class GdxGame extends ApplicationAdapter {
             for (int y = 0; y < h; y++) {
                 flipped.drawPixmap(pm, 0, h - 1 - y, w, 1, 0, y, w, 1);
             }
-            java.nio.ByteBuffer px = flipped.getPixels();
+            ByteBuffer px = flipped.getPixels();
             for (int i = 3; i < px.limit(); i += 4) {
                 px.put(i, (byte) 255);
             }
@@ -326,7 +328,8 @@ final class GdxGame extends ApplicationAdapter {
 
         @Override
         public String drawStats() {
-            return "pages=" + pages.count() + " sprites=" + art.count() + " ownTextures=" + art.ownTextures() + " calls=" + batch.renderCalls;
+            return "pages=" + pages.count() + " sprites=" + art.count() + " ownTextures=" + art.ownTextures() + " calls="
+                    + batch.renderCalls;
         }
     }
 }

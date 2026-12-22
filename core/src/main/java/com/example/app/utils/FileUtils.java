@@ -1,8 +1,8 @@
 package com.example.app.utils;
 
-import com.example.app.tile.TileMap;
-
-import java.io.*;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -55,91 +55,17 @@ public class FileUtils {
         return loadFile("", fileName);
     }
 
-    public static int[] getMapDimensions(String mapName){
-        // COL, ROW, LAYER
-        try (InputStream is = loadFile("maps", mapName)) {
-            BufferedReader br = new BufferedReader(new InputStreamReader(is));
-
-            String line = br.readLine();
-            // GET THE LINE AND FORMAT IT
-            while (line.contains("  ")) {
-                line = line.replace("  ", " ");
+    /**
+     * The project's src/main/resources, seen from the game's folder or its parent; null outside the project. Known by its
+     * creatures.csv: desktop-gdx has a src/main/resources of its own (the fonts).
+     */
+    public static Path projectResources() {
+        for (String dir : new String[]{"src/main/resources", "../src/main/resources"}) {
+            Path p = Path.of(dir);
+            if (Files.isRegularFile(p.resolve("creatures.csv"))) {
+                return p;
             }
-            while (line.startsWith(" ")){
-                line = line.substring(1);
-            }
-            while (line.endsWith(" ")){
-                line = line.substring(0, line.length() - 1);
-            }
-
-            // GET THE STRINGS FOR EVERY TILES
-            String[] colList = line.split(" ");
-
-            // GET THE NUMBERS FOR EVERY LAYER OF A TILE
-            String[] layerList = colList[0].split(":");
-
-            // GET THE NUMBER OF LINES
-            int lineCount = 1;
-            while (br.readLine() != null){
-                lineCount++;
-            }
-
-            return new int[]{colList.length, lineCount, layerList.length};
-
-        }catch (IOException e){
-            e.printStackTrace();
         }
-
         return null;
-    }
-
-    public static void loadMap(TileMap tileMap, String mapName){
-        try (InputStream is = loadFile("maps", mapName)) {
-            BufferedReader br = new BufferedReader(new InputStreamReader(is));
-
-            int maxWorldCol = tileMap.getMaxCol();
-            int maxWorldRow = tileMap.getMaxRow();
-            int layerCount = tileMap.getLayerCount();
-
-            int col = 0;
-            int row = 0;
-
-            while (col < maxWorldCol && row < maxWorldRow){
-
-                // GET THE LINE AND FORMAT IT
-                String line = br.readLine();
-                while (line.contains("  ")) {
-                    line = line.replace("  ", " ");
-                }
-                while (line.startsWith(" ")){
-                    line = line.substring(1);
-                }
-
-                // GET THE STRINGS FOR EVERY TILES
-                String[] lineLayerNumbers = line.split(" ");
-
-                while (col < maxWorldCol){
-
-                    // GET THE NUMBERS FOR EVERY LAYER OF A TILE
-                    String[] tileLayerNumbers = lineLayerNumbers[col].split(":");
-                    for (int layer = 0; layer < layerCount; layer++) {
-
-                        // LAYER VALUE
-                        int num = Integer.parseInt(tileLayerNumbers[layer]);
-                        tileMap.setTileNum(num, col, row, layer);
-                    }
-
-                    col++;
-                }
-
-                if (col == maxWorldCol){
-                    col = 0;
-                    row++;
-                }
-            }
-
-        }catch (IOException e){
-            e.printStackTrace();
-        }
     }
 }

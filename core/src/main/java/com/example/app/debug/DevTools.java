@@ -1,13 +1,18 @@
 package com.example.app.debug;
 
-import com.example.app.screen.App;
+import com.example.app.core.DebugFlags;
+import com.example.app.game.Abilities;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Brawl;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Unit;
+import com.example.app.game.Upgrade;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
+import com.example.app.game.bots.BotShaman;
+import com.example.app.screen.App;
+import com.example.app.world.WorldInfo;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -16,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Actions of the debug panel: cheats, spawning, teleports and the dev tools run as separate processes. */
 public final class DevTools {
@@ -58,10 +64,10 @@ public final class DevTools {
         System.out.println("[DEBUG] killed " + n + " wild creatures");
     }
 
-    /** The shaman's level, up or down (4.20.44, the user, #39): no essence for it, the army keeps its creatures. */
+    /** The shaman's level, up or down: no essence for it, the army keeps its creatures. */
     public static void changeLevel(World w, int by) {
         w.setLevel(w.level + by);
-        System.out.printf(java.util.Locale.ROOT, "[DEBUG] level %d: health %.4g, army %d / %d%n", w.level, w.player.maxHp, w.army.size(), w.army.cap);
+        System.out.printf(Locale.ROOT, "[DEBUG] level %d: health %.4g, army %d / %d%n", w.level, w.player.maxHp, w.army.size(), w.army.cap);
     }
 
     /** What the last button of the Army tab did. */
@@ -102,7 +108,8 @@ public final class DevTools {
     public static void heroLevel(World w, AnimalType t, int level) {
         w.heroes.setLevel(t, level);
         armyNote = "Hero " + t.displayName + ": level " + w.heroes.level(t);
-        System.out.printf(java.util.Locale.ROOT, "[DEBUG] hero %s: level %d, %d kills, x%.2f%n", t.id, w.heroes.level(t), w.heroes.kills[t.ordinal()], HeroRoster.strength(w.heroes.level(t)));
+        System.out.printf(Locale.ROOT, "[DEBUG] hero %s: level %d, %d kills, x%.2f%n", t.id, w.heroes.level(t),
+                w.heroes.kills[t.ordinal()], HeroRoster.strength(w.heroes.level(t)));
     }
 
     /** Deploys the hero of t where the shaman stands (no camp hut needed), or calls it back. */
@@ -113,7 +120,8 @@ public final class DevTools {
         } else if (!w.heroes.isUnlocked(t)) {
             armyNote = "Hero " + t.displayName + " is locked: give it a level first.";
         } else {
-            armyNote = w.heroes.deploy(t) ? "Hero " + t.displayName + " deployed" : "Already " + HeroRoster.MAX_DEPLOYED + " heroes deployed: call one back.";
+            armyNote = w.heroes.deploy(t) ? "Hero " + t.displayName + " deployed"
+                    : "Already " + HeroRoster.MAX_DEPLOYED + " heroes deployed: call one back.";
         }
         System.out.println("[DEBUG] " + armyNote);
     }
@@ -130,9 +138,9 @@ public final class DevTools {
     }
 
     /**
-     * The odds of the shaman, his army and his deployed heroes as they are now (level, gear, hero levels, hand tuning),
-     * all at full health, against `count` wild creatures of t (a mini boss or a boss comes with its usual escort):
-     * 400 fights on paper ({@link Brawl}), away from the game loop (4.20.44, the user, #39).
+     * The odds of the shaman, his army and his deployed heroes as they are now (level, gear, hero levels, hand tuning), all at
+     * full health, against `count` wild creatures of t (a mini boss or a boss comes with its usual escort): 400 fights on paper
+     * ({@link Brawl}), away from the game loop.
      */
     public static void winChance(World w, AnimalType t, int count) {
         if (oddsRunning || w.player == null) {
@@ -151,19 +159,21 @@ public final class DevTools {
             }
         }
         int escorts = t.isZoneBoss() ? 3 : t.isMiniBoss() ? 2 : 0;
-        boolean cry = w.abilities.unlocked[com.example.app.game.Abilities.WAR_CRY], bolt = w.abilities.unlocked[com.example.app.game.Abilities.SPIRIT_BOLT];
+        boolean cry = w.abilities.unlocked[Abilities.WAR_CRY], bolt = w.abilities.unlocked[Abilities.SPIRIT_BOLT];
         double mul = w.enemyMul;
         oddsTitle = "Against " + count + " " + t.displayName + (escorts > 0 ? " and " + escorts + " escorts" : "");
-        oddsSide = "With you (level " + w.level + "), " + w.army.size() + (w.army.size() == 1 ? " creature" : " creatures") + " and " + heroes + (heroes == 1 ? " hero" : " heroes");
+        oddsSide = "With you (level " + w.level + "), " + w.army.size() + (w.army.size() == 1 ? " creature" : " creatures")
+                + " and " + heroes + (heroes == 1 ? " hero" : " heroes");
         oddsText = "Computing...";
         oddsRunning = true;
         Thread th = new Thread(() -> {
             try {
                 long t0 = System.nanoTime();
                 double[] r = new Brawl(1).winChance(side, cry, bolt, t, count, escorts, mul, ODDS_FIGHTS);
-                oddsText = String.format(java.util.Locale.ROOT, "Win %.0f%%", 100 * r[0])
-                        + (r[0] > 0 ? String.format(java.util.Locale.ROOT, ", %.0f%% of the army left, %.0f s", 100 * r[1], r[2]) : "");
-                System.out.printf(java.util.Locale.ROOT, "[DEBUG] win chance: %s, %s: %s (%d fights, %d ms)%n", oddsTitle, oddsSide, oddsText, ODDS_FIGHTS, (System.nanoTime() - t0) / 1_000_000);
+                oddsText = String.format(Locale.ROOT, "Win %.0f%%", 100 * r[0])
+                        + (r[0] > 0 ? String.format(Locale.ROOT, ", %.0f%% of the army left, %.0f s", 100 * r[1], r[2]) : "");
+                System.out.printf(Locale.ROOT, "[DEBUG] win chance: %s, %s: %s (%d fights, %d ms)%n", oddsTitle, oddsSide,
+                        oddsText, ODDS_FIGHTS, (System.nanoTime() - t0) / 1_000_000);
             } catch (RuntimeException e) {
                 oddsText = "Failed: " + e;
                 e.printStackTrace();
@@ -179,7 +189,7 @@ public final class DevTools {
     public static void shamanAttack(World w, double factor) {
         DebugFlags.shamanAttack = factor == 0 ? 1 : Math.max(0.01, Math.min(1e15, DebugFlags.shamanAttack * factor));
         w.refreshPlayerStats();
-        System.out.printf(java.util.Locale.ROOT, "[DEBUG] shaman attack x%.4g: %.4g per hit%n", DebugFlags.shamanAttack, w.player.dmg);
+        System.out.printf(Locale.ROOT, "[DEBUG] shaman attack x%.4g: %.4g per hit%n", DebugFlags.shamanAttack, w.player.dmg);
     }
 
     public static void unlockHeroes(World w) {
@@ -194,7 +204,7 @@ public final class DevTools {
     }
 
     public static void revealFog(World w) {
-        int cols = w.gc.tileM.getWorldWidth() / w.ts, rows = w.gc.tileM.getWorldHeight() / w.ts;
+        int cols = w.host.tileM.getWorldWidth() / w.ts, rows = w.host.tileM.getWorldHeight() / w.ts;
         for (int r = 0; r < rows; r += 20) {
             for (int c = 0; c < cols; c += 20) {
                 w.fog.reveal(c, r, 16);
@@ -282,13 +292,13 @@ public final class DevTools {
     }
 
     /**
-     * Next to a special spot (dev tests of the shrines, 4.20.16): "elite", "mini" (a lair or a side gate mini boss) or
-     * "boss", optionally ":zone" (1-based, default 1); 2 tiles below the spot, inside its ring.
+     * Next to a special spot (dev tests of the shrines): "elite", "mini" (a lair or a side gate mini boss) or "boss",
+     * optionally ":zone" (1-based, default 1); 2 tiles below the spot, inside its ring.
      */
     public static void teleportToSpot(World w, AdventureMode adv, String spec) {
         String[] p = spec.split(":");
         int z = p.length > 1 ? Integer.parseInt(p[1].trim()) - 1 : 0;
-        com.example.app.world.WorldInfo info = adv.info();
+        WorldInfo info = adv.info();
         int[] at = null;
         switch (p[0].trim()) {
             case "elite" -> {
@@ -298,7 +308,7 @@ public final class DevTools {
             case "boss" -> at = z < info.boss.length ? info.boss[z] : null;
             default -> {
                 int seen = 0;
-                for (com.example.app.world.WorldInfo.Gate g : info.lairs) {
+                for (WorldInfo.Gate g : info.lairs) {
                     if (g.guard != null && seen++ == z) {
                         at = g.guard;
                     }
@@ -316,7 +326,7 @@ public final class DevTools {
     // ------------------------------------------------------------------ bots
 
     /** Puts a bot shaman next to the player (it appears there if it was far). */
-    public static void bringBot(World w, com.example.app.game.bots.BotShaman b) {
+    public static void bringBot(World w, BotShaman b) {
         if (w.player == null || b.dead) {
             return;
         }
@@ -334,19 +344,19 @@ public final class DevTools {
         System.out.println("[DEBUG] " + b.name + " brought next to the player");
     }
 
-    public static void botLevels(com.example.app.game.bots.BotShaman b, int levels) {
+    public static void botLevels(BotShaman b, int levels) {
         for (int i = 0; i < levels; i++) {
-            b.gainXp((World.xpToNext(b.level) - b.xp) / (1 + 0.10 * b.rank(com.example.app.game.Upgrade.WISDOM)) + 0.01);
+            b.gainXp((World.xpToNext(b.level) - b.xp) / (1 + 0.10 * b.rank(Upgrade.WISDOM)) + 0.01);
         }
     }
 
     // ------------------------------------------------------------------ screenshots
 
-    public static void screenshot(App gc) {
-        AutoPilot ap = gc.getAutoPilot();
+    public static void screenshot(App app) {
+        AutoPilot ap = app.getAutoPilot();
         if (ap == null) {
-            ap = AutoPilot.live(gc, "idle", shotsDir());
-            gc.setAutoPilot(ap);
+            ap = AutoPilot.live(app, "idle", shotsDir());
+            app.setAutoPilot(ap);
         }
         ap.requestShot();
     }
@@ -379,12 +389,13 @@ public final class DevTools {
         if (arg != null) {
             cmd.add(arg);
         }
-        start(cmd, "BalanceSim " + (mode.isEmpty() ? "report" : mode) + (arg != null ? " " + arg : ""), "balancesim-" + (mode.isEmpty() ? "report" : mode) + ".txt");
+        start(cmd, "BalanceSim " + (mode.isEmpty() ? "report" : mode) + (arg != null ? " " + arg : ""),
+                "balancesim-" + (mode.isEmpty() ? "report" : mode) + ".txt");
     }
 
     /**
-     * SampleWorldImage: the default world picture, into debug-out/world.png. A tool of the art module since 5.4.0 (AWT, not in
-     * the game): run with its classes (LiveArt.artClasspath, 5.4.5; it could not start in 5.4.0-5.4.4).
+     * SampleWorldImage: the default world picture, into debug-out/world.png. A tool of the art module (AWT, not in the game):
+     * run with its classes (LiveArt.artClasspath).
      */
     public static void runWorldPicture() {
         String cp = LiveArt.artClasspath();

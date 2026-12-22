@@ -11,8 +11,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * The achievements (4.8.0), earned once for the whole game: two columns, gold when earned (with the date), grey and
- * locked otherwise. Opened from the title screen and the pause menu.
+ * The achievements, earned once for the whole game: two columns, gold when earned (with the date), grey and locked otherwise.
+ * Opened from the title screen and the pause menu.
  */
 public final class AchievementsPanel {
 
@@ -23,11 +23,11 @@ public final class AchievementsPanel {
     private AchievementsPanel() {
     }
 
-    public static void draw(App gc, Gfx g, Runnable close) {
-        int sw = gc.screenWidth, sh = gc.screenHeight;
+    public static void draw(App app, Gfx g, Runnable close) {
+        int sw = app.screenWidth, sh = app.screenHeight;
         Achievements a = Achievements.get();
         Achievements.Id[] all = Achievements.Id.values();
-        // Rows of 42 px, tighter when they would not fit the screen (21 achievements since 4.20.59: 39 px)
+        // Rows of 42 px, tighter when they would not fit the screen (21 achievements: 39 px)
         int rows = (all.length + 1) / 2, rowH = Math.min(42, (sh - 76 - 56 - 12) / rows), colW = 352;
         int pw = 2 * colW + 36, ph = 76 + rows * rowH + 56, px = (sw - pw) / 2, py = Math.max(6, (sh - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
@@ -51,7 +51,7 @@ public final class AchievementsPanel {
             Ui.text(g, Ui.fit(g, title, TextStyle.SMALL_BOLD, colW - 46), x + 36, y + 16, TextStyle.SMALL_BOLD, on ? Ui.GOLD : Ui.TEXT);
             Ui.text(g, Ui.fit(g, id.description, TextStyle.SMALL, colW - 46), x + 36, y + 31, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
         }
-        Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 48, 160, 38, "Close", true, close);
+        Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 48, 160, 38, "Close", true, close);
     }
 
     private static void star(Gfx g, int cx, int cy, int r) {

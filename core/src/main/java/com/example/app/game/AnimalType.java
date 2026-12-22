@@ -1,12 +1,15 @@
 package com.example.app.game;
 
+import com.example.app.core.Rgb;
 import com.example.app.utils.FileUtils;
 
-import com.example.app.core.Rgb;
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.*;
 
 /**
@@ -32,32 +35,31 @@ public final class AnimalType {
      * (an elite pack of 1-2 is worth two regular packs). */
     public static final double BOSS_REWARD_PACKS = 8, MINI_REWARD_PACKS = 4, ELITE_REWARD_PACKS = 2;
     /**
-     * 4.16.0, the user's new ladder: army copies (tamed state; heroes start from them) of the special kinds. A zone's
-     * elites have ELITE_COPY_MIN to ELITE_COPY_MAX times the power of its strongest regular species (spread evenly,
-     * weakest elite first; 4.20.0, the user: « they are strong but not stronger then the best specie », was 2 to 4);
-     * its mini bosses MINI_COPY times SPECIAL_ANCHOR times its strongest regular species (one value per mini boss,
-     * weakest first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: x SPECIAL_ANCHOR).
+     * Army copies (tamed state; heroes start from them) of the special kinds. A zone's elites have ELITE_COPY_MIN to
+     * ELITE_COPY_MAX times the power of its strongest regular species (spread evenly, weakest elite first): strong, never
+     * stronger than the best species; its mini bosses MINI_COPY times SPECIAL_ANCHOR times its strongest regular species (one
+     * value per mini boss, weakest first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: x
+     * SPECIAL_ANCHOR).
      */
     public static final double ELITE_COPY_MIN = 0.5, ELITE_COPY_MAX = 1, BOSS_COPY = 3;
-    /** Where the strongest elite stood until 4.19.0 (x4 the zone's strongest species): mini bosses and bosses keep their place. */
+    /** Anchor of the mini bosses' and bosses' copies: this many times the zone's strongest species. */
     public static final double SPECIAL_ANCHOR = 4;
     public static final double[] MINI_COPY = {2.5, 3.5};
     /**
-     * Pace of the game (5.4.17, the user: "I want 24h to reach dragpn and kill it", « the start easy », « harder and harder », "you can
-     * tune anything"): the wild power of every elite, mini boss and boss of zone z is GUARD_POWER[z] times what it was (army copies and
-     * heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its odds are good: a zone
-     * lasts the climb of its ladder, the hunt of its heroes (3 kills each), then the growth its guards ask for. Set with dragon runs
-     * (FEATURE-DIFFICULTY.md, Goal 3) toward 30, 55, 95, 105, 120, 145, 175, 205, 240, 270 minutes from boss to boss, the Ember Dragon
-     * beaten at 24 hours; past about x5 a rival may never grow enough (x10 in zone 5, x19 in zone 9: stuck for hours). Declared before
-     * the static block, which lays the species out.
+     * Pace of the game: the wild power of every elite, mini boss and boss of zone z is multiplied by GUARD_POWER[z] (army
+     * copies and heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its
+     * odds are good: a zone lasts the climb of its ladder, the hunt of its heroes (3 kills each), then the growth its guards
+     * ask for. Set with dragon runs (FEATURE-DIFFICULTY.md, Goal 3) toward 30, 55, 95, 105, 120, 145, 175, 205, 240, 270
+     * minutes from boss to boss, the Ember Dragon beaten at 24 hours; past about x5 a rival may never grow enough (x10 in zone
+     * 5, x19 in zone 9: stuck for hours). Declared before the static block, which lays the species out.
      */
     public static final double[] GUARD_POWER = {0.05, 0.3, 0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6};
     /** False while `tools.BalanceSim` tunes the guards to its odds, which GUARD_POWER then moves: the tune leaves the pace as it is. */
     public static boolean guardPace = true;
     /**
-     * Wild state of mini bosses and bosses: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this
-     * many times more health (bosses keep long fights rather than one-shot wipes, as their old 25-90 x health, 2-5 x
-     * damage did). Elites have no wild extra since 4.19.0 (the user: wild = army copy; they had ELITE_TANK 3).
+     * Wild state of mini bosses and bosses: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this many
+     * times more health (long fights rather than one-shot wipes). Elites have no wild extra: their wild state is their army
+     * copy.
      */
     public static final double MINI_TANK = 8, BOSS_TANK = 10;
     /** A legend has these multipliers over its zone boss (the Ember Dragon), then its own fix_wild (tuned), and twice its rewards. */
@@ -88,10 +90,10 @@ public final class AnimalType {
             "boss", new Role(1, 1, 1.1, 125, 0.9));
 
     /**
-     * Kind of species: regular species sit on the ladder and make the zone's packs; elites are rare strong species
-     * (Adventure: at their spots, and 1 pack in 50 at night); a zone boss guards the gate to the next zone; mini bosses guard the
-     * other gates. Elites, mini bosses and bosses are heroes after 3 kills and always tamed (elites since 4.20.28).
-     * A legend (the Ashborn Phoenix) belongs to no zone list, rung or spawn pool: it lives on its own (see Phoenix).
+     * Kind of species: regular species sit on the ladder and make the zone's packs; elites are rare strong species (Adventure:
+     * at their spots, and 1 pack in 50 at night); a zone boss guards the gate to the next zone; mini bosses guard the other
+     * gates. Elites, mini bosses and bosses are heroes after 3 kills and always tamed (elites). A legend (the Ashborn Phoenix)
+     * belongs to no zone list, rung or spawn pool: it lives on its own (see Phoenix).
      */
     public enum Kind { REGULAR, ELITE, MINIBOSS, BOSS, LEGEND }
 
@@ -100,7 +102,7 @@ public final class AnimalType {
     /** Every species, in the order it was first loaded: its place is its index (arrays of the heroes, bots and saves). */
     private static final List<AnimalType> ALL = new ArrayList<>();
     private static final Map<String, AnimalType> BY_ID = new HashMap<>();
-    /** The species in creatures.csv's order, which the ladder follows: ALL's order, until a live save moves a row (5.4.4). */
+    /** The species in creatures.csv's order, which the ladder follows: ALL's order, until a live save moves a row. */
     private static final List<AnimalType> ORDER = new ArrayList<>();
 
     static {
@@ -116,8 +118,8 @@ public final class AnimalType {
     public static List<AnimalType> BY_ZONE = byZone();
 
     // ------------------------------------------------------------------ FIELDS
-    // The columns of creatures.csv are not final: a live save of the balance editor (debug mode, 5.4.4) copies a changed
-    // row into the species the game already holds (see reload), so the creatures, heroes and bots keep their species.
+    // The columns of creatures.csv are not final: a live save of the balance editor (debug mode) copies a changed row into the
+    // species the game already holds (see reload), so the creatures, heroes and bots keep their species.
 
     private final int index;
     public final String id;
@@ -135,8 +137,8 @@ public final class AnimalType {
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
     /**
-     * Hero stats when just unlocked (4.19.0): its army copy's ladder stats times the hand tuning (Tuning.HERO_*); the
-     * same as tamedHp / tamedDmg unless tuned. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
+     * Hero stats when just unlocked: its army copy's ladder stats times the hand tuning (Tuning.HERO_*); the same as tamedHp /
+     * tamedDmg unless tuned. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
      */
     public double heroHp, heroDmg;
     private double baseWildHp, baseWildDmg, baseTamedHp, baseTamedDmg;
@@ -148,30 +150,24 @@ public final class AnimalType {
     /** Gold of one creature (Adventure): like essence, PACK_GOLD a pack in zone 1, x ZONE_GOLD per zone. */
     public double gold;
     /**
-     * Fighting strength corrections (CSV columns fix_wild, fix_tamed; measured by tools/BalanceSim tune): behaviors
-     * make some species stronger or weaker than their stats (exploders die in their blast, healers and splitters
-     * last longer...). Hp and damage are multiplied by these so that every species really fights like its rung,
-     * in the wild and in the army. Since 4.19.0 (the user) regular species and elites use fix_tamed in the wild too:
-     * their fix_wild is left unused.
+     * Fighting strength corrections (CSV columns fix_wild, fix_tamed; measured by tools/BalanceSim tune): behaviors make some
+     * species stronger or weaker than their stats (exploders die in their blast, healers and splitters last longer...). Hp and
+     * damage are multiplied by these so that every species really fights like its rung, in the wild and in the army. Regular
+     * species and elites use fix_tamed in the wild too: their fix_wild is left unused.
      */
     public double fixWild = 1, fixTamed = 1;
-    /**
-     * Wild health only (CSV column wild_hp, 4.16.0, tools/BalanceSim tune): packs hold at most 10 creatures (the
-     * user), so a regular species that would need more is made tankier instead; the extra strength goes into health,
-     * not damage (the user), so each hit lands like a creature of its rung and the shaman survives a few.
-     * Unused since 4.19.0 (the user: a regular species fights in the wild like its army copy).
-     */
+    /** CSV column wild_hp: read and written back, but unused (a regular species fights in the wild like its army copy). */
     public double wildHp = 1;
     /**
-     * Mini bosses and bosses (CSV column win, 4.20.21, tools/BalanceSim wins): how often the reference army of its fight
-     * (a full army of its zone's strongest species, the heroes due there) beats it the first time. Rival bots judge their
-     * odds with it. 0 = not measured: the first targets of its kind (mini boss 1/3, boss 1/5).
+     * Mini bosses and bosses (CSV column win, tools/BalanceSim wins): how often the reference army of its fight (a full army of
+     * its zone's strongest species, the heroes due there) beats it the first time. Rival bots judge their odds with it. 0 = not
+     * measured: the first targets of its kind (mini boss 1/3, boss 1/5).
      */
     public double win;
     public boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
     public boolean boss;
-    /** Elite, mini boss, boss or legend: always joins when defeated, even a full army (elites since 4.20.28, the user, #33). */
+    /** Elite, mini boss, boss or legend: always joins when defeated, even a full army. */
     public boolean alwaysTamed;
     public Kind kind;
     public int main, light, dark, accent;
@@ -234,12 +230,10 @@ public final class AnimalType {
     }
 
     /**
-     * Stats of a creature on its ladder rung (second pass, once every species is known). Regular species: the rung
-     * of their army copy; since 4.19.0 (the user) the wild state of a regular species or an elite is its army copy (an elite's x GUARD_POWER
-     * since 5.4.17).
-     * Elites, mini bosses and bosses (4.16.0): the rung of their army copy; the wild state of mini bosses and bosses
-     * is fix_wild times the copy (and its kind's TANK times more health). Rewards follow
-     * `rewardRung` (special kinds: their zone's strongest species).
+     * Stats of a creature on its ladder rung (second pass, once every species is known). Regular species: the rung of their
+     * army copy; the wild state of a regular species or an elite is its army copy (an elite's x GUARD_POWER). Elites, mini
+     * bosses and bosses: the rung of their army copy; the wild state of mini bosses and bosses is fix_wild times the copy (and
+     * its kind's TANK times more health). Rewards follow `rewardRung` (special kinds: their zone's strongest species).
      */
     private void place(double rung, double rewardRung) {
         this.rung = rung;
@@ -247,9 +241,8 @@ public final class AnimalType {
         baseTamedHp = BASE_HP * mul * hpShape * fixTamed;
         baseTamedDmg = BASE_DMG * mul * dmgShape * fixTamed;
         if (kind == Kind.REGULAR || kind == Kind.ELITE) {
-            // 4.19.0, the user (#30, #32: "army = wild = heroe ... should be always true"): a regular species or an elite
-            // fights in the wild exactly like its army copy (fix_wild and wild_hp no longer count for them); since 5.4.17 an elite's wild
-            // state is GUARD_POWER times it (the pace of the game)
+            // A regular species or an elite fights in the wild exactly like its army copy (fix_wild and wild_hp no longer count
+            // for them); an elite's wild state is GUARD_POWER times it (the pace of the game)
             baseWildHp = baseTamedHp;
             baseWildDmg = baseTamedDmg;
         } else {
@@ -267,8 +260,8 @@ public final class AnimalType {
     }
 
     /**
-     * A legend: its zone boss's stats (wild and tamed) times LEGEND_HP / LEGEND_DMG, then its own corrections (4.16.0:
-     * relative to the boss's, fix_wild 0.75 and fix_tamed 0.772 as before).
+     * A legend: its zone boss's stats (wild and tamed) times LEGEND_HP / LEGEND_DMG, then its own corrections (relative to the
+     * boss's).
      */
     private void placeLegend(AnimalType ref) {
         rung = ref.rung;
@@ -280,7 +273,7 @@ public final class AnimalType {
         rewards(Progression.topRung(ref.zone));
     }
 
-    /** Ladder stats times the hand tuning (4.19.0, Tuning): wild, army copy and hero, each on its own. */
+    /** Ladder stats times the hand tuning (Tuning): wild, army copy and hero, each on its own. */
     private void applyTuning() {
         hp = baseWildHp * Tuning.mul(this, Tuning.WILD_HP);
         dmg = baseWildDmg * Tuning.mul(this, Tuning.WILD_DMG);
@@ -288,7 +281,7 @@ public final class AnimalType {
         tamedDmg = baseTamedDmg * Tuning.mul(this, Tuning.ARMY_DMG);
         heroHp = baseTamedHp * Tuning.mul(this, Tuning.HERO_HP);
         heroDmg = baseTamedDmg * Tuning.mul(this, Tuning.HERO_DMG);
-        // 4.20.44: the same for the three states
+        // The same for the three states
         atk = baseAtk / Tuning.mul(this, Tuning.ATTACK_SPEED);
         speed = baseSpeed * Tuning.mul(this, Tuning.SPEED);
         reach = baseReach * Tuning.mul(this, Tuning.REACH);
@@ -323,15 +316,15 @@ public final class AnimalType {
     }
 
     private static void load() {
-        // -Djn.creatures=<file>: another species file (the balance editor's check, tools.SpeciesReport; 5.3.2)
+        // -Djn.creatures=<file>: another species file (the balance editor's check, tools.SpeciesReport)
         String forced = System.getProperty("jn.creatures");
-        try (InputStream in = forced != null ? java.nio.file.Files.newInputStream(java.nio.file.Path.of(forced)) : FileUtils.loadFile("", "creatures.csv")) {
+        try (InputStream in = forced != null ? Files.newInputStream(Path.of(forced)) : FileUtils.loadFile("", "creatures.csv")) {
             for (AnimalType t : rows(in)) {
                 ALL.add(t);
                 ORDER.add(t);
                 BY_ID.put(t.id, t);
             }
-            Tuning.load();     // 4.19.0: the hand tuning of the debug panel (tuning.csv), if any
+            Tuning.load();     // the hand tuning of the debug panel (tuning.csv), if any
             layout();
         } catch (Exception e) {
             throw new IllegalStateException("Cannot read creatures.csv", e);
@@ -339,7 +332,7 @@ public final class AnimalType {
     }
 
     /** The species of a creatures.csv, in its order (index = place in the file); a wrong row says which and why. */
-    private static List<AnimalType> rows(InputStream in) throws java.io.IOException {
+    private static List<AnimalType> rows(InputStream in) throws IOException {
         List<AnimalType> out = new ArrayList<>();
         BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
         String line;
@@ -369,9 +362,9 @@ public final class AnimalType {
      * {@link #reload} on the game thread. Refuses the whole file for a wrong row, an id twice, or an escort or summon
      * that is no species of the file (the game would fail on it at its next start).
      */
-    public static List<AnimalType> parseLive(java.nio.file.Path file) throws java.io.IOException {
+    public static List<AnimalType> parseLive(Path file) throws IOException {
         List<AnimalType> fresh;
-        try (InputStream in = java.nio.file.Files.newInputStream(file)) {
+        try (InputStream in = Files.newInputStream(file)) {
             fresh = rows(in);
         }
         Set<String> ids = new HashSet<>();
@@ -394,14 +387,14 @@ public final class AnimalType {
     }
 
     /**
-     * Game thread, between two steps: a saved creatures.csv given to the running game, as close as can be to starting it
-     * again with that file. A changed row is copied into the species of the same id (its creatures, heroes and the bots
-     * keep it); the ladder is laid out again (rows moved within a zone move the rungs); the creatures alive of every species
-     * whose stats changed are rescaled like the Tune tab does (health, damage, attack speed, speed, reach, size, health share
-     * kept). The hand tuning (tuning.csv) stays in memory and still applies; nothing is written. A new species comes at the
-     * next start (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then.
-     * Returns the species whose looks changed (body, colours, features, tint, size, kind or behavior), whose pictures the
-     * art module bakes again (debug.LiveArt, 5.4.5).
+     * Game thread, between two steps: a saved creatures.csv given to the running game, as close as can be to starting it again
+     * with that file. A changed row is copied into the species of the same id (its creatures, heroes and the bots keep it); the
+     * ladder is laid out again (rows moved within a zone move the rungs); the creatures alive of every species whose stats
+     * changed are rescaled like the Tune tab does (health, damage, attack speed, speed, reach, size, health share kept). The
+     * hand tuning (tuning.csv) stays in memory and still applies; nothing is written. A new species comes at the next start
+     * (the heroes', bots' and saves' tables are sized at the start), a removed one stays until then. Returns the species whose
+     * looks changed (body, colours, features, tint, size, kind or behavior), whose pictures the art module bakes again
+     * (debug.LiveArt).
      */
     public static List<AnimalType> reload(List<AnimalType> fresh, World w) {
         double[][] before = new double[ALL.size()][];
@@ -483,7 +476,7 @@ public final class AnimalType {
 
     /** What its pictures are made from (the sprite makers and the sizes AtlasBake bakes). */
     private String lookKey() {
-        return body + '|' + main + '|' + light + '|' + dark + '|' + accent + '|' + new java.util.TreeSet<>(features) + '|' + tint
+        return body + '|' + main + '|' + light + '|' + dark + '|' + accent + '|' + new TreeSet<>(features) + '|' + tint
                 + '|' + baseSize + '|' + boss + '|' + behavior;
     }
 
@@ -524,12 +517,11 @@ public final class AnimalType {
     }
 
     /**
-     * Put every species on its rung and compute its stats (4.16.0, the user's new ladder). Regular species: CSV order
-     * inside their first zone, weakest first, Progression.stepPower apart. Then, above the zone's strongest regular
-     * species (its top): elites (army copy ELITE_COPY_MIN to ELITE_COPY_MAX x the top, weakest first in CSV order),
-     * mini bosses (MINI_COPY x SPECIAL_ANCHOR x the top), the boss (BOSS_COPY x the strongest mini boss, or x SPECIAL_ANCHOR
-     * x the top in zone 10). A legend
-     * copies its zone boss.
+     * Put every species on its rung and compute its stats (the user's new ladder). Regular species: CSV order inside their
+     * first zone, weakest first, Progression.stepPower apart. Then, above the zone's strongest regular species (its top):
+     * elites (army copy ELITE_COPY_MIN to ELITE_COPY_MAX x the top, weakest first in CSV order), mini bosses (MINI_COPY x
+     * SPECIAL_ANCHOR x the top), the boss (BOSS_COPY x the strongest mini boss, or x SPECIAL_ANCHOR x the top in zone 10). A
+     * legend copies its zone boss.
      */
     public static void layout() {
         int z10 = Progression.ZONES;
@@ -570,7 +562,8 @@ public final class AnimalType {
                     }
                     case MINIBOSS -> {
                         int i = Math.min(MINI_COPY.length - 1, miniRank[z]++);
-                        double r = top + Progression.rungsOf(SPECIAL_ANCHOR) + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
+                        double r = top + Progression.rungsOf(SPECIAL_ANCHOR)
+                                + Progression.rungsOf(minis[z] == 1 ? (MINI_COPY[0] + MINI_COPY[MINI_COPY.length - 1]) / 2 : MINI_COPY[i]);
                         t.place(r, top);
                         topMini[z] = Math.max(topMini[z], r);
                     }
@@ -832,9 +825,8 @@ public final class AnimalType {
     }
 
     /**
-     * Ladder position of the wild creature: its rung for regular species; for elites, mini bosses and bosses (whose
-     * rung is their army copy's, 4.16.0) the rung a regular species as strong (sqrt(health) x damage per second) would
-     * sit on.
+     * Ladder position of the wild creature: its rung for regular species; for elites, mini bosses and bosses (whose rung is
+     * their army copy's) the rung a regular species as strong (sqrt(health) x damage per second) would sit on.
      */
     public double wildRung() {
         if (isRegular()) {

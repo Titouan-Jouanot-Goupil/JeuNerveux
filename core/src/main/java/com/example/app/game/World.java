@@ -1,12 +1,21 @@
 package com.example.app.game;
 
 import com.example.app.core.Action;
+import com.example.app.core.DebugFlags;
 import com.example.app.core.Host;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
+import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Diplomacy;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.ToIntFunction;
 
 /**
  * The simulation: units, AI, movement, combat, captures.
@@ -14,7 +23,7 @@ import java.util.ArrayList;
  */
 public class World {
 
-    public final Host gc;
+    public final Host host;
     public final int ts;
     public final GameMode mode;
     private final WildBehaviour wild = new WildBehaviour(this);
@@ -31,17 +40,17 @@ public class World {
     public final Effects effects = new Effects();
     public final Army army = new Army();
 
-    /** The display's own state for this world (the desktop's minimap, 5.0.x); the rules never read it. */
+    /** The display's own state for this world (the desktop's minimap); the rules never read it. */
     public Object view;
 
     public final Abilities abilities = new Abilities(this);
     public final ArrayList<Pickup> pickups = new ArrayList<>();
     public double potionChance = POTION_CHANCE;
     public Unit player;
-    /** Bot shamans sharing the world (Adventure, 4.3.0). */
-    public final java.util.ArrayList<com.example.app.game.bots.BotShaman> bots = new java.util.ArrayList<>();
+    /** Bot shamans sharing the world (Adventure). */
+    public final ArrayList<BotShaman> bots = new ArrayList<>();
     /** Relations between the shamans (the player and the bots). */
-    public final com.example.app.game.bots.Diplomacy diplomacy = new com.example.app.game.bots.Diplomacy(this);
+    public final Diplomacy diplomacy = new Diplomacy(this);
     /** The player's order: his shaman, army and heroes attack the rival bot shamans near him (off: they ignore every bot). */
     public boolean attackRivals;
     /** Rival bot shamans the player defeated in this run (leaderboard). */
@@ -51,7 +60,7 @@ public class World {
     public record Event(String text, Rgb color, double time) {
     }
 
-    public final java.util.ArrayDeque<Event> events = new java.util.ArrayDeque<>();
+    public final ArrayDeque<Event> events = new ArrayDeque<>();
 
     public void event(String text, Rgb color) {
         events.addLast(new Event(text, color, time));
@@ -82,12 +91,11 @@ public class World {
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
     public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
     public static final double CHASE_TILES = 11.0;          // pack keeps chasing this far from its target
-    /** Wild bosses and mini bosses go for the weakest creature (lowest max health) this close first. */
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
     /** Roaming packs chase what they can see this far (no leash) and look for it this long once it is out of sight. */
     public static final double SIGHT_TILES = 12.0, SEARCH_SECONDS = 4.0;
-    // A pack forgets a shaman's side this far out of its attack reach (4.20.26, #28), checked over FORGET_SECONDS (every
-    // member thinks 4 times a second)
+    // A pack forgets a shaman's side this far out of its attack reach, checked over FORGET_SECONDS (every member thinks 4 times
+    // a second)
     public static final double FORGET_TILES = Double.parseDouble(System.getProperty("jn.forget", "2")), FORGET_SECONDS = 0.6;
     /** Roaming packs walk to a spot this far away every so often, at this share of their speed. */
     public static final double ROAM_MIN_TILES = 6, ROAM_MAX_TILES = 14, ROAM_SPEED = 0.45;
@@ -105,10 +113,7 @@ public class World {
     public static double NIGHT_ELITE_MUL;
     /** Share of new packs that are an elite species (1 in 25; Endless, see {@link #eliteChance}). */
     public static double ELITE_PACK_CHANCE;
-    /**
-     * Adventure: share of new packs at night that are a roaming elite, 1 in 50 (5.2.10, the user: "Elites should spawn two times
-     * less often than now", chose the Adventure night elites; 1 in 25 from 4.20.34, #38). Elite spots and Endless unchanged.
-     */
+    /** Adventure: share of new packs at night that are a roaming elite. Elite spots and Endless have their own. */
     public static double NIGHT_ELITE_CHANCE;
 
     static {
@@ -116,8 +121,8 @@ public class World {
     }
 
     /**
-     * The elite numbers of balance.properties (since 5.3.2): at the start, and again at a live save of the balance editor
-     * (debug mode, 5.4.3): the next pack drawn uses them.
+     * The elite numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode): the
+     * next pack drawn uses them.
      */
     static void balance() {
         NIGHT_ELITE_MUL = Balance.number("elite.endless_night_mul", 2, 0, 20);
@@ -128,17 +133,15 @@ public class World {
     private int nightState = -1;
     public static final double REGEN_DELAY = 7.0;           // seconds without combat before regen
     public static final double REGEN_RATE = 0.015;          // fraction of max hp per second
-    public static final double HUT_HEAL_RATE = 0.10;       // camp hut: fraction of max hp per second (4.20.7, #11)
+    public static final double HUT_HEAL_RATE = 0.10;       // camp hut: fraction of max hp per second
     /**
-     * Every wild creature always heals FIGHT_REGEN of its max health a second (4.20.30, the user, #35: "normal species also
-     * regenerate at 1% of their max pv every seconds without conditions"; 1.5% after REGEN_DELAY before), and elites, mini
-     * bosses and bosses (the Phoenix too) CALM_REGEN in all while not in combat (4.20.29, the user, #34: "they should always
-     * regenerate 1% of their pv every seconds", "while not in combat they should regenerate 10% of their pv every seconds (so
-     * 9% more)"). Not in combat: no target and neither hit nor been hit for CALM_SECONDS (the slowest attack interval is
-     * 1.6 s), on their walk home and at their spot. A creature ignores whoever cannot outdo FIGHT_REGEN (see {@link #ignores}).
+     * Every wild creature always heals FIGHT_REGEN of its max health a second, and elites, mini bosses and bosses (the Phoenix
+     * too) CALM_REGEN in all while not in combat. Not in combat: no target and neither hit nor been hit for CALM_SECONDS (the
+     * slowest attack interval is 1.6 s), on their walk home and at their spot. A creature ignores whoever cannot outdo
+     * FIGHT_REGEN (see {@link #ignores}).
      */
     public static final double FIGHT_REGEN = 0.01, CALM_REGEN = 0.10, CALM_SECONDS = 2.0;
-    /** A shaman this close to a hut heals its party: wherever the camp hut's prompt shows (4.20.33, the user, #37; 2 tiles before). */
+    /** A shaman this close to a hut heals its party: wherever the camp hut's prompt shows. */
     public static final double HUT_HEAL_TILES = CampHut.REACH_TILES;
 
     // Progression tunables
@@ -150,24 +153,21 @@ public class World {
     /** XP of a species below the shaman's level: times this for each level of difference. */
     public static final double XP_BELOW_LEVEL = 0.5;
     public static final int BASE_ARMY = 3;              // army cap = 3 + level (+ camp bonus)
-    /** Leadership ranks for one more creature below LEADERSHIP_LEVEL (4.20.51, the user chose « Leadership at half » to make zone 2 like zone 1; 1 before). */
+    /** Leadership ranks for one more creature below LEADERSHIP_LEVEL. */
     public static final int LEADERSHIP_RANKS = 2;
     /**
-     * Most creatures in an army, heroes not counted; the rivals too (4.20.47, the user: "the max number of species in our army should be 20"; 60
-     * before; 12 from 4.20.52). 30 since 4.20.55, reached at zone 10's entrance (the user: "the ability for the shaman to have at most 30 entities
-     * in its army when it reach zone 10 (linear progression for army count)", then "Reintroduce leadership (still 30 max and +2.6 average per
-     * zone)"): see {@link #armyCap}.
+     * Most creatures in an army, heroes not counted; the rivals too. 30, reached at zone 10's entrance: see {@link #armyCap}.
      */
     public static final int MAX_ARMY = 30;
-    /** The army limit below LEADERSHIP_LEVEL (zones 1-2; 4.20.52's limit). */
+    /** The army limit below LEADERSHIP_LEVEL (zones 1-2). */
     public static final int EARLY_ARMY = 12;
-    /** From this level (zone 3's entrance) Leadership, not the level, grows the army (4.20.55). */
+    /** From this level (zone 3's entrance) Leadership, not the level, grows the army. */
     public static final int LEADERSHIP_LEVEL = 9;
     /** Level at which the limit reaches MAX_ARMY: zone 10's entrance (Progression.entryLevel(9)). */
     public static final int FULL_ARMY_LEVEL = 37;
 
     /**
-     * The army limit at a level (4.20.55): EARLY_ARMY up to LEADERSHIP_LEVEL, then rising evenly with the level to MAX_ARMY at
+     * The army limit at a level: EARLY_ARMY up to LEADERSHIP_LEVEL, then rising evenly with the level to MAX_ARMY at
      * FULL_ARMY_LEVEL, about +2.6 a zone (12, 15, 17, 20, 22, 25, 27, 30 at the entrances of zones 3 to 10).
      */
     public static int armyLimit(int level) {
@@ -179,9 +179,10 @@ public class World {
     }
 
     /**
-     * Creatures an army holds at a level with `leadership` Leadership ranks, the player's and the rivals' (4.20.55). Below LEADERSHIP_LEVEL as
-     * before: 3 + level + 1 every 2 ranks, EARLY_ARMY at most. From it: 12, plus 1 for each rank past the 2nd, up to {@link #armyLimit}: 20
-     * ranks fill the 30 of zone 10. Leadership's prices (Upgrade) are set so that 20 minutes of each zone's essence keep up with the limit.
+     * Creatures an army holds at a level with `leadership` Leadership ranks, the player's and the rivals'. Below
+     * LEADERSHIP_LEVEL as before: 3 + level + 1 every 2 ranks, EARLY_ARMY at most. From it: 12, plus 1 for each rank past the
+     * 2nd, up to {@link #armyLimit}: 20 ranks fill the 30 of zone 10. Leadership's prices (Upgrade) are set so that 20 minutes
+     * of each zone's essence keep up with the limit.
      */
     public static int armyCap(int level, int leadership) {
         if (level < LEADERSHIP_LEVEL) {
@@ -204,7 +205,7 @@ public class World {
     private boolean committed;
     /** Gear ranks (index = Item.ordinal, consumables 0), set by {@link #applyGear}. */
     public final int[] gear = new int[Item.values().length];
-    /** The shaman's armor and staff (4.20.62): the save's in Adventure, none elsewhere. */
+    /** The shaman's armor and staff: the save's in Adventure, none elsewhere. */
     public Equipment equipment = new Equipment();
     /** Party speed (Swift Sandals) and night light (Spirit Lantern) multipliers. */
     public double partySpeedMul = 1, lanternMul = 1;
@@ -235,15 +236,15 @@ public class World {
     private static final Rgb DMG_TAKEN = Rgb.of(255, 90, 80);
     private static final Rgb DMG_DEALT = Rgb.of(255, 245, 210);
 
-    public World(Host gc, GameMode mode) {
-        this.gc = gc;
-        this.ts = gc.tileSize;
+    public World(Host host, GameMode mode) {
+        this.host = host;
+        this.ts = host.tileSize;
         this.mode = mode;
         this.grid = new SpatialGrid(ts * 2);
-        this.camera = new Camera(gc);
+        this.camera = new Camera(host);
         this.heroes = new HeroRoster(this);
         this.behaviors = new Behaviors(this);
-        gc.tracked = camera;
+        host.tracked = camera;
         mode.attach(this);
     }
 
@@ -343,12 +344,12 @@ public class World {
         for (int attempt = 0; attempt < 40; attempt++) {
             int col = col0 + (int) (Math.random() * (col1 - col0 + 1));
             int row = row0 + (int) (Math.random() * (row1 - row0 + 1));
-            if (gc.tileM.isSolidTile(col, row)) {
+            if (host.tileM.isSolidTile(col, row)) {
                 continue;
             }
             // Avoid spawning glued to walls (big animals)
-            if (gc.tileM.isSolidTile(col + 1, row) || gc.tileM.isSolidTile(col - 1, row)
-                    || gc.tileM.isSolidTile(col, row - 1)) {
+            if (host.tileM.isSolidTile(col + 1, row) || host.tileM.isSolidTile(col - 1, row)
+                    || host.tileM.isSolidTile(col, row - 1)) {
                 continue;
             }
             double x = col * ts + ts / 2.0;
@@ -378,8 +379,8 @@ public class World {
     public boolean isOnScreen(double x, double y, double margin) {
         int camX = camera.getCameraWorldX();
         int camY = camera.getCameraWorldY();
-        return x > camX - margin && x < camX + gc.screenWidth + margin
-                && y > camY - margin && y < camY + gc.screenHeight + margin;
+        return x > camX - margin && x < camX + host.screenWidth + margin
+                && y > camY - margin && y < camY + host.screenHeight + margin;
     }
 
     // ------------------------------------------------------------------ UPDATE
@@ -409,7 +410,7 @@ public class World {
         }
         behaviors.update(dt);
         calmTimer = Math.max(0, calmTimer - dt);
-        if (com.example.app.debug.DebugFlags.god && player != null && !player.dead) {
+        if (DebugFlags.god && player != null && !player.dead) {
             player.hp = player.maxHp;
         }
         processDeaths();
@@ -432,7 +433,7 @@ public class World {
         if (ending) {
             endTimer -= dt;
             if (endTimer <= 0) {
-                gc.display.runEnded(this);
+                host.display.runEnded(this);
             }
             return endTimer <= 0;
         }
@@ -503,7 +504,7 @@ public class World {
         if (u.team == Unit.TEAM_PLAYER) {
             flight(u, dt);
         }
-        // 4.14.0: measured velocity, smoothed (a shot aims where its target is heading)
+        // Measured velocity, smoothed (a shot aims where its target is heading)
         double vk = Math.min(1, dt * 10);
         u.velX += ((u.x - ox) / dt - u.velX) * vk;
         u.velY += ((u.y - oy) / dt - u.velY) * vk;
@@ -547,29 +548,29 @@ public class World {
         }
     }
 
-    /** Dev tests (4.11.1): the camera follows this bot while it is live (-Djn.watchBot=<index>), -1 for the player. */
+    /** Dev tests: the camera follows this bot while it is live (-Djn.watchBot=<index>), -1 for the player. */
     private static final int WATCH_BOT = Integer.getInteger("jn.watchBot", -1);
 
     // Active window: only this square around each simulation centre is simulated (huge worlds)
     public static final int ACTIVE_TILES = 160;
 
     /**
-     * Simulation centres (4.11.0): the player, then every bot shaman with a live unit. Each centre gets the player's
-     * whole world around it: the same active window, the same packs, bosses and map regions.
+     * Simulation centres: the player, then every bot shaman with a live unit. Each centre gets the player's whole world around
+     * it: the same active window, the same packs, bosses and map regions.
      */
-    public final java.util.ArrayList<double[]> centres = new java.util.ArrayList<>();
+    public final ArrayList<double[]> centres = new ArrayList<>();
 
     private void rebuildActiveWindow() {
         centres.clear();
         centres.add(new double[]{player != null ? player.x : camera.getWorldX(), player != null ? player.y : camera.getWorldY()});
-        for (com.example.app.game.bots.BotShaman b : bots) {
+        for (BotShaman b : bots) {
             if (b.unit != null && !b.unit.dead) {
                 centres.add(new double[]{b.unit.x, b.unit.y});
             }
         }
-        int worldW = gc.tileM.getWorldWidth(), worldH = gc.tileM.getWorldHeight();
+        int worldW = host.tileM.getWorldWidth(), worldH = host.tileM.getWorldHeight();
         int win = ACTIVE_TILES * ts;
-        java.util.ArrayList<double[]> rects = new java.util.ArrayList<>(centres.size());
+        ArrayList<double[]> rects = new ArrayList<>(centres.size());
         for (double[] c : centres) {
             double ox = 0, oy = 0;
             int w = worldW, h = worldH;
@@ -582,7 +583,7 @@ public class World {
                 h = win;
             }
             rects.add(new double[]{ox, oy, w, h});
-            gc.tileM.prefetch((int) (c[0] / ts), (int) (c[1] / ts));
+            host.tileM.prefetch((int) (c[0] / ts), (int) (c[1] / ts));
         }
         grid.rebuild(units, rects);
     }
@@ -591,10 +592,10 @@ public class World {
     private void playerInput(double dt) {
         Unit p = player;
         double mx = 0, my = 0;
-        if (gc.input.upPressed) my -= 1;
-        if (gc.input.downPressed) my += 1;
-        if (gc.input.leftPressed) mx -= 1;
-        if (gc.input.rightPressed) mx += 1;
+        if (host.input.upPressed) my -= 1;
+        if (host.input.downPressed) my += 1;
+        if (host.input.leftPressed) mx -= 1;
+        if (host.input.rightPressed) mx += 1;
         double len = Math.sqrt(mx * mx + my * my);
         if (len > 0) {
             p.moveX = mx / len;
@@ -602,24 +603,24 @@ public class World {
         } else {
             p.stop();
         }
-        if (com.example.app.debug.DebugFlags.fastMove && gc.input.boostHeld()) {
+        if (DebugFlags.fastMove && host.input.boostHeld()) {
             p.moveSpeedMul = 4;
         }
 
         // Abilities
-        if (gc.input.isPressed(Action.RALLY)) {
+        if (host.input.isPressed(Action.RALLY)) {
             abilities.use(Abilities.RALLY);
         }
-        if (gc.input.isPressed(Action.WAR_CRY)) {
+        if (host.input.isPressed(Action.WAR_CRY)) {
             abilities.use(Abilities.WAR_CRY);
         }
-        if (gc.input.isPressed(Action.SPIRIT_BOLT)) {
+        if (host.input.isPressed(Action.SPIRIT_BOLT)) {
             abilities.use(Abilities.SPIRIT_BOLT);
         }
         if (mode.hasEconomy()) {
             Action[] items = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
             for (int i = 0; i < items.length; i++) {
-                if (gc.input.isPressed(items[i])) {
+                if (host.input.isPressed(items[i])) {
                     useItem(i);
                 }
             }
@@ -634,7 +635,7 @@ public class World {
                 p.moveY = 0;
             }
             p.moveSpeedMul *= 3.2;
-        } else if (gc.input.isPressed(Action.DASH) && dashCooldown <= 0) {
+        } else if (host.input.isPressed(Action.DASH) && dashCooldown <= 0) {
             dashTimer = 0.2;
             dashCooldown = dashCooldownMax;
             effects.ring(p.x, p.y, 4, ts * 0.9, Rgb.of(200, 230, 255), 0.3);
@@ -708,11 +709,10 @@ public class World {
     }
 
     /**
-     * Hunger (4.20.31, the user: "species have hunger level and a really angry specie will attack anyway", "every wild
-     * creature"): HUNGER_SECONDS after its last meal a wild pack is hungry. It then ignores nobody, not even packs and
-     * shamans' sides too weak for it, peaceful species included, and goes after the nearest weaker pack within
-     * HUNT_PACK_TILES. One kill feeds the whole pack, GUARD_MEALS a boss's or a mini boss's ("when a boss has eaten enough
-     * species not to be hungry anymore it go back to its spot"). Adventure only: Endless waves hunt anyway.
+     * Hunger: HUNGER_SECONDS after its last meal a wild pack is hungry. It then ignores nobody, not even packs and shamans'
+     * sides too weak for it, peaceful species included, and goes after the nearest weaker pack within HUNT_PACK_TILES. One kill
+     * feeds the whole pack, GUARD_MEALS a boss's or a mini boss's ("when a boss has eaten enough species not to be hungry
+     * anymore it go back to its spot"). Adventure only: Endless waves hunt anyway.
      */
     public static final double HUNGER_SECONDS = Double.parseDouble(System.getProperty("jn.hunger", "720"));
     public static final int GUARD_MEALS = 3;
@@ -772,7 +772,8 @@ public class World {
                 continue;
             }
             double d = pack.roams ? lead.distanceTo(q) : q.distanceTo(pack.homeX, pack.homeY);
-            if (d < best && packPower(p) < power && !ignores(q, lead) && !mode.isSafeArea(q.x, q.y) && clearLine(lead.x, lead.y, q.x, q.y)) {
+            if (d < best && packPower(p) < power && !ignores(q, lead) && !mode.isSafeArea(q.x, q.y)
+                    && clearLine(lead.x, lead.y, q.x, q.y)) {
                 best = d;
                 prey = p;
             }
@@ -823,14 +824,15 @@ public class World {
     }
 
     private void countSideDamage() {
-        java.util.Arrays.fill(sideDps, 0);
+        Arrays.fill(sideDps, 0);
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
             if (u.dead || u.team == Unit.TEAM_WILD) {
                 continue;
             }
             sideDps[u.team] += damagePerSecond(u);
-            boolean bolt = u == player ? abilities.unlocked[Abilities.SPIRIT_BOLT] : u.bot != null && u == u.bot.unit && u.bot.rank(Upgrade.SPIRIT_BOLT) > 0;
+            boolean bolt = u == player ? abilities.unlocked[Abilities.SPIRIT_BOLT]
+                    : u.bot != null && u == u.bot.unit && u.bot.rank(Upgrade.SPIRIT_BOLT) > 0;
             if (bolt) {
                 sideDps[u.team] += u.maxHp * Abilities.BOLT_SHAMAN_HP_SHARE / Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
             }
@@ -838,11 +840,9 @@ public class World {
     }
 
     /**
-     * Too strong to care (4.20.30, the user, #35: "if the max damage/s of an shaman's army + shaman damage/s OR pack is lower
-     * than the base regeneration of an entity, this entity ignore them completely : don't attack, don't even notice them";
-     * "any pack too weak and any army too weak when we add up their damages"): true when everything foe's side (or its wild
-     * pack) deals a second, added up, is less than the wild creature u heals in a second (FIGHT_REGEN). It then does not notice
-     * them, attack them, nor react to their hits. Endless waves and hungry packs (4.20.31) hunt whoever is there.
+     * Too strong to care: true when everything foe's side (or its wild pack) deals a second, added up, is less than the wild
+     * creature u heals in a second (FIGHT_REGEN). It then does not notice them, attack them, nor react to their hits. Endless
+     * waves and hungry packs hunt whoever is there.
      */
     public boolean ignores(Unit u, Unit foe) {
         if (u.team != Unit.TEAM_WILD || (u.pack != null && u.pack.hunting) || isHungry(u.pack)) {
@@ -876,11 +876,11 @@ public class World {
     }
 
     /**
-     * Packs give up a chase quickly (4.20.26, the user, #28: "they should forget you sooner : 2 tiles away is fine"): once one
-     * of a shaman's side has been within FORGET_TILES of the attack reach of a member, the pack forgets that side as soon as
-     * all of it is farther than that from every member (before, while the pack comes at what it noticed or at who hit it,
-     * farther than AGGRO_TILES + FORGET_TILES). It then ignores that side until attacked or within FORGET_TILES of it.
-     * Bosses, mini bosses and their escorts keep their leash, Endless waves hunt. Called by each member when it thinks.
+     * Packs give up a chase quickly: once one of a shaman's side has been within FORGET_TILES of the attack reach of a member,
+     * the pack forgets that side as soon as all of it is farther than that from every member (before, while the pack comes at
+     * what it noticed or at who hit it, farther than AGGRO_TILES + FORGET_TILES). It then ignores that side until attacked or
+     * within FORGET_TILES of it. Bosses, mini bosses and their escorts keep their leash, Endless waves hunt. Called by each
+     * member when it thinks.
      */
     void forgetShaman(Unit u, WildPack pack) {
         Unit t = u.target;
@@ -968,7 +968,8 @@ public class World {
             double r = (ROAM_MIN_TILES + Math.random() * (ROAM_MAX_TILES - ROAM_MIN_TILES)) * ts;
             double gx = leader.x + Math.cos(a) * r, gy = leader.y + Math.sin(a) * r;
             int col = (int) Math.floor(gx / ts), row = (int) Math.floor(gy / ts);
-            if (gc.tileM.isSolidTile(col, row) || gc.tileM.isSolidTile(col, row - 1) || mode.isSafeArea(gx, gy) || !clearLine(leader.x, leader.y, gx, gy)) {
+            if (host.tileM.isSolidTile(col, row) || host.tileM.isSolidTile(col, row - 1) || mode.isSafeArea(gx, gy)
+                    || !clearLine(leader.x, leader.y, gx, gy)) {
                 continue;
             }
             pack.roamX = gx;
@@ -981,12 +982,12 @@ public class World {
     // ------------------------------------------------------------------ DAY AND NIGHT
 
     /**
-     * Seconds on the clock since day 1 at 0:00: START_HOUR at the start, one game minute per second of play. Adventure
-     * keeps it in the save across runs and deaths (4.14.0: the season calendar); other modes count the run time.
+     * Seconds on the clock since day 1 at 0:00: START_HOUR at the start, one game minute per second of play. Adventure keeps it
+     * in the save across runs and deaths (the season calendar); other modes count the run time.
      */
     private double clockSeconds() {
         double t = mode != null ? mode.clockTime() : stats.time;
-        return START_HOUR / 24 * DAY_SECONDS + t + com.example.app.debug.DebugFlags.clockShift;
+        return START_HOUR / 24 * DAY_SECONDS + t + DebugFlags.clockShift;
     }
 
     /** Time of day in hours (0 to 24). */
@@ -1028,9 +1029,8 @@ public class World {
     }
 
     /**
-     * Adventure: share of new packs that are a roaming elite, at night only (4.20.11, the user, #27: "natural spawn of
-     * élites at night and they always spawn at their zone too, even when day"): 1 in 50 at night (5.2.10; 1 in 25 from 4.20.34, the user, #38: "too
-     * many night elites"; 1 in 12.5 before), none by day. Each elite spot keeps its elite day and night.
+     * Adventure: share of new packs that are a roaming elite: 1 in 50 at night, none by day. Each elite spot keeps its elite
+     * day and night.
      */
     public double naturalEliteChance() {
         return isNight() ? NIGHT_ELITE_CHANCE : 0;
@@ -1084,7 +1084,7 @@ public class World {
             }
             lastCol = col;
             lastRow = row;
-            if (gc.tileM.isSolidTile(col, row) && !(overWater && gc.tileM.isWaterTile(col, row))) {
+            if (host.tileM.isSolidTile(col, row) && !(overWater && host.tileM.isWaterTile(col, row))) {
                 return false;
             }
         }
@@ -1096,7 +1096,7 @@ public class World {
      * sea wind carries it over the open sea.
      */
     private void flight(Unit u, double dt) {
-        boolean over = partyFlight && gc.tileM.isWaterTile((int) (u.x / ts), (int) ((u.y - 2) / ts));
+        boolean over = partyFlight && host.tileM.isWaterTile((int) (u.x / ts), (int) ((u.y - 2) / ts));
         double target = over ? HOVER_TILES * ts : 0;
         u.hover += (target - u.hover) * Math.min(1, dt * 5);
         if (u.hover < 0.5 && !over) {
@@ -1110,14 +1110,14 @@ public class World {
             moveWithCollisions(u, v[0] * dt, v[1] * dt);
             if (u == player && (windLogTimer -= dt) <= 0) {
                 windLogTimer = 5;
-                System.out.printf(java.util.Locale.ROOT, "[WIND] drift %.2f,%.2f tiles/s (gust x%.2f) at tile %d,%d%n",
+                System.out.printf(Locale.ROOT, "[WIND] drift %.2f,%.2f tiles/s (gust x%.2f) at tile %d,%d%n",
                         v[0] / ts, v[1] / ts, mistral.gust(), (int) (u.x / ts), (int) (u.y / ts));
             }
         }
     }
 
     private Unit losRefUnit;
-    private final java.util.Comparator<Unit> byDistance = (u1, u2) ->
+    private final Comparator<Unit> byDistance = (u1, u2) ->
             Double.compare(losRefUnit.distanceTo(u1), losRefUnit.distanceTo(u2));
 
     /** The player's creatures fight a rival's only on the player's order [R], even one that attacks them. */
@@ -1154,7 +1154,7 @@ public class World {
     }
 
     /** Bot shaman of a team, or null (the player, the wild). */
-    public com.example.app.game.bots.BotShaman botOfTeam(int team) {
+    public BotShaman botOfTeam(int team) {
         for (int i = 0; i < bots.size(); i++) {
             if (bots.get(i).team == team) {
                 return bots.get(i);
@@ -1164,14 +1164,15 @@ public class World {
     }
 
     /**
-     * Wild species fight each other (when the mode allows it): a creature of another species from another roaming
-     * pack. Bosses, mini bosses, their escorts and the elites of the elite spots (they keep their leash) stay out of it but
-     * when hunger takes them away from their spot (4.20.31), Endless hunters always.
+     * Wild species fight each other (when the mode allows it): a creature of another species from another roaming pack. Bosses,
+     * mini bosses, their escorts and the elites of the elite spots (they keep their leash) stay out of it but when hunger takes
+     * them away from their spot, Endless hunters always.
      */
     public boolean isRival(Unit a, Unit b) {
         return a.team == Unit.TEAM_WILD && b.team == Unit.TEAM_WILD && a.type != b.type
                 && a.pack != null && b.pack != null && a.pack != b.pack
-                && (a.pack.roams || a.pack.away || isHungry(a.pack)) && (b.pack.roams || b.pack.away) && !a.pack.hunting && !b.pack.hunting && mode.wildInfighting();
+                && (a.pack.roams || a.pack.away || isHungry(a.pack)) && (b.pack.roams || b.pack.away) && !a.pack.hunting
+                        && !b.pack.hunting && mode.wildInfighting();
     }
 
     /** Nearest rival (see {@link #isRival}) within range that can be seen; not one that ignores it or that it ignores. */
@@ -1249,18 +1250,18 @@ public class World {
             }
         }
         // Keep inside the world
-        u.x = Math.max(1, Math.min(gc.tileM.getWorldWidth() - 1, u.x));
-        u.y = Math.max(1, Math.min(gc.tileM.getWorldHeight() - 1, u.y));
+        u.x = Math.max(1, Math.min(host.tileM.getWorldWidth() - 1, u.x));
+        u.y = Math.max(1, Math.min(host.tileM.getWorldHeight() - 1, u.y));
     }
 
     /**
-     * Debug mode, a classic map saved while it shows (5.4.6): every creature inside the map and off blocking tiles, moved to
-     * the nearest tile it can stand on (maxTiles around at most, else only kept inside). Returns how many moved.
-     * 5.4.7: a world.png saved while it shows too.
+     * Debug mode, a classic map saved while it shows: every creature inside the map and off blocking tiles, moved to the
+     * nearest tile it can stand on (maxTiles around at most, else only kept inside). Returns how many moved. A world.png saved
+     * while it shows too.
      */
     public int unstick(int maxTiles) {
         int moved = 0;
-        double ww = gc.tileM.getWorldWidth(), wh = gc.tileM.getWorldHeight();
+        double ww = host.tileM.getWorldWidth(), wh = host.tileM.getWorldHeight();
         for (Unit u : units) {
             double x = Math.max(1, Math.min(ww - 1, u.x)), y = Math.max(1, Math.min(wh - 1, u.y));
             if (x == u.x && y == u.y && !isBlocked(x, y, u)) {
@@ -1299,7 +1300,7 @@ public class World {
     public boolean isBlocked(double x, double y, Unit u) {
         double hw = u.radius * 0.8;
         double top = y - u.radius * 0.8;
-        var tm = gc.tileM;
+        var tm = host.tileM;
         if (u.flying || (partyFlight && u.team == Unit.TEAM_PLAYER)) {
             // Flyers (and a party with Wind Feathers) cross water, bog and lava
             return tm.isBlockedForFlyer(x - hw, top) || tm.isBlockedForFlyer(x + hw, top)
@@ -1332,7 +1333,7 @@ public class World {
             int extra = 0;
             for (Unit o : scratch) {
                 if (attacker.team == victim.team && !isRival(attacker, o)) {
-                    continue;       // a guard hunting another species (4.20.31) spares its escort and itself
+                    continue;       // a guard hunting another species spares its escort and itself
                 }
                 if (o != victim && extra < 2) {
                     damage(o, attacker.effectiveDamage() * 0.6, attacker);
@@ -1343,8 +1344,8 @@ public class World {
     }
 
     public void damage(Unit victim, double amount, Unit attacker) {
-        if (victim.dead || victim == player && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)
-                || victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {   // a bot shaman dashing (4.11.0)
+        if (victim.dead || victim == player && (dashTimer > 0 || DebugFlags.god)
+                || victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {   // a bot shaman dashing
             return;
         }
         victim.hp -= amount;
@@ -1369,10 +1370,7 @@ public class World {
         deaths.add(victim);
     }
 
-    /**
-     * 4.20.45 (the user): no damage value in play, dealt or taken, only with the debug mode's F10 (5.3.1: by default,
-     * ui.properties).
-     */
+    /** No damage value in play, dealt or taken, only with the debug mode's F10 (by default, ui.properties). */
     private void showDamage(Unit victim, double amount, Unit attacker) {
         if (!Shown.is("show.damage_numbers", this)) {
             return;
@@ -1511,7 +1509,7 @@ public class World {
 
     /** The run's values of the camp ranks (no shaman speed, health or companions). */
     private void applyRankStats(int[] ranks) {
-        java.util.function.ToIntFunction<Upgrade> s = u -> ranks[u.ordinal()];
+        ToIntFunction<Upgrade> s = u -> ranks[u.ordinal()];
         hpUpgradeMul = 1 + 0.12 * s.applyAsInt(Upgrade.VITALITY);
         captureChance = Math.min(1, CAPTURE_CHANCE + 0.05 * s.applyAsInt(Upgrade.TAMING));
         capBonus = s.applyAsInt(Upgrade.LEADERSHIP);
@@ -1524,9 +1522,9 @@ public class World {
     }
 
     /**
-     * A camp rank bought during the run at a camp hut (4.20.13, the user, #12 "upgrade camp essence without dying"):
-     * it applies at once (Vitality keeps the shaman's health ratio), but Companions, which only fill the army at a
-     * run's start, from the next run. {@code oldRank} is the rank before the purchase.
+     * A camp rank bought during the run at a camp hut: it applies at once (Vitality keeps the shaman's health ratio), but
+     * Companions, which only fill the army at a run's start, from the next run. {@code oldRank} is the rank before the
+     * purchase.
      */
     public void applyBoughtRank(int[] ranks, Upgrade u, int oldRank) {
         applyRankStats(ranks);
@@ -1563,8 +1561,8 @@ public class World {
     public int companionZone;
 
     /**
-     * Starting companions: at the world's start the strongest zone 1 species of the shaman's level (4.20.56, #19; the
-     * mouse before), at a waystone the strongest species of the zone before ({@link Progression#startCompanion}).
+     * Starting companions: at the world's start the strongest zone 1 species of the shaman's level, at a waystone the strongest
+     * species of the zone before ({@link Progression#startCompanion}).
      */
     public AnimalType companionType() {
         return Progression.startCompanion(Math.max(0, companionZone), level);
@@ -1705,19 +1703,19 @@ public class World {
     }
 
     /**
-     * Health multiplier of minions and heroes: levels never make the army stronger, only the shaman's armor does (4.20.62;
-     * Bark Hide before; heroes also level up with their kills, see {@link HeroRoster#levelOf}).
+     * Health multiplier of minions and heroes: levels never make the army stronger, only the shaman's armor does (heroes also
+     * level up with their kills, see {@link HeroRoster#levelOf}).
      */
     public double minionHpMul() {
         return equipment.armyHpMul();
     }
 
-    /** Damage multiplier of minions and heroes: the shaman's staff (4.20.62; War Paint before). */
+    /** Damage multiplier of minions and heroes: the shaman's staff. */
     public double minionDmgMul() {
         return equipment.armyDmgMul();
     }
 
-    /** Debug panel (4.20.44, #39): the shaman gets this level, up or down, with full health and no experience towards the next. */
+    /** Debug panel: the shaman gets this level, up or down, with full health and no experience towards the next. */
     public void setLevel(int to) {
         level = Math.max(1, Math.min(200, to));
         xp = 0;
@@ -1729,7 +1727,7 @@ public class World {
         updateArmyCap();
     }
 
-    /** Debug panel: the game speed is at 0 (4.20.44): nothing moves, but what the panel adds appears. */
+    /** Debug panel: the game speed is at 0: nothing moves, but what the panel adds appears. */
     public void whileFrozen() {
         if (!paused) {
             flushAdds();
@@ -1739,14 +1737,14 @@ public class World {
 
     /**
      * Levels raise the shaman's health only (it follows the creatures' damage). His armor adds health and his staff damage
-     * (4.20.62: until then his damage never grew; Shaman's Mantle before).
+     * (until then his damage never grew).
      */
     public void refreshPlayerStats() {
         if (player == null) {
             return;
         }
         double staff = equipment.shamanDamage() / AdventureMode.SHAMAN_DMG;
-        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * equipment.shamanHpMul(), staff * com.example.app.debug.DebugFlags.shamanAttack);
+        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * equipment.shamanHpMul(), staff * DebugFlags.shamanAttack);
     }
 
     /**
@@ -1768,7 +1766,8 @@ public class World {
         }
         heroes.refreshAll();
         if (player != null) {
-            System.out.printf(java.util.Locale.ROOT, "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f damage %.0f, speed x%.2f, night light x%.0f, flight %s%n",
+            System.out.printf(Locale.ROOT,
+                    "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f damage %.0f, speed x%.2f, night light x%.0f, flight %s%n",
                     minionHpMul(), minionDmgMul(), player.maxHp, player.dmg, partySpeedMul, lanternMul, partyFlight);
         }
     }
@@ -1800,7 +1799,7 @@ public class World {
         switch (it) {
             case HEALING_DRAUGHT -> {
                 player.hp = Math.min(player.maxHp, player.hp + player.maxHp * 0.6);
-                for (java.util.List<Unit> side : java.util.List.of(army.minions, army.heroes)) {
+                for (List<Unit> side : List.of(army.minions, army.heroes)) {
                     for (Unit m : side) {
                         if (!m.dead) {
                             m.hp = Math.min(m.maxHp, m.hp + m.maxHp * 0.3);
@@ -1841,23 +1840,22 @@ public class World {
     /** True while Calming Incense keeps this wild creature from noticing the party (not bosses, not packs hit since). */
 
     /**
-     * Camp huts heal (4.20.7, the user, #11 and HANDOFF-DIFFICULTY decision 6): a shaman within {@link #HUT_HEAL_TILES}
-     * of a hut (the start or an opened waystone) heals its whole party, itself, its army and its heroes, by
-     * {@link #HUT_HEAL_RATE} of max health a second, in a fight or not (packs keep out of the huts' safe area). Rival
-     * shamans too. Returns, per team, whether its party heals now.
+     * Camp huts heal: a shaman within {@link #HUT_HEAL_TILES} of a hut (the start or an opened waystone) heals its whole party,
+     * itself, its army and its heroes, by {@link #HUT_HEAL_RATE} of max health a second, in a fight or not (packs keep out of
+     * the huts' safe area). Rival shamans too. Returns, per team, whether its party heals now.
      */
     private boolean[] hutHealingTeams() {
         int n = Unit.FIRST_BOT_TEAM;
-        for (com.example.app.game.bots.BotShaman b : bots) {
+        for (BotShaman b : bots) {
             n = Math.max(n, b.team + 1);
         }
         if (hutHeals.length != n) {
             hutHeals = new boolean[n];
         }
-        java.util.Arrays.fill(hutHeals, false);
+        Arrays.fill(hutHeals, false);
         if (mode instanceof AdventureMode adv && !adv.huts().isEmpty()) {
             hutHeals[Unit.TEAM_PLAYER] = nearHut(adv, player);
-            for (com.example.app.game.bots.BotShaman b : bots) {
+            for (BotShaman b : bots) {
                 hutHeals[b.team] = !b.dead && nearHut(adv, b.unit);
             }
         }
@@ -1885,8 +1883,8 @@ public class World {
                 wounded += u.hp < u.maxHp ? 1 : 0;
             }
         }
-        com.example.app.game.bots.BotShaman b = botOfTeam(team);
-        System.out.printf(java.util.Locale.ROOT, "[HUT] %s %s healing at a camp hut: %d creatures, %d wounded, mean health %.0f%%%n",
+        BotShaman b = botOfTeam(team);
+        System.out.printf(Locale.ROOT, "[HUT] %s %s healing at a camp hut: %d creatures, %d wounded, mean health %.0f%%%n",
                 team == Unit.TEAM_PLAYER ? "You" : b != null ? b.name : "team " + team, starts ? "start" : "stop", all, wounded,
                 all == 0 ? 100 : 100 * sum / all);
     }
@@ -1994,8 +1992,8 @@ public class World {
     public static final double SCALE_WEAKEST = 0.8, SCALE_STRONGEST = 1.2, SCALE_MIN = 0.7, SCALE_MAX = 1.35;
 
     /**
-     * Drawing scale of a creature (since 4.0.0): where its species sits on the ladder of its own zone (the zone it
-     * lives in), so a species keeps the same size wherever it is met.
+     * Drawing scale of a creature: where its species sits on the ladder of its own zone (the zone it lives in), so a species
+     * keeps the same size wherever it is met.
      */
     public static double drawScale(Unit u) {
         if (u.isPlayer || u.boss || u.type == null || u.type.zone < 0) {

@@ -186,6 +186,7 @@ Each milestone is one commit; the version is in the commit message.
 | M177 | v5.4.23 | 35 rule tests, a replayed game among them, and a check on GitHub at each push | Done |
 | M178 | v5.4.24 | Clean-up: dead code and unused files out, licenses in the jar, bench tools that run again | Done |
 | M179 | v5.4.25 | The giant methods cut into named steps, same game | Done |
+| M180 | v5.4.26 | Comments without history, clearer names | Done |
 
 ---
 
@@ -1631,6 +1632,14 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M180 — v5.4.26: comments without history, clearer names
+
+What the audit said of the code's readability and of its packages, without a change in the game.
+**Comments say what the code does, not its history.** 588 comments carried version numbers, issue numbers and quotes of who asked for what (682 version numbers in `core`, now 41, most of them in the reading of old saves); this history is in this file. Comments that still described the former Swing game (its window, its tile pictures, its fonts) or a rule since changed say what is true now.
+**Names.** 442 class names written in full in the code are imports. `gc`, the name of a window that no longer exists, is `app` (the game) or `host` (what the rules need from it). 285 lines over 140 characters are cut to 30 (long texts).
+**Packages.** The development switches the rules read (`DevMode`, `DebugFlags`, `DevSeed`) are in `core`, so the rules no longer depend on the debug tools; 8 pairs of packages depended on each other, 5 do. A map file is read by `TileMap` itself: a missing map, or a row longer than the first, stops with a clear message (it crashed further on, or was ignored).
+**Checks.** Comments, imports, the rename and the cut lines: all 288 classes compiled without debug data are the same byte for byte (the rename applied on both sides). The moves: six seeded games, 675 checksums the same; six long games replayed over 4,572 to 4,992 seconds, the same; the autopilot's six modes without an error; the 5 maps of the game load the same. 42 tests.
 
 ## M179 — v5.4.25: the giant methods cut into named steps, same game
 

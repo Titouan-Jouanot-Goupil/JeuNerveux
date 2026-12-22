@@ -1,14 +1,14 @@
 package com.example.app.game;
 
 /**
- * Items sold by the merchant flocks for gold (Adventure). Consumables are kept in the save and used with the
- * item keys (4, 5, 6); gear ranks are permanent. Gear is a pure bonus: no creature or boss is made stronger for it.
- * Prices are set in minutes of play ({@link #INCOME_PACKS_PER_MINUTE} packs a minute, see {@link #goldPerMinute}).
- * 4.20.62: War Paint, Bark Hide and Shaman's Mantle (the Saffron Cranes' army gear) left the shop for the armor and staff
- * ({@link Equipment}, the user chose "Replace them"); a save that had ranks gets the gold back ({@link #oldGearRefund}).
+ * Items sold by the merchant flocks for gold (Adventure). Consumables are kept in the save and used with the item keys (4, 5,
+ * 6); gear ranks are permanent. Gear is a pure bonus: no creature or boss is made stronger for it. Prices are set in minutes of
+ * play ({@link #INCOME_PACKS_PER_MINUTE} packs a minute, see {@link #goldPerMinute}). War Paint, Bark Hide and Shaman's Mantle
+ * (the Saffron Cranes' army gear) left the shop for the armor and staff ({@link Equipment}, the user chose "Replace them"); a
+ * save that had ranks gets the gold back ({@link #oldGearRefund}).
  */
 public enum Item {
-    //               name               description                                              flock kind        max  slot
+    //               name description flock kind max slot
     HEALING_DRAUGHT ("Healing Draught", "Shaman +60% health, army and heroes +30%",                0, Kind.CONSUMABLE, 5, 0),
     TAMING_BELL     ("Taming Bell",     "The next 3 creatures defeated join the army for sure",    0, Kind.CONSUMABLE, 3, 1),
     CALMING_INCENSE ("Calming Incense", "Wild packs ignore the party for 30 s (not bosses)",       0, Kind.CONSUMABLE, 3, 2),
@@ -96,7 +96,10 @@ public enum Item {
         return (int) Math.max(5, rounded);
     }
 
-    /** The army gear removed in 4.20.62, with its last rank, and the gold its ranks cost (the Saffron Cranes' price list). */
+    /**
+     * The army gear old saves may hold (no longer sold), with its last rank, and the gold its ranks cost (the Saffron Cranes'
+     * price list).
+     */
     public static final String[] OLD_GEAR = {"WAR_PAINT", "BARK_HIDE", "SHAMANS_MANTLE"};
     public static final int[] OLD_GEAR_MAX = {5, 5, 3};
 

@@ -2,18 +2,19 @@ package com.example.app.gdx;
 
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.example.app.core.Pixels;
-import com.example.app.tile.TileRegistry;
 import com.example.app.tile.Tile;
 import com.example.app.tile.TileManager;
+import com.example.app.tile.TileRegistry;
 import com.example.app.world.WorldFormat;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.util.Arrays;
 
 /**
- * The world's tiles on libGDX (5.2.0): every visible tile of every layer drawn from the texture pages, each frame (the
- * graphics card does it in a few calls, so no chunk pictures are kept as on Swing). Since 5.2.4 the tile pictures come from
- * the sprite atlas baked at build time (the desktop's pictures, at their own pixel size, drawn at the tile size).
+ * The world's tiles on libGDX: every visible tile of every layer drawn from the texture pages, each frame (the graphics card
+ * does it in a few calls, so nothing is kept). The tile pictures come from the sprite atlas baked at build time, at their own
+ * pixel size, drawn at the tile size.
  */
 final class GdxTiles {
     private final GdxArt art;
@@ -23,8 +24,8 @@ final class GdxTiles {
     }
 
     /**
-     * The minimap's overview (5.2.1), as the desktop's TileRenderer makes it: a streamed world's overview file, else one
-     * pixel a tile in its colour code's colour (since 5.2.4 from the core: Tile.overviewRgb).
+     * The minimap's overview: a streamed world's overview file, else one pixel a tile in its colour code's colour (from the
+     * core: Tile.overviewRgb).
      */
     Pixels overview(TileManager tm) {
         if (tm.regions != null) {
@@ -36,7 +37,7 @@ final class GdxTiles {
         }
         int w = Math.max(1, tm.getMaxWorldCol()), h = Math.max(1, tm.getMaxWorldRow());
         int[] rgb = new int[w * h];
-        java.util.Arrays.fill(rgb, 0xFF000000);
+        Arrays.fill(rgb, 0xFF000000);
         for (int row = 0; row < tm.getMaxWorldRow(); row++) {
             for (int col = 0; col < tm.getMaxWorldCol(); col++) {
                 int id = 0;

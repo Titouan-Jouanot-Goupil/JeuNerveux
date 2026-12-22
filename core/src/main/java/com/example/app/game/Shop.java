@@ -32,7 +32,8 @@ public final class Shop {
         save.equipment.buy(k, z);
         world.applyGear(save.items);
         save.save();
-        System.out.printf("[SHOP] bought %s %s (zone %d) for %d gold (%d gold left)%n", k, Equipment.name(k, z), z + 1, price, (int) save.gold);
+        System.out.printf("[SHOP] bought %s %s (zone %d) for %d gold (%d gold left)%n", k, Equipment.name(k, z), z + 1, price,
+                (int) save.gold);
         return true;
     }
 }

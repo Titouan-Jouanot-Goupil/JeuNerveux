@@ -1,9 +1,13 @@
 package com.example.app.tile;
 
 import com.example.app.core.Host;
-import com.example.app.utils.FileUtils;
 import com.example.app.world.RegionTiles;
 import com.example.app.world.WorldInfo;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Holds the current map: tiles, collisions, gates, streamed regions. Drawn by the platform (gdx.GdxTiles),
@@ -11,7 +15,7 @@ import com.example.app.world.WorldInfo;
  */
 public class TileManager {
 
-    final Host gc;
+    final Host host;
 
     // WORLD VARIABLES
     private int maxWorldCol, maxWorldRow, layerCount;
@@ -28,7 +32,7 @@ public class TileManager {
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
 
-    /** Told when tiles change, so a display drops what it drew of them (5.0.x: the desktop's chunk cache). */
+    /** Told when tiles change, so a display drops what it drew of them (gdx.GdxTiles' minimap overview). */
     public interface Listener {
         /** One tile changed. */
         void tileChanged(int col, int row);
@@ -40,8 +44,8 @@ public class TileManager {
     /** The display listening to tile changes, or null. */
     public Listener listener;
 
-    public TileManager(Host gc){
-        this.gc = gc;
+    public TileManager(Host host){
+        this.host = host;
 
         // Tile types
     }
@@ -95,7 +99,7 @@ public class TileManager {
         if (x < 0 || y < 0) {
             return true;
         }
-        return isSolidTile((int) (x / gc.tileSize), (int) (y / gc.tileSize));
+        return isSolidTile((int) (x / host.tileSize), (int) (y / host.tileSize));
     }
 
     /** Water, bog or lava a flyer can cross (not a bridge, not a wall over the water). */
@@ -117,7 +121,7 @@ public class TileManager {
         if (x < 0 || y < 0) {
             return true;
         }
-        int col = (int) (x / gc.tileSize), row = (int) (y / gc.tileSize);
+        int col = (int) (x / host.tileSize), row = (int) (y / host.tileSize);
         if (col >= maxWorldCol || row >= maxWorldRow) {
             return true;
         }
@@ -172,8 +176,8 @@ public class TileManager {
         maxWorldCol = info.cols;
         maxWorldRow = info.rows;
         layerCount = 3;
-        maxWorldWidth = maxWorldCol * gc.tileSize;
-        maxWorldHeight = maxWorldRow * gc.tileSize;
+        maxWorldWidth = maxWorldCol * host.tileSize;
+        maxWorldHeight = maxWorldRow * host.tileSize;
         solid = new boolean[0];
         allChanged();
         version++;
@@ -230,20 +234,16 @@ public class TileManager {
         return regions != null ? regions.gateAt(col, row) : -1;
     }
 
-    public int[] getMapDimensions(){
-        return FileUtils.getMapDimensions(mapName);
-    }
-
     public void loadMap(String mapName){
         setMapName(mapName);
         loadMap();
     }
 
     /**
-     * Classic maps saved in the tile map editor while a debug game runs (5.4.6, debug.LiveMaps), by name: they replace the
-     * build's copy for the rest of the run. Empty without the debug mode. Game thread only.
+     * Classic maps saved in the tile map editor while a debug game runs (debug.LiveMaps), by name: they replace the build's
+     * copy for the rest of the run. Empty without the debug mode. Game thread only.
      */
-    private static final java.util.Map<String, TileMap> LIVE = new java.util.HashMap<>();
+    private static final Map<String, TileMap> LIVE = new HashMap<>();
 
     /** Debug mode, game thread: a classic map saved while the game runs, used from now on when that map opens. */
     public static void useLive(String name, TileMap map) {
@@ -263,10 +263,11 @@ public class TileManager {
             setTileMap(live.copy());
             return;
         }
-        int[] dimensions = getMapDimensions();
-        TileMap map = new TileMap(dimensions[0], dimensions[1], dimensions[2]);
-        FileUtils.loadMap(map, mapName);
-        setTileMap(map);
+        try {
+            setTileMap(TileMap.load(mapName));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot open the map " + mapName, e);
+        }
     }
 
     public void setTileMap(TileMap map) {
@@ -275,8 +276,8 @@ public class TileManager {
         maxWorldCol = tileMap.getMaxCol();
         maxWorldRow = tileMap.getMaxRow();
         layerCount = tileMap.getLayerCount();
-        maxWorldWidth = maxWorldCol * gc.tileSize;
-        maxWorldHeight = maxWorldRow * gc.tileSize;
+        maxWorldWidth = maxWorldCol * host.tileSize;
+        maxWorldHeight = maxWorldRow * host.tileSize;
         refreshAll();
     }
 

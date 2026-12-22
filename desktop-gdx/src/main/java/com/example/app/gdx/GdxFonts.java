@@ -15,10 +15,10 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 
 /**
- * The game's texts on libGDX (5.2.0): the pixel font Press Start 2P (SIL Open Font License, fonts/OFL.txt), the user's
- * choice. Its pixels are 1/8 of its size, so it is made only at multiples of 8 to stay sharp: a text style of the game
- * gets the size closest to the desktop font's letter height. The font has no bold: bold styles use the same letters.
- * Since 5.2.1 the letters are in the sprites' texture pages, so a text does not switch textures (fewer draw calls).
+ * The game's texts on libGDX: the pixel font Press Start 2P (SIL Open Font License, fonts/OFL.txt). Its pixels are 1/8 of its
+ * size, so it is made only at multiples of 8 to stay sharp: a text style of the game gets the size closest to its letter
+ * height. The font has no bold: bold styles use the same letters. The letters are in the sprites' texture pages, so a text does
+ * not switch textures (fewer draw calls).
  */
 final class GdxFonts {
     private static final String FILE = "fonts/PressStart2P-Regular.ttf";
@@ -88,7 +88,7 @@ final class GdxFonts {
         return Math.abs(f.getCapHeight()) + Math.abs(f.getAscent());     // flipped fonts: the top, then the ascent and the capitals
     }
 
-    /** Height of the tails below the baseline (5.2.1, Java2D's descent). */
+    /** Height of the tails below the baseline (Java2D's descent). */
     float descent(TextStyle style) {
         return Math.abs(of(style).getDescent());
     }

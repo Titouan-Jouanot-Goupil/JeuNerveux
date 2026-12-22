@@ -26,7 +26,7 @@ public class AutoPilot {
     /** When it opens the world map (M: minimap, world map, hidden), then goes back to the minimap. */
     private static final double[] MAP_KEYS = {64, 65.5, 66.5};
 
-    private final App gc;
+    private final App app;
     private final double duration;
     /** Started from the debug panel during a run. */
     private final boolean live;
@@ -43,30 +43,30 @@ public class AutoPilot {
     private boolean started, sentAway, done;
     private double endScreenTimer, campTimer, campShotAt = -1;
 
-    public static AutoPilot fromProperties(App gc) {
+    public static AutoPilot fromProperties(App app) {
         String seconds = System.getProperty("jn.autopilot");
         if (seconds == null) {
             return null;
         }
         String dir = System.getProperty("jn.shots");
-        return new AutoPilot(gc, Double.parseDouble(seconds), dir == null ? null : new File(dir), false,
+        return new AutoPilot(app, Double.parseDouble(seconds), dir == null ? null : new File(dir), false,
                 System.getProperty("jn.autopilot.mode", ""));
     }
 
     /** Debug panel: an autopilot that drives the shaman of the current run in the given mode (hunt, travel, boss, merchant, fly, phoenix, idle). */
-    public static AutoPilot live(App gc, String mode, File shots) {
-        AutoPilot ap = new AutoPilot(gc, Double.MAX_VALUE, shots, true, mode);
+    public static AutoPilot live(App app, String mode, File shots) {
+        AutoPilot ap = new AutoPilot(app, Double.MAX_VALUE, shots, true, mode);
         ap.periodicShots = false;
         return ap;
     }
 
-    private AutoPilot(App gc, double duration, File shots, boolean live, String mode) {
-        this.gc = gc;
+    private AutoPilot(App app, double duration, File shots, boolean live, String mode) {
+        this.app = app;
         this.live = live;
         this.duration = duration;
         this.shots = shots;
-        pilot = new Pilot(gc.keyH, mode);
-        script = new ClickScript(gc, System.getProperty("jn.autopilot.clicks", ""), 0);
+        pilot = new Pilot(app.keyH, mode);
+        script = new ClickScript(app, System.getProperty("jn.autopilot.clicks", ""), 0);
         if (shots != null) {
             shots.mkdirs();
         }
@@ -86,7 +86,7 @@ public class AutoPilot {
 
     /** Run a click script (jn.autopilot.clicks syntax), its times counted from now. */
     public void runClicks(String spec) {
-        script = new ClickScript(gc, spec, t);
+        script = new ClickScript(app, spec, t);
     }
 
     /** Release every key the autopilot may hold (when it is stopped). */
@@ -112,7 +112,7 @@ public class AutoPilot {
         playClicks();
         sendAway();
         captures();
-        if (gc.getScreen() instanceof RunEndScreen end) {
+        if (app.getScreen() instanceof RunEndScreen end) {
             endScreen(end.world, dt);
         }
         if (campTimer > 0) {
@@ -126,7 +126,7 @@ public class AutoPilot {
         if (t >= nextLog) {
             nextLog += LOG_EVERY;
             if (w != null) {
-                log.print(gc, w, t);
+                log.print(app, w, t);
                 if (w.player != null) {
                     pilot.log(w);
                 }
@@ -135,13 +135,13 @@ public class AutoPilot {
         if (now(Double.parseDouble(System.getProperty("jn.autopilot.close", "-1")), dt)) {
             // -Djn.autopilot.close=<seconds>: close the window like the player would
             System.out.println("[AP] closing the window");
-            gc.closeWindow();
+            app.closeWindow();
         }
         if (t > duration && !done) {
             done = true;
-            String stats = gc.drawStats();
+            String stats = app.drawStats();
             System.out.println("[AP] done" + (stats.isEmpty() ? "" : " " + stats));
-            gc.quit();      // the platform ends the game without the window's save (the desktop: System.exit)
+            app.quit();      // the platform ends the game without the window's save (the desktop: System.exit)
         }
     }
 
@@ -158,14 +158,15 @@ public class AutoPilot {
         }
         if (t >= nextLog) {
             nextLog = t + LIVE_LOG_EVERY;
-            System.out.printf("[AP] live %s: lv=%d army=%d/%d hp=%.0f/%.0f kills=%d bosses=%d%n", mode(), w.level, w.army.size(), w.army.cap,
+            System.out.printf("[AP] live %s: lv=%d army=%d/%d hp=%.0f/%.0f kills=%d bosses=%d%n", mode(), w.level, w.army.size(),
+                    w.army.cap,
                     w.player.hp, w.player.maxHp, w.stats.kills, w.stats.bossesKilled);
         }
         drive(w, dt);
     }
 
     private World world() {
-        return gc.getScreen() instanceof PlayScreen ps ? ps.world : null;
+        return app.getScreen() instanceof PlayScreen ps ? ps.world : null;
     }
 
     private void drive(World w, double dt) {
@@ -192,13 +193,13 @@ public class AutoPilot {
     /** Starts the run, or shows the screen the mode names: camp or slots (captured), title. True: nothing more this frame. */
     private boolean showScreen(String mode) {
         switch (mode) {
-            case "camp" -> gc.setScreen(new CampScreen(gc));
-            case "slots" -> gc.setScreen(new SaveSlotsScreen(gc));
+            case "camp" -> app.setScreen(new CampScreen(app));
+            case "slots" -> app.setScreen(new SaveSlotsScreen(app));
             case "title" -> {
                 return true;     // stay on the title screen (clicks, captures)
             }
             default -> {
-                gc.startRun(newMode());
+                app.startRun(newMode());
                 return false;
             }
         }
@@ -212,7 +213,7 @@ public class AutoPilot {
 
     /**
      * -Djn.autopilot.zone=N: sends the player to zone N after 5 s (bot pace tests, away from the bots);
-     * -Djn.autopilot.spot=elite|mini|boss[:zone]: next to that spot after 3 s (shrines, 4.20.16).
+     * -Djn.autopilot.spot=elite|mini|boss[:zone]: next to that spot after 3 s (shrines).
      */
     private void sendAway() {
         World w = world();
@@ -246,10 +247,11 @@ public class AutoPilot {
         endScreenTimer += dt;
         if (endScreenTimer > 0.5 && endScreenTimer - dt <= 0.5) {
             requestShot();
-            System.out.printf("[AP] run ended: %s (%.0f s, level %d, %d kills)%n", ended.endTitle, ended.stats.time, ended.level, ended.stats.kills);
+            System.out.printf("[AP] run ended: %s (%.0f s, level %d, %d kills)%n", ended.endTitle, ended.stats.time, ended.level,
+                    ended.stats.kills);
         }
         if (endScreenTimer > 1.5) {
-            gc.setScreen(new CampScreen(gc));
+            app.setScreen(new CampScreen(app));
             endScreenTimer = 0;
             campTimer = 0.001;
         }
@@ -268,7 +270,7 @@ public class AutoPilot {
         }
         if (campTimer > 1.5) {
             campTimer = 0;
-            gc.startRun(newMode());
+            app.startRun(newMode());
         }
     }
 
@@ -297,10 +299,10 @@ public class AutoPilot {
     /** Presses a key at that time, for 0.2 s. */
     private void tap(int key, double at, double dt) {
         if (now(at, dt)) {
-            gc.keyH.inject(key, true);
+            app.keyH.inject(key, true);
         }
         if (now(at + 0.2, dt)) {
-            gc.keyH.inject(key, false);
+            app.keyH.inject(key, false);
         }
     }
 
@@ -321,7 +323,7 @@ public class AutoPilot {
     public void saveFrame() {
         try {
             File f = new File(shots, String.format("frame_%02d.png", shotIndex++));
-            gc.savePicture(f);
+            app.savePicture(f);
             System.out.println("[AP] saved " + f.getAbsolutePath());
         } catch (Exception e) {
             e.printStackTrace();

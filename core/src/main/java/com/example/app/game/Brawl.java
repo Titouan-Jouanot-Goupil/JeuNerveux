@@ -2,6 +2,7 @@ package com.example.app.game;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -9,10 +10,10 @@ import java.util.Random;
  * behaviors, not their movement speed. Live rivals ask it their odds before a boss, the debug panel shows them, and the
  * balance tool (tools.BalanceSim) measures and tunes the creatures with it. Changes nothing of the game.
  * <p>
- * Each side attacks the other; melee attackers need a free slot around their target, ranged ones do not; bosses cleave (not
- * the ranged ones: many-headed ones shoot two more) and enrage, and (4.17.0, as live) melee bosses slam, summoner bosses call
- * their escort, charger bosses charge again; exploders blast and die, splitters split, healers heal, chargers hit hard first,
- * venom adds damage over time. Potions, regular species' summons and dash are left out.
+ * Each side attacks the other; melee attackers need a free slot around their target, ranged ones do not; bosses cleave (not the
+ * ranged ones: many-headed ones shoot two more) and enrage, and (as live) melee bosses slam, summoner bosses call their escort,
+ * charger bosses charge again; exploders blast and die, splitters split, healers heal, chargers hit hard first, venom adds
+ * damage over time. Potions, regular species' summons and dash are left out.
  * <p>
  * An object keeps its own random draws: the same seed and the same calls give the same answers, whoever else fights.
  */
@@ -36,7 +37,7 @@ public final class Brawl {
         /** War Cry left on a creature (seconds). */
         double buff;
         /**
-         * 4.17.0, the live boss attacks (Behaviors): melee bosses slam, summoner bosses call their escort, charger bosses
+         * Melee bosses slam, summoner bosses call their escort, charger bosses
          * charge again (every 4 s, at a new target), many-headed ranged bosses shoot two more foes. Wild or tamed alike.
          */
         boolean slammer, multi;
@@ -54,8 +55,10 @@ public final class Brawl {
         }
     }
 
-    /** Wild bosses and mini bosses attacked the weakest creature first until 4.20.11; since 4.20.12 (the user, #29) they fight
-     *  the nearest like other species: off by default, -Dsim.weakestFirst=true to compare. */
+    /**
+     * -Dsim.weakestFirst=true, to compare: wild bosses and mini bosses attack the weakest creature first (they fight the
+     * nearest, like other species).
+     */
     private static final boolean WEAKEST_FIRST = Boolean.getBoolean("sim.weakestFirst");
     /** Share of a pack's creatures inside the Spirit Bolt's 3 tiles (the shaman stands behind its army); elites, mini
      * bosses and bosses, the heart of their fight, are always in it. */
@@ -66,23 +69,22 @@ public final class Brawl {
     private static final double STEP = 0.05;
 
     /**
-     * Luck of a real fight (4.16.0): sim fights are nearly sure (a big army against at most 10 foes flips from won to
-     * lost within a few percent of strength), real ones are not. Every fight with an elite, mini boss or boss draws
-     * the foes' health and damage x e^N(LUCK_SHIFT, LUCK). 4.17.0: measured by luckcal on the luck run LE (1553 live
-     * fights, bots fighting their chosen specials out, lost fights counted, the live boss attacks in the sim): real
-     * fights won half where the sim's margin was +0.16, spread 0.35, for elites, mini bosses and bosses alike, so the
-     * sim's specials are drawn that much stronger on average. (4.16.0 had -0.37, 0.28: fights the bots left with their
-     * army wiped were not counted, and the sim lacked the boss attacks.) -Dsim.luck / -Dsim.luckShift (natural logs
-     * of a stat multiplier) override them.
+     * Luck of a real fight: sim fights are nearly sure (a big army against at most 10 foes flips from won to lost within a few
+     * percent of strength), real ones are not. Every fight with an elite, mini boss or boss draws the foes' health and damage x
+     * e^N(LUCK_SHIFT, LUCK). Measured by luckcal on the luck run LE (1553 live fights, bots fighting their chosen specials out,
+     * lost fights counted, the live boss attacks in the sim): real fights won half where the sim's margin was +0.16, spread
+     * 0.35, for elites, mini bosses and bosses alike, so the sim's specials are drawn that much stronger on average. (had
+     * -0.37, 0.28: fights the bots left with their army wiped were not counted, and the sim lacked the boss attacks.)
+     * -Dsim.luck / -Dsim.luckShift (natural logs of a stat multiplier) override them.
      */
     public static final double LUCK = Double.parseDouble(System.getProperty("sim.luck", "0.35")),
             LUCK_SHIFT = Double.parseDouble(System.getProperty("sim.luckShift", "0.16"));
     /** Longest fight (s): one still on after it is lost. -Dsim.maxTime (dev). */
     public static final double MAX_TIME = Double.parseDouble(System.getProperty("sim.maxTime", "240"));
     /**
-     * Melee attackers a creature can take at once: (3 + 3 x its size) x this (4.16.0, the user: 2; was 1). With 1, most
-     * of a big army stood idle around a lone elite, and real fights were won far more often than the sim's (luckcal: the
-     * gap halved with 2). The Phoenix keeps 1. -Dsim.slotsMul overrides it.
+     * Melee attackers a creature can take at once: (3 + 3 x its size) x this (2; was 1). With 1, most of a big army stood idle
+     * around a lone elite, and real fights were won far more often than the sim's (luckcal: the gap halved with 2). The Phoenix
+     * keeps 1. -Dsim.slotsMul overrides it.
      */
     static final double SLOTS_MUL = Double.parseDouble(System.getProperty("sim.slotsMul", "2"));
     public final Random rnd;
@@ -168,11 +170,11 @@ public final class Brawl {
     }
 
     /**
-     * The debug panel's win chance (4.20.44, the user, #39): this side (the shaman first) against `count` wild foes x foeMul
-     * and, for a mini boss or a boss, its escorts. Returns {win ratio, then over the fights won: share of the creatures
-     * and heroes left, seconds}.
+     * The debug panel's win chance: this side (the shaman first) against `count` wild foes x foeMul and, for a mini boss or a
+     * boss, its escorts. Returns {win ratio, then over the fights won: share of the creatures and heroes left, seconds}.
      */
-    public double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts, double foeMul, int trials) {
+    public double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts,
+            double foeMul, int trials) {
         AnimalType escort = escorts > 0 ? escort(foe) : null;
         double wins = 0, left = 0, seconds = 0;
         for (int i = 0; i < trials; i++) {
@@ -241,7 +243,7 @@ public final class Brawl {
         }
         if (Boolean.getBoolean("sim.trace") && enemy.stream().anyMatch(u -> u.boss)) {
             Brawler b = enemy.stream().filter(u -> u.boss).findFirst().get();
-            System.out.printf(java.util.Locale.ROOT, "  %s: %.0f s, boss hp %.0f%%, army alive %d/%d, shaman %s%n", b.name, t,
+            System.out.printf(Locale.ROOT, "  %s: %.0f s, boss hp %.0f%%, army alive %d/%d, shaman %s%n", b.name, t,
                     100 * Math.max(0, b.hp) / b.maxHp, player.stream().filter(Brawler::alive).count(), player.size(), shaman.alive());
         }
         if (t >= MAX_TIME) {
@@ -284,8 +286,8 @@ public final class Brawl {
     }
 
     /**
-     * The shaman's abilities, as bots cast them (4.16.0): War Cry as the fight starts, Spirit Bolt as soon as foes are
-     * near (BOLT_REACH of a pack, always the special kinds), Rally when its army or itself is hurt.
+     * The shaman's abilities, as bots cast them: War Cry as the fight starts, Spirit Bolt as soon as foes are near (BOLT_REACH
+     * of a pack, always the special kinds), Rally when its army or itself is hurt.
      */
     private void abilities(Brawler s, List<Brawler> side, List<Brawler> foes, double t) {
         s.rallyCd -= STEP;
@@ -511,8 +513,10 @@ public final class Brawl {
         }
     }
 
-    /** Whether one of them is still alive: a loop, not a stream, called every tick of every fight (4.20.58, #15: the rivals'
-     * odds of a boss fight run 32 of them in the game). */
+    /**
+     * Whether one of them is still alive: a loop, not a stream, called every tick of every fight (the rivals' odds of a boss
+     * fight run 32 of them in the game).
+     */
     private static boolean anyAlive(List<Brawler> units) {
         for (Brawler u : units) {
             if (u.alive()) {

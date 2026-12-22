@@ -12,8 +12,8 @@ import com.example.app.world.WorldInfo;
  */
 public final class Merchants {
 
-    // 4.20.62: every flock also sells the armor and staff of the zone it roosts in ({@link Equipment}); the Ash Ravens (zones
-    // 7 to 10, the user chose "A fourth flock") sell only those, so zones 9 and 10 have theirs. The Saffron Cranes' army gear left.
+    // Every flock also sells the armor and staff of the zone it roosts in ({@link Equipment}); the Ash Ravens (zones 7 to 10)
+    // sell only those, so zones 9 and 10 have theirs.
     public static final String[] NAMES = {"Hearth Finches", "Saffron Cranes", "Storm Albatrosses", "Ash Ravens"};
     public static final String[] WARES = {"consumables", "no wares of their own", "travel gear", "no wares of their own"};
     /** Zone (0-based) of each flock in spring, summer, autumn and winter. */
@@ -30,7 +30,7 @@ public final class Merchants {
     private long season = -1;
     double time;
 
-    /** Ground poses of a roosting bird (5.0.x: the rules' numbers; the desktop's SkyArt draws them). */
+    /** Ground poses of a roosting bird (the rules' numbers; the desktop's SkyArt draws them). */
     public static final int STAND = 0, PECK = 1, HOP = 2, FLAP = 3;
 
     static final class Flock {
@@ -100,7 +100,8 @@ public final class Merchants {
                     fl.toY = ty;
                     fl.flown = 0;
                     fl.length = Math.max(1, Math.hypot(tx - fl.x, ty - fl.y));
-                    System.out.printf("[MERCHANT] %s fly from zone %d to zone %d (%.0f tiles, %.0f s)%n", NAMES[fl.id], fl.zone + 1, r[0] + 1,
+                    System.out.printf("[MERCHANT] %s fly from zone %d to zone %d (%.0f tiles, %.0f s)%n", NAMES[fl.id],
+                            fl.zone + 1, r[0] + 1,
                             fl.length / w.ts, fl.length / (FLIGHT_TILES * w.ts));
                 }
                 fl.zone = r[0];

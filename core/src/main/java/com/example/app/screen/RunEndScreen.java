@@ -14,7 +14,7 @@ import java.util.List;
 /** Summary shown when a run ends (death, victory or abandon). */
 public class RunEndScreen implements Screen {
 
-    private final App gc;
+    private final App app;
     public final World world;
 
     @Override
@@ -22,8 +22,8 @@ public class RunEndScreen implements Screen {
         return world;
     }
 
-    public RunEndScreen(App gc, World world) {
-        this.gc = gc;
+    public RunEndScreen(App app, World world) {
+        this.app = app;
         this.world = world;
     }
 
@@ -51,7 +51,7 @@ public class RunEndScreen implements Screen {
     public void draw(Gfx g) {
         WorldRenderer.draw(world, g);
 
-        int cx = gc.screenWidth / 2;
+        int cx = app.screenWidth / 2;
         int pw = 440, ph = 456, px = cx - pw / 2, py = 56;
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
         Rgb titleColor = world.victory ? Ui.GOLD : Rgb.of(235, 90, 80);
@@ -73,16 +73,16 @@ public class RunEndScreen implements Screen {
         int buttons = adventure ? 3 : 2;
         int bw = 124, bh = 44, by = py + ph - 70, gap = 10;
         int bx = cx - (bw * buttons + gap * (buttons - 1)) / 2;
-        Ui.button(g, gc.keyH, bx, by, bw, bh, "Play again", true, () -> {
+        Ui.button(g, app.keyH, bx, by, bw, bh, "Play again", true, () -> {
             if (adventure) {
-                gc.startAdventure();
+                app.startAdventure();
             } else {
-                gc.startRun(world.mode.freshCopy());
+                app.startRun(world.mode.freshCopy());
             }
         });
         if (adventure) {
-            Ui.button(g, gc.keyH, bx + bw + gap, by, bw, bh, "Camp", true, () -> gc.setScreen(new CampScreen(gc)));
+            Ui.button(g, app.keyH, bx + bw + gap, by, bw, bh, "Camp", true, () -> app.setScreen(new CampScreen(app)));
         }
-        Ui.button(g, gc.keyH, bx + (bw + gap) * (buttons - 1), by, bw, bh, "Title", true, gc::showTitle);
+        Ui.button(g, app.keyH, bx + (bw + gap) * (buttons - 1), by, bw, bh, "Title", true, app::showTitle);
     }
 }

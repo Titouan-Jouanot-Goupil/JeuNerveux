@@ -6,13 +6,15 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.Camp;
 import com.example.app.game.Progression;
-import com.example.app.world.WorldBuilder;
-import com.example.app.world.WorldInfo;
-import com.example.app.world.WorldStore;
 import com.example.app.game.SaveData;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
+import com.example.app.world.WorldBuilder;
+import com.example.app.world.WorldInfo;
+import com.example.app.world.WorldStore;
 
+import java.io.IOException;
+import java.util.function.Consumer;
 
 /** The camp of an adventure save: spend Spirit Essence on permanent upgrades, pick the waystone, start a run. */
 public class CampScreen implements Screen {
@@ -23,15 +25,15 @@ public class CampScreen implements Screen {
     private static final Rgb PIP_ON = Rgb.of(255, 205, 80);
     private static final Rgb PIP_OFF = Rgb.of(70, 70, 82);
 
-    private final App gc;
+    private final App app;
     private double time;
     private String flash;
     private double flashTimer;
     private WorldInfo world;
     private boolean worldChecked;
 
-    public CampScreen(App gc) {
-        this.gc = gc;
+    public CampScreen(App app) {
+        this.app = app;
     }
 
     @Override
@@ -43,22 +45,23 @@ public class CampScreen implements Screen {
     @Override
     public void draw(Gfx g) {
         SaveData save = SaveData.get();
-        int w = gc.screenWidth, h = gc.screenHeight;
+        int w = app.screenWidth, h = app.screenHeight;
         g.setGradient(0, 0, BACKGROUND_TOP, 0, h, BACKGROUND_BOTTOM);
         g.fillRect(0, 0, w, h);
         drawFire(g, w - 70, 70);
 
         Ui.text(g, "Shaman Camp", 24, 50, TextStyle.H1, Ui.GOLD);
-        // At 230, or after the title where it would cover the name's first letter (libGDX's pixel font, 5.2.3)
+        // At 230, or after the title where it would cover the name's first letter (libGDX's pixel font)
         int titleEnd = 24 + g.stringWidth(TextStyle.H1, "Shaman Camp");
         Ui.text(g, save.name, titleEnd > 230 + 8 ? titleEnd + 12 : 230, 48, TextStyle.BODY_BOLD, Ui.MUTED);
         Ui.textFit(g, "Spirit Essence is kept even when you fall. Spend it on the shaman, a bigger army and abilities.", 24, 74, w - 130,
                 TextStyle.SMALL, Ui.MUTED);     // left of the fire
         Ui.text(g, "Essence  " + save.essence, 24, 100, TextStyle.H2, Ui.ESSENCE);
         Ui.text(g, "Gold  " + (int) save.gold, 250, 100, TextStyle.H2, Ui.GOLD);
-        Ui.text(g, "(spent at the merchant birds)", 250 + g.stringWidth(TextStyle.H2, "Gold  " + (int) save.gold) + 8, 99, TextStyle.SMALL, Ui.MUTED);
+        Ui.text(g, "(spent at the merchant birds)", 250 + g.stringWidth(TextStyle.H2, "Gold  " + (int) save.gold) + 8, 99,
+                TextStyle.SMALL, Ui.MUTED);
 
-        drawUpgradeRows(gc, g, 20, 108, w - 40, null, u -> {
+        drawUpgradeRows(app, g, 20, 108, w - 40, null, u -> {
             flash = u.displayName + " rank " + save.rank(u) + "!";
             flashTimer = 1.5;
         });
@@ -69,15 +72,15 @@ public class CampScreen implements Screen {
         drawWaystone(g, save, w / 2, h - 88);
 
         int bw = 220, bh = 42, by = h - 54;
-        Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, () -> gc.setScreen(new SaveSlotsScreen(gc)));
-        Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Start Adventure", true, gc::startAdventure);
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, () -> app.setScreen(new SaveSlotsScreen(app)));
+        Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Start Adventure", true, app::startAdventure);
     }
 
     /**
      * The upgrade rows (name, description, rank pips, price button) from y, 31 pixels each. {@code run}: a run in progress at a
      * camp hut, or null in the camp between runs ({@link Camp#buyRank}); {@code bought} is told of the upgrade bought.
      */
-    static void drawUpgradeRows(App gc, Gfx g, int x, int y, int rw, World run, java.util.function.Consumer<Upgrade> bought) {
+    static void drawUpgradeRows(App app, Gfx g, int x, int y, int rw, World run, Consumer<Upgrade> bought) {
         SaveData save = SaveData.get();
         int rowH = 31;
         for (Upgrade u : Upgrade.values()) {
@@ -97,7 +100,7 @@ public class CampScreen implements Screen {
 
             int bw = 124, bx = x + rw - bw - 5;
             String label = maxed ? "Max" : (u.cost(rank) + " essence");
-            Ui.button(g, gc.keyH, bx, y + 3, bw, rowH - 10, label, Camp.canBuyRank(save, u, run), () -> {
+            Ui.button(g, app.keyH, bx, y + 3, bw, rowH - 10, label, Camp.canBuyRank(save, u, run), () -> {
                 if (Camp.buyRank(save, u, run)) {
                     bought.accept(u);
                 }
@@ -114,7 +117,7 @@ public class CampScreen implements Screen {
             worldChecked = true;
             try {
                 world = WorldStore.cachedWorld();
-            } catch (java.io.IOException e) {
+            } catch (IOException e) {
                 System.err.println("Could not read the built world, default zone names: " + e);
             }
         }
@@ -123,18 +126,20 @@ public class CampScreen implements Screen {
             zones = world.zones;
         }
         int furthest = save.furthestZone(zones), z = save.startZone(zones);
-        Ui.button(g, gc.keyH, cx - 230, y, 36, 28, "<", z > 0, () -> {
+        Ui.button(g, app.keyH, cx - 230, y, 36, 28, "<", z > 0, () -> {
             save.waystone = z - 1;
             save.save();
         });
-        Ui.button(g, gc.keyH, cx + 194, y, 36, 28, ">", z < furthest, () -> {
+        Ui.button(g, app.keyH, cx + 194, y, 36, 28, ">", z < furthest, () -> {
             save.waystone = z + 1;
             save.save();
         });
-        // 4.14.0: the run starts at the level kept from the last run, or the waystone's level if higher
+        // The run starts at the level kept from the last run, or the waystone's level if higher
         int startLevel = Math.max(save.level, z > 0 ? Progression.entryLevel(Progression.tierOf(z, zones)) : 1);
         String level = startLevel > 1 ? "  (level " + startLevel + ")" : "";
-        Ui.textCentered(g, "Waystone: " + (z + 1) + ". " + (save.zoneSeen[Math.min(z, save.zoneSeen.length - 1)] ? names[Math.min(z, names.length - 1)] : "???") + level, cx, y + 20, TextStyle.BODY_BOLD, furthest > 0 ? Ui.GOLD : Ui.MUTED);
+        Ui.textCentered(g, "Waystone: " + (z + 1) + ". "
+                + (save.zoneSeen[Math.min(z, save.zoneSeen.length - 1)] ? names[Math.min(z, names.length - 1)] : "???") + level,
+                cx, y + 20, TextStyle.BODY_BOLD, furthest > 0 ? Ui.GOLD : Ui.MUTED);
     }
 
     private void drawFire(Gfx g, int cx, int cy) {

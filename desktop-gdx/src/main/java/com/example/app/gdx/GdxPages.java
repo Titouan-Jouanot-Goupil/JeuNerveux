@@ -10,9 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Big textures holding every picture the world draws (5.2.0): sprites, tiles and a white square for the shapes. Pictures
- * are added on first use, side by side on shelves, each uploaded once; drawing from one texture lets the batch draw a
- * whole frame in a few calls to the graphics card.
+ * Big textures holding every picture the world draws: sprites, tiles and a white square for the shapes. Pictures are added on
+ * first use, side by side on shelves, each uploaded once; drawing from one texture lets the batch draw a whole frame in a few
+ * calls to the graphics card.
  */
 final class GdxPages {
     static final int SIZE = 2048;
@@ -36,7 +36,7 @@ final class GdxPages {
         whiteV = (r.getV() + r.getV2()) / 2;
     }
 
-    /** A rectangle of pixels (0xAARRGGBB) as a Pixmap; opaque: alpha 255 (5.2.1, the minimap's pictures). */
+    /** A rectangle of pixels (0xAARRGGBB) as a Pixmap; opaque: alpha 255 (the minimap's pictures). */
     static Pixmap pixmap(Pixels p, int x, int y, int w, int h, boolean opaque) {
         Pixmap pm = new Pixmap(w, h, Pixmap.Format.RGBA8888);
         ByteBuffer px = pm.getPixels();
@@ -57,7 +57,7 @@ final class GdxPages {
         return r;
     }
 
-    /** A picture placed in a page as it is, not flipped (5.2.1: the font's letters, which BitmapFont flips itself). */
+    /** A picture placed in a page as it is, not flipped (the font's letters, which BitmapFont flips itself). */
     TextureRegion place(Pixmap pm) {
         int w = pm.getWidth(), h = pm.getHeight();
         if (w + PAD > SIZE || h + PAD > SIZE) {

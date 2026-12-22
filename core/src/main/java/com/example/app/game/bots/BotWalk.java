@@ -5,6 +5,7 @@ import com.example.app.game.Unit;
 import com.example.app.game.World;
 
 import java.util.Arrays;
+import java.util.Locale;
 
 /**
  * How a live rival walks to the goal its {@link BotBrain} picked: straight, along the zone's road, or by a long path
@@ -13,10 +14,10 @@ import java.util.Arrays;
 final class BotWalk {
 
     /**
-     * 4.14.1: a goal further than ROAD_TILES is walked to along the zone's road (aiming ROAD_AHEAD tiles ahead on it)
-     * when the road is at most ROAD_RATIO times the straight distance, or once it got no closer walking straight for
-     * ROAD_STUCK seconds. Every far goal by road slowed zone 1 by 20 min (open ground: straight is shorter); never by
-     * road, bots stood against the walls of zones 3 and 4; straight unless stuck, zone 3 cost a death more a bot.
+     * A goal further than ROAD_TILES is walked to along the zone's road (aiming ROAD_AHEAD tiles ahead on it) when the road is
+     * at most ROAD_RATIO times the straight distance, or once it got no closer walking straight for ROAD_STUCK seconds. Every
+     * far goal by road slowed zone 1 by 20 min (open ground: straight is shorter); never by road, bots stood against the walls
+     * of zones 3 and 4; straight unless stuck, zone 3 cost a death more a bot.
      */
     static final double ROAD_TILES = Double.parseDouble(System.getProperty("jn.roadTiles", "20")), ROAD_AHEAD = 12,
             ROAD_STUCK = Double.parseDouble(System.getProperty("jn.roadStuck", "10")),
@@ -28,26 +29,26 @@ final class BotWalk {
     /** The goal it got stuck walking straight to: it takes the road to it (and near it) from then on. */
     private double roadGoalX = Double.NaN, roadGoalY;
     /**
-     * 4.14.2: stuck on the road walk too (ROAD_STUCK seconds more), it searches a path to its goal over up to PATH_R
-     * tiles around it and follows it: a bot 58 tiles off the road in a pocket of zone 3 stood 4 hours against a wall
-     * (the road waypoint it aimed at was outside the 40-tile path search; its camp: 76 tiles straight, 310 by the way
-     * out of the pocket, found with 80 tiles of margin, not 40). `jn.longPath=false` turns it off.
+     * Stuck on the road walk too (ROAD_STUCK seconds more), it searches a path to its goal over up to PATH_R tiles around it
+     * and follows it: a bot 58 tiles off the road in a pocket of zone 3 stood 4 hours against a wall (the road waypoint it
+     * aimed at was outside the 40-tile path search; its camp: 76 tiles straight, 310 by the way out of the pocket, found with
+     * 80 tiles of margin, not 40). `jn.longPath=false` turns it off.
      */
     static final boolean LONG_PATH = Boolean.parseBoolean(System.getProperty("jn.longPath", "true"));
     /**
-     * 4.18.1: elite spots stand 40-60 tiles off the road, past packs it keeps away from; this many stuck spells in a
-     * row (10 s each, about a minute) on the way to one and it leaves that elite for SPOT_BLOCKED_WAIT seconds instead
-     * of standing there (two bots of 48 stood 10-15 minutes that way).
+     * Elite spots stand 40-60 tiles off the road, past packs it keeps away from; this many stuck spells in a row (10 s each,
+     * about a minute) on the way to one and it leaves that elite for SPOT_BLOCKED_WAIT seconds instead of standing there (two
+     * bots of 48 stood 10-15 minutes that way).
      */
     static final int BLOCKED_SPELLS = 6;
     private int blockedSpells;
     private double blockedX = Double.NaN, blockedY, blockedGoalX = Double.NaN, blockedGoalY;
     private static final int PATH_R = 200, PATH_MARGIN = 80, PATH_STILL = 6;
     /**
-     * 4.20.21: no way found in that box, it searches again over the box around both plus this many tiles, however far:
-     * the Goblin Chief stands behind a lake (71 tiles straight, the way round goes 160 tiles south first) and the bay
-     * west of zone 2 lies 500 tiles from its camp. Bots stood on those shores for a third of their time in zone 2, and
-     * none of the 192 in the tests before this fought the Goblin Chief.
+     * No way found in that box, it searches again over the box around both plus this many tiles, however far: the Goblin Chief
+     * stands behind a lake (71 tiles straight, the way round goes 160 tiles south first) and the bay west of zone 2 lies 500
+     * tiles from its camp. Bots stood on those shores for a third of their time in zone 2, and none of the 192 in the tests
+     * before this fought the Goblin Chief.
      */
     private static final int PATH_WIDE = 300;
     /** Where it stood when its last ROAD_STUCK seconds without a gain began (stood still: within PATH_STILL tiles). */
@@ -111,15 +112,15 @@ final class BotWalk {
         boolean road = d > w.ts * ROAD_TILES && roadNeeded(w, u, d, dt);
         // Path finding around obstacles (recomputed with every thought or when the step is reached)
         if (step == null || Math.hypot(step[0] - u.x, step[1] - u.y) < w.ts * 0.4) {
-            // 4.14.1: the path search only sees 40 tiles around it: walking straight at grounds or a camp beyond a bend
-            // of the zone, bots stood against a wall for up to an hour. Stuck that way, it follows the zone's road
-            // 4.14.2: its long path while the goal is far, like the road (a path kept for grounds near its camp, used
-            // for the camp up close, left bots standing at its end 5-18 tiles from the camp for hours)
+            // The path search only sees 40 tiles around it: walking straight at grounds or a camp beyond a bend of the zone, a
+            // bot would stand against a wall. Stuck that way, it follows the zone's road. Its long path serves while the goal
+            // is far, like the road (up close, a path kept for grounds near its camp would leave it standing at the path's end,
+            // 5-18 tiles from the camp)
             boolean path = pathCells != null && d > w.ts * ROAD_TILES
                     && Math.hypot(goalX - pathGoalX, goalY - pathGoalY) < w.ts * 10;
             double[] via = path ? pathVia(u, w.ts) : null;
-            // 5.4.13 (#51): no road from a zone it has not earned (one chain through every zone, it led back through the
-            // zones between): its path searches, which keep out of them, find the side gate it came by
+            // No road from a zone it has not earned (one chain through every zone, it led back through the zones between): its
+            // path searches, which keep out of them, find the side gate it came by
             if (via == null && road && !astray(u)) {
                 via = b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD);
             }
@@ -141,10 +142,10 @@ final class BotWalk {
     }
 
     /**
-     * True when it walks to its far goal (distance d, px) along the road: the road is at most ROAD_RATIO times the
-     * straight way, or it got no tile closer to that goal (or to one within 10 tiles of it) for ROAD_STUCK seconds of
-     * walking straight. Stuck as long again on the road (or on its path), standing within PATH_STILL tiles, it searches
-     * a long path (4.14.2). Called every frame the goal is far.
+     * True when it walks to its far goal (distance d, px) along the road: the road is at most ROAD_RATIO times the straight
+     * way, or it got no tile closer to that goal (or to one within 10 tiles of it) for ROAD_STUCK seconds of walking straight.
+     * Stuck as long again on the road (or on its path), standing within PATH_STILL tiles, it searches a long path. Called every
+     * frame the goal is far.
      */
     private boolean roadNeeded(World w, Unit u, double d, double dt) {
         int ts = w.ts;
@@ -174,14 +175,15 @@ final class BotWalk {
             spellY = u.y;
             String how;
             if (trackRoad || byRoad) {
-                // On the road (or its path): a long path only when it stood still (walking a bend of the road away
-                // from its goal is no reason: 1,758 long paths in a check that way, against 808 road walks before)
+                // On the road (or its path): a long path only when it stood still (walking a bend of the road away from its
+                // goal is no reason: 1,758 long paths in a check that way)
                 if (!LONG_PATH || !still) {
                     trackT = w.time;
                     return true;
                 }
-                // 4.18.1: stuck spells in a row by the same spot on the way to the same goal (its long path no help)
-                if (Math.hypot(goalX - blockedGoalX, goalY - blockedGoalY) < ts * 3 && Math.hypot(u.x - blockedX, u.y - blockedY) < ts * PATH_STILL) {
+                // Stuck spells in a row by the same spot on the way to the same goal (its long path no help)
+                if (Math.hypot(goalX - blockedGoalX, goalY - blockedGoalY) < ts * 3
+                        && Math.hypot(u.x - blockedX, u.y - blockedY) < ts * PATH_STILL) {
                     blockedSpells++;
                 } else {
                     blockedSpells = 1;
@@ -194,7 +196,7 @@ final class BotWalk {
                 int n = pathCells.length / 2;
                 how = "a path of " + n + " tiles to " + pathCells[n * 2 - 2] + "," + pathCells[n * 2 - 1];
             } else if (LONG_PATH && astray(u)) {
-                // 5.4.13 (#51): astray, its long path (out of the zones it has not earned) rather than the road
+                // Astray, its long path (out of the zones it has not earned) rather than the road
                 longPath(w, u);
                 how = "a path of " + pathCells.length / 2 + " tiles (astray)";
             } else {
@@ -204,8 +206,9 @@ final class BotWalk {
                 how = "the road";
             }
             if (BotBrain.FIGHT_LOG) {
-                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck at %d,%d %.0f tiles from its goal %d,%d (%s): takes %s%n",
-                        b.name, w.time, b.zone + 1, (int) (u.x / ts), (int) (u.y / ts), d / ts, (int) (goalX / ts), (int) (goalY / ts), b.goal, how);
+                System.out.printf(Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck at %d,%d %.0f tiles from its goal %d,%d (%s): takes %s%n",
+                        b.name, w.time, b.zone + 1, (int) (u.x / ts), (int) (u.y / ts), d / ts, (int) (goalX / ts),
+                                (int) (goalY / ts), b.goal, how);
             }
         }
         trackT = w.time;
@@ -213,10 +216,10 @@ final class BotWalk {
     }
 
     /**
-     * Searches a walkable path (4-way, ignoring the packs it keeps away from) from its tile to its goal's, over the
-     * box around both plus PATH_MARGIN tiles, at most PATH_R tiles from it, then (4.20.21, no way there) over the box
-     * plus PATH_WIDE tiles, and keeps it (pathCells); out of reach, the path to the closest point it can reach. Rare
-     * (once a stuck spell), so its cost does not matter.
+     * Searches a walkable path (4-way, ignoring the packs it keeps away from) from its tile to its goal's, over the box around
+     * both plus PATH_MARGIN tiles, at most PATH_R tiles from it, then (no way there) over the box plus PATH_WIDE tiles, and
+     * keeps it (pathCells); out of reach, the path to the closest point it can reach. Rare (once a stuck spell), so its cost
+     * does not matter.
      */
     private void longPath(World w, Unit u) {
         if (!longPath(w, u, PATH_MARGIN, PATH_R)) {
@@ -227,7 +230,7 @@ final class BotWalk {
     /** One search of {@link #longPath(World, Unit)}: the box's margin and reach in tiles. True when it reaches its goal. */
     private boolean longPath(World w, Unit u, int margin, int reach) {
         int ts = w.ts;
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         int zl = pathZoneLimit(u);
         int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts), gc = (int) (goalX / ts), gr = (int) ((goalY - 2) / ts);
         int x0 = Math.max(pc - reach, Math.min(pc, gc) - margin), x1 = Math.min(pc + reach, Math.max(pc, gc) + margin);
@@ -288,15 +291,15 @@ final class BotWalk {
         pathIdx = 0;
     }
 
-    /** 5.4.13 (GitHub #51): it stands in a zone it has not earned (past a side gate the player opened, after a chase). */
+    /** It stands in a zone it has not earned (past a side gate the player opened, after a chase). */
     private boolean astray(Unit u) {
         return b.adv.zoneAt(u.x, u.y) > b.earnedZone();
     }
 
     /**
-     * 5.4.13 (GitHub #51): the highest zone its path searches cross: the one it earned, or the one it strayed into (it
-     * walks out of it, never deeper). A rival hunting zone 1 crossed zones 2 and 3 when that was shorter, through the
-     * side gate the player opened. Any zone while it follows or helps the player it is allied to.
+     * The highest zone its path searches cross: the one it earned, or the one it strayed into (it walks out of it,
+     * never deeper). A rival hunting zone 1 crossed zones 2 and 3 when that was shorter, through the side gate the player
+     * opened. Any zone while it follows or helps the player it is allied to.
      */
     private int pathZoneLimit(Unit u) {
         if (b.act == Act.FOLLOW || b.act == Act.HELP) {
@@ -305,18 +308,18 @@ final class BotWalk {
         return Math.max(b.earnedZone(), b.adv.zoneAt(u.x, u.y));
     }
 
-    /** How many tiles past the border of its own zones it walks back to (5.4.13). */
+    /** How many tiles past the border of its own zones it walks back to. */
     static final int BACK_INSIDE = 3;
 
     /**
-     * 5.4.13 (GitHub #51): its way back from a zone it has not earned: the shortest walkable path (4-way, never deeper
-     * into the zones it has not earned, at most PATH_R tiles from it) to BACK_INSIDE tiles inside one of its own zones,
-     * kept as its long path. The point to walk to (world pixels), or null when there is none. Rare (astray, every
-     * BACK_SEARCH s at most), so its cost does not matter.
+     * Its way back from a zone it has not earned: the shortest walkable path (4-way, never deeper into the zones it has not
+     * earned, at most PATH_R tiles from it) to BACK_INSIDE tiles inside one of its own zones, kept as its long path. The point
+     * to walk to (world pixels), or null when there is none. Rare (astray, every BACK_SEARCH s at most), so its cost does not
+     * matter.
      */
     double[] wayBack(World w, Unit u, int earned) {
         int ts = w.ts;
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         int zl = Math.max(earned, b.adv.zoneAt(u.x, u.y));
         int r = PATH_R, wd = 2 * r + 1, pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts);
         int[] prev = new int[wd * wd], queue = new int[wd * wd];
@@ -406,24 +409,25 @@ final class BotWalk {
     }
 
     /**
-     * Next point (world pixels) on a walkable path toward (tx, ty): not into zones it has not earned, nor closer to the packs it
-     * keeps away from (4.11.1: no step that gets closer to one inside its radius; it may leave one).
+     * Next point (world pixels) on a walkable path toward (tx, ty): not into zones it has not earned, nor closer to the packs
+     * it keeps away from (no step that gets closer to one inside its radius; it may leave one).
      */
     private double[] navStep(World w, Unit u, double tx, double ty) {
         int ts = w.ts, limit = pathZoneLimit(u);
-        var tm = w.gc.tileM;
+        var tm = w.host.tileM;
         double[] startD = new double[avoidCount];
         for (int a = 0; a < avoidCount; a++) {
             startD[a] = Math.hypot(u.x - avoidZones[a * 3], u.y - avoidZones[a * 3 + 1]) - ts * 0.5;
         }
-        return near.next(w, u, tx, ty, (c, r) -> tm.isSolidTile(c, r) || tm.zoneAt(c, r) > limit || inAvoidZone((c + 0.5) * ts, (r + 0.8) * ts, startD));
+        return near.next(w, u, tx, ty, (c, r) -> tm.isSolidTile(c, r) || tm.zoneAt(c, r) > limit
+                || inAvoidZone((c + 0.5) * ts, (r + 0.8) * ts, startD));
     }
 
     /**
-     * Cohesion (4.11.1): its creatures walk straight at their place and stick on walls, and slow ones
-     * (hedgehogs, beetles: 95, 209 at full catch up) cannot keep up with its shaman (215): out of a fight it walks at half
-     * pace while a quarter of them trail over 6 tiles, 4 s at most (stuck ones then fall past 20 tiles and jump back), then
-     * 10 s at full pace. Fights that started with such stragglers cost 1.4 creatures (1.0) and wiped armies 10x as often.
+     * Cohesion: its creatures walk straight at their place and stick on walls, and slow ones (hedgehogs, beetles: 95, 209 at
+     * full catch up) cannot keep up with its shaman (215): out of a fight it walks at half pace while a quarter of them trail
+     * over 6 tiles, 4 s at most (stuck ones then fall past 20 tiles and jump back), then 10 s at full pace. Fights that started
+     * with such stragglers cost 1.4 creatures (1.0) and wiped armies 10x as often.
      */
     private void pace(World w, Unit u, double dt) {
         if (paceCool > 0) {

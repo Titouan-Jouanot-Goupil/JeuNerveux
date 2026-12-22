@@ -4,17 +4,16 @@ import com.example.app.core.Gfx;
 import com.example.app.core.Sprite;
 
 /**
- * Drawing of {@link AdventureMode} (5.0.x, phone port step 1d: the rules keep no drawing; 5.1.0: through {@code
- * core.Gfx}, on every platform; FEATURE-PHONE.md).
+ * Drawing of {@link AdventureMode} (the rules keep no drawing; through {@code core.Gfx}, on every platform; FEATURE-PHONE.md).
  */
 public final class AdventureModeRenderer {
     private AdventureModeRenderer() {
     }
 
     public static void drawGround(AdventureMode self, Gfx g2, int camX, int camY) {
-        // Little structures around the elite spots, mini bosses and bosses (4.20.16, #27)
-        if (self.shrines == null && self.w.gc.tileM.isStreamed()) {
-            self.shrines = new SpotShrines(self.w.gc.tileM.regions.info, self.w.ts);
+        // Little structures around the elite spots, mini bosses and bosses
+        if (self.shrines == null && self.w.host.tileM.isStreamed()) {
+            self.shrines = new SpotShrines(self.w.host.tileM.regions.info, self.w.ts);
         }
         if (self.shrines != null) {
             BossCallRenderer.drawGround(self.bossCall, g2, camX, camY);
@@ -30,7 +29,7 @@ public final class AdventureModeRenderer {
     }
 
     public static void drawWeather(AdventureMode self, Gfx g2, int camX, int camY) {
-        WeatherRenderer.drawUnder(self.weather, g2, self.w.gc.screenWidth, self.w.gc.screenHeight);
+        WeatherRenderer.drawUnder(self.weather, g2, self.w.host.screenWidth, self.w.host.screenHeight);
     }
 
     public static void drawSky(AdventureMode self, Gfx g2, int camX, int camY) {
@@ -41,8 +40,8 @@ public final class AdventureModeRenderer {
     }
 
     /**
-     * Draws a hut whose door stands at (x, y) on screen, with a flickering fire to its right (5.1.0: moved from the
-     * desktop's CampHutRenderer, which keeps the hut's picture).
+     * Draws a hut whose door stands at (x, y) on screen, with a flickering fire to its right (moved from the desktop's
+     * CampHutRenderer, which keeps the hut's picture).
      * @param time world time in seconds (fire flicker and smoke)
      */
     private static void drawHut(Gfx g2, int x, int y, double time) {

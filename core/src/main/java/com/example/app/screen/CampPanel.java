@@ -15,10 +15,9 @@ import com.example.app.handler.Keybinds;
 
 
 /**
- * The camp upgrades during a run, at a camp hut (4.20.13, the user, GitHub #12: "upgrade camp essence without dying",
- * answer "at camp without dying"). The same rows as the Shaman Camp; this run's essence is spent first, then the
- * camp's. A rank applies at once (Companions from the next run). The game is paused while it is open.
- * 4.20.62: the armor and staff get their levels here, for gold ({@link Equipment}).
+ * The camp upgrades during a run, at a camp hut. The same rows as the Shaman Camp; this run's essence is spent first, then the
+ * camp's. A rank applies at once (Companions from the next run). The game is paused while it is open. The armor and staff get
+ * their levels here, for gold ({@link Equipment}).
  */
 public final class CampPanel {
 
@@ -32,8 +31,8 @@ public final class CampPanel {
     private CampPanel() {
     }
 
-    /** The armor and staff rows (4.20.62): the piece worn, its level, what it gives now, and its next level for gold. */
-    private static void drawEquipmentRows(App gc, Gfx g, int x, int y, int rw, World world, SaveData save) {
+    /** The armor and staff rows: the piece worn, its level, what it gives now, and its next level for gold. */
+    private static void drawEquipmentRows(App app, Gfx g, int x, int y, int rw, World world, SaveData save) {
         Ui.text(g, "Armor and staff: levels for gold", x + 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
         Ui.textRight(g, "Gold  " + (int) save.gold, x + rw - 4, y + 14, TextStyle.SMALL_BOLD, Ui.GOLD);
         y += 22;
@@ -48,11 +47,12 @@ public final class CampPanel {
             int tx = x + 18 + g.stringWidth(TextStyle.SMALL_BOLD, title);
             Ui.text(g, Ui.fit(g, describe(k, z, lv), TextStyle.SMALL, pipX - 10 - tx), tx, y + 20, TextStyle.SMALL, Ui.MUTED);
             if (z >= 0) {
-                Ui.text(g, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, TextStyle.SMALL_BOLD, lv >= Equipment.MAX_LEVEL ? PIP_ON : Ui.TEXT);
+                Ui.text(g, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, TextStyle.SMALL_BOLD, lv >= Equipment.MAX_LEVEL
+                        ? PIP_ON : Ui.TEXT);
             }
             int price = e.nextLevelPrice(k);
             String label = z < 0 ? "Birds sell it" : price < 0 ? "Max" : price + " gold";
-            Ui.button(g, gc.keyH, bx, y + 3, bw, rowH - 10, label, price > 0 && save.gold >= price, () -> {
+            Ui.button(g, app.keyH, bx, y + 3, bw, rowH - 10, label, price > 0 && save.gold >= price, () -> {
                 if (Camp.upgradePiece(world, save, k)) {
                     flash(Equipment.name(k, z) + " level " + e.level(k) + "!");
                 }
@@ -81,9 +81,9 @@ public final class CampPanel {
         return "army +" + army + "% damage, shaman hits " + share + "% of " + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name;
     }
 
-    public static void draw(App gc, Gfx g, World world, Runnable close) {
+    public static void draw(App app, Gfx g, World world, Runnable close) {
         SaveData save = SaveData.get();
-        int sw = gc.screenWidth, sh = gc.screenHeight;
+        int sw = app.screenWidth, sh = app.screenHeight;
         int rows = Upgrade.values().length, pw = sw - 24, ph = 96 + rows * 31 + 58 + EQUIP_H;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
@@ -93,14 +93,14 @@ public final class CampPanel {
         Ui.textFit(g, "This run's essence (" + run + ") is spent first, then the camp's (" + save.essence
                 + "). Ranks apply at once; Companions from the next run.", px + 22, py + 62, pw - 44, TextStyle.SMALL, Ui.MUTED);
 
-        CampScreen.drawUpgradeRows(gc, g, px + 8, py + 76, pw - 16, world,
+        CampScreen.drawUpgradeRows(app, g, px + 8, py + 76, pw - 16, world,
                 u -> flash(u.displayName + " rank " + save.rank(u) + "!" + (u == Upgrade.COMPANIONS ? " (from the next run)" : "")));
-        drawEquipmentRows(gc, g, px + 8, py + 76 + rows * 31 + 4, pw - 16, world, save);
+        drawEquipmentRows(app, g, px + 8, py + 76 + rows * 31 + 4, pw - 16, world, save);
         int by = py + ph - 48;
         if (flash != null && System.nanoTime() / 1e9 < flashUntil) {
             Ui.text(g, flash, px + 22, by + 26, TextStyle.BODY_BOLD, Ui.GOLD);
         }
         int bw = 200;
-        Ui.button(g, gc.keyH, px + pw - bw - 16, by, bw, 36, "Close  [" + Keybinds.first(Action.CAMP) + " / Esc]", true, close);
+        Ui.button(g, app.keyH, px + pw - bw - 16, by, bw, 36, "Close  [" + Keybinds.first(Action.CAMP) + " / Esc]", true, close);
     }
 }

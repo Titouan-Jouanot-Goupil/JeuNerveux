@@ -1,22 +1,26 @@
 package com.example.app.game.bots;
 
+import com.example.app.game.AnimalType;
+import com.example.app.game.World;
+
 import java.util.Arrays;
 
 /**
- * A quick estimate of a fight between a bot's side and a group of wild creatures (4.11.1), used by a live bot to pick
- * its prey. Both sides hit one target at a time, the weakest (lowest health) first, as melee packs and creatures do
- * when they swarm the nearest; its shaman stays behind its creatures and is hit only once they have fallen. Unlike the
- * Lanchester ratio (total health x total damage), a single strong creature keeps all its damage until it falls, and a
- * worn creature dies to one bite, which is what live fights cost.
+ * A quick estimate of a fight between a bot's side and a group of wild creatures, used by a live bot to pick its prey. Both
+ * sides hit one target at a time, the weakest (lowest health) first, as melee packs and creatures do when they swarm the
+ * nearest; its shaman stays behind its creatures and is hit only once they have fallen. Unlike the Lanchester ratio (total
+ * health x total damage), a single strong creature keeps all its damage until it falls, and a worn creature dies to one bite,
+ * which is what live fights cost.
  */
 final class FightSim {
 
     static final int MAX = 64;
     /** Its creatures (and heroes) and the foes: health and damage per second. */
-    final double[] myHp = new double[MAX], myDps = new double[MAX], myPow = new double[MAX], foeHp = new double[MAX], foeDps = new double[MAX];
-    /** Health a foe gets back a second while it fights (World.FIGHT_REGEN, 4.20.29; every species since 4.20.30). */
+    final double[] myHp = new double[MAX], myDps = new double[MAX], myPow = new double[MAX], foeHp = new double[MAX],
+            foeDps = new double[MAX];
+    /** Health a foe gets back a second while it fights (World.FIGHT_REGEN). */
     private final double[] foeRegen = new double[MAX];
-    final com.example.app.game.AnimalType[] foeType = new com.example.app.game.AnimalType[MAX];
+    final AnimalType[] foeType = new AnimalType[MAX];
     final boolean[] myHero = new boolean[MAX];
     int mine, foes;
     double shamanHp, shamanDps;
@@ -45,12 +49,12 @@ final class FightSim {
         }
     }
 
-    void addFoe(double hp, double dps, com.example.app.game.AnimalType type) {
+    void addFoe(double hp, double dps, AnimalType type) {
         if (foes < MAX && hp > 0) {
             foeType[foes] = type;
             foeHp[foes] = hp;
             foeDps[foes] = dps;
-            foeRegen[foes] = type != null ? type.hp * com.example.app.game.World.FIGHT_REGEN : 0;
+            foeRegen[foes] = type != null ? type.hp * World.FIGHT_REGEN : 0;
             foes++;
         }
     }

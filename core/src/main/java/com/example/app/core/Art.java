@@ -2,10 +2,13 @@ package com.example.app.core;
 
 import com.example.app.game.AnimalType;
 
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.Collection;
+
 /**
- * The sprites the world draws (5.1.0, phone port step 2, FEATURE-PHONE.md). Each platform makes them: the desktop with
- * its sprite makers ({@code Assets}, {@code PixelSprites}, {@code SkyArt}, {@code CampHutRenderer}); a platform keeps
- * each one made once.
+ * The sprites the world draws. Each platform makes them: the desktop with its sprite makers ({@code Assets}, {@code
+ * PixelSprites}, {@code SkyArt}, {@code CampHutRenderer}); a platform keeps each one made once.
  */
 public interface Art {
     /** Sprite variants: as drawn, or flashing white when hit. */
@@ -34,8 +37,8 @@ public interface Art {
     Sprite campHut();
 
     /**
-     * A picture the rules made of pixels (5.2.1: the minimap's terrain and marks), made into the platform's own once (the
-     * caller keeps it). Opaque: red, green and blue only, alpha ignored.
+     * A picture the rules made of pixels (the minimap's terrain and marks), made into the platform's own once (the caller keeps
+     * it). Opaque: red, green and blue only, alpha ignored.
      */
     Sprite picture(Pixels pixels, boolean opaque);
 
@@ -47,15 +50,15 @@ public interface Art {
     }
 
     /**
-     * Debug mode (5.4.5, debug.LiveArt): creature pictures baked again by the art module for a live save of creatures.csv,
-     * in {@code dir} (an atlas of their own: sprites.txt and its pages). Called off the game thread: reads them and returns
-     * what to give to {@link #useSpecies}; null if the platform cannot.
+     * Debug mode (debug.LiveArt): creature pictures baked again by the art module for a live save of creatures.csv, in {@code
+     * dir} (an atlas of their own: sprites.txt and its pages). Called off the game thread: reads them and returns what to give
+     * to {@link #useSpecies}; null if the platform cannot.
      */
-    default Object loadSpecies(java.nio.file.Path dir) throws java.io.IOException {
+    default Object loadSpecies(Path dir) throws IOException {
         return null;
     }
 
     /** Game thread: from now on these species are drawn with the pictures {@link #loadSpecies} read. */
-    default void useSpecies(Object loaded, java.util.Collection<AnimalType> types) {
+    default void useSpecies(Object loaded, Collection<AnimalType> types) {
     }
 }

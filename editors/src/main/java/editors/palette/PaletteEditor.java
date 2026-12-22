@@ -1,10 +1,8 @@
 package editors.palette;
 
-import java.nio.file.Files;
-import java.io.ByteArrayOutputStream;
-import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 import editors.common.Help;
+import editors.common.OpenFiles;
 import editors.common.Play;
 
 import javax.imageio.ImageIO;
@@ -39,16 +37,19 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Graphics;
 import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
-import java.awt.event.KeyEvent;
+import java.awt.event.ActionListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.image.BufferedImage;
+import java.awt.image.DataBufferInt;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -129,13 +130,15 @@ public final class PaletteEditor {
             return 2;
         }
         Checker.Result r = Checker.run(c, pic.image, f.getFileName().toString(), System.out::println);
-        System.out.println("Check: exit " + r.exit() + ", " + r.warnings() + " warning(s)" + (r.preview() != null ? ", preview " + r.preview().getWidth() + " x " + r.preview().getHeight() : ""));
+        System.out.println("Check: exit " + r.exit() + ", " + r.warnings() + " warning(s)"
+                + (r.preview() != null ? ", preview " + r.preview().getWidth() + " x " + r.preview().getHeight() : ""));
         return r.exit();
     }
 
     private static void printCount(Legend legend, Legend.Count n, int total) {
         for (Map.Entry<Legend.Entry, Integer> e : n.known().entrySet()) {
-            System.out.printf("  #%s %-34s %9d px %5.1f%%%n", Legend.hex(e.getKey().rgb()), e.getKey().name(), e.getValue(), 100.0 * e.getValue() / total);
+            System.out.printf("  #%s %-34s %9d px %5.1f%%%n", Legend.hex(e.getKey().rgb()), e.getKey().name(), e.getValue(),
+                    100.0 * e.getValue() / total);
         }
         System.out.printf("  %d px in %d colour(s) outside the legend%n", n.unknownTotal(), n.unknown().size());
         int shown = 0;
@@ -261,7 +264,8 @@ public final class PaletteEditor {
         JPanel checkPane = new JPanel(new BorderLayout());
         JPanel checkTop = new JPanel(new BorderLayout());
         checkButton.setEnabled(Checker.configured(config));
-        checkButton.setToolTipText(Checker.configured(config) ? "Runs the project's check on the picture as it is here (unsaved changes too)" : "No check.command in the config");
+        checkButton.setToolTipText(Checker.configured(config)
+                ? "Runs the project's check on the picture as it is here (unsaved changes too)" : "No check.command in the config");
         checkTop.add(checkButton, BorderLayout.WEST);
         checkPane.add(checkTop, BorderLayout.NORTH);
         JSplitPane checkSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, preview, new JScrollPane(report));
@@ -271,7 +275,7 @@ public final class PaletteEditor {
         JTabbedPane side = new JTabbedPane();
         side.add("Legend", legendPane);
         side.add("Check", checkPane);
-        // 5.4.10: the help, a tab of its own beside the legend (F1 or the Help button go to it and back)
+        // The help, a tab of its own beside the legend (F1 or the Help button go to it and back)
         Help help = Help.of(config, "palette");
         side.add("Help", help);
         if (help.placedBy(on -> side.setSelectedComponent(on ? help : legendPane))) {
@@ -311,7 +315,7 @@ public final class PaletteEditor {
         return b;
     }
 
-    private static JButton button(String name, java.awt.event.ActionListener a) {
+    private static JButton button(String name, ActionListener a) {
         JButton b = new JButton(name);
         b.addActionListener(a);
         return b;
@@ -331,7 +335,8 @@ public final class PaletteEditor {
     /** Ctrl keys work anywhere in the window; plain letters and digits only on the picture (not while typing a size). */
     private void bind(String key, Runnable r) {
         JComponent root = key.contains("ctrl") ? frame.getRootPane() : canvas;
-        root.getInputMap(key.contains("ctrl") ? JComponent.WHEN_IN_FOCUSED_WINDOW : JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(key), key);
+        root.getInputMap(key.contains("ctrl") ? JComponent.WHEN_IN_FOCUSED_WINDOW
+                : JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke(key), key);
         root.getActionMap().put(key, new AbstractAction() {
             @Override
             public void actionPerformed(ActionEvent e) {
@@ -400,12 +405,14 @@ public final class PaletteEditor {
         for (int i = 0; i < legend.entries.size(); i++) {
             Legend.Entry e = legend.entries.get(i);
             int c = n.known().get(e);
-            swatches.get(i).setText((i < 10 ? (i + 1) % 10 + "  " : "    ") + e.name() + "   " + String.format("%.1f%%", 100.0 * c / pic.px.length));
+            swatches.get(i).setText((i < 10 ? (i + 1) % 10 + "  " : "    ") + e.name() + "   "
+                    + String.format("%.1f%%", 100.0 * c / pic.px.length));
         }
         if (n.unknownTotal() == 0) {
             unknownLabel.setText("Every pixel is a legend colour.");
         } else {
-            StringBuilder sb = new StringBuilder("<html><b>" + n.unknownTotal() + " px in " + n.unknown().size() + " colour(s) outside the legend</b>");
+            StringBuilder sb = new StringBuilder("<html><b>" + n.unknownTotal() + " px in " + n.unknown().size()
+                    + " colour(s) outside the legend</b>");
             int shown = 0;
             for (Map.Entry<Integer, Integer> e : n.unknown().entrySet()) {
                 if (shown++ == 8) {
@@ -423,7 +430,7 @@ public final class PaletteEditor {
             canvas.unknownOverlay = null;
         } else {
             BufferedImage o = new BufferedImage(pic.w, pic.h, BufferedImage.TYPE_INT_ARGB);
-            int[] out = ((java.awt.image.DataBufferInt) o.getRaster().getDataBuffer()).getData();
+            int[] out = ((DataBufferInt) o.getRaster().getDataBuffer()).getData();
             for (int i = 0; i < out.length; i++) {
                 out[i] = legend.of(pic.px[i]) != null ? 0xC8000000 : 0;
             }
@@ -440,7 +447,8 @@ public final class PaletteEditor {
         if (!pic.dirty()) {
             return true;
         }
-        int a = JOptionPane.showConfirmDialog(frame, "Save the changes to " + file.getFileName() + "?", "Palette editor", JOptionPane.YES_NO_CANCEL_OPTION);
+        int a = JOptionPane.showConfirmDialog(frame, "Save the changes to " + file.getFileName() + "?", "Palette editor",
+                JOptionPane.YES_NO_CANCEL_OPTION);
         return a == JOptionPane.NO_OPTION || a == JOptionPane.YES_OPTION && save(file);
     }
 
@@ -463,7 +471,7 @@ public final class PaletteEditor {
         }
     }
 
-    /** The Play button (5.4.8): saves the picture if it changed, then starts the project's program on it (play.command). */
+    /** The Play button: saves the picture if it changed, then starts the project's program on it (play.command). */
     private void play() {
         if (pic.dirty() && !save(file)) {
             return;
@@ -479,7 +487,8 @@ public final class PaletteEditor {
         if (ch.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
             File f = ch.getSelectedFile();
             Path p = f.getName().toLowerCase().endsWith(".png") ? f.toPath() : Path.of(f.getPath() + ".png");
-            if (Files.exists(p) && !p.equals(file) && JOptionPane.showConfirmDialog(frame, p.getFileName() + " exists. Replace it?", "Palette editor",
+            if (Files.exists(p) && !p.equals(file)
+                    && JOptionPane.showConfirmDialog(frame, p.getFileName() + " exists. Replace it?", "Palette editor",
                     JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
                 return;
             }

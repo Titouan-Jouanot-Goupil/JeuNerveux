@@ -89,7 +89,7 @@ final class PilotHunt {
         }
         boolean hurt = p.hpRatio() < HURT;
         double[] to;
-        if (strong && !atBoss && !hurt && gate != null && !w.gc.tileM.isSolidTile(gate[0], gate[1])) {
+        if (strong && !atBoss && !hurt && gate != null && !w.host.tileM.isSolidTile(gate[0], gate[1])) {
             to = throughGate(w, gate, lair);
         } else if (hurt && prey != null) {
             to = new double[]{p.x - (prey.x - p.x), p.y - (prey.y - p.y)};
@@ -100,7 +100,7 @@ final class PilotHunt {
             to = roam(w);
         }
         if (!hurt && Math.hypot(to[0] - p.x, to[1] - p.y) > w.ts * 2.5) {
-            to = path.next(w, p, to[0], to[1], w.gc.tileM::isSolidTile);
+            to = path.next(w, p, to[0], to[1], w.host.tileM::isSolidTile);
         }
         dx = Pilot.direction(to[0] - p.x, w.ts * 0.5);
         dy = Pilot.direction(to[1] - p.y, w.ts * 0.5);
