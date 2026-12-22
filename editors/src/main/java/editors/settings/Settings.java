@@ -1,10 +1,10 @@
 package editors.settings;
 
+import editors.common.OpenFiles;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -136,6 +136,7 @@ final class Settings {
     }
 
     static Settings read(Path file) throws IOException {
+        OpenFiles.opened(file);
         String text = Files.readString(file, StandardCharsets.UTF_8);
         Settings s = new Settings(file, new ArrayList<>(List.of(text.split("\r?\n", -1))));
         if (!s.lines.isEmpty() && s.lines.getLast().isEmpty()) {
@@ -265,9 +266,7 @@ final class Settings {
             String head = old.substring(0, eq + 1);
             out.set(s.line, head + (old.length() > eq + 1 && old.charAt(eq + 1) == ' ' ? " " : "") + s.value.trim());
         }
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.writeString(tmp, String.join(newline, out) + (endsWithNewline ? newline : ""), StandardCharsets.UTF_8);
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        OpenFiles.write(file, (String.join(newline, out) + (endsWithNewline ? newline : "")).getBytes(StandardCharsets.UTF_8));
         lines.clear();
         lines.addAll(out);
         for (Setting s : settings) {

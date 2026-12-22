@@ -73,18 +73,16 @@ public class RunEndScreen implements Screen {
         int buttons = adventure ? 3 : 2;
         int bw = 124, bh = 44, by = py + ph - 70, gap = 10;
         int bx = cx - (bw * buttons + gap * (buttons - 1)) / 2;
-        if (Ui.button(g, gc.keyH, bx, by, bw, bh, "Play again", true)) {
-            if (world.mode instanceof com.example.app.game.AdventureMode) {
+        Ui.button(g, gc.keyH, bx, by, bw, bh, "Play again", true, () -> {
+            if (adventure) {
                 gc.startAdventure();
             } else {
                 gc.startRun(world.mode.freshCopy());
             }
+        });
+        if (adventure) {
+            Ui.button(g, gc.keyH, bx + bw + gap, by, bw, bh, "Camp", true, () -> gc.setScreen(new CampScreen(gc)));
         }
-        if (adventure && Ui.button(g, gc.keyH, bx + bw + gap, by, bw, bh, "Camp", true)) {
-            gc.setScreen(new CampScreen(gc));
-        }
-        if (Ui.button(g, gc.keyH, bx + (bw + gap) * (buttons - 1), by, bw, bh, "Title", true)) {
-            gc.showTitle();
-        }
+        Ui.button(g, gc.keyH, bx + (bw + gap) * (buttons - 1), by, bw, bh, "Title", true, gc::showTitle);
     }
 }

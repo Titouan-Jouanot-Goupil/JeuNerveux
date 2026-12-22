@@ -1,12 +1,12 @@
 package editors.table;
 
+import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -135,6 +135,7 @@ final class Table {
         Path file = c.path("file");
         String sep = c.get("separator", ",");
         String comment = c.get("comment", "#");
+        OpenFiles.opened(file);
         String text = Files.readString(file, StandardCharsets.UTF_8);
         List<String> lines = new ArrayList<>(List.of(text.split("\r?\n", -1)));
         boolean endsWithNewline = !lines.isEmpty() && lines.getLast().isEmpty();
@@ -365,9 +366,7 @@ final class Table {
     }
 
     void save() throws IOException {
-        Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-        Files.writeString(tmp, content(), StandardCharsets.UTF_8);
-        Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        OpenFiles.write(file, content().getBytes(StandardCharsets.UTF_8));
         for (Row r : rows) {
             r.original = text(r);
             r.fields = r.original.split(java.util.regex.Pattern.quote(separator), -1).length;

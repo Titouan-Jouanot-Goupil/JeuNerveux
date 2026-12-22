@@ -59,8 +59,7 @@ public final class TalkPanel {
         replyFrom = b;
     }
 
-    /** Draws the panel; returns false when it should close (after a challenge). */
-    public static boolean draw(App gc, Gfx g, World w, BotShaman b) {
+    public static void draw(App gc, Gfx g, World w, BotShaman b, Runnable close) {
         Diplomacy dip = w.diplomacy;
         int sw = gc.screenWidth, sh = gc.screenHeight;
         int pw = 520, ph = 410, px = (sw - pw) / 2, py = (sh - ph) / 2;
@@ -86,24 +85,17 @@ public final class TalkPanel {
         boolean allied = dip.allied(b.team, Unit.TEAM_PLAYER);
         int bw = (pw - 52) / 2, bh = 40, x1 = px + 20, x2 = px + 32 + bw, y = py + 194;
         String ally = dip.offersAlliance(b.team) ? "Accept the alliance" : "Offer an alliance";
-        if (Ui.button(g, gc.keyH, x1, y, bw, bh, ally, !allied)) {
-            say(b, dip.playerOffersAlliance(b));
-        }
+        Ui.button(g, gc.keyH, x1, y, bw, bh, ally, !allied, () -> say(b, dip.playerOffersAlliance(b)));
         boolean merc = b.personality == Personality.MERCENARY;
         String hire = merc ? "Hire (" + Diplomacy.hirePrice(b) + " gold)" : "Hire";
-        if (Ui.button(g, gc.keyH, x2, y, bw, bh, hire, merc && dip.employer(b.team) != Unit.TEAM_PLAYER)) {
-            say(b, dip.playerHires(b, job));
-        }
+        Ui.button(g, gc.keyH, x2, y, bw, bh, hire, merc && dip.employer(b.team) != Unit.TEAM_PLAYER, () -> say(b, dip.playerHires(b, job)));
         y += bh + 10;
-        if (Ui.button(g, gc.keyH, x1, y, bw, bh, "End the alliance", allied)) {
-            say(b, dip.playerEndsAlliance(b));
-        }
-        if (Ui.button(g, gc.keyH, x2, y, bw, bh, "Challenge", true)) {
-            String r = dip.playerChallenges(b);
-            b.say(r);
+        Ui.button(g, gc.keyH, x1, y, bw, bh, "End the alliance", allied, () -> say(b, dip.playerEndsAlliance(b)));
+        Ui.button(g, gc.keyH, x2, y, bw, bh, "Challenge", true, () -> {
+            b.say(dip.playerChallenges(b));
             reply = "";
-            return false;
-        }
+            close.run();
+        });
         y += bh + 10;
         if (merc) {
             // The job: guard you, or hunt a rival that is not your ally (it refuses one stronger than itself)
@@ -113,19 +105,14 @@ public final class TalkPanel {
                 target = null;
             }
             String label = target == null ? "Job: guard you" : "Job: hunt " + target.name + " (" + target.personality.displayName + ", power " + Text.num(dip.power(job)) + ")";
-            if (Ui.button(g, gc.keyH, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER)) {
-                job = nextJob(w, b, job);
-            }
+            Ui.button(g, gc.keyH, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER, () -> job = nextJob(w, b, job));
             y += 44;
         }
         y += bh + 10;
         Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
                 sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
-        if (Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true)) {
-            return false;
-        }
+        Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);
         Ui.textCentered(g, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, TextStyle.SMALL, Ui.MUTED);
-        return true;
     }
 
     /** The next job in the cycle: guard you, then each living rival that is not mercenary b and not your ally. */

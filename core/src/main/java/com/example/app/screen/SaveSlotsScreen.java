@@ -74,9 +74,7 @@ public class SaveSlotsScreen implements Screen {
             y += rowH + gap;
         }
 
-        if (Ui.button(g, gc.keyH, w / 2 - 110, h - 54, 220, 42, "Back", !modal)) {
-            gc.showTitle();
-        }
+        Ui.button(g, gc.keyH, w / 2 - 110, h - 54, 220, 42, "Back", !modal, gc::showTitle);
         if (confirmDelete > 0) {
             drawConfirm(g);
         }
@@ -95,28 +93,12 @@ public class SaveSlotsScreen implements Screen {
         if (s == null && SaveData.damaged(slot)) {
             Ui.text(g, "Damaged save", tx, y + 28, TextStyle.BODY_BOLD, DANGER);
             Ui.text(g, "Its file and its backup cannot be read.", tx, y + 48, TextStyle.SMALL, Ui.MUTED);
-            if (Ui.button(g, gc.keyH, bx, by, bw, bh, "Delete", active)) {
-                confirmDelete = slot;
-            }
+            Ui.button(g, gc.keyH, bx, by, bw, bh, "Delete", active, () -> confirmDelete = slot);
             return;
         }
         if (s == null) {
             Ui.text(g, "Empty slot", tx, y + 38, TextStyle.BODY, Ui.MUTED);
-            if (Ui.button(g, gc.keyH, bx, by, bw, bh, "New game", active)) {
-                // First the rival shamans: 3 random personalities preselected (0 to 5 can be chosen)
-                picking = slot;
-                java.util.Arrays.fill(chosen, false);
-                maxStartZone = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
-                alwaysReal = false;
-                java.util.List<Integer> order = new java.util.ArrayList<>();
-                for (int i = 0; i < chosen.length; i++) {
-                    order.add(i);
-                }
-                java.util.Collections.shuffle(order);
-                for (int i = 0; i < com.example.app.game.bots.BotShaman.DEFAULT_COUNT; i++) {
-                    chosen[order.get(i)] = true;
-                }
-            }
+            Ui.button(g, gc.keyH, bx, by, bw, bh, "New game", active, () -> pickRivals(slot));
             return;
         }
 
@@ -137,17 +119,15 @@ public class SaveSlotsScreen implements Screen {
                 + (s.lastPlayed > 0 ? "   Last played " + DATE.format(new Date(s.lastPlayed)) : "");
         Ui.text(g, Ui.fit(g, line3, TextStyle.SMALL, textW), tx, y + 57, TextStyle.SMALL, Ui.MUTED);
 
-        if (Ui.button(g, gc.keyH, bx - dw - 8, by, dw, bh, "Delete", active)) {
-            confirmDelete = slot;
-        }
-        if (Ui.button(g, gc.keyH, bx, by, bw, bh, s.run != null ? "Continue" : "Play", active)) {
+        Ui.button(g, gc.keyH, bx - dw - 8, by, dw, bh, "Delete", active, () -> confirmDelete = slot);
+        Ui.button(g, gc.keyH, bx, by, bw, bh, s.run != null ? "Continue" : "Play", active, () -> {
             SaveData.select(slot);
             if (s.run != null) {
                 gc.startAdventure();          // back where the run was saved
             } else {
                 gc.setScreen(new CampScreen(gc));
             }
-        }
+        });
     }
 
     /** Zone name, or "???" while the save has never been there. */
@@ -194,47 +174,60 @@ public class SaveSlotsScreen implements Screen {
             }
             Ui.text(g, line, px + 42, y + 37, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
             Ui.text(g, Ui.fit(g, rest, TextStyle.SMALL, pw - 190), px + 42, y + 51, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
-            if (Ui.button(g, gc.keyH, px + pw - 128, y + 12, 100, rowH - 30, on ? "Chosen" : "Choose", true)) {
-                chosen[i] = !on;
-            }
+            int rival = i;
+            Ui.button(g, gc.keyH, px + pw - 128, y + 12, 100, rowH - 30, on ? "Chosen" : "Choose", true, () -> chosen[rival] = !on);
             y += rowH;
         }
         Ui.textCentered(g, count == 0 ? "No rivals: you play alone" : count + (count == 1 ? " rival" : " rivals"), w / 2, y + 16, TextStyle.SMALL_BOLD, count > 0 ? Ui.GOLD : Ui.MUTED);
         // Where they may first appear: some rivals (not a Traitor, half of them) start further on, geared for their zone
         int ry = y + 30, minus = w / 2 - 250, plus = w / 2 + 214;
-        if (Ui.button(g, gc.keyH, minus, ry, 36, 30, "<", maxStartZone > 1)) {
-            maxStartZone--;
-        }
-        if (Ui.button(g, gc.keyH, plus, ry, 36, 30, ">", maxStartZone < com.example.app.game.bots.BotShaman.MAX_START_ZONE)) {
-            maxStartZone++;
-        }
+        Ui.button(g, gc.keyH, minus, ry, 36, 30, "<", maxStartZone > 1, () -> maxStartZone--);
+        Ui.button(g, gc.keyH, plus, ry, 36, 30, ">", maxStartZone < com.example.app.game.bots.BotShaman.MAX_START_ZONE, () -> maxStartZone++);
         Ui.textCentered(g, maxStartZone == 1 ? "Every rival starts in zone 1, with you"
                 : "Some rivals may start further on: up to zone " + maxStartZone, w / 2, ry + 20, TextStyle.SMALL_BOLD, maxStartZone > 1 ? Ui.GOLD : Ui.MUTED);
         // Far from you: played on paper, or really (full reality, 4.11.0)
-        if (Ui.button(g, gc.keyH, w / 2 - 250, ry + 38, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
-                : "Rivals far from you: played on paper (light)", true)) {
-            alwaysReal = !alwaysReal;
-        }
+        Ui.button(g, gc.keyH, w / 2 - 250, ry + 38, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
+                : "Rivals far from you: played on paper (light)", true, () -> alwaysReal = !alwaysReal);
         int bw = 150, bh = 38, by = py + ph - 52;
-        if (Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true)) {
-            picking = 0;
+        Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, () -> picking = 0);
+        Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Start", true, this::startGame);
+    }
+
+    /** A new game, first its rival shamans: 3 random personalities preselected (0 to 5 can be chosen). */
+    private void pickRivals(int slot) {
+        picking = slot;
+        java.util.Arrays.fill(chosen, false);
+        maxStartZone = com.example.app.game.bots.BotShaman.DEFAULT_MAX_START_ZONE;
+        alwaysReal = false;
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        for (int i = 0; i < chosen.length; i++) {
+            order.add(i);
         }
-        if (Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Start", true)) {
-            StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < all.length; i++) {
-                if (chosen[i]) {
-                    sb.append(all[i].name()).append(',');
-                }
+        java.util.Collections.shuffle(order);
+        for (int i = 0; i < com.example.app.game.bots.BotShaman.DEFAULT_COUNT; i++) {
+            chosen[order.get(i)] = true;
+        }
+    }
+
+    /** The new save with the rivals chosen, then its first run. */
+    private void startGame() {
+        com.example.app.game.bots.Personality[] all = com.example.app.game.bots.Personality.values();
+        StringBuilder names = new StringBuilder();
+        int count = 0;
+        for (int i = 0; i < all.length; i++) {
+            if (chosen[i]) {
+                names.append(all[i].name()).append(',');
+                count++;
             }
-            SaveData s = SaveData.create(picking);
-            s.bots.setProperty("bots.personalities", sb.toString());
-            s.bots.setProperty("bots.count", String.valueOf(count));
-            s.bots.setProperty("bots.maxStartZone", String.valueOf(maxStartZone));
-            s.bots.setProperty("bots.alwaysReal", String.valueOf(alwaysReal));
-            s.save();
-            picking = 0;
-            gc.startAdventure();
         }
+        SaveData s = SaveData.create(picking);
+        s.bots.setProperty("bots.personalities", names.toString());
+        s.bots.setProperty("bots.count", String.valueOf(count));
+        s.bots.setProperty("bots.maxStartZone", String.valueOf(maxStartZone));
+        s.bots.setProperty("bots.alwaysReal", String.valueOf(alwaysReal));
+        s.save();
+        picking = 0;
+        gc.startAdventure();
     }
 
     private void drawConfirm(Gfx g) {
@@ -248,13 +241,11 @@ public class SaveSlotsScreen implements Screen {
         Ui.textCenteredFit(g, "Its camp, heroes, bosses, species, map and run are lost.", w / 2, py + 76, pw - 20, TextStyle.SMALL, Ui.TEXT);
         Ui.textCentered(g, "This cannot be undone.", w / 2, py + 96, TextStyle.SMALL_BOLD, Ui.MUTED);
         int bw = 150, bh = 40, by = py + ph - 58;
-        if (Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true)) {
-            confirmDelete = 0;
-        }
-        if (Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Delete", true)) {
+        Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, () -> confirmDelete = 0);
+        Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Delete", true, () -> {
             SaveData.delete(confirmDelete);
             confirmDelete = 0;
             reload();
-        }
+        });
     }
 }

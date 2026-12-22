@@ -1,5 +1,6 @@
 package editors.tilemap;
 
+import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 import editors.common.Help;
 import editors.common.Play;
@@ -569,7 +570,7 @@ public final class TileMapEditor {
 
     /** Saves the map in p; false when there is nothing to save or it could not be written. */
     boolean save(Path p) {
-        if (grid == null || p == null) {
+        if (grid == null || p == null || p.equals(file) && !OpenFiles.mayWrite(frame, p)) {
             return false;
         }
         try {

@@ -1,5 +1,6 @@
 package editors.table;
 
+import editors.common.OpenFiles;
 import editors.common.Command;
 import editors.common.EditorConfig;
 import editors.common.Help;
@@ -400,6 +401,11 @@ public final class TableEditor {
         try {
             if (numbers != null && numbers.problem() != null) {
                 status.setText(numbers.problem() + " - not saved");
+                return false;
+            }
+            if (table.changed() && !OpenFiles.mayWrite(frame, table.file)
+                    || numbers != null && numbers.changed() && !OpenFiles.mayWrite(frame, numbers.file())) {
+                status.setText("Not saved");
                 return false;
             }
             boolean any = false;

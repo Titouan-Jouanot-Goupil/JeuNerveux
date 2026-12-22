@@ -192,6 +192,13 @@ public final class Ui {
     }
 
     /** A button; true (and the click taken) when it is clicked this frame. */
+    /** A button that does something when it is clicked, at the start of the next step ({@link Input#later}). */
+    public static void button(Gfx g, Input in, int x, int y, int w, int h, String label, boolean enabled, Runnable does) {
+        if (button(g, in, x, y, w, h, label, enabled)) {
+            in.later(does);
+        }
+    }
+
     public static boolean button(Gfx g, Input in, int x, int y, int w, int h, String label, boolean enabled) {
         boolean hover = enabled && hover(in, x, y, w, h);
         g.setColor(!enabled ? BUTTON_DISABLED : (hover ? BUTTON_HOVER : BUTTON));

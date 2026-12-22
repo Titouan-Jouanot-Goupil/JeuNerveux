@@ -182,11 +182,13 @@ public final class HeroPanel {
 
             if (hover && gc.mouseH.leftClickClicked && canChange) {
                 gc.mouseH.consumeLeftClick();
-                if (deployed) {
-                    r.recall(t);
-                } else {
-                    r.deploy(t);
-                }
+                gc.keyH.later(() -> {
+                    if (deployed) {
+                        r.recall(t);
+                    } else {
+                        r.deploy(t);
+                    }
+                });
             }
         }
         Ui.textCentered(g, "[" + Keybinds.first(Action.HEROES) + "] or [Esc] to close", gc.screenWidth / 2, py + ph - 14, TextStyle.SMALL, Ui.MUTED);

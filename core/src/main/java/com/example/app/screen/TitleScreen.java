@@ -51,7 +51,7 @@ public class TitleScreen implements Screen {
             return;
         }
         if (achievements) {
-            achievements = AchievementsPanel.draw(gc, g);
+            AchievementsPanel.draw(gc, g, () -> achievements = false);
             return;
         }
         Ui.dim(g, gc.screenWidth, gc.screenHeight, 110);
@@ -79,24 +79,14 @@ public class TitleScreen implements Screen {
             widest = Math.max(widest, g.stringWidth(TextStyle.H2, label));
         }
         int bw = Math.max(280, widest + 24), bh = 46, x = cx - bw / 2, y = 200;
-        if (Ui.button(g, gc.keyH, x, y, bw, bh, "Adventure", true)) {
-            gc.setScreen(new SaveSlotsScreen(gc));
-        }
+        Ui.button(g, gc.keyH, x, y, bw, bh, "Adventure", true, () -> gc.setScreen(new SaveSlotsScreen(gc)));
         y += bh + 14;
-        if (Ui.button(g, gc.keyH, x, y, bw, bh, "Endless Survival", true)) {
-            gc.startRun(new com.example.app.game.EndlessMode());
-        }
+        Ui.button(g, gc.keyH, x, y, bw, bh, "Endless Survival", true, () -> gc.startRun(new com.example.app.game.EndlessMode()));
         y += bh + 14;
-        if (Ui.button(g, gc.keyH, x, y, bw, bh, "Controls", true)) {
-            controls.open();
-        }
+        Ui.button(g, gc.keyH, x, y, bw, bh, "Controls", true, controls::open);
         y += bh + 14;
-        if (Ui.button(g, gc.keyH, x, y, bw, bh, "Achievements (" + com.example.app.game.Achievements.get().count() + "/" + com.example.app.game.Achievements.Id.values().length + ")", true)) {
-            achievements = true;
-        }
+        Ui.button(g, gc.keyH, x, y, bw, bh, "Achievements (" + com.example.app.game.Achievements.get().count() + "/" + total + ")", true, () -> achievements = true);
         y += bh + 14;
-        if (Ui.button(g, gc.keyH, x, y, bw, bh, "Quit", true)) {
-            gc.quit();
-        }
+        Ui.button(g, gc.keyH, x, y, bw, bh, "Quit", true, gc::quit);
     }
 }

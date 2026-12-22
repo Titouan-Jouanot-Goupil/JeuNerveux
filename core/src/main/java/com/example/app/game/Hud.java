@@ -106,10 +106,11 @@ public final class Hud {
             g.setStroke(2f);
             g.setColor(unlocked && a.cooldown[i] <= 0 ? c : Rgb.of(80, 80, 90));
             g.drawRoundRect(x, y0, size, size, 10, 10);
-            Ui.text(g, String.valueOf(i + 1), x + 4, y0 + 14, TextStyle.SMALL_BOLD, Ui.WHITE);
+            Ui.text(g, Ui.fit(g, w.gc.input.name(KEYS[i]), TextStyle.SMALL_BOLD, size - 6), x + 4, y0 + 14, TextStyle.SMALL_BOLD, Ui.WHITE);
         }
     }
 
+    private static final Action[] KEYS = {Action.RALLY, Action.WAR_CRY, Action.SPIRIT_BOLT};
     private static final Rgb GOLD_DARK = Rgb.of(150, 110, 20);
     private static final Rgb[] ITEM_COLORS = {Rgb.of(255, 110, 140), Rgb.of(255, 210, 110), Rgb.of(190, 160, 255)};
 
@@ -265,12 +266,11 @@ public final class Hud {
         }
         // The order about rival shamans (Adventure with bots): a button and its key
         int dx = 14, dy = w.gc.screenHeight - 30;
-        if (!w.bots.isEmpty() && w.player != null && !w.player.dead && Shown.is("show.hud_rivals_button", w)) {
+        Minimap map = Minimap.of(w);
+        if (!w.bots.isEmpty() && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_rivals_button", w)) {
             String k = w.gc.input.name(Action.RIVALS);
             String label = w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
-            if (Ui.button(g, w.gc.input, dx, dy - 52, 150, 28, label, true)) {
-                w.attackRivals = !w.attackRivals;
-            }
+            Ui.button(g, w.gc.input, dx, dy - 52, 150, 28, label, true, () -> w.attackRivals = !w.attackRivals);
             if (w.attackRivals) {
                 g.setColor(235, 90, 80);
                 g.drawRoundRect(dx - 1, dy - 53, 151, 29, 8, 8);
@@ -279,7 +279,6 @@ public final class Hud {
         if (Shown.is("show.hud_abilities", w)) {
             drawAbilities(g, w);
         }
-        Minimap map = Minimap.of(w);
         if (map.isWorldMap() || Shown.is("show.hud_minimap", w)) {
             map.draw(g, w);
         }
@@ -341,6 +340,6 @@ public final class Hud {
         int dx = 14, dy = w.gc.screenHeight - 30;
         double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
         Ui.bar(g, dx, dy, 90, 10, ready, DASH, Rgb.of(30, 40, 60, 200));
-        Ui.text(g, ready >= 1 ? "Dash [Space]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1 ? Ui.WHITE : Ui.MUTED);
+        Ui.text(g, ready >= 1 ? "Dash [" + w.gc.input.name(Action.DASH) + "]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1 ? Ui.WHITE : Ui.MUTED);
     }
 }

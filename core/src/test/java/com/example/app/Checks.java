@@ -23,14 +23,16 @@ public final class Checks {
         String value();
     }
 
-    private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class, CycleTest.class};
+    private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class, CycleTest.class, MenuTest.class};
 
     private Checks() {
     }
 
     public static void main(String[] args) throws ReflectiveOperationException {
-        if (System.getProperty("jn.saves") == null) {
-            throw new IllegalStateException("-Djn.saves is missing: the tests must never touch the player's saves");
+        String saves = System.getProperty("jn.saves");
+        String[] there = saves == null ? null : new java.io.File(saves).list();
+        if (there == null || there.length > 0) {
+            throw new IllegalStateException("-Djn.saves must be an empty folder: the tests never touch the player's saves");
         }
         com.example.app.core.Pixels.png = new TestPng();
         List<String> failed = new ArrayList<>();

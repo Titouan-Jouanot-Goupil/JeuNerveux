@@ -21,7 +21,12 @@ def testRun = { JavaExec t ->
     t.classpath = files(sourceSets.test.runtimeClasspath, rootProject.file('src/main/resources'))
     t.jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.util=ALL-UNNAMED', '-Djava.awt.headless=true'
     t.systemProperty 'user.home', testDir.get().dir('home').asFile.path
-    t.systemProperty 'jn.saves', testDir.get().dir('saves').asFile.path
+    def saves = testDir.get().dir('saves').asFile
+    t.systemProperty 'jn.saves', saves.path
+    t.doFirst {
+        saves.deleteDir()       // each run starts without a save, a record or an achievement
+        saves.mkdirs()
+    }
 }
 tasks.register('ruleTests', JavaExec) {
     description = 'Runs the tests of the rules (saves, species, fights, cycles).'

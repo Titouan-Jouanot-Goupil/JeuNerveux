@@ -1,5 +1,8 @@
 package editors.palette;
 
+import java.nio.file.Files;
+import java.io.ByteArrayOutputStream;
+import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 import editors.common.Help;
 import editors.common.Play;
@@ -145,6 +148,7 @@ public final class PaletteEditor {
     }
 
     private static BufferedImage read(Path f) throws IOException {
+        OpenFiles.opened(f);
         BufferedImage img = ImageIO.read(f.toFile());
         if (img == null) {
             throw new IOException(f + " is not a picture");
@@ -162,10 +166,30 @@ public final class PaletteEditor {
         file = f;
         pic = new Picture(read(f));
         build();
+        showUnknown.addActionListener(e -> refreshOverlay());
+        checkButton.addActionListener(e -> check());
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (keepChanges()) {
+                    frame.dispose();
+                    System.exit(0);
+                }
+            }
+        });
+        frame.setSize(1400, 900);
+        frame.setLocationRelativeTo(null);
+        // -Deditors.offscreen=true: built but not shown (tests paint it into a picture)
+        if (!Boolean.getBoolean("editors.offscreen")) {
+            frame.setVisible(true);
+            SwingUtilities.invokeLater(canvas::fit);
+        }
     }
 
     // ---------------------------------------------------------------- window
 
+    /** The window's contents for the picture open now; again for each picture opened. */
     private void build() {
         canvas = new Canvas(pic, this::edited, this::picked, s -> status.setText(s));
         canvas.color = color;
@@ -197,7 +221,6 @@ public final class PaletteEditor {
         tools.add(tip(button("Redo", e -> undo(false)), "Ctrl+Y"));
         tools.addSeparator();
         showUnknown.setToolTipText("Darkens every legend colour so the others stand out");
-        showUnknown.addActionListener(e -> refreshOverlay());
         tools.add(showUnknown);
         tools.add(Box.createHorizontalGlue());
         tools.add(tip(button("Open...", e -> openOther()), "Opens another picture"));
@@ -239,7 +262,6 @@ public final class PaletteEditor {
         JPanel checkTop = new JPanel(new BorderLayout());
         checkButton.setEnabled(Checker.configured(config));
         checkButton.setToolTipText(Checker.configured(config) ? "Runs the project's check on the picture as it is here (unsaved changes too)" : "No check.command in the config");
-        checkButton.addActionListener(e -> check());
         checkTop.add(checkButton, BorderLayout.WEST);
         checkPane.add(checkTop, BorderLayout.NORTH);
         JSplitPane checkSplit = new JSplitPane(JSplitPane.VERTICAL_SPLIT, preview, new JScrollPane(report));
@@ -267,25 +289,8 @@ public final class PaletteEditor {
         frame.getContentPane().add(split, BorderLayout.CENTER);
         frame.getContentPane().add(status, BorderLayout.SOUTH);
         keys();
-        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                if (keepChanges()) {
-                    frame.dispose();
-                    System.exit(0);
-                }
-            }
-        });
-        frame.setSize(1400, 900);
-        frame.setLocationRelativeTo(null);
         refreshCounts();
         title();
-        // -Deditors.offscreen=true: built but not shown (tests paint it into a picture)
-        if (!Boolean.getBoolean("editors.offscreen")) {
-            frame.setVisible(true);
-            SwingUtilities.invokeLater(canvas::fit);
-        }
     }
 
     private JToggleButton tool(JToolBar bar, ButtonGroup group, String name, String key, Canvas.Tool t, String tip) {
@@ -440,8 +445,13 @@ public final class PaletteEditor {
     }
 
     private boolean save(Path f) {
+        if (f.equals(file) && !OpenFiles.mayWrite(frame, f)) {
+            return false;
+        }
         try {
-            ImageIO.write(pic.image, "png", f.toFile());
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            ImageIO.write(pic.image, "png", png);
+            OpenFiles.write(f, png.toByteArray());
             file = f;
             pic.saved();
             title();
@@ -468,7 +478,12 @@ public final class PaletteEditor {
         ch.setFileFilter(new FileNameExtensionFilter("PNG picture", "png"));
         if (ch.showSaveDialog(frame) == JFileChooser.APPROVE_OPTION) {
             File f = ch.getSelectedFile();
-            save(f.getName().toLowerCase().endsWith(".png") ? f.toPath() : Path.of(f.getPath() + ".png"));
+            Path p = f.getName().toLowerCase().endsWith(".png") ? f.toPath() : Path.of(f.getPath() + ".png");
+            if (Files.exists(p) && !p.equals(file) && JOptionPane.showConfirmDialog(frame, p.getFileName() + " exists. Replace it?", "Palette editor",
+                    JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) {
+                return;
+            }
+            save(p);
         }
     }
 
@@ -487,6 +502,8 @@ public final class PaletteEditor {
                 file = ch.getSelectedFile().toPath();
                 pic = p;
                 build();
+                frame.revalidate();
+                SwingUtilities.invokeLater(canvas::fit);
             } catch (IOException e) {
                 JOptionPane.showMessageDialog(frame, e.getMessage(), "Palette editor", JOptionPane.ERROR_MESSAGE);
             }

@@ -182,6 +182,7 @@ Each milestone is one commit; the version is in the commit message.
 | M173 | v5.4.19 | The Tune tab saves in the project's folder again | Done |
 | M174 | v5.4.20 | Safe saves with a backup, a crash file, first automated tests | Done |
 | M175 | v5.4.21 | Rivals start again at each new cycle, rule bugs of the audit | Done |
+| M176 | v5.4.22 | One menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting | Done |
 
 ---
 
@@ -1627,6 +1628,19 @@ Checks: zone 2 bench (3 bots start in zone 2 with a full army of foxes, 60 game 
 setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot level 7 -> 8. Live bots still do
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
+
+## M176 — v5.4.22: one menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting
+
+The screen and editor bugs of the audit; buttons act in the game's step, not while it draws.
+- **One menu at a time for good**: the play screen has one "open menu" value instead of eight on/off flags (E opened a shop over a talk or the camp). The pause menu has its own file (PauseMenu).
+- **What a button does runs at the start of the next step** (`Ui.button(..., action)`, `Input.later`): a picture changes nothing in the game any more, in every menu but the debug panel. Buying is a rule (`game/Camp`, `game/Shop`), no longer in the panels that draw it.
+- **The phoenix's glow** is a soft light again, not a solid disc (`GdxGfx.fan` ignored the gradient, since the port to libGDX).
+- The HUD shows the keys really chosen for the dash and the three abilities; the "Ignore rivals" button cannot be clicked through the world map.
+- **Editors**: a save asks first when another program changed the file since it was opened (git, a text editor, the Tune tab); the palette editor writes in one step, asks before replacing another picture with "Save as", and opening a second picture no longer asks twice on closing.
+- Tests: 25 rules (2 new, the menus' keys) and `gradlew :editors:editorTests` (7).
+
+Checks, in copies: 25 + 7 tests; 6 seeded replays as 5.4.21 (675 checksums); 23 menu pictures the same pixel for pixel but the frame rate and version digits; the phoenix before and after; the palette editor built twice off screen: one window listener.
+Rules: UI-09.
 
 ## M175 — v5.4.21: rivals start again at each new cycle, rule bugs of the audit
 

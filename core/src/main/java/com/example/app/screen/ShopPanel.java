@@ -6,6 +6,7 @@ import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
+import com.example.app.game.Shop;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
@@ -79,9 +80,12 @@ public final class ShopPanel {
             boolean full = it.kind == Item.Kind.INSTANT ? save.roostSeen == Merchants.ALL_SEEN : have >= it.max;
             int bw = 130, bx = x + rw - bw - 8;
             String label = full ? (it.isGear() ? "Max" : "Full") : save.price(it) + " gold";
-            if (Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, label, !full && save.canBuy(it))) {
-                buy(world, save, it);
-            }
+            Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, label, !full && save.canBuy(it), () -> {
+                if (Shop.buy(world, save, it)) {
+                    flash(it == Item.ROOST_CHART ? "This season's roosts are on your world map"
+                            : it.displayName + (it.isGear() ? " rank " + save.count(it) + "!" : " x" + save.count(it)), 2);
+                }
+            });
             y += rowH;
         }
         if (pieces > 0) {
@@ -127,24 +131,16 @@ public final class ShopPanel {
         Ui.text(g, state, x + 250, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
         int bw = 130, bx = x + rw - bw - 8, price = Equipment.buyPrice(z);
         boolean can = e.canBuy(k, z);
-        if (Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price) && buyPiece(world, save, k, z)) {
-            flash = Equipment.name(k, z) + "! Upgrade it at a camp hut";
-            flashUntil = System.nanoTime() / 1e9 + 2.5;
-        }
+        Ui.button(g, gc.keyH, bx, y + 9, bw, rowH - 24, can ? price + " gold" : "Owned", can && save.gold >= price, () -> {
+            if (Shop.buyPiece(world, save, k, z)) {
+                flash(Equipment.name(k, z) + "! Upgrade it at a camp hut", 2.5);
+            }
+        });
     }
 
-    /** Buys zone z's piece of this kind for gold (false when it cannot): worn at once, level 0. */
-    public static boolean buyPiece(World world, SaveData save, Equipment.Kind k, int z) {
-        int price = Equipment.buyPrice(z);
-        if (!save.equipment.canBuy(k, z) || save.gold < price) {
-            return false;
-        }
-        save.gold -= price;
-        save.equipment.buy(k, z);
-        world.applyGear(save.items);
-        save.save();
-        System.out.printf("[SHOP] bought %s %s (zone %d) for %d gold (%d gold left)%n", k, Equipment.name(k, z), z + 1, price, (int) save.gold);
-        return true;
+    private static void flash(String text, double seconds) {
+        flash = text;
+        flashUntil = System.nanoTime() / 1e9 + seconds;
     }
 
     private static Action slotAction(int slot) {
@@ -153,24 +149,5 @@ public final class ShopPanel {
             case 1 -> Action.ITEM_2;
             default -> Action.ITEM_3;
         };
-    }
-
-    private static void buy(World world, SaveData save, Item it) {
-        int price = save.price(it);
-        if (!save.buy(it)) {
-            return;
-        }
-        if (it == Item.ROOST_CHART) {
-            save.roostSeen = Merchants.ALL_SEEN;
-            flash = "This season's roosts are on your world map";
-        } else if (it.isGear()) {
-            world.applyGear(save.items);
-            flash = it.displayName + " rank " + save.count(it) + "!";
-        } else {
-            flash = it.displayName + " x" + save.count(it);
-        }
-        flashUntil = System.nanoTime() / 1e9 + 2;
-        save.save();
-        System.out.printf("[SHOP] bought %s for %d gold (now %d, %d gold left)%n", it.name(), price, save.count(it), (int) save.gold);
     }
 }

@@ -1,5 +1,6 @@
 package editors.settings;
 
+import editors.common.OpenFiles;
 import editors.common.EditorConfig;
 import editors.common.Help;
 import editors.common.Play;
@@ -181,6 +182,9 @@ public final class SettingsEditor {
 
     /** Saves; false when the file could not be written or a value is wrong (the status line or a message says why). */
     private boolean save() {
+        if (panel.changed() && !OpenFiles.mayWrite(frame, panel.file())) {
+            return false;
+        }
         try {
             if (panel.save()) {
                 status.setText("Saved " + panel.file());

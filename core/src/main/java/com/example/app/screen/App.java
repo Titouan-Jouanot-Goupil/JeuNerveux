@@ -142,6 +142,7 @@ public abstract class App implements Host.Display {
 
     /** One fixed step of 1/60 s, after the platform latched its keyboard and mouse. */
     public void update() {
+        keyH.runLater();
         if (nextScreen != null) {
             Screen old = screen;
             screen = nextScreen;

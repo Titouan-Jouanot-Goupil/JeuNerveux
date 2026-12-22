@@ -4,6 +4,7 @@ import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
+import com.example.app.game.Camp;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.Progression;
 import com.example.app.world.WorldBuilder;
@@ -58,11 +59,10 @@ public class CampScreen implements Screen {
         Ui.text(g, "Gold  " + (int) save.gold, 250, 100, TextStyle.H2, Ui.GOLD);
         Ui.text(g, "(spent at the merchant birds)", 250 + g.stringWidth(TextStyle.H2, "Gold  " + (int) save.gold) + 8, 99, TextStyle.SMALL, Ui.MUTED);
 
-        Upgrade bought = drawUpgradeRows(gc, g, 20, 108, w - 40, null);
-        if (bought != null) {
-            flash = bought.displayName + " rank " + save.rank(bought) + "!";
+        drawUpgradeRows(gc, g, 20, 108, w - 40, null, u -> {
+            flash = u.displayName + " rank " + save.rank(u) + "!";
             flashTimer = 1.5;
-        }
+        });
         if (flashTimer > 0 && flash != null) {
             Ui.textRight(g, flash, w - 110, 100, TextStyle.BODY_BOLD, Ui.GOLD);
         }
@@ -70,24 +70,17 @@ public class CampScreen implements Screen {
         drawWaystone(g, save, w / 2, h - 88);
 
         int bw = 220, bh = 42, by = h - 54;
-        if (Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true)) {
-            gc.setScreen(new SaveSlotsScreen(gc));
-        }
-        if (Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Start Adventure", true)) {
-            gc.startAdventure();
-        }
+        Ui.button(g, gc.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, () -> gc.setScreen(new SaveSlotsScreen(gc)));
+        Ui.button(g, gc.keyH, w / 2 + 10, by, bw, bh, "Start Adventure", true, gc::startAdventure);
     }
 
     /**
-     * The upgrade rows (name, description, rank pips, price button) from y, 31 pixels each; returns the upgrade bought
-     * this frame, or null. {@code run}: a run in progress at a camp hut (4.20.13, the user, #12 "upgrade camp essence
-     * without dying"): its essence is spent first, then the camp's, and the rank applies at once (Companions from the
-     * next run); null in the camp between runs.
+     * The upgrade rows (name, description, rank pips, price button) from y, 31 pixels each. {@code run}: a run in progress at a
+     * camp hut, or null in the camp between runs ({@link Camp#buyRank}); {@code bought} is told of the upgrade bought.
      */
-    static Upgrade drawUpgradeRows(App gc, Gfx g, int x, int y, int rw, World run) {
+    static void drawUpgradeRows(App gc, Gfx g, int x, int y, int rw, World run, java.util.function.Consumer<Upgrade> bought) {
         SaveData save = SaveData.get();
-        int rowH = 31, essence = run != null ? run.essenceAtHut(save) : save.essence;
-        Upgrade bought = null;
+        int rowH = 31;
         for (Upgrade u : Upgrade.values()) {
             int rank = save.rank(u);
             boolean maxed = rank >= u.maxRank;
@@ -105,21 +98,13 @@ public class CampScreen implements Screen {
 
             int bw = 124, bx = x + rw - bw - 5;
             String label = maxed ? "Max" : (u.cost(rank) + " essence");
-            if (Ui.button(g, gc.keyH, bx, y + 3, bw, rowH - 10, label, !maxed && essence >= u.cost(rank))) {
-                if (run != null) {
-                    run.spendRunEssence(save, u.cost(rank));
+            Ui.button(g, gc.keyH, bx, y + 3, bw, rowH - 10, label, Camp.canBuyRank(save, u, run), () -> {
+                if (Camp.buyRank(save, u, run)) {
+                    bought.accept(u);
                 }
-                if (save.buy(u)) {
-                    bought = u;
-                    if (run != null) {
-                        run.applyBoughtRank(save.upgrades, u, rank);
-                        run.mode.saveRun();
-                    }
-                }
-            }
+            });
             y += rowH;
         }
-        return bought;
     }
 
     /** Waystone picker: the adventure can start at the entrance of any unlocked zone. */
@@ -139,14 +124,14 @@ public class CampScreen implements Screen {
             zones = world.zones;
         }
         int furthest = save.furthestZone(zones), z = save.startZone(zones);
-        if (Ui.button(g, gc.keyH, cx - 230, y, 36, 28, "<", z > 0)) {
+        Ui.button(g, gc.keyH, cx - 230, y, 36, 28, "<", z > 0, () -> {
             save.waystone = z - 1;
             save.save();
-        }
-        if (Ui.button(g, gc.keyH, cx + 194, y, 36, 28, ">", z < furthest)) {
+        });
+        Ui.button(g, gc.keyH, cx + 194, y, 36, 28, ">", z < furthest, () -> {
             save.waystone = z + 1;
             save.save();
-        }
+        });
         // 4.14.0: the run starts at the level kept from the last run, or the waystone's level if higher
         int startLevel = Math.max(save.level, z > 0 ? Progression.entryLevel(Progression.tierOf(z, zones)) : 1);
         String level = startLevel > 1 ? "  (level " + startLevel + ")" : "";

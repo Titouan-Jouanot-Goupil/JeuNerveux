@@ -20,6 +20,22 @@ public abstract class Input {
     /** Name of the control of an action, for hints: "T" on the desktop. */
     public abstract String name(Action a);
 
+    private final java.util.List<Runnable> clicked = new java.util.ArrayList<>();
+
+    /** What a button does, clicked while the picture was drawn: done at the start of the next step, a picture changes nothing. */
+    public void later(Runnable does) {
+        clicked.add(does);
+    }
+
+    /** Called at the start of every step. */
+    public void runLater() {
+        if (!clicked.isEmpty()) {
+            java.util.List<Runnable> now = java.util.List.copyOf(clicked);
+            clicked.clear();
+            now.forEach(Runnable::run);
+        }
+    }
+
     /** The pointer (5.2.1, the HUD's buttons): the mouse on desktops, a finger on phones; in view pixels. */
     public interface Pointer {
         int x();

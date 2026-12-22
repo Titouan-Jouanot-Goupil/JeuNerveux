@@ -23,8 +23,7 @@ public final class AchievementsPanel {
     private AchievementsPanel() {
     }
 
-    /** Draws the panel; false once its Close button is clicked. */
-    public static boolean draw(App gc, Gfx g) {
+    public static void draw(App gc, Gfx g, Runnable close) {
         int sw = gc.screenWidth, sh = gc.screenHeight;
         Achievements a = Achievements.get();
         Achievements.Id[] all = Achievements.Id.values();
@@ -52,7 +51,7 @@ public final class AchievementsPanel {
             Ui.text(g, Ui.fit(g, title, TextStyle.SMALL_BOLD, colW - 46), x + 36, y + 16, TextStyle.SMALL_BOLD, on ? Ui.GOLD : Ui.TEXT);
             Ui.text(g, Ui.fit(g, id.description, TextStyle.SMALL, colW - 46), x + 36, y + 31, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
         }
-        return !Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 48, 160, 38, "Close", true);
+        Ui.button(g, gc.keyH, sw / 2 - 80, py + ph - 48, 160, 38, "Close", true, close);
     }
 
     private static void star(Gfx g, int cx, int cy, int r) {

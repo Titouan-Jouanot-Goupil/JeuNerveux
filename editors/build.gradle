@@ -31,6 +31,15 @@ tasks.register('checkEditors') {
 }
 tasks.named('compileJava') { dependsOn 'checkEditors' }
 
+tasks.register('editorTests', JavaExec) {
+    description = "Runs the editors' tests (src/test, no test library)."
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'editors.EditorChecks'
+}
+tasks.named('test') { enabled = false }       // Gradle's own runner needs a test library
+tasks.named('check') { dependsOn 'editorTests' }
+
 // One jar per editor: its own packages and the shared one
 def editors = [
         palette : [main: 'editors.palette.PaletteEditor', packages: ['palette']],

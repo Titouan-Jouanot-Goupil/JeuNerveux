@@ -258,6 +258,10 @@ final class GdxGfx implements Gfx {
         return Color.toFloatBits(cr, cg, cb, ca * alpha);
     }
 
+    private float packed(Rgb c) {
+        return Color.toFloatBits(c.red() / 255f, c.green() / 255f, c.blue() / 255f, c.alpha() / 255f * alpha);
+    }
+
     private void begin() {
         nv = 0;
         nt = 0;
@@ -348,14 +352,18 @@ final class GdxGfx implements Gfx {
         return out;
     }
 
-    /** A filled convex fan around (cx, cy) through the points. */
+    /** A filled convex fan around (cx, cy) through the points; a radial gradient of two colours centred there shades it. */
     private void fan(float cx, float cy, float[] pts, int n, boolean closed) {
-        float color = packed();
+        float middle = packed(), edge = middle;
+        if (radial != null) {
+            middle = packed(radial.colors[0]);
+            edge = packed(radial.colors[radial.colors.length - 1]);
+        }
         begin();
-        int c = vertex(cx, cy, color);
+        int c = vertex(cx, cy, middle);
         int first = nv;
         for (int i = 0; i < n; i++) {
-            vertex(pts[i * 2], pts[i * 2 + 1], color);
+            vertex(pts[i * 2], pts[i * 2 + 1], edge);
         }
         for (int i = 0; i < n - 1; i++) {
             triangle(c, first + i, first + i + 1);
@@ -397,8 +405,7 @@ final class GdxGfx implements Gfx {
         float[] f = r.fractions;
         float[] colors = new float[f.length];
         for (int i = 0; i < f.length; i++) {
-            Rgb c = r.colors[i];
-            colors[i] = Color.toFloatBits(c.red() / 255f, c.green() / 255f, c.blue() / 255f, c.alpha() / 255f * alpha);
+            colors[i] = packed(r.colors[i]);
         }
         // Beyond the radius: as far as the rectangle's farthest corner, clipped to the rectangle
         float far = 0;
