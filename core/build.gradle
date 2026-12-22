@@ -34,4 +34,4 @@ tasks.register('ruleTests', JavaExec) {
     mainClass = 'com.example.app.Checks'
 }
 tasks.named('test') { enabled = false }       // Gradle's own runner needs a test library
-tasks.named('check') { dependsOn 'ruleTests' }
+tasks.named('check') { dependsOn 'ruleTests', ':quality' }

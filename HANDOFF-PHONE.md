@@ -1,20 +1,19 @@
-# Handoff: where JeuNerveux stands (after 5.4.30, 2026-12-22)
+# Handoff: where JeuNerveux stands (after 5.4.31, 2026-12-22)
 
-A brief for a new Claude session. It says what is done, what waits and the rules to keep. Then read, by subject:
+A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
 logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 [docs/archive](docs/archive/HANDOFF-PHONE-STEPS-1-2.md).
 
 ## Starter prompt (copy into the new session)
 
-> Read HANDOFF-PHONE.md first. Work on the `phone` branch. Settle the open decisions with me before the step that needs them,
-> ask before installing any SDK, downloading anything or pushing, keep the game identical for players unless I ask for a
-> change, measure before and after, and commit each step as a milestone.
+> Read AGENTS.md, then HANDOFF-PHONE.md, and keep to their rules. Settle the open decisions with me before the step that needs them.
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.4.19 (`3fcf9ce`) and `master` at 5.4.18 (`c346626`). **5.4.20 to 5.4.30 are on this PC only**: ask
-  before pushing them. Merge into `master` only when the user asks.
+- **Git:** GitHub has `phone` at 5.4.31 and `master` at 5.4.18 (`c346626`). Merge into `master` only when the user asks.
+- **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
+  (`tools/hooks`, turned on for this PC). The next audit is due at milestone M194.
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
@@ -29,7 +28,6 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 | What | Detail |
 |---|---|
-| Push | 5.4.20 to 5.4.30, on `phone` |
 | Howling Peaks (zone 6) | Since 2.3.0 its inner walls and rocks can be walked through (`WorldLand.PEAKS_WALL` is grass; the gates hold). Making them solid needs a new `WorldBuilder.VERSION` and a check of the 24-hour curve |
 | Zones 8 to 10 | No longer harder one after the other since 5.4.29's fixes (DIFF-01); `GUARD_POWER` of these zones, then 12 whole games (30 minutes). After the Howling Peaks' walls, if they change |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve |
@@ -76,21 +74,11 @@ Everything marked **ask** is the user's to decide first.
 
 ## How to check a change
 
-- `.\gradlew.bat check` (rule tests and editor tests, about 10 seconds).
-- `tools/bench` (README-LARGE, "Testing"): `snap.sh` before and after, then `same.sh` (six short seeded games) and `samelong.sh` (whole
-  games) when nothing should change for players; `dragon.sh` when the pace may move.
+The checks and the rules are in [AGENTS.md](AGENTS.md), the scripts in README-LARGE.md, "Testing". On this PC also:
+
 - After a change of the balance: `tools/MechanicsTables.java` writes MECHANICS.md's tables again.
 - Every test uses its own folders (`-Djn.saves`, `-Duser.home`): the scripts do it. Tests with real key presses need the user's game
   windows closed.
 - `build/bench/tmp` (this PC only) holds release helpers: `ship.sh` (version, jar, milestone, commit).
-
-## Rules to keep
-
-- Ask before each push, naming the versions; before installing an SDK or downloading anything; before deciding anything new.
-- Never modify, commit or delete the user's untracked files: `src/main/resources/tuning.csv` and the two PDFs in `docs/maps`. Never
-  compile into the project's own `build/classes`: the scripts build in copies. Stop only programs you started.
-- An optimisation or a cleaning never changes the game. No balance work unasked. A boss never grows stronger after a defeat. No
-  damage, heal or health number on screen without F10.
+- Never compile into the project's own `build/classes`: the bench scripts build in copies.
 - Java: IntelliJ's JBR 21. No gh and no python here.
-- Each step is a commit `vX.Y.Z feat|fix|chore: ...` with a milestone in `MILESTONES.md`, the documents brought up to date, and the
-  business rules checked in `TESTS_METIERS.md` (on this PC only).

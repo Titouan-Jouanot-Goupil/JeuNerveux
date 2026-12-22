@@ -1,0 +1,30 @@
+#!/bin/sh
+# Refuses a commit that breaks a rule of the game, an editor or a limit of the code's quality: gradlew check, about 10 seconds.
+# Turned on once per clone: git config core.hooksPath tools/hooks
+# It checks the files as they are on disk. A commit of documents alone is not checked.
+
+git diff --cached --name-only | grep -qvE '\.(md|pdf)$' || exit 0
+
+# Java: JAVA_HOME, then the PATH, then the one IntelliJ brings
+if [ ! -x "$JAVA_HOME/bin/java" ] && [ ! -x "$JAVA_HOME/bin/java.exe" ]; then
+    unset JAVA_HOME
+    if ! command -v java > /dev/null 2>&1; then
+        for jbr in "/c/Program Files/JetBrains"/*/jbr "$HOME/AppData/Local/Programs"/*/jbr; do
+            if [ -x "$jbr/bin/java.exe" ]; then JAVA_HOME=$jbr; export JAVA_HOME; fi
+        done
+        if [ -z "$JAVA_HOME" ]; then
+            echo "Commit refused: no Java found to check it. Set JAVA_HOME to a JDK 21 or newer."
+            exit 1
+        fi
+    fi
+fi
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! said=$(./gradlew check --parallel -q --console=plain 2>&1); then
+    echo "$said" | grep -vE "^(\[BOT\]|  ok )"
+    echo
+    echo "Commit refused: the check above failed. Mend the code, not the check (AGENTS.md)."
+    exit 1
+fi
+echo "$said" | grep -E "tightenLimits|AUDIT DUE"
+exit 0

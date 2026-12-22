@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.30.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.31.jar
 ```
 
 ### Launch options
@@ -368,7 +368,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.30.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.31.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -500,7 +500,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.30.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.31.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -508,7 +508,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.4.30.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.4.31.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -544,6 +544,9 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   without a window (`HeadlessApp`), and `:editors:editorTests` the editors. `ReplayTest` plays two minutes twice with one seed:
   both games must be the same step for step. Their saves stay in `core/build/tests`, never yours. A new test is a method with
   `@Check("the rule")`, its class added to `Checks.ALL`; there is no test library.
+- **Quality limits** (part of `check`; alone: `.\gradlew.bat quality`): see "Quality" below.
+- **Before each commit**, `tools/hooks/pre-commit` runs `check` and refuses the commit when it fails; a commit of documents alone is not
+  checked. Turn it on once per clone: `git config core.hooksPath tools/hooks`. It checks the files on disk, not only the staged ones.
 - **GitHub** runs them and builds the jar on a clean Windows machine for each push and pull request
   (`.github/workflows/checks.yml`).
 - **Before and after a change** (`tools/bench`, Git Bash, `JAVA_HOME` set):
@@ -560,18 +563,42 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.30.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.31.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
   speed and logs the time spent in each zone.
 
+## Quality
+
+`tools/Quality.java` reads every Java file of the project (tests and tools included) and fails when a number is worse than its limit in
+`tools/quality-limits.properties`. It names the methods, packages or copies at fault. `.\gradlew.bat tightenLimits` writes the lower
+limits that better code allows; it never raises one.
+
+| Limit | Counts |
+|---|---|
+| `methods-over-100-lines`, `methods-over-200-lines` | Methods, constructors and initialisers, signature to closing brace |
+| `methods-over-30-paths` | One, plus each `if`, loop, `case`, `catch`, `&&`, `\|\|` and `?:` |
+| `methods-nested-5-or-more` | Braces inside braces, the method's own not counted |
+| `package-pairs-both-ways` | Packages that name each other (tests left out) |
+| `copied-code-percent` | Runs of seven lines or more found a second time |
+
+**The audit.** Numbers cannot judge everything, so `check` prints AUDIT DUE ten milestones after the last one (`audited-milestone` in the
+limits file). Then ask the user, and:
+
+1. Give a note out of 20 to the same ten aspects. At 5.4.30: architecture 15, code noodles 14, readability 15, duplication and dead code
+   17, bugs 15, robustness 16, tests 14, performance 18, build and repository 16, documentation 15.
+2. Measure before judging (`quality`, `tools/bench`), and have the changes since the last audit read by a reviewer who did not write them.
+3. Say why each note moved, and check each serious finding by running the game or a test. Fix nothing before the user has read it.
+4. Tighten the limits and write the new `audited-milestone`.
+
 ## Troubleshooting
 
+- **"Commit refused"**: the lines above it say which test or limit failed. For "no Java found", set `JAVA_HOME`.
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.4.30.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.4.31.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.
@@ -585,6 +612,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 
 | Document | For |
 |---|---|
+| [AGENTS.md](AGENTS.md) | The rules for any AI working on the project (`CLAUDE.md` points Claude to it) |
 | [MECHANICS.md](MECHANICS.md) | Every number of the rules |
 | [MILESTONES.md](MILESTONES.md) | What each version changed, why, and how it was checked |
 | [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md) | Adding a creature |

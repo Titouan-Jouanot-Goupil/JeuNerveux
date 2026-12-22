@@ -5,7 +5,7 @@
 //   gradlew gameJar    JeuNerveux-<version>.jar at the root (Windows, Linux, macOS; Java 21), ignored by git
 
 group = 'com.example.app'
-version = '5.4.30'
+version = '5.4.31'
 
 // Port to every platform: the rules are the core module (core/build.gradle compiles them with Java's base module only,
 // so a rule that uses Swing, AWT or a desktop class fails the build). checkCore, the name used since 5.0.7, compiles
@@ -14,4 +14,21 @@ tasks.register('checkCore') {
     description = 'Compiles the rules alone, without Swing or AWT (port to phones): fails if they use a desktop class.'
     group = 'verification'
     dependsOn ':core:compileJava'
+}
+
+// The code stays as clean as its last audit left it (5.4.31): tools/Quality.java measures it against
+// tools/quality-limits.properties, and the build fails when a number got worse. Part of gradlew check (core/build.gradle).
+def quality = { JavaExec t ->
+    t.group = 'verification'
+    t.mainClass = 'tools/Quality.java'
+    t.workingDir = rootDir
+}
+tasks.register('quality', JavaExec) {
+    description = 'Fails when the code got worse than its limits (long, branched, nested or copied code, package cycles).'
+    quality(it)
+}
+tasks.register('tightenLimits', JavaExec) {
+    description = 'Writes the lower limits that better code now allows.'
+    quality(it)
+    args 'tighten'
 }

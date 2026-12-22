@@ -47,12 +47,12 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 20 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.30.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.31.jar
 ```
 
 ### Test
 
-The rules and the editors, about 10 seconds; GitHub runs them on each push:
+The rules, the editors and the limits of the code's quality, about 10 seconds; GitHub runs them on each push:
 
 ```powershell
 .\gradlew.bat check
@@ -97,4 +97,4 @@ Keys can be changed in **Controls** (title screen or pause menu).
 ## Documentation
 
 [README-LARGE.md](README-LARGE.md): everything in detail. [MECHANICS.md](MECHANICS.md): every number of the rules.
-[MILESTONES.md](MILESTONES.md): the development log.
+[MILESTONES.md](MILESTONES.md): the development log. [AGENTS.md](AGENTS.md): the rules for an AI working on the project.

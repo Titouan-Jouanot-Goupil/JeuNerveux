@@ -63,6 +63,27 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M182 | v5.4.28 | Failed saves are told, held files are waited for, new-cycle rivals stay new | Done |
 | M183 | v5.4.29 | Peace ends a fight, rage ends with healing, rivals play later cycles by your rules | Done |
 | M184 | v5.4.30 | The picture no longer waits for the save | Done |
+| M185 | v5.4.31 | The build refuses code worse than the audit left it | Done |
+
+## M185 — v5.4.31: the build refuses code worse than the audit left it
+
+The user asked how to make sure that the AIs working on the project keep the audit's better notes. Instructions get forgotten; a build
+that fails does not.
+
+- **Limits on the code's quality** (`tools/Quality.java`, `tools/quality-limits.properties`), part of `gradlew check`: long methods, methods
+  with too many paths or levels, packages that name each other, copied code. They start at today's numbers. `gradlew tightenLimits` lowers
+  them when the code gets better; only the user may raise one.
+- **`AGENTS.md`**, the rules for any AI on one page; `CLAUDE.md` points Claude to it. The handoff keeps what is done and what waits.
+- **A check before each commit** (`tools/hooks/pre-commit`): a commit that breaks a test or a limit is refused. Turned on once per clone:
+  `git config core.hooksPath tools/hooks`.
+- **The next audit is not forgotten:** `check` prints AUDIT DUE ten milestones after the last one. How to do it: README-LARGE.md, "Quality".
+
+The limit of deeply nested methods is 22 where the audit counted 31: its script also counted the braces of lists of values.
+
+**Checks:** 46 rule tests and 8 editor checks. Each limit was tried on copies of the project with one worse file: a method of 101 lines, a
+constructor of 201, 31 paths, 5 levels, two packages that name each other, a copied class; all refused, and a method of 100 lines accepted.
+The commit check was tried in a throwaway clone without `JAVA_HOME`: clean code goes in (10 to 16 seconds), 31 paths are refused, a document
+alone is not checked. The game's code did not change. Not tried: the commit check on Linux and macOS.
 
 ## M184 — v5.4.30: the picture no longer waits for the save
 
