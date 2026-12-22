@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.4.29, 2026-12-22)
+# Handoff: where JeuNerveux stands (after 5.4.30, 2026-12-22)
 
 A brief for a new Claude session. It says what is done, what waits and the rules to keep. Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,12 +13,12 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.4.19 (`3fcf9ce`) and `master` at 5.4.18 (`c346626`). **5.4.20 to 5.4.29 are on this PC only**: ask
+- **Git:** GitHub has `phone` at 5.4.19 (`3fcf9ce`) and `master` at 5.4.18 (`c346626`). **5.4.20 to 5.4.30 are on this PC only**: ask
   before pushing them. Merge into `master` only when the user asks.
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
-- **5.4.20 to 5.4.29** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, 45 rule tests and a check on GitHub, dead code out, the giant methods cut into
+- **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
+  rivals that start again with each cycle, one menu at a time, 46 rule tests and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
@@ -28,7 +28,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 | What | Detail |
 |---|---|
-| Push | 5.4.20 to 5.4.29, on `phone` |
+| Push | 5.4.20 to 5.4.30, on `phone` |
 | Howling Peaks (zone 6) | Since 2.3.0 its inner walls and rocks can be walked through (`WorldLand.PEAKS_WALL` is grass; the gates hold). Making them solid needs a new `WorldBuilder.VERSION` and a check of the 24-hour curve |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |

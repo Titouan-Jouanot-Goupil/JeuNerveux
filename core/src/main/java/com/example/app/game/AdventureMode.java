@@ -577,7 +577,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         if (!gate.lair && gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id]) {
             save.sideGateOpen[gate.id] = true;
-            save.save();
+            save.saveSoon();
             System.out.printf("[GUARD] gate %d (zones %d-%d) opened by a rival: it stays open%n", gate.id, gate.a, gate.b);
         }
     }
@@ -673,11 +673,20 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return Weather.seasonOf(SaveData.get().calendar);
     }
 
-    /** Keep the run in progress in the save slot (autosave, window closed). */
+    /** Keep the run in progress in the save slot ("Save and quit", window closed): written when this returns. */
     @Override
     public void saveRun() {
+        if (keepRun()) {
+            SaveData.get().save();
+        } else {
+            SaveData.finishWriting();
+        }
+    }
+
+    /** Puts the run as it is now in the slot's data, still to be written. False when there is none to keep. */
+    private boolean keepRun() {
         if (w.player == null || w.player.dead || w.ending) {
-            return;
+            return false;
         }
         SaveData save = SaveData.get();
         saveBots(save);
@@ -722,7 +731,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
         flushPlayTime(save);
-        save.save();
+        return true;
     }
 
     /** Time played in this save, this run included (seconds; shown in the pause menu). */
@@ -1116,7 +1125,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             autosaveTimer -= dt;
             if (autosaveTimer <= 0 && !w.ending) {
                 autosaveTimer = AUTOSAVE;
-                saveRun();
+                if (keepRun()) {
+                    SaveData.get().saveSoon();
+                }
             }
             if (SaveData.writeFailed() != saveFailedTold) {     // whichever save it was: a purchase, a boss, the clock's
                 saveFailedTold = !saveFailedTold;
@@ -1207,7 +1218,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 w.effects.ring(g[0] * w.ts, g[1] * w.ts, 10, w.ts * 4, Palette.GOLD, 1.0);
             }
         }
-        save.save();
+        save.saveSoon();
     }
 
     /**
@@ -1230,7 +1241,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.sideGateOpen[gate.id] = true;
         w.host.tileM.openGate(gate.id);
         if (gate.lair) {
-            save.save();        // a lair opens nothing: its first defeat is only kept (the mini boss is back 5 min later)
+            save.saveSoon();        // a lair opens nothing: its first defeat is only kept (the mini boss is back 5 min later)
             return;
         }
         int other = playerZone == gate.b ? gate.a : gate.b;
@@ -1238,7 +1249,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (gate.center != null) {
             w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, Rgb.of(80, 230, 255), 1.0);
         }
-        save.save();
+        save.saveSoon();
     }
 
     /** After a victory over the Ember Dragon: end this run now (the next cycle starts). */

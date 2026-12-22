@@ -240,6 +240,7 @@ final class GdxGame extends ApplicationAdapter {
         if (!quitting) {
             app.onWindowClosing();
         }
+        SaveData.finishWriting();
         input.dispose();
         music.stop();
         batch.dispose();

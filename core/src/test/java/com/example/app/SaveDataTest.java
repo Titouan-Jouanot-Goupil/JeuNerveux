@@ -145,6 +145,39 @@ final class SaveDataTest {
         same("the new save", 42, SaveData.peek(SLOT).level);
     }
 
+    @Check("a save written beside the game holds the game of that moment, and what comes after waits for it")
+    void besideTheGame() throws IOException {
+        SaveData s = game();
+        for (int level = 50; level < 60; level++) {
+            s.level = level;
+            s.saveSoon();
+            s.level = 99;             // the game goes on
+            same("read after it", level, SaveData.peek(SLOT).level);
+        }
+        s.level = 60;
+        s.saveSoon();
+        s.level = 61;
+        isTrue("saved over it", s.save());
+        same("the last one stays", 61, SaveData.peek(SLOT).level);
+        Path tmp = SafeFile.beside(file, SafeFile.NEW);
+        Files.createDirectory(tmp);
+        try {
+            s.saveSoon();
+            same("the old save", 61, SaveData.peek(SLOT).level);
+            isTrue("told", SaveData.writeFailed());
+        } finally {
+            Files.delete(tmp);
+        }
+        s.level = 62;
+        s.saveSoon();
+        SaveData.finishWriting();
+        isTrue("told once it works again", !SaveData.writeFailed());
+        same("on the disk", 62, SaveData.peek(SLOT).level);
+        s.saveSoon();
+        SaveData.delete(SLOT);
+        isTrue("deleted for good", SaveData.peek(SLOT) == null);
+    }
+
     @Check("any save that fails is told to the player at once, one time, and again after one that worked")
     void toldOnce() throws IOException, ReflectiveOperationException {
         SaveData s = SaveData.create(SLOT);

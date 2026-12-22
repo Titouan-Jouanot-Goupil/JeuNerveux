@@ -13,6 +13,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * One adventure save slot: everything kept between runs (camp upgrades, heroes, bosses, waystone, discovered
@@ -45,7 +49,14 @@ public final class SaveData {
     private static SaveData current;
     private static boolean migrated;
     private static final boolean[] damaged = new boolean[SLOTS + 1];
-    private static boolean writeFailed;
+    private static volatile boolean writeFailed;
+    /** The save being written beside the game ({@link #saveSoon}), or the last one. */
+    private static Future<?> writing;
+    private static final ExecutorService WRITER = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "save-writer");
+        t.setDaemon(true);
+        return t;
+    });
 
     public final int slot;
     public String name;
@@ -200,6 +211,7 @@ public final class SaveData {
 
     /** Read a slot without selecting it: its file, else its backup. Null when empty or {@link #damaged}. */
     public static SaveData peek(int slot) {
+        finishWriting();
         damaged[slot] = false;
         for (String ending : new String[]{"", SafeFile.NEW, SafeFile.BACKUP}) {
             try {
@@ -234,6 +246,7 @@ public final class SaveData {
 
     /** Delete a slot, its backup and its explored map (cannot be undone). A damaged save is put aside, not deleted. */
     public static void delete(int slot) {
+        finishWriting();
         try {
             if (damaged[slot]) {
                 putAside(slot);
@@ -404,17 +417,19 @@ public final class SaveData {
 
     // ------------------------------------------------------------------ FOG OF WAR
 
-    /** Explored map of this save on `world` (loaded once; a different world starts a new fog). */
-    /** Debug mode (5.4.7): the explored map moved to a new island (written by the next save). */
+    /** Debug mode: the explored map moved to a new island (written by the next save). */
     public void replaceFog(FogMap f) {
+        finishWriting();
         fog = f;
         fogWritten = -1;
     }
 
+    /** Explored map of this save on `world` (loaded once; a different world starts a new fog). */
     public FogMap fog(WorldInfo world) {
         if (fog != null && fog.worldId.equals(world.layoutHash)) {
             return fog;
         }
+        finishWriting();
         fog = null;
         fogWritten = -1;
         try {
@@ -688,26 +703,62 @@ public final class SaveData {
 
     /** Writes the slot. False if it could not be written: the save before stays as it was (see {@link #writeFailed}). */
     public boolean save() {
-        Properties props = properties();
-        try {
-            if (fromBackup) {
-                putAside(slot);
-                fromBackup = false;
-            }
-            SafeFile.write(file(slot, ".properties"), true, out -> {
-                props.store(out, "JeuNerveux adventure save " + slot + ENDS);
-                out.write((END + "\n").getBytes(StandardCharsets.ISO_8859_1));
-            });
-            if (fog != null && fog.version() != fogWritten) {
-                SafeFile.write(file(slot, ".fog"), false, out -> out.write(fog.encode()));
-                fogWritten = fog.version();
-            }
-            writeFailed = false;
-        } catch (IOException | RuntimeException e) {
-            writeFailed = true;
-            System.err.println("Could not write save " + slot + ": " + e);
-        }
+        finishWriting();
+        writer().run();
         return !writeFailed;
+    }
+
+    /**
+     * Writes the slot beside the game, for the saves that come while playing: forcing a file onto the disk takes longer than a
+     * frame. It holds the game as it is now; {@link #writeFailed} says later how it went. Every other save, a reading and a
+     * deletion wait for it.
+     */
+    public void saveSoon() {
+        finishWriting();
+        writing = WRITER.submit(writer());
+    }
+
+    /** Waits for the save written beside the game, if there is one: before the files are read or deleted, or the game ends. */
+    public static void finishWriting() {
+        if (writing == null) {
+            return;
+        }
+        try {
+            writing.get();
+        } catch (ExecutionException e) {
+            writeFailed = true;
+            System.err.println("Could not write the save: " + e.getCause());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        writing = null;
+    }
+
+    /** The writing of the slot as it is now, to run at once or beside the game. */
+    private Runnable writer() {
+        Properties props = properties();
+        int version = fog == null ? fogWritten : fog.version();
+        FogMap map = version == fogWritten ? null : fog.copy();
+        return () -> {
+            try {
+                if (fromBackup) {
+                    putAside(slot);
+                    fromBackup = false;
+                }
+                SafeFile.write(file(slot, ".properties"), true, out -> {
+                    props.store(out, "JeuNerveux adventure save " + slot + ENDS);
+                    out.write((END + "\n").getBytes(StandardCharsets.ISO_8859_1));
+                });
+                if (map != null) {
+                    SafeFile.write(file(slot, ".fog"), false, out -> out.write(map.encode()));
+                    fogWritten = version;
+                }
+                writeFailed = false;
+            } catch (IOException | RuntimeException e) {
+                writeFailed = true;
+                System.err.println("Could not write save " + slot + ": " + e);
+            }
+        };
     }
 
     private Properties properties() {

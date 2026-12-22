@@ -62,6 +62,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M181 | v5.4.27 | Shorter documentation that says what the game is today | Done |
 | M182 | v5.4.28 | Failed saves are told, held files are waited for, new-cycle rivals stay new | Done |
 | M183 | v5.4.29 | Peace ends a fight, rage ends with healing, rivals play later cycles by your rules | Done |
+| M184 | v5.4.30 | The picture no longer waits for the save | Done |
+
+## M184 — v5.4.30: the picture no longer waits for the save
+
+Since 5.4.20 a save is forced onto the disk, so that a power cut cannot damage it. That takes longer than a frame: the picture was late
+once a minute, at each autosave, and when a boss fell.
+
+- Saves made while you play are written by a thread of their own (`SaveData.saveSoon`), from a copy of the game at that moment.
+- "Save and quit", closing the window, reading or deleting a save wait for the one being written: nothing is lost, nothing is mixed up.
+- A save that fails is still told on the screen, a moment later.
+
+**Checks:** 46 rule tests (one new), run thirty times without a failure; six seeded games, 675 checksums the same as 5.4.29. In a window,
+60 frames a second: the longest frame at an autosave took 2.5 to 4.5 ms in two runs, against 17 to 25 ms in four runs of 5.4.29. Without a
+limit, 1,530 frames a second over 20 minutes of game (1,520 for 5.4.19).
 
 ## M183 — v5.4.29: peace ends a fight, rage ends with healing, rivals play later cycles by your rules
 

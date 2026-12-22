@@ -71,6 +71,14 @@ public final class FogMap {
         return (layer[i >>> 6] & (1L << (i & 63))) != 0;
     }
 
+    /** This explored map as it is now, for a thread that writes it while the game goes on. */
+    FogMap copy() {
+        FogMap f = new FogMap(cols * CELL, rows * CELL, worldId);
+        System.arraycopy(bits, 0, f.bits, 0, bits.length);
+        System.arraycopy(glimpsed, 0, f.glimpsed, 0, glimpsed.length);
+        return f;
+    }
+
     /**
      * Debug mode, a world.png saved while the game runs: this explored map on another island, explored and glimpsed where its
      * cells are inside both, dark elsewhere.
