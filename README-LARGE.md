@@ -82,7 +82,7 @@ newer), built at the root of the repository and not kept in git (5.4.0, the user
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.24.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.25.jar
 ```
 
 ### Launch options
@@ -856,31 +856,39 @@ Sound (a microphone recorder, `JavaSoundAudioRecorder`).
 
 ```
 core/src/main/java/com/example/app/      the rules, menus and screens (Java's base module only)
-  core/                   types of the rules free of any drawing library (5.0.0, port to phones: Rgb colours, TextStyle, Palette;
-                          5.0.3: Host, Input, Action, Text; 5.0.5: Pixels)
-  screen/                 App (the game: screens, fixed 1/60 s steps, F3, F11 and music keys, autopilot; 5.2.3),
-                          TitleScreen, SaveSlotsScreen (adventure saves), CampScreen (upgrades, waystone),
-                          WorldBuildScreen, PlayScreen (HUD, pause), RunEndScreen, HeroPanel
+  core/                   types of the rules free of any drawing library: Gfx, Art, Sprite, Pixels, Rgb, Palette, TextStyle, Ui, UiFile
+                          (drawing), Host, Input, Action, Keys, Text
+  screen/
+    App                   the game: screens, fixed 1/60 s steps, F3, F11 and music keys, autopilot
+    TitleScreen, SaveSlotsScreen, CampScreen, WorldBuildScreen, PlayScreen, RunEndScreen   the screens
+    PauseMenu, ControlsPanel, HeroPanel, BestiaryPanel, ShopPanel, CampPanel, TalkPanel, LeaderboardPanel, AchievementsPanel
+                          the menus over the game, one open at a time (PlayScreen); ZoneTabs: the tabs of two of them
+    DebugPanel            the F12 panel
   game/                   simulation and rules
-    World                 units, AI, movement, collisions, combat, captures, leveling, abilities, potions
-    Behaviors, Projectile creature behaviors, status effects, shots, dragon breath
-    Unit                  one class for the shaman and every creature
-    AnimalType            creature registry loaded from creatures.csv + species ladder stats
-    Progression           species ladder (rungs), expected level, army size and camp tier (game and simulator)
+    World                 units, movement, collisions, combat, captures, leveling
+    WildBehaviour         what a wild creature does: hunger, hunts, packs that fight each other, bosses on their lair
+    Behaviors, Projectile the kinds (ranged, charger, exploder, dragon...), status effects, shots
+    Abilities, Army, HeroRoster, WildPack, Unit, SpatialGrid, NearPath (a way around near obstacles), Pickup, Effects
+    Brawl                 fights on paper: the rivals' odds and far fights, the debug panel's win chance, BalanceSim
+    AnimalType, Progression, Tuning, Balance   species from creatures.csv, their ladder, hand tuning, balance.properties
     GameMode              rules of a mode: AdventureMode, EndlessMode, TitleMode
-    OpenWorldSpawner      spawns / removes packs and bosses around the shaman in the streamed world
-    RoadProgress          how far along its zone's road a place is (stronger species toward the boss)
-    SpatialGrid           neighbour queries in the simulated window
-    Army, HeroRoster, WildPack, Abilities, Pickup, Effects, Hud, Minimap, Camera, RunStats, CampHut
-    SaveData, Upgrade     adventure save slots (progression, run in progress), camp upgrades
-    FogMap, Records       explored map of a save; Endless records and last slot played
-    *Renderer             drawing of a rule class through core.Gfx (5.0.2: WorldRenderer, UnitRenderer, ...; the rules do not draw)
-  world/                  WorldBuilder (picture -> world), WorldStore (cache), WorldFormat (region files),
-                          WorldInfo (world.properties), RegionTiles (streamed tile source)
-  tile/                   TileManager (collisions, gates, classic or streamed maps), TileRegistry, Tiles
+    AdventureLayout, RoadProgress, OpenWorldSpawner, SpotShrines, BossCall   places of a zone, packs and guards around the shaman
+    Phoenix, Merchants, Mistral, Weather, FogMap   the phoenix, the flocks, the sea wind, seasons and day, the explored map
+    Shop, Item, Equipment, Camp, CampHut, Upgrade   what is bought and worn, and the rules of buying
+    SaveData, Records, Achievements, RunStats   what is saved
+    bots/                 rival shamans: BotShaman (one rival, live or on paper), BotBrain (what it does next, an ordered list of
+                          steps), BotWalk (how it gets there), BotDodge, Act (what it is doing), Diplomacy, FightSim, Personality
+    Hud, Minimap, ModeHud, *Renderer   drawing of a rule class through core.Gfx (the rules do not draw)
+  world/                  WorldBuilder (picture -> world) by WorldPicture (reads the picture), WorldLand (ground, walls, water),
+                          WorldSites (gates, camps, lairs) and Flood; WorldStore (cache), WorldFormat (region files),
+                          WorldInfo (world.properties), RegionTiles (streamed tiles)
+  tile/                   TileManager (collisions, gates, classic or streamed maps), TileMap, TileRegistry, Tiles
   handler/                Keyboard, Mouse (input latched once per frame), Keybinds (keys.properties)
-  tools/                  SpeciesReport, BalanceSim (dev tools, not used by the game at runtime)
-  debug/AutoPilot         scripted player for automated play tests (path finding, travel mode)
+  utils/                  SafeFile (a file replaced in one step, with a backup), FileUtils, GameVersion
+  tools/                  SpeciesReport, BalanceSim (dev tools, not used by the game)
+  debug/                  DevMode, DebugFlags, DevTools, DevKeys, DebugOverlay, LogCapture, CrashFile, LiveFiles and LiveArt (live editing);
+                          AutoPilot (scripted player) with Pilot, PilotHunt, PilotTravel, ClickScript, PilotLog
+core/src/test, editors/src/test          the tests (Checks runs them; see Testing)
 desktop-gdx/src/main/java/com/example/app/gdx/   the game on libGDX
   GdxMain, GdxGame        entry point; window and loop (the core's App, fixed steps, F11 fullscreen scaled with black bars)
   GdxGfx, GdxPages, GdxArt, GdxTiles, GdxFonts   drawing: texture pages from the baked atlas, tiles, pixel font
@@ -1214,7 +1222,7 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 ```
 
 `world.WorldBuilder` and `tools.SpeciesReport` also run from the game's jar (the editors' checks do):
-`java -cp JeuNerveux-5.4.24.jar com.example.app.world.WorldBuilder <png> <out dir>`.
+`java -cp JeuNerveux-5.4.25.jar com.example.app.world.WorldBuilder <png> <out dir>`.
 
 | Tool | Purpose |
 |---|---|
@@ -1236,6 +1244,8 @@ TileGenerator, MapGenerator, MapPreview) the sprite code (`art`) too:
 
 - **Before and after a change** (`tools/bench`, Git Bash, `JAVA_HOME` set): `snap.sh <name>` builds the project as it is now;
   `same.sh <a> <b>` plays six seeded games on two of them and says whether every step is the same (about 40 seconds);
+  `samelong.sh <name> <minutes> <logs of dragon.sh>` plays whole games again and compares them with the logs: rarer moments (elites, flocks,
+  camps, bosses) that the short games miss;
   `dragon.sh <name> <minutes> <seeds>` plays whole games to the dragon and gives the minutes a zone against the 24-hour target.
 
 Other automated checks:
@@ -1252,7 +1262,7 @@ Other automated checks:
   and memory. Use `-Djn.saves=<folder>` so it does not touch your saves:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.24.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.25.jar
 ```
 
 The same options work with `.\gradlew.bat run` (forwarded); a seeded run (`-Djn.seed`) from the jar also needs

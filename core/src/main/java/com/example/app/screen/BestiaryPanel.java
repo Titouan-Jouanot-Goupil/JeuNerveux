@@ -39,166 +39,191 @@ public final class BestiaryPanel {
     private static final TextStyle TINY = TextStyle.plain(10);
     private static int page = -1;
 
-    private BestiaryPanel() {
-    }
+    /** The columns: a creature's picture, name, level, strength, health and damage in your army, killed, tamed. */
+    private static final int ICON = 0, NAME = 1, LEVEL = 2, STRENGTH = 3, HEALTH = 4, DAMAGE = 5, KILLED = 6, TAMED = 7;
+    private static final String[] HEADS = {"", "Species", "Lv", "Strength", "Health", "Damage", "Killed", "Tamed"};
 
-    public static void draw(App gc, Gfx g, World w) {
+    private final App gc;
+    private final Gfx g;
+    private final World w;
+    private final ZoneTabs tabs;
+    /** With F10 the wild stats and the pack size; the army stats with them, or at a camp hut. */
+    private final boolean full, army, strengthShown;
+    private final int px, py, pw, ph;
+    private final List<AnimalType> list = new ArrayList<>();
+    private int rowH;
+    private int[] col;
+    private int wildHp, wildDmg, packX, wildX, wildW, armyX, armyW;
+
+    private BestiaryPanel(App gc, Gfx g, World w) {
+        this.gc = gc;
+        this.g = g;
+        this.w = w;
+        tabs = new ZoneTabs(w);
         // 4.14.0: no backdrop and a see-through panel, so the game behind stays visible
         // The wild stats with F10; the army stats (health and damage once tamed) with F10, or at a camp hut (5.2.7, the user, #48
         // and #49); their rules in ui.properties since 5.3.1 (Shown), the wild columns bring the army ones
-        boolean full = Shown.is("show.bestiary_wild", w);
-        boolean army = full || Shown.is("show.bestiary_army", w);
-        int pw = full ? 748 : 620, ph = full ? 556 : 540, px = (gc.screenWidth - pw) / 2, py = (gc.screenHeight - ph) / 2;
+        full = Shown.is("show.bestiary_wild", w);
+        army = full || Shown.is("show.bestiary_army", w);
+        // Strength (power vs the zone's weakest species) is for debugging only (4.20.2, the user, #13): shown while the debug
+        // panel (F12) or the overlays (F10) are on (4.20.24: the debug mode is always available with gradlew run, so it
+        // showed all the time). Without it Lv takes its place and the names get the room
+        strengthShown = Shown.is("show.bestiary_strength", w);
+        pw = full ? 748 : 620;
+        ph = full ? 556 : 540;
+        px = (gc.screenWidth - pw) / 2;
+        py = (gc.screenHeight - ph) / 2;
+    }
 
-        int[] known = new int[Progression.ZONES], total = new int[Progression.ZONES];
-        for (AnimalType t : AnimalType.BY_ZONE) {
-            if (t.zone >= 0 && t.zone < known.length) {
-                total[t.zone]++;
-                if (w.isDiscovered(t)) {
-                    known[t.zone]++;
-                }
-            }
-        }
-        if (page < 0 || known[page] == 0) {
+    public static void draw(App gc, Gfx g, World w) {
+        new BestiaryPanel(gc, g, w).draw();
+    }
+
+    private void draw() {
+        if (page < 0 || tabs.known[page] == 0) {
             int here = w.mode.creatureTier();
-            page = here >= 0 && here < known.length && known[here] > 0 ? here : -1;
-            for (int z = 0; z < known.length && page < 0; z++) {
-                if (known[z] > 0) {
-                    page = z;
-                }
-            }
-            page = Math.max(0, page);
+            page = here >= 0 && here < tabs.known.length && tabs.known[here] > 0 ? here : tabs.first(0);
         }
-        List<AnimalType> list = new ArrayList<>();
         for (AnimalType t : AnimalType.BY_ZONE) {
             if (t.zone == page && w.isDiscovered(t)) {
                 list.add(t);
             }
         }
-        int rowH = Math.min(30, (ph - (full ? 206 : 188)) / Math.max(1, list.size()));
+        rowH = Math.min(30, (ph - (full ? 206 : 188)) / Math.max(1, list.size()));
+        frame();
+        page = tabs.draw(gc, g, px, pw, py + 46, full ? 66 : 54, page, z -> "Z" + (z + 1));
+        if (tabs.known[page] == 0) {
+            Ui.textCentered(g, "No species found yet: defeat a creature to learn about its kind.",
+                    gc.screenWidth / 2, py + 120, TextStyle.BODY, Ui.MUTED);
+            footer();
+            return;
+        }
+        Ui.textCentered(g, WorldBuilder.BIOME_NAMES[page] + "  -  " + tabs.known[page] + " / " + tabs.total[page] + " species found   (your level: " + w.level + ")",
+                gc.screenWidth / 2, py + 88, TextStyle.BODY_BOLD, Ui.TEXT);
+        columns();
+        heads(py + 136);
+        AnimalType hovered = null;
+        int y = py + 144;
+        for (AnimalType t : list) {
+            if (row(t, y)) {
+                hovered = t;
+            }
+            y += rowH;
+        }
+        if (hovered != null) {
+            details(g, w, hovered, px + 16, py + ph - 62);
+        } else {
+            legend();
+        }
+        footer();
+    }
+
+    private void frame() {
         // 5.2.9, the user ("the screen is darker everywhere... not good"): the dark only behind the title, tabs, headers and rows
         // (they end 2 below the last one), and the footer lines (with F10 three of them)
         Ui.frame(g, px, py, pw, ph);
-        int top = known[page] == 0 ? 126 : 142 + list.size() * rowH;
+        int top = tabs.known[page] == 0 ? 126 : 142 + list.size() * rowH;
         Ui.strip(g, px, pw, py + 4, top);
         int foot = Math.max(py + ph - (full ? 76 : 40), py + 6 + top);
         Ui.strip(g, px, pw, foot, py + ph - 4 - foot);
         Ui.textCentered(g, "Bestiary", gc.screenWidth / 2, py + 34, TextStyle.H2, Ui.GOLD);
+    }
 
-        int tabW = full ? 66 : 54, tabGap = 4, tabX = px + (pw - (10 * tabW + 9 * tabGap)) / 2, tabY = py + 46;
-        for (int z = 0; z < Progression.ZONES; z++) {
-            String label = known[z] == 0 ? "?" : "Z" + (z + 1);
-            if (Ui.button(g, gc.keyH, tabX + z * (tabW + tabGap), tabY, tabW, 24, label, z != page && known[z] > 0)) {
-                page = z;
-            }
-        }
-        if (known[page] == 0) {
-            Ui.textCentered(g, "No species found yet: defeat a creature to learn about its kind.",
-                    gc.screenWidth / 2, py + 120, TextStyle.BODY, Ui.MUTED);
-            footer(gc, g, py + ph);
-            return;
-        }
-        Ui.textCentered(g, WorldBuilder.BIOME_NAMES[page] + "  -  " + known[page] + " / " + total[page] + " species found   (your level: " + w.level + ")",
-                gc.screenWidth / 2, py + 88, TextStyle.BODY_BOLD, Ui.TEXT);
-
-        // Columns: the species, its level, its stats once in your army (at a hut), how many were killed and tamed; with F10 the wild
-        // creature's stats before them, and its pack size
+    /**
+     * Where the columns stand: the species, its level, its stats once in your army (at a hut), how many were killed and tamed;
+     * with F10 the wild creature's stats before them, and its pack size.
+     */
+    private void columns() {
         int x0 = px + 14;
-        int[] col = full ? new int[]{x0, x0 + 34, x0 + 172, x0 + 208, x0 + 408, x0 + 468, x0 + 590, x0 + 650}
-                : army ?new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552}
+        col = full ? new int[]{x0, x0 + 34, x0 + 172, x0 + 208, x0 + 408, x0 + 468, x0 + 590, x0 + 650}
+                : army ? new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552}
                 : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510};
-        int wildHp = x0 + 268, wildDmg = x0 + 328, packX = x0 + 540;
-        // Strength (power vs the zone's weakest species) is for debugging only (4.20.2, the user, #13): shown while the debug
-        // panel (F12) or the overlays (F10) are on (4.20.24: the debug mode is always available with gradlew run, so it
-        // showed all the time). Without it Lv takes its place and the names get the room
-        boolean strengthShown = Shown.is("show.bestiary_strength", w);
         if (!strengthShown) {
-            col[2] = col[3];
+            col[LEVEL] = col[STRENGTH];
         }
-        int hy = py + 136;
-        int wildX = wildHp - 8, wildW = col[4] - 22 - wildX, armyX = col[4] - 8, armyW = (full ? packX : col[6]) - 22 - armyX;
+        wildHp = x0 + 268;
+        wildDmg = x0 + 328;
+        packX = x0 + 540;
+        wildX = wildHp - 8;
+        wildW = col[HEALTH] - 22 - wildX;
+        armyX = col[HEALTH] - 8;
+        armyW = (full ? packX : col[KILLED]) - 22 - armyX;
+    }
+
+    private void heads(int y) {
         if (full) {
-            groupHeader(g, wildX, hy - 40, wildW, "WILD", "the one you fight", WILD_HEAD, WILD_TEXT);
-            Ui.text(g, "Health", wildHp, hy, TextStyle.SMALL_BOLD, WILD_TEXT);
-            Ui.text(g, "Damage", wildDmg, hy, TextStyle.SMALL_BOLD, WILD_TEXT);
-            Ui.text(g, "Pack", packX, hy, TextStyle.SMALL_BOLD, Ui.GOLD);
+            groupHeader(g, wildX, y - 40, wildW, "WILD", "the one you fight", WILD_HEAD, WILD_TEXT);
+            Ui.text(g, "Health", wildHp, y, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Ui.text(g, "Damage", wildDmg, y, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Ui.text(g, "Pack", packX, y, TextStyle.SMALL_BOLD, Ui.GOLD);
         }
         if (army) {
-            groupHeader(g, armyX, hy - 40, armyW, "IN YOUR ARMY", "once tamed", ARMY_HEAD, ARMY_TEXT);
+            groupHeader(g, armyX, y - 40, armyW, "IN YOUR ARMY", "once tamed", ARMY_HEAD, ARMY_TEXT);
         }
-        String[] head = {"", "Species", "Lv", "Strength", "Health", "Damage", "Killed", "Tamed"};
-        for (int i = 1; i < head.length; i++) {
-            if (i == 3 && !strengthShown || (i == 4 || i == 5) && !army) {
-                continue;
+        for (int i = NAME; i < HEADS.length; i++) {
+            boolean stat = i == HEALTH || i == DAMAGE;
+            if (i == STRENGTH ? strengthShown : !stat || army) {
+                Ui.text(g, HEADS[i], col[i], y, TextStyle.SMALL_BOLD, stat ? ARMY_TEXT : Ui.GOLD);
             }
-            Ui.text(g, head[i], col[i], hy, TextStyle.SMALL_BOLD, i == 4 || i == 5 ? ARMY_TEXT : Ui.GOLD);
         }
+    }
 
-        int y = hy + 8;
-        AnimalType hovered = null;
-        double base = Progression.baseRung(page);
-        for (AnimalType t : list) {
-            boolean hover = full && Ui.hover(gc.keyH, px + 8, y, pw - 16, rowH - 2);
-            if (hover) {
-                hovered = t;
-            }
-            g.setColor(hover ? ROW_HOVER : ROW);
-            g.fillRoundRect(px + 8, y, pw - 16, rowH - 2, 8, 8);
-            if (full) {
-                g.setColor(WILD_CELL);
-                g.fillRect(wildX, y, wildW, rowH - 2);
-            }
-            if (army) {
-                g.setColor(ARMY_CELL);
-                g.fillRect(armyX, y, armyW, rowH - 2);
-            }
-            int icon = rowH - 4;
-            g.drawImage(g.art().animal(t, false, Art.V_NORMAL, icon, 0), col[0], y);
-            int ty = y + rowH / 2 + 4;
-            Rgb kind = HeroPanel.kindColor(t);
-            Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, col[2] - col[1] - 6), col[1], ty, TextStyle.SMALL_BOLD, kind != null ? kind : Ui.TEXT);
-            int lv = w.levelOf(t);
-            Ui.text(g, String.valueOf(lv), col[2], ty, TextStyle.SMALL_BOLD, levelColor(lv, w.level));
-            if (strengthShown) {
-                double strength = strength(t, base);
-                Ui.text(g, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Text.num(strength)), col[3], ty, TextStyle.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), page));
-            }
-            if (full) {
-                Ui.text(g, Text.num(t.hp), wildHp, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
-                Ui.text(g, Text.num(t.dmg), wildDmg, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
-                Ui.text(g, t.packMin == t.packMax ? String.valueOf(t.packMin) : t.packMin + "-" + t.packMax, packX, ty, TextStyle.SMALL, Ui.TEXT);
-            }
-            if (army) {
-                Ui.text(g, Text.num(t.tamedHp), col[4], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
-                Ui.text(g, Text.num(t.tamedDmg), col[5], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
-            }
-            Ui.text(g, String.valueOf(w.heroes.kills[t.ordinal()]), col[6], ty, TextStyle.SMALL, w.heroes.isUnlocked(t) ? Ui.GOLD : Ui.TEXT);
-            Ui.text(g, String.valueOf(w.tamed[t.ordinal()]), col[7], ty, TextStyle.SMALL, Ui.TEXT);
-            y += rowH;
+    /** One species; true when the pointer is on it (with F10). */
+    private boolean row(AnimalType t, int y) {
+        boolean hover = full && Ui.hover(gc.keyH, px + 8, y, pw - 16, rowH - 2);
+        g.setColor(hover ? ROW_HOVER : ROW);
+        g.fillRoundRect(px + 8, y, pw - 16, rowH - 2, 8, 8);
+        if (full) {
+            g.setColor(WILD_CELL);
+            g.fillRect(wildX, y, wildW, rowH - 2);
         }
-
-        if (hovered != null) {
-            details(g, w, hovered, px + 16, py + ph - 62);
-            footer(gc, g, py + ph);
-            return;
+        if (army) {
+            g.setColor(ARMY_CELL);
+            g.fillRect(armyX, y, armyW, rowH - 2);
+        }
+        g.drawImage(g.art().animal(t, false, Art.V_NORMAL, rowH - 4, 0), col[ICON], y);
+        int ty = y + rowH / 2 + 4;
+        Rgb kind = HeroPanel.kindColor(t);
+        Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, col[LEVEL] - col[NAME] - 6), col[NAME], ty, TextStyle.SMALL_BOLD, kind != null ? kind : Ui.TEXT);
+        int lv = w.levelOf(t);
+        Ui.text(g, String.valueOf(lv), col[LEVEL], ty, TextStyle.SMALL_BOLD, levelColor(lv, w.level));
+        if (strengthShown) {
+            double strength = strength(t, Progression.baseRung(page));
+            Ui.text(g, "x" + (strength < 10 ? String.format(java.util.Locale.ROOT, "%.1f", strength) : Text.num(strength)), col[STRENGTH], ty, TextStyle.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), page));
         }
         if (full) {
-            Ui.text(g, Ui.fit(g, "Wild: the creature you meet and fight.  In your army: the same species once you have tamed it.", TextStyle.SMALL, pw - 32), px + 16, py + ph - 62, TextStyle.SMALL, Ui.TEXT);
-            Ui.text(g, Ui.fit(g, "Bosses: wild = the gate guard, army = the far weaker copy you get each time you beat it.  Lv: vs yours.", TextStyle.SMALL, pw - 32), px + 16, py + ph - 44, TextStyle.SMALL, Ui.MUTED);
+            Ui.text(g, Text.num(t.hp), wildHp, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Ui.text(g, Text.num(t.dmg), wildDmg, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Ui.text(g, t.packMin == t.packMax ? String.valueOf(t.packMin) : t.packMin + "-" + t.packMax, packX, ty, TextStyle.SMALL, Ui.TEXT);
         }
-        // What the colours of the names mean
-        int lx = px + 16, dy = py + ph - 26;
+        if (army) {
+            Ui.text(g, Text.num(t.tamedHp), col[HEALTH], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
+            Ui.text(g, Text.num(t.tamedDmg), col[DAMAGE], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
+        }
+        Ui.text(g, String.valueOf(w.heroes.kills[t.ordinal()]), col[KILLED], ty, TextStyle.SMALL, w.heroes.isUnlocked(t) ? Ui.GOLD : Ui.TEXT);
+        Ui.text(g, String.valueOf(w.tamed[t.ordinal()]), col[TAMED], ty, TextStyle.SMALL, Ui.TEXT);
+        return hover;
+    }
+
+    /** What the states (with F10) and the colours of the names mean. */
+    private void legend() {
+        int x = px + 16, bottom = py + ph;
+        if (full) {
+            Ui.text(g, Ui.fit(g, "Wild: the creature you meet and fight.  In your army: the same species once you have tamed it.", TextStyle.SMALL, pw - 32), x, bottom - 62, TextStyle.SMALL, Ui.TEXT);
+            Ui.text(g, Ui.fit(g, "Bosses: wild = the gate guard, army = the far weaker copy you get each time you beat it.  Lv: vs yours.", TextStyle.SMALL, pw - 32), x, bottom - 44, TextStyle.SMALL, Ui.MUTED);
+        }
         String s = strengthShown ? "Strength: power vs the zone's weakest species.  Names: " : "Names: ";
-        Ui.text(g, s, lx, dy, TextStyle.SMALL, Ui.MUTED);
-        lx += g.stringWidth(TextStyle.SMALL, s);
-        for (AnimalType.Kind k : new AnimalType.Kind[]{AnimalType.Kind.ELITE, AnimalType.Kind.MINIBOSS, AnimalType.Kind.BOSS}) {
-            String label = k == AnimalType.Kind.ELITE ? "elite" : k == AnimalType.Kind.MINIBOSS ? "mini boss" : "boss";
-            Rgb c = k == AnimalType.Kind.ELITE ? HeroPanel.kindColor(AnimalType.elites().getFirst())
-                    : k == AnimalType.Kind.MINIBOSS ? HeroPanel.kindColor(AnimalType.miniBossesOf(0).getFirst()) : HeroPanel.kindColor(AnimalType.bossOfZone(0));
-            Ui.text(g, label, lx, dy, TextStyle.SMALL_BOLD, c);
-            lx += g.stringWidth(TextStyle.SMALL_BOLD, label + "  ");
-        }
-        footer(gc, g, py + ph);
+        Ui.text(g, s, x, bottom - 26, TextStyle.SMALL, Ui.MUTED);
+        x += g.stringWidth(TextStyle.SMALL, s);
+        x = name(x, bottom - 26, "elite", AnimalType.elites().getFirst());
+        x = name(x, bottom - 26, "mini boss", AnimalType.miniBossesOf(0).getFirst());
+        name(x, bottom - 26, "boss", AnimalType.bossOfZone(0));
+    }
+
+    /** A kind's name in its colour (the one of `t`); returns where the next one starts. */
+    private int name(int x, int y, String label, AnimalType t) {
+        Ui.text(g, label, x, y, TextStyle.SMALL_BOLD, HeroPanel.kindColor(t));
+        return x + g.stringWidth(TextStyle.SMALL_BOLD, label + "  ");
     }
 
     /** Details of the hovered species (F10): its behavior, its three states (wild, in your army, hero), where it lives. */
@@ -261,8 +286,8 @@ public final class BestiaryPanel {
         return Rgb.of((int) (140 + 115 * r), (int) (220 - 120 * r), (int) (140 - 70 * r));
     }
 
-    private static void footer(App gc, Gfx g, int bottom) {
+    private void footer() {
         Ui.textCentered(g, "[" + Keybinds.first(Action.BESTIARY) + "] or [Esc] to close",
-                gc.screenWidth / 2, bottom - 10, TextStyle.SMALL, Ui.MUTED);
+                gc.screenWidth / 2, py + ph - 10, TextStyle.SMALL, Ui.MUTED);
     }
 }

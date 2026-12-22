@@ -17,6 +17,7 @@ public class World {
     public final Host gc;
     public final int ts;
     public final GameMode mode;
+    private final WildBehaviour wild = new WildBehaviour(this);
 
     public final ArrayList<Unit> units = new ArrayList<>();
     private final ArrayList<Unit> toAdd = new ArrayList<>();
@@ -389,131 +390,20 @@ public class World {
         }
         time += dt;
         flushAdds();
-        if (!ending) {
-            stats.time += dt;
-            stats.maxArmy = Math.max(stats.maxArmy, army.size());
-            int n = isNight() ? 1 : 0;
-            if (n != nightState) {
-                if (nightState >= 0) {
-                    mode.onNightChange(n == 1);
-                }
-                nightState = n;
-            }
-        } else {
-            endTimer -= dt;
-            if (endTimer <= 0) {
-                gc.display.runEnded(this);
-                return;
-            }
+        if (runOver(dt)) {
+            return;
         }
-
         rebuildActiveWindow();
-
         if (player != null && !player.dead) {
             playerInput(dt);
         }
-
         for (int i = 0; i < bots.size(); i++) {
             bots.get(i).update(dt);
         }
         diplomacy.update(dt);
-
-        // AI
-        countSideDamage();
-        for (int i = 0; i < units.size(); i++) {
-            Unit u = units.get(i);
-            if (u.dead || u.isPlayer || !u.active) {
-                continue;
-            }
-            u.thinkTimer -= dt;
-            if (u.team != Unit.TEAM_WILD) {
-                followerBehaviour(u, dt);
-            } else {
-                wildBehaviour(u, dt);
-            }
-            behaviors.think(u, dt);
-        }
-        for (int i = 0; i < packs.size(); i++) {
-            hunt(packs.get(i), dt);
-            roamPack(packs.get(i), dt);
-        }
-
-        // Movement (with soft separation between creatures)
-        for (int i = 0; i < units.size(); i++) {
-            Unit u = units.get(i);
-            u.sepX = 0;
-            u.sepY = 0;
-            if (!u.dead && u.active) {
-                grid.separate(u, 0.35);
-            }
-        }
-        for (int i = 0; i < units.size(); i++) {
-            Unit u = units.get(i);
-            if (u.dead || !u.active) {
-                continue;
-            }
-            double sp = u.effectiveSpeed() * dt * (u.team == Unit.TEAM_PLAYER ? partySpeedMul : 1);
-            double dx = u.moveX * sp + u.sepX;
-            double dy = u.moveY * sp + u.sepY;
-            if (u.moveX < -0.1) {
-                u.facingLeft = true;
-            } else if (u.moveX > 0.1) {
-                u.facingLeft = false;
-            }
-            double ox = u.x, oy = u.y;
-            if (dx != 0 || dy != 0) {
-                moveWithCollisions(u, dx, dy);
-            }
-            if (u.team == Unit.TEAM_PLAYER) {
-                flight(u, dt);
-            }
-            // 4.14.0: measured velocity, smoothed (a shot aims where its target is heading)
-            double vk = Math.min(1, dt * 10);
-            u.velX += ((u.x - ox) / dt - u.velX) * vk;
-            u.velY += ((u.y - oy) / dt - u.velY) * vk;
-            if (u.moveX != 0 || u.moveY != 0) {
-                u.animTime += dt;
-            }
-            u.moveSpeedMul = 1;
-        }
-
-        boolean[] hutHeal = hutHealingTeams();
-        // Combat and timers
-        for (int i = 0; i < units.size(); i++) {
-            Unit u = units.get(i);
-            if (u.dead || !u.active) {
-                continue;
-            }
-            u.atkTimer -= dt;
-            u.flashTimer -= dt;
-            u.attackAnimTimer -= dt;
-            u.combatTimer += dt;
-            u.hurtTimer += dt;
-            if (u.buffTimer > 0) {
-                u.buffTimer -= dt;
-                if (u.buffTimer <= 0) {
-                    u.buffDmgMul = 1;
-                    u.buffSpeedMul = 1;
-                }
-            }
-            // The shaman heals out of combat, wild creatures always (elites, mini bosses and bosses more out of combat); the
-            // army heals with Rally, tamed healers and at a camp hut
-            if (u.hp < u.maxHp && (u.isPlayer || u.team == Unit.TEAM_WILD)) {
-                double rate = u.isPlayer ? (u.combatTimer > REGEN_DELAY ? REGEN_RATE : 0)
-                        : (u.elite || u.boss) && u.target == null && u.combatTimer > CALM_SECONDS ? CALM_REGEN : FIGHT_REGEN;
-                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * rate * dt);
-            }
-            if (u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] && u.hp < u.maxHp) {
-                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * HUT_HEAL_RATE * dt);
-            }
-            if (u != player) {
-                Unit t = u.target;
-                if (t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t) && hasLineOfSight(u, t)) {
-                    attack(u, t);
-                }
-            }
-        }
-
+        think(dt);
+        move(dt);
+        fight(dt);
         if (mistral != null) {
             mistral.update(dt);
         }
@@ -529,12 +419,131 @@ public class World {
         mode.update(dt);
         flushAdds();
         effects.update(dt);
-
         Unit watched = WATCH_BOT >= 0 && WATCH_BOT < bots.size() ? bots.get(WATCH_BOT).unit : null;
         if (watched != null) {
             camera.follow(watched.x, watched.y, dt);   // dev tests: -Djn.watchBot=<bot index>, the camera follows it
         } else if (player != null) {
             camera.follow(player.x, player.y, dt);
+        }
+    }
+
+    /** The run's clock, night and day; true once a run that ended has shown its end. */
+    private boolean runOver(double dt) {
+        if (ending) {
+            endTimer -= dt;
+            if (endTimer <= 0) {
+                gc.display.runEnded(this);
+            }
+            return endTimer <= 0;
+        }
+        stats.time += dt;
+        stats.maxArmy = Math.max(stats.maxArmy, army.size());
+        int n = isNight() ? 1 : 0;
+        if (n != nightState) {
+            if (nightState >= 0) {
+                mode.onNightChange(n == 1);
+            }
+            nightState = n;
+        }
+        return false;
+    }
+
+    /** Every creature near a simulation centre decides who it fights and where it walks. */
+    private void think(double dt) {
+        countSideDamage();
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.dead || u.isPlayer || !u.active) {
+                continue;
+            }
+            u.thinkTimer -= dt;
+            if (u.team != Unit.TEAM_WILD) {
+                followerBehaviour(u, dt);
+            } else {
+                wild.act(u, dt);
+            }
+            behaviors.think(u, dt);
+        }
+        for (int i = 0; i < packs.size(); i++) {
+            hunt(packs.get(i), dt);
+            roamPack(packs.get(i), dt);
+        }
+    }
+
+    /** Movement, with soft separation between creatures. */
+    private void move(double dt) {
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            u.sepX = 0;
+            u.sepY = 0;
+            if (!u.dead && u.active) {
+                grid.separate(u, 0.35);
+            }
+        }
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (!u.dead && u.active) {
+                move(u, dt);
+            }
+        }
+    }
+
+    private void move(Unit u, double dt) {
+        double sp = u.effectiveSpeed() * dt * (u.team == Unit.TEAM_PLAYER ? partySpeedMul : 1);
+        double dx = u.moveX * sp + u.sepX, dy = u.moveY * sp + u.sepY;
+        if (u.moveX < -0.1) {
+            u.facingLeft = true;
+        } else if (u.moveX > 0.1) {
+            u.facingLeft = false;
+        }
+        double ox = u.x, oy = u.y;
+        if (dx != 0 || dy != 0) {
+            moveWithCollisions(u, dx, dy);
+        }
+        if (u.team == Unit.TEAM_PLAYER) {
+            flight(u, dt);
+        }
+        // 4.14.0: measured velocity, smoothed (a shot aims where its target is heading)
+        double vk = Math.min(1, dt * 10);
+        u.velX += ((u.x - ox) / dt - u.velX) * vk;
+        u.velY += ((u.y - oy) / dt - u.velY) * vk;
+        if (u.moveX != 0 || u.moveY != 0) {
+            u.animTime += dt;
+        }
+        u.moveSpeedMul = 1;
+    }
+
+    /** Timers, healing and attacks. */
+    private void fight(double dt) {
+        boolean[] hutHeal = hutHealingTeams();
+        for (int i = 0; i < units.size(); i++) {
+            Unit u = units.get(i);
+            if (u.dead || !u.active) {
+                continue;
+            }
+            u.tick(dt);
+            if (u.hp < u.maxHp) {
+                heal(u, dt, u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team]);
+            }
+            Unit t = u.target;
+            if (u != player && t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t) && hasLineOfSight(u, t)) {
+                attack(u, t);
+            }
+        }
+    }
+
+    /**
+     * The shaman heals out of combat, wild creatures always (elites, mini bosses and bosses more out of combat); the army heals
+     * with Rally, tamed healers and at a camp hut.
+     */
+    private static void heal(Unit u, double dt, boolean atHut) {
+        if (u.isPlayer || u.team == Unit.TEAM_WILD) {
+            double rate = u.isPlayer ? (u.combatTimer > REGEN_DELAY ? REGEN_RATE : 0)
+                    : (u.elite || u.boss) && u.target == null && u.combatTimer > CALM_SECONDS ? CALM_REGEN : FIGHT_REGEN;
+            u.hp = Math.min(u.maxHp, u.hp + u.maxHp * rate * dt);
+        }
+        if (atHut) {
+            u.hp = Math.min(u.maxHp, u.hp + u.maxHp * HUT_HEAL_RATE * dt);
         }
     }
 
@@ -853,7 +862,7 @@ public class World {
     }
 
     /** The sides the wild creature u notices: every shaman's side but those it ignores. */
-    private int noticedMask(Unit u) {
+    int noticedMask(Unit u) {
         int mask = hostileMask(Unit.TEAM_WILD);
         if (u.pack != null && u.pack.hunting || isHungry(u.pack)) {
             return mask;
@@ -867,220 +876,13 @@ public class World {
     }
 
     /**
-     * Wild animals. Roaming packs walk around behind their leader (see {@link #roamPack}), chase what they can see
-     * up to SIGHT_TILES away with no leash (into other zones too), look for a lost target where they last saw it,
-     * then roam on from there. In Adventure, aggressive species also attack other species' roaming packs they meet
-     * (see {@link #isRival}). A boss and its escort wander around their home and go back to it (healing) when
-     * dragged past their leash.
-     */
-    private void wildBehaviour(Unit u, double dt) {
-        WildPack pack = u.pack;
-        boolean roams = pack != null && pack.roams && !pack.hunting;
-        double homeDist = pack != null ? u.distanceTo(pack.homeX, pack.homeY) : 0;
-        boolean hungry = isHungry(pack);
-
-        if (u.thinkTimer <= 0) {
-            u.thinkTimer = 0.25;
-            if (pack != null && pack.returning) {
-                u.target = null;
-            } else {
-                Unit t = u.target;
-                double chase = (pack != null && pack.hunting) ? HUNT_TILES * ts : (roams ? SIGHT_TILES : CHASE_TILES) * ts;
-                // (a species that became too weak for the one it fights stops too: it would bite it for ever)
-                if (t != null && (t.dead || u.distanceTo(t) > chase || ignores(u, t) || t.team == Unit.TEAM_WILD && ignores(t, u)
-                        || !hasLineOfSight(u, t))) {
-                    t = null;
-                }
-                if (t == null) {
-                    boolean hunting = pack != null && pack.hunting;
-                    // A pack angry at another species only (not at the shaman's side) keeps its usual alertness
-                    boolean angry = pack != null && pack.aggro && pack.angryAtPlayer;
-                    boolean alert = hunting || angry || u.type.aggressive || hungry;
-                    if (alert && !calmed(u)) {
-                        double range = hunting ? HUNT_TILES * ts
-                                : angry ? (roams ? SIGHT_TILES : CHASE_TILES * 0.8) * ts
-                                : pack != null && pack.gaveUp ? FORGET_TILES * ts + 2 * u.radius : AGGRO_TILES * ts;
-                        if (u.boss) {
-                            range *= 1.3;
-                        }
-                        t = nearestVisibleIn(u, range, noticedMask(u), null, 0);
-                    }
-                    if (t == null && pack != null && mode.wildInfighting()
-                            && (roams && (u.type.aggressive || pack.aggro) || pack.prey != null || pack.away && pack.aggro)) {
-                        // Another species' pack nearby: fight it (passive species and guards only once their pack is angry
-                        // or after their prey)
-                        t = nearestRival(u, (pack.aggro || pack.prey != null ? RIVAL_ANGRY_TILES : RIVAL_TILES) * ts);
-                    }
-                    if (t != null && pack != null) {
-                        pack.aggro = true;
-                        if (t.team != Unit.TEAM_WILD && !pack.angryAtPlayer) {
-                            pack.angerAtShaman(time);
-                        }
-                    }
-                } else if (t.team != Unit.TEAM_WILD && !u.inReach(t)) {
-                    // Fight the nearest of the party: switch when another one is clearly closer than the current target
-                    // (the shaman, who often leads and is hit first, is no longer chased through his army)
-                    double dt0 = u.distanceTo(t);
-                    Unit near = nearestVisibleIn(u, dt0, noticedMask(u), null, 0);
-                    if (near != null && near != t && u.distanceTo(near) < dt0 * 0.75 - ts * 0.3) {
-                        t = near;
-                    }
-                }
-                // 4.20.12 (the user, #29: "focus the nearest entity (like other species)"): bosses and mini bosses no
-                // longer cut through the army's weakest creatures first (3.4.2 to 4.20.11), they fight the nearest like
-                // every other creature
-                u.target = t;
-                if (pack != null && pack.angryAtPlayer && !pack.hunting && (!pack.type.boss || pack.away)) {
-                    forgetShaman(u, pack);
-                }
-                if (pack != null && !pack.hunting && !roams && homeDist > (pack.away ? HUNT_AWAY_TILES * ts : pack.leash)) {
-                    // Leash (bosses and their escort): the whole pack goes home and heals
-                    pack.returning = true;
-                    pack.prey = null;
-                    pack.aggro = false;
-                    pack.angryAtPlayer = false;
-                    Unit lead = pack.leader();
-                    pack.returnStart = time;
-                    pack.returnHp = lead != null ? lead.hp / lead.maxHp : 0;
-                    System.out.printf("[LEASH] %s walks home past its leash (%.0f%% health)%n", pack.type.id, pack.returnHp * 100);
-                    for (Unit m : pack.members) {
-                        m.target = null;
-                    }
-                }
-            }
-            if (pack != null && pack.aggro && u.target == null) {
-                // Nobody left to fight nearby (a roaming pack first looks where it last saw its target)
-                boolean anyTarget = false;
-                for (Unit m : pack.members) {
-                    if (m.target != null) {
-                        anyTarget = true;
-                        break;
-                    }
-                }
-                // 4.20.10 (the user, #28 "they should forgot shaman and their army quickly if they abandon fight", then
-                // "as soon as you are too far away from them they forget you"): a pack angry at a shaman's side forgets it
-                // as soon as none of that side is within its chase range, without searching where it last saw it (a pack
-                // fighting another species still searches)
-                if (!anyTarget && !(roams && pack.searchTimer > 0 && !pack.angryAtPlayer)) {
-                    pack.gaveUp |= pack.angryAtPlayer && (!pack.type.boss || pack.away) && !pack.hunting;
-                    pack.aggro = false;
-                    pack.angryAtPlayer = false;
-                }
-            }
-        }
-
-        if (pack != null && pack.returning) {
-            u.moveToward(pack.homeX, pack.homeY);
-            u.moveSpeedMul = 1.2;
-            if (homeDist < ts * 1.5) {
-                boolean allHome = true;
-                for (Unit m : pack.members) {
-                    if (m.distanceTo(pack.homeX, pack.homeY) > ts * 2) {
-                        allHome = false;
-                        break;
-                    }
-                }
-                if (allHome) {
-                    pack.returning = false;
-                    Unit lead = pack.leader();
-                    System.out.printf("[LEASH] %s back at its spot after %.1f s: %.0f%% -> %.0f%% health%n", pack.type.id,
-                            time - pack.returnStart, pack.returnHp * 100, lead != null ? lead.hp / lead.maxHp * 100 : 0);
-                }
-                u.stop();
-            }
-            return;
-        }
-
-        Unit t = u.target;
-        if (t != null && !t.dead) {
-            if (u.inReach(t)) {
-                u.stop();
-                u.facingLeft = t.x < u.x;
-            } else {
-                u.moveToward(t.x, t.y);
-            }
-            return;
-        }
-
-        // Hunters with nobody in sight walk toward the shaman
-        if (pack != null && pack.hunting && player != null && !player.dead) {
-            u.moveToward(player.x, player.y);
-            return;
-        }
-
-        // Hungry: after its prey; a guard that hunted walks back to its spot
-        if (pack != null && pack.prey != null && !pack.aggro) {
-            Unit q = pack.prey.leader();
-            if (q != null) {
-                u.moveToward(q.x, q.y);
-                return;
-            }
-        }
-        if (pack != null && pack.away && !pack.aggro && homeDist > ts * 1.5) {
-            u.moveToward(pack.homeX, pack.homeY);
-            return;
-        }
-
-        if (roams) {
-            if (pack.aggro) {
-                // Lost sight of the target: go where it was last seen
-                if (u.distanceTo(pack.lastSeenX, pack.lastSeenY) > ts * 0.8) {
-                    u.moveToward(pack.lastSeenX, pack.lastSeenY);
-                } else {
-                    u.stop();
-                }
-                return;
-            }
-            if (u == pack.leader()) {
-                if (pack.hasRoamGoal) {
-                    u.moveToward(pack.roamX, pack.roamY);
-                    u.moveSpeedMul = ROAM_SPEED;
-                } else {
-                    u.stop();
-                }
-                return;
-            }
-            if (homeDist > ts * 3.5) {
-                // Keep up with the leader
-                u.moveToward(pack.homeX, pack.homeY);
-                u.moveSpeedMul = pack.hasRoamGoal ? ROAM_SPEED * 1.6 : 0.7;
-                return;
-            }
-        }
-
-        // Wander around home (a roaming pack's home is its leader)
-        u.wanderTimer -= dt;
-        if (u.wanderTimer <= 0) {
-            u.wanderTimer = 2 + Math.random() * 4;
-            if (Math.random() < 0.35) {
-                u.hasGoal = false;
-            } else {
-                double angle = Math.random() * Math.PI * 2;
-                double r = Math.random() * ts * 3;
-                double hx = pack != null ? pack.homeX : u.homeX;
-                double hy = pack != null ? pack.homeY : u.homeY;
-                u.goalX = hx + Math.cos(angle) * r;
-                u.goalY = hy + Math.sin(angle) * r;
-                u.hasGoal = true;
-            }
-        }
-        if (u.hasGoal && u.distanceTo(u.goalX, u.goalY) > ts * 0.3) {
-            u.moveToward(u.goalX, u.goalY);
-            u.moveSpeedMul = 0.45;
-        } else {
-            u.hasGoal = false;
-            u.stop();
-        }
-    }
-
-    /**
      * Packs give up a chase quickly (4.20.26, the user, #28: "they should forget you sooner : 2 tiles away is fine"): once one
      * of a shaman's side has been within FORGET_TILES of the attack reach of a member, the pack forgets that side as soon as
      * all of it is farther than that from every member (before, while the pack comes at what it noticed or at who hit it,
      * farther than AGGRO_TILES + FORGET_TILES). It then ignores that side until attacked or within FORGET_TILES of it.
      * Bosses, mini bosses and their escorts keep their leash, Endless waves hunt. Called by each member when it thinks.
      */
-    private void forgetShaman(Unit u, WildPack pack) {
+    void forgetShaman(Unit u, WildPack pack) {
         Unit t = u.target;
         if (t != null && t.team != Unit.TEAM_WILD) {
             double d = u.distanceTo(t);
@@ -1110,7 +912,7 @@ public class World {
      * straight line it can walk) and rests a few seconds in between; an angry pack remembers where it last saw its
      * target and looks for it SEARCH_SECONDS.
      */
-    private void roamPack(WildPack pack, double dt) {
+    void roamPack(WildPack pack, double dt) {
         if (!pack.roams || pack.hunting) {
             return;
         }
@@ -1373,7 +1175,7 @@ public class World {
     }
 
     /** Nearest rival (see {@link #isRival}) within range that can be seen; not one that ignores it or that it ignores. */
-    private Unit nearestRival(Unit from, double range) {
+    Unit nearestRival(Unit from, double range) {
         grid.query(from.x, from.y, range, Unit.TEAM_WILD, scratch);
         Unit best = null;
         double bestD = Double.MAX_VALUE;
@@ -1541,23 +1343,12 @@ public class World {
     }
 
     public void damage(Unit victim, double amount, Unit attacker) {
-        if (victim.dead) {
+        if (victim.dead || victim == player && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)
+                || victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {   // a bot shaman dashing (4.11.0)
             return;
-        }
-        if (victim == player && (dashTimer > 0 || com.example.app.debug.DebugFlags.god)) {
-            return;
-        }
-        if (victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {
-            return;    // a bot shaman dashing (4.11.0)
         }
         victim.hp -= amount;
-        if (!Shown.is("show.damage_numbers", this)) {
-            // 4.20.45 (the user): no damage value in play, dealt or taken, only with the debug mode's F10 (5.3.1: by default, ui.properties)
-        } else if (victim == player) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Text.num(amount), DMG_TAKEN);
-        } else if (attacker != null && attacker == player) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Text.num(amount), DMG_DEALT);
-        }
+        showDamage(victim, amount, attacker);
         victim.flashTimer = 0.1;
         victim.combatTimer = 0;
         victim.hurtTimer = 0;
@@ -1565,6 +1356,36 @@ public class World {
         if (attacker != null) {
             attacker.combatTimer = 0;
         }
+        answer(victim, attacker);
+        if (victim.hp > 0) {
+            return;
+        }
+        if (!victim.reborn && victim.team == Unit.TEAM_WILD && victim.type != null && victim.type.isLegend()) {
+            rebirth(victim);
+            return;
+        }
+        victim.dead = true;
+        victim.killer = attacker;
+        deaths.add(victim);
+    }
+
+    /**
+     * 4.20.45 (the user): no damage value in play, dealt or taken, only with the debug mode's F10 (5.3.1: by default,
+     * ui.properties).
+     */
+    private void showDamage(Unit victim, double amount, Unit attacker) {
+        if (!Shown.is("show.damage_numbers", this)) {
+            return;
+        }
+        if (victim == player) {
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Text.num(amount), DMG_TAKEN);
+        } else if (attacker != null && attacker == player) {
+            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Text.num(amount), DMG_DEALT);
+        }
+    }
+
+    /** A hit is answered: its pack gets angry, its side becomes hostile, and it fights back when it had no target. */
+    private void answer(Unit victim, Unit attacker) {
         boolean ignored = attacker != null && ignores(victim, attacker);
         if (victim.team == Unit.TEAM_WILD && victim.pack != null && !victim.pack.returning && !ignored) {
             victim.pack.aggro = true;
@@ -1578,22 +1399,17 @@ public class World {
         if (victim.target == null && attacker != null && !victim.isPlayer && !ignored && mayFight(victim, attacker)) {
             victim.target = attacker;
         }
-        if (victim.hp <= 0 && !victim.reborn && victim.team == Unit.TEAM_WILD && victim.type != null && victim.type.isLegend()) {
-            // The Ashborn Phoenix rises from its ashes once per fight, at half health, in a burst of flames
-            victim.reborn = true;
-            victim.hp = victim.maxHp * Phoenix.REBIRTH_HP;
-            victim.poisonTime = 0;
-            effects.text(victim.x, victim.y - victim.px, "Reborn from its ashes!", Rgb.of(255, 170, 60), Effects.LARGE, 2.5);
-            effects.ring(victim.x, victim.y, 12, ts * 4, Rgb.of(255, 120, 30), 1.0);
-            behaviors.flameNova(victim);
-            System.out.printf("[PHOENIX] rebirth at %.0f health (t=%.0f s)%n", victim.hp, stats.time);
-            return;
-        }
-        if (victim.hp <= 0) {
-            victim.dead = true;
-            victim.killer = attacker;
-            deaths.add(victim);
-        }
+    }
+
+    /** The Ashborn Phoenix rises from its ashes once per fight, at half health, in a burst of flames. */
+    private void rebirth(Unit phoenix) {
+        phoenix.reborn = true;
+        phoenix.hp = phoenix.maxHp * Phoenix.REBIRTH_HP;
+        phoenix.poisonTime = 0;
+        effects.text(phoenix.x, phoenix.y - phoenix.px, "Reborn from its ashes!", Rgb.of(255, 170, 60), Effects.LARGE, 2.5);
+        effects.ring(phoenix.x, phoenix.y, 12, ts * 4, Rgb.of(255, 120, 30), 1.0);
+        behaviors.flameNova(phoenix);
+        System.out.printf("[PHOENIX] rebirth at %.0f health (t=%.0f s)%n", phoenix.hp, stats.time);
     }
 
     /** Wild creatures killed by another species this run (debug log). */
@@ -2089,7 +1905,7 @@ public class World {
         return false;
     }
 
-    private boolean calmed(Unit u) {
+    boolean calmed(Unit u) {
         return calmTimer > 0 && !u.boss && (u.pack == null || !u.pack.angryAtPlayer);
     }
 

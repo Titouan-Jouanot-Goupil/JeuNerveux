@@ -4,6 +4,7 @@ import com.example.app.core.Rgb;
 import com.example.app.game.Abilities;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
+import com.example.app.game.Merchants;
 import com.example.app.game.Progression;
 import com.example.app.game.Unit;
 import com.example.app.game.WildPack;
@@ -11,7 +12,6 @@ import com.example.app.game.World;
 import com.example.app.world.WorldInfo;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 
 /**
  * The real-time player of a bot shaman (while it is near the player), grown out of the debug autopilot: every
@@ -44,67 +44,19 @@ public final class BotBrain {
     static double LIVE_FIGHT_RATIO = Double.parseDouble(System.getProperty("jn.liveRatio", "0.6"));
     /** Fights against a calm passive pack with no neighbour, its army healthy (4.11.1). */
     static double PASSIVE_FIGHT_RATIO = Double.parseDouble(System.getProperty("jn.passiveRatio", "0.65"));
-    private static final int NAV_R = 40, NAV_N = NAV_R * 2 + 1;
-    /**
-     * 4.14.1: a goal further than ROAD_TILES is walked to along the zone's road (aiming ROAD_AHEAD tiles ahead on it)
-     * when the road is at most ROAD_RATIO times the straight distance, or once it got no closer walking straight for
-     * ROAD_STUCK seconds. Every far goal by road slowed zone 1 by 20 min (open ground: straight is shorter); never by
-     * road, bots stood against the walls of zones 3 and 4; straight unless stuck, zone 3 cost a death more a bot.
-     */
-    static final double ROAD_TILES = Double.parseDouble(System.getProperty("jn.roadTiles", "20")), ROAD_AHEAD = 12,
-            ROAD_STUCK = Double.parseDouble(System.getProperty("jn.roadStuck", "10")),
-            ROAD_RATIO = Double.parseDouble(System.getProperty("jn.roadRatio", "1.3"));
-    /** The far goal it is walking to, its best distance to it so far (px) and how long since it got a tile closer. */
-    private double trackX = Double.NaN, trackY, trackBest, trackStuck, trackT;
-    /** That goal is walked to by road from the start (the road is at most ROAD_RATIO times the straight way). */
-    private boolean trackRoad;
-    /** The goal it got stuck walking straight to: it takes the road to it (and near it) from then on. */
-    private double roadGoalX = Double.NaN, roadGoalY;
-    /**
-     * 4.14.2: stuck on the road walk too (ROAD_STUCK seconds more), it searches a path to its goal over up to PATH_R
-     * tiles around it and follows it: a bot 58 tiles off the road in a pocket of zone 3 stood 4 hours against a wall
-     * (the road waypoint it aimed at was outside the 40-tile path search; its camp: 76 tiles straight, 310 by the way
-     * out of the pocket, found with 80 tiles of margin, not 40). `jn.longPath=false` turns it off.
-     */
-    static final boolean LONG_PATH = Boolean.parseBoolean(System.getProperty("jn.longPath", "true"));
-    /**
-     * 4.18.1: elite spots stand 40-60 tiles off the road, past packs it keeps away from; this many stuck spells in a
-     * row (10 s each, about a minute) on the way to one and it leaves that elite for SPOT_BLOCKED_WAIT seconds instead
-     * of standing there (two bots of 48 stood 10-15 minutes that way).
-     */
-    static final int BLOCKED_SPELLS = 6;
-    static final double SPOT_BLOCKED_WAIT = 300;
-    private int blockedSpells;
-    private double blockedX = Double.NaN, blockedY, blockedGoalX = Double.NaN, blockedGoalY;
-    private static final int PATH_R = 200, PATH_MARGIN = 80, PATH_STILL = 6;
-    /**
-     * 4.20.21: no way found in that box, it searches again over the box around both plus this many tiles, however far:
-     * the Goblin Chief stands behind a lake (71 tiles straight, the way round goes 160 tiles south first) and the bay
-     * west of zone 2 lies 500 tiles from its camp. Bots stood on those shores for a third of their time in zone 2, and
-     * none of the 192 in the tests before this fought the Goblin Chief.
-     */
-    private static final int PATH_WIDE = 300;
-    /** Where it stood when its last ROAD_STUCK seconds without a gain began (stood still: within PATH_STILL tiles). */
-    private double spellX, spellY;
-    /** That path: tile col, row pairs from where it stood to its goal (or the closest point it could reach). */
-    private int[] pathCells;
-    private int pathIdx;
-    private double pathGoalX = Double.NaN, pathGoalY;
     /**
      * 5.4.13 (GitHub #51): astray in a zone it has not earned, the point inside its own zone it walks back to (NaN: not
      * astray, or no way back found), and when it searches again (every BACK_SEARCH s, or once it is there).
      */
     private double backX = Double.NaN, backY, backAt;
     static final double BACK_SEARCH = 10;
+    /** An elite whose every way is blocked (BotWalk.blockedNear) is left for that long, seconds. */
+    static final double SPOT_BLOCKED_WAIT = 300;
 
     private final BotShaman b;
-    private final int[] navPrev = new int[NAV_N * NAV_N];
-    private final int[] navQueue = new int[NAV_N * NAV_N];
-    private double thinkTimer, lairWait, stuckTimer, lastX, lastY;
-    /** Current goal point (world pixels) and how close to get; NaN when none. */
-    public double goalX = Double.NaN, goalY;
-    private double goalRange;
-    private double[] step;
+    private double thinkTimer, lairWait;
+    final BotWalk walk;
+    private final BotDodge dodge;
     private WildPack prey;
     /** 5.4.18: the prey it stands by with no fight, since when. */
     private WildPack stallPrey;
@@ -123,17 +75,17 @@ public final class BotBrain {
     static final double PREY_TILES = 28, PREY_KEEP_TILES = 32;
 
     /** Waits at an empty lair; true (and logged) once it gives up. */
-    private boolean lairCheck(BotShaman b, AnimalType guard) {
+    private boolean lairGivenUp(AnimalType guard) {
         lairWait += THINK;
         if (lairWait <= LAIR_GIVE_UP) {
             return false;
         }
         lairWait = 0;
-        lairLog(b, guard, "not there after " + Math.round(LAIR_GIVE_UP) + " s, back in " + Math.round(LAIR_RETRY) + " s");
+        lairLog(guard, "not there after " + Math.round(LAIR_GIVE_UP) + " s, back in " + Math.round(LAIR_RETRY) + " s");
         return true;
     }
 
-    private void lairLog(BotShaman b, AnimalType guard, String what) {
+    private void lairLog(AnimalType guard, String what) {
         System.out.printf("[BOT] %s at the lair of %s: %s%n", b.name, guard == null ? "?" : guard.displayName, what);
     }
     /** Its creatures and heroes at its last thought (4.11.1: a rival that wipes them out beats it). */
@@ -141,18 +93,29 @@ public final class BotBrain {
     private boolean resting;
     private double lastCall = -99;
     private double traceT;
+    private static final int BOT_TRACE = Integer.getInteger("jn.botTrace", -1);
 
     BotBrain(BotShaman b) {
         this.b = b;
+        walk = new BotWalk(b);
+        dodge = new BotDodge(b);
+    }
+
+    /** Its goal point (world pixels, NaN: none), for the debug overlay. */
+    public double goalX() {
+        return walk.goalX;
+    }
+
+    public double goalY() {
+        return walk.goalY;
     }
 
     public void reset() {
-        goalX = Double.NaN;
+        walk.stay();
         sacrifice = false;
         sacrificePack = null;
         noSacrificeUntil = b.w.time + BotShaman.RESPAWN_SECONDS + SACRIFICE_PAUSE;
         prey = null;
-        step = null;
         lairWait = 0;
     }
 
@@ -173,9 +136,15 @@ public final class BotBrain {
             thinkTimer = THINK;
             think(w, u);
         }
-        move(w, u, dt);
-        if (DODGE && !sacrifice) {
-            dodge(w, u);
+        if (b.dashTimer > 0) {
+            b.dashTimer -= dt;
+            u.moveSpeedMul *= 3.2;
+            walk.step(w, u, dt);
+        } else if (!kite(w, u)) {
+            walk.step(w, u, dt);
+        }
+        if (BotDodge.DODGE && !sacrifice) {
+            dodge.dodge(w, u);
         }
     }
 
@@ -249,8 +218,8 @@ public final class BotBrain {
             sacrifice = false;
             return false;
         }
-        avoidCount = 0;
-        setGoal(target.x, target.y, 0, "dying to reach its camp");
+        walk.avoidCount = 0;
+        go(target.x, target.y, 0, Act.DIE, null);
         return true;
     }
 
@@ -296,80 +265,8 @@ public final class BotBrain {
     static final double CAMP_TILES = Double.parseDouble(System.getProperty("jn.campTiles", "70"));
     static final double CAMP_EVERY = Double.parseDouble(System.getProperty("jn.campEvery", "720"));
 
-    // ------------------------------------------------------------------ dodging shots (4.14.0)
-
-    /** Its shaman steps aside from foe shots, which fly straight since 4.14.0 (-Djn.dodge=false to test without). */
-    static final boolean DODGE = !"false".equals(System.getProperty("jn.dodge"));
-    /** Shots looked at: within this many tiles, and their course over the next DODGE_HORIZON seconds. */
-    private static final double DODGE_TILES = 7, DODGE_HORIZON = 0.9;
-    /** Extra room kept from a shot's path, in tiles. */
-    private static final double DODGE_MARGIN = 0.25;
-    private static final int DODGE_DIRS = 16;
-    private final ArrayList<com.example.app.game.Projectile> shots = new ArrayList<>();
-    public int dodges;
-
-    /**
-     * When a foe shot would hit its shaman on its way this frame, it takes the way (16 directions at full speed, or
-     * standing still) that the fewest shots would hit, the closest to its way on a tie. Shots fly straight: their course
-     * and its shaman's are straight lines over the next moment, so each check is a closest approach.
-     */
-    private void dodge(World w, Unit u) {
-        int bit = 1 << b.team;
-        double ts = w.ts, bodyY = u.y - u.px * 0.35, near = ts * DODGE_TILES;
-        shots.clear();
-        for (com.example.app.game.Projectile p : w.behaviors.projectiles) {
-            if (!p.heal && (w.hostileMask(p.team) & bit) != 0 && Math.abs(p.x - u.x) < near && Math.abs(p.y - bodyY) < near) {
-                shots.add(p);
-            }
-        }
-        if (shots.isEmpty()) {
-            return;
-        }
-        double speed = u.speed * u.buffSpeedMul;
-        double cur = shotDamage(u, bodyY, u.moveX * speed * u.moveSpeedMul, u.moveY * speed * u.moveSpeedMul, ts);
-        if (cur <= 0) {
-            return;
-        }
-        double bestX = 0, bestY = 0, best = shotDamage(u, bodyY, 0, 0, ts) * 1000;
-        for (int k = 0; k < DODGE_DIRS; k++) {
-            double a = Math.PI * 2 * k / DODGE_DIRS, dx = Math.cos(a), dy = Math.sin(a);
-            if (w.isBlocked(u.x + dx * ts * 0.45, u.y + dy * ts * 0.45, u)) {
-                continue;
-            }
-            double s = shotDamage(u, bodyY, dx * speed, dy * speed, ts) * 1000 - (dx * u.moveX + dy * u.moveY);
-            if (s < best) {
-                best = s;
-                bestX = dx;
-                bestY = dy;
-            }
-        }
-        if (best >= cur * 1000) {
-            return;
-        }
-        u.moveX = bestX;
-        u.moveY = bestY;
-        u.moveSpeedMul = Math.max(1, u.moveSpeedMul);
-        dodges++;
-    }
-
-    /** Damage of the shots that would hit its shaman moving at (vx, vy) over the next DODGE_HORIZON seconds. */
-    private double shotDamage(Unit u, double bodyY, double vx, double vy, double ts) {
-        double sum = 0;
-        for (com.example.app.game.Projectile p : shots) {
-            double rx = p.x - u.x, ry = p.y - bodyY, wx = p.vx - vx, wy = p.vy - vy;
-            double w2 = wx * wx + wy * wy;
-            double t = w2 < 1e-6 ? 0 : Math.max(0, Math.min(Math.min(p.life, DODGE_HORIZON), -(rx * wx + ry * wy) / w2));
-            double hx = rx + wx * t, hy = ry + wy * t;
-            double r = Math.max(u.radius + p.radius + 6, ts * 0.45) + ts * DODGE_MARGIN;
-            if (hx * hx + hy * hy < r * r) {
-                sum += p.damage;
-            }
-        }
-        return sum;
-    }
-
     // Test log (autopilot only): one [FIGHT] line per fight with what it predicted and what it cost
-    private static final boolean FIGHT_LOG = System.getProperty("jn.autopilot") != null;
+    static final boolean FIGHT_LOG = System.getProperty("jn.autopilot") != null;
     private boolean fightOn;
     private int fightQuiet, fK, fT, fL, fA;
     private double fT0, fHp, fRatio;
@@ -439,99 +336,151 @@ public final class BotBrain {
         lastArmy = now;
     }
 
+    /** What it does until its next thought: the first of these that applies, the most urgent first. */
     private void think(World w, Unit u) {
-        int ts = w.ts;
         if (FIGHT_LOG) {
             fightLog(w, u);
         }
         WildPack danger = dangerousPack(w, u);
         armyFell(w, u);
-        // 4.16.0: the [LUCK] log of its fights with its zone's elites, mini bosses and boss
+        noteSpecialFight(w, u);
+        if (sacrifice && sacrificeStep(w, u)) {
+            return;
+        }
+        trace(w, u);
+        if (flee(w, u) || stepBack(w, u) || avoidShaman(w, u) || fallBack(w, u)) {
+            useAbilities(w, u);
+            return;
+        }
+        if (keepAway(w, u, danger)) {
+            return;
+        }
+        useAbilities(w, u);
+        if (fight(w, u) || attackShaman(w, u)) {
+            return;
+        }
+        Unit ally = w.diplomacy.shamanUnit(w.diplomacy.following(b));
+        if (ally != null && helpAlly(w, u, ally) || walkBack(w, u, ally != null) || visitCamp(w, u) || visitShop(w, u)
+                || goToBoss(w, u) || goToMiniBoss(w, u) || goToElite(w, u) || goToNextZone(w) || rest(w, u) || goBackToFarm(w)) {
+            return;
+        }
+        huntOrRoam(w, u);
+    }
+
+    /** 4.16.0: the [LUCK] log of its fights with its zone's elites, mini bosses and boss. */
+    private void noteSpecialFight(World w, Unit u) {
         b.checkLuck(THINK);
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l != null && p.aggro && (l.type.isElite() || l.boss) && !l.type.isLegend() && l.type.zone == b.zone && l.distanceTo(u) < ts * 7) {
+            if (l != null && p.aggro && (l.type.isElite() || l.boss) && !l.type.isLegend() && l.type.zone == b.zone && l.distanceTo(u) < w.ts * 7) {
                 b.noteSpecialFight(l);
                 break;
             }
         }
-        if (sacrifice && sacrificeStep(w, u)) {
+    }
+
+    /** Test log: -Djn.botTrace=<bot index>, every second (every thought under 60% health). */
+    private void trace(World w, Unit u) {
+        if (BOT_TRACE != b.index || (traceT -= THINK) > 0 && u.hpRatio() >= 0.6) {
             return;
         }
-        if (Integer.getInteger("jn.botTrace", -1) == b.index && ((traceT -= THINK) <= 0 || u.hpRatio() < 0.6)) { // test log: -Djn.botTrace=<bot index>, every second (every thought under 60% health)
-            traceT = 1;
-            Unit tn = w.nearestFoe(u, ts * 12, w.hostileMask(b.team), null, 0);
-            System.out.printf(java.util.Locale.ROOT, "[TRACE] t=%.1f %s pos=%.1f,%.1f goal=%.1f,%.1f hp=%.2f army=%d ah=%.2f threat=%.2f near=%s@%.1f side=%.0fx%.0f%n", w.time, b.goal, u.x / ts, u.y / ts, goalX / ts, goalY / ts, u.hpRatio(),
-                    b.army.minions.size(), armyHealth(), threatRatio(w, u), tn == null ? "-" : tn.type == null ? "shaman" : tn.type.id,
-                    tn == null ? 0 : tn.distanceTo(u) / ts, b.side()[0], b.side()[1]);
+        traceT = 1;
+        int ts = w.ts;
+        Unit tn = w.nearestFoe(u, ts * 12, w.hostileMask(b.team), null, 0);
+        System.out.printf(java.util.Locale.ROOT, "[TRACE] t=%.1f %s pos=%.1f,%.1f goal=%.1f,%.1f hp=%.2f army=%d ah=%.2f threat=%.2f near=%s@%.1f side=%.0fx%.0f%n", w.time, b.goal, u.x / ts, u.y / ts, walk.goalX / ts, walk.goalY / ts, u.hpRatio(),
+                b.army.minions.size(), armyHealth(), threatRatio(w, u), tn == null ? "-" : tn.type == null ? "shaman" : tn.type.id,
+                tn == null ? 0 : tn.distanceTo(u) / ts, b.side()[0], b.side()[1]);
+    }
+
+    /** Badly hurt: a potion, else away from what is close. */
+    private boolean flee(World w, Unit u) {
+        if (u.hpRatio() >= 0.35) {
+            return false;
         }
-        // 1. Survive
-        if (u.hpRatio() < 0.35) {
-            if (b.potions > 0) {
-                b.potions--;
-                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
-                w.effects.ring(u.x, u.y, 4, ts * 1.2, Rgb.of(120, 255, 150), 0.4);
-            } else {
-                Unit threat = w.nearestFoe(u, ts * 8, w.hostileMask(b.team), null, 0);
-                if (threat != null) {
-                    retreat(w, u, "fleeing");
-                    useAbilities(w, u);
-                    return;
-                }
-            }
+        if (b.potions > 0) {
+            b.potions--;
+            u.hp = Math.min(u.maxHp, u.hp + u.maxHp * 0.4);
+            w.effects.ring(u.x, u.y, 4, w.ts * 1.2, Rgb.of(120, 255, 150), 0.4);
+            return false;
         }
-        // Hit while its army fights (4.11.1): its shaman steps back behind its creatures before it is in danger. A
-        // level 1-2 shaman has 100 health: two sparrows or bees kill it in a few seconds, even in a fight it wins.
-        boolean armed = !b.army.minions.isEmpty() || !b.army.heroes.isEmpty();
-        double incoming = incomingDps(w, u);
-        double tr = threatRatio(w, u);
-        if (armed && incoming > 0 && (u.hp / incoming < 6 || u.hpRatio() < 0.6)) {
-            double[] p = behindArmy(w, u);
-            if (p != null) {
-                if (u.hp / incoming < 1.5 && b.dashCooldown <= 0) {
-                    dash(w, u);
-                }
-                setGoal(p[0], p[1], ts * 0.4, "stepping back");
-                useAbilities(w, u);
-                return;
-            }
+        if (w.nearestFoe(u, w.ts * 8, w.hostileMask(b.team), null, 0) == null) {
+            return false;
         }
-        // A kind bot keeps away from whoever attacked it
-        Diplomacy dip = w.diplomacy;
-        int avoid = dip.avoiding(b);
-        if (avoid >= 0) {
-            double[] p = dip.position(avoid);
-            double ax = u.x - p[0], ay = u.y - p[1], ad = Math.max(1, Math.hypot(ax, ay));
-            setGoal(u.x + ax / ad * ts * 8, u.y + ay / ad * ts * 8, ts * 0.5, "avoiding " + dip.name(avoid));
-            useAbilities(w, u);
-            return;
+        retreat(w, u, Act.FLEE, null);
+        return true;
+    }
+
+    /**
+     * Hit while its army fights (4.11.1): its shaman steps back behind its creatures before it is in danger. A level 1-2
+     * shaman has 100 health: two sparrows or bees kill it in a few seconds, even in a fight it wins.
+     */
+    private boolean stepBack(World w, Unit u) {
+        double incoming = alone() ? 0 : incomingDps(w, u);
+        if (incoming <= 0 || u.hp / incoming >= 6 && u.hpRatio() >= 0.6) {
+            return false;
         }
-        // Outmatched: what is close and hostile would beat it (4.11.0: the fight ratio, with a margin over the hunts
-        // it picks so a hunt never turns into a retreat), so it falls back to its camp
-        boolean alone = b.army.minions.isEmpty() && b.army.heroes.isEmpty();
-        // 4.11.1: only when its creatures can outrun what is after them (or it is alone): slow creatures falling back
-        // are caught and die without hitting back, so they fight on (its shaman steps back, and runs once they fall)
-        // 4.17.0: not in a special fight it chose at fair odds while its army stands (it fights it out like a player)
-        if (tr > RETREAT_RATIO && (alone || tr > 3 || armyOutruns(w, u)) && (alone || !b.committed())) {
-            retreat(w, u, "retreating");
-            useAbilities(w, u);
-            return;
+        double[] p = behindArmy(w, u);
+        if (p == null) {
+            return false;
         }
-        // An aggressive pack it cannot beat is close: it keeps away before the pack notices it (5 tiles)
-        if (danger != null && (alone || !armyEngaged() && fightFoe(w, u) == null)) {
-            if (alone) {
-                // Alone it runs for its camp (roaming packs keep out of the camp area) and dashes when caught
-                retreat(w, u, "avoiding " + danger.type.displayName);
-                return;
-            }
+        if (u.hp / incoming < 1.5 && b.dashCooldown <= 0) {
+            dash(w, u);
+        }
+        go(p[0], p[1], w.ts * 0.4, Act.STEP_BACK, null);
+        return true;
+    }
+
+    /** A kind bot keeps away from whoever attacked it. */
+    private boolean avoidShaman(World w, Unit u) {
+        int avoid = w.diplomacy.avoiding(b), ts = w.ts;
+        if (avoid < 0) {
+            return false;
+        }
+        double[] p = w.diplomacy.position(avoid);
+        double ax = u.x - p[0], ay = u.y - p[1], ad = Math.max(1, Math.hypot(ax, ay));
+        go(u.x + ax / ad * ts * 8, u.y + ay / ad * ts * 8, ts * 0.5, Act.AVOID, w.diplomacy.name(avoid));
+        return true;
+    }
+
+    /**
+     * Outmatched: what is close and hostile would beat it (4.11.0: the fight ratio, with a margin over the hunts it picks so
+     * a hunt never turns into a retreat), so it falls back to its camp. 4.11.1: only when its creatures can outrun what is
+     * after them (or it is alone): slow creatures falling back are caught and die without hitting back, so they fight on
+     * (its shaman steps back, and runs once they fall). 4.17.0: not in a special fight it chose at fair odds while its army
+     * stands (it fights it out like a player).
+     */
+    private boolean fallBack(World w, Unit u) {
+        double threat = threatRatio(w, u);
+        boolean alone = alone();
+        if (threat <= RETREAT_RATIO || !(alone || threat > 3 || armyOutruns(w, u)) || !alone && b.committed()) {
+            return false;
+        }
+        retreat(w, u, Act.RETREAT, null);
+        return true;
+    }
+
+    /** An aggressive pack it cannot beat is close: it keeps away before the pack notices it (5 tiles). */
+    private boolean keepAway(World w, Unit u, WildPack danger) {
+        if (danger == null || !alone() && (armyEngaged() || fightFoe(w, u) != null)) {
+            return false;
+        }
+        if (alone()) {
+            // Alone it runs for its camp (roaming packs keep out of the camp area) and dashes when caught
+            retreat(w, u, Act.AVOID, danger.type.displayName);
+        } else {
             double[] e = escapePoint(w, u);
-            setGoal(e[0], e[1], ts * 0.5, "avoiding " + danger.type.displayName);
-            return;
+            go(e[0], e[1], w.ts * 0.5, Act.AVOID, danger.type.displayName);
         }
-        useAbilities(w, u);
-        // Already fighting near its shaman: stay in the fight
-        // 4.11.1: the foe its creatures fight (or that hit them in the last 3 s) wherever it is, so its shaman never walks
-        // off mid-fight (to its camp, to the next hunt): its creatures are leashed after it and die from behind
+        return true;
+    }
+
+    /**
+     * Already fighting near its shaman: it stays in the fight. 4.11.1: the foe its creatures fight (or that hit them in the
+     * last 3 s) wherever it is, so its shaman never walks off mid-fight (to its camp, to the next hunt): its creatures are
+     * leashed after it and die from behind.
+     */
+    private boolean fight(World w, Unit u) {
+        int ts = w.ts;
         Unit near = fightFoe(w, u);
         if (near == null && armyEngaged()) {
             near = w.nearestFoe(u, ts * 8, w.hostileMask(b.team), null, 0);   // 8 tiles (was 5), its creatures fight up to 8.5 tiles from it
@@ -539,333 +488,393 @@ public final class BotBrain {
                 near = null;
             }
         }
-        if (near != null && futile(w, near)) {
-            if (FIGHT_LOG) {
-                System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: not hurt for %.0f s, out of reach%n",
-                        b.name, w.time, near.type != null ? near.type.displayName : "a shaman", (int) (near.x / ts), (int) (near.y / ts), FUTILE_S);
-            }
-            near = null;
+        if (near == null) {
+            return false;
         }
-        if (near != null) {
-            // With an army its shaman stays just behind it (the way a player plays), alone it fights in reach.
-            // 4.11.1: half a tile behind its reach (was 2.5 tiles), so its whole army is in reach of the foe: creatures
-            // engage hostiles within 5.5 tiles of themselves and its rear ranks stood out of the fight. Hurt, 2 tiles.
-            double stand = alone ? u.reach : u.reach + ts * (u.hpRatio() > 0.7 ? STAND_TILES : STAND_HURT_TILES);
-            setGoal(near.x, near.y, stand, "fighting");
-            return;
+        if (futile(w, near)) {
+            leavesLog(w, near, "not hurt");
+            return false;
         }
-        // A rival shaman it attacks, challenged, holds a grudge against, or its employer's enemy: after its shaman
+        // With an army its shaman stays just behind it (the way a player plays), alone it fights in reach.
+        // 4.11.1: half a tile behind its reach (was 2.5 tiles), so its whole army is in reach of the foe: creatures
+        // engage hostiles within 5.5 tiles of themselves and its rear ranks stood out of the fight. Hurt, 2 tiles.
+        go(near.x, near.y, alone() ? u.reach : u.reach + ts * (u.hpRatio() > 0.7 ? STAND_TILES : STAND_HURT_TILES), Act.FIGHT, null);
+        return true;
+    }
+
+    private void leavesLog(World w, Unit foe, String why) {
+        if (FIGHT_LOG) {
+            System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: %s for %.0f s, out of reach%n",
+                    b.name, w.time, foe.type != null ? foe.type.displayName : "a shaman", (int) (foe.x / w.ts), (int) (foe.y / w.ts), why, FUTILE_S);
+        }
+    }
+
+    /**
+     * A rival shaman it attacks, challenged, holds a grudge against, or its employer's enemy: after its shaman. 4.11.1: only
+     * with creatures and about its foe's power (it rebuilds first; close by it still defends itself).
+     */
+    private boolean attackShaman(World w, Unit u) {
+        Diplomacy dip = w.diplomacy;
         int foe = dip.huntTarget(b);
-        Unit foeUnit = foe >= 0 ? dip.shamanUnit(foe) : null;
-        // 4.11.1: only with creatures and about its foe's power (it rebuilds first; close by it still defends itself)
-        boolean able = !b.army.minions.isEmpty() && (b.power() >= dip.power(foe) * 0.8 || foeUnit != null && foeUnit.distanceTo(u) < ts * 4);
-        if (foeUnit != null && foeUnit.distanceTo(u) < ts * 40 && able) {
-            setGoal(foeUnit.x, foeUnit.y, u.reach * 0.9, "attacking " + dip.name(foe));
-            return;
+        Unit f = dip.shamanUnit(foe);
+        if (f == null || f.distanceTo(u) >= w.ts * 40 || b.army.minions.isEmpty() || b.power() < dip.power(foe) * 0.8 && f.distanceTo(u) >= w.ts * 4) {
+            return false;
         }
-        // An ally of the player stays close to him and fights at his side
-        int lead = dip.following(b);
-        Unit ally = lead >= 0 ? dip.shamanUnit(lead) : null;
-        if (ally != null) {
-            Unit foeNear = w.nearestFoe(ally, ts * 7, w.hostileMask(b.team), null, 0);
-            if (foeNear != null) {
-                setGoal(foeNear.x, foeNear.y, u.reach, "helping " + dip.name(lead));
-                return;
-            }
-            if (ally.distanceTo(u) > ts * 5) {
-                setGoal(ally.x, ally.y, ts * 3, "following " + dip.name(lead));
-                return;
-            }
+        go(f.x, f.y, u.reach * 0.9, Act.ATTACK, dip.name(foe));
+        return true;
+    }
+
+    /** An ally of the player stays close to him and fights at his side. */
+    private boolean helpAlly(World w, Unit u, Unit ally) {
+        int ts = w.ts;
+        String name = w.diplomacy.name(w.diplomacy.following(b));
+        Unit foe = w.nearestFoe(ally, ts * 7, w.hostileMask(b.team), null, 0);
+        if (foe != null) {
+            go(foe.x, foe.y, u.reach, Act.HELP, name);
+            return true;
         }
-        // 1d. Astray (5.4.13, GitHub #51, the user: « they want to go to the mole ground but wander in zone 3 instead »): in a
-        // zone it has not earned (past a side gate the player opened, after a chase) it walks back to its own zone by the
-        // shortest way before anything else. It only logged « walks back »: the road, one chain through every zone, took it
-        // from zone 3 to zone 1 through zones 3 and 2, and on the way it hunted there (900 s of a replay of the user's save
-        // spent in zones 2 and 3, its army lost to a wildcat). Not while it follows the player it is allied to
-        int here = b.adv.zoneAt(u.x, u.y), earned = b.earnedZone();
-        if (here > earned && ally == null) {
-            if (w.time >= backAt) {
-                backAt = w.time + BACK_SEARCH;
-                double[] p = wayBack(w, u, earned);
-                backX = p == null ? Double.NaN : p[0];
-                backY = p == null ? 0 : p[1];
-            }
-            if (!Double.isNaN(backX)) {
-                setGoal(backX, backY, ts * 0.6, "walking back to zone " + (b.adv.zoneAt(backX, backY) + 1));
-                return;
-            }
-        } else {
+        if (ally.distanceTo(u) > ts * 5) {
+            go(ally.x, ally.y, ts * 3, Act.FOLLOW, name);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Astray (5.4.13, GitHub #51, the user: « they want to go to the mole ground but wander in zone 3 instead »): in a zone it
+     * has not earned (past a side gate the player opened, after a chase) it walks back to its own zone by the shortest way
+     * before anything else. It only logged « walks back »: the road, one chain through every zone, took it from zone 3 to zone
+     * 1 through zones 3 and 2, and on the way it hunted there (900 s of a replay of the user's save spent in zones 2 and 3,
+     * its army lost to a wildcat). Not while it follows the player it is allied to.
+     */
+    private boolean walkBack(World w, Unit u, boolean allied) {
+        int earned = b.earnedZone();
+        if (allied || b.adv.zoneAt(u.x, u.y) <= earned) {
             backX = Double.NaN;
             backAt = 0;
+            return false;
         }
-        // 2. Camp: ranks to buy or heroes to deploy
-        if (b.canBuy() || b.heroesToDeploy()) {
-            double[] camp = nearestCamp();
-            double cd = camp == null ? Double.MAX_VALUE : camp[2] * ts;   // 4.14.1: along the road
-            // 4.11.1: from anywhere in its zone too when the trip is worth it (new heroes adding a fifth of its power, or
-            // ranks to buy 12 minutes after its last visit): far bots on paper deploy and buy at once, live bots
-            // hunting at the far end of zone 1 never went back (rabbit and squirrel heroes left unused)
-            boolean worth = cd < ts * CAMP_TILES || b.heroGain() > 0.2 * b.power() || (b.canBuy() && w.time - lastCampVisit > CAMP_EVERY);
-            if (camp != null && worth) {
-                if (cd < ts * 3) {
-                    lastCampVisit = w.time;
-                    b.buyUpgrades();
-                    b.deployHeroes();
-                } else if (DIE_TO_CAMP > 0 && cd > ts * CAMP_TILES && startSacrifice(w, u, camp)) {
-                    return;
-                } else {
-                    setGoal(camp[0], camp[1], ts * 2, "going to its camp");
-                    return;
-                }
-            }
+        if (w.time >= backAt) {
+            backAt = w.time + BACK_SEARCH;
+            double[] p = walk.wayBack(w, u, earned);
+            backX = p == null ? Double.NaN : p[0];
+            backY = p == null ? 0 : p[1];
         }
-        // 2b. Armor and staff (4.20.62): a flock roosting in its zone sells a piece it wants and can pay for; it gives up
-        // after SHOP_GIVE_UP seconds on the way (a roost it cannot reach) and tries again later
+        if (Double.isNaN(backX)) {
+            return false;
+        }
+        go(backX, backY, w.ts * 0.6, Act.WALK_BACK, b.adv.zoneAt(backX, backY) + 1);
+        return true;
+    }
+
+    /**
+     * Its camp: ranks to buy or heroes to deploy. 4.11.1: from anywhere in its zone when the trip is worth it (new heroes
+     * adding a fifth of its power, or ranks to buy 12 minutes after its last visit): far bots on paper deploy and buy at once,
+     * live bots hunting at the far end of zone 1 never went back (rabbit and squirrel heroes left unused).
+     */
+    private boolean visitCamp(World w, Unit u) {
+        double[] camp = b.canBuy() || b.heroesToDeploy() ? nearestCamp() : null;
+        if (camp == null) {
+            return false;
+        }
+        int ts = w.ts;
+        double d = camp[2] * ts;   // 4.14.1: along the road
+        if (d >= ts * CAMP_TILES && b.heroGain() <= 0.2 * b.power() && !(b.canBuy() && w.time - lastCampVisit > CAMP_EVERY)) {
+            return false;
+        }
+        if (d < ts * 3) {
+            lastCampVisit = w.time;
+            b.buyUpgrades();
+            b.deployHeroes();
+            return false;
+        }
+        if (DIE_TO_CAMP <= 0 || d <= ts * CAMP_TILES || !startSacrifice(w, u, camp)) {
+            go(camp[0], camp[1], ts * 2, Act.GO, "its camp");
+        }
+        return true;
+    }
+
+    /**
+     * Armor and staff (4.20.62): a flock roosting in its zone sells a piece it wants and can pay for; it gives up after
+     * SHOP_GIVE_UP seconds on the way (a roost it cannot reach) and tries again later.
+     */
+    private boolean visitShop(World w, Unit u) {
         int shop = w.time < shopRetry ? -1 : b.shopFlock();
-        if (shop >= 0) {
-            com.example.app.game.Merchants m = b.adv.merchants();
-            double fx = m.x(shop), fy = m.y(shop);
-            if (u.distanceTo(fx, fy) < com.example.app.game.Merchants.TRADE_TILES * ts) {
-                b.buyPieces(b.zone);
-                shopSince = -1;
-            } else {
-                if (shopSince < 0) {
-                    shopSince = w.time;
-                }
-                if (w.time - shopSince < SHOP_GIVE_UP) {
-                    setGoal(fx, fy, ts * 2, "going to the " + com.example.app.game.Merchants.NAMES[shop]);
-                    return;
-                }
-                System.out.printf("[BOT] %s gave up reaching the %s%n", b.name, com.example.app.game.Merchants.NAMES[shop]);
-                shopSince = -1;
-                shopRetry = w.time + SHOP_GIVE_UP * 3;
-            }
-        } else {
+        if (shop < 0) {
             shopSince = -1;
+            return false;
         }
-        // 3. Boss
-        int z = b.zone;
+        Merchants m = b.adv.merchants();
+        double fx = m.x(shop), fy = m.y(shop);
+        if (u.distanceTo(fx, fy) < Merchants.TRADE_TILES * w.ts) {
+            b.buyPieces(b.zone);
+            shopSince = -1;
+            return false;
+        }
+        if (shopSince < 0) {
+            shopSince = w.time;
+        }
+        if (w.time - shopSince < SHOP_GIVE_UP) {
+            go(fx, fy, w.ts * 2, Act.GO, "the " + Merchants.NAMES[shop]);
+            return true;
+        }
+        System.out.printf("[BOT] %s gave up reaching the %s%n", b.name, Merchants.NAMES[shop]);
+        shopSince = -1;
+        shopRetry = w.time + SHOP_GIVE_UP * 3;
+        return false;
+    }
+
+    /**
+     * By an empty lair (4.20.63, the user: rivals that are live do everything the player does; « Elites must be found at their
+     * altar or during night »): waited at, never settled on paper; the guard appears beside a live shaman once its 5 minutes
+     * are over. Beaten by someone else and back later, or not there after LAIR_GIVE_UP: true, and `later` is told when to try
+     * again.
+     */
+    private boolean leavesLair(AnimalType guard, double left, java.util.function.DoubleConsumer later) {
+        if (left > LAIR_WAIT) {
+            lairWait = 0;
+            later.accept(left);
+            lairLog(guard, "back in " + Math.round(left) + " s");
+            return true;
+        }
+        if (lairGivenUp(guard)) {
+            later.accept(LAIR_RETRY);
+            return true;
+        }
+        return false;
+    }
+
+    /** Fights a guard that stands by its lair at (x, y), else walks there; by the empty lair it waits, or gives up ({@link #leavesLair}). */
+    private void goToLair(World w, Unit u, Unit guard, double x, double y, AnimalType type, String name, java.util.function.DoubleSupplier left,
+                          java.util.function.DoubleConsumer later) {
+        int ts = w.ts;
+        if (guard != null) {
+            lairWait = 0;
+            go(guard.x, guard.y, u.reach, Act.FIGHT, guard.type.displayName);
+        } else if (Math.hypot(x - u.x, y - u.y) >= ts * 8 || !leavesLair(type, left.getAsDouble(), later)) {
+            go(x, y + ts * 3, ts * 2, Act.GO, name);
+        }
+    }
+
+    private boolean goToBoss(World w, Unit u) {
+        int z = b.zone, ts = w.ts;
         WorldInfo info = b.adv.info();
-        if ((b.bossReady() || b.bossAgain()) && z < info.boss.length && info.boss[z] != null) {
-            double lx = (info.boss[z][0] + 0.5) * ts, ly = (info.boss[z][1] + 0.5) * ts;
-            Unit boss = bossNear(w, lx, ly);
-            if (boss != null) {
-                lairWait = 0;
-                setGoal(boss.x, boss.y, u.reach, "fighting " + boss.type.displayName);
-                return;
-            }
-            if (Math.hypot(lx - u.x, ly - u.y) < ts * 8) {
-                // 4.20.63: an empty lair is waited at, never settled on paper (the user: rivals that are live do everything the
-                // player does); the boss appears beside a live shaman once its 5 minutes are over
-                double left = b.adv.bossRespawnLeft(z);
-                if (left > LAIR_WAIT) {
-                    lairWait = 0;
-                    b.bossLater(left);
-                    lairLog(b, AnimalType.bossOfZone(z), "back in " + Math.round(left) + " s");
-                    return;
-                }
-                if (lairCheck(b, AnimalType.bossOfZone(z))) {
-                    b.bossLater(LAIR_RETRY);
-                    return;
-                }
-            }
-            setGoal(lx, ly + ts * 3, ts * 2, "going to the boss of zone " + (z + 1));
-            return;
+        if (!(b.bossReady() || b.bossAgain()) || z >= info.boss.length || info.boss[z] == null) {
+            return false;
         }
-        // 3b. Mini boss (4.16.0): at fair odds, the one it has beaten least, at its side gate or lair
-        if (b.miniReady()) {
-            AnimalType mini = b.nextMini();
-            int[] spot = b.adv.guardSpot(z, mini);
-            if (spot != null) {
-                double mx = (spot[1] + 0.5) * ts, my = (spot[2] + 0.8) * ts;
-                Unit g = b.adv.guardUnit(spot[0]);
-                if (g != null && Math.hypot(g.x - mx, g.y - my) < ts * (World.HUNT_AWAY_TILES + 2)) {
-                    lairWait = 0;
-                    setGoal(g.x, g.y, u.reach, "fighting " + g.type.displayName);
-                    return;
-                }
-                if (Math.hypot(mx - u.x, my - u.y) < ts * 8) {
-                    // 4.20.63: beaten by someone else, back later; else waited for, never settled on paper
-                    double left = b.adv.guardRespawnLeft(spot[0]);
-                    if (left > LAIR_WAIT) {
-                        lairWait = 0;
-                        b.miniLater(left);
-                        lairLog(b, mini, "back in " + Math.round(left) + " s");
-                        return;
-                    }
-                    if (lairCheck(b, mini)) {
-                        b.miniLater(LAIR_RETRY);
-                        return;
-                    }
-                }
-                setGoal(mx, my + ts * 3, ts * 2, "going to " + mini.displayName);
-                return;
-            }
+        double x = (info.boss[z][0] + 0.5) * ts, y = (info.boss[z][1] + 0.5) * ts;
+        goToLair(w, u, bossNear(w, x, y), x, y, AnimalType.bossOfZone(z), "the boss of zone " + (z + 1), () -> b.adv.bossRespawnLeft(z), b::bossLater);
+        return true;
+    }
+
+    /** The guard when it stands within its hunting range of its place. */
+    private static Unit near(World w, Unit guard, double x, double y) {
+        return guard != null && Math.hypot(guard.x - x, guard.y - y) < w.ts * (World.HUNT_AWAY_TILES + 2) ? guard : null;
+    }
+
+    /** A mini boss (4.16.0): at fair odds, the one it has beaten least, at its side gate or lair. */
+    private boolean goToMiniBoss(World w, Unit u) {
+        if (!b.miniReady()) {
+            return false;
         }
-        // 3c. Elite at its spot (4.17.0, the user): at fair odds, the one whose hero is locked it has beaten least
-        if (b.spotEliteReady()) {
-            AnimalType elite = b.nextSpotElite();
-            int[] spot = b.adv.spotOfElite(z, elite);
-            // 4.18.1: packs it keeps away from block every way there (a minute of stuck spells): that elite later
-            if (spot != null && blockedSpells >= BLOCKED_SPELLS
-                    && Math.hypot(blockedGoalX - (spot[1] + 0.5) * ts, blockedGoalY - (spot[2] + 0.8) * ts) < ts * 22) {
-                blockedSpells = 0;
-                b.spotEliteLater(elite, SPOT_BLOCKED_WAIT);
-                if (FIGHT_LOG) {
-                    System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d blocked on the way to %s: back to it in %.0f s%n",
-                            b.name, w.time, b.zone + 1, elite.displayName, SPOT_BLOCKED_WAIT);
-                }
-                elite = b.nextSpotElite();
-                spot = elite != null ? b.adv.spotOfElite(z, elite) : null;
-            }
-            if (spot != null) {
-                double ex = (spot[1] + 0.5) * ts, ey = (spot[2] + 0.8) * ts;
-                Unit e = b.adv.spotEliteUnit(spot[0]);
-                if (e != null && Math.hypot(e.x - ex, e.y - ey) < ts * (World.HUNT_AWAY_TILES + 2)) {
-                    lairWait = 0;
-                    setGoal(e.x, e.y, u.reach, "fighting " + e.type.displayName);
-                    return;
-                }
-                if (Math.hypot(ex - u.x, ey - u.y) < ts * 8) {
-                    // 4.20.63 (the user: « Elites must be found at their altar or during night »): an elite is fought only
-                    // where it really is, at its altar or roaming at night; an empty altar is never settled on paper
-                    double left = b.adv.spotEliteRespawnLeft(spot[0]);
-                    if (left > LAIR_WAIT) {
-                        lairWait = 0;
-                        b.spotEliteLater(elite, left);
-                        lairLog(b, elite, "back in " + Math.round(left) + " s");
-                        return;
-                    }
-                    if (lairCheck(b, elite)) {
-                        b.spotEliteLater(elite, LAIR_RETRY);
-                        return;
-                    }
-                }
-                setGoal(ex, ey + ts * 3, ts * 2, "going to " + elite.displayName);
-                return;
-            }
+        AnimalType mini = b.nextMini();
+        int[] spot = b.adv.guardSpot(b.zone, mini);
+        if (spot == null) {
+            return false;
         }
-        // 4. Travel to the next zone
-        if (b.wantsNextZone()) {
-            int[] e = b.adv.entrance(z + 1);
-            if (e != null) {
-                // 4.14.1: onto the entrance tile itself (within 2 tiles, it often stopped on the near side of the border
-                // and stood there, still in the zone before)
-                setGoal((e[0] + 0.5) * ts, (e[1] + 0.5) * ts, ts * 0.35, "travelling to zone " + (z + 2));
-                return;
-            }
+        double x = (spot[1] + 0.5) * w.ts, y = (spot[2] + 0.8) * w.ts;
+        goToLair(w, u, near(w, b.adv.guardUnit(spot[0]), x, y), x, y, mini, mini.displayName, () -> b.adv.guardRespawnLeft(spot[0]), b::miniLater);
+        return true;
+    }
+
+    /** An elite at its spot (4.17.0, the user): at fair odds, the one whose hero is locked it has beaten least. */
+    private boolean goToElite(World w, Unit u) {
+        if (!b.spotEliteReady()) {
+            return false;
         }
-        // Rest: the shaman heals out of combat, so it waits before the next hunt
-        // (4.11.0) also while its army is worn: it waits for Rally before the next hunt, as a player does
-        double ah = armyHealth();
-        if (u.hpRatio() < (resting ? 0.8 : 0.45) || ah < (resting ? REST_UNTIL : REST_BELOW)) {
-            resting = true;
-            Unit r = w.nearestFoe(u, ts * 9, w.hostileMask(b.team), null, 0);
-            if (r != null) {
-                retreat(w, u, "resting");
+        int ts = w.ts;
+        AnimalType elite = b.nextSpotElite();
+        int[] spot = b.adv.spotOfElite(b.zone, elite);
+        // 4.18.1: packs it keeps away from block every way there (a minute of stuck spells): that elite later
+        if (spot != null && walk.blockedNear((spot[1] + 0.5) * ts, (spot[2] + 0.8) * ts, ts)) {
+            b.spotEliteLater(elite, SPOT_BLOCKED_WAIT);
+            if (FIGHT_LOG) {
+                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d blocked on the way to %s: back to it in %.0f s%n",
+                        b.name, w.time, b.zone + 1, elite.displayName, SPOT_BLOCKED_WAIT);
+            }
+            elite = b.nextSpotElite();
+            spot = elite != null ? b.adv.spotOfElite(b.zone, elite) : null;
+        }
+        if (spot == null) {
+            return false;
+        }
+        double x = (spot[1] + 0.5) * ts, y = (spot[2] + 0.8) * ts;
+        int index = spot[0];
+        AnimalType type = elite;
+        goToLair(w, u, near(w, b.adv.spotEliteUnit(index), x, y), x, y, type, type.displayName, () -> b.adv.spotEliteRespawnLeft(index),
+                s -> b.spotEliteLater(type, s));
+        return true;
+    }
+
+    private boolean goToNextZone(World w) {
+        int[] e = b.wantsNextZone() ? b.adv.entrance(b.zone + 1) : null;
+        if (e == null) {
+            return false;
+        }
+        // 4.14.1: onto the entrance tile itself (within 2 tiles, it often stopped on the near side of the border and stood
+        // there, still in the zone before)
+        go((e[0] + 0.5) * w.ts, (e[1] + 0.5) * w.ts, w.ts * 0.35, Act.TRAVEL, b.zone + 2);
+        return true;
+    }
+
+    /** Its shaman heals out of combat, so it waits before the next hunt; (4.11.0) also while its army is worn, for Rally. */
+    private boolean rest(World w, Unit u) {
+        double army = armyHealth();
+        resting = u.hpRatio() < (resting ? 0.8 : 0.45) || army < (resting ? REST_UNTIL : REST_BELOW);
+        if (resting) {
+            if (w.nearestFoe(u, w.ts * 9, w.hostileMask(b.team), null, 0) != null) {
+                retreat(w, u, Act.REST, null);
             } else {
-                goalX = Double.NaN;
-                b.goal = "resting";
-            }
-            return;
-        }
-        resting = false;
-        // 4b. (4.16.0) Nothing in its zone it can farm (back at a waystone without the boss copies): it walks back to
-        // the grounds of the strongest species it beats in the nearest zone before (the user's #20)
-        int fz = b.farmZone();
-        if (fz < z) {
-            AnimalType back = b.farmSpecies(fz, LIVE_FIGHT_RATIO, PASSIVE_FIGHT_RATIO);
-            int[] g = b.adv.groundsOf(back, fz);
-            if (g != null) {
-                setGoal((g[0] + 0.5) * ts, (g[1] + 0.8) * ts, ts * 4, "walking back to zone " + (fz + 1));
-                return;
+                stay(Act.REST, null);
             }
         }
-        // 5. Hunt
+        return resting;
+    }
+
+    /**
+     * (4.16.0) Nothing in its zone it can farm (back at a waystone without the boss copies): it walks back to the grounds of
+     * the strongest species it beats in the nearest zone before (the user's #20).
+     */
+    private boolean goBackToFarm(World w) {
+        int z = b.farmZone();
+        int[] g = z < b.zone ? b.adv.groundsOf(b.farmSpecies(z, LIVE_FIGHT_RATIO, PASSIVE_FIGHT_RATIO), z) : null;
+        if (g == null) {
+            return false;
+        }
+        go((g[0] + 0.5) * w.ts, (g[1] + 0.8) * w.ts, w.ts * 4, Act.WALK_BACK, z + 1);
+        return true;
+    }
+
+    /**
+     * Species live along the zone's road, the weakest at its entrance: like a player it walks on to the grounds of the
+     * strongest species it beats (the paper rule) when what is around is much weaker (4.11.0).
+     */
+    private void huntOrRoam(World w, Unit u) {
+        int ts = w.ts;
+        AnimalType want = b.farmSpecies(b.zone, LIVE_FIGHT_RATIO, PASSIVE_FIGHT_RATIO);
         // 4.11.1: picked again at every thought out of a fight (the best one changes as it walks)
-        // Species live along the zone's road, the weakest at its entrance: like a player it walks on to the grounds of
-        // the strongest species it beats (the paper rule) when what is around is much weaker (4.11.0)
-        AnimalType want = b.farmSpecies(z, LIVE_FIGHT_RATIO, PASSIVE_FIGHT_RATIO);
         if (prey == null || prey.isEmpty() || prey.leader() == null || !w.packs.contains(prey) || !armyEngaged()) {
             prey = pickPrey(w, u);
         }
-        int[] grounds = want != null ? b.adv.groundsOf(want, z) : null;
-        double gx = grounds != null ? (grounds[0] + 0.5) * ts : u.x, gy = grounds != null ? (grounds[1] + 0.8) * ts : u.y;
-        boolean farFromGrounds = Math.hypot(gx - u.x, gy - u.y) > ts * GROUNDS_TILES;
-        // 4.20.64 (the user: « the bot is alternating between hunting mouse and heading to the rat ground... really quickly, thus
-        // it is stuck »): a weak pack is judged by where it stands, not where the shaman stands. Judged by the shaman, a weak
-        // pack just past the limit was hunted from inside it and dropped from outside, every 0.4 s, for seconds on end
-        Unit pl = prey != null ? prey.leader() : null;
-        boolean preyFarFromGrounds = grounds != null && pl != null && Math.hypot(gx - pl.x, gy - pl.y) > ts * GROUNDS_TILES;
-        // 4.11.1: it leaves for the grounds when what is around is worth less than a quarter of a pack there (it compared
-        // rungs: a rat pack 1.5 rungs under the frogs kept it among the mice and rats); a pack after it is fought
-        boolean poor = prey != null && !(prey.aggro && prey.angryAtPlayer)
-                && preyValue < 0.25 * Math.max(1, Math.round(want.averagePack())) * creatureValue(want, b.army.minions.size() < b.armyCap(), weakestPower());
-        if (prey != null && !(preyFarFromGrounds && (poor || prey.type.rung < want.rung - 1.5 * Progression.meanStep(z)))) {
-            Unit leader = prey.leader();
-            double ld = leader.distanceTo(u);
-            // Gather first (4.11.1): its creatures string out behind it on the way, and the first to arrive took the
-            // whole pack's bites; it waits (3 s at most) out of their reach so they arrive together
-            boolean calmPrey = !(prey.aggro && prey.angryAtPlayer);
-            if (ld > ts * 14) {
-                gatherTime = 0;
-            } else if (calmPrey && ld > ts * 6 && trailing(u, ts * 6) >= 0.25 && gatherTime < 5
-                    || ld > ts * 7 && ld <= ts * 10 && !b.army.minions.isEmpty() && armySpread(u) > ts * 2.5 && gatherTime < 3) {
-                gatherTime += THINK;
-                goalX = Double.NaN;
-                b.goal = "gathering for " + prey.type.displayName;
-                return;
-            }
-            double stop = b.army.minions.isEmpty() ? u.reach : u.reach + ts * 3.5;
-            // 5.4.18: by its prey for FUTILE_S with no fight: the pack is out of reach and left alone for OUT_OF_REACH_S. A rival stood 4
-            // tiles from a Troll across a rock wall in zone 6 for 33 game hours, "hunting Troll": no line of sight, so its creatures never
-            // went for it, and no fight began for the rule of fights (futile) to end
-            if (ld <= stop + ts && !armyEngaged()) {
-                if (stallPrey != prey) {
-                    stallPrey = prey;
-                    stallSince = w.time;
-                } else if (w.time - stallSince >= FUTILE_S) {
-                    if (FIGHT_LOG) {
-                        System.out.printf(java.util.Locale.ROOT, "[BOT] %s t=%.0f leaves %s at %d,%d alone: no fight by it for %.0f s, out of reach%n",
-                                b.name, w.time, leader.type.displayName, (int) (leader.x / ts), (int) (leader.y / ts), FUTILE_S);
-                    }
-                    leaveAlone(w, leader);
-                    stallPrey = null;
-                    prey = null;
-                    return;
-                }
-            } else {
-                stallPrey = null;
-            }
-            setGoal(leader.x, leader.y, stop, "hunting " + prey.type.displayName);
+        int[] tile = b.adv.groundsOf(want, b.zone);
+        double[] grounds = tile == null ? null : new double[]{(tile[0] + 0.5) * ts, (tile[1] + 0.8) * ts};
+        if (prey != null && !tooWeak(w, want, grounds)) {
+            hunt(w, u);
+        } else if (grounds != null && Math.hypot(grounds[0] - u.x, grounds[1] - u.y) > ts * GROUNDS_TILES) {
+            go(grounds[0], grounds[1], ts * 4, Act.HEAD, want.displayName + " grounds");
+        } else {
+            roam(u, grounds, ts);
+        }
+    }
+
+    /**
+     * Its prey is not worth staying for: it stands away from the grounds of the species it wants, and is worth less than a
+     * quarter of a pack there (4.11.1: rungs were compared, a rat pack 1.5 rungs under the frogs kept it among the mice and
+     * rats), or is much weaker. A pack after it is fought. 4.20.64 (the user: « the bot is alternating between hunting mouse and
+     * heading to the rat ground... really quickly, thus it is stuck »): judged by where the pack stands, not its shaman: a weak
+     * pack just past the limit was hunted from inside it and dropped from outside, every 0.4 s, for seconds on end.
+     */
+    private boolean tooWeak(World w, AnimalType want, double[] grounds) {
+        Unit leader = prey.leader();
+        if (grounds == null || leader == null || Math.hypot(grounds[0] - leader.x, grounds[1] - leader.y) <= w.ts * GROUNDS_TILES) {
+            return false;
+        }
+        return !afterIt(prey) && preyValue < 0.25 * Math.max(1, Math.round(want.averagePack()))
+                * creatureValue(want, b.army.minions.size() < b.armyCap(), weakestPower())
+                || prey.type.rung < want.rung - 1.5 * Progression.meanStep(b.zone);
+    }
+
+    private static boolean afterIt(WildPack p) {
+        return p.aggro && p.angryAtPlayer;
+    }
+
+    private void hunt(World w, Unit u) {
+        int ts = w.ts;
+        Unit leader = prey.leader();
+        double d = leader.distanceTo(u);
+        if (gathers(u, d, ts)) {
+            gatherTime += THINK;
+            stay(Act.GATHER, prey.type.displayName);
             return;
         }
-        if (farFromGrounds) {
-            setGoal(gx, gy, ts * 4, "heading to the " + want.displayName + " grounds");
+        double stop = b.army.minions.isEmpty() ? u.reach : u.reach + ts * 3.5;
+        // 5.4.18: by its prey for FUTILE_S with no fight: the pack is out of reach and left alone for OUT_OF_REACH_S. A rival
+        // stood 4 tiles from a Troll across a rock wall in zone 6 for 33 game hours, "hunting Troll": no line of sight, so its
+        // creatures never went for it, and no fight began for the rule of fights (futile) to end
+        if (d > stop + ts || armyEngaged()) {
+            stallPrey = null;
+        } else if (stallPrey != prey) {
+            stallPrey = prey;
+            stallSince = w.time;
+        } else if (w.time - stallSince >= FUTILE_S) {
+            leavesLog(w, leader, "no fight by it");
+            leaveAlone(w, leader);
+            stallPrey = null;
+            prey = null;
             return;
         }
-        // 6. Roam
+        go(leader.x, leader.y, stop, Act.HUNT, prey.type.displayName);
+    }
+
+    /**
+     * Gather first (4.11.1): its creatures string out behind it on the way, and the first to arrive took the whole pack's
+     * bites; it waits (3 s at most) out of their reach so they arrive together.
+     */
+    private boolean gathers(Unit u, double preyDistance, int ts) {
+        if (preyDistance > ts * 14) {
+            gatherTime = 0;
+            return false;
+        }
+        return !afterIt(prey) && preyDistance > ts * 6 && walk.trailing(u, ts * 6) >= 0.25 && gatherTime < 5
+                || preyDistance > ts * 7 && preyDistance <= ts * 10 && !b.army.minions.isEmpty() && walk.armySpread(u) > ts * 2.5 && gatherTime < 3;
+    }
+
+    private void roam(Unit u, double[] grounds, int ts) {
         roamTimer -= THINK;
-        if (Double.isNaN(goalX) || roamTimer <= 0 || Math.hypot(goalX - u.x, goalY - u.y) < ts) {
-            roamTimer = 8;
-            double a = Math.random() * Math.PI * 2, r = ts * (6 + Math.random() * 10);
-            double ox = u.x, oy = u.y;
-            if (b.army.minions.isEmpty()) {
-                // No army yet: it stays around its camp, away from the dangerous packs
-                double[] camp = nearestCamp();
-                if (Math.hypot(camp[0] - u.x, camp[1] - u.y) > ts * 12) {
-                    ox = camp[0];
-                    oy = camp[1];
-                    r = ts * 4;
-                }
-            } else if (grounds != null) {
-                // 4.20.64: near the grounds it wants, it wanders among them (around itself it crossed the limit and turned back)
-                ox = gx;
-                oy = gy;
-                r = ts * (3 + Math.random() * 9);
-            }
-            setGoal(ox + Math.cos(a) * r, oy + Math.sin(a) * r, ts, "roaming");
+        if (!Double.isNaN(walk.goalX) && roamTimer > 0 && Math.hypot(walk.goalX - u.x, walk.goalY - u.y) >= ts) {
+            return;
         }
+        roamTimer = 8;
+        double a = Math.random() * Math.PI * 2, r = ts * (6 + Math.random() * 10), ox = u.x, oy = u.y;
+        if (b.army.minions.isEmpty()) {
+            // No army yet: it stays around its camp, away from the dangerous packs
+            double[] camp = nearestCamp();
+            if (Math.hypot(camp[0] - u.x, camp[1] - u.y) > ts * 12) {
+                ox = camp[0];
+                oy = camp[1];
+                r = ts * 4;
+            }
+        } else if (grounds != null) {
+            // 4.20.64: near the grounds it wants, it wanders among them (around itself it crossed the limit and turned back)
+            ox = grounds[0];
+            oy = grounds[1];
+            r = ts * (3 + Math.random() * 9);
+        }
+        go(ox + Math.cos(a) * r, oy + Math.sin(a) * r, ts, Act.ROAM, null);
+    }
+
+    private boolean alone() {
+        return b.army.minions.isEmpty() && b.army.heroes.isEmpty();
+    }
+
+    private void go(double x, double y, double range, Act act, Object of) {
+        walk.to(x, y, range);
+        b.doing(act, of);
+    }
+
+    private void stay(Act act, Object of) {
+        walk.stay();
+        b.doing(act, of);
     }
 
     /** The hostile nearest its shaman that one of its creatures fights, or that hit one of them in the last 3 s (4.11.1). */
@@ -959,9 +968,8 @@ public final class BotBrain {
      */
     private WildPack pickPrey(World w, Unit u) {
         double[] mine = b.side();
-        double ah = armyHealth();
+        double ah = armyHealth(), weakest = weakestPower();
         boolean room = b.army.minions.size() < b.armyCap();
-        double weakest = weakestPower();
         preyValue = 0;
         WildPack best = null;
         double bestScore = 0;
@@ -969,36 +977,10 @@ public final class BotBrain {
         int earned = b.earnedZone();
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l == null || p.returning || p.type.boss || l.boss) {
+            if (!mayHunt(w, u, p, l, earned)) {
                 continue;
             }
-            double d = l.distanceTo(u);
-            // 4.20.64: the pack it already goes for is kept up to 32 tiles (a pack drifting about 28 tiles off was picked and
-            // dropped every 0.4 s)
-            if (d > w.ts * (p == prey ? PREY_KEEP_TILES : PREY_TILES) || w.ignores(l, u)) {
-                continue;       // (4.20.30: what ignores its side heals faster than it can hurt it)
-            }
-            if (b.adv.zoneAt(l.x, l.y) > earned) {
-                continue;       // 5.4.13 (#51): never a hunt across the border of a zone it has not earned
-            }
-            if (outOfReach(w, l)) {
-                continue;       // 5.4.18: a pack it left alone a short while ago (out of reach)
-            }
-            double pp = 0;
-            boolean calm = !p.aggro;
-            foes.reset();
-            for (WildPack q : w.packs) {
-                Unit ql = q.leader();
-                if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 9 && !w.ignores(ql, u))) {
-                    calm &= q == p && !ql.type.aggressive && !ql.type.isElite();
-                    for (Unit m : q.members) {
-                        if (!m.dead) {
-                            foes.add(m, 1);
-                            pp += Army.power(m);
-                        }
-                    }
-                }
-            }
+            boolean calm = loadFight(w, u, p, l);
             // A calm passive pack alone (no neighbour joins, it does not come at it) is fought on its own terms, with its
             // army gathered and healthy: a higher ratio (4.11.1)
             double limit = calm && ah >= 0.8 ? PASSIVE_FIGHT_RATIO : LIVE_FIGHT_RATIO;
@@ -1008,18 +990,16 @@ public final class BotBrain {
             }
             // 4.11.1: worth = what the fight brings (tamed power over its weakest creature, experience), not the pack's
             // power: mice and rats bring nothing to an army of sparrows, and it hunted them three fights in four
-            double value = 0;
-            for (WildPack q : w.packs) {
-                Unit ql = q.leader();
-                if (ql != null && (q == p || ql.distanceTo(l) < w.ts * 9 && !w.ignores(ql, u))) {
-                    for (Unit m : q.members) {
-                        if (!m.dead) {
-                            value += creatureValue(m.type, room, weakest);
-                        }
+            double value = 0, power = 0;
+            for (WildPack q : fighting) {
+                for (Unit m : q.members) {
+                    if (!m.dead) {
+                        value += creatureValue(m.type, room, weakest);
+                        power += Army.power(m);
                     }
                 }
             }
-            double score = (value + pp * 0.001) / (1 + d / (w.ts * 6));
+            double score = (value + power * 0.001) / (1 + l.distanceTo(u) / (w.ts * 6));
             if (score > bestScore) {
                 bestScore = score;
                 best = p;
@@ -1028,6 +1008,41 @@ public final class BotBrain {
         }
         return best;
     }
+
+    /** Whether pack p (leader l) may be its prey at all: no boss, close enough, in a zone it has earned, within its reach. */
+    private boolean mayHunt(World w, Unit u, WildPack p, Unit l, int earned) {
+        if (l == null || p.returning || p.type.boss || l.boss) {
+            return false;
+        }
+        // 4.20.64: the pack it already goes for is kept up to 32 tiles (a pack drifting about 28 tiles off was picked and
+        // dropped every 0.4 s). 4.20.30: what ignores its side heals faster than it can hurt it. 5.4.13 (#51): never a hunt
+        // across the border of a zone it has not earned. 5.4.18: not a pack it left alone a short while ago (out of reach)
+        return l.distanceTo(u) <= w.ts * (p == prey ? PREY_KEEP_TILES : PREY_TILES) && !w.ignores(l, u) && b.adv.zoneAt(l.x, l.y) <= earned
+                && !outOfReach(w, l);
+    }
+
+    /** Pack p and those close enough to join its fight, their creatures loaded in `foes`; true when p is calm, passive and alone. */
+    private boolean loadFight(World w, Unit u, WildPack p, Unit l) {
+        boolean calm = !p.aggro;
+        foes.reset();
+        fighting.clear();
+        for (WildPack q : w.packs) {
+            Unit ql = q.leader();
+            if (ql == null || q != p && (ql.distanceTo(l) >= w.ts * 9 || w.ignores(ql, u))) {
+                continue;
+            }
+            calm &= q == p && !ql.type.aggressive && !ql.type.isElite();
+            fighting.add(q);
+            for (Unit m : q.members) {
+                if (!m.dead) {
+                    foes.add(m, 1);
+                }
+            }
+        }
+        return calm;
+    }
+
+    private final ArrayList<WildPack> fighting = new ArrayList<>();
 
     /** 4.11.1: the fight estimate says its army loses to pack p alone, or loses more than half its creatures. */
     private boolean simLoses(Unit u, WildPack p) {
@@ -1045,11 +1060,8 @@ public final class BotBrain {
         return !sim.won || sim.lost + sim.heroesLost > Math.max(2, n * 0.5);
     }
 
-
-
     /** What the best prey found is worth ({@link #creatureValue} of its creatures). */
     private double preyValue;
-
 
     /**
      * What killing one creature of species t brings (4.11.1): its capture chance times the tamed power it adds (into a
@@ -1140,11 +1152,6 @@ public final class BotBrain {
         return tame - lostPower + xp / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
     }
 
-    /** Where it does not walk (4.11.1): {x, y, radius} in pixels of the packs it keeps away from, every thought. */
-    private static final int MAX_AVOID = 16;
-    private final double[] avoidZones = new double[3 * MAX_AVOID];
-    private int avoidCount;
-
     /**
      * The pack it must get away from now, or null: an aggressive pack it would not beat about to notice it (6.5 tiles)
      * or chasing it (12), or an elite or mini boss (9 tiles, chasing 16: they are fast and strong). It also notes
@@ -1156,7 +1163,7 @@ public final class BotBrain {
         double[] mine = b.side();
         WildPack best = null;
         double bestD = Double.MAX_VALUE;
-        avoidCount = 0;
+        walk.avoidCount = 0;
         AnimalType ownBoss = b.bossReady() || b.bossAgain() ? AnimalType.bossOfZone(b.zone) : null;
         // 4.16.0: its zone's elites and mini bosses are prey, not danger, once its odds against them are fair
         boolean eliteOk = b.eliteFair(), miniOk = b.miniReady();
@@ -1170,46 +1177,50 @@ public final class BotBrain {
             if (d > w.ts * 20) {
                 continue;
             }
-            boolean special = l.type.isElite() || l.boss;
-            boolean aggressive = l.type.aggressive || (p.aggro && p.angryAtPlayer);
-            foes.reset();
-            for (Unit m : p.members) {
-                if (!m.dead && !w.ignores(m, u)) {
-                    foes.add(m, 1);
-                }
-            }
-            if (foes.hp <= 0) {
-                continue;       // 4.20.30: they ignore its side
-            }
-            double r = foes.ratio(mine, u);
-            if (aggressive && !special && r > 0.3 && r <= 1 && simLoses(u, p)) {
-                r = 1.01;   // 4.11.1: a rat or sparrow pack its weak creatures lose to (level 2) is kept away from like a stronger one
-            }
-            // 4.11.1: wide enough for its creatures too, which go for anything within 5.5 tiles
-            // of themselves and walk up to 3 tiles around it (a frog at the edge of its army poked a rabbit pack as strong as
-            // the whole army, 8 frogs fell in 6 s), and from a lower ratio (real fights cost more than the ratio says)
-            double radius = special ? (r > 0.4 ? 14 : 0) : r > 0.45 ? (aggressive ? 10 : 9.5) : 0;
-            if (radius > 0 && avoidCount < MAX_AVOID) {
-                avoidZones[avoidCount * 3] = l.x;
-                avoidZones[avoidCount * 3 + 1] = l.y;
-                avoidZones[avoidCount * 3 + 2] = radius * w.ts;
-                avoidCount++;
-            }
-            if (!aggressive && !special) {
-                continue;               // a passive pack does not come at it: walking around it is enough
-            }
-            // 4.11.0: it was any such pack within 9 tiles, and a lone shaman did nothing but avoid rats
-            boolean chasing = p.aggro && p.angryAtPlayer && l.target != null && (l.target == u || l.target.bot == b);
-            double near = special ? 9 : 6.5, chase = special ? 16 : 12;
-            if (d >= bestD || (d > w.ts * near && !(chasing && d < w.ts * chase))) {
-                continue;
-            }
-            if (r > (special ? 0.4 : 1)) {
+            boolean special = l.type.isElite() || l.boss, aggressive = l.type.aggressive || (p.aggro && p.angryAtPlayer);
+            double r = dangerRatio(w, u, p, mine, aggressive && !special);
+            keepClearOf(w, l, r, special, aggressive);
+            // (A passive pack does not come at it: walking around it is enough)
+            if ((aggressive || special) && d < bestD && r > (special ? 0.4 : 1) && comesAtIt(w, u, p, l, d, special)) {
                 best = p;
                 bestD = d;
             }
         }
         return best;
+    }
+
+    /** The fight ratio of pack p alone against its side, 0 when its creatures ignore its side (4.20.30). */
+    private double dangerRatio(World w, Unit u, WildPack p, double[] mine, boolean simulated) {
+        foes.reset();
+        for (Unit m : p.members) {
+            if (!m.dead && !w.ignores(m, u)) {
+                foes.add(m, 1);
+            }
+        }
+        double r = foes.hp <= 0 ? 0 : foes.ratio(mine, u);
+        // 4.11.1: a rat or sparrow pack its weak creatures lose to (level 2) is kept away from like a stronger one
+        return simulated && r > 0.3 && r <= 1 && simLoses(u, p) ? 1.01 : r;
+    }
+
+    /**
+     * Notes the ground around a pack it does not walk on. 4.11.1: wide enough for its creatures too, which go for anything
+     * within 5.5 tiles of themselves and walk up to 3 tiles around it (a frog at the edge of its army poked a rabbit pack as
+     * strong as the whole army, 8 frogs fell in 6 s), and from a lower ratio (real fights cost more than the ratio says).
+     */
+    private void keepClearOf(World w, Unit leader, double ratio, boolean special, boolean aggressive) {
+        double tiles = special ? (ratio > 0.4 ? 14 : 0) : ratio > 0.45 ? (aggressive ? 10 : 9.5) : 0;
+        if (tiles > 0 && walk.avoidCount < BotWalk.MAX_AVOID) {
+            walk.avoidZones[walk.avoidCount * 3] = leader.x;
+            walk.avoidZones[walk.avoidCount * 3 + 1] = leader.y;
+            walk.avoidZones[walk.avoidCount * 3 + 2] = tiles * w.ts;
+            walk.avoidCount++;
+        }
+    }
+
+    /** About to notice it, or after it. 4.11.0: it was any such pack within 9 tiles, and a lone shaman did nothing but avoid rats. */
+    private boolean comesAtIt(World w, Unit u, WildPack p, Unit leader, double d, boolean special) {
+        boolean chasing = p.aggro && p.angryAtPlayer && leader.target != null && (leader.target == u || leader.target.bot == b);
+        return d <= w.ts * (special ? 9 : 6.5) || chasing && d < w.ts * (special ? 16 : 12);
     }
 
     /**
@@ -1240,57 +1251,6 @@ public final class BotBrain {
     /** (4.11.1, dev switches -Djn.standTiles, -Djn.standHurtTiles) its shaman stands this far beyond its reach from the foe its creatures fight (healthy / under 70% health). */
     static final double STAND_TILES = Double.parseDouble(System.getProperty("jn.standTiles", "0.5")),
             STAND_HURT_TILES = Double.parseDouble(System.getProperty("jn.standHurtTiles", "2"));
-    private double paceTime, paceCool;
-
-    /**
-     * Cohesion (4.11.1): its creatures walk straight at their place and stick on walls, and slow ones
-     * (hedgehogs, beetles: 95, 209 at full catch up) cannot keep up with its shaman (215): out of a fight it walks at half
-     * pace while a quarter of them trail over 6 tiles, 4 s at most (stuck ones then fall past 20 tiles and jump back), then
-     * 10 s at full pace. Fights that started with such stragglers cost 1.4 creatures (1.0) and wiped armies 10x as often.
-     */
-    private void pace(World w, Unit u, double dt) {
-        String g = b.goal;
-        boolean calm = g.startsWith("going") || g.startsWith("heading") || g.startsWith("hunting") || g.startsWith("roaming")
-                || g.startsWith("travelling") || g.startsWith("following") || g.startsWith("gathering");
-        if (paceCool > 0) {
-            paceCool -= dt;
-            return;
-        }
-        if (calm && trailing(u, w.ts * 6) >= 0.25) {
-            u.moveSpeedMul *= 0.5;
-            paceTime += dt;
-            if (paceTime > 4) {
-                paceTime = 0;
-                paceCool = 10;
-            }
-        } else {
-            paceTime = Math.max(0, paceTime - dt);
-        }
-    }
-
-    /** Share of its creatures and heroes farther than d from its shaman (0 with none). */
-    private double trailing(Unit u, double d) {
-        int n = 0, far = 0;
-        for (int i = 0; i < b.army.minions.size() + b.army.heroes.size(); i++) {
-            Unit m = i < b.army.minions.size() ? b.army.minions.get(i) : b.army.heroes.get(i - b.army.minions.size());
-            if (!m.dead) {
-                n++;
-                far += m.distanceTo(u) > d ? 1 : 0;
-            }
-        }
-        return n == 0 ? 0 : far / (double) n;
-    }
-
-    /** Farthest distance of its creatures from its shaman. */
-    private double armySpread(Unit u) {
-        double far = 0;
-        for (Unit m : b.army.minions) {
-            if (!m.dead) {
-                far = Math.max(far, m.distanceTo(u));
-            }
-        }
-        return far;
-    }
 
     /** Fight ratio against the hostile units within 6 tiles: those already after its side count fully, the others by half. */
     double threatRatio(World w, Unit u) {
@@ -1343,11 +1303,11 @@ public final class BotBrain {
     }
 
     /** Away from the nearest threat, toward its camp when the camp is not behind the threat. */
-    private void retreat(World w, Unit u, String what) {
+    private void retreat(World w, Unit u, Act act, String of) {
         int ts = w.ts;
-        if (!what.equals(b.goal) && !what.equals("resting") && w.time - lastCall > 20) {
+        if (!act.text(of).equals(b.goal) && act != Act.REST && w.time - lastCall > 20) {
             lastCall = w.time;
-            b.say(what.equals("fleeing") ? "Help!" : "Fall back!");
+            b.say(act == Act.FLEE ? "Help!" : "Fall back!");
         }
         Unit threat = w.nearestFoe(u, ts * 9, w.hostileMask(b.team), null, 0);
         // Caught (something hostile within 2.5 tiles): it dashes away, like the player (4.11.0)
@@ -1356,11 +1316,11 @@ public final class BotBrain {
         }
         if (threat == null) {
             double[] camp = nearestCamp();
-            setGoal(camp[0], camp[1], ts * 2, what);
+            go(camp[0], camp[1], ts * 2, act, of);
             return;
         }
         double[] e = escapePoint(w, u);
-        setGoal(e[0], e[1], ts * 0.5, what);
+        go(e[0], e[1], ts * 0.5, act, of);
     }
 
     /** The player's dash: a 0.2 s burst, unhurt (4.11.0). */
@@ -1398,6 +1358,7 @@ public final class BotBrain {
                 }
             }
         }
+        w.grid.queryIn(u.x, u.y, w.ts * 6, w.hostileMask(b.team), scratch);
         for (Unit c : scratch) {
             if (!c.dead && c.target == u) {
                 tx += c.x;
@@ -1570,14 +1531,6 @@ public final class BotBrain {
         return armyHealth() < Math.max(0.85, REST_UNTIL + 0.05);
     }
 
-    private void setGoal(double x, double y, double range, String what) {
-        goalX = x;
-        goalY = y;
-        goalRange = range;
-        b.goal = what;
-        step = null;
-    }
-
     /**
      * Kiting, the way a player fights a melee pack (4.11.0): while creatures close in on its shaman (within 2.5
      * tiles, not when it is running away), it backs off from their centre at the speed of the nearest one. That keeps
@@ -1589,12 +1542,10 @@ public final class BotBrain {
         if (sacrifice) {
             return false;
         }
-        String g = b.goal;
         if (!b.army.minions.isEmpty() || !b.army.heroes.isEmpty()) {
             return false;
         }
-        if (g.startsWith("fleeing") || g.startsWith("retreating") || g.startsWith("avoiding") || g.startsWith("going")
-                || g.startsWith("travelling")) {
+        if (b.act.keepsGoing) {
             return false;
         }
         int ts = w.ts;
@@ -1654,382 +1605,4 @@ public final class BotBrain {
         return true;
     }
 
-    private void move(World w, Unit u, double dt) {
-        if (b.dashTimer > 0) {
-            b.dashTimer -= dt;
-            u.moveSpeedMul *= 3.2;
-        } else if (kite(w, u)) {
-            return;
-        }
-        if (Double.isNaN(goalX)) {
-            u.stop();
-            return;
-        }
-        double d = Math.hypot(goalX - u.x, goalY - u.y);
-        if (d <= goalRange) {
-            u.stop();
-            return;
-        }
-        boolean road = d > w.ts * ROAD_TILES && roadNeeded(w, u, d, dt);
-        // Path finding around obstacles (recomputed with every thought or when the step is reached)
-        if (step == null || Math.hypot(step[0] - u.x, step[1] - u.y) < w.ts * 0.4) {
-            // 4.14.1: the path search only sees 40 tiles around it: walking straight at grounds or a camp beyond a bend
-            // of the zone, bots stood against a wall for up to an hour. Stuck that way, it follows the zone's road
-            // 4.14.2: its long path while the goal is far, like the road (a path kept for grounds near its camp, used
-            // for the camp up close, left bots standing at its end 5-18 tiles from the camp for hours)
-            boolean path = pathCells != null && d > w.ts * ROAD_TILES
-                    && Math.hypot(goalX - pathGoalX, goalY - pathGoalY) < w.ts * 10;
-            double[] via = path ? pathVia(u, w.ts) : null;
-            // 5.4.13 (#51): no road from a zone it has not earned (one chain through every zone, it led back through the
-            // zones between): its path searches, which keep out of them, find the side gate it came by
-            if (via == null && road && !astray(u)) {
-                via = b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD);
-            }
-            step = via != null ? navStep(w, u, via[0], via[1]) : navStep(w, u, goalX, goalY);
-        }
-        u.moveToward(step[0], step[1]);
-        pace(w, u, dt);
-        // Stuck: walk sideways for a moment, then try again
-        stuckTimer += dt;
-        if (stuckTimer > 1.5) {
-            if (Math.hypot(u.x - lastX, u.y - lastY) < w.ts * 0.5) {
-                double a = Math.random() * Math.PI * 2;
-                step = new double[]{u.x + Math.cos(a) * w.ts * 2, u.y + Math.sin(a) * w.ts * 2};
-            }
-            stuckTimer = 0;
-            lastX = u.x;
-            lastY = u.y;
-        }
-    }
-
-    /**
-     * True when it walks to its far goal (distance d, px) along the road: the road is at most ROAD_RATIO times the
-     * straight way, or it got no tile closer to that goal (or to one within 10 tiles of it) for ROAD_STUCK seconds of
-     * walking straight. Stuck as long again on the road (or on its path), standing within PATH_STILL tiles, it searches
-     * a long path (4.14.2). Called every frame the goal is far.
-     */
-    private boolean roadNeeded(World w, Unit u, double d, double dt) {
-        int ts = w.ts;
-        if (ROAD_STUCK <= 0) {
-            return true;
-        }
-        boolean byRoad = !Double.isNaN(roadGoalX) && Math.hypot(goalX - roadGoalX, goalY - roadGoalY) < ts * 10;
-        // A new goal, or back to walking after a while (fight, rest): count from here
-        if (Double.isNaN(trackX) || Math.hypot(goalX - trackX, goalY - trackY) > ts * 3 || w.time - trackT > 1) {
-            trackX = goalX;
-            trackY = goalY;
-            trackBest = d;
-            trackStuck = 0;
-            trackRoad = !astray(u) && ROAD_RATIO > 0 && b.adv.roadTiles(u.x, u.y, goalX, goalY) <= ROAD_RATIO * d / ts;
-            spellX = u.x;
-            spellY = u.y;
-        } else if (d < trackBest - ts) {
-            trackBest = d;
-            trackStuck = 0;
-            spellX = u.x;
-            spellY = u.y;
-        } else if ((trackStuck += dt) > ROAD_STUCK) {
-            trackStuck = 0;
-            trackBest = d;
-            boolean still = Math.hypot(u.x - spellX, u.y - spellY) < ts * PATH_STILL;
-            spellX = u.x;
-            spellY = u.y;
-            String how;
-            if (trackRoad || byRoad) {
-                // On the road (or its path): a long path only when it stood still (walking a bend of the road away
-                // from its goal is no reason: 1,758 long paths in a check that way, against 808 road walks before)
-                if (!LONG_PATH || !still) {
-                    trackT = w.time;
-                    return true;
-                }
-                // 4.18.1: stuck spells in a row by the same spot on the way to the same goal (its long path no help)
-                if (Math.hypot(goalX - blockedGoalX, goalY - blockedGoalY) < ts * 3 && Math.hypot(u.x - blockedX, u.y - blockedY) < ts * PATH_STILL) {
-                    blockedSpells++;
-                } else {
-                    blockedSpells = 1;
-                    blockedX = u.x;
-                    blockedY = u.y;
-                    blockedGoalX = goalX;
-                    blockedGoalY = goalY;
-                }
-                longPath(w, u);
-                int n = pathCells.length / 2;
-                how = "a path of " + n + " tiles to " + pathCells[n * 2 - 2] + "," + pathCells[n * 2 - 1];
-            } else if (LONG_PATH && astray(u)) {
-                // 5.4.13 (#51): astray, its long path (out of the zones it has not earned) rather than the road
-                longPath(w, u);
-                how = "a path of " + pathCells.length / 2 + " tiles (astray)";
-            } else {
-                roadGoalX = goalX;
-                roadGoalY = goalY;
-                byRoad = true;
-                how = "the road";
-            }
-            if (FIGHT_LOG) {
-                System.out.printf(java.util.Locale.ROOT, "[ROAD] %s t=%.0f zone %d stuck at %d,%d %.0f tiles from its goal %d,%d (%s): takes %s%n",
-                        b.name, w.time, b.zone + 1, (int) (u.x / ts), (int) (u.y / ts), d / ts, (int) (goalX / ts), (int) (goalY / ts), b.goal, how);
-            }
-        }
-        trackT = w.time;
-        return trackRoad || byRoad;
-    }
-
-    /**
-     * Searches a walkable path (4-way, ignoring the packs it keeps away from) from its tile to its goal's, over the
-     * box around both plus PATH_MARGIN tiles, at most PATH_R tiles from it, then (4.20.21, no way there) over the box
-     * plus PATH_WIDE tiles, and keeps it (pathCells); out of reach, the path to the closest point it can reach. Rare
-     * (once a stuck spell), so its cost does not matter.
-     */
-    private void longPath(World w, Unit u) {
-        if (!longPath(w, u, PATH_MARGIN, PATH_R)) {
-            longPath(w, u, PATH_WIDE, Integer.MAX_VALUE / 4);
-        }
-    }
-
-    /** One search of {@link #longPath(World, Unit)}: the box's margin and reach in tiles. True when it reaches its goal. */
-    private boolean longPath(World w, Unit u, int margin, int reach) {
-        int ts = w.ts;
-        var tm = w.gc.tileM;
-        int zl = pathZoneLimit(u);
-        int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts), gc = (int) (goalX / ts), gr = (int) ((goalY - 2) / ts);
-        int x0 = Math.max(pc - reach, Math.min(pc, gc) - margin), x1 = Math.min(pc + reach, Math.max(pc, gc) + margin);
-        int y0 = Math.max(pr - reach, Math.min(pr, gr) - margin), y1 = Math.min(pr + reach, Math.max(pr, gr) + margin);
-        int wd = x1 - x0 + 1, ht = y1 - y0 + 1;
-        int tx = Math.max(x0, Math.min(x1, gc)) - x0, ty = Math.max(y0, Math.min(y1, gr)) - y0;
-        int[] prev = new int[wd * ht], queue = new int[wd * ht];
-        Arrays.fill(prev, -2);
-        int start = (pc - x0) + (pr - y0) * wd, goal = tx + ty * wd, best = start;
-        int bestD = Math.abs(pc - x0 - tx) + Math.abs(pr - y0 - ty);
-        prev[start] = -1;
-        int head = 0, tail = 0;
-        queue[tail++] = start;
-        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
-        while (head < tail) {
-            int cur = queue[head++];
-            if (cur == goal) {
-                best = goal;
-                break;
-            }
-            int cx = cur % wd, cy = cur / wd;
-            for (int k = 0; k < 4; k++) {
-                int nx = cx + ddx[k], ny = cy + ddy[k];
-                if (nx < 0 || ny < 0 || nx >= wd || ny >= ht) {
-                    continue;
-                }
-                int idx = nx + ny * wd;
-                if (prev[idx] != -2 || tm.isSolidTile(x0 + nx, y0 + ny) || tm.zoneAt(x0 + nx, y0 + ny) > zl) {
-                    continue;
-                }
-                prev[idx] = cur;
-                queue[tail++] = idx;
-                int dd = Math.abs(nx - tx) + Math.abs(ny - ty);
-                if (dd < bestD) {
-                    bestD = dd;
-                    best = idx;
-                }
-            }
-        }
-        int n = 0;
-        for (int c = best; c >= 0; c = prev[c]) {
-            n++;
-        }
-        pathCells = new int[n * 2];
-        int i = n - 1;
-        for (int c = best; c >= 0; c = prev[c], i--) {
-            pathCells[i * 2] = x0 + c % wd;
-            pathCells[i * 2 + 1] = y0 + c / wd;
-        }
-        pathIdx = 0;
-        pathGoalX = goalX;
-        pathGoalY = goalY;
-        // Within 3 tiles counts: the goal tile itself can be solid
-        return Math.abs(x0 + best % wd - gc) + Math.abs(y0 + best / wd - gr) <= 3;
-    }
-
-    /** 5.4.13 (GitHub #51): it stands in a zone it has not earned (past a side gate the player opened, after a chase). */
-    private boolean astray(Unit u) {
-        return b.adv.zoneAt(u.x, u.y) > b.earnedZone();
-    }
-
-    /**
-     * 5.4.13 (GitHub #51): the highest zone its path searches cross: the one it earned, or the one it strayed into (it
-     * walks out of it, never deeper). A rival hunting zone 1 crossed zones 2 and 3 when that was shorter, through the
-     * side gate the player opened. Any zone while it follows or helps the player it is allied to.
-     */
-    private int pathZoneLimit(Unit u) {
-        String g = b.goal;
-        if (g != null && (g.startsWith("following") || g.startsWith("helping"))) {
-            return Integer.MAX_VALUE;
-        }
-        return Math.max(b.earnedZone(), b.adv.zoneAt(u.x, u.y));
-    }
-
-    /** How many tiles past the border of its own zones it walks back to (5.4.13). */
-    static final int BACK_INSIDE = 3;
-
-    /**
-     * 5.4.13 (GitHub #51): its way back from a zone it has not earned: the shortest walkable path (4-way, never deeper
-     * into the zones it has not earned, at most PATH_R tiles from it) to BACK_INSIDE tiles inside one of its own zones,
-     * kept as its long path. The point to walk to (world pixels), or null when there is none. Rare (astray, every
-     * BACK_SEARCH s at most), so its cost does not matter.
-     */
-    private double[] wayBack(World w, Unit u, int earned) {
-        int ts = w.ts;
-        var tm = w.gc.tileM;
-        int zl = Math.max(earned, b.adv.zoneAt(u.x, u.y));
-        int r = PATH_R, wd = 2 * r + 1, pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts);
-        int[] prev = new int[wd * wd], queue = new int[wd * wd];
-        byte[] inside = new byte[wd * wd];
-        Arrays.fill(prev, -2);
-        int start = r + r * wd, found = -1, head = 0, tail = 0;
-        prev[start] = -1;
-        queue[tail++] = start;
-        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
-        while (head < tail) {
-            int cur = queue[head++];
-            if (inside[cur] >= BACK_INSIDE) {
-                found = cur;
-                break;
-            }
-            int cx = cur % wd, cy = cur / wd;
-            for (int k = 0; k < 4; k++) {
-                int nx = cx + ddx[k], ny = cy + ddy[k];
-                if (nx < 0 || ny < 0 || nx >= wd || ny >= wd) {
-                    continue;
-                }
-                int idx = nx + ny * wd, col = pc + nx - r, row = pr + ny - r;
-                if (prev[idx] != -2 || tm.isSolidTile(col, row)) {
-                    continue;
-                }
-                int z = tm.zoneAt(col, row);
-                if (z > zl) {
-                    continue;
-                }
-                prev[idx] = cur;
-                inside[idx] = (byte) (z >= 0 && z <= earned ? inside[cur] + 1 : 0);
-                queue[tail++] = idx;
-            }
-        }
-        if (found < 0) {
-            return null;
-        }
-        int n = 0;
-        for (int c = found; c >= 0; c = prev[c]) {
-            n++;
-        }
-        pathCells = new int[n * 2];
-        int i = n - 1;
-        for (int c = found; c >= 0; c = prev[c], i--) {
-            pathCells[i * 2] = pc + c % wd - r;
-            pathCells[i * 2 + 1] = pr + c / wd - r;
-        }
-        pathIdx = 0;
-        pathGoalX = (pc + found % wd - r + 0.5) * ts;
-        pathGoalY = (pr + found / wd - r + 0.8) * ts;
-        return new double[]{pathGoalX, pathGoalY};
-    }
-
-    /**
-     * Where to walk next on its long path:the first point ROAD_AHEAD tiles ahead of the path point nearest it; null
-     * (and the path is dropped) once it is 20 tiles away from the path (a fight or a later trip took it elsewhere) or
-     * within ROAD_AHEAD tiles of its end (from there it walks at its goal itself).
-     */
-    private double[] pathVia(Unit u, int ts) {
-        double c = u.x / ts - 0.5, r = (u.y - 2) / ts - 0.5;
-        int n = pathCells.length / 2, near = pathIdx;
-        double nearD = Double.MAX_VALUE;
-        for (int i = Math.max(0, pathIdx - 10); i < Math.min(n, pathIdx + 80); i++) {
-            double dd = Math.hypot(pathCells[i * 2] - c, pathCells[i * 2 + 1] - r);
-            if (dd < nearD) {
-                nearD = dd;
-                near = i;
-            }
-        }
-        if (nearD > 20) {
-            pathCells = null;
-            pathGoalX = Double.NaN;
-            return null;
-        }
-        pathIdx = near;
-        int k = near;
-        while (k < n - 1 && Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD) {
-            k++;
-        }
-        if (k == n - 1 && Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD) {
-            pathCells = null;
-            pathGoalX = Double.NaN;
-            return null;
-        }
-        return new double[]{(pathCells[k * 2] + 0.5) * ts, (pathCells[k * 2 + 1] + 0.8) * ts};
-    }
-
-    /** True when (x, y) is inside the radius of a pack it keeps away from and closer to it than it is now. */
-    private boolean inAvoidZone(double x, double y, double[] startD) {
-        for (int a = 0; a < startD.length; a++) {
-            double d = Math.hypot(x - avoidZones[a * 3], y - avoidZones[a * 3 + 1]);
-            if (d < avoidZones[a * 3 + 2] && d < startD[a]) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** Next point (world pixels) on a walkable path toward (tx, ty), or toward the closest reachable point. */
-    private double[] navStep(World w, Unit u, double tx, double ty) {
-        int ts = w.ts;
-        var tm = w.gc.tileM;
-        int zl = pathZoneLimit(u);
-        int pc = (int) (u.x / ts), pr = (int) ((u.y - 2) / ts);
-        int gx = Math.max(0, Math.min(NAV_N - 1, (int) (tx / ts) - pc + NAV_R));
-        int gy = Math.max(0, Math.min(NAV_N - 1, (int) ((ty - 2) / ts) - pr + NAV_R));
-        Arrays.fill(navPrev, -2);
-        // Packs it keeps away from (4.11.1): no step that gets closer to one inside its radius (it may leave one)
-        double[] startD = new double[avoidCount];
-        for (int a = 0; a < avoidCount; a++) {
-            startD[a] = Math.hypot(u.x - avoidZones[a * 3], u.y - avoidZones[a * 3 + 1]) - ts * 0.5;
-        }
-        int start = NAV_R + NAV_R * NAV_N, goal = gx + gy * NAV_N;
-        navPrev[start] = -1;
-        int head = 0, tail = 0, best = start, bestD = Math.abs(gx - NAV_R) + Math.abs(gy - NAV_R);
-        navQueue[tail++] = start;
-        int[] ddx = {1, -1, 0, 0}, ddy = {0, 0, 1, -1};
-        while (head < tail) {
-            int cur = navQueue[head++];
-            if (cur == goal) {
-                best = goal;
-                break;
-            }
-            int cx = cur % NAV_N, cy = cur / NAV_N;
-            for (int k = 0; k < 4; k++) {
-                int nx = cx + ddx[k], ny = cy + ddy[k];
-                if (nx < 0 || ny < 0 || nx >= NAV_N || ny >= NAV_N) {
-                    continue;
-                }
-                int idx = nx + ny * NAV_N;
-                if (navPrev[idx] != -2 || tm.isSolidTile(pc + nx - NAV_R, pr + ny - NAV_R) || tm.zoneAt(pc + nx - NAV_R, pr + ny - NAV_R) > zl
-                        || inAvoidZone((pc + nx - NAV_R + 0.5) * ts, (pr + ny - NAV_R + 0.8) * ts, startD)) {
-                    continue;
-                }
-                navPrev[idx] = cur;
-                navQueue[tail++] = idx;
-                int dd = Math.abs(nx - gx) + Math.abs(ny - gy);
-                if (dd < bestD) {
-                    bestD = dd;
-                    best = idx;
-                }
-            }
-        }
-        int pick = best, count = 0;
-        int[] chain = new int[4];
-        for (int c = best; c >= 0; c = navPrev[c]) {
-            chain[count % 4] = c;
-            count++;
-        }
-        // The cell 3 steps after the start (or the goal when closer)
-        pick = count <= 4 ? best : chain[(count - 4) % 4];
-        if (pick == start) {
-            return new double[]{tx, ty};
-        }
-        return new double[]{(pc + pick % NAV_N - NAV_R + 0.5) * ts, (pr + pick / NAV_N - NAV_R + 0.8) * ts};
-    }
 }

@@ -7,6 +7,7 @@ import com.example.app.game.Abilities;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
+import com.example.app.game.Brawl;
 import com.example.app.game.Equipment;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Merchants;
@@ -94,7 +95,9 @@ public final class BotShaman {
     public double respawnTimer;
     public boolean dead;
     /** What it is doing (debug panel, leaderboard). */
-    public String goal = "starting";
+    /** What it is doing, and its text for the log and the debug panel: see {@link #doing}. */
+    Act act = Act.START;
+    public String goal = Act.START.words;
     public final double[] abilityCooldown = new double[Abilities.COUNT];
     /** Its dash, the player's rule (4.11.0): a 0.2 s burst at 3.2 times the speed, unhurt while it lasts. */
     public double dashTimer, dashCooldown;
@@ -513,21 +516,21 @@ public final class BotShaman {
         if (simOddsAt[i] > 0 && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY) {
             return simOddsValue[i];
         }
-        List<com.example.app.tools.BalanceSim.Fighter> side = new ArrayList<>();
-        side.add(new com.example.app.tools.BalanceSim.Fighter(null, false, Math.max(1, unit.hp), unit.dmg, unit.atkInterval));
+        List<Brawl.Fighter> side = new ArrayList<>();
+        side.add(new Brawl.Fighter(null, false, Math.max(1, unit.hp), unit.dmg, unit.atkInterval));
         for (Unit m : army.minions) {
             if (!m.dead) {
-                side.add(new com.example.app.tools.BalanceSim.Fighter(m.type, false, Math.max(1, m.hp), m.dmg, m.atkInterval));
+                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp), m.dmg, m.atkInterval));
             }
         }
         for (Unit h : army.heroes) {
             if (!h.dead) {
-                side.add(new com.example.app.tools.BalanceSim.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
+                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
             }
         }
         int escorts = foe.isZoneBoss() ? 3 : 2;
-        double p = com.example.app.tools.BalanceSim.winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1, escorts,
-                w.enemyMul, SIM_ODDS_TRIALS, SIM_ODDS_SEED)[0];
+        double p = new Brawl(SIM_ODDS_SEED).winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1, escorts, w.enemyMul,
+                SIM_ODDS_TRIALS)[0];
         p = Math.max(0.01, Math.min(0.99, p));
         simOddsValue[i] = p;
         simOddsAt[i] = Math.max(1e-9, w.time);
@@ -814,6 +817,12 @@ public final class BotShaman {
         AnimalType t = AnimalType.weakestOf(z);
         double n = t.averagePack();
         return fightRatio(hp, dps, t.hp * n, t.dmg / t.atk * n) <= FIGHT_RATIO;
+    }
+
+    /** It does this now, to or with `of` (a name, a zone; null: nothing to add). */
+    void doing(Act act, Object of) {
+        this.act = act;
+        goal = act.text(of);
     }
 
     /** The zone it farms (4.16.0): its own, or the nearest one before it that it can farm, back through open gates. */
@@ -1217,7 +1226,7 @@ public final class BotShaman {
         stored.clear();
         dead = true;
         respawnTimer = RESPAWN_SECONDS;
-        goal = "fallen";
+        doing(Act.FALLEN, null);
         brain.reset();
     }
 
@@ -1391,31 +1400,13 @@ public final class BotShaman {
             abilityCooldown[i] = Math.max(0, abilityCooldown[i] - dt);
         }
         dashCooldown = Math.max(0, dashCooldown - dt);
-        if ((autosave -= dt) <= 0) {
-            autosave = 10;
-            save(com.example.app.game.SaveData.get().bots);
-            if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
-                statusLog = 30;
-                System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost);
-            }
-        }
+        autosave(dt);
         if (dead) {
-            respawnTimer -= dt;
-            if (respawnTimer <= 0) {
-                respawnAt(furthestWaystone());
-                boolean cut = cutOff();
-                if (cut) {
-                    startArmy(zone);
-                }
-                System.out.printf("[BOT] %s is back at zone %d, level %d%s%n", name, zone + 1, level, cut ? " (way back shut: start army)" : "");
-            }
+            waitForRespawn(dt);
             return;
         }
         Unit p = w.player;
-        double dist = p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
-        // Live near the player, on paper far away; or always live (full reality) or always on paper (4.11.0)
-        String m = playMode();
-        boolean live = m.equals("real") || (!m.equals("paper") && (unit == null ? dist < MATERIALIZE_TILES : dist <= DEMATERIALIZE_TILES));
+        boolean live = playsLive(p);
         if (unit == null && live && w.time > 1) {
             materialize();
         } else if (unit != null && !live) {
@@ -1434,31 +1425,68 @@ public final class BotShaman {
             powerAt = w.time;
         }
         if (unit != null) {
-            x = unit.x;
-            y = unit.y;
-            if (p != null && !p.dead && unit.distanceTo(p) < com.example.app.game.FogMap.VISION * w.ts) {
-                noteSeen();
-            }
-            int here = adv.zoneAt(x, y), earned = earnedZone();
-            noteStray(here, earned);
-            // 4.18.2: past an open side gate into a zone it has not earned, it still plays its own and walks back
-            int z = Math.min(here, earned);
-            if (z >= 0 && z != zone) {
-                zone = z;
-                zoneTime = 0;
-                noteZone();
-            }
-            for (AnimalType t : deployed) {
-                int i = t.ordinal();
-                if (heroRespawn[i] > 0 && (heroRespawn[i] -= dt) <= 0 && heroUnit(t) == null) {
-                    spawnHero(t);
-                    army.assignSlots();
-                }
-            }
-            brain.update(dt);
+            liveUpdate(p, dt);
         } else {
             farUpdate(dt);
         }
+    }
+
+    private void autosave(double dt) {
+        if ((autosave -= dt) > 0) {
+            return;
+        }
+        autosave = 10;
+        save(com.example.app.game.SaveData.get().bots);
+        if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
+            statusLog = 30;
+            System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost);
+        }
+    }
+
+    private void waitForRespawn(double dt) {
+        respawnTimer -= dt;
+        if (respawnTimer > 0) {
+            return;
+        }
+        respawnAt(furthestWaystone());
+        boolean cut = cutOff();
+        if (cut) {
+            startArmy(zone);
+        }
+        System.out.printf("[BOT] %s is back at zone %d, level %d%s%n", name, zone + 1, level, cut ? " (way back shut: start army)" : "");
+    }
+
+    /** Live near the player, on paper far away; or always live (full reality) or always on paper (4.11.0). */
+    private boolean playsLive(Unit p) {
+        double dist = p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
+        String m = playMode();
+        return m.equals("real") || (!m.equals("paper") && (unit == null ? dist < MATERIALIZE_TILES : dist <= DEMATERIALIZE_TILES));
+    }
+
+    /** One step of a rival that stands in the world: where it is, its heroes that come back, then its brain. */
+    private void liveUpdate(Unit p, double dt) {
+        x = unit.x;
+        y = unit.y;
+        if (p != null && !p.dead && unit.distanceTo(p) < com.example.app.game.FogMap.VISION * w.ts) {
+            noteSeen();
+        }
+        int here = adv.zoneAt(x, y), earned = earnedZone();
+        noteStray(here, earned);
+        // 4.18.2: past an open side gate into a zone it has not earned, it still plays its own and walks back
+        int z = Math.min(here, earned);
+        if (z >= 0 && z != zone) {
+            zone = z;
+            zoneTime = 0;
+            noteZone();
+        }
+        for (AnimalType t : deployed) {
+            int i = t.ordinal();
+            if (heroRespawn[i] > 0 && (heroRespawn[i] -= dt) <= 0 && heroUnit(t) == null) {
+                spawnHero(t);
+                army.assignSlots();
+            }
+        }
+        brain.update(dt);
     }
 
     /**
@@ -1663,44 +1691,74 @@ public final class BotShaman {
         }
     }
 
+    /** One step of a rival on paper: the first of these that has something to do is the step. */
     private void farUpdate(double dt) {
         int z = Math.max(0, Math.min(adv.info().zones - 1, zone));
-        // A rival it attacks or holds a grudge against: it walks to it, and two far shamans fight on paper
+        if (farHunt(dt) || farTravel(dt)) {
+            return;
+        }
+        farShopping();
+        if (farGuardFight(z) || farLeaveZone(z)) {
+            return;
+        }
+        // It wanders over its zone while it hunts, so it can be met anywhere there
+        wander(z, dt);
+        farFarm(z, dt);
+        farElites(z, dt);
+        if (dead) {
+            return;
+        }
+        // Wander a little around its zone
+        x += (Math.random() - 0.5) * w.ts * dt;
+        y += (Math.random() - 0.5) * w.ts * dt;
+    }
+
+    /** A rival it attacks or holds a grudge against: it walks to it, and two far shamans fight on paper. */
+    private boolean farHunt(double dt) {
         int foe = w.diplomacy.huntTarget(this);
         double[] fp = foe >= 0 ? w.diplomacy.position(foe) : null;
-        if (fp != null) {
-            double dx = fp[0] - x, dy = fp[1] - y, d = Math.hypot(dx, dy), s = FAR_SPEED * dt;
-            BotShaman fb = w.botOfTeam(foe);
-            if (d < w.ts * 4 && fb != null && fb.unit == null) {
-                paperDuel(fb);
-                return;
-            }
-            if (d > s) {
-                x += dx / d * s;
-                y += dy / d * s;
-            }
-            goal = "hunting " + w.diplomacy.name(foe);
-            return;
+        if (fp == null) {
+            return false;
         }
-        if (travelX >= 0) {
-            double dx = travelX - x, dy = travelY - y, d = Math.hypot(dx, dy);
-            if (d < FAR_SPEED * dt) {
-                x = travelX;
-                y = travelY;
-                travelX = -1;
-                int nz = zoneHere();
-                if (nz >= 0 && nz != zone) {
-                    zone = nz;
-                    noteZone();
-                    zoneTime = 0;
-                }
-            } else {
-                x += dx / d * FAR_SPEED * dt;
-                y += dy / d * FAR_SPEED * dt;
-            }
-            goal = "travelling to zone " + (adv.zoneAt(travelX, travelY) + 1);
-            return;
+        double dx = fp[0] - x, dy = fp[1] - y, d = Math.hypot(dx, dy), s = FAR_SPEED * dt;
+        BotShaman fb = w.botOfTeam(foe);
+        if (d < w.ts * 4 && fb != null && fb.unit == null) {
+            paperDuel(fb);
+            return true;
         }
+        if (d > s) {
+            x += dx / d * s;
+            y += dy / d * s;
+        }
+        doing(Act.HUNT, w.diplomacy.name(foe));
+        return true;
+    }
+
+    /** On its way to the next zone, or back to the one before. */
+    private boolean farTravel(double dt) {
+        if (travelX < 0) {
+            return false;
+        }
+        double dx = travelX - x, dy = travelY - y, d = Math.hypot(dx, dy);
+        if (d < FAR_SPEED * dt) {
+            x = travelX;
+            y = travelY;
+            travelX = -1;
+            int nz = zoneHere();
+            if (nz >= 0 && nz != zone) {
+                zone = nz;
+                noteZone();
+                zoneTime = 0;
+            }
+        } else {
+            x += dx / d * FAR_SPEED * dt;
+            y += dy / d * FAR_SPEED * dt;
+        }
+        doing(Act.TRAVEL, adv.zoneAt(travelX, travelY) + 1);
+        return true;
+    }
+
+    private void farShopping() {
         // 4.20.62: on paper it reaches a flock roosting in its zone at once, like its camp
         if (shopFlock() >= 0) {
             buyPieces(zone);
@@ -1711,41 +1769,48 @@ public final class BotShaman {
         if (heroesToDeploy()) {
             deployHeroes();
         }
+    }
+
+    /** The zone's boss, a mini boss or an elite spot, when it is ready for one. */
+    private boolean farGuardFight(int z) {
         if (bossReady() || bossAgain()) {
             farBossFight(z);
-            return;
+            return true;
         }
         if (miniReady()) {
             farSpecialFight(nextMini(), miniOdds(z));
-            return;
+            return true;
         }
         if (spotEliteReady()) {
             farSpotEliteFight(nextSpotElite());
-            return;
+            return true;
         }
-        if (wantsNextZone()) {
-            int[] e = adv.entrance(z + 1);
-            if (e != null) {
-                travelX = (e[0] + 0.5) * w.ts;
-                travelY = (e[1] + 0.8) * w.ts;
-                return;
-            }
+        return false;
+    }
+
+    private boolean farLeaveZone(int z) {
+        if (wantsNextZone() && setOut(adv.entrance(z + 1))) {
+            return true;
         }
         // 4.16.0: nothing in its zone it can farm (back at a waystone without the boss copies): back to the zone before
         int fz = farmZone();
-        if (fz < z) {
-            int[] g = adv.groundsOf(farmSpecies(fz), fz);
-            if (g != null) {
-                travelX = (g[0] + 0.5) * w.ts;
-                travelY = (g[1] + 0.8) * w.ts;
-                return;
-            }
+        return fz < z && setOut(adv.groundsOf(farmSpecies(fz), fz));
+    }
+
+    /** Sets out for a tile, if there is one. */
+    private boolean setOut(int[] tile) {
+        if (tile == null) {
+            return false;
         }
-        // It wanders over its zone while it hunts, so it can be met anywhere there
-        wander(z, dt);
-        // Farm the zone at the player's pace
+        travelX = (tile[0] + 0.5) * w.ts;
+        travelY = (tile[1] + 0.8) * w.ts;
+        return true;
+    }
+
+    /** Farms the zone at the player's pace. */
+    private void farFarm(int z, double dt) {
         AnimalType t = farmSpecies(z);
-        goal = "hunting " + t.displayName;
+        doing(Act.HUNT, t.displayName);
         packClock += dt * FAR_PACKS_PER_MINUTE / 60;
         while (packClock >= 1) {
             packClock -= 1;
@@ -1765,8 +1830,13 @@ public final class BotShaman {
                 }
             }
         }
-        // An elite now and then, met as often as a player sees one (4.16.0): it fights it at fair odds and walks
-        // around it otherwise (their heroes unlock after 3 defeats, a tamed elite is worth 2-4 of its best species)
+    }
+
+    /**
+     * An elite now and then, met as often as a player sees one (4.16.0): it fights it at fair odds and walks around it otherwise
+     * (their heroes unlock after 3 defeats, a tamed elite is worth 2-4 of its best species).
+     */
+    private void farElites(int z, double dt) {
         eliteClock += dt * elitesPerMinute() / 60;
         while (eliteClock >= 1) {
             eliteClock -= 1;
@@ -1779,9 +1849,6 @@ public final class BotShaman {
                 }
             }
         }
-        // Wander a little around its zone
-        x += (Math.random() - 0.5) * w.ts * dt;
-        y += (Math.random() - 0.5) * w.ts * dt;
     }
 
     private void tamePaper(AnimalType t) {

@@ -186,58 +186,16 @@ public final class DebugPanel {
         if (button(gc, g, x2, y, half, "Kill wild within 12 tiles") && alive) {
             DevTools.killNearby(w, 12);
         }
-        y += 32;
-        // 4.20.44 (the user, #39): the shaman's level goes up and down, and the game's speed
-        Ui.text(g, "Your level " + w.level, r.x, y + 17, TextStyle.SMALL_BOLD, Ui.TEXT);
-        int lw = (r.w - 92 - 5 * 4) / 6;
-        for (int i = 0; i < LEVEL_STEPS.length; i++) {
-            if (button(gc, g, r.x + 92 + i * (lw + 4), y, lw, (LEVEL_STEPS[i] > 0 ? "+" : "") + LEVEL_STEPS[i]) && alive) {
-                DevTools.changeLevel(w, LEVEL_STEPS[i]);
-            }
-        }
-        y += 32;
-        Ui.text(g, "Game speed", r.x, y + 17, TextStyle.SMALL_BOLD, DebugFlags.gameSpeed != 1 ? Ui.GOLD : Ui.TEXT);
-        int first = 64, sw = (r.w - 92 - first - 4 * 4) / 4;
-        for (int i = 0; i < SPEEDS.length; i++) {
-            if (btn(gc, g, i == 0 ? r.x + 92 : r.x + 96 + first + (i - 1) * (sw + 4), y, i == 0 ? first : sw, SPEED_NAMES[i], true, DebugFlags.gameSpeed == SPEEDS[i])) {
-                DebugFlags.gameSpeed = SPEEDS[i];
-                System.out.println("[DEBUG] game speed " + SPEED_NAMES[i]);
-            }
-        }
-        // 5.4.14 (the user: "set it as the new limit for debug speed up"): faster, up to the debug limit; whole steps
-        // like x2 and x4, so the run stays the one of x1, only sooner
-        y += 32;
-        Ui.text(g, "Faster", r.x, y + 17, TextStyle.SMALL_BOLD, DebugFlags.gameSpeed > 4 ? Ui.GOLD : Ui.TEXT);
-        for (int i = 0; i < FAST_SPEEDS.length; i++) {
-            String name = "x" + FAST_SPEEDS[i];
-            if (btn(gc, g, r.x + 96 + first + i * (sw + 4), y, sw, name, true, DebugFlags.gameSpeed == FAST_SPEEDS[i])) {
-                DebugFlags.gameSpeed = FAST_SPEEDS[i];
-                System.out.println("[DEBUG] game speed " + name);
-            }
-        }
-        // The shaman's damage per hit (4.20.20)
-        y += 32;
-        double atk = DebugFlags.shamanAttack;
-        Ui.text(g, "Shaman attack" + (alive ? ": " + stat(w.player.dmg) + " per hit" : "")
-                + (atk != 1 ? "  (x" + (atk < 100 ? String.format(Locale.ROOT, "%.2f", atk) : Text.num(atk)) + ")" : ""), r.x, y + 10,
-                TextStyle.SMALL_BOLD, atk != 1 ? Ui.GOLD : Ui.TEXT);
-        y += 18;
-        int aw = (r.w - 5 * 4) / 6;
-        for (int i = 0; i < ATTACK_FACTORS.length; i++) {
-            double f = ATTACK_FACTORS[i];
-            if (button(gc, g, r.x + i * (aw + 4), y, aw, f == 0 ? "Reset" : "x" + (f == (int) f ? String.valueOf((int) f) : String.valueOf(f))) && alive) {
-                DevTools.shamanAttack(w, f);
-            }
-        }
-        y += 32;
+        levelButtons(gc, g, w, r, y + 32, alive);
+        speedButtons(gc, g, r, y + 64);
+        attackButtons(gc, g, w, r, y + 128, alive);
+        y += 178;
         SaveData save = SaveData.get();
         if (button(gc, g, r.x, y, half, "+1 000 essence (camp)")) {
-            save.essence += 1000;
-            save.save();
+            addEssence(save, 1000);
         }
         if (button(gc, g, x2, y, half, "+100 000 essence (camp)")) {
-            save.essence = (int) Math.min(Integer.MAX_VALUE, save.essence + 100_000L);
-            save.save();
+            addEssence(save, 100_000);
         }
         y += 32;
         if (button(gc, g, r.x, y, half, "+1 000 gold") && alive) {
@@ -269,6 +227,61 @@ public final class DebugPanel {
                 Text.num(w.xp), Text.num(w.xpForNext()), w.army.size(), w.army.cap, Text.num(save.essence)), r.x, y);
         y += 18;
         label(g, "Camp ranks apply when the next run starts.", r.x, y);
+    }
+
+    private static void addEssence(SaveData save, int more) {
+        save.essence = (int) Math.min(Integer.MAX_VALUE, (long) save.essence + more);
+        save.save();
+    }
+
+    /** 4.20.44 (the user, #39): the shaman's level goes up and down. */
+    private static void levelButtons(App gc, Gfx g, World w, Rect r, int y, boolean alive) {
+        Ui.text(g, "Your level " + w.level, r.x, y + 17, TextStyle.SMALL_BOLD, Ui.TEXT);
+        int lw = (r.w - 92 - 5 * 4) / 6;
+        for (int i = 0; i < LEVEL_STEPS.length; i++) {
+            if (button(gc, g, r.x + 92 + i * (lw + 4), y, lw, (LEVEL_STEPS[i] > 0 ? "+" : "") + LEVEL_STEPS[i]) && alive) {
+                DevTools.changeLevel(w, LEVEL_STEPS[i]);
+            }
+        }
+    }
+
+    /**
+     * The game's speed (4.20.44, the user, #39) and a second row, faster, up to the debug limit (5.4.14, the user: "set it as
+     * the new limit for debug speed up"): whole steps like x2 and x4, so the run stays the one of x1, only sooner.
+     */
+    private static void speedButtons(App gc, Gfx g, Rect r, int y) {
+        Ui.text(g, "Game speed", r.x, y + 17, TextStyle.SMALL_BOLD, DebugFlags.gameSpeed != 1 ? Ui.GOLD : Ui.TEXT);
+        int first = 64, sw = (r.w - 92 - first - 4 * 4) / 4;
+        for (int i = 0; i < SPEEDS.length; i++) {
+            speedButton(gc, g, i == 0 ? r.x + 92 : r.x + 96 + first + (i - 1) * (sw + 4), y, i == 0 ? first : sw, SPEED_NAMES[i], SPEEDS[i]);
+        }
+        y += 32;
+        Ui.text(g, "Faster", r.x, y + 17, TextStyle.SMALL_BOLD, DebugFlags.gameSpeed > 4 ? Ui.GOLD : Ui.TEXT);
+        for (int i = 0; i < FAST_SPEEDS.length; i++) {
+            speedButton(gc, g, r.x + 96 + first + i * (sw + 4), y, sw, "x" + FAST_SPEEDS[i], FAST_SPEEDS[i]);
+        }
+    }
+
+    private static void speedButton(App gc, Gfx g, int x, int y, int bw, String name, double speed) {
+        if (btn(gc, g, x, y, bw, name, true, DebugFlags.gameSpeed == speed)) {
+            DebugFlags.gameSpeed = speed;
+            System.out.println("[DEBUG] game speed " + name);
+        }
+    }
+
+    /** The shaman's damage per hit (4.20.20). */
+    private static void attackButtons(App gc, Gfx g, World w, Rect r, int y, boolean alive) {
+        double atk = DebugFlags.shamanAttack;
+        Ui.text(g, "Shaman attack" + (alive ? ": " + stat(w.player.dmg) + " per hit" : "")
+                + (atk != 1 ? "  (x" + (atk < 100 ? String.format(Locale.ROOT, "%.2f", atk) : Text.num(atk)) + ")" : ""), r.x, y + 10,
+                TextStyle.SMALL_BOLD, atk != 1 ? Ui.GOLD : Ui.TEXT);
+        int aw = (r.w - 5 * 4) / 6;
+        for (int i = 0; i < ATTACK_FACTORS.length; i++) {
+            double f = ATTACK_FACTORS[i];
+            if (button(gc, g, r.x + i * (aw + 4), y + 18, aw, f == 0 ? "Reset" : "x" + factor(f)) && alive) {
+                DevTools.shamanAttack(w, f);
+            }
+        }
     }
 
     private static List<AnimalType> filtered() {
@@ -451,95 +464,14 @@ public final class DebugPanel {
             Ui.text(g, Ui.fit(g, t.displayName + "  (zone " + (t.zone + 1) + " " + kind + where + ")", TextStyle.SMALL_BOLD, r.w), r.x, y + 6,
                     TextStyle.SMALL_BOLD, Ui.GOLD);
             y += 14;
-            int table = y;
+            AnimalType top = AnimalType.strongestOf(Math.min(t.zone, 9));
             if (tuneBody) {
                 bodyCells(gc, g, w, t, r, y);
+            } else {
+                statCells(gc, g, t, top, r, y + 12);
             }
-            // Wild / army copy / hero rows: health and damage cells (click to pick), power against the zone's strongest
-            AnimalType top = AnimalType.strongestOf(Math.min(t.zone, 9));
-            double ref = Progression.power(top.tamedHp, top.tamedDmg / top.atk);
-            double[] hps = {t.hp, t.tamedHp, t.heroHp}, dmgs = {t.dmg, t.tamedDmg, t.heroDmg};
-            int c0 = r.x + 74, cw = 104;
-            if (!tuneBody) {
-                Ui.text(g, "Health", c0 + 4, y + 8, TextStyle.SMALL, Ui.MUTED);
-                Ui.text(g, "Damage", c0 + cw + 8, y + 8, TextStyle.SMALL, Ui.MUTED);
-                Ui.textRight(g, "Power", r.x + r.w - 4, y + 8, TextStyle.SMALL, Ui.MUTED);
-            }
-            y += 12;
-            for (int v = 0; v < 3 && !tuneBody; v++) {
-                Ui.text(g, VARIANTS[v], r.x, y + 16, TextStyle.SMALL_BOLD, Ui.TEXT);
-                for (int c = 0; c < 2; c++) {
-                    int cell = v * 2 + c, cx = c0 + c * (cw + 4);
-                    boolean on = cell == tuneCell || (tuneBoth && cell / 2 == tuneCell / 2);
-                    g.setColor(on ? Rgb.of(90, 110, 150) : Ui.BUTTON);
-                    g.fillRoundRect(cx, y, cw, 22, 6, 6);
-                    double m = t.tune[cell];
-                    String s = stat(c == 0 ? hps[v] : dmgs[v]) + String.format(Locale.ROOT, "  x%.2f", m);
-                    Ui.text(g, Ui.fit(g, s, TextStyle.SMALL, cw - 8), cx + 5, y + 15, TextStyle.SMALL, m != 1 ? Ui.GOLD : Ui.TEXT);
-                    if (Ui.hover(gc.keyH, cx, y, cw, 22) && gc.mouseH.leftClickClicked) {
-                        gc.mouseH.consumeLeftClick();
-                        tuneCell = cell;
-                    }
-                }
-                double p = Progression.power(hps[v], dmgs[v] / t.atk) / ref;
-                Ui.textRight(g, p >= 100 ? String.format(Locale.ROOT, "x%.0f", p) : String.format(Locale.ROOT, "x%.2f", p),
-                        r.x + r.w - 4, y + 15, TextStyle.SMALL, Ui.TEXT);
-                y += 26;
-            }
-            int half = (r.w - 8) / 2;
-            y = table + 90;
-            label(g, tuneBody ? "The same for the wild one, the army copy and the hero." : "Power vs the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
-            y += 14;
-            if (!tuneBody) {
-                tuneBoth = toggle(gc, g, r.x, y, half, "Both together", tuneBoth);
-            }
-            if (button(gc, g, tuneBody ? r.x : r.x + half + 8, y, tuneBody ? r.w : half, tuneBody ? "Back to health and damage" : "Speeds, reach, size...")) {
-                tuneBody = !tuneBody;
-                tuneCell = tuneBody ? Tuning.ATTACK_SPEED : Tuning.WILD_HP;
-            }
-            boolean pair = tuneBoth && !tuneBody;
-            y += 30;
-            // Multiply the picked cell (or row)
-            int fw = (r.w - 5 * 4) / 6;
-            for (int i = 0; i < FACTORS.length; i++) {
-                if (button(gc, g, r.x + i * (fw + 4), y, fw, "x" + (FACTORS[i] == (int) FACTORS[i] ? String.valueOf((int) FACTORS[i]) : String.valueOf(FACTORS[i])))) {
-                    Tuning.change(w, t, tuneCell, FACTORS[i]);
-                    if (pair) {
-                        Tuning.change(w, t, tuneCell ^ 1, FACTORS[i]);
-                    }
-                    tuneDirty = true;
-                }
-            }
-            y += 30;
-            if (button(gc, g, r.x, y, half, pair ? "Reset row" : "Reset cell")) {
-                Tuning.change(w, t, tuneCell, 0);
-                if (pair) {
-                    Tuning.change(w, t, tuneCell ^ 1, 0);
-                }
-                tuneDirty = true;
-            }
-            if (button(gc, g, r.x + half + 8, y, half, "Reset species")) {
-                Tuning.reset(w, t);
-                tuneDirty = true;
-            }
-            y += 30;
-            // Wild pack size (new packs)
-            boolean packTuned = t.tunePackMin > 0;
-            Ui.text(g, String.format(Locale.ROOT, "Wild pack %d-%d", t.packMin, t.packMax), r.x, y + 16, TextStyle.SMALL_BOLD,
-                    packTuned ? Ui.GOLD : Ui.TEXT);
-            int bx = r.x + 118;
-            String[] pl = {"min -", "min +", "max -", "max +"};
-            for (int i = 0; i < 4; i++) {
-                if (button(gc, g, bx + i * 56, y, 52, pl[i])) {
-                    int min = t.packMin + (i == 0 ? -1 : i == 1 ? 1 : 0), max = t.packMax + (i == 2 ? -1 : i == 3 ? 1 : 0);
-                    Tuning.setPack(t, min, Math.max(min, max));
-                    tuneDirty = true;
-                }
-            }
-            y += 28;
-            label(g, String.format(Locale.ROOT, "creatures.csv %d-%d; new packs only. Hero: when unlocked.",
-                    t.csvPackMin, t.csvPackMax), r.x, y + 6);
-            y += 16;
+            y = tuneButtons(gc, g, w, t, top, r, y + 90);
+            y = packButtons(gc, g, t, r, y);
         }
         int third = (r.w - 16) / 3;
         if (button(gc, g, r.x, y, third, tuneDirty ? "Save *" : "Save")) {
@@ -554,6 +486,99 @@ public final class DebugPanel {
         Ui.textRight(g, tuned + " species tuned", r.x + r.w - 4, y + 17, TextStyle.SMALL, Ui.MUTED);
         y += 30;
         label(g, Tuning.lastSave.isEmpty() ? "Zones 1-2 = your sandbox: Save, then Tools > tune." : Tuning.lastSave, r.x, y + 6);
+    }
+
+    /** Wild, army copy and hero rows: health and damage cells (click to pick), power against `top`, the zone's strongest species. */
+    private static void statCells(App gc, Gfx g, AnimalType t, AnimalType top, Rect r, int y) {
+        double ref = Progression.power(top.tamedHp, top.tamedDmg / top.atk);
+        double[] hps = {t.hp, t.tamedHp, t.heroHp}, dmgs = {t.dmg, t.tamedDmg, t.heroDmg};
+        int c0 = r.x + 74, cw = 104;
+        Ui.text(g, "Health", c0 + 4, y - 4, TextStyle.SMALL, Ui.MUTED);
+        Ui.text(g, "Damage", c0 + cw + 8, y - 4, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, "Power", r.x + r.w - 4, y - 4, TextStyle.SMALL, Ui.MUTED);
+        for (int v = 0; v < 3; v++) {
+            Ui.text(g, VARIANTS[v], r.x, y + 16, TextStyle.SMALL_BOLD, Ui.TEXT);
+            statCell(gc, g, t, v * 2, hps[v], c0, y, cw);
+            statCell(gc, g, t, v * 2 + 1, dmgs[v], c0 + cw + 4, y, cw);
+            double p = Progression.power(hps[v], dmgs[v] / t.atk) / ref;
+            Ui.textRight(g, String.format(Locale.ROOT, p >= 100 ? "x%.0f" : "x%.2f", p), r.x + r.w - 4, y + 15, TextStyle.SMALL, Ui.TEXT);
+            y += 26;
+        }
+    }
+
+    private static void statCell(App gc, Gfx g, AnimalType t, int cell, double value, int x, int y, int cw) {
+        boolean on = cell == tuneCell || (tuneBoth && cell / 2 == tuneCell / 2);
+        g.setColor(on ? Rgb.of(90, 110, 150) : Ui.BUTTON);
+        g.fillRoundRect(x, y, cw, 22, 6, 6);
+        double m = t.tune[cell];
+        String s = stat(value) + String.format(Locale.ROOT, "  x%.2f", m);
+        Ui.text(g, Ui.fit(g, s, TextStyle.SMALL, cw - 8), x + 5, y + 15, TextStyle.SMALL, m != 1 ? Ui.GOLD : Ui.TEXT);
+        if (Ui.hover(gc.keyH, x, y, cw, 22) && gc.mouseH.leftClickClicked) {
+            gc.mouseH.consumeLeftClick();
+            tuneCell = cell;
+        }
+    }
+
+    /** Which page of cells, then the picked cell (or both of its row): multiplied, reset. Returns where the next line starts. */
+    private static int tuneButtons(App gc, Gfx g, World w, AnimalType t, AnimalType top, Rect r, int y) {
+        int half = (r.w - 8) / 2;
+        label(g, tuneBody ? "The same for the wild one, the army copy and the hero." : "Power vs the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
+        y += 14;
+        if (!tuneBody) {
+            tuneBoth = toggle(gc, g, r.x, y, half, "Both together", tuneBoth);
+        }
+        if (button(gc, g, tuneBody ? r.x : r.x + half + 8, y, tuneBody ? r.w : half, tuneBody ? "Back to health and damage" : "Speeds, reach, size...")) {
+            tuneBody = !tuneBody;
+            tuneCell = tuneBody ? Tuning.ATTACK_SPEED : Tuning.WILD_HP;
+        }
+        y += 30;
+        int fw = (r.w - 5 * 4) / 6;
+        for (int i = 0; i < FACTORS.length; i++) {
+            if (button(gc, g, r.x + i * (fw + 4), y, fw, "x" + factor(FACTORS[i]))) {
+                changePicked(w, t, FACTORS[i]);
+            }
+        }
+        y += 30;
+        if (button(gc, g, r.x, y, half, tuneBoth && !tuneBody ? "Reset row" : "Reset cell")) {
+            changePicked(w, t, 0);
+        }
+        if (button(gc, g, r.x + half + 8, y, half, "Reset species")) {
+            Tuning.reset(w, t);
+            tuneDirty = true;
+        }
+        return y + 30;
+    }
+
+    /** "2" or "0.95". */
+    private static String factor(double f) {
+        return f == (int) f ? String.valueOf((int) f) : String.valueOf(f);
+    }
+
+    /** Multiplies the picked cell, and the other one of its row with "Both together" (0: back to 1). */
+    private static void changePicked(World w, AnimalType t, double factor) {
+        Tuning.change(w, t, tuneCell, factor);
+        if (tuneBoth && !tuneBody) {
+            Tuning.change(w, t, tuneCell ^ 1, factor);
+        }
+        tuneDirty = true;
+    }
+
+    /** Wild pack size (new packs). */
+    private static int packButtons(App gc, Gfx g, AnimalType t, Rect r, int y) {
+        Ui.text(g, String.format(Locale.ROOT, "Wild pack %d-%d", t.packMin, t.packMax), r.x, y + 16, TextStyle.SMALL_BOLD,
+                t.tunePackMin > 0 ? Ui.GOLD : Ui.TEXT);
+        String[] names = {"min -", "min +", "max -", "max +"};
+        int[] min = {-1, 1, 0, 0}, max = {0, 0, -1, 1};
+        for (int i = 0; i < names.length; i++) {
+            if (button(gc, g, r.x + 118 + i * 56, y, 52, names[i])) {
+                int least = t.packMin + min[i];
+                Tuning.setPack(t, least, Math.max(least, t.packMax + max[i]));
+                tuneDirty = true;
+            }
+        }
+        label(g, String.format(Locale.ROOT, "creatures.csv %d-%d; new packs only. Hero: when unlocked.",
+                t.csvPackMin, t.csvPackMax), r.x, y + 34);
+        return y + 44;
     }
 
     /** Tune tab, second page (4.20.44, the user, #39): attack speed, movement speed, reach and size, one row each (click to pick). */

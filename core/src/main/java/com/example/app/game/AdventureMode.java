@@ -82,6 +82,34 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void start() {
         SaveData save = SaveData.get();
+        openWorld(save);
+        closeGatesOfAnotherWorld(save);
+        SaveData.RunState run = save.run;        // null: a new run
+        if (run != null) {
+            resume(save, run);
+        } else {
+            startFresh(save);
+        }
+        wearGear(save);
+        if (run != null) {
+            phoenix.start(run.phoenixRespawn, run.phoenixIslet);
+        } else {
+            phoenix.start(0, debugIslet);
+            if (PHOENIX_DEBUG.equals("fly") && debugIslet >= 0) {
+                phoenix.perchNow(debugIslet, 6);
+            }
+        }
+        openBeatenGates(save);
+        refreshHuts();
+        spawner = new OpenWorldSpawner(w, info, this);
+        startGuardTimers(save, run);
+        bossCall = new BossCall(w, this, info, spawner);
+        initBots(save);
+        revealAround();
+    }
+
+    /** The map with its roads, merchants, phoenix and wind, and what this save knows of it. */
+    private void openWorld(SaveData save) {
         try {
             info = WorldStore.ensureWorld();
         } catch (IOException e) {
@@ -105,29 +133,27 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.tamed = save.tamed;
         w.fog = save.fog(info);
         save.lastPlayed = System.currentTimeMillis();
+    }
 
-        // Side gates belong to one world: a new world picture closes them (and moves a saved run to its waystone)
-        boolean worldChanged = !info.layoutHash.equals(save.gatesWorld);
-        if (worldChanged) {
-            java.util.Arrays.fill(save.sideGateOpen, false);
-            save.gatesWorld = info.layoutHash;
-            if (save.run != null) {
-                double[] spot = waystoneSpot(save.startZone(info.zones));
-                save.run.x = spot[0];
-                save.run.y = spot[1];
-                java.util.Arrays.fill(save.run.guardRespawn, 0);
-                java.util.Arrays.fill(save.run.eliteRespawn, 0);
-                System.out.println("[RESUME] the world changed: the run goes on from its waystone");
-            }
-            save.save();
+    /** Side gates belong to one world: a new world picture closes them (and moves a saved run to its waystone). */
+    private void closeGatesOfAnotherWorld(SaveData save) {
+        if (info.layoutHash.equals(save.gatesWorld)) {
+            return;
         }
-        boolean resumed = save.run != null;
-        if (resumed) {
-            resume(save, save.run);
-        } else {
-            startFresh(save);
+        java.util.Arrays.fill(save.sideGateOpen, false);
+        save.gatesWorld = info.layoutHash;
+        if (save.run != null) {
+            double[] spot = waystoneSpot(save.startZone(info.zones));
+            save.run.x = spot[0];
+            save.run.y = spot[1];
+            java.util.Arrays.fill(save.run.guardRespawn, 0);
+            java.util.Arrays.fill(save.run.eliteRespawn, 0);
+            System.out.println("[RESUME] the world changed: the run goes on from its waystone");
         }
+        save.save();
+    }
 
+    private void wearGear(SaveData save) {
         w.equipment = save.equipment;      // 4.20.62: the shop and the hut change the save's armor and staff
         w.applyGear(save.items);
         if (com.example.app.debug.DebugFlags.feathers) {
@@ -139,49 +165,47 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             w.event("The army gear left the shop: " + save.gearRefund + " gold given back", Palette.GOLD);
             save.gearRefund = 0;
         }
-        if (resumed) {
-            phoenix.start(save.run.phoenixRespawn, save.run.phoenixIslet);
-        } else {
-            phoenix.start(0, debugIslet);
-            if (PHOENIX_DEBUG.equals("fly") && debugIslet >= 0) {
-                phoenix.perchNow(debugIslet, 6);
-            }
-        }
+    }
 
+    private void openBeatenGates(SaveData save) {
         boolean openAll = com.example.app.debug.DebugFlags.openGates;
         for (int z = 0; z < info.zones; z++) {
-            if (openAll || (z < save.bossDefeated.length && save.bossDefeated[z])) {
+            if (openAll || has(save.bossDefeated, z)) {
                 w.gc.tileM.openZoneGates(z);
             }
         }
         for (WorldInfo.Gate g : info.sideGates()) {
-            if (openAll || (g.id < save.sideGateOpen.length && save.sideGateOpen[g.id])) {
+            if (openAll || has(save.sideGateOpen, g.id)) {
                 w.gc.tileM.openGate(g.id);
             }
         }
-        refreshHuts();
-        spawner = new OpenWorldSpawner(w, info, this);
-        // Defeated bosses come back 5 minutes into a new run (or when the saved run's timer ends)
+    }
+
+    /**
+     * Defeated bosses and side gate guards come back 5 minutes into a new run, or when the saved run's timer ends. Elite spots
+     * (4.17.0): their elites stand there at the start of every run; a saved run keeps the timers.
+     */
+    private void startGuardTimers(SaveData save, SaveData.RunState run) {
+        double now = w.stats.time, wait = com.example.app.debug.DebugFlags.bossRespawn;
         for (int z = 0; z < info.zones; z++) {
-            boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
-            double left = resumed ? (z < save.run.respawn.length ? save.run.respawn[z] : 0)
-                    : (beaten ? com.example.app.debug.DebugFlags.bossRespawn : 0);
-            spawner.respawnAt[z] = w.stats.time + left;
+            spawner.respawnAt[z] = now + (run != null ? timer(run.respawn, z) : has(save.bossDefeated, z) ? wait : 0);
         }
         for (int k = 0; k < spawner.sideGates.size(); k++) {
             int id = spawner.sideGates.get(k).id;
-            boolean open = id < save.sideGateOpen.length && save.sideGateOpen[id];
-            double left = resumed ? (id < save.run.guardRespawn.length ? save.run.guardRespawn[id] : 0)
-                    : (open ? com.example.app.debug.DebugFlags.bossRespawn : 0);
-            spawner.guardRespawnAt[k] = w.stats.time + left;
+            spawner.guardRespawnAt[k] = now + (run != null ? timer(run.guardRespawn, id) : has(save.sideGateOpen, id) ? wait : 0);
         }
-        // Elite spots (4.17.0): their elites stand there at the start of every run; a saved run keeps the timers
         for (int s = 0; s < spawner.eliteSpots.size(); s++) {
-            spawner.spotEliteRespawnAt[s] = w.stats.time + (resumed && s < save.run.eliteRespawn.length ? save.run.eliteRespawn[s] : 0);
+            spawner.spotEliteRespawnAt[s] = now + (run != null ? timer(run.eliteRespawn, s) : 0);
         }
-        bossCall = new BossCall(w, this, info, spawner);
-        initBots(save);
-        revealAround();
+    }
+
+    /** False past the end: a save of an older version knows fewer zones. */
+    private static boolean has(boolean[] done, int i) {
+        return i < done.length && done[i];
+    }
+
+    private static double timer(double[] left, int i) {
+        return i < left.length ? left[i] : 0;
     }
 
     /** Continue a run kept by "Save and quit" (or by the autosave). */

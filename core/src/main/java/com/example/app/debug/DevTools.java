@@ -3,6 +3,7 @@ package com.example.app.debug;
 import com.example.app.screen.App;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Brawl;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Unit;
 import com.example.app.game.WildPack;
@@ -131,21 +132,21 @@ public final class DevTools {
     /**
      * The odds of the shaman, his army and his deployed heroes as they are now (level, gear, hero levels, hand tuning),
      * all at full health, against `count` wild creatures of t (a mini boss or a boss comes with its usual escort):
-     * 400 fights of the balance simulator, away from the game loop (4.20.44, the user, #39).
+     * 400 fights on paper ({@link Brawl}), away from the game loop (4.20.44, the user, #39).
      */
     public static void winChance(World w, AnimalType t, int count) {
         if (oddsRunning || w.player == null) {
             return;
         }
-        List<com.example.app.tools.BalanceSim.Fighter> side = new ArrayList<>();
-        side.add(new com.example.app.tools.BalanceSim.Fighter(null, false, w.player.maxHp, w.player.dmg, w.player.atkInterval));
+        List<Brawl.Fighter> side = new ArrayList<>();
+        side.add(new Brawl.Fighter(null, false, w.player.maxHp, w.player.dmg, w.player.atkInterval));
         int heroes = 0;
         for (Unit u : w.army.minions) {
-            side.add(new com.example.app.tools.BalanceSim.Fighter(u.type, false, u.maxHp, u.dmg, u.atkInterval));
+            side.add(new Brawl.Fighter(u.type, false, u.maxHp, u.dmg, u.atkInterval));
         }
         for (Unit u : w.army.heroes) {
             if (!u.dead) {
-                side.add(new com.example.app.tools.BalanceSim.Fighter(u.type, true, u.maxHp, u.dmg, u.atkInterval));
+                side.add(new Brawl.Fighter(u.type, true, u.maxHp, u.dmg, u.atkInterval));
                 heroes++;
             }
         }
@@ -159,7 +160,7 @@ public final class DevTools {
         Thread th = new Thread(() -> {
             try {
                 long t0 = System.nanoTime();
-                double[] r = com.example.app.tools.BalanceSim.winChance(side, cry, bolt, t, count, escorts, mul, ODDS_FIGHTS);
+                double[] r = new Brawl(1).winChance(side, cry, bolt, t, count, escorts, mul, ODDS_FIGHTS);
                 oddsText = String.format(java.util.Locale.ROOT, "Win %.0f%%", 100 * r[0])
                         + (r[0] > 0 ? String.format(java.util.Locale.ROOT, ", %.0f%% of the army left, %.0f s", 100 * r[1], r[2]) : "");
                 System.out.printf(java.util.Locale.ROOT, "[DEBUG] win chance: %s, %s: %s (%d fights, %d ms)%n", oddsTitle, oddsSide, oddsText, ODDS_FIGHTS, (System.nanoTime() - t0) / 1_000_000);

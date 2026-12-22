@@ -59,98 +59,127 @@ public final class DebugOverlay {
         if (!DevMode.overlays) {
             return;
         }
-        int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY(), ts = w.ts;
+        int camX = w.camera.getCameraWorldX(), camY = w.camera.getCameraWorldY();
         g.setStroke(1f);
         if (on[GRID]) {
-            g.setColor(255, 255, 255, 40);
-            for (int x = -(camX % ts); x < gc.screenWidth; x += ts) {
-                g.drawLine(x, 0, x, gc.screenHeight);
-            }
-            for (int y = -(camY % ts); y < gc.screenHeight; y += ts) {
-                g.drawLine(0, y, gc.screenWidth, y);
-            }
+            grid(g, gc, w.ts, camX, camY);
         }
         if (on[WINDOW] && w.player != null) {
-            int win = World.ACTIVE_TILES * ts;
-            int ox = (int) Math.max(0, Math.min(w.gc.tileM.getWorldWidth() - win, w.player.x - win / 2.0));
-            int oy = (int) Math.max(0, Math.min(w.gc.tileM.getWorldHeight() - win, w.player.y - win / 2.0));
-            g.setColor(255, 80, 200, 160);
-            g.drawRect(ox - camX, oy - camY, win, win);
+            activeWindow(g, w, camX, camY);
         }
         if (on[LEASH]) {
-            for (WildPack p : w.packs) {
-                int hx = (int) p.homeX - camX, hy = (int) p.homeY - camY, r = (int) p.leash;
-                if (hx + r < 0 || hy + r < 0 || hx - r > gc.screenWidth || hy - r > gc.screenHeight) {
-                    continue;
-                }
-                g.setColor(p.aggro ? Rgb.of(255, 90, 60, 120) : Rgb.of(120, 200, 255, 90));
-                g.drawOval(hx - r, hy - r, r * 2, r * 2);
-                if (p.hasRoamGoal) {
-                    g.fillOval((int) p.roamX - camX - 3, (int) p.roamY - camY - 3, 6, 6);
-                }
-            }
+            leashes(g, gc, w, camX, camY);
         }
         for (Unit u : w.units) {
-            if (u.dead || !w.isOnScreen(u.x, u.y, ts * 2)) {
-                continue;
-            }
-            int sx = (int) u.x - camX, sy = (int) u.y - camY;
-            if (on[TARGETS] && u.target != null && !u.target.dead) {
-                g.setColor(u.team == Unit.TEAM_WILD ? Rgb.of(255, 70, 70, 170) : Rgb.of(90, 220, 120, 170));
-                g.drawLine(sx, sy, (int) u.target.x - camX, (int) u.target.y - camY);
-            }
-            if (on[HITBOX]) {
-                int r = (int) u.radius;
-                g.setColor(255, 255, 0, 120);
-                g.drawOval(sx - r, sy - r, r * 2, r * 2);
-                int reach = (int) (u.reach + u.radius);
-                g.setColor(255, 140, 0, 70);
-                g.drawOval(sx - reach, sy - reach, reach * 2, reach * 2);
-            }
-            if (on[LABELS] && !u.isPlayer && u.type != null) {
-                Ui.text(g, u.type.id + " " + Text.num(u.hp), sx - 20, sy - u.px - 4, TextStyle.SMALL, Ui.WHITE);
+            if (!u.dead && w.isOnScreen(u.x, u.y, w.ts * 2)) {
+                unit(g, u, camX, camY);
             }
         }
         if (on[GATES] && w.mode instanceof AdventureMode adv) {
-            WorldInfo info = adv.info();
-            for (WorldInfo.Gate gate : info.gates) {
-                if (gate.center == null) {
-                    continue;
-                }
-                int gx = (gate.center[0] * ts) - camX, gy = (gate.center[1] * ts) - camY;
-                if (gx > -40 && gy > -40 && gx < gc.screenWidth + 40 && gy < gc.screenHeight + 40) {
-                    Ui.text(g, "gate " + gate.id + " (" + (gate.a + 1) + "-" + (gate.b + 1) + ")", gx, gy, TextStyle.SMALL_BOLD, Rgb.of(255, 0, 255));
-                }
-            }
+            gates(g, gc, adv.info(), w.ts, camX, camY);
         }
         if (on[BOT_GOALS]) {
-            for (com.example.app.game.bots.BotShaman b : w.bots) {
-                if (b.unit != null && !Double.isNaN(b.brain.goalX)) {
-                    g.setColor(b.color);
-                    g.drawLine((int) b.unit.x - camX, (int) b.unit.y - camY, (int) b.brain.goalX - camX, (int) b.brain.goalY - camY);
-                    Ui.text(g, b.goal, (int) b.unit.x - camX + 14, (int) b.unit.y - camY + 14, TextStyle.SMALL, b.color);
-                }
-            }
+            botGoals(g, w, camX, camY);
         }
         if (on[CURSOR]) {
-            int mx = gc.mouseH.getScreenX(), my = gc.mouseH.getScreenY();
-            int col = (mx + camX) / ts, row = (my + camY) / ts;
-            int zone = w.gc.tileM.zoneAt(col, row);
-            String s = String.format(Locale.ROOT, "tile %d,%d zone %d%s", col, row, zone + 1, w.gc.tileM.isSolidTile(col, row) ? " solid" : "");
-            g.setColor(0, 0, 0, 150);
-            g.fillRect(mx + 12, my + 6, 150, 18);
-            Ui.text(g, s, mx + 16, my + 20, TextStyle.SMALL, Ui.WHITE);
+            cursor(g, gc, w, camX, camY);
         }
         if (on[STATS]) {
-            List<String> lines = statsLines(gc, w);
-            // Bottom left: the heroes' rows hid their first line at the top left (4.20.45), and the shaman stays in view
-            int y = gc.screenHeight - 118 - 16 * lines.size();
-            g.setColor(0, 0, 0, 150);
-            g.fillRect(6, y - 14, 460, 16 * lines.size() + 8);
-            for (String s : lines) {
-                Ui.text(g, s, 12, y, TextStyle.SMALL, Rgb.of(150, 255, 170));
-                y += 16;
+            stats(g, gc, w);
+        }
+    }
+
+    private static void grid(Gfx g, App gc, int ts, int camX, int camY) {
+        g.setColor(255, 255, 255, 40);
+        for (int x = -(camX % ts); x < gc.screenWidth; x += ts) {
+            g.drawLine(x, 0, x, gc.screenHeight);
+        }
+        for (int y = -(camY % ts); y < gc.screenHeight; y += ts) {
+            g.drawLine(0, y, gc.screenWidth, y);
+        }
+    }
+
+    /** The part of the world whose creatures are simulated. */
+    private static void activeWindow(Gfx g, World w, int camX, int camY) {
+        int win = World.ACTIVE_TILES * w.ts;
+        int ox = (int) Math.max(0, Math.min(w.gc.tileM.getWorldWidth() - win, w.player.x - win / 2.0));
+        int oy = (int) Math.max(0, Math.min(w.gc.tileM.getWorldHeight() - win, w.player.y - win / 2.0));
+        g.setColor(255, 80, 200, 160);
+        g.drawRect(ox - camX, oy - camY, win, win);
+    }
+
+    private static void leashes(Gfx g, App gc, World w, int camX, int camY) {
+        for (WildPack p : w.packs) {
+            int hx = (int) p.homeX - camX, hy = (int) p.homeY - camY, r = (int) p.leash;
+            if (hx + r < 0 || hy + r < 0 || hx - r > gc.screenWidth || hy - r > gc.screenHeight) {
+                continue;
             }
+            g.setColor(p.aggro ? Rgb.of(255, 90, 60, 120) : Rgb.of(120, 200, 255, 90));
+            g.drawOval(hx - r, hy - r, r * 2, r * 2);
+            if (p.hasRoamGoal) {
+                g.fillOval((int) p.roamX - camX - 3, (int) p.roamY - camY - 3, 6, 6);
+            }
+        }
+    }
+
+    private static void unit(Gfx g, Unit u, int camX, int camY) {
+        int sx = (int) u.x - camX, sy = (int) u.y - camY;
+        if (on[TARGETS] && u.target != null && !u.target.dead) {
+            g.setColor(u.team == Unit.TEAM_WILD ? Rgb.of(255, 70, 70, 170) : Rgb.of(90, 220, 120, 170));
+            g.drawLine(sx, sy, (int) u.target.x - camX, (int) u.target.y - camY);
+        }
+        if (on[HITBOX]) {
+            int r = (int) u.radius, reach = (int) (u.reach + u.radius);
+            g.setColor(255, 255, 0, 120);
+            g.drawOval(sx - r, sy - r, r * 2, r * 2);
+            g.setColor(255, 140, 0, 70);
+            g.drawOval(sx - reach, sy - reach, reach * 2, reach * 2);
+        }
+        if (on[LABELS] && !u.isPlayer && u.type != null) {
+            Ui.text(g, u.type.id + " " + Text.num(u.hp), sx - 20, sy - u.px - 4, TextStyle.SMALL, Ui.WHITE);
+        }
+    }
+
+    private static void gates(Gfx g, App gc, WorldInfo info, int ts, int camX, int camY) {
+        for (WorldInfo.Gate gate : info.gates) {
+            if (gate.center == null) {
+                continue;
+            }
+            int gx = (gate.center[0] * ts) - camX, gy = (gate.center[1] * ts) - camY;
+            if (gx > -40 && gy > -40 && gx < gc.screenWidth + 40 && gy < gc.screenHeight + 40) {
+                Ui.text(g, "gate " + gate.id + " (" + (gate.a + 1) + "-" + (gate.b + 1) + ")", gx, gy, TextStyle.SMALL_BOLD, Rgb.of(255, 0, 255));
+            }
+        }
+    }
+
+    private static void botGoals(Gfx g, World w, int camX, int camY) {
+        for (com.example.app.game.bots.BotShaman b : w.bots) {
+            if (b.unit != null && !Double.isNaN(b.brain.goalX())) {
+                g.setColor(b.color);
+                g.drawLine((int) b.unit.x - camX, (int) b.unit.y - camY, (int) b.brain.goalX() - camX, (int) b.brain.goalY() - camY);
+                Ui.text(g, b.goal, (int) b.unit.x - camX + 14, (int) b.unit.y - camY + 14, TextStyle.SMALL, b.color);
+            }
+        }
+    }
+
+    private static void cursor(Gfx g, App gc, World w, int camX, int camY) {
+        int mx = gc.mouseH.getScreenX(), my = gc.mouseH.getScreenY();
+        int col = (mx + camX) / w.ts, row = (my + camY) / w.ts;
+        String s = String.format(Locale.ROOT, "tile %d,%d zone %d%s", col, row, w.gc.tileM.zoneAt(col, row) + 1, w.gc.tileM.isSolidTile(col, row) ? " solid" : "");
+        g.setColor(0, 0, 0, 150);
+        g.fillRect(mx + 12, my + 6, 150, 18);
+        Ui.text(g, s, mx + 16, my + 20, TextStyle.SMALL, Ui.WHITE);
+    }
+
+    private static void stats(Gfx g, App gc, World w) {
+        List<String> lines = statsLines(gc, w);
+        // Bottom left: the heroes' rows hid their first line at the top left (4.20.45), and the shaman stays in view
+        int y = gc.screenHeight - 118 - 16 * lines.size();
+        g.setColor(0, 0, 0, 150);
+        g.fillRect(6, y - 14, 460, 16 * lines.size() + 8);
+        for (String s : lines) {
+            Ui.text(g, s, 12, y, TextStyle.SMALL, Rgb.of(150, 255, 170));
+            y += 16;
         }
     }
 }

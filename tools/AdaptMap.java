@@ -86,9 +86,16 @@ public class AdaptMap {
     static final int[] START = {130, 880};
     static final int[] DRAGON = {930, 930};
 
-    static int w, h;
+    static int w, h, n;
     static int[] cls;
     static int[] zone;     // 1..10, 0 none, -1 islet
+    static int[] comp;     // each pixel's piece of land, -1 none
+    static List<Integer> sizes;     // pixels of each piece
+    /** Gates by zone pair "a-b": x, y, 1 on the route or 0 on the side; and their pixels. */
+    static final Map<String, int[]> gates = new LinkedHashMap<>();
+    static final Map<String, Set<Integer>> gatePx = new HashMap<>();
+    static boolean[] road;
+    static final List<int[]> bossDots = new ArrayList<>();
 
     public static void main(String[] args) throws Exception {
         String in = args.length > 0 ? args[0] : "docs/maps/gemini_world_v2.jpg";
@@ -96,13 +103,36 @@ public class AdaptMap {
         BufferedImage img = ImageIO.read(new File(in));
         w = img.getWidth();
         h = img.getHeight();
-        int n = w * h;
-        // 1. Snap
-        int[] raw = new int[n];
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                raw[x + y * w] = snap(img.getRGB(x, y) & 0xFFFFFF);
+        n = w * h;
+        road = new boolean[n];
+        readPicture(img);
+        findRegions();
+        rebuildWalls();
+        placeGates();
+        for (int z = 1; z < 10; z++) {
+            if (!gates.containsKey(z + "-" + (z + 1))) {
+                System.out.println("WARNING: no route gate between " + z + " and " + (z + 1));
             }
+        }
+        double total = 0;
+        for (int z = 1; z <= 10; z++) {
+            total += drawRoads(z);
+        }
+        System.out.printf("Total route road %.0f px%n", total);
+        BufferedImage o = picture();
+        new File(out).getAbsoluteFile().getParentFile().mkdirs();
+        ImageIO.write(o, "png", new File(out));
+        ImageIO.write(withGrid(o), "png", new File(out.replace(".png", "_grid.png")));
+        ImageIO.write(withoutSideGates(o), "png", new File(out.replace(".png", "_legacy.png")));
+        System.out.println("Wrote " + out);
+    }
+
+    // ------------------------------------------------------------------ 1. THE PICTURE, SNAPPED TO THE PALETTE
+
+    static void readPicture(BufferedImage img) {
+        int[] raw = new int[n];
+        for (int i = 0; i < n; i++) {
+            raw[i] = snap(img.getRGB(i % w, i / w) & 0xFFFFFF);
         }
         cls = majority(raw);
         for (int[] b : LABELS) {
@@ -127,10 +157,15 @@ public class AdaptMap {
         fillFree();
         smoothColours(1500);
         bordersToWalls();
-        // 2. Regions
-        int[] comp = new int[n];
+    }
+
+    // ------------------------------------------------------------------ 2. REGIONS
+
+    /** The zone of every pixel, from the hand-picked seeds; land without a seed is an islet. */
+    static void findRegions() {
+        comp = new int[n];
         Arrays.fill(comp, -1);
-        List<Integer> sizes = components(comp);
+        sizes = components(comp);
         zone = new int[n];
         int[] compZone = new int[sizes.size()];
         for (Object[] s : SEEDS) {
@@ -145,12 +180,12 @@ public class AdaptMap {
             compZone[c] = (int) s[3];
             System.out.println("Region " + s[0] + ": " + sizes.get(c) + " px -> zone " + s[3]);
         }
-        int islets = 0;
         for (int i = 0; i < n; i++) {
             if (comp[i] >= 0) {
                 zone[i] = compZone[comp[i]] > 0 ? compZone[comp[i]] : -1;
             }
         }
+        int islets = 0;
         for (int c = 0; c < sizes.size(); c++) {
             if (compZone[c] == 0) {
                 islets++;
@@ -160,8 +195,46 @@ public class AdaptMap {
             }
         }
         System.out.println(islets + " islets");
-        // 3. Rebuild the walls: every wall pixel joins the nearest land (merges C2/C and D/G on the way, drops the
-        // coast outline and Gemini's gate blocks), then a 3 px wall wherever two zones (or a zone and an islet) touch
+    }
+
+    // ------------------------------------------------------------------ 3. WALLS
+
+    /**
+     * Every wall pixel joins the nearest land (merges C2/C and D/G on the way, drops the coast outline and Gemini's gate blocks),
+     * then a 3 px wall wherever two zones (or a zone and an islet) touch.
+     */
+    static void rebuildWalls() {
+        growOverWalls();
+        joinCoastSpecks();
+        for (int i = 0; i < n; i++) {
+            if (zone[i] > 0) {
+                cls[i] = zone[i] - 1;     // recolour by route order
+            }
+        }
+        boolean[] wall = new boolean[n];
+        for (int y = 1; y < h - 2; y++) {
+            for (int x = 1; x < w - 2; x++) {
+                int i = x + y * w;
+                if (cls[i] >= 0 && (borders(i, i + 1) || borders(i, i + w))) {
+                    for (int k = 0; k < 9; k++) {
+                        wall[i + k % 3 - 1 + (k / 3 - 1) * w] = true;
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < n; i++) {
+            if (wall[i] && cls[i] >= 0) {
+                cls[i] = C_WALL;
+                zone[i] = 0;
+            }
+        }
+    }
+
+    static boolean borders(int i, int j) {
+        return cls[j] >= 0 && key(i, comp) != key(j, comp);
+    }
+
+    static void growOverWalls() {
         int[] q = new int[n];
         int head = 0, tail = 0;
         for (int i = 0; i < n; i++) {
@@ -180,7 +253,10 @@ public class AdaptMap {
                 }
             }
         }
-        // Small islets that now touch a zone (bits of coast cut off by Gemini's outline) join it
+    }
+
+    /** Small islets that now touch a zone (bits of coast cut off by Gemini's outline) join it. */
+    static void joinCoastSpecks() {
         Map<Integer, Integer> joins = new HashMap<>();
         for (int i = 0; i < n; i++) {
             if (zone[i] == -1 && sizes.get(comp[i]) < 3000) {
@@ -197,36 +273,47 @@ public class AdaptMap {
             }
         }
         System.out.println(joins.size() + " coast specks joined their zone");
-        for (int i = 0; i < n; i++) {
-            if (zone[i] > 0) {
-                cls[i] = zone[i] - 1;     // recolour by route order
+    }
+
+    // ------------------------------------------------------------------ 4. GATES
+
+    /** A gate in every wall two zones share, but the short ones, the dragon's and those of SKIP. */
+    static void placeGates() {
+        for (Map.Entry<String, List<Integer>> e : sharedWalls().entrySet()) {
+            String pair = e.getKey();
+            List<Integer> border = e.getValue();
+            int a = zoneOf(pair, 0), b = zoneOf(pair, 1);
+            boolean route = b == a + 1;
+            System.out.printf("Shared wall %s: %d px%s%n", pair, border.size(), route ? " (route)" : "");
+            if (border.size() < 60 || (b == 10 && !route) || SKIP.contains(pair)) {
+                continue;
             }
-        }
-        boolean[] wall = new boolean[n];
-        for (int y = 1; y < h - 2; y++) {
-            for (int x = 1; x < w - 2; x++) {
-                int i = x + y * w;
-                if (cls[i] < 0) {
-                    continue;
+            int[] hint = GATE_HINT.get(pair);
+            double hx = hint != null ? hint[0] : border.stream().mapToDouble(i -> i % w).sum() / border.size();
+            double hy = hint != null ? hint[1] : border.stream().mapToDouble(i -> i / w).sum() / border.size();
+            int best = -1;
+            double bd = 1e18;
+            for (int i : border) {
+                double d = Math.hypot(i % w - hx, i / w - hy);
+                if (d < bd) {
+                    bd = d;
+                    best = i;
                 }
-                for (int j : new int[]{i + 1, i + w}) {
-                    if (cls[j] >= 0 && key(i, comp) != key(j, comp)) {
-                        for (int dy = -1; dy <= 1; dy++) {
-                            for (int dx = -1; dx <= 1; dx++) {
-                                wall[i + dx + dy * w] = true;
-                            }
-                        }
-                    }
-                }
             }
+            gates.put(pair, new int[]{best % w, best / w, route ? 1 : 0});
+            gatePx.put(pair, gatePixels(border, best, a, b));
+            System.out.printf("  %s gate %s at %d,%d (hint %s, %.0f px away)%n", route ? "route" : "side", pair, best % w, best / w,
+                    hint == null ? "none" : hint[0] + "," + hint[1], bd);
         }
-        for (int i = 0; i < n; i++) {
-            if (wall[i] && cls[i] >= 0) {
-                cls[i] = C_WALL;
-                zone[i] = 0;
-            }
-        }
-        // 4. Shared walls
+    }
+
+    /** The first (0) or second (1) zone of a pair "a-b". */
+    static int zoneOf(String pair, int side) {
+        return Integer.parseInt(pair.split("-")[side]);
+    }
+
+    /** The wall pixels between each pair of zones, away from the sea and from a third zone. */
+    static Map<String, List<Integer>> sharedWalls() {
         Map<String, List<Integer>> shared = new TreeMap<>();
         for (int i = 0; i < n; i++) {
             if (cls[i] != C_WALL || nearSea(i, 2)) {
@@ -240,163 +327,127 @@ public class AdaptMap {
                 shared.computeIfAbsent(Math.min(a, b) + "-" + Math.max(a, b), k -> new ArrayList<>()).add(i);
             }
         }
-        Map<String, int[]> gates = new LinkedHashMap<>();
-        Map<String, Set<Integer>> gatePx = new HashMap<>();
-        for (Map.Entry<String, List<Integer>> e : shared.entrySet()) {
-            String[] ab = e.getKey().split("-");
-            int a = Integer.parseInt(ab[0]), b = Integer.parseInt(ab[1]);
-            boolean route = b == a + 1;
-            System.out.printf("Shared wall %s: %d px%s%n", e.getKey(), e.getValue().size(), route ? " (route)" : "");
-            if (e.getValue().size() < 60 || (b == 10 && !route) || SKIP.contains(e.getKey())) {
-                continue;
+        return shared;
+    }
+
+    /**
+     * The gate sticks out 2 px on both sides of the wall (like Gemini's blocks): once scaled, the builder's edge noise would
+     * otherwise leave wall tiles in front of it and narrow the way through.
+     */
+    static Set<Integer> gatePixels(List<Integer> border, int best, int a, int b) {
+        Set<Integer> px = new HashSet<>();
+        for (int i : border) {
+            if (inGate(i, best)) {
+                px.add(i);
             }
-            int[] hint = GATE_HINT.get(e.getKey());
-            double hx, hy;
-            if (hint != null) {
-                hx = hint[0];
-                hy = hint[1];
-            } else {
-                hx = 0;
-                hy = 0;
-                for (int i : e.getValue()) {
-                    hx += i % w;
-                    hy += i / w;
-                }
-                hx /= e.getValue().size();
-                hy /= e.getValue().size();
-            }
-            int best = -1;
-            double bd = 1e18;
-            for (int i : e.getValue()) {
-                double d = Math.hypot(i % w - hx, i / w - hy);
-                if (d < bd) {
-                    bd = d;
-                    best = i;
-                }
-            }
-            Set<Integer> px = new HashSet<>();
-            for (int i : e.getValue()) {
-                if (Math.hypot(i % w - best % w, i / w - best / w) <= 9) {
-                    px.add(i);
-                }
-            }
-            // The gate sticks out 2 px on both sides of the wall (like Gemini's blocks): once scaled, the builder's
-            // edge noise would otherwise leave wall tiles in front of it and narrow the way through
-            Set<Integer> grown = new HashSet<>(px);
-            for (int i : px) {
-                for (int dy = -2; dy <= 2; dy++) {
-                    for (int dx = -2; dx <= 2; dx++) {
-                        int j = i + dx + dy * w;
-                        if ((zone[j] == a || zone[j] == b) && Math.hypot(j % w - best % w, j / w - best / w) <= 9) {
-                            grown.add(j);
-                        }
+        }
+        Set<Integer> grown = new HashSet<>(px);
+        for (int i : px) {
+            for (int dy = -2; dy <= 2; dy++) {
+                for (int dx = -2; dx <= 2; dx++) {
+                    int j = i + dx + dy * w;
+                    if ((zone[j] == a || zone[j] == b) && inGate(j, best)) {
+                        grown.add(j);
                     }
                 }
             }
-            px = grown;
-            gates.put(e.getKey(), new int[]{best % w, best / w, route ? 1 : 0});
-            gatePx.put(e.getKey(), px);
-            System.out.printf("  %s gate %s at %d,%d (hint %s, %.0f px away)%n", route ? "route" : "side", e.getKey(), best % w, best / w,
-                    hint == null ? "none" : hint[0] + "," + hint[1], bd);
         }
-        for (int z = 1; z < 10; z++) {
-            if (!gates.containsKey(z + "-" + (z + 1))) {
-                System.out.println("WARNING: no route gate between " + z + " and " + (z + 1));
+        return grown;
+    }
+
+    static boolean inGate(int i, int best) {
+        return Math.hypot(i % w - best % w, i / w - best / w) <= 9;
+    }
+
+    // ------------------------------------------------------------------ 5. ROADS
+
+    /** A zone's route road, its spurs, the branches to its side gates and its boss dot; the route road's length. */
+    static double drawRoads(int z) {
+        int[] from = z == 1 ? START : gates.get((z - 1) + "-" + z);
+        int[] to = z == 10 ? DRAGON : gates.get(z + "-" + (z + 1));
+        if (from == null || to == null) {
+            return 0;
+        }
+        Set<Integer> extra = new HashSet<>();
+        if (z > 1) {
+            extra.addAll(gatePx.get((z - 1) + "-" + z));
+        }
+        if (z < 10) {
+            extra.addAll(gatePx.get(z + "-" + (z + 1)));
+        }
+        double[] clear = clearance(z, extra);
+        List<Integer> path = smooth(routeRoad(z, from, to, extra, clear), z, extra, clear);
+        double len = length(path, z);
+        paint(road, path, z, extra);
+        double branches = 0;
+        for (int[] s : SPURS[z]) {
+            branches += drawBranch(z, extra, clear, s);
+        }
+        for (Map.Entry<String, int[]> g : gates.entrySet()) {
+            boolean route = g.getValue()[2] == 1;
+            if (!route && (zoneOf(g.getKey(), 0) == z || zoneOf(g.getKey(), 1) == z)) {
+                Set<Integer> withGate = new HashSet<>(extra);
+                withGate.addAll(gatePx.get(g.getKey()));
+                branches += drawBranch(z, withGate, clearance(z, withGate), g.getValue());
             }
         }
-        // 5. Roads
-        boolean[] road = new boolean[n];
-        double total = 0;
-        List<int[]> bossDots = new ArrayList<>();
-        for (int z = 1; z <= 10; z++) {
-            int[] from = z == 1 ? START : gates.get((z - 1) + "-" + z);
-            int[] to = z == 10 ? DRAGON : gates.get(z + "-" + (z + 1));
-            if (from == null || to == null) {
+        int dot = bossDot(path, z);
+        bossDots.add(new int[]{dot % w, dot / w});
+        System.out.printf("Zone %d: route road %.0f px, branches %.0f px%n", z, len, branches);
+        return len;
+    }
+
+    /** From the entry to the exit by the zone's waypoints. */
+    static List<Integer> routeRoad(int z, int[] from, int[] to, Set<Integer> extra, double[] clear) {
+        List<int[]> pts = new ArrayList<>();
+        pts.add(from);
+        pts.addAll(Arrays.asList(WAYPOINTS[z]));
+        pts.add(to);
+        List<Integer> path = new ArrayList<>();
+        for (int k = 0; k + 1 < pts.size(); k++) {
+            List<Integer> seg = route(z, extra, clear, pts.get(k), pts.get(k + 1));
+            if (seg == null) {
+                System.out.println("WARNING: zone " + z + " no path " + Arrays.toString(pts.get(k)) + " -> " + Arrays.toString(pts.get(k + 1)));
                 continue;
             }
-            Set<Integer> extra = new HashSet<>();
-            if (z > 1) {
-                extra.addAll(gatePx.get((z - 1) + "-" + z));
-            }
-            if (z < 10) {
-                extra.addAll(gatePx.get(z + "-" + (z + 1)));
-            }
-            double[] clear = clearance(z, extra);
-            List<int[]> pts = new ArrayList<>();
-            pts.add(from);
-            pts.addAll(Arrays.asList(WAYPOINTS[z]));
-            pts.add(to);
-            List<Integer> path = new ArrayList<>();
-            for (int k = 0; k + 1 < pts.size(); k++) {
-                List<Integer> seg = route(z, extra, clear, pts.get(k), pts.get(k + 1));
-                if (seg == null) {
-                    System.out.println("WARNING: zone " + z + " no path " + Arrays.toString(pts.get(k)) + " -> " + Arrays.toString(pts.get(k + 1)));
-                    continue;
-                }
-                path.addAll(seg);
-            }
-            path = smooth(path, z, extra, clear);
-            double len = length(path, z);
-            total += len;
-            paint(road, path, z, extra);
-            // spurs and side gate branches
-            double branches = 0;
-            for (int[] s : SPURS[z]) {
-                List<Integer> seg = routeFromRoad(z, extra, clear, road, s);
-                if (seg != null) {
-                    seg = smooth(seg, z, extra, clear);
-                    branches += length(seg, z);
-                    paint(road, seg, z, extra);
-                }
-            }
-            for (Map.Entry<String, int[]> g : gates.entrySet()) {
-                String[] ab = g.getKey().split("-");
-                int a = Integer.parseInt(ab[0]), b = Integer.parseInt(ab[1]);
-                if (g.getValue()[2] == 1 || (a != z && b != z)) {
-                    continue;
-                }
-                Set<Integer> ex2 = new HashSet<>(extra);
-                ex2.addAll(gatePx.get(g.getKey()));
-                double[] cl2 = clearance(z, ex2);
-                List<Integer> seg = routeFromRoad(z, ex2, cl2, road, g.getValue());
-                if (seg != null) {
-                    seg = smooth(seg, z, ex2, cl2);
-                    branches += length(seg, z);
-                    paint(road, seg, z, ex2);
-                }
-            }
-            // boss dot: on the road about 22 px before the exit
-            int back = 0;
-            double acc = 0;
-            for (int k = path.size() - 1; k > 0; k--) {
-                int p = path.get(k), pq = path.get(k - 1);
-                if (zone[p] == z) {
-                    acc += Math.hypot(p % w - pq % w, p / w - pq / w);
-                }
-                if (acc >= (z == 10 ? 0 : 22)) {
-                    back = pq;
-                    break;
-                }
-            }
-            bossDots.add(new int[]{back % w, back / w});
-            System.out.printf("Zone %d: route road %.0f px, branches %.0f px%n", z, len, branches);
+            path.addAll(seg);
         }
-        System.out.printf("Total route road %.0f px%n", total);
-        // 6. Output
+        return path;
+    }
+
+    /** A road from the ones already drawn to a point; its length, 0 without a way. */
+    static double drawBranch(int z, Set<Integer> extra, double[] clear, int[] to) {
+        List<Integer> seg = routeFromRoad(z, extra, clear, road, to);
+        if (seg == null) {
+            return 0;
+        }
+        seg = smooth(seg, z, extra, clear);
+        paint(road, seg, z, extra);
+        return length(seg, z);
+    }
+
+    /** On the road about 22 px before the exit (the dragon: at its end). */
+    static int bossDot(List<Integer> path, int z) {
+        double acc = 0;
+        for (int k = path.size() - 1; k > 0; k--) {
+            int p = path.get(k), before = path.get(k - 1);
+            if (zone[p] == z) {
+                acc += Math.hypot(p % w - before % w, p / w - before / w);
+            }
+            if (acc >= (z == 10 ? 0 : 22)) {
+                return before;
+            }
+        }
+        return 0;
+    }
+
+    // ------------------------------------------------------------------ 6. OUTPUT
+
+    static BufferedImage picture() {
         BufferedImage o = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         for (int i = 0; i < n; i++) {
-            int rgb;
-            if (cls[i] == C_SEA) {
-                rgb = SEA;
-            } else if (cls[i] == C_WALL) {
-                rgb = BLACK;
-            } else {
-                rgb = BIOME_RGB[cls[i]];
-            }
-            if (road[i]) {
-                rgb = WHITE;
-            }
-            o.setRGB(i % w, i / w, rgb);
+            int land = cls[i] == C_SEA ? SEA : cls[i] == C_WALL ? BLACK : BIOME_RGB[cls[i]];
+            o.setRGB(i % w, i / w, road[i] ? WHITE : land);
         }
         for (Map.Entry<String, Set<Integer>> g : gatePx.entrySet()) {
             int rgb = gates.get(g.getKey())[2] == 1 ? MAGENTA : CYAN;
@@ -408,8 +459,11 @@ public class AdaptMap {
         for (int[] d : bossDots) {
             dot(o, d, RED);
         }
-        new File(out).getAbsoluteFile().getParentFile().mkdirs();
-        ImageIO.write(o, "png", new File(out));
+        return o;
+    }
+
+    /** The debug picture: a grid with its coordinates. */
+    static BufferedImage withGrid(BufferedImage o) {
         BufferedImage grid = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         java.awt.Graphics2D g2 = grid.createGraphics();
         g2.drawImage(o, 0, 0, null);
@@ -425,17 +479,17 @@ public class AdaptMap {
             g2.drawString("" + k, 2, k - 2);
         }
         g2.dispose();
-        ImageIO.write(grid, "png", new File(out.replace(".png", "_grid.png")));
-        // Variant for builders older than 3.6.0 (side gates read as walls)
+        return grid;
+    }
+
+    /** Variant for builders older than 3.6.0 (side gates read as walls). */
+    static BufferedImage withoutSideGates(BufferedImage o) {
         BufferedImage legacy = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int rgb = o.getRGB(x, y) & 0xFFFFFF;
-                legacy.setRGB(x, y, rgb == CYAN ? BLACK : rgb);
-            }
+        for (int i = 0; i < n; i++) {
+            int rgb = o.getRGB(i % w, i / w) & 0xFFFFFF;
+            legacy.setRGB(i % w, i / w, rgb == CYAN ? BLACK : rgb);
         }
-        ImageIO.write(legacy, "png", new File(out.replace(".png", "_legacy.png")));
-        System.out.println("Wrote " + out);
+        return legacy;
     }
 
     static void dot(BufferedImage o, int[] p, int rgb) {

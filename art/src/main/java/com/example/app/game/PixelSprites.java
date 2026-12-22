@@ -208,39 +208,65 @@ public final class PixelSprites {
 
     // ------------------------------------------------------------------ QUADRUPEDS
 
-    private static void drawQuadruped(Graphics2D g, Look k) {
-        int c = k.c;
-        boolean shortLegs = k.has("short_legs"), longLegs = k.has("long_legs"), sitting = k.has("sitting");
-        double bx = 0.44, by = shortLegs ? 0.74 : (longLegs ? 0.52 : 0.62);
-        double brx = shortLegs ? 0.31 : 0.30, bry = shortLegs ? 0.18 : 0.15;
-        if (k.has("hump") || k.has("fur")) {
-            brx = 0.34;
-            bry = 0.19;
-            by -= 0.02;
+    /** A quadruped's measures (shares of the picture): body centre and radii, head centre and radius, snout, legs, the step of its walk. */
+    private record Beast(double bx, double by, double brx, double bry, double hx, double hy, double hr, double snout, double legW, double step,
+                         boolean shortLegs, boolean sitting) {
+        static Beast of(Look k) {
+            boolean shortLegs = k.has("short_legs"), sitting = k.has("sitting"), furry = k.has("hump") || k.has("fur");
+            double bx = 0.44, by = shortLegs ? 0.74 : (k.has("long_legs") ? 0.52 : 0.62);
+            double brx = shortLegs ? 0.31 : 0.30, bry = shortLegs ? 0.18 : 0.15;
+            if (furry) {
+                brx = 0.34;
+                bry = 0.19;
+                by -= 0.02;
+            }
+            if (sitting) {
+                bx = 0.42;
+                by = 0.72;
+                brx = 0.25;
+                bry = 0.21;
+            }
+            double hx = shortLegs ? 0.73 : 0.76, hy = shortLegs ? 0.66 : by - 0.16, hr = shortLegs ? 0.16 : 0.14;
+            if (sitting) {
+                hx = 0.64;
+                hy = 0.50;
+            }
+            if (k.has("neck_long")) {
+                hx = 0.79;
+                hy = by - 0.30;
+                hr = 0.11;
+            }
+            double snout = k.has("snout_long") ? 0.11 : (shortLegs ? 0.08 : 0.05);
+            return new Beast(bx, by, brx, bry, hx, hy, hr, snout, brx > 0.33 ? 0.08 : 0.06, k.f1() ? 0.05 : 0, shortLegs, sitting);
         }
-        if (sitting) {
-            bx = 0.42;
-            by = 0.72;
-            brx = 0.25;
-            bry = 0.21;
-        }
-        double hx = shortLegs ? 0.73 : 0.76, hy = shortLegs ? 0.66 : by - 0.16, hr = shortLegs ? 0.16 : 0.14;
-        if (sitting) {
-            hx = 0.64;
-            hy = 0.50;
-        }
-        if (k.has("neck_long")) {
-            hx = 0.79;
-            hy = by - 0.30;
-            hr = 0.11;
-        }
-        double snout = k.has("snout_long") ? 0.11 : (shortLegs ? 0.08 : 0.05);
-        double legLen = GROUND - by, legW = brx > 0.33 ? 0.08 : 0.06;
-        double step = k.f1() ? 0.05 : 0;
-        int legCol = k.has("socks") ? 0x3A2A20 : k.main;
 
-        // Tail
-        double tx = bx - brx * 0.95, ty = by - bry * 0.3;
+        double legLen() {
+            return GROUND - by;
+        }
+    }
+
+    private static void drawQuadruped(Graphics2D g, Look k) {
+        Beast b = Beast.of(k);
+        int legCol = k.has("socks") ? 0x3A2A20 : k.main;
+        beastTail(g, k, b);
+        if (!b.sitting) {
+            rect(g, b.bx - b.brx * 0.45 + b.step - b.legW / 2, b.by, b.legW, b.legLen() - 0.01, darken(legCol, 0.75), k.c);
+            rect(g, b.bx + b.brx * 0.45 - b.step - b.legW / 2, b.by, b.legW, b.legLen() - 0.01, darken(legCol, 0.75), k.c);
+        }
+        beastBody(g, k, b);
+        beastBack(g, k, b);
+        nearLegs(g, k, b, legCol);
+        if (!b.shortLegs) {
+            line(g, b.bx + b.brx * 0.55, b.by - b.bry * 0.2, b.hx - 0.02, b.hy + 0.02, b.hr * 1.3, k.main, k.c);
+        }
+        beastEars(g, k, b.hx, b.hy, b.hr);
+        beastFace(g, k, b.hx, b.hy, b.hr, b.snout);
+        beastHeadgear(g, k, b.hx, b.hy, b.hr);
+    }
+
+    private static void beastTail(Graphics2D g, Look k, Beast b) {
+        int c = k.c;
+        double tx = b.bx - b.brx * 0.95, ty = b.by - b.bry * 0.3, step = b.step;
         if (k.has("tail_thin")) {
             line(g, tx, ty + 0.03, tx - 0.12, ty - 0.02 + step * 0.4, 0.035, darken(k.main, 0.9), c);
             line(g, tx - 0.12, ty - 0.02 + step * 0.4, tx - 0.22, ty + 0.06, 0.03, darken(k.main, 0.9), c);
@@ -257,75 +283,69 @@ public final class PixelSprites {
         } else {
             line(g, tx + 0.02, ty, tx - 0.05, ty - 0.04, 0.04, k.dark, c);
         }
+    }
 
-        // Far legs
-        if (!sitting) {
-            rect(g, bx - brx * 0.45 + step - legW / 2, by, legW, legLen - 0.01, darken(legCol, 0.75), c);
-            rect(g, bx + brx * 0.45 - step - legW / 2, by, legW, legLen - 0.01, darken(legCol, 0.75), c);
-        }
-
-        // Body, belly, back details
-        ellipse(g, bx, by, brx, bry, k.main, c);
-        ellipse(g, bx + 0.02, by + bry * 0.45, brx * 0.7, bry * 0.45, k.light, c);
+    /** The body and the belly, with a hump or fur. */
+    private static void beastBody(Graphics2D g, Look k, Beast b) {
+        ellipse(g, b.bx, b.by, b.brx, b.bry, k.main, k.c);
+        ellipse(g, b.bx + 0.02, b.by + b.bry * 0.45, b.brx * 0.7, b.bry * 0.45, k.light, k.c);
         if (k.has("hump")) {
-            ellipse(g, bx - 0.02, by - bry * 0.8, brx * 0.45, bry * 0.55, k.main, c);
+            ellipse(g, b.bx - 0.02, b.by - b.bry * 0.8, b.brx * 0.45, b.bry * 0.55, k.main, k.c);
         }
         if (k.has("fur")) {
             for (int i = 0; i < 7; i++) {
-                double fx = bx - brx * 0.8 + i * brx * 0.27;
-                poly(g, k.main, fx - 0.03, by - bry * 0.8, fx, by - bry * 1.15, fx + 0.03, by - bry * 0.8);
+                double fx = b.bx - b.brx * 0.8 + i * b.brx * 0.27;
+                poly(g, k.main, fx - 0.03, b.by - b.bry * 0.8, fx, b.by - b.bry * 1.15, fx + 0.03, b.by - b.bry * 0.8);
             }
         }
+    }
+
+    /** What its back carries: a stripe, spots, scales, a mane, spikes, flames. */
+    private static void beastBack(Graphics2D g, Look k, Beast b) {
+        int c = k.c;
+        double bx = b.bx, by = b.by, brx = b.brx, bry = b.bry;
         if (k.has("stripe")) {
             ellipse(g, bx, by - bry * 0.6, brx * 0.75, bry * 0.3, k.dark, c);
         }
-        if (k.has("spots")) {
-            for (int i = 0; i < 4; i++) {
-                dot(g, bx - brx * 0.5 + i * brx * 0.35, by - bry * 0.35 + (i % 2) * 0.03, k.light == k.main ? k.dark : k.dark, c);
-            }
+        for (int i = 0; k.has("spots") && i < 4; i++) {
+            dot(g, bx - brx * 0.5 + i * brx * 0.35, by - bry * 0.35 + (i % 2) * 0.03, k.dark, c);
         }
-        if (k.has("scales")) {
-            for (int i = 0; i < 5; i++) {
-                dot(g, bx - brx * 0.6 + i * brx * 0.3, by - bry * 0.2 + (i % 2) * 0.04, k.dark, c);
-            }
+        for (int i = 0; k.has("scales") && i < 5; i++) {
+            dot(g, bx - brx * 0.6 + i * brx * 0.3, by - bry * 0.2 + (i % 2) * 0.04, k.dark, c);
         }
-        if (k.has("mane")) {
-            for (int i = 0; i < 6; i++) {
-                double mx = bx - brx * 0.6 + i * brx * 0.28;
-                poly(g, k.dark, mx - 0.03, by - bry * 0.7, mx, by - bry * 1.25, mx + 0.03, by - bry * 0.7);
-            }
+        for (int i = 0; k.has("mane") && i < 6; i++) {
+            double mx = bx - brx * 0.6 + i * brx * 0.28;
+            poly(g, k.dark, mx - 0.03, by - bry * 0.7, mx, by - bry * 1.25, mx + 0.03, by - bry * 0.7);
         }
-        if (k.has("spikes")) {
-            for (int i = 0; i < 9; i++) {
-                double sx = bx - brx * 0.85 + i * brx * 0.21;
-                double top = by - bry * (0.9 + 0.35 * Math.sin(i * 0.8 + 1));
-                line(g, sx, by - bry * 0.4, sx - 0.02, top - 0.06, 0.035, k.dark, c);
-            }
+        for (int i = 0; k.has("spikes") && i < 9; i++) {
+            double sx = bx - brx * 0.85 + i * brx * 0.21, top = by - bry * (0.9 + 0.35 * Math.sin(i * 0.8 + 1));
+            line(g, sx, by - bry * 0.4, sx - 0.02, top - 0.06, 0.035, k.dark, c);
         }
         if (k.has("fire")) {
             flames(g, bx, by - bry * 0.8, 0.06, k);
         }
+    }
 
-        // Near legs (or big hind leg when sitting)
-        if (sitting) {
-            ellipse(g, bx - brx * 0.35, by + bry * 0.35, brx * 0.55, bry * 0.65, darken(k.main, 0.92), c);
+    /** The near legs, or the big hind leg when it sits. */
+    private static void nearLegs(Graphics2D g, Look k, Beast b, int legCol) {
+        int c = k.c;
+        double bx = b.bx, by = b.by, brx = b.brx, step = b.step, legW = b.legW, legLen = b.legLen();
+        if (b.sitting) {
+            ellipse(g, bx - brx * 0.35, by + b.bry * 0.35, brx * 0.55, b.bry * 0.65, darken(k.main, 0.92), c);
             rect(g, bx - brx * 0.7, GROUND - 0.05, brx * 0.9 + step, 0.05, k.light, c);
             rect(g, bx + brx * 0.55 - step, by, legW, legLen - 0.01, k.main, c);
-        } else {
-            rect(g, bx - brx * 0.65 - step - legW / 2, by, legW, legLen - (k.f1() ? 0.03 : 0), legCol, c);
-            rect(g, bx + brx * 0.65 + step - legW / 2, by, legW, legLen - (k.f1() ? 0.0 : 0.03), legCol, c);
-            if (k.has("claws")) {
-                dot(g, bx - brx * 0.65 - step + legW / 2, GROUND - 0.02, k.light, c);
-                dot(g, bx + brx * 0.65 + step + legW / 2, GROUND - 0.02, k.light, c);
-            }
+            return;
         }
-
-        // Neck
-        if (!shortLegs) {
-            line(g, bx + brx * 0.55, by - bry * 0.2, hx - 0.02, hy + 0.02, hr * 1.3, k.main, c);
+        rect(g, bx - brx * 0.65 - step - legW / 2, by, legW, legLen - (k.f1() ? 0.03 : 0), legCol, c);
+        rect(g, bx + brx * 0.65 + step - legW / 2, by, legW, legLen - (k.f1() ? 0.0 : 0.03), legCol, c);
+        if (k.has("claws")) {
+            dot(g, bx - brx * 0.65 - step + legW / 2, GROUND - 0.02, k.light, c);
+            dot(g, bx + brx * 0.65 + step + legW / 2, GROUND - 0.02, k.light, c);
         }
+    }
 
-        // Ears
+    private static void beastEars(Graphics2D g, Look k, double hx, double hy, double hr) {
+        int c = k.c;
         if (k.has("ears_pointy") || k.has("ears_big")) {
             double big = k.has("ears_big") ? 1.5 : 1.0;
             poly(g, k.main, hx - hr * 0.7, hy - hr * 0.4, hx - hr * 0.5, hy - hr * 1.6 * big, hx - hr * 0.05, hy - hr * 0.7);
@@ -341,16 +361,17 @@ public final class PixelSprites {
         } else if (k.has("ears_flop")) {
             ellipse(g, hx - hr * 0.55, hy + hr * 0.1, hr * 0.32, hr * 0.75, k.dark, c);
         }
+    }
 
-        // Head, snout, eye, mouth details
+    /** Head, snout, eye, and what hangs from its mouth. */
+    private static void beastFace(Graphics2D g, Look k, double hx, double hy, double hr, double snout) {
+        int c = k.c;
         ellipse(g, hx, hy, hr, hr * 0.92, k.main, c);
         if (k.has("stripe_head")) {
             line(g, hx - hr * 0.6, hy - hr * 0.5, hx + hr * 0.8, hy - hr * 0.1, 0.03, WHITE, c);
         }
-        if (snout > 0.04) {
-            ellipse(g, hx + hr * 0.6 + snout * 0.5, hy + hr * 0.25, snout * 0.75, hr * 0.42, k.main, c);
-            ellipse(g, hx + hr * 0.45 + snout * 0.5, hy + hr * 0.45, snout * 0.7, hr * 0.25, k.light, c);
-        }
+        ellipse(g, hx + hr * 0.6 + snout * 0.5, hy + hr * 0.25, snout * 0.75, hr * 0.42, k.main, c);
+        ellipse(g, hx + hr * 0.45 + snout * 0.5, hy + hr * 0.45, snout * 0.7, hr * 0.25, k.light, c);
         dot(g, hx + hr * 0.75 + snout, hy + hr * 0.1, k.accent == k.light ? k.dark : k.accent, c);
         eye(g, hx + hr * 0.35, hy - hr * 0.25, k, false);
         if (k.has("beard")) {
@@ -362,6 +383,10 @@ public final class PixelSprites {
         if (k.has("trunk")) {
             curve(g, 0.06, k.main, c, hx + hr * 0.8, hy + hr * 0.2, hx + hr * 1.6, hy + hr * 0.9, hx + hr * 1.1, hy + hr * 2.2 + (k.f1() ? 0.02 : 0));
         }
+    }
+
+    private static void beastHeadgear(Graphics2D g, Look k, double hx, double hy, double hr) {
+        int c = k.c;
         if (k.has("antlers")) {
             int a = 0x8A6440;
             line(g, hx - hr * 0.2, hy - hr * 0.7, hx - hr * 0.6, hy - hr * 2.4, 0.03, a, c);
@@ -644,30 +669,12 @@ public final class PixelSprites {
     // ------------------------------------------------------------------ BIPEDS
 
     private static void drawBiped(Graphics2D g, Look k) {
-        int c = k.c;
-        double step = k.f1() ? 0.04 : 0;
         if (k.has("golem")) {
-            // blocky stone body
-            rect(g, 0.34 + step, 0.78, 0.12, GROUND - 0.78, k.dark, c);
-            rect(g, 0.54 - step, 0.78, 0.12, GROUND - 0.78, k.dark, c);
-            rect(g, 0.28, 0.40, 0.44, 0.40, k.main, c);
-            rect(g, 0.32, 0.44, 0.16, 0.12, k.light, c);
-            rect(g, 0.16, 0.44 + step, 0.12, 0.34, k.main, c);
-            rect(g, 0.72, 0.44 - step, 0.12, 0.34, k.main, c);
-            rect(g, 0.38, 0.24, 0.24, 0.17, k.main, c);
-            dot(g, 0.46, 0.31, k.has("glow_eyes") ? k.accent : BLACK, c);
-            dot(g, 0.56, 0.31, k.has("glow_eyes") ? k.accent : BLACK, c);
-            line(g, 0.40, 0.52, 0.52, 0.66, 0.02, k.has("fire") ? k.accent : k.dark, c);
-            line(g, 0.60, 0.46, 0.54, 0.74, 0.02, k.has("fire") ? k.accent : k.dark, c);
-            if (k.has("crystals")) {
-                poly(g, k.light, 0.30, 0.42, 0.34, 0.18, 0.40, 0.42);
-                poly(g, k.accent, 0.62, 0.42, 0.68, 0.22, 0.72, 0.42);
-            }
-            if (k.has("fire")) {
-                flames(g, 0.5, 0.25, 0.06, k);
-            }
+            drawGolem(g, k);
             return;
         }
+        int c = k.c;
+        double step = k.f1() ? 0.04 : 0;
         boolean big = k.has("fur");
         double bodyTop = big ? 0.36 : 0.44, bodyW = big ? 0.24 : 0.16;
         // legs
@@ -686,13 +693,47 @@ public final class PixelSprites {
         }
         if (k.has("scales") || k.has("spikes")) {
             for (int i = 0; i < 4; i++) {
-                dot(g, 0.44 + (i % 2) * 0.08, 0.5 + i * 0.06, k.has("spikes") ? k.light : k.light, c);
+                dot(g, 0.44 + (i % 2) * 0.08, 0.5 + i * 0.06, k.light, c);
             }
         }
         // arms + weapon
         double handX = 0.68, handY = big ? 0.68 : 0.62;
         line(g, 0.56, bodyTop + 0.06, handX, handY - step, big ? 0.08 : 0.05, k.main, c);
         ellipse(g, handX, handY - step, 0.035, 0.035, k.main, c);
+        weapon(g, k, handX, handY, step);
+        if (k.has("shield")) {
+            rect(g, 0.58, 0.48, 0.1, 0.22, k.accent, c);
+            rect(g, 0.6, 0.5, 0.06, 0.18, darken(k.accent, 0.7), c);
+        }
+        bipedHead(g, k, 0.52, bodyTop - (big ? 0.06 : 0.1), big ? 0.1 : 0.11);
+    }
+
+    /** A blocky stone body. */
+    private static void drawGolem(Graphics2D g, Look k) {
+        int c = k.c, eyes = k.has("glow_eyes") ? k.accent : BLACK, cracks = k.has("fire") ? k.accent : k.dark;
+        double step = k.f1() ? 0.04 : 0;
+        rect(g, 0.34 + step, 0.78, 0.12, GROUND - 0.78, k.dark, c);
+        rect(g, 0.54 - step, 0.78, 0.12, GROUND - 0.78, k.dark, c);
+        rect(g, 0.28, 0.40, 0.44, 0.40, k.main, c);
+        rect(g, 0.32, 0.44, 0.16, 0.12, k.light, c);
+        rect(g, 0.16, 0.44 + step, 0.12, 0.34, k.main, c);
+        rect(g, 0.72, 0.44 - step, 0.12, 0.34, k.main, c);
+        rect(g, 0.38, 0.24, 0.24, 0.17, k.main, c);
+        dot(g, 0.46, 0.31, eyes, c);
+        dot(g, 0.56, 0.31, eyes, c);
+        line(g, 0.40, 0.52, 0.52, 0.66, 0.02, cracks, c);
+        line(g, 0.60, 0.46, 0.54, 0.74, 0.02, cracks, c);
+        if (k.has("crystals")) {
+            poly(g, k.light, 0.30, 0.42, 0.34, 0.18, 0.40, 0.42);
+            poly(g, k.accent, 0.62, 0.42, 0.68, 0.22, 0.72, 0.42);
+        }
+        if (k.has("fire")) {
+            flames(g, 0.5, 0.25, 0.06, k);
+        }
+    }
+
+    private static void weapon(Graphics2D g, Look k, double handX, double handY, double step) {
+        int c = k.c;
         if (k.has("club")) {
             line(g, handX, handY - step, handX + 0.12, handY - 0.22 - step, 0.05, 0x7A5230, c);
             ellipse(g, handX + 0.13, handY - 0.24 - step, 0.06, 0.06, 0x7A5230, c);
@@ -709,12 +750,10 @@ public final class PixelSprites {
             ellipse(g, handX + 0.04, handY - 0.02, 0.06, 0.06, k.accent, c);
             line(g, handX + 0.06, handY - 0.08, handX + 0.1, handY - 0.14, 0.02, 0xF0A030, c);
         }
-        if (k.has("shield")) {
-            rect(g, 0.58, 0.48, 0.1, 0.22, k.accent, c);
-            rect(g, 0.6, 0.5, 0.06, 0.18, darken(k.accent, 0.7), c);
-        }
-        // head
-        double hx = 0.52, hy = bodyTop - (big ? 0.06 : 0.1), hr = big ? 0.1 : 0.11;
+    }
+
+    private static void bipedHead(Graphics2D g, Look k, double hx, double hy, double hr) {
+        int c = k.c;
         if (k.has("mushroom_cap")) {
             ellipse(g, hx, hy + 0.04, hr * 0.7, hr * 0.8, k.light, c);
             ellipse(g, hx, hy - hr * 0.5, hr * 1.7, hr * 0.9, k.accent, c);

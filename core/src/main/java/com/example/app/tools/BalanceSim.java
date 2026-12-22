@@ -1,9 +1,9 @@
 package com.example.app.tools;
 
-import com.example.app.game.Abilities;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
-import com.example.app.game.Behaviors;
+import com.example.app.game.Brawl;
+import com.example.app.game.Brawl.Brawler;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Progression;
 import com.example.app.game.Upgrade;
@@ -16,7 +16,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Random;
 import java.util.function.DoubleUnaryOperator;
 
 /**
@@ -34,13 +33,10 @@ import java.util.function.DoubleUnaryOperator;
  *   4 times the strongest species (where the strongest elite stood until 4.19.0), the boss 3 times the strongest mini
  *   boss (AnimalType.layout); heroes start from them.</li>
  * </ul>
- * Each side attacks the other; melee attackers need a free slot around their target, ranged ones do not; bosses
- * cleave (not the ranged ones: many-headed ones shoot two more) and enrage, and (4.17.0, as live) melee bosses slam,
- * summoner bosses call their escort, charger bosses charge again; exploders blast and die, splitters split, healers
- * heal, chargers hit hard first, venom adds damage over time. Potions, regular species' summons and dash are left out.
+ * The fights are {@link Brawl}'s, which the game uses too.
  * <pre>
- *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim        (report)
- *   java -cp build/classes/java/main;build/resources/main com.example.app.tools.BalanceSim tune   (writes pack sizes
+ *   java -cp <the jar> com.example.app.tools.BalanceSim        (report)
+ *   java -cp <the jar> com.example.app.tools.BalanceSim tune   (writes pack sizes
  *        and strength corrections into src/main/resources/creatures.csv)
  *   java ... BalanceSim solo    (the shaman and a boss hero alone against its wild boss, hero level 0 to 20)
  *   java ... BalanceSim rules [tune]   (zones 1-2: which armies beat their elites and guards, the user's rules of 4.20.39)
@@ -50,42 +46,8 @@ import java.util.function.DoubleUnaryOperator;
  */
 public final class BalanceSim {
 
-    private static final class U {
-        AnimalType type;
-        String name;
-        double hp, maxHp, dmg, atk, cd, healCd;
-        int slots, busy;
-        boolean boss, shaman, hero, wild, ranged, bomber, healer, splitter, charger, venom, child, charged, enraged;
-        /** The Ashborn Phoenix: a flame nova every few seconds and one rebirth at half health. */
-        boolean legend, reborn;
-        double novaCd = 3;
-        /** War Cry left on a creature (seconds). */
-        double buff;
-        /**
-         * 4.17.0, the live boss attacks (Behaviors): melee bosses slam, summoner bosses call their escort, charger bosses
-         * charge again (every 4 s, at a new target), many-headed ranged bosses shoot two more foes. Wild or tamed alike.
-         */
-        boolean slammer, multi;
-        AnimalType summonType;
-        double specialCd;
-        int summons;
-        /** A summoned creature: its summoner, and the seconds it has left. */
-        U summoner;
-        double life;
-        /** The shaman's abilities (owned, cooldowns). */
-        boolean warCry, bolt;
-        double rallyCd, cryCd, boltCd;
-        U target;
-
-        boolean alive() {
-            return hp > 0;
-        }
-    }
-
-    private static final Random RND = new Random(1);
-    /** Wild bosses and mini bosses attacked the weakest creature first until 4.20.11; since 4.20.12 (the user, #29) they fight
-     *  the nearest like other species: off by default, -Dsim.weakestFirst=true to compare. */
-    private static final boolean WEAKEST_FIRST = Boolean.getBoolean("sim.weakestFirst");
+    /** Its fights: one engine, the same draws at every run of the tool. */
+    private static final Brawl SIM = new Brawl(1);
     private static final int TRIALS = 160;
     /*
      * 4.16.0-4.19.0, the user's fixed targets in real play: inside a zone 1/2, an elite 1/2, a mini boss 1/3, a boss 1/5,
@@ -93,11 +55,6 @@ public final class BalanceSim {
      */
     /** Most the army may win at the next zone's entrance without a boss copy ("nearly impossible", report only). */
     private static final double ENTRY_NO_COPY_MAX = 0.05;
-    /** Share of a pack's creatures inside the Spirit Bolt's 3 tiles (the shaman stands behind its army); elites, mini
-     * bosses and bosses, the heart of their fight, are always in it. */
-    private static final double BOLT_REACH = 0.5;
-    /** The army's health share under which the shaman casts Rally (live bots: 60%), and its own (50%). */
-    private static final double RALLY_ARMY_BELOW = 0.6, RALLY_SELF_BELOW = 0.5;
     /** Army copies of the boss tamed before its hero is unlocked (one per kill). */
     private static final int COPIES = HeroRoster.SPECIAL_UNLOCK_KILLS;
     /** Creatures per side when measuring a species against reference skirmishers of its rung. */
@@ -107,481 +64,18 @@ public final class BalanceSim {
 
     // ------------------------------------------------------------------ UNITS
 
-    private static U animal(AnimalType t, boolean wild, double mul, boolean hero, double heroPower) {
-        U u = new U();
-        u.type = t;
-        u.name = t.id;
-        u.wild = wild;
-        u.hero = hero;
-        double m = mul * (hero ? heroPower : 1);
-        u.maxHp = u.hp = (wild ? t.hp : hero ? t.heroHp : t.tamedHp) * m;
-        u.dmg = (wild ? t.dmg : hero ? t.heroDmg : t.tamedDmg) * m;
-        u.atk = t.atk;
-        u.boss = t.boss;
-        u.legend = t.isLegend() && wild;
-        u.ranged = t.reach >= 2;
-        u.bomber = t.behavior.equals("exploder");
-        u.healer = t.behavior.equals("healer");
-        u.splitter = t.behavior.equals("splitter");
-        u.charger = t.behavior.equals("charger");
-        u.venom = t.has("venom");
-        if (t.boss && !u.legend) {
-            u.slammer = t.behavior.equals("melee");
-            u.multi = u.ranged && t.has("multi");
-            AnimalType s = t.behavior.equals("summoner") ? (t.summonType() != null ? t.summonType() : t.baseType()) : null;
-            u.summonType = s != null && !s.boss ? s : null;
-        }
-        if (u.bomber && !wild) {
-            u.atk = Behaviors.TAMED_BLAST_COOLDOWN;      // tamed exploders blast every 6 s and survive
-        }
-        u.cd = RND.nextDouble() * u.atk;
-        double size = wild ? t.size : t.tamedSize() * (hero ? HeroRoster.SIZE_MUL : 1);
-        u.slots = (int) Math.round((3 + size * 3) * (t.isLegend() ? 1 : SLOTS_MUL));
-        return u;
-    }
-
-
     /** The shaman at a level with a Vitality rank; War Cry and Spirit Bolt when 20 minutes of zone campZone buy them. */
-    private static U shaman(int level, int vitality, int campZone) {
-        U u = new U();
-        u.name = "Shaman";
-        u.shaman = true;
-        u.maxHp = u.hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * vitality);
-        u.dmg = AdventureMode.SHAMAN_DMG;
-        u.atk = 0.6;
-        u.slots = 6;
-        u.warCry = Progression.campRank(Upgrade.WAR_CRY, campZone) > 0;
-        u.bolt = Progression.campRank(Upgrade.SPIRIT_BOLT, campZone) > 0;
-        return u;
-    }
-
-    // ------------------------------------------------------------------ FIGHT
-
-    /**
-     * The shaman's abilities, as bots cast them (4.16.0): War Cry as the fight starts, Spirit Bolt as soon as foes are
-     * near (BOLT_REACH of a pack, always the special kinds), Rally when its army or itself is hurt.
-     */
-    private static void abilities(U s, List<U> side, List<U> foes, double t, double dt) {
-        s.rallyCd -= dt;
-        s.cryCd -= dt;
-        s.boltCd -= dt;
-        if (s.warCry && s.cryCd <= 0 && t >= 0.5) {
-            s.cryCd = Abilities.COOLDOWN[Abilities.WAR_CRY];
-            for (U u : side) {
-                if (u.alive() && !u.shaman) {
-                    u.buff = Abilities.WAR_CRY_TIME;
-                }
-            }
-        }
-        if (s.bolt && s.boltCd <= 0 && t >= 1) {
-            s.boltCd = Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
-            double dmg = s.maxHp * Abilities.BOLT_SHAMAN_HP_SHARE;
-            for (U f : foes) {
-                if (f.alive() && (f.boss || (f.type != null && !f.type.isRegular()) || RND.nextDouble() < BOLT_REACH)) {
-                    hit(f, dmg, foes);
-                }
-            }
-        }
-        if (s.rallyCd <= 0) {
-            double hp = 0, max = 0;
-            for (U u : side) {
-                if (!u.shaman && u.alive()) {
-                    hp += u.hp;
-                    max += u.maxHp;
-                }
-            }
-            if (s.hp < s.maxHp * RALLY_SELF_BELOW || (max > 0 && hp < max * RALLY_ARMY_BELOW)) {
-                s.rallyCd = Abilities.COOLDOWN[Abilities.RALLY];
-                for (U u : side) {
-                    if (u.alive()) {
-                        double share = u.shaman ? Abilities.RALLY_SELF_HEAL : Abilities.RALLY_ARMY_HEAL;
-                        u.hp = Math.min(u.maxHp, u.hp + u.maxHp * share);
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Luck of a real fight (4.16.0): sim fights are nearly sure (a big army against at most 10 foes flips from won to
-     * lost within a few percent of strength), real ones are not. Every fight with an elite, mini boss or boss draws
-     * the foes' health and damage x e^N(LUCK_SHIFT, LUCK). 4.17.0: measured by luckcal on the luck run LE (1553 live
-     * fights, bots fighting their chosen specials out, lost fights counted, the live boss attacks in the sim): real
-     * fights won half where the sim's margin was +0.16, spread 0.35, for elites, mini bosses and bosses alike, so the
-     * sim's specials are drawn that much stronger on average. (4.16.0 had -0.37, 0.28: fights the bots left with their
-     * army wiped were not counted, and the sim lacked the boss attacks.) -Dsim.luck / -Dsim.luckShift (natural logs
-     * of a stat multiplier) override them.
-     */
-    static final double LUCK = Double.parseDouble(System.getProperty("sim.luck", "0.35")),
-            LUCK_SHIFT = Double.parseDouble(System.getProperty("sim.luckShift", "0.16"));
-    /** luckcal replays fights without luck. */
-    private static boolean luckOff;
-    /** Longest fight (s): one still on after it is lost. -Dsim.maxTime (dev). */
-    static final double MAX_TIME = Double.parseDouble(System.getProperty("sim.maxTime", "240"));
-    /**
-     * Melee attackers a creature can take at once: (3 + 3 x its size) x this (4.16.0, the user: 2; was 1). With 1, most
-     * of a big army stood idle around a lone elite, and real fights were won far more often than the sim's (luckcal: the
-     * gap halved with 2). The Phoenix keeps 1. -Dsim.slotsMul overrides it.
-     */
-    static final double SLOTS_MUL = Double.parseDouble(System.getProperty("sim.slotsMul", "2"));
-    /** Fights cut by MAX_TIME and all fights, for the probe. */
-    static long timeouts, fights;
-
-    /** Returns {seconds, playerSurvivorsRatio, shamanHpRatio, won(1/0)}. */
-    private static double[] fight(List<U> player, List<U> enemy) {
-        // Luck only in fights with an elite, mini boss or zone boss: it was measured on those (not the Phoenix)
-        if (!luckOff && (LUCK > 0 || LUCK_SHIFT != 0) && enemy.stream().anyMatch(e -> e.type != null && (e.type.isElite() || e.type.isMiniBoss() || e.type.isZoneBoss()))) {
-            double m = Math.exp(LUCK_SHIFT + LUCK * RND.nextGaussian());
-            for (U e : enemy) {
-                e.maxHp *= m;
-                e.hp *= m;
-                e.dmg *= m;
-            }
-        }
-        double dt = 0.05, t = 0;
-        U shaman = player.get(0);
-        int start = player.size();
-        fights++;
-        while (t < MAX_TIME) {
-            t += dt;
-            if (shaman.alive()) {
-                abilities(shaman, player, enemy, t, dt);
-            }
-            step(player, enemy, dt);
-            step(enemy, player, dt);
-            for (U u : enemy) {
-                if (u.legend && !u.reborn && !u.alive()) {
-                    u.reborn = true;
-                    u.hp = u.maxHp * com.example.app.game.Phoenix.REBIRTH_HP;
-                    u.enraged = false;
-                }
-            }
-            if (!shaman.alive() || !anyAlive(enemy)) {
-                break;
-            }
-        }
-        if (Boolean.getBoolean("sim.trace") && enemy.stream().anyMatch(u -> u.boss)) {
-            U b = enemy.stream().filter(u -> u.boss).findFirst().get();
-            System.out.printf(Locale.ROOT, "  %s: %.0f s, boss hp %.0f%%, army alive %d/%d, shaman %s%n", b.name, t, 100 * Math.max(0, b.hp) / b.maxHp,
-                    player.stream().filter(U::alive).count(), player.size(), shaman.alive());
-        }
-        if (t >= MAX_TIME) {
-            timeouts++;
-        }
-        long alive = player.stream().filter(U::alive).count();
-        boolean won = shaman.alive() && enemy.stream().noneMatch(U::alive);
-        return new double[]{t, alive / (double) start, Math.max(0, shaman.hp) / shaman.maxHp, won ? 1 : 0};
-    }
-
-    /** A fighter of winChance: its species (null: the shaman), and its full health, damage and seconds between attacks in the game. */
-    public record Fighter(AnimalType type, boolean hero, double maxHp, double dmg, double atk) {
-    }
-
-    /**
-     * The debug panel's win chance (4.20.44, the user, #39): this side (the shaman first) against `count` wild foes x foeMul
-     * and, for a mini boss or a boss, its escorts. Returns {win ratio, then over the fights won: share of the creatures
-     * and heroes left, seconds}. Like every fight here it knows health, damage, attack speed, size and behaviors, not the
-     * movement speed. Called from the game: changes nothing of it.
-     */
-    public static double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts, double foeMul, int trials,
-                                     long seed) {
-        synchronized (RND) {
-            RND.setSeed(seed);
-            return winChance(army, warCry, bolt, foe, count, escorts, foeMul, trials);
-        }
-    }
-
-    /**
-     * The same, its draws going on from the last call. The overload above starts them from `seed` (4.20.53, live bots): the
-     * same side then gets the same answer however often it asks, and a side a little stronger mostly a little more.
-     */
-    public static double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts, double foeMul, int trials) {
-        AnimalType escort = escorts > 0 ? escort(foe) : null;
-        double wins = 0, left = 0, seconds = 0;
-        for (int i = 0; i < trials; i++) {
-            List<U> side = new ArrayList<>(), foes = new ArrayList<>();
-            for (Fighter f : army) {
-                U u = f.type == null ? shaman(1, 0, 0) : animal(f.type, false, 1, f.hero, 1);
-                u.maxHp = u.hp = f.maxHp;
-                u.dmg = f.dmg;
-                if (!u.bomber) {
-                    u.atk = f.atk;
-                }
-                if (u.shaman) {
-                    u.warCry = warCry;
-                    u.bolt = bolt;
-                }
-                side.add(u);
-            }
-            for (int k = 0; k < count; k++) {
-                foes.add(animal(foe, true, foeMul, false, 1));
-            }
-            for (int k = 0; k < escorts && escort != null && !escort.boss; k++) {
-                foes.add(animal(escort, true, foeMul, false, 1));
-            }
-            List<U> creatures = side.stream().filter(u -> !u.shaman).toList();
-            double[] r = fight(side, foes);
-            if (r[3] > 0) {
-                wins++;
-                left += creatures.isEmpty() ? 1 : creatures.stream().filter(U::alive).count() / (double) creatures.size();
-                seconds += r[0];
-            }
-        }
-        return new double[]{wins / trials, wins > 0 ? left / wins : 0, wins > 0 ? seconds / wins : 0};
-    }
-
-    private static void step(List<U> side, List<U> foes, double dt) {
-        for (U f : foes) {
-            f.busy = 0;
-        }
-        for (U u : side) {
-            if (u.alive() && !u.ranged && u.target != null && u.target.alive()) {
-                u.target.busy++;
-            }
-        }
-        long guards = 0;
-        for (U f : foes) {
-            if (f.alive() && !f.shaman) {
-                guards++;
-            }
-        }
-        List<U> spawned = null, summoned = null;
-        for (U u : side) {
-            if (u.summoner != null && u.alive() && (u.life -= dt) <= 0) {
-                u.hp = 0;    // a summon's time is up
-            }
-            if (!u.alive()) {
-                if (u.summoner != null) {
-                    u.summoner.summons--;
-                    u.summoner = null;
-                }
-                continue;
-            }
-            if (u.wild && u.type != null) {
-                u.hp = Math.min(u.maxHp, u.hp + u.maxHp * com.example.app.game.World.FIGHT_REGEN * dt);    // the user, #34, #35
-            }
-            boolean newTarget = false;
-            if (u.target == null || !u.target.alive()) {
-                u.target = pickTarget(u, foes, guards);
-                newTarget = u.target != null;
-            }
-            u.cd -= dt * (u.buff > 0 ? Abilities.WAR_CRY_SPEED : 1);
-            u.buff -= dt;
-            u.healCd -= dt;
-            u.specialCd -= dt;
-            if (u.boss && u.target != null && u.specialCd <= 0) {
-                double cry = u.buff > 0 ? Abilities.WAR_CRY_DMG : 1;
-                if (u.slammer) {
-                    // Slam: the creatures around it (not the shaman, who stays behind) take 1.3 hits, every 7 s
-                    u.specialCd = Behaviors.SLAM_COOLDOWN;
-                    List<U> near = others(foes, null);
-                    for (int k = 0; k < Behaviors.SLAM_TARGETS && !near.isEmpty(); k++) {
-                        hit(near.remove(RND.nextInt(near.size())), u.dmg * cry * Behaviors.SLAM_DMG, foes);
-                    }
-                } else if (u.summonType != null && u.summons < Behaviors.BOSS_SUMMONS_MAX) {
-                    // Summons: two of its escort (three when enraged) every 9 s, at most six alive, for 30 s (tamed 18 s)
-                    u.specialCd = Behaviors.BOSS_SUMMON_COOLDOWN;
-                    int n = Math.min(Behaviors.BOSS_SUMMONS_AT_ONCE + (u.enraged ? 1 : 0), Behaviors.BOSS_SUMMONS_MAX - u.summons);
-                    for (int k = 0; k < n; k++) {
-                        U c = animal(u.summonType, u.wild, 1, false, 1);
-                        c.summoner = u;
-                        c.life = u.wild ? Behaviors.WILD_SUMMON_LIFE : Behaviors.TAMED_SUMMON_LIFE;
-                        u.summons++;
-                        if (summoned == null) {
-                            summoned = new ArrayList<>();
-                        }
-                        summoned.add(c);
-                    }
-                } else if (u.charger && u.charged && newTarget) {
-                    // A boss charges again at its next target (every 4 s)
-                    u.specialCd = Behaviors.BOSS_DASH_COOLDOWN;
-                    u.charged = false;
-                }
-            }
-            if (u.legend) {
-                u.novaCd -= dt;
-                if (u.novaCd <= 0) {
-                    // Flame nova: the nearest creatures (random here) take its damage and the burn that follows
-                    u.novaCd = u.enraged ? Behaviors.NOVA_ENRAGED : Behaviors.NOVA_COOLDOWN;
-                    List<U> near = others(foes, null);
-                    double nova = u.dmg * Behaviors.NOVA_DMG * (1 + Behaviors.BURN_SHARE * Behaviors.BURN_TIME);
-                    for (int k = 0; k < Behaviors.NOVA_TARGETS && !near.isEmpty(); k++) {
-                        hit(near.remove(RND.nextInt(near.size())), nova, foes);
-                    }
-                }
-            }
-            if (u.healer && u.healCd <= 0) {
-                U hurt = null;
-                for (U a : side) {
-                    if (a.alive() && a.hp < a.maxHp * 0.9 && (hurt == null || a.hp / a.maxHp < hurt.hp / hurt.maxHp)) {
-                        hurt = a;
-                    }
-                }
-                if (hurt != null) {
-                    u.healCd = Behaviors.HEAL_COOLDOWN;
-                    u.cd = Math.max(u.cd, 0.6);
-                    double heal = hurt.maxHp * Behaviors.HEAL_MAX_SHARE + u.dmg * Behaviors.HEAL_DMG_MUL;
-                    hurt.hp = Math.min(hurt.maxHp, hurt.hp + Math.min(heal, hurt.maxHp * Behaviors.HEAL_CAP));
-                }
-            }
-            if (u.target == null || u.cd > 0) {
-                continue;
-            }
-            u.cd = u.atk;
-            double dmg = u.dmg * (u.venom ? 1.5 : 1) * (u.buff > 0 ? Abilities.WAR_CRY_DMG : 1);
-            if (u.charger && !u.charged) {
-                u.charged = true;
-                dmg *= Behaviors.DASH_DMG;
-                if (u.boss) {
-                    // A boss's charge hits the target and blasts three more around it (0.6 of the charge); no cleave
-                    u.specialCd = Behaviors.BOSS_DASH_COOLDOWN;
-                    hit(u.target, dmg, foes);
-                    List<U> near = others(foes, u.target);
-                    for (int k = 0; k < Behaviors.BOSS_CHARGE_TARGETS && !near.isEmpty(); k++) {
-                        hit(near.remove(RND.nextInt(near.size())), dmg * 0.6, foes);
-                    }
-                    continue;
-                }
-            }
-            if (u.bomber) {
-                // Blast: the target and up to 3 creatures around it
-                hit(u.target, dmg, foes);
-                List<U> near = others(foes, u.target);
-                for (int k = 1; k < Behaviors.BLAST_TARGETS && !near.isEmpty(); k++) {
-                    hit(near.remove(RND.nextInt(near.size())), dmg, foes);
-                }
-                if (u.wild) {
-                    u.hp = 0;
-                }
-                continue;
-            }
-            hit(u.target, dmg, foes);
-            if (u.boss) {
-                // Cleave: two more creatures next to the target (the shaman stays behind); ranged bosses shoot instead
-                // (live: no cleave), the many-headed ones two more foes at 0.7
-                List<U> near = others(foes, u.target);
-                double share = u.ranged ? (u.multi ? 0.7 : 0) : 0.6;
-                for (int k = 0; k < 2 && share > 0 && !near.isEmpty(); k++) {
-                    hit(near.remove(RND.nextInt(near.size())), dmg * share, foes);
-                }
-                if (!u.enraged && u.hp < u.maxHp * 0.3) {
-                    u.enraged = true;
-                    u.atk *= 0.75;
-                }
-            }
-        }
-        // Splitters split when they die
-        for (U f : foes) {
-            if (f.splitter && !f.child && !f.alive()) {
-                f.splitter = false;
-                for (int k = 0; k < 2; k++) {
-                    U c = new U();
-                    c.type = f.type;
-                    c.name = f.name;
-                    c.wild = f.wild;
-                    c.child = true;
-                    c.maxHp = c.hp = f.maxHp * Behaviors.SPLIT_HP;
-                    c.dmg = f.dmg * Behaviors.SPLIT_DMG;
-                    c.atk = f.atk;
-                    c.cd = f.atk;
-                    c.slots = f.slots;
-                    if (spawned == null) {
-                        spawned = new ArrayList<>();
-                    }
-                    spawned.add(c);
-                }
-            }
-        }
-        if (spawned != null) {
-            foes.addAll(spawned);
-        }
-        if (summoned != null) {
-            side.addAll(summoned);
-        }
-    }
-
-    /** Whether one of them is still alive: a loop, not a stream, called every tick of every fight (4.20.58, #15: the rivals'
-     * odds of a boss fight run 32 of them in the game). */
-    private static boolean anyAlive(List<U> units) {
-        for (U u : units) {
-            if (u.alive()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void hit(U v, double dmg, List<U> team) {
-        v.hp -= dmg;
-    }
-
-    private static List<U> others(List<U> foes, U skip) {
-        List<U> near = new ArrayList<>();
-        for (U f : foes) {
-            if (f != skip && f.alive() && !f.shaman) {
-                near.add(f);
-            }
-        }
-        return near;
-    }
-
-    /** Melee attackers prefer a target with a free slot; the shaman is only reached when few guards are left. */
-    private static U pickTarget(U u, List<U> foes, long guards) {
-        List<U> free = new ArrayList<>();
-        for (U f : foes) {
-            if (f.alive() && (u.ranged || f.busy < f.slots) && (guards < 3 || !f.shaman)) {
-                free.add(f);
-            }
-        }
-        if (free.isEmpty()) {
-            return null;
-        }
-        if (u.boss && u.wild && WEAKEST_FIRST) {
-            // Wild bosses and mini bosses go for the weakest creatures first (lowest health)
-            double low = free.get(0).maxHp;
-            for (U f : free) {
-                low = Math.min(low, f.maxHp);
-            }
-            double min = low;
-            free.removeIf(f -> f.maxHp > min * 1.001);
-        }
-        U t = free.get(RND.nextInt(free.size()));
-        if (!u.ranged) {
-            t.busy++;
-        }
-        return t;
+    private static Brawler shaman(int level, int vitality, int campZone) {
+        double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * vitality);
+        return Brawl.shaman(hp, AdventureMode.SHAMAN_DMG, Progression.campRank(Upgrade.WAR_CRY, campZone) > 0, Progression.campRank(Upgrade.SPIRIT_BOLT, campZone) > 0);
     }
 
     // ------------------------------------------------------------------ STRENGTH CORRECTIONS
 
     /** A plain melee skirmisher of a rung: the yardstick every species is measured against. */
-    private static U reference(double rung, boolean wild) {
-        U u = new U();
-        u.name = "reference";
-        u.wild = wild;
+    private static Brawler reference(double rung, boolean wild) {
         double m = Progression.rungMul(rung);
-        u.maxHp = u.hp = AnimalType.BASE_HP * m;
-        u.dmg = AnimalType.BASE_DMG * m;
-        u.atk = 0.9;
-        u.cd = RND.nextDouble() * u.atk;
-        u.slots = 6;
-        return u;
-    }
-
-    /** 1 when side a wins (b wiped out), 0 when it loses; no shaman on either side. */
-    private static double duel(List<U> a, List<U> b) {
-        double dt = 0.05;
-        for (double t = 0; t < 240; t += dt) {
-            step(a, b, dt);
-            step(b, a, dt);
-            boolean aAlive = a.stream().anyMatch(U::alive), bAlive = b.stream().anyMatch(U::alive);
-            if (!aAlive || !bAlive) {
-                return aAlive ? 1 : 0;
-            }
-        }
-        double ha = a.stream().filter(U::alive).mapToDouble(u -> u.hp).sum();
-        double hb = b.stream().filter(U::alive).mapToDouble(u -> u.hp).sum();
-        return ha > hb ? 1 : 0;
+        return SIM.skirmisher(AnimalType.BASE_HP * m, AnimalType.BASE_DMG * m, wild);
     }
 
     /**
@@ -594,12 +88,12 @@ public final class BalanceSim {
             double f = Math.sqrt(lo * hi);
             double wins = 0;
             for (int i = 0; i < TRIALS / 2; i++) {
-                List<U> species = new ArrayList<>(), refs = new ArrayList<>();
+                List<Brawler> species = new ArrayList<>(), refs = new ArrayList<>();
                 for (int k = 0; k < CALIBRATION_GROUP; k++) {
-                    species.add(animal(t, wild, f, false, 1));
+                    species.add(SIM.animal(t, wild, f, false, 1));
                     refs.add(reference(rung, !wild));
                 }
-                wins += duel(species, refs);
+                wins += SIM.duel(species, refs);
             }
             if (wins / (TRIALS / 2.0) < 0.5) {
                 lo = f;
@@ -674,37 +168,37 @@ public final class BalanceSim {
      * The shaman (state e: level, Vitality, camp zone) and `count` creatures (`copies` of them army copies of `copy`,
      * the rest `kind`), plus the heroes listed (each after `heroKills` kills).
      */
-    private static List<U> army(int[] e, AnimalType kind, int count, AnimalType copy, int copies, List<AnimalType> heroes, int heroKills) {
-        List<U> list = new ArrayList<>();
+    private static List<Brawler> army(int[] e, AnimalType kind, int count, AnimalType copy, int copies, List<AnimalType> heroes, int heroKills) {
+        List<Brawler> list = new ArrayList<>();
         list.add(shaman(e[0], e[2], e[3]));
         int n = copy == null ? count : Math.max(0, count - copies);
         for (int i = 0; i < n && kind != null; i++) {
-            list.add(animal(kind, false, 1, false, 1));
+            list.add(SIM.animal(kind, false, 1, false, 1));
         }
         for (int i = 0; copy != null && i < copies; i++) {
-            list.add(animal(copy, false, 1, false, 1));
+            list.add(SIM.animal(copy, false, 1, false, 1));
         }
         for (AnimalType h : heroes) {
-            list.add(animal(h, false, 1, true, HeroRoster.growth(h, heroKills)));
+            list.add(SIM.animal(h, false, 1, true, HeroRoster.growth(h, heroKills)));
         }
         return list;
     }
 
     /** A wild pack of min..max creatures of t (x packMul), led by `guard` (x guardMul) when given. */
-    private static List<U> pack(AnimalType t, int min, int max, double packMul, AnimalType guard, double guardMul) {
-        List<U> list = new ArrayList<>();
+    private static List<Brawler> pack(AnimalType t, int min, int max, double packMul, AnimalType guard, double guardMul) {
+        List<Brawler> list = new ArrayList<>();
         if (guard != null) {
-            list.add(animal(guard, true, guardMul, false, 1));
+            list.add(SIM.animal(guard, true, guardMul, false, 1));
         }
-        int n = t == null ? 0 : min + RND.nextInt(max - min + 1);
+        int n = t == null ? 0 : min + SIM.rnd.nextInt(max - min + 1);
         for (int i = 0; i < n; i++) {
             if (t.isRegular()) {
                 // 4.16.0 (the user): a regular species is made stronger in its health only (wild_hp)
-                U u = animal(t, true, 1, false, 1);
+                Brawler u = SIM.animal(t, true, 1, false, 1);
                 u.maxHp = u.hp = u.hp * packMul;
                 list.add(u);
             } else {
-                list.add(animal(t, true, packMul, false, 1));
+                list.add(SIM.animal(t, true, packMul, false, 1));
             }
         }
         return list;
@@ -712,7 +206,7 @@ public final class BalanceSim {
 
     /** At a special fight the army is anywhere between 80% and 100% of the expected size (Leadership, losses on the way). */
     private static int armyAt(int full) {
-        return full - RND.nextInt(Math.max(1, full / 5) + 1);
+        return full - SIM.rnd.nextInt(Math.max(1, full / 5) + 1);
     }
 
     /**
@@ -724,7 +218,7 @@ public final class BalanceSim {
         AnimalType prev = before(t);
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            wins += fight(army(e, prev, prev == null ? 0 : e[1], null, 0, List.of(), 0), pack(t, min, max, mul, null, 1))[3];
+            wins += SIM.fight(army(e, prev, prev == null ? 0 : e[1], null, 0, List.of(), 0), pack(t, min, max, mul, null, 1))[3];
         }
         return wins / trials;
     }
@@ -744,7 +238,7 @@ public final class BalanceSim {
         AnimalType top = species;
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            wins += fight(army(e, top, armyAt(e[1]), null, 0, List.of(), 0), pack(elite, elite.packMin, elite.packMax, mul, null, 1))[3];
+            wins += SIM.fight(army(e, top, armyAt(e[1]), null, 0, List.of(), 0), pack(elite, elite.packMin, elite.packMax, mul, null, 1))[3];
         }
         return wins / trials;
     }
@@ -767,9 +261,9 @@ public final class BalanceSim {
         }
         double wins = 0, lost = 0;
         for (int i = 0; i < trials; i++) {
-            List<U> army = army(e, top, armyAt(e[1]), copies > 0 ? guard : null, copies, heroes, COPIES);
-            List<U> creatures = army.stream().filter(u -> !u.shaman && !u.hero).toList();
-            double[] r = fight(army, pack(escort(guard), 3, 3, 1, guard, mul));
+            List<Brawler> army = army(e, top, armyAt(e[1]), copies > 0 ? guard : null, copies, heroes, COPIES);
+            List<Brawler> creatures = army.stream().filter(u -> !u.shaman && !u.hero).toList();
+            double[] r = SIM.fight(army, pack(Brawl.escort(guard), 3, 3, 1, guard, mul));
             if (r[3] > 0) {
                 wins++;
                 lost += creatures.stream().filter(u -> !u.alive()).count() / (double) Math.max(1, creatures.size());
@@ -790,7 +284,7 @@ public final class BalanceSim {
         List<AnimalType> heroes = withHeroes ? heroesFor(boss, z) : List.of();
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            wins += fight(army(e, top, e[1], withCopy ? boss : null, withCopy ? 1 : 0, heroes, COPIES), pack(next, min, max, mul, null, 1))[3];
+            wins += SIM.fight(army(e, top, e[1], withCopy ? boss : null, withCopy ? 1 : 0, heroes, COPIES), pack(next, min, max, mul, null, 1))[3];
         }
         return wins / trials;
     }
@@ -1053,10 +547,6 @@ public final class BalanceSim {
         return Math.sqrt(lo * hi);
     }
 
-    private static AnimalType escort(AnimalType boss) {
-        return boss.summonType() != null ? boss.summonType() : boss.baseType();
-    }
-
     /** Power (sqrt(health) x damage per second) of a species' wild state, army copy, or hero after `kills` kills. */
     private static double power(AnimalType t, String state, int kills) {
         return switch (state) {
@@ -1080,24 +570,13 @@ public final class BalanceSim {
     }
 
     /** Fresh sim units of one side of a setup (the shaman first), the foes' health and damage x mul. */
-    private static List<U> sideOf(List<Spec> specs, boolean foes, double mul) {
-        List<U> out = new ArrayList<>();
+    private static List<Brawler> sideOf(List<Spec> specs, boolean foes, double mul) {
+        List<Brawler> out = new ArrayList<>();
         for (Spec s : specs) {
             if ((s.side == 'F') != foes) {
                 continue;
             }
-            U u;
-            if (s.side == 'S') {
-                u = new U();
-                u.name = "Shaman";
-                u.shaman = true;
-                u.atk = 0.6;
-                u.slots = 6;
-                u.warCry = s.cry;
-                u.bolt = s.bolt;
-            } else {
-                u = animal(s.type, foes, 1, s.side == 'H', 1);
-            }
+            Brawler u = s.side == 'S' ? Brawl.shaman(s.maxHp, s.dmg, s.cry, s.bolt) : SIM.animal(s.type, foes, 1, s.side == 'H', 1);
             u.maxHp = s.maxHp * mul;
             u.hp = Math.max(1, s.hp) * mul;
             u.dmg = s.dmg * mul;
@@ -1112,7 +591,7 @@ public final class BalanceSim {
         for (int it = 0; it < 14; it++) {
             double mid = (lo + hi) / 2, m = Math.exp(mid), wins = 0;
             for (int i = 0; i < trials; i++) {
-                wins += fight(sideOf(specs, false, 1), sideOf(specs, true, m))[3];
+                wins += SIM.fight(sideOf(specs, false, 1), sideOf(specs, true, m))[3];
             }
             if (wins / trials >= 0.5) {
                 lo = mid;
@@ -1165,7 +644,7 @@ public final class BalanceSim {
      */
     private static void luckcal(String[] files) throws Exception {
         int trials = Integer.getInteger("sim.calTrials", 40);
-        luckOff = true;
+        SIM.luckOff = true;
         java.util.Map<String, List<double[]>> byKind = new java.util.TreeMap<>();
         List<double[]> all = new ArrayList<>();
         int skipped = 0;
@@ -1239,7 +718,7 @@ public final class BalanceSim {
      * (the sim's even point less REACH_SHIFT). Prints the quartiles per 10 game minutes since the bot entered the zone.
      */
     private static void reach(int z, String[] files) throws Exception {
-        luckOff = true;
+        SIM.luckOff = true;
         int trials = Integer.getInteger("sim.calTrials", 24);
         List<AnimalType> guards = guards(z);
         java.util.Map<Integer, List<double[]>> bins = new java.util.TreeMap<>();
@@ -1281,7 +760,7 @@ public final class BalanceSim {
                         for (int it = 0; it < 12; it++) {
                             double mid = (lo + hi) / 2, wins = 0;
                             for (int i = 0; i < trials; i++) {
-                                wins += fight(sideOf(specs, false, 1), pack(escort(guard), 3, 3, 1, guard, Math.exp(mid)))[3];
+                                wins += SIM.fight(sideOf(specs, false, 1), pack(Brawl.escort(guard), 3, 3, 1, guard, Math.exp(mid)))[3];
                             }
                             if (wins / trials >= 0.5) {
                                 lo = mid;
@@ -1357,70 +836,44 @@ public final class BalanceSim {
     // ------------------------------------------------------------------ MAIN
 
     public static void main(String[] args) throws Exception {
-        if (args.length > 1 && args[0].equals("probe")) {
-            probe(args[1]);
-            return;
-        }
-        if (args.length > 1 && args[0].equals("luckcal")) {
-            luckcal(java.util.Arrays.copyOfRange(args, 1, args.length));
-            return;
-        }
-        if (args.length > 1 && args[0].equals("wins")) {
-            writeWins(Integer.parseInt(args[1]), Integer.parseInt(args[args.length - 1]));
-            return;
-        }
-        if (args.length > 2 && args[0].equals("steps")) {
-            steps(Integer.parseInt(args[1]) - 1, Integer.parseInt(args[2]) - 1);
-            return;
-        }
-        if (args.length > 2 && args[0].equals("reach")) {
-            reach(Integer.parseInt(args[1]) - 1, java.util.Arrays.copyOfRange(args, 2, args.length));
-            return;
-        }
-        if (args.length > 0 && args[0].equals("camp")) {
-            campTable();
-            shamanTable();
-            return;
-        }
-        if (args.length > 0 && args[0].equals("gold")) {
-            gold();
-            return;
-        }
-        if (args.length > 0 && args[0].equals("solo")) {
-            solo();
-            return;
-        }
-        if (args.length > 0 && args[0].equals("phoenix")) {
-            phoenix();
-            return;
-        }
-        if (args.length > 0 && args[0].equals("cost")) {
-            cost();
-            return;
-        }
-        if (args.length > 0 && args[0].equals("sandboxguards")) {
-            sandboxGuards();
-            if (args.length > 1 && args[1].equals("tune")) {
+        String tool = args.length > 0 ? args[0] : "report";
+        String[] rest = args.length > 0 ? java.util.Arrays.copyOfRange(args, 1, args.length) : args;
+        boolean tune = rest.length > 0 && rest[0].equals("tune");
+        switch (tool) {
+            case "report" -> report();
+            case "tune" -> {
                 withoutPace(BalanceSim::tune);
+                report();
             }
-            report();
-            return;
+            case "tuneguards" -> {
+                withoutPace(BalanceSim::tuneGuardsOnly);
+                report();
+            }
+            case "sandboxguards" -> {
+                sandboxGuards();
+                if (tune) {
+                    withoutPace(BalanceSim::tune);
+                }
+                report();
+            }
+            case "rules" -> sandboxRules(tune);
+            case "camp" -> {
+                campTable();
+                shamanTable();
+            }
+            case "gold" -> gold();
+            case "solo" -> solo();
+            case "phoenix" -> phoenix();
+            case "cost" -> cost();
+            case "elitewindow" -> eliteWindow();
+            case "probe" -> probe(rest[0]);
+            case "luckcal" -> luckcal(rest);
+            case "wins" -> writeWins(Integer.parseInt(rest[0]), Integer.parseInt(rest[rest.length - 1]));
+            case "steps" -> steps(Integer.parseInt(rest[0]) - 1, Integer.parseInt(rest[1]) - 1);
+            case "reach" -> reach(Integer.parseInt(rest[0]) - 1, java.util.Arrays.copyOfRange(rest, 1, rest.length));
+            default -> System.out.println("Unknown tool " + tool + ": report, tune, tuneguards, sandboxguards [tune], rules [tune], camp, gold, solo, "
+                    + "phoenix, cost, elitewindow, probe <species>, luckcal <logs>, wins <from> <to>, steps <zone> <zone>, reach <zone> <logs>");
         }
-        if (args.length > 0 && args[0].equals("rules")) {
-            sandboxRules(args.length > 1 && args[1].equals("tune"));
-            return;
-        }
-        if (args.length > 0 && args[0].equals("tuneguards")) {
-            withoutPace(BalanceSim::tuneGuardsOnly);
-        }
-        if (args.length > 0 && args[0].equals("elitewindow")) {
-            eliteWindow();
-            return;
-        }
-        if (args.length > 0 && args[0].equals("tune")) {
-            withoutPace(BalanceSim::tune);
-        }
-        report();
     }
 
     private interface Step {
@@ -1550,8 +1003,8 @@ public final class BalanceSim {
         e[0] += (foe.isElite() ? -1 : 0) + Integer.getInteger("sim.ruleLevel", 0);
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            List<U> foes = foe.isElite() ? pack(foe, 1, 1, mul, null, 1) : pack(escort(foe), foe.isMiniBoss() ? 2 : 3, foe.isMiniBoss() ? 2 : 3, 1, foe, mul);
-            wins += fight(army(e, species, n, null, 0, heroes, COPIES), foes)[3];
+            List<Brawler> foes = foe.isElite() ? pack(foe, 1, 1, mul, null, 1) : pack(Brawl.escort(foe), foe.isMiniBoss() ? 2 : 3, foe.isMiniBoss() ? 2 : 3, 1, foe, mul);
+            wins += SIM.fight(army(e, species, n, null, 0, heroes, COPIES), foes)[3];
         }
         return wins / trials;
     }
@@ -1724,8 +1177,8 @@ public final class BalanceSim {
         }
         lateHeroes.add(0, dragon);
         for (int i = 0; i < TRIALS; i++) {
-            vsPhoenix += fight(army(e, top, armyAt(e[1]), null, 0, heroes, COPIES), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
-            late += fight(army(e, top, armyAt(e[1]), dragon, COPIES, lateHeroes, LATE_KILLS), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
+            vsPhoenix += SIM.fight(army(e, top, armyAt(e[1]), null, 0, heroes, COPIES), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
+            late += SIM.fight(army(e, top, armyAt(e[1]), dragon, COPIES, lateHeroes, LATE_KILLS), pack(null, 0, 0, 1, phx, pm))[3] / TRIALS;
         }
         System.out.println("| Wild power vs the dragon | Army (level, " + top.displayName + ") | vs Ember Dragon | vs Ashborn Phoenix | With the dragon's 3 copies and heroes after " + LATE_KILLS + " kills |");
         System.out.println("|---|---|---|---|---|");
@@ -1745,10 +1198,10 @@ public final class BalanceSim {
         int[] e = bossFight(boss.zone);
         double wins = 0;
         for (int i = 0; i < trials; i++) {
-            List<U> me = new ArrayList<>();
+            List<Brawler> me = new ArrayList<>();
             me.add(shaman(e[0], e[2], e[3]));
-            me.add(animal(boss, false, 1, true, HeroRoster.growth(boss, kills)));
-            wins += fight(me, pack(escort(boss), 3, 3, 1, boss, bossMul))[3];
+            me.add(SIM.animal(boss, false, 1, true, HeroRoster.growth(boss, kills)));
+            wins += SIM.fight(me, pack(Brawl.escort(boss), 3, 3, 1, boss, bossMul))[3];
         }
         return wins / trials;
     }
@@ -1762,8 +1215,8 @@ public final class BalanceSim {
             double step = Double.parseDouble(System.getProperty("sim.step", "1.12"));
             for (double mul = from; mul <= to; mul *= step) {
                 if (t.isElite()) {
-                    timeouts = fights = 0;
-                    System.out.printf(Locale.ROOT, "elite x%.3f: %s (%d of %d cut at %.0f s)%n", mul, pct(eliteWin(t, mul, 300)), timeouts, fights, MAX_TIME);
+                    SIM.timeouts = SIM.fights = 0;
+                    System.out.printf(Locale.ROOT, "elite x%.3f: %s (%d of %d cut at %.0f s)%n", mul, pct(eliteWin(t, mul, 300)), SIM.timeouts, SIM.fights, Brawl.MAX_TIME);
                 } else {
                     double[] a = guardCost(t, mul, 0, false, 300), b = guardCost(t, mul, COPIES, true, 300);
                     System.out.printf(Locale.ROOT, "x%.3f: 1st %s (%s lost), with 3 copies and its hero %s (%s lost)%n", mul, pct(a[0]), pct(a[1]), pct(b[0]), pct(b[1]));

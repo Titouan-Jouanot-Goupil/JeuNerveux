@@ -191,6 +191,22 @@ public class Unit {
         return dmg * buffDmgMul;
     }
 
+    /** One step of its timers. */
+    void tick(double dt) {
+        atkTimer -= dt;
+        flashTimer -= dt;
+        attackAnimTimer -= dt;
+        combatTimer += dt;
+        hurtTimer += dt;
+        if (buffTimer > 0) {
+            buffTimer -= dt;
+            if (buffTimer <= 0) {
+                buffDmgMul = 1;
+                buffSpeedMul = 1;
+            }
+        }
+    }
+
     public double effectiveSpeed() {
         return speed * buffSpeedMul * moveSpeedMul;
     }

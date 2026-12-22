@@ -100,7 +100,20 @@ public final class TileMapEditor {
     private final JComboBox<String> layerBox = new JComboBox<>();
     private final JComboBox<String> mapBox = new JComboBox<>();
     private final JCheckBox gridBox = new JCheckBox("Grid", true), solidBox = new JCheckBox("Solid"), onlyBox = new JCheckBox("This layer only");
-    private enum Tool { PENCIL, RECT, FILL, PICK }
+    private enum Tool {
+        PENCIL("Pencil (P)", "Click or drag: the chosen tile on the chosen layer"),
+        RECT("Rectangle (R)", "Drag from one corner to the other: a rectangle of the chosen tile"),
+        FILL("Fill (F)", "The area of the same tile on this layer"),
+        PICK("Picker (I)", "Takes the tile under the pointer on this layer (the right button does it with any tool)");
+
+        final String label, help;
+
+        Tool(String label, String help) {
+            this.label = label;
+            this.help = help;
+        }
+    }
+
     private Tool tool = Tool.PENCIL;
     private final Map<Tool, JToggleButton> toolButtons = new LinkedHashMap<>();
 
@@ -302,9 +315,46 @@ public final class TileMapEditor {
     // ------------------------------------------------------------------ WINDOW
 
     private void open(String first) throws Exception {
-        for (Tile t : tiles.values()) {
-            paletteModel.addElement(t);
+        JToolBar bar = new JToolBar();
+        bar.setFloatable(false);
+        fileButtons(bar);
+        layerChoice(bar);
+        toolButtons(bar);
+        viewBoxes(bar);
+        bar.add(Box.createHorizontalGlue());
+        Help help = Help.of(config, "tilemap").add(layersHelp());
+        bar.add(help.button(frame.getRootPane()));
+
+        status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
+        frame.getContentPane().add(bar, BorderLayout.NORTH);
+        frame.getContentPane().add(tileList(), BorderLayout.WEST);
+        frame.getContentPane().add(help.dock(canvas), BorderLayout.CENTER);
+        frame.getContentPane().add(status, BorderLayout.SOUTH);
+        keys();
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (keepChanges()) {
+                    frame.dispose();
+                    System.exit(0);
+                }
+            }
+        });
+        frame.setSize(1280, 820);
+        frame.setLocationRelativeTo(null);
+        Path start = first != null ? mapPath(first) : config.has("file") ? config.path("file") : maps().isEmpty() ? null : mapPath(maps().getFirst());
+        if (start != null) {
+            load(start);
         }
+        select(tile);
+        if (!Boolean.getBoolean("editors.offscreen")) {
+            frame.setVisible(true);
+        }
+    }
+
+    /** The tiles on the left, with the field that filters them. */
+    private JPanel tileList() {
         palette.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         palette.setCellRenderer(new DefaultListCellRenderer() {
             @Override
@@ -323,32 +373,23 @@ public final class TileMapEditor {
                 say();
             }
         });
+        showTiles("");
         JTextField find = new JTextField();
         find.setToolTipText("Shows the tiles whose name or id has this text");
         find.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
-            private void run() {
-                String f = find.getText().trim().toLowerCase(java.util.Locale.ROOT);
-                paletteModel.clear();
-                for (Tile t : tiles.values()) {
-                    if (f.isEmpty() || t.name.toLowerCase(java.util.Locale.ROOT).contains(f) || String.valueOf(t.id).equals(f)) {
-                        paletteModel.addElement(t);
-                    }
-                }
-            }
-
             @Override
             public void insertUpdate(javax.swing.event.DocumentEvent e) {
-                run();
+                showTiles(find.getText());
             }
 
             @Override
             public void removeUpdate(javax.swing.event.DocumentEvent e) {
-                run();
+                showTiles(find.getText());
             }
 
             @Override
             public void changedUpdate(javax.swing.event.DocumentEvent e) {
-                run();
+                showTiles(find.getText());
             }
         });
         JPanel left = new JPanel(new BorderLayout(0, 4));
@@ -356,9 +397,22 @@ public final class TileMapEditor {
         left.add(new JScrollPane(palette), BorderLayout.CENTER);
         left.setPreferredSize(new Dimension(230, 400));
         left.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        return left;
+    }
 
-        JToolBar bar = new JToolBar();
-        bar.setFloatable(false);
+    /** Lists the tiles with this text in their name, or this id. */
+    private void showTiles(String text) {
+        String f = text.trim().toLowerCase(java.util.Locale.ROOT);
+        paletteModel.clear();
+        for (Tile t : tiles.values()) {
+            if (f.isEmpty() || t.name.toLowerCase(java.util.Locale.ROOT).contains(f) || String.valueOf(t.id).equals(f)) {
+                paletteModel.addElement(t);
+            }
+        }
+    }
+
+    /** The project's maps, the file buttons, Play, undo and redo. */
+    private void fileButtons(JToolBar bar) {
         for (String m : maps()) {
             mapBox.addItem(m);
         }
@@ -387,8 +441,12 @@ public final class TileMapEditor {
         bar.add(button("Undo", "Ctrl+Z", () -> undo(true)));
         bar.add(button("Redo", "Ctrl+Y", () -> undo(false)));
         bar.addSeparator();
+    }
+
+    private void layerChoice(JToolBar bar) {
         bar.add(new JLabel("Layer "));
         layerBox.setMaximumSize(new Dimension(120, 28));
+        layerBox.setToolTipText("The layer you draw on (the tile list draws on it)");
         layerBox.addActionListener(e -> {
             layer = Math.max(0, layerBox.getSelectedIndex());
             canvas.repaint();
@@ -396,21 +454,22 @@ public final class TileMapEditor {
         });
         bar.add(layerBox);
         bar.addSeparator();
-        ButtonGroup tg = new ButtonGroup();
+    }
+
+    private void toolButtons(JToolBar bar) {
+        ButtonGroup group = new ButtonGroup();
         for (Tool t : Tool.values()) {
-            String label = switch (t) {
-                case PENCIL -> "Pencil (P)";
-                case RECT -> "Rectangle (R)";
-                case FILL -> "Fill (F)";
-                case PICK -> "Picker (I)";
-            };
-            JToggleButton b = new JToggleButton(label, t == tool);
+            JToggleButton b = new JToggleButton(t.label, t == tool);
+            b.setToolTipText(t.help);
             b.addActionListener(e -> tool = t);
-            tg.add(b);
+            group.add(b);
             bar.add(b);
             toolButtons.put(t, b);
         }
         bar.addSeparator();
+    }
+
+    private void viewBoxes(JToolBar bar) {
         for (JCheckBox b : new JCheckBox[]{gridBox, solidBox, onlyBox}) {
             b.addActionListener(e -> canvas.repaint());
             bar.add(b);
@@ -418,45 +477,6 @@ public final class TileMapEditor {
         gridBox.setToolTipText("Draws the edges of the cells");
         solidBox.setToolTipText("Red: cells a walker cannot cross (a solid tile on any layer)");
         onlyBox.setToolTipText("Draws the chosen layer alone");
-        layerBox.setToolTipText("The layer you draw on (the tile list draws on it)");
-        for (Tool t : Tool.values()) {
-            toolButtons.get(t).setToolTipText(switch (t) {
-                case PENCIL -> "Click or drag: the chosen tile on the chosen layer";
-                case RECT -> "Drag from one corner to the other: a rectangle of the chosen tile";
-                case FILL -> "The area of the same tile on this layer";
-                case PICK -> "Takes the tile under the pointer on this layer (the right button does it with any tool)";
-            });
-        }
-        bar.add(Box.createHorizontalGlue());
-        Help help = Help.of(config, "tilemap").add(layersHelp());
-        bar.add(help.button(frame.getRootPane()));
-
-        status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
-        frame.getContentPane().add(bar, BorderLayout.NORTH);
-        frame.getContentPane().add(left, BorderLayout.WEST);
-        frame.getContentPane().add(help.dock(canvas), BorderLayout.CENTER);
-        frame.getContentPane().add(status, BorderLayout.SOUTH);
-        keys();
-        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                if (keepChanges()) {
-                    frame.dispose();
-                    System.exit(0);
-                }
-            }
-        });
-        frame.setSize(1280, 820);
-        frame.setLocationRelativeTo(null);
-        Path start = first != null ? mapPath(first) : config.has("file") ? config.path("file") : maps().isEmpty() ? null : mapPath(maps().getFirst());
-        if (start != null) {
-            load(start);
-        }
-        select(tile);
-        if (!Boolean.getBoolean("editors.offscreen")) {
-            frame.setVisible(true);
-        }
     }
 
     /** The help's part made from the config: this project's layers, empty tile and solid tiles (5.4.10). */

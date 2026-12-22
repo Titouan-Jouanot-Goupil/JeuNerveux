@@ -31,62 +31,14 @@ public final class UnitRenderer {
         int sx = (int) self.x - camX;
         int sy = (int) self.y - camY;
         boolean moving = self.moveX != 0 || self.moveY != 0;
-
-        // Shadow (allies get a green marker so the army is easy to tell apart)
         int shadowW = (int) (dpx * 0.55 * (self.hover > 0 ? 0.8 : 1));
         int shadowH = Math.max(4, dpx / 7);
-        if (self.sideColor != null) {
-            // A bot side: its colour under its shaman and its creatures
-            int sw = self.isPlayer ? shadowW + 10 : shadowW, sh = self.isPlayer ? shadowH + 4 : shadowH;
-            g2.setColor(self.sideColor.red(), self.sideColor.green(), self.sideColor.blue(), 90);
-            g2.fillOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
-            g2.setColor(self.sideColor);
-            g2.setStroke(self.isPlayer ? HERO_STROKE : THIN);
-            g2.drawOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
-        } else if (self.team == Unit.TEAM_PLAYER && !self.isPlayer) {
-            g2.setColor(ALLY_SHADOW);
-            g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
-            g2.setColor(ALLY_RING);
-            g2.setStroke(THIN);
-            g2.drawOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
-        } else {
-            g2.setColor(SHADOW);
-            g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
-        }
+        drawShadow(self, g2, sx, sy, dpx, shadowW, shadowH);
+        drawRings(self, g2, sx, sy, dpx, shadowW, shadowH);
 
-        // War Cry: a pulsing ember ring under the creature while the buff lasts, fading in its last second (4.20.8,
-        // the user, #16 "more animation for 2 nd ability")
-        if (self.buffTimer > 0 && self.buffDmgMul > 1) {
-            double pulse = 0.5 + 0.5 * Math.sin(self.buffTimer * 9);
-            int grow = 3 + (int) Math.round(4 * pulse);
-            g2.setColor(255, 110, 40, (int) ((90 + 130 * pulse) * Math.min(1, self.buffTimer)));
-            g2.setStroke(HERO_STROKE);
-            g2.drawOval(sx - shadowW / 2 - grow, sy - dpx / 14 - grow / 2, shadowW + 2 * grow, shadowH + grow);
-        }
-
-        // Hero aura
-        if (self.hero) {
-            g2.setColor(HERO_RING);
-            g2.setStroke(HERO_STROKE);
-            g2.drawOval(sx - shadowW / 2 - 3, sy - dpx / 14 - 2, shadowW + 6, Math.max(4, dpx / 7) + 4);
-        }
-
-        boolean flash = self.flashTimer > 0;
-        Sprite image;
-        if (self.isPlayer) {
-            String frame;
-            if (self.attackAnimTimer > 0) {
-                frame = self.facingLeft ? "attack_left" : "attack_right";
-            } else {
-                int n = moving && ((int) (self.animTime * 6) % 2 == 1) ? 2 : 1;
-                frame = (self.facingLeft ? "left" : "right") + n;
-            }
-            image = g2.art().player(frame, dpx, flash);
-        } else {
-            int frame = moving && ((int) (self.animTime * 7) % 2 == 1) ? 1 : 0;
-            image = g2.art().animal(self.type, self.facingLeft, flash ? Art.V_FLASH : Art.V_NORMAL, dpx, frame);
-        }
-
+        Sprite image = self.isPlayer ? g2.art().player(playerFrame(self, moving), dpx, self.flashTimer > 0)
+                : g2.art().animal(self.type, self.facingLeft, self.flashTimer > 0 ? Art.V_FLASH : Art.V_NORMAL, dpx,
+                        moving && ((int) (self.animTime * 7) % 2 == 1) ? 1 : 0);
         // Small hop while walking (the animal sprites have a single frame)
         int bob = 0;
         if (moving && !self.isPlayer) {
@@ -111,6 +63,53 @@ public final class UnitRenderer {
         if (self.hero || (self.boss && self.team != Unit.TEAM_WILD)) {
             drawCrown(self, g2, sx, top);     // heroes gold, tamed bosses silver
         }
+    }
+
+    /** The shadow: allies get a green marker so the army is easy to tell apart, a rival's side its colour. */
+    private static void drawShadow(Unit self, Gfx g2, int sx, int sy, int dpx, int shadowW, int shadowH) {
+        if (self.sideColor != null) {
+            int sw = self.isPlayer ? shadowW + 10 : shadowW, sh = self.isPlayer ? shadowH + 4 : shadowH;
+            g2.setColor(self.sideColor.red(), self.sideColor.green(), self.sideColor.blue(), 90);
+            g2.fillOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
+            g2.setColor(self.sideColor);
+            g2.setStroke(self.isPlayer ? HERO_STROKE : THIN);
+            g2.drawOval(sx - sw / 2, sy - dpx / 14 - (sh - shadowH) / 2, sw, sh);
+        } else if (self.team == Unit.TEAM_PLAYER && !self.isPlayer) {
+            g2.setColor(ALLY_SHADOW);
+            g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
+            g2.setColor(ALLY_RING);
+            g2.setStroke(THIN);
+            g2.drawOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
+        } else {
+            g2.setColor(SHADOW);
+            g2.fillOval(sx - shadowW / 2, sy - dpx / 14, shadowW, shadowH);
+        }
+    }
+
+    /** War Cry's ring and a hero's aura. */
+    private static void drawRings(Unit self, Gfx g2, int sx, int sy, int dpx, int shadowW, int shadowH) {
+        // War Cry: a pulsing ember ring under the creature while the buff lasts, fading in its last second (4.20.8,
+        // the user, #16 "more animation for 2 nd ability")
+        if (self.buffTimer > 0 && self.buffDmgMul > 1) {
+            double pulse = 0.5 + 0.5 * Math.sin(self.buffTimer * 9);
+            int grow = 3 + (int) Math.round(4 * pulse);
+            g2.setColor(255, 110, 40, (int) ((90 + 130 * pulse) * Math.min(1, self.buffTimer)));
+            g2.setStroke(HERO_STROKE);
+            g2.drawOval(sx - shadowW / 2 - grow, sy - dpx / 14 - grow / 2, shadowW + 2 * grow, shadowH + grow);
+        }
+        if (self.hero) {
+            g2.setColor(HERO_RING);
+            g2.setStroke(HERO_STROKE);
+            g2.drawOval(sx - shadowW / 2 - 3, sy - dpx / 14 - 2, shadowW + 6, shadowH + 4);
+        }
+    }
+
+    private static String playerFrame(Unit self, boolean moving) {
+        String side = self.facingLeft ? "left" : "right";
+        if (self.attackAnimTimer > 0) {
+            return "attack_" + side;
+        }
+        return side + (moving && ((int) (self.animTime * 6) % 2 == 1) ? 2 : 1);
     }
 
     /** Spectral wings of a flying shaman: two pale cyan wings that beat slowly. */

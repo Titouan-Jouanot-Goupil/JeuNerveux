@@ -185,6 +185,7 @@ Each milestone is one commit; the version is in the commit message.
 | M176 | v5.4.22 | One menu at a time, buttons act outside the drawing, the phoenix's glow, editors ask before overwriting | Done |
 | M177 | v5.4.23 | 35 rule tests, a replayed game among them, and a check on GitHub at each push | Done |
 | M178 | v5.4.24 | Clean-up: dead code and unused files out, licenses in the jar, bench tools that run again | Done |
+| M179 | v5.4.25 | The giant methods cut into named steps, same game | Done |
 
 ---
 
@@ -1631,6 +1632,28 @@ setup): deaths a bot an hour 13.1 -> 10.7, mean power 1.93M -> 2.51M, best bot l
 not get through zone 2 in time (median level 6 after an hour there). Paper bots only gain (a paper death is rare:
 0.4-1.2 a bot per zone). No errors.
 
+## M179 — v5.4.25: the giant methods cut into named steps, same game
+
+The audit's lowest note (AUDIT.md, "code noodles", 8/20): a handful of methods held most of the game's behaviour (the user: "upgrade the project to have better notes"). They are cut into small named steps; the game plays the same, checksum for checksum.
+- **A rival's brain is a list of named steps** (`BotBrain.think`, 428 lines before): each step says what it does and whether it took the turn. How it walks and dodges moved to `BotWalk` and `BotDodge`. What it is doing is a value (`Act`), not a text any more: its pace depended on the words of its goal, and "walking back" had been forgotten in both lists.
+- **Wild creatures** have their own class (`WildBehaviour`, out of `World`).
+- **Fights on paper** have theirs (`Brawl`, out of the balance tool): the rivals no longer call a developer tool, and the debug panel's odds no longer change the rivals' (they shared one draw of luck).
+- **The world builder** is four classes (`WorldPicture`, `WorldLand`, `WorldSites`, `Flood`), the autopilot six.
+- Cut the same way: spawner, diplomacy, creature behaviours, start of an adventure, saves, key names, all the menus, the minimap, the F10 and F12 displays, the creature pictures, the world pictures, the map editor, the balance tool's commands.
+- `tools/bench/samelong.sh`: plays whole games again against their logs.
+
+| | 5.4.19 | 5.4.25 |
+|---|---|---|
+| Methods over 200 lines | 4 | 0 |
+| Methods over 100 lines | 28 | 3 |
+| Methods with more than 30 paths | 45 | 0 |
+| Methods with more than 15 paths | 137 | 95 |
+
+Checks, in copies, all against 5.4.24: six seeded games (zones 1, 4, 5, 7, 10, two seeds, x1 and x64): 675 checksums the same. Six whole games to the dragon replayed over 22,084 to 23,028 seconds of game (six hours each): the same. The autopilot's six modes (hunting, boss, travel, merchant, flight, phoenix): 450 checksums the same. Six world pictures built: worlds the same byte for byte. 32 pictures of every menu, F10, F12 and both maps: only the frame rate and the version differ. 1,228 creature pictures and six generated world pictures the same. The balance tool's five reports the same. Key names for 1,205 codes and 400 made-up saves read the same. The map editor's window: 13 pictures and every button the same. 42 tests.
+One split did change the game, and only the long games showed it: a rival's "is it behind my army" read a list left there by whichever search ran last. The short games were the same; the long ones differed after 15 minutes to 9 hours. It now does its own search.
+The 24-hour target on 5.4.21's rules (6 games, seeds 41-46, promised in M175): 18 of 18 rivals beat the dragon at 18.8 to 27.2 hours, 24.4 in the middle, no error (5.4.18: 23.6); 34, 51, 79, 115, 140, 154, 207, 194, 206, 220 minutes from boss to boss.
+Found, not changed: since v2.3.0 the inner walls and rocks of the Howling Peaks (zone 6) can be walked through (42,476 tiles; the gates hold). Their color in the table of zones was the ground's, not the wall's (`WorldLand.PEAKS_WALL`). Making them solid changes zone 6, so it is the user's choice.
+
 ## M178 — v5.4.24: clean-up: dead code and unused files out, licenses in the jar, bench tools that run again
 
 Clean-up: code nothing used, files nobody reads, and the bench tools that no longer ran since Swing left.
@@ -1678,7 +1701,7 @@ The user's two decisions on the audit's questions (2026-12-22: "Rivals start aga
 - A rival's Swiftness counts at once; its first "reached zone" line is no longer lost; a pack out of its reach is left alone as a whole; the pack around the run's waystone keeps away after a "Continue" too; angry packs left far behind leave the world like calm ones; a creature replaced in the step it joined no longer stays; one unreadable number in tuning.csv or a rival's save costs that number only.
 - **Tests**: 23 (9 new, for these rules, in a real adventure without a window), `gradlew ruleTests`.
 
-Checks, in copies: 23 tests; each new test fails when its fix is taken out (9 variants). A game without a window gives the same checksums as the real one on 5.4.20 (6 seeded replays, 675 checksums); with these rules they differ, as they must, with no error. Full games to the dragon (the 24-hour target) were still running at this commit: result in M176.
+Checks, in copies: 23 tests; each new test fails when its fix is taken out (9 variants). A game without a window gives the same checksums as the real one on 5.4.20 (6 seeded replays, 675 checksums); with these rules they differ, as they must, with no error. Full games to the dragon (the 24-hour target) were still running at this commit: result in M179.
 
 ## M174 — v5.4.20: safe saves with a backup, a crash file, first automated tests
 

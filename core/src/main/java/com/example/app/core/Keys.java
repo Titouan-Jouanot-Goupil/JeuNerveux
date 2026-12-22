@@ -1,6 +1,9 @@
 package com.example.app.core;
 
+import java.util.Map;
 import java.util.function.IntFunction;
+
+import static java.util.Map.entry;
 
 /**
  * Key codes of the keyboard (5.2.2, phone port step 2): the numbers of Java's java.awt.event.KeyEvent, so the key mapping
@@ -38,6 +41,23 @@ public final class Keys {
      */
     public static IntFunction<String> text = Keys::english;
 
+    private static final Map<Integer, String> NAMES = Map.ofEntries(
+            entry(VK_BACK_SPACE, "Backspace"), entry(VK_TAB, "Tab"), entry(VK_ENTER, "Enter"), entry(VK_SHIFT, "Shift"),
+            entry(VK_CONTROL, "Ctrl"), entry(VK_ALT, "Alt"), entry(VK_PAUSE, "Pause"), entry(VK_CAPS_LOCK, "Caps Lock"),
+            entry(VK_ESCAPE, "Escape"), entry(VK_SPACE, "Space"), entry(VK_PAGE_UP, "Page Up"), entry(VK_PAGE_DOWN, "Page Down"),
+            entry(VK_END, "End"), entry(VK_HOME, "Home"), entry(VK_LEFT, "Left"), entry(VK_UP, "Up"),
+            entry(VK_RIGHT, "Right"), entry(VK_DOWN, "Down"), entry(VK_COMMA, "Comma"), entry(VK_MINUS, "Minus"),
+            entry(VK_PERIOD, "Period"), entry(VK_SLASH, "Slash"), entry(VK_SEMICOLON, "Semicolon"), entry(VK_EQUALS, "Equals"),
+            entry(VK_OPEN_BRACKET, "Open Bracket"), entry(VK_BACK_SLASH, "Back Slash"), entry(VK_CLOSE_BRACKET, "Close Bracket"), entry(VK_MULTIPLY, "NumPad *"),
+            entry(VK_ADD, "NumPad +"), entry(VK_SEPARATOR, "NumPad ,"), entry(VK_SUBTRACT, "NumPad -"), entry(VK_DECIMAL, "NumPad ."),
+            entry(VK_DIVIDE, "NumPad /"), entry(VK_DELETE, "Delete"), entry(VK_NUM_LOCK, "Num Lock"), entry(VK_SCROLL_LOCK, "Scroll Lock"),
+            entry(VK_AMPERSAND, "Ampersand"), entry(VK_ASTERISK, "Asterisk"), entry(VK_QUOTEDBL, "Double Quote"), entry(VK_LESS, "Less"),
+            entry(VK_PRINTSCREEN, "Print Screen"), entry(VK_INSERT, "Insert"), entry(VK_GREATER, "Greater"), entry(VK_BRACELEFT, "Left Brace"),
+            entry(VK_BRACERIGHT, "Right Brace"), entry(VK_BACK_QUOTE, "Back Quote"), entry(VK_QUOTE, "Quote"), entry(VK_AT, "At"),
+            entry(VK_COLON, "Colon"), entry(VK_CIRCUMFLEX, "Circumflex"), entry(VK_DOLLAR, "Dollar"), entry(VK_EXCLAMATION_MARK, "Exclamation Mark"),
+            entry(VK_LEFT_PARENTHESIS, "Left Parenthesis"), entry(VK_NUMBER_SIGN, "Number Sign"), entry(VK_PLUS, "Plus"), entry(VK_RIGHT_PARENTHESIS, "Right Parenthesis"),
+            entry(VK_UNDERSCORE, "Underscore"), entry(VK_WINDOWS, "Windows"), entry(VK_CONTEXT_MENU, "Context Menu"));
+
     /** Java's English key names (KeyEvent.getKeyText on an English system) of the keys the platforms give. */
     public static String english(int code) {
         if (code >= VK_A && code <= VK_Z || code >= VK_0 && code <= VK_9) {
@@ -49,67 +69,7 @@ public final class Keys {
         if (code >= VK_F1 && code <= VK_F12) {
             return "F" + (code - VK_F1 + 1);
         }
-        return switch (code) {
-            case VK_BACK_SPACE -> "Backspace";
-            case VK_TAB -> "Tab";
-            case VK_ENTER -> "Enter";
-            case VK_SHIFT -> "Shift";
-            case VK_CONTROL -> "Ctrl";
-            case VK_ALT -> "Alt";
-            case VK_PAUSE -> "Pause";
-            case VK_CAPS_LOCK -> "Caps Lock";
-            case VK_ESCAPE -> "Escape";
-            case VK_SPACE -> "Space";
-            case VK_PAGE_UP -> "Page Up";
-            case VK_PAGE_DOWN -> "Page Down";
-            case VK_END -> "End";
-            case VK_HOME -> "Home";
-            case VK_LEFT -> "Left";
-            case VK_UP -> "Up";
-            case VK_RIGHT -> "Right";
-            case VK_DOWN -> "Down";
-            case VK_COMMA -> "Comma";
-            case VK_MINUS -> "Minus";
-            case VK_PERIOD -> "Period";
-            case VK_SLASH -> "Slash";
-            case VK_SEMICOLON -> "Semicolon";
-            case VK_EQUALS -> "Equals";
-            case VK_OPEN_BRACKET -> "Open Bracket";
-            case VK_BACK_SLASH -> "Back Slash";
-            case VK_CLOSE_BRACKET -> "Close Bracket";
-            case VK_MULTIPLY -> "NumPad *";
-            case VK_ADD -> "NumPad +";
-            case VK_SEPARATOR -> "NumPad ,";
-            case VK_SUBTRACT -> "NumPad -";
-            case VK_DECIMAL -> "NumPad .";
-            case VK_DIVIDE -> "NumPad /";
-            case VK_DELETE -> "Delete";
-            case VK_NUM_LOCK -> "Num Lock";
-            case VK_SCROLL_LOCK -> "Scroll Lock";
-            case VK_AMPERSAND -> "Ampersand";
-            case VK_ASTERISK -> "Asterisk";
-            case VK_QUOTEDBL -> "Double Quote";
-            case VK_LESS -> "Less";
-            case VK_PRINTSCREEN -> "Print Screen";
-            case VK_INSERT -> "Insert";
-            case VK_GREATER -> "Greater";
-            case VK_BRACELEFT -> "Left Brace";
-            case VK_BRACERIGHT -> "Right Brace";
-            case VK_BACK_QUOTE -> "Back Quote";
-            case VK_QUOTE -> "Quote";
-            case VK_AT -> "At";
-            case VK_COLON -> "Colon";
-            case VK_CIRCUMFLEX -> "Circumflex";
-            case VK_DOLLAR -> "Dollar";
-            case VK_EXCLAMATION_MARK -> "Exclamation Mark";
-            case VK_LEFT_PARENTHESIS -> "Left Parenthesis";
-            case VK_NUMBER_SIGN -> "Number Sign";
-            case VK_PLUS -> "Plus";
-            case VK_RIGHT_PARENTHESIS -> "Right Parenthesis";
-            case VK_UNDERSCORE -> "Underscore";
-            case VK_WINDOWS -> "Windows";
-            case VK_CONTEXT_MENU -> "Context Menu";
-            default -> "Unknown keyCode: 0x" + Integer.toHexString(code);
-        };
+        String name = NAMES.get(code);
+        return name != null ? name : "Unknown keyCode: 0x" + Integer.toHexString(code);
     }
 }

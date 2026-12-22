@@ -10,6 +10,10 @@ import com.example.app.handler.Mouse;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWKeyCallback;
 
+import java.util.Map;
+
+import static java.util.Map.entry;
+
 /**
  * The player's controls on libGDX (5.2.2): the core's keyboard and mouse, as the Swing game's, fed from GLFW's events.
  * Keys get Java's key codes (core.Keys), so the player's key mapping (keys.properties) and the Controls screen are the
@@ -137,6 +141,40 @@ final class GdxInput extends Keyboard {
         return ofPlace(key);
     }
 
+    private static final Map<Character, Integer> SIGNS = Map.ofEntries(
+            entry(',', Keys.VK_COMMA), entry('-', Keys.VK_MINUS), entry('.', Keys.VK_PERIOD), entry('/', Keys.VK_SLASH),
+            entry(';', Keys.VK_SEMICOLON), entry('=', Keys.VK_EQUALS), entry('[', Keys.VK_OPEN_BRACKET), entry('\\', Keys.VK_BACK_SLASH),
+            entry(']', Keys.VK_CLOSE_BRACKET), entry('`', Keys.VK_BACK_QUOTE), entry('\'', Keys.VK_QUOTE), entry(':', Keys.VK_COLON),
+            entry('!', Keys.VK_EXCLAMATION_MARK), entry('(', Keys.VK_LEFT_PARENTHESIS), entry(')', Keys.VK_RIGHT_PARENTHESIS), entry('$', Keys.VK_DOLLAR),
+            entry('*', Keys.VK_ASTERISK), entry('<', Keys.VK_LESS), entry('>', Keys.VK_GREATER), entry('&', Keys.VK_AMPERSAND),
+            entry('"', Keys.VK_QUOTEDBL), entry('#', Keys.VK_NUMBER_SIGN), entry('+', Keys.VK_PLUS), entry('_', Keys.VK_UNDERSCORE),
+            entry('^', Keys.VK_CIRCUMFLEX), entry('@', Keys.VK_AT), entry('{', Keys.VK_BRACELEFT), entry('}', Keys.VK_BRACERIGHT));
+    private static final Map<Integer, Integer> PLACES = Map.ofEntries(
+            entry(GLFW.GLFW_KEY_SPACE, Keys.VK_SPACE), entry(GLFW.GLFW_KEY_APOSTROPHE, Keys.VK_QUOTE),
+            entry(GLFW.GLFW_KEY_COMMA, Keys.VK_COMMA), entry(GLFW.GLFW_KEY_MINUS, Keys.VK_MINUS),
+            entry(GLFW.GLFW_KEY_PERIOD, Keys.VK_PERIOD), entry(GLFW.GLFW_KEY_SLASH, Keys.VK_SLASH),
+            entry(GLFW.GLFW_KEY_SEMICOLON, Keys.VK_SEMICOLON), entry(GLFW.GLFW_KEY_EQUAL, Keys.VK_EQUALS),
+            entry(GLFW.GLFW_KEY_KP_EQUAL, Keys.VK_EQUALS), entry(GLFW.GLFW_KEY_LEFT_BRACKET, Keys.VK_OPEN_BRACKET),
+            entry(GLFW.GLFW_KEY_BACKSLASH, Keys.VK_BACK_SLASH), entry(GLFW.GLFW_KEY_RIGHT_BRACKET, Keys.VK_CLOSE_BRACKET),
+            entry(GLFW.GLFW_KEY_GRAVE_ACCENT, Keys.VK_BACK_QUOTE), entry(GLFW.GLFW_KEY_WORLD_1, Keys.VK_LESS),
+            entry(GLFW.GLFW_KEY_ESCAPE, Keys.VK_ESCAPE), entry(GLFW.GLFW_KEY_ENTER, Keys.VK_ENTER),
+            entry(GLFW.GLFW_KEY_KP_ENTER, Keys.VK_ENTER), entry(GLFW.GLFW_KEY_TAB, Keys.VK_TAB),
+            entry(GLFW.GLFW_KEY_BACKSPACE, Keys.VK_BACK_SPACE), entry(GLFW.GLFW_KEY_INSERT, Keys.VK_INSERT),
+            entry(GLFW.GLFW_KEY_DELETE, Keys.VK_DELETE), entry(GLFW.GLFW_KEY_RIGHT, Keys.VK_RIGHT),
+            entry(GLFW.GLFW_KEY_LEFT, Keys.VK_LEFT), entry(GLFW.GLFW_KEY_DOWN, Keys.VK_DOWN),
+            entry(GLFW.GLFW_KEY_UP, Keys.VK_UP), entry(GLFW.GLFW_KEY_PAGE_UP, Keys.VK_PAGE_UP),
+            entry(GLFW.GLFW_KEY_PAGE_DOWN, Keys.VK_PAGE_DOWN), entry(GLFW.GLFW_KEY_HOME, Keys.VK_HOME),
+            entry(GLFW.GLFW_KEY_END, Keys.VK_END), entry(GLFW.GLFW_KEY_CAPS_LOCK, Keys.VK_CAPS_LOCK),
+            entry(GLFW.GLFW_KEY_SCROLL_LOCK, Keys.VK_SCROLL_LOCK), entry(GLFW.GLFW_KEY_NUM_LOCK, Keys.VK_NUM_LOCK),
+            entry(GLFW.GLFW_KEY_PRINT_SCREEN, Keys.VK_PRINTSCREEN), entry(GLFW.GLFW_KEY_PAUSE, Keys.VK_PAUSE),
+            entry(GLFW.GLFW_KEY_KP_DECIMAL, Keys.VK_DECIMAL), entry(GLFW.GLFW_KEY_KP_DIVIDE, Keys.VK_DIVIDE),
+            entry(GLFW.GLFW_KEY_KP_MULTIPLY, Keys.VK_MULTIPLY), entry(GLFW.GLFW_KEY_KP_SUBTRACT, Keys.VK_SUBTRACT),
+            entry(GLFW.GLFW_KEY_KP_ADD, Keys.VK_ADD), entry(GLFW.GLFW_KEY_LEFT_SHIFT, Keys.VK_SHIFT),
+            entry(GLFW.GLFW_KEY_RIGHT_SHIFT, Keys.VK_SHIFT), entry(GLFW.GLFW_KEY_LEFT_CONTROL, Keys.VK_CONTROL),
+            entry(GLFW.GLFW_KEY_RIGHT_CONTROL, Keys.VK_CONTROL), entry(GLFW.GLFW_KEY_LEFT_ALT, Keys.VK_ALT),
+            entry(GLFW.GLFW_KEY_RIGHT_ALT, Keys.VK_ALT), entry(GLFW.GLFW_KEY_LEFT_SUPER, Keys.VK_WINDOWS),
+            entry(GLFW.GLFW_KEY_RIGHT_SUPER, Keys.VK_WINDOWS), entry(GLFW.GLFW_KEY_MENU, Keys.VK_CONTEXT_MENU));
+
     /** Java's key code of a key that writes this character (AWT's, which names letters and signs as the layout does). */
     static int ofChar(char c) {
         if (c >= 'a' && c <= 'z') {
@@ -145,37 +183,7 @@ final class GdxInput extends Keyboard {
         if (c >= '0' && c <= '9') {
             return Keys.VK_0 + (c - '0');
         }
-        return switch (c) {
-            case ',' -> Keys.VK_COMMA;
-            case '-' -> Keys.VK_MINUS;
-            case '.' -> Keys.VK_PERIOD;
-            case '/' -> Keys.VK_SLASH;
-            case ';' -> Keys.VK_SEMICOLON;
-            case '=' -> Keys.VK_EQUALS;
-            case '[' -> Keys.VK_OPEN_BRACKET;
-            case '\\' -> Keys.VK_BACK_SLASH;
-            case ']' -> Keys.VK_CLOSE_BRACKET;
-            case '`' -> Keys.VK_BACK_QUOTE;
-            case '\'' -> Keys.VK_QUOTE;
-            case ':' -> Keys.VK_COLON;
-            case '!' -> Keys.VK_EXCLAMATION_MARK;
-            case '(' -> Keys.VK_LEFT_PARENTHESIS;
-            case ')' -> Keys.VK_RIGHT_PARENTHESIS;
-            case '$' -> Keys.VK_DOLLAR;
-            case '*' -> Keys.VK_ASTERISK;
-            case '<' -> Keys.VK_LESS;
-            case '>' -> Keys.VK_GREATER;
-            case '&' -> Keys.VK_AMPERSAND;
-            case '"' -> Keys.VK_QUOTEDBL;
-            case '#' -> Keys.VK_NUMBER_SIGN;
-            case '+' -> Keys.VK_PLUS;
-            case '_' -> Keys.VK_UNDERSCORE;
-            case '^' -> Keys.VK_CIRCUMFLEX;
-            case '@' -> Keys.VK_AT;
-            case '{' -> Keys.VK_BRACELEFT;
-            case '}' -> Keys.VK_BRACERIGHT;
-            default -> 0;
-        };
+        return SIGNS.getOrDefault(c, 0);
     }
 
     /** Java's key code of a key by its place (the US layout's names, GLFW's), 0 for a key the game cannot use. */
@@ -189,51 +197,7 @@ final class GdxInput extends Keyboard {
         if (key >= GLFW.GLFW_KEY_KP_0 && key <= GLFW.GLFW_KEY_KP_9) {
             return Keys.VK_NUMPAD0 + (key - GLFW.GLFW_KEY_KP_0);
         }
-        return switch (key) {
-            case GLFW.GLFW_KEY_SPACE -> Keys.VK_SPACE;
-            case GLFW.GLFW_KEY_APOSTROPHE -> Keys.VK_QUOTE;
-            case GLFW.GLFW_KEY_COMMA -> Keys.VK_COMMA;
-            case GLFW.GLFW_KEY_MINUS -> Keys.VK_MINUS;
-            case GLFW.GLFW_KEY_PERIOD -> Keys.VK_PERIOD;
-            case GLFW.GLFW_KEY_SLASH -> Keys.VK_SLASH;
-            case GLFW.GLFW_KEY_SEMICOLON -> Keys.VK_SEMICOLON;
-            case GLFW.GLFW_KEY_EQUAL, GLFW.GLFW_KEY_KP_EQUAL -> Keys.VK_EQUALS;
-            case GLFW.GLFW_KEY_LEFT_BRACKET -> Keys.VK_OPEN_BRACKET;
-            case GLFW.GLFW_KEY_BACKSLASH -> Keys.VK_BACK_SLASH;
-            case GLFW.GLFW_KEY_RIGHT_BRACKET -> Keys.VK_CLOSE_BRACKET;
-            case GLFW.GLFW_KEY_GRAVE_ACCENT -> Keys.VK_BACK_QUOTE;
-            case GLFW.GLFW_KEY_WORLD_1 -> Keys.VK_LESS;
-            case GLFW.GLFW_KEY_ESCAPE -> Keys.VK_ESCAPE;
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> Keys.VK_ENTER;
-            case GLFW.GLFW_KEY_TAB -> Keys.VK_TAB;
-            case GLFW.GLFW_KEY_BACKSPACE -> Keys.VK_BACK_SPACE;
-            case GLFW.GLFW_KEY_INSERT -> Keys.VK_INSERT;
-            case GLFW.GLFW_KEY_DELETE -> Keys.VK_DELETE;
-            case GLFW.GLFW_KEY_RIGHT -> Keys.VK_RIGHT;
-            case GLFW.GLFW_KEY_LEFT -> Keys.VK_LEFT;
-            case GLFW.GLFW_KEY_DOWN -> Keys.VK_DOWN;
-            case GLFW.GLFW_KEY_UP -> Keys.VK_UP;
-            case GLFW.GLFW_KEY_PAGE_UP -> Keys.VK_PAGE_UP;
-            case GLFW.GLFW_KEY_PAGE_DOWN -> Keys.VK_PAGE_DOWN;
-            case GLFW.GLFW_KEY_HOME -> Keys.VK_HOME;
-            case GLFW.GLFW_KEY_END -> Keys.VK_END;
-            case GLFW.GLFW_KEY_CAPS_LOCK -> Keys.VK_CAPS_LOCK;
-            case GLFW.GLFW_KEY_SCROLL_LOCK -> Keys.VK_SCROLL_LOCK;
-            case GLFW.GLFW_KEY_NUM_LOCK -> Keys.VK_NUM_LOCK;
-            case GLFW.GLFW_KEY_PRINT_SCREEN -> Keys.VK_PRINTSCREEN;
-            case GLFW.GLFW_KEY_PAUSE -> Keys.VK_PAUSE;
-            case GLFW.GLFW_KEY_KP_DECIMAL -> Keys.VK_DECIMAL;
-            case GLFW.GLFW_KEY_KP_DIVIDE -> Keys.VK_DIVIDE;
-            case GLFW.GLFW_KEY_KP_MULTIPLY -> Keys.VK_MULTIPLY;
-            case GLFW.GLFW_KEY_KP_SUBTRACT -> Keys.VK_SUBTRACT;
-            case GLFW.GLFW_KEY_KP_ADD -> Keys.VK_ADD;
-            case GLFW.GLFW_KEY_LEFT_SHIFT, GLFW.GLFW_KEY_RIGHT_SHIFT -> Keys.VK_SHIFT;
-            case GLFW.GLFW_KEY_LEFT_CONTROL, GLFW.GLFW_KEY_RIGHT_CONTROL -> Keys.VK_CONTROL;
-            case GLFW.GLFW_KEY_LEFT_ALT, GLFW.GLFW_KEY_RIGHT_ALT -> Keys.VK_ALT;
-            case GLFW.GLFW_KEY_LEFT_SUPER, GLFW.GLFW_KEY_RIGHT_SUPER -> Keys.VK_WINDOWS;
-            case GLFW.GLFW_KEY_MENU -> Keys.VK_CONTEXT_MENU;
-            default -> 0;
-        };
+        return PLACES.getOrDefault(key, 0);
     }
 
     /** The pointer, from the window's pixels to the view's (fullscreen: the frame scaled with black bars, 5.2.6). */

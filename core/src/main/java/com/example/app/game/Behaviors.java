@@ -113,34 +113,21 @@ public final class Behaviors {
         u.healTimer -= dt;
         Unit t = u.target;
         boolean hasTarget = t != null && !t.dead;
-
         if (u.boss && !u.enraged && u.hpRatio() < ENRAGE_AT) {
-            u.enraged = true;
-            u.atkInterval *= 0.75;
-            u.speed *= 1.15;
-            w.effects.text(u.x, u.y - u.px, "Enraged!", ENRAGE_COLOR, Effects.MEDIUM, 2);
-            w.effects.ring(u.x, u.y, 6, ts * 3, ENRAGE_COLOR, 0.6);
+            enrage(u);
         }
-
         // Exploders stand still while the fuse burns
         if (u.fuse >= 0) {
             u.stop();
             return;
         }
-
         switch (u.kind) {
-            case RANGED, HEALER -> {
-                if (u.kind == HEALER && u.healTimer <= 0) {
+            case RANGED -> kite(u, t, hasTarget);
+            case HEALER -> {
+                if (u.healTimer <= 0) {
                     heal(u);
                 }
-                if (hasTarget && !u.boss) {
-                    double d = u.distanceTo(t);
-                    if (d < u.reach * KITE_SHARE && d > 1) {
-                        u.moveX = (u.x - t.x) / d;
-                        u.moveY = (u.y - t.y) / d;
-                        u.moveSpeedMul = 0.85;
-                    }
-                }
+                kite(u, t, hasTarget);
             }
             case CHARGER -> charge(u, t, hasTarget);
             case SUMMONER -> {
@@ -163,6 +150,27 @@ public final class Behaviors {
             }
             default -> {
             }
+        }
+    }
+
+    private void enrage(Unit u) {
+        u.enraged = true;
+        u.atkInterval *= 0.75;
+        u.speed *= 1.15;
+        w.effects.text(u.x, u.y - u.px, "Enraged!", ENRAGE_COLOR, Effects.MEDIUM, 2);
+        w.effects.ring(u.x, u.y, 6, ts * 3, ENRAGE_COLOR, 0.6);
+    }
+
+    /** One that fights from afar steps back when its target comes close (bosses stand their ground). */
+    private static void kite(Unit u, Unit t, boolean hasTarget) {
+        if (!hasTarget || u.boss) {
+            return;
+        }
+        double d = u.distanceTo(t);
+        if (d < u.reach * KITE_SHARE && d > 1) {
+            u.moveX = (u.x - t.x) / d;
+            u.moveY = (u.y - t.y) / d;
+            u.moveSpeedMul = 0.85;
         }
     }
 
@@ -481,86 +489,107 @@ public final class Behaviors {
         expired.clear();
         for (int i = 0; i < w.units.size(); i++) {
             Unit u = w.units.get(i);
-            if (u.dead || !u.active) {
-                continue;
-            }
-            if (u.poisonTime > 0) {
-                u.poisonTime -= dt;
-                u.poisonTick += dt;
-                if (u.poisonTick >= 0.5) {
-                    u.poisonTick -= 0.5;
-                    w.damage(u, u.poisonDps * 0.5, u.poisonSource);
-                }
-            }
-            if (u.fuse >= 0) {
-                u.fuse -= dt;
-                if ((int) (u.fuse * 8) % 2 == 0) {
-                    u.flashTimer = 0.05;
-                }
-                if (u.fuse < 0) {
-                    explode(u);
-                }
-            }
-            if (u.lifeTimer > 0) {
-                u.lifeTimer -= dt;
-                if (u.lifeTimer <= 0 && !u.dead) {
-                    expired.add(u);
-                }
+            if (!u.dead && u.active) {
+                updateStatus(u, dt);
             }
         }
         for (Unit u : expired) {
             vanish(u);
         }
-
         for (int i = projectiles.size() - 1; i >= 0; i--) {
-            Projectile p = projectiles.get(i);
-            p.life -= dt;
-            p.steer(dt);
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            if (p.life <= 0 || w.gc.tileM.isBlockedForFlyer(p.x, p.y + ts * 0.3)) {
-                projectiles.remove(i);
-                continue;
-            }
-            if (p.heal) {
-                Unit a = p.target;
-                if (a == null || a.dead) {
-                    projectiles.remove(i);
-                } else if (Math.hypot(a.x - p.x, a.y - a.px * 0.35 - p.y) < a.radius + p.radius + 6) {
-                    a.hp = Math.min(a.maxHp, a.hp + p.damage);
-                    if (Shown.is("show.heal_numbers", w)) {
-                        w.effects.text(a.x, a.y - a.px, "+" + com.example.app.core.Text.num(p.damage), HEAL_COLOR);
-                    }
-                    projectiles.remove(i);
-                }
-                continue;
-            }
-            Unit hit = null;
-            Unit t = p.target;
-            if (t != null && !t.dead && Math.hypot(t.x - p.x, t.y - t.px * 0.35 - p.y) < t.radius + p.radius + 6) {
-                hit = t;
-            } else {
-                w.grid.queryIn(p.x, p.y + ts * 0.3, ts * 0.45, w.hostileMask(p.team), scratch);
-                for (Unit o : scratch) {
-                    if (!o.dead) {
-                        hit = o;
-                        break;
-                    }
-                }
-            }
-            if (hit != null) {
-                hits++;
-                if (hit.type == null) {
-                    shamanHits++;
-                }
-                Unit src = p.source.dead ? null : p.source;
-                w.damage(hit, p.damage, src != null ? src : p.source);
-                if (p.venom) {
-                    poison(hit, p.source, p.damage * POISON_SHARE, POISON_TIME);
-                }
+            if (flown(projectiles.get(i), dt)) {
                 projectiles.remove(i);
             }
         }
+    }
+
+    /** Poison, an exploder's fuse, the time a summoned creature has left. */
+    private void updateStatus(Unit u, double dt) {
+        if (u.poisonTime > 0) {
+            u.poisonTime -= dt;
+            u.poisonTick += dt;
+            if (u.poisonTick >= 0.5) {
+                u.poisonTick -= 0.5;
+                w.damage(u, u.poisonDps * 0.5, u.poisonSource);
+            }
+        }
+        if (u.fuse >= 0) {
+            u.fuse -= dt;
+            if ((int) (u.fuse * 8) % 2 == 0) {
+                u.flashTimer = 0.05;
+            }
+            if (u.fuse < 0) {
+                explode(u);
+            }
+        }
+        if (u.lifeTimer > 0) {
+            u.lifeTimer -= dt;
+            if (u.lifeTimer <= 0 && !u.dead) {
+                expired.add(u);
+            }
+        }
+    }
+
+    /** Moves a projectile and lets it act; true when it is spent (too old, against a wall, landed). */
+    private boolean flown(Projectile p, double dt) {
+        p.life -= dt;
+        p.steer(dt);
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.life <= 0 || w.gc.tileM.isBlockedForFlyer(p.x, p.y + ts * 0.3)) {
+            return true;
+        }
+        if (p.heal) {
+            return healed(p);
+        }
+        Unit hit = struck(p);
+        if (hit == null) {
+            return false;
+        }
+        hits++;
+        if (hit.type == null) {
+            shamanHits++;
+        }
+        w.damage(hit, p.damage, p.source);
+        if (p.venom) {
+            poison(hit, p.source, p.damage * POISON_SHARE, POISON_TIME);
+        }
+        return true;
+    }
+
+    /** A healing bolt: spent when its target is reached or gone. */
+    private boolean healed(Projectile p) {
+        Unit a = p.target;
+        if (a == null || a.dead) {
+            return true;
+        }
+        if (!reached(p, a)) {
+            return false;
+        }
+        a.hp = Math.min(a.maxHp, a.hp + p.damage);
+        if (Shown.is("show.heal_numbers", w)) {
+            w.effects.text(a.x, a.y - a.px, "+" + com.example.app.core.Text.num(p.damage), HEAL_COLOR);
+        }
+        return true;
+    }
+
+    /** Who it hits: its target, else the first enemy in its way. */
+    private Unit struck(Projectile p) {
+        Unit t = p.target;
+        if (t != null && !t.dead && reached(p, t)) {
+            return t;
+        }
+        w.grid.queryIn(p.x, p.y + ts * 0.3, ts * 0.45, w.hostileMask(p.team), scratch);
+        for (Unit o : scratch) {
+            if (!o.dead) {
+                return o;
+            }
+        }
+        return null;
+    }
+
+    private static boolean reached(Projectile p, Unit t) {
+        return Math.hypot(t.x - p.x, t.y - t.px * 0.35 - p.y) < t.radius + p.radius + 6;
     }
 
     public void clear() {

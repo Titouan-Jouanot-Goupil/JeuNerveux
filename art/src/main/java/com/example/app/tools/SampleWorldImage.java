@@ -76,150 +76,15 @@ public final class SampleWorldImage {
     // ------------------------------------------------------------------ LAYOUT
 
     private BufferedImage draw() {
-        // 1. Island: noisy radius, peninsulas, warped coast, a few islets
-        double cx = W / 2.0, cy = H / 2.0;
-        double[] lobes = new double[4];
-        for (int k = 0; k < lobes.length; k++) {
-            lobes[k] = rnd.nextDouble() * Math.PI * 2;
-        }
-        boolean[] land = new boolean[W * H];
-        for (int y = 0; y < H; y++) {
-            for (int x = 0; x < W; x++) {
-                double wx = x + (fbm(x / 140.0, y / 140.0, 1) - 0.5) * 90;
-                double wy = y + (fbm(x / 140.0, y / 140.0, 2) - 0.5) * 90;
-                double dx = wx - cx, dy = wy - cy;
-                double ang = Math.atan2(dy, dx);
-                double r = 395 + (fbm(Math.cos(ang) * 1.7 + 5, Math.sin(ang) * 1.7 + 5, 3) - 0.5) * 190;
-                for (int k = 0; k < lobes.length; k++) {
-                    double da = Math.atan2(Math.sin(ang - lobes[k]), Math.cos(ang - lobes[k]));
-                    r += (k < 2 ? 80 : -95) * Math.exp(-da * da / (k < 2 ? 0.02 : 0.012));   // peninsulas and bays
-                }
-                land[x + y * W] = Math.hypot(dx, dy) < Math.min(r, 500);
-            }
-        }
-        for (int k = 0; k < 5; k++) {
-            double a = rnd.nextDouble() * Math.PI * 2, d = 440 + rnd.nextDouble() * 50;
-            blob(land, (int) (cx + Math.cos(a) * d), (int) (cy + Math.sin(a) * d), 10 + rnd.nextInt(14));
-        }
-
-        // 2. Zones: warped Voronoi of seeds along an inward spiral (zone 10 in the middle)
-        double[][] seeds = new double[ZONES][2];
-        double a0 = rnd.nextDouble() * Math.PI * 2;
-        for (int i = 0; i < ZONES; i++) {
-            double t = i / (double) (ZONES - 1);
-            double a = a0 + t * Math.PI * 3.1;
-            double r = 385 * (1 - t) + 115 * t;
-            seeds[i][0] = cx + Math.cos(a) * r + (rnd.nextDouble() - 0.5) * 50;
-            seeds[i][1] = cy + Math.sin(a) * r + (rnd.nextDouble() - 0.5) * 50;
-        }
-        // Warped coordinates once, then a weighted Voronoi whose weights even out the zone areas
-        float[] wxs = new float[W * H], wys = new float[W * H];
-        int landCount = 0;
-        for (int y = 0; y < H; y++) {
-            for (int x = 0; x < W; x++) {
-                int i = x + y * W;
-                if (!land[i]) {
-                    continue;
-                }
-                landCount++;
-                wxs[i] = (float) (x + (fbm(x / 260.0, y / 260.0, 11) - 0.5) * 330 + (noise(x / 90.0, y / 90.0, 13) - 0.5) * 110);
-                wys[i] = (float) (y + (fbm(x / 260.0, y / 260.0, 12) - 0.5) * 330 + (noise(x / 90.0, y / 90.0, 14) - 0.5) * 110);
-            }
-        }
-        double[] weight = new double[ZONES];
-        Arrays.fill(weight, 1.0);
-        int[] bestLabel = null;
-        double bestVar = Double.MAX_VALUE;
-        for (int iter = 0; iter < 10; iter++) {
-            int[] size = new int[ZONES];
-            for (int i = 0; i < W * H; i++) {
-                if (!land[i]) {
-                    label[i] = -1;
-                    continue;
-                }
-                int best = 0;
-                double bestD = Double.MAX_VALUE;
-                for (int z = 0; z < ZONES; z++) {
-                    double d = Math.hypot(wxs[i] - seeds[z][0], wys[i] - seeds[z][1]) * weight[z];
-                    if (d < bestD) {
-                        bestD = d;
-                        best = z;
-                    }
-                }
-                label[i] = best;
-                size[best]++;
-            }
-            double mean = landCount / (double) ZONES;
-            boolean touching = true;
-            for (int z = 0; z < ZONES - 1 && touching; z++) {
-                touching = !borderPixels(z, z + 1).isEmpty();
-            }
-            double var = 0;
-            for (int z = 0; z < ZONES; z++) {
-                var += (size[z] - mean) * (size[z] - mean);
-            }
-            if (touching && var < bestVar) {
-                bestVar = var;
-                bestLabel = label.clone();
-            }
-            for (int z = 0; z < ZONES; z++) {
-                weight[z] *= Math.pow(Math.max(1, size[z]) / mean, 0.25);
-            }
-        }
-        if (bestLabel == null) {
-            fail = "no layout where consecutive zones touch";
+        // The order of these steps is the order of the random draws: a seed gives the same picture
+        boolean[] land = island();
+        double[][] seeds = zoneSeeds();
+        if (!layOutZones(land, seeds) || !everyZoneFits()) {
             return null;
         }
-        System.arraycopy(bestLabel, 0, label, 0, label.length);
-        keepLargestParts();
-        for (int z = 0; z < ZONES - 1; z++) {
-            if (borderPixels(z, z + 1).isEmpty()) {
-                fail = "zones " + (z + 1) + " and " + (z + 2) + " do not touch";
-                return null;   // consecutive zones must touch: try another seed
-            }
-        }
-        int[] sizes = new int[ZONES];
-        for (int l : label) {
-            if (l >= 0) {
-                sizes[l]++;
-            }
-        }
-        for (int s : sizes) {
-            if (s < 9000) {
-                fail = "a zone is too small (" + s + ")";
-                return null;   // every zone needs room
-            }
-        }
         computeDepth();
-
-        // 3. Picture: zone colors, walls on every zone border
-        int[] img = new int[W * H];
-        for (int i = 0; i < W * H; i++) {
-            img[i] = label[i] < 0 ? SEA : WorldBuilder.BIOME_RGB[label[i]];
-        }
-        for (int y = 0; y < H; y++) {
-            for (int x = 0; x < W; x++) {
-                int i = x + y * W;
-                if (label[i] < 0) {
-                    continue;
-                }
-                search:
-                for (int dy = -5; dy <= 5; dy++) {
-                    for (int dx = -5; dx <= 5; dx++) {
-                        int xx = x + dx, yy = y + dy;
-                        if (xx >= 0 && yy >= 0 && xx < W && yy < H) {
-                            int l = label[xx + yy * W];
-                            if (l >= 0 && l != label[i]) {
-                                img[i] = WALL;
-                                break search;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 4. Lakes (away from borders), before the roads so roads go around them
+        int[] img = colors();
+        // Lakes (away from borders), before the roads so roads go around them
         for (int z = 0; z < ZONES; z++) {
             int lakes = z == 0 ? 3 : 1 + rnd.nextInt(2);
             for (int k = 0; k < lakes; k++) {
@@ -229,8 +94,199 @@ public final class SampleWorldImage {
                 }
             }
         }
+        int[][] gate = gatePoints();
+        List<int[]> ends = new ArrayList<>();      // the start, then each zone's boss
+        for (int z = 0; z < ZONES; z++) {
+            List<int[]> path = road(z, gate);
+            if (path == null) {
+                fail = "no road in zone " + (z + 1);
+                return null;
+            }
+            if (z == 0) {
+                ends.add(path.getFirst());
+            }
+            drawPath(img, path, 4, ROAD, z);
+            sideRoad(img, path, z);
+            ends.add(path.get(Math.max(0, path.size() - (z < ZONES - 1 ? 26 : 1))));
+        }
+        // Gates: big enough to reach the road on both sides
+        for (int z = 0; z < ZONES - 1; z++) {
+            int[] g = gate[z];
+            int reachA = nearestRoad(img, g, z), reachB = nearestRoad(img, g, z + 1);
+            disc(img, g[0], g[1], Math.max(13, Math.min(28, Math.max(reachA, reachB) + 4)), GATE, -2);
+        }
+        // Markers stay inside their zone (never over a wall)
+        for (int i = 0; i < ends.size(); i++) {
+            int[] p = ends.get(i);
+            disc(img, p[0], p[1], 8, i == 0 ? START : BOSS, label[p[0] + p[1] * W]);
+        }
+        BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
+        out.setRGB(0, 0, W, H, img, 0, W);
+        return out;
+    }
 
-        // 5. Gate points (middle of each shared border) and roads
+    /** The island: a noisy radius, peninsulas and bays, a warped coast, a few islets. */
+    private boolean[] island() {
+        double cx = W / 2.0, cy = H / 2.0;
+        double[] lobes = new double[4];
+        for (int k = 0; k < lobes.length; k++) {
+            lobes[k] = rnd.nextDouble() * Math.PI * 2;
+        }
+        boolean[] land = new boolean[W * H];
+        for (int y = 0; y < H; y++) {
+            for (int x = 0; x < W; x++) {
+                double dx = x + (fbm(x / 140.0, y / 140.0, 1) - 0.5) * 90 - cx, dy = y + (fbm(x / 140.0, y / 140.0, 2) - 0.5) * 90 - cy;
+                land[x + y * W] = Math.hypot(dx, dy) < Math.min(coast(Math.atan2(dy, dx), lobes), 500);
+            }
+        }
+        for (int k = 0; k < 5; k++) {
+            double a = rnd.nextDouble() * Math.PI * 2, d = 440 + rnd.nextDouble() * 50;
+            blob(land, (int) (cx + Math.cos(a) * d), (int) (cy + Math.sin(a) * d), 10 + rnd.nextInt(14));
+        }
+        return land;
+    }
+
+    /** Distance of the coast in a direction: two lobes are peninsulas, two are bays. */
+    private double coast(double angle, double[] lobes) {
+        double r = 395 + (fbm(Math.cos(angle) * 1.7 + 5, Math.sin(angle) * 1.7 + 5, 3) - 0.5) * 190;
+        for (int k = 0; k < lobes.length; k++) {
+            double da = Math.atan2(Math.sin(angle - lobes[k]), Math.cos(angle - lobes[k]));
+            r += (k < 2 ? 80 : -95) * Math.exp(-da * da / (k < 2 ? 0.02 : 0.012));
+        }
+        return r;
+    }
+
+    /** The zones' centres along an inward spiral (zone 10 in the middle). */
+    private double[][] zoneSeeds() {
+        double[][] seeds = new double[ZONES][2];
+        double a0 = rnd.nextDouble() * Math.PI * 2;
+        for (int i = 0; i < ZONES; i++) {
+            double t = i / (double) (ZONES - 1);
+            double a = a0 + t * Math.PI * 3.1;
+            double r = 385 * (1 - t) + 115 * t;
+            seeds[i][0] = W / 2.0 + Math.cos(a) * r + (rnd.nextDouble() - 0.5) * 50;
+            seeds[i][1] = H / 2.0 + Math.sin(a) * r + (rnd.nextDouble() - 0.5) * 50;
+        }
+        return seeds;
+    }
+
+    /**
+     * The zones: a Voronoi of the seeds over warped coordinates, its weights changed ten times to even out their areas; the most
+     * even layout where consecutive zones touch is kept. False (with `fail`) when there is none.
+     */
+    private boolean layOutZones(boolean[] land, double[][] seeds) {
+        float[] wxs = new float[W * H], wys = new float[W * H];
+        int landCount = 0;
+        for (int i = 0; i < W * H; i++) {
+            if (land[i]) {
+                int x = i % W, y = i / W;
+                landCount++;
+                wxs[i] = (float) (x + (fbm(x / 260.0, y / 260.0, 11) - 0.5) * 330 + (noise(x / 90.0, y / 90.0, 13) - 0.5) * 110);
+                wys[i] = (float) (y + (fbm(x / 260.0, y / 260.0, 12) - 0.5) * 330 + (noise(x / 90.0, y / 90.0, 14) - 0.5) * 110);
+            }
+        }
+        double[] weight = new double[ZONES];
+        Arrays.fill(weight, 1.0);
+        int[] bestLabel = null;
+        double bestVar = Double.MAX_VALUE, mean = landCount / (double) ZONES;
+        for (int iter = 0; iter < 10; iter++) {
+            for (int i = 0; i < W * H; i++) {
+                label[i] = land[i] ? nearestSeed(wxs[i], wys[i], seeds, weight) : -1;
+            }
+            int[] size = zoneSizes();
+            double var = 0;
+            for (int s : size) {
+                var += (s - mean) * (s - mean);
+            }
+            if (var < bestVar && untouchedZone() < 0) {
+                bestVar = var;
+                bestLabel = label.clone();
+            }
+            for (int z = 0; z < ZONES; z++) {
+                weight[z] *= Math.pow(Math.max(1, size[z]) / mean, 0.25);
+            }
+        }
+        if (bestLabel == null) {
+            fail = "no layout where consecutive zones touch";
+            return false;
+        }
+        System.arraycopy(bestLabel, 0, label, 0, label.length);
+        keepLargestParts();
+        return true;
+    }
+
+    private static int nearestSeed(float x, float y, double[][] seeds, double[] weight) {
+        int best = 0;
+        double bestD = Double.MAX_VALUE;
+        for (int z = 0; z < ZONES; z++) {
+            double d = Math.hypot(x - seeds[z][0], y - seeds[z][1]) * weight[z];
+            if (d < bestD) {
+                bestD = d;
+                best = z;
+            }
+        }
+        return best;
+    }
+
+    private int[] zoneSizes() {
+        int[] size = new int[ZONES];
+        for (int l : label) {
+            if (l >= 0) {
+                size[l]++;
+            }
+        }
+        return size;
+    }
+
+    /** The first zone that does not touch the next one, or -1. */
+    private int untouchedZone() {
+        for (int z = 0; z < ZONES - 1; z++) {
+            if (borderPixels(z, z + 1).isEmpty()) {
+                return z;
+            }
+        }
+        return -1;
+    }
+
+    /** Consecutive zones must touch and every zone needs room; else another seed is tried. */
+    private boolean everyZoneFits() {
+        int z = untouchedZone();
+        if (z >= 0) {
+            fail = "zones " + (z + 1) + " and " + (z + 2) + " do not touch";
+            return false;
+        }
+        for (int s : zoneSizes()) {
+            if (s < 9000) {
+                fail = "a zone is too small (" + s + ")";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The picture: the zones' colors, walls on every zone border. */
+    private int[] colors() {
+        int[] img = new int[W * H];
+        for (int i = 0; i < W * H; i++) {
+            img[i] = label[i] < 0 ? SEA : nearOtherZone(i % W, i / W, label[i]) ? WALL : WorldBuilder.BIOME_RGB[label[i]];
+        }
+        return img;
+    }
+
+    private boolean nearOtherZone(int x, int y, int zone) {
+        for (int yy = Math.max(0, y - 5); yy <= Math.min(H - 1, y + 5); yy++) {
+            for (int xx = Math.max(0, x - 5); xx <= Math.min(W - 1, x + 5); xx++) {
+                int l = label[xx + yy * W];
+                if (l >= 0 && l != zone) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** The gates: the middle of each shared border, away from a third zone. */
+    private int[][] gatePoints() {
         int[][] gate = new int[ZONES - 1][];
         for (int z = 0; z < ZONES - 1; z++) {
             List<Integer> border = borderPixels(z, z + 1);
@@ -239,59 +295,31 @@ public final class SampleWorldImage {
             int p = border.get(0);
             gate[z] = new int[]{p % W, p / W};
         }
-        List<int[]> boss = new ArrayList<>();
-        int[] startPoint = null;
-        for (int z = 0; z < ZONES; z++) {
-            int[] from = z == 0 ? null : gate[z - 1];
-            int[] to = z < ZONES - 1 ? gate[z] : null;
-            List<int[]> path;
-            if (from == null) {
-                path = roadFromFreeEnd(z, to, true);      // start: a point whose road to the exit has the target length
-            } else if (to == null) {
-                path = roadFromFreeEnd(z, from, false);   // dragon: a point at the target length from the entry
-            } else {
-                path = bestRoad(z, from, to);
-            }
-            if (path == null) {
-                fail = "no road in zone " + (z + 1);
-                return null;
-            }
-            if (z == 0) {
-                startPoint = path.getFirst();
-            }
-            drawPath(img, path, 4, ROAD, z);
-            // one short dead-end side road
-            int[] at = path.get(path.size() / 3 + rnd.nextInt(Math.max(1, path.size() / 3)));
-            for (int k = 0; k < 10; k++) {
-                int p = deepPixel(z, 18);
-                if (p < 0) {
-                    break;
-                }
-                List<int[]> side = route(z, at, new int[]{p % W, p / W}, 12);
-                if (side != null && side.size() > 25 && side.size() < 80) {
-                    drawPath(img, side, 3, ROAD, z);
-                    break;
-                }
-            }
-            int bi = Math.max(0, path.size() - (z < ZONES - 1 ? 26 : 1));
-            boss.add(path.get(bi));
-        }
-        // Gates: big enough to reach the road on both sides
-        for (int z = 0; z < ZONES - 1; z++) {
-            int[] g = gate[z];
-            int reachA = nearestRoad(img, g, z), reachB = nearestRoad(img, g, z + 1);
-            int r = Math.max(13, Math.min(28, Math.max(reachA, reachB) + 4));
-            disc(img, g[0], g[1], r, GATE, -2);
-        }
-        // Markers stay inside their zone (never over a wall)
-        disc(img, startPoint[0], startPoint[1], 8, START, label[startPoint[0] + startPoint[1] * W]);
-        for (int[] b : boss) {
-            disc(img, b[0], b[1], 8, BOSS, label[b[0] + b[1] * W]);
-        }
+        return gate;
+    }
 
-        BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_RGB);
-        out.setRGB(0, 0, W, H, img, 0, W);
-        return out;
+    /** A zone's road from gate to gate; the first starts, and the last ends (the dragon), where it has the target length. */
+    private List<int[]> road(int z, int[][] gate) {
+        if (z == 0) {
+            return roadFromFreeEnd(z, gate[z], true);
+        }
+        return z == ZONES - 1 ? roadFromFreeEnd(z, gate[z - 1], false) : bestRoad(z, gate[z - 1], gate[z]);
+    }
+
+    /** One short dead-end side road. */
+    private void sideRoad(int[] img, List<int[]> path, int z) {
+        int[] at = path.get(path.size() / 3 + rnd.nextInt(Math.max(1, path.size() / 3)));
+        for (int k = 0; k < 10; k++) {
+            int p = deepPixel(z, 18);
+            if (p < 0) {
+                return;
+            }
+            List<int[]> side = route(z, at, new int[]{p % W, p / W}, 12);
+            if (side != null && side.size() > 25 && side.size() < 80) {
+                drawPath(img, side, 3, ROAD, z);
+                return;
+            }
+        }
     }
 
     // ------------------------------------------------------------------ HELPERS
@@ -311,72 +339,78 @@ public final class SampleWorldImage {
         for (int pass = 0; pass < 3; pass++) {
             int[] comp = new int[W * H];
             Arrays.fill(comp, -1);
-            List<Integer> compLabel = new ArrayList<>(), compSize = new ArrayList<>();
-            int[] queue = new int[W * H];
+            List<Integer> partLabel = new ArrayList<>(), partSize = new ArrayList<>();
             for (int s = 0; s < W * H; s++) {
-                if (label[s] < 0 || comp[s] >= 0) {
-                    continue;
+                if (label[s] >= 0 && comp[s] < 0) {
+                    partSize.add(flood(s, comp, partLabel.size()));
+                    partLabel.add(label[s]);
                 }
-                int id = compLabel.size();
-                int head = 0, tail = 0;
-                queue[tail++] = s;
-                comp[s] = id;
-                while (head < tail) {
-                    int i = queue[head++];
-                    int x = i % W, y = i / W;
-                    int[] nb = {x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1};
-                    for (int j : nb) {
-                        if (j >= 0 && comp[j] < 0 && label[j] == label[s]) {
-                            comp[j] = id;
-                            queue[tail++] = j;
-                        }
-                    }
-                }
-                compLabel.add(label[s]);
-                compSize.add(tail);
             }
             int[] biggest = new int[ZONES];
             Arrays.fill(biggest, -1);
-            for (int c = 0; c < compLabel.size(); c++) {
-                int z = compLabel.get(c);
-                if (biggest[z] < 0 || compSize.get(c) > compSize.get(biggest[z])) {
+            for (int c = 0; c < partLabel.size(); c++) {
+                int z = partLabel.get(c);
+                if (biggest[z] < 0 || partSize.get(c) > partSize.get(biggest[z])) {
                     biggest[z] = c;
                 }
             }
             boolean changed = false;
-            for (int c = 0; c < compLabel.size(); c++) {
-                int z = compLabel.get(c);
-                if (c == biggest[z]) {
-                    continue;
+            for (int c = 0; c < partLabel.size(); c++) {
+                if (c != biggest[partLabel.get(c)]) {
+                    joinNeighbour(comp, c, partLabel.get(c));
+                    changed = true;
                 }
-                int[] touch = new int[ZONES];
-                for (int i = 0; i < W * H; i++) {
-                    if (comp[i] != c) {
-                        continue;
-                    }
-                    int x = i % W, y = i / W;
-                    int[] nb = {x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1};
-                    for (int j : nb) {
-                        if (j >= 0 && label[j] >= 0 && label[j] != z) {
-                            touch[label[j]]++;
-                        }
-                    }
-                }
-                int best = -1;
-                for (int k = 0; k < ZONES; k++) {
-                    if (touch[k] > 0 && (best < 0 || touch[k] > touch[best])) {
-                        best = k;
-                    }
-                }
-                for (int i = 0; i < W * H; i++) {
-                    if (comp[i] == c) {
-                        label[i] = best;   // -1 (sea) if it touches nothing: an islet
-                    }
-                }
-                changed = true;
             }
             if (!changed) {
                 return;
+            }
+        }
+    }
+
+    /** Marks the piece of one zone around s with this id; its size. */
+    private int flood(int s, int[] comp, int id) {
+        int[] queue = new int[W * H];
+        int head = 0, tail = 0;
+        queue[tail++] = s;
+        comp[s] = id;
+        while (head < tail) {
+            for (int j : around(queue[head++])) {
+                if (j >= 0 && comp[j] < 0 && label[j] == label[s]) {
+                    comp[j] = id;
+                    queue[tail++] = j;
+                }
+            }
+        }
+        return tail;
+    }
+
+    /** The four pixels around, -1 past the edge. */
+    private static int[] around(int i) {
+        int x = i % W, y = i / W;
+        return new int[]{x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1};
+    }
+
+    /** Gives piece c of zone z to the neighbour it touches the most; -1 (sea) if it touches nothing: an islet. */
+    private void joinNeighbour(int[] comp, int c, int z) {
+        int[] touch = new int[ZONES];
+        for (int i = 0; i < W * H; i++) {
+            if (comp[i] == c) {
+                for (int j : around(i)) {
+                    if (j >= 0 && label[j] >= 0 && label[j] != z) {
+                        touch[label[j]]++;
+                    }
+                }
+            }
+        }
+        int best = -1;
+        for (int k = 0; k < ZONES; k++) {
+            if (touch[k] > 0 && (best < 0 || touch[k] > touch[best])) {
+                best = k;
+            }
+        }
+        for (int i = 0; i < W * H; i++) {
+            if (comp[i] == c) {
+                label[i] = best;
             }
         }
     }

@@ -6,7 +6,10 @@ import com.example.app.game.SaveData;
 import com.example.app.utils.SafeFile;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Properties;
+
+import static java.util.Map.entry;
 
 /**
  * Key mapping: every action has up to {@link #SLOTS} keys, editable in the Controls screen and stored in the
@@ -17,6 +20,14 @@ public final class Keybinds {
 
     public static final int SLOTS = 3;
     private static final String FILE = "keys.properties";
+    /** Key names shorter than the display's own ("Pavé numérique-1"...). */
+    private static final Map<Integer, String> SHORT_NAMES = Map.ofEntries(
+            entry(Keys.VK_SPACE, "Space"), entry(Keys.VK_UP, "Up"), entry(Keys.VK_DOWN, "Down"), entry(Keys.VK_LEFT, "Left"),
+            entry(Keys.VK_RIGHT, "Right"), entry(Keys.VK_ENTER, "Enter"), entry(Keys.VK_TAB, "Tab"), entry(Keys.VK_SHIFT, "Shift"),
+            entry(Keys.VK_CONTROL, "Ctrl"), entry(Keys.VK_ALT, "Alt"), entry(Keys.VK_ESCAPE, "Esc"), entry(Keys.VK_CAPS_LOCK, "Caps Lock"),
+            entry(Keys.VK_INSERT, "Insert"), entry(Keys.VK_HOME, "Home"), entry(Keys.VK_END, "End"), entry(Keys.VK_PAGE_UP, "Page Up"),
+            entry(Keys.VK_PAGE_DOWN, "Page Down"), entry(Keys.VK_ADD, "Num +"), entry(Keys.VK_SUBTRACT, "Num -"),
+            entry(Keys.VK_MULTIPLY, "Num *"), entry(Keys.VK_DIVIDE, "Num /"), entry(Keys.VK_EQUALS, "="), entry(Keys.VK_MINUS, "-"));
 
     /** Default keys of each action (the actions themselves are core.Action, 5.0.x). */
     private static int[] defaults(Action a) {
@@ -131,35 +142,12 @@ public final class Keybinds {
         if ((code >= Keys.VK_A && code <= Keys.VK_Z) || (code >= Keys.VK_0 && code <= Keys.VK_9)) {
             return String.valueOf((char) code);
         }
-        return switch (code) {
-            case Keys.VK_SPACE -> "Space";
-            case Keys.VK_UP -> "Up";
-            case Keys.VK_DOWN -> "Down";
-            case Keys.VK_LEFT -> "Left";
-            case Keys.VK_RIGHT -> "Right";
-            case Keys.VK_ENTER -> "Enter";
-            case Keys.VK_TAB -> "Tab";
-            case Keys.VK_SHIFT -> "Shift";
-            case Keys.VK_CONTROL -> "Ctrl";
-            case Keys.VK_ALT -> "Alt";
-            case Keys.VK_ESCAPE -> "Esc";
-            case Keys.VK_CAPS_LOCK -> "Caps Lock";
-            case Keys.VK_INSERT -> "Insert";
-            case Keys.VK_HOME -> "Home";
-            case Keys.VK_END -> "End";
-            case Keys.VK_PAGE_UP -> "Page Up";
-            case Keys.VK_PAGE_DOWN -> "Page Down";
-            case Keys.VK_ADD -> "Num +";
-            case Keys.VK_SUBTRACT -> "Num -";
-            case Keys.VK_MULTIPLY -> "Num *";
-            case Keys.VK_DIVIDE -> "Num /";
-            case Keys.VK_EQUALS -> "=";
-            case Keys.VK_MINUS -> "-";
-            default -> {
-                String s = Keys.text.apply(code);
-                yield s.length() > 12 ? s.substring(0, 12) : s;
-            }
-        };
+        String known = SHORT_NAMES.get(code);
+        if (known != null) {
+            return known;
+        }
+        String s = Keys.text.apply(code);
+        return s.length() > 12 ? s.substring(0, 12) : s;
     }
 
     static boolean anyDown(Keyboard h, Action a) {

@@ -1,6 +1,7 @@
 package com.example.app.game.bots;
 
 import com.example.app.core.Rgb;
+import com.example.app.game.Achievements;
 import com.example.app.game.Army;
 import com.example.app.game.Item;
 import com.example.app.game.SaveData;
@@ -199,7 +200,7 @@ public final class Diplomacy {
             w.event(name(a == Unit.TEAM_PLAYER ? b : a) + " is your ally for 5 minutes", ALLY);
             BotShaman ab = w.botOfTeam(a == Unit.TEAM_PLAYER ? b : a);
             if (ab != null && ab.personality == Personality.TRAITOR) {
-                com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.TRAITOR_ALLY);
+                Achievements.unlock(w, Achievements.Id.TRAITOR_ALLY);
             }
         } else {
             w.event(name(a) + " and " + name(b) + " are allied", NEWS);
@@ -380,68 +381,23 @@ public final class Diplomacy {
         }
         decideTimer = DECIDE_SECONDS;
         for (BotShaman b : w.bots) {
-            int t = b.team;
-            // Contracts run out
-            if (hiredBy[t] >= 0 && hiredUntil[t] <= w.time) {
+            if (hiredBy[b.team] >= 0 && hiredUntil[b.team] <= w.time) {
                 if (!b.dead) {
                     b.say("Contract's over.");
                 }
-                System.out.printf("[BOT] %s's contract with %s is over%n", b.name, name(hiredBy[t]));
-                allyUntil[t][hiredBy[t]] = allyUntil[hiredBy[t]][t] = 0;
-                hiredBy[t] = -1;
+                System.out.printf("[BOT] %s's contract with %s is over%n", b.name, name(hiredBy[b.team]));
+                endContract(b.team);
             }
-            // A hunting contract: the target stays its enemy until it falls or the contract ends
-            if (huntOrder[t] >= 0) {
-                BotShaman jb = w.botOfTeam(huntOrder[t]);
-                if (employer(t) < 0) {
-                    huntOrder[t] = -1;
-                } else if (jb == null || jb.dead) {
-                    if (!b.dead) {
-                        b.say("Job done.");
-                    }
-                    w.event((jb != null ? jb.name + " fell: " : "") + b.name + "'s job is done", ALLY);
-                    huntOrder[t] = -1;
-                    // 4.20.9 (the user, #9 "mercenary when done are no longer allies -> neutral"): the job done, the
-                    // contract ends at once (it used to run out its 5 minutes as an ally)
-                    if (hiredBy[t] >= 0) {
-                        System.out.printf("[BOT] %s's contract with %s ends: job done%n", b.name, name(hiredBy[t]));
-                        allyUntil[t][hiredBy[t]] = allyUntil[hiredBy[t]][t] = 0;
-                        hiredUntil[t] = 0;
-                        hiredBy[t] = -1;
-                    }
-                } else {
-                    setHostile(t, huntOrder[t], ATTACK_SECONDS);
-                }
+            if (huntOrder[b.team] >= 0) {
+                followHuntOrder(b);
             }
-            // A challenge starts after its warning
-            if (challenged[t] >= 0 && challengeAt[t] > 0 && w.time >= challengeAt[t]) {
-                challengeAt[t] = 0;
-                if (!b.dead && !allied(t, challenged[t]) && tilesBetween(t, challenged[t]) < ENCOUNTER_TILES * 1.5) {
-                    declareAttack(t, challenged[t], "En garde!");
-                } else {
-                    challenged[t] = -1;
-                }
-            }
-            // It is over when its fight is (it kept its hunter on the other side for good, and no new challenge came)
-            if (challenged[t] >= 0 && challengeAt[t] == 0 && !hostile(t, challenged[t])) {
-                challenged[t] = -1;
+            if (challenged[b.team] >= 0) {
+                followChallenge(b);
             }
         }
-        // Allies and hired swords share their enemies (a kind ally only defends itself)
         for (BotShaman b : w.bots) {
-            if (b.dead || b.personality == Personality.KIND) {
-                continue;
-            }
-            int t = b.team;
-            for (int f = 0; f < TEAMS; f++) {
-                if (f == t || !allied(t, f)) {
-                    continue;
-                }
-                for (int x = 0; x < TEAMS; x++) {
-                    if (x != t && x != f && hostile(f, x) && !allied(t, x) && side(x)) {
-                        setHostile(t, x, 3);
-                    }
-                }
+            if (!b.dead && b.personality != Personality.KIND) {
+                shareEnemies(b.team);
             }
         }
         for (BotShaman b : w.bots) {
@@ -449,16 +405,81 @@ public final class Diplomacy {
                 decide(b);
             }
         }
-        // The player's order to attack: every rival close to him that is not his ally
         if (w.attackRivals && w.player != null && !w.player.dead) {
-            for (BotShaman b : w.bots) {
-                if (!b.dead && b.unit != null && !allied(b.team, Unit.TEAM_PLAYER) && tilesBetween(b.team, Unit.TEAM_PLAYER) < ORDER_TILES) {
-                    if (!hostile(Unit.TEAM_PLAYER, b.team)) {
-                        declareAttack(Unit.TEAM_PLAYER, b.team, null);
-                    } else {
-                        setHostile(Unit.TEAM_PLAYER, b.team, DEFEND_SECONDS);
-                    }
+            attackCloseRivals();
+        }
+    }
+
+    private void endContract(int t) {
+        allyUntil[t][hiredBy[t]] = allyUntil[hiredBy[t]][t] = 0;
+        hiredBy[t] = -1;
+    }
+
+    /** A hunting contract: the target stays its enemy until it falls or the contract ends. */
+    private void followHuntOrder(BotShaman b) {
+        int t = b.team;
+        BotShaman target = w.botOfTeam(huntOrder[t]);
+        if (employer(t) < 0) {
+            huntOrder[t] = -1;
+        } else if (target != null && !target.dead) {
+            setHostile(t, huntOrder[t], ATTACK_SECONDS);
+        } else {
+            if (!b.dead) {
+                b.say("Job done.");
+            }
+            w.event((target != null ? target.name + " fell: " : "") + b.name + "'s job is done", ALLY);
+            huntOrder[t] = -1;
+            // 4.20.9 (the user, #9 "mercenary when done are no longer allies -> neutral"): the job done, the contract ends at
+            // once (it used to run out its 5 minutes as an ally)
+            if (hiredBy[t] >= 0) {
+                System.out.printf("[BOT] %s's contract with %s ends: job done%n", b.name, name(hiredBy[t]));
+                hiredUntil[t] = 0;
+                endContract(t);
+            }
+        }
+    }
+
+    /** A challenge starts after its warning, and is over when its fight is (else no new challenge would come). */
+    private void followChallenge(BotShaman b) {
+        int t = b.team;
+        if (challengeAt[t] > 0 && w.time >= challengeAt[t]) {
+            challengeAt[t] = 0;
+            if (!b.dead && !allied(t, challenged[t]) && tilesBetween(t, challenged[t]) < ENCOUNTER_TILES * 1.5) {
+                declareAttack(t, challenged[t], "En garde!");
+            } else {
+                challenged[t] = -1;
+            }
+        }
+        if (challenged[t] >= 0 && challengeAt[t] == 0 && !hostile(t, challenged[t])) {
+            challenged[t] = -1;
+        }
+    }
+
+    /** Allies and hired swords share their enemies (a kind ally only defends itself). */
+    private void shareEnemies(int t) {
+        for (int f = 0; f < TEAMS; f++) {
+            if (f == t || !allied(t, f)) {
+                continue;
+            }
+            for (int x = 0; x < TEAMS; x++) {
+                if (x != t && x != f && hostile(f, x) && !allied(t, x) && side(x)) {
+                    setHostile(t, x, 3);
                 }
+            }
+        }
+    }
+
+    /** The player's order to attack: every rival close to him that is not his ally. */
+    private void attackCloseRivals() {
+        int me = Unit.TEAM_PLAYER;
+        for (BotShaman b : w.bots) {
+            if (b.dead || b.unit == null || allied(b.team, me) || tilesBetween(b.team, me) >= ORDER_TILES) {
+                continue;
+            }
+            if (hostile(me, b.team)) {
+                setHostile(me, b.team, DEFEND_SECONDS);
+            } else {
+                declareAttack(me, b.team, null);
             }
         }
     }
@@ -468,66 +489,22 @@ public final class Diplomacy {
         return t == Unit.TEAM_PLAYER || w.botOfTeam(t) != null;
     }
 
+    /** What bot b does about each side close to it, by its personality. */
     private void decide(BotShaman b) {
         int t = b.team;
         double mine = power(t);
         for (int o = 0; o < TEAMS; o++) {
-            if (o == t || !side(o) || power(o) <= 0) {
+            if (o == t || !side(o) || power(o) <= 0 || tilesBetween(t, o) > ENCOUNTER_TILES) {
                 continue;
             }
-            double d = tilesBetween(t, o);
-            if (d > ENCOUNTER_TILES) {
-                continue;
-            }
-            BotShaman ob = w.botOfTeam(o);
             // Gold talks at any time: a rich bot at war hires a mercenary close by, or outbids its employer
-            hireOrOutbid(b, ob);
+            hireOrOutbid(b, w.botOfTeam(o));
             if (nextMove[t][o] > w.time) {
                 continue;
             }
-            double theirs = power(o);
-            // A shaman with no army starts no fight (4.11.0): a level-1 duel only throws away both starts
-            boolean armed = b.armySize() > 0;
             switch (b.personality) {
-                case TRAITOR -> {
-                    if (allied(t, o)) {
-                        if (armed && mine > theirs * 1.5) {
-                            nextMove[t][o] = w.time + 60;
-                            declareAttack(t, o, "Nothing personal.");
-                            if (o == Unit.TEAM_PLAYER) {
-                                com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.BETRAYED);
-                            }
-                        }
-                    } else if (armed && !hostile(t, o) && (theirs < mine * 0.9 || shamanHp(o) < 0.4)) {
-                        nextMove[t][o] = w.time + 60;
-                        declareAttack(t, o, shamanHp(o) < 0.4 ? "You look tired..." : "You look weak...");
-                    } else if (!hostile(t, o) && mine < theirs * 0.5) {
-                        nextMove[t][o] = w.time + 120;
-                        offer(b, o, "Friends? For now...");
-                    }
-                }
-                case HONORABLE -> {
-                    if (armed && !allied(t, o) && !hostile(t, o) && challenged[t] < 0 && level(o) >= b.level
-                            && (ob == null || ob.personality != Personality.KIND)
-                            && mine >= theirs * 0.7 && Math.random() < 0.5) {
-                        nextMove[t][o] = w.time + 180;
-                        challenged[t] = o;
-                        challengeAt[t] = w.time + 3;
-                        b.say("I challenge you, " + shortName(o) + "!");
-                        System.out.printf("[BOT] %s challenges %s%n", b.name, name(o));
-                        if (o == Unit.TEAM_PLAYER) {
-                            w.event(b.name + " challenges you!", DANGER);
-                        }
-                    } else if (!allied(t, o) && !hostile(t, o) && (ob == null || ob.personality != Personality.TRAITOR)
-                            && refuseUntil[t][o] <= w.time) {
-                        nextMove[t][o] = w.time + 180;
-                        if (Math.random() < 0.3) {
-                            offer(b, o, "Shall we stand together?");
-                        }
-                    } else {
-                        nextMove[t][o] = w.time + 60;
-                    }
-                }
+                case TRAITOR -> traitorMeets(b, o, mine, power(o));
+                case HONORABLE -> honorableMeets(b, o, mine, power(o));
                 case KIND -> {
                     nextMove[t][o] = w.time + 240;
                     if (!allied(t, o) && !hostile(t, o) && !avoids(t, o)) {
@@ -542,6 +519,56 @@ public final class Diplomacy {
                 }
                 case VENGEFUL -> nextMove[t][o] = w.time + 60;
             }
+        }
+    }
+
+    /** A shaman with no army starts no fight (4.11.0): a level-1 duel only throws away both starts. */
+    private static boolean armed(BotShaman b) {
+        return b.armySize() > 0;
+    }
+
+    private void traitorMeets(BotShaman b, int o, double mine, double theirs) {
+        int t = b.team;
+        if (allied(t, o)) {
+            if (armed(b) && mine > theirs * 1.5) {
+                nextMove[t][o] = w.time + 60;
+                declareAttack(t, o, "Nothing personal.");
+                if (o == Unit.TEAM_PLAYER) {
+                    Achievements.unlock(w, Achievements.Id.BETRAYED);
+                }
+            }
+        } else if (hostile(t, o)) {
+            return;
+        } else if (armed(b) && (theirs < mine * 0.9 || shamanHp(o) < 0.4)) {
+            nextMove[t][o] = w.time + 60;
+            declareAttack(t, o, shamanHp(o) < 0.4 ? "You look tired..." : "You look weak...");
+        } else if (mine < theirs * 0.5) {
+            nextMove[t][o] = w.time + 120;
+            offer(b, o, "Friends? For now...");
+        }
+    }
+
+    private void honorableMeets(BotShaman b, int o, double mine, double theirs) {
+        int t = b.team;
+        BotShaman ob = w.botOfTeam(o);
+        boolean neutral = !allied(t, o) && !hostile(t, o);
+        if (armed(b) && neutral && challenged[t] < 0 && level(o) >= b.level && (ob == null || ob.personality != Personality.KIND)
+                && mine >= theirs * 0.7 && Math.random() < 0.5) {
+            nextMove[t][o] = w.time + 180;
+            challenged[t] = o;
+            challengeAt[t] = w.time + 3;
+            b.say("I challenge you, " + shortName(o) + "!");
+            System.out.printf("[BOT] %s challenges %s%n", b.name, name(o));
+            if (o == Unit.TEAM_PLAYER) {
+                w.event(b.name + " challenges you!", DANGER);
+            }
+        } else if (neutral && (ob == null || ob.personality != Personality.TRAITOR) && refuseUntil[t][o] <= w.time) {
+            nextMove[t][o] = w.time + 180;
+            if (Math.random() < 0.3) {
+                offer(b, o, "Shall we stand together?");
+            }
+        } else {
+            nextMove[t][o] = w.time + 60;
         }
     }
 
@@ -612,7 +639,7 @@ public final class Diplomacy {
         hiredUntil[merc] = w.time + HIRE_SECONDS;
         hirePaid[merc] = gold;
         if (by == Unit.TEAM_PLAYER) {
-            com.example.app.game.Achievements.unlock(w, com.example.app.game.Achievements.Id.HIRED);
+            Achievements.unlock(w, Achievements.Id.HIRED);
         }
         makePeace(merc, by);
         allyUntil[merc][by] = allyUntil[by][merc] = hiredUntil[merc];

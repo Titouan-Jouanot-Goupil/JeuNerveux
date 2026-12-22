@@ -259,74 +259,49 @@ final class Table {
         if (v.isEmpty()) {
             return c.required ? "required" : null;
         }
-        if (col == keyColumn) {
-            for (Row o : rows) {
-                if (o != r && key(o).equals(v)) {
-                    return "another row has this key";
-                }
-            }
+        if (col == keyColumn && rows.stream().anyMatch(o -> o != r && key(o).equals(v))) {
+            return "another row has this key";
         }
         try {
-            switch (c.kind) {
-                case INT -> {
-                    long n = Long.parseLong(v);
-                    if (n < c.min || n > c.max) {
-                        return "between " + num(c.min) + " and " + num(c.max);
-                    }
-                }
-                case NUMBER -> {
-                    double n = Double.parseDouble(v);
-                    if (n < c.min || n > c.max) {
-                        return "between " + num(c.min) + " and " + num(c.max);
-                    }
-                }
-                case RANGE -> {
-                    String[] p = v.split("-");
-                    if (p.length != 2) {
-                        return "write min-max";
-                    }
-                    long a = Long.parseLong(p[0].trim()), b = Long.parseLong(p[1].trim());
-                    if (a > b) {
-                        return "min above max";
-                    }
-                    if (a < c.min || b > c.max) {
-                        return "from " + num(c.min) + " to " + num(c.max);
-                    }
-                }
-                case CHOICE -> {
-                    if (!c.words.contains(v)) {
-                        return "one of " + String.join(", ", c.words);
-                    }
-                }
-                case BOOL -> {
-                    if (!v.equals("true") && !v.equals("false")) {
-                        return "true or false";
-                    }
-                }
-                case COLOUR -> {
-                    if (v.length() != 6 || !v.matches("[0-9A-Fa-f]+")) {
-                        return "write RRGGBB";
-                    }
-                }
-                case LIST -> {
-                    if (!c.words.isEmpty()) {
-                        for (String w : v.split(java.util.regex.Pattern.quote(c.listSep), -1)) {
-                            if (!c.words.contains(w.trim())) {
-                                return w.trim() + " is not one of " + String.join(" ", c.words);
-                            }
-                        }
-                    }
-                }
-                case REF -> {
-                    if (row(v) == null) {
-                        return "no row has the key " + v;
-                    }
-                }
-                default -> {
-                }
-            }
+            return switch (c.kind) {
+                case INT -> outside(Long.parseLong(v), c);
+                case NUMBER -> outside(Double.parseDouble(v), c);
+                case RANGE -> badRange(v, c);
+                case CHOICE -> c.words.contains(v) ? null : "one of " + String.join(", ", c.words);
+                case BOOL -> v.equals("true") || v.equals("false") ? null : "true or false";
+                case COLOUR -> v.matches("[0-9A-Fa-f]{6}") ? null : "write RRGGBB";
+                case LIST -> badWord(v, c);
+                case REF -> row(v) == null ? "no row has the key " + v : null;
+                default -> null;
+            };
         } catch (NumberFormatException e) {
             return "not a number";
+        }
+    }
+
+    private static String outside(double n, Column c) {
+        return n < c.min || n > c.max ? "between " + num(c.min) + " and " + num(c.max) : null;
+    }
+
+    private static String badRange(String v, Column c) {
+        String[] p = v.split("-");
+        if (p.length != 2) {
+            return "write min-max";
+        }
+        long a = Long.parseLong(p[0].trim()), b = Long.parseLong(p[1].trim());
+        if (a > b) {
+            return "min above max";
+        }
+        return a < c.min || b > c.max ? "from " + num(c.min) + " to " + num(c.max) : null;
+    }
+
+    private static String badWord(String v, Column c) {
+        if (!c.words.isEmpty()) {
+            for (String w : v.split(java.util.regex.Pattern.quote(c.listSep), -1)) {
+                if (!c.words.contains(w.trim())) {
+                    return w.trim() + " is not one of " + String.join(" ", c.words);
+                }
+            }
         }
         return null;
     }
