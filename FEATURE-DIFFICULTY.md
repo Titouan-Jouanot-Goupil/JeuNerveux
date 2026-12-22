@@ -8,11 +8,21 @@
   TUNE-08 (TUNE-05, TUNE-06, BOT-05 replaced).
 - Every old constraint gave way (the user, later the same day), x4 between species included; the steps stay under x4. Play tests are the user's.
 - **Result (5.4.17, done):** Progression.ZONE_STEPS 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9; AnimalType.GUARD_POWER 0.05, 0.3,
-  0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6; zone 2 Boar and Stag packs 3-7. F6 (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216,
+  0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6 (since 5.4.32 zones 8-10 are 5.1, 5.4, 5.4); zone 2 Boar and Stag packs 3-7. F6 (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216,
   254, 288 min, rising every zone; 34 of 36 beat the dragon at 19.3-31.4 h, median 24.6 h. The zone 6 endless fight (below) is fixed in
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-22 (5.4.32, done): zones 8-10 at 5.1, 5.4, 5.4, on the world with zone 6's rock solid. The exact version, seeds 25-36, 36 rivals:
+  32, 55, 76, 99, 106, 136, 205, 205, 261, 329 min; 36 of 36 beat the dragon at 20.3-29.4 h, median 24.5. Same seeds on 5.4.30: 30, 55, 88,
+  100, 122, 131, 201, 144, 187, 209 (permutation test by game: zone 9 p 0.04, zone 10 p 0.008, zone 8 p 0.15).
+  - Tries, 12 games each (zones 8, 9, 10: guards, then minutes): 5.2, 5.2, 5.0: 250, 285, 259. 5.0, 5.1, 5.1: 181, 218, 215. 5.1, 5.15, 5.3:
+    208, 214, 312. 5.1, 5.2, 5.2: 190, 180, 242. 5.1, 5.4, 5.4 (24 games): 197, 208, 296. Every rival of these 72 games beat the dragon.
+  - The 66 games before the last try (18 of them on 5.4.29-30) say together: about +11 min for +0.1 of guard in each of the three zones.
+    One set alone misleads (zone 9 at 5.2: 180 or 285).
+  - From the third try to the 24 games zone 6 was at x3.3 (128-141 min). Put back to x3: only zones 8-10 were asked. At x3 on the solid rock,
+    108 rivals: zone 5 116 min, zone 6 124. If zone 6 must stand out more, x3.3 is the measured next step.
+  - Solid rock did not change zone 6's time in a way that can be told from luck (-7 %, p 0.2).
 - 2026-12-22 (5.4.30, seeds 25-36 and 41-46, 54 rivals): 31, 56, 88, 103, 120, 133, 202, 175, 185, 194 min; the dragon at 18.6-26.2 h,
   median 22.3, 54 of 54. Before 5.4.29 on the same seeds (5.4.18, 5.4.21): 31, 52, 87, 112, 123, 156, 192, 186, 201, 269; median 23.8 h.
   Permutation test by game: zone 10 p 0.03, dragon time p 0.07, the others not told from luck. Likely cause, not isolated: 5.4.29's rage

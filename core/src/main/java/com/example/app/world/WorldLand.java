@@ -21,11 +21,6 @@ final class WorldLand {
 
     // Classes of a tile, those of the picture (Tiles has a WALL, a GATE and a ROAD of its own)
     private static final byte CLS_WALL = WorldPicture.WALL, CLS_GATE = WorldPicture.GATE;
-    /**
-     * What the peaks (zone 6) have for walls: grass, which does not block. The table below said WALL, which meant the picture's
-     * class (1), not the wall tile (2). Kept as it is: solid walls there would change the zone.
-     */
-    private static final int PEAKS_WALL = GRASS;
 
     /** Dressing of a biome (tile ids, thresholds of the noise, probabilities). */
     private record Biome(int ground, int alt, double altThr, int obst1, double thr1, int obst2, double thr2,
@@ -38,7 +33,7 @@ final class WorldLand {
             new Biome(SWAMP_MUD, FOREST_GRASS, 0.74, DEAD_TREE, 0.64, TREE, 0.80, REEDS, 0.10, FLOWERS, 0.01, DEAD_TREE, BOG, 0, BOG, 0.70),
             new Biome(DUNE_SAND, SAND, 0.65, BOULDER, 0.76, CACTUS, 0.97, PEBBLES, 0.02, BONES, 0.008, MESA, WATER, SAND, 0, 2),
             new Biome(RED_ROCK, DUNE_SAND, 0.72, MESA, 0.62, BOULDER, 0.80, PEBBLES, 0.04, BONES, 0.004, MESA, WATER, 0, 0, 2),
-            new Biome(ROCK_FLOOR, SNOW, 0.76, BOULDER, 0.60, PEAKS_WALL, 0.72, PEBBLES, 0.03, 0, 0, PEAKS_WALL, WATER, 0, 0, 2),
+            new Biome(ROCK_FLOOR, SNOW, 0.76, BOULDER, 0.60, Tiles.WALL, 0.72, PEBBLES, 0.03, 0, 0, Tiles.WALL, WATER, 0, 0, 2),
             new Biome(SNOW, ICE_FLOOR, 0.68, SNOW_PINE, 0.60, ICE_ROCK, 0.72, PEBBLES, 0.01, 0, 0, ICE_ROCK, ICE_FLOOR, 0, 0, 2),
             new Biome(MOSS, ROCK_FLOOR, 0.72, MUSHROOM, 0.62, CRYSTAL, 0.72, GLOW_SHROOM, 0.06, PEBBLES, 0.01, CRYSTAL, WATER, 0, 0, 2),
             new Biome(ASH, SCORCHED, 0.66, OBSIDIAN, 0.66, BASALT, 0.80, PEBBLES, 0.03, BONES, 0.01, BASALT, LAVA, 0, LAVA, 0.78),
@@ -400,54 +395,82 @@ final class WorldLand {
         report.add("Filled " + filled + " unreachable tiles");
     }
 
-    /** Close every spot where two zones touch without a wall (holes), then let the gates be the only ways. */
+    /** Close every spot where two zones touch without a wall (holes): then the gates are the only ways, whichever zone one comes from. */
     private void sealLeaks(int start) {
         int sealed = 0;
-        for (int iter = 0; iter < 4; iter++) {
-            int[] closed = reach(start, false);
-            List<Integer> spots = new ArrayList<>();
-            for (int i = 0; i < closed.length; i++) {
-                int zi = tzone[i] & 255;
-                if (closed[i] < 0 || zi == 255) {
-                    continue;
+        for (int z = 0; z < pic.zones; z++) {
+            int from = z == 0 ? start : roadOf(z);
+            for (int iter = 0; iter < 4 && from >= 0; iter++) {
+                int[] closed = reach(from, false);
+                // Past the first zone, a scrap of another zone on this side of the wall is no way into it
+                List<Integer> spots = z == 0 || leadsOut(closed, z) ? openBorders(closed) : List.of();
+                spots.forEach(this::wallAround);
+                sealed += spots.size();
+                if (spots.isEmpty()) {
+                    break;
                 }
-                int c = i % cols, r = i / cols;
-                int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
-                for (int j : nb) {
-                    int zj = j >= 0 ? tzone[j] & 255 : 255;
-                    if (zj != 255 && zj != zi && walkableClosed(j)) {
-                        spots.add(i);
-                        spots.add(j);
-                    }
-                }
-            }
-            if (spots.isEmpty()) {
-                break;
-            }
-            for (int s : spots) {
-                int sc = s % cols, sr = s / cols;
-                for (int dy = -2; dy <= 2; dy++) {
-                    for (int dx = -2; dx <= 2; dx++) {
-                        int c = sc + dx, r = sr + dy;
-                        if (c <= 0 || r <= 0 || c >= cols - 1 || r >= rows - 1) {
-                            continue;
-                        }
-                        int k = idx(c, r);
-                        if (isGate(k) || tcls[k] == SEA) {
-                            continue;
-                        }
-                        obstacle[k] = (byte) STYLE[tbiome[k]].wall();
-                        decor[k] = 0;
-                        road[k] = false;
-                        tcls[k] = CLS_WALL;
-                        tzone[k] = (byte) 255;
-                    }
-                }
-                sealed++;
             }
         }
         if (sealed > 0) {
             report.add("Sealed " + sealed + " spots where two zones touched without a wall");
+        }
+    }
+
+    /** An open tile of a zone's road, -1 for a zone without a road. */
+    private int roadOf(int z) {
+        for (int i = 0; i < road.length; i++) {
+            if (road[i] && zone(i) == z && walkableClosed(i)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Do these ways, with every gate shut, reach the road of another zone? */
+    private boolean leadsOut(int[] closed, int z) {
+        for (int i = 0; i < closed.length; i++) {
+            if (closed[i] >= 0 && road[i] && zone(i) != z && zone(i) != 255) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The tiles of these ways that touch an open tile of another zone, with that tile. */
+    private List<Integer> openBorders(int[] closed) {
+        List<Integer> spots = new ArrayList<>();
+        for (int i = 0; i < closed.length; i++) {
+            int zi = tzone[i] & 255;
+            if (closed[i] < 0 || zi == 255) {
+                continue;
+            }
+            int c = i % cols, r = i / cols;
+            int[] nb = {c > 0 ? i - 1 : -1, c < cols - 1 ? i + 1 : -1, r > 0 ? i - cols : -1, r < rows - 1 ? i + cols : -1};
+            for (int j : nb) {
+                int zj = j >= 0 ? tzone[j] & 255 : 255;
+                if (zj != 255 && zj != zi && walkableClosed(j)) {
+                    spots.add(i);
+                    spots.add(j);
+                }
+            }
+        }
+        return spots;
+    }
+
+    private void wallAround(int spot) {
+        int sc = spot % cols, sr = spot / cols;
+        for (int r = Math.max(1, sr - 2); r <= Math.min(rows - 2, sr + 2); r++) {
+            for (int c = Math.max(1, sc - 2); c <= Math.min(cols - 2, sc + 2); c++) {
+                int k = idx(c, r);
+                if (isGate(k) || tcls[k] == SEA) {
+                    continue;
+                }
+                obstacle[k] = (byte) STYLE[tbiome[k]].wall();
+                decor[k] = 0;
+                road[k] = false;
+                tcls[k] = CLS_WALL;
+                tzone[k] = (byte) 255;
+            }
         }
     }
 

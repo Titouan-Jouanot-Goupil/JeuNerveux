@@ -64,6 +64,27 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M183 | v5.4.29 | Peace ends a fight, rage ends with healing, rivals play later cycles by your rules | Done |
 | M184 | v5.4.30 | The picture no longer waits for the save | Done |
 | M185 | v5.4.31 | The build refuses code worse than the audit left it | Done |
+| M186 | v5.4.32 | Zone 6's rock is solid, no way around a side gate, zones 8 to 10 harder again | Done |
+
+## M186 — v5.4.32: zone 6's rock is solid, no way around a side gate, zones 8 to 10 harder again
+
+The user asked for two things after the audit: zones 8 to 10, which no longer got harder one after the other, tuned to fit better; and
+whether zone 6's rock was meant to be walked through. It was not: they chose to make it solid, and to close the gap found beside a side gate.
+
+- **Zone 6 (Howling Peaks): its rock is solid.** Since 2.3.0 its inner walls were drawn as grass by mistake: 42,476 tiles that looked like
+  green ground. The road, bosses, elite spots and lairs were already placed as if it was rock, so none of them moves.
+- **The gap beside the side gate between zones 2 and 6 is closed.** Two tiles wide, it let anyone past the shut gate. The builder looked for
+  such holes from the first zone only; it now looks from every zone.
+- **Older runs go on:** the world is built again once (about 6 seconds), the explored map, open gates and beaten bosses stay, and a shaman
+  left where there is a rock now starts beside it.
+- **Zones 8, 9 and 10 are harder:** their elites, mini bosses and bosses are at x5.1, x5.4 and x5.4 (x4.8, x4.9 and x4.6 before). For a
+  rival they last 205, 261 and 329 minutes (144, 187 and 209 before, same 12 games). Creatures of an army and heroes do not change.
+
+**Checks:** 49 rule tests (3 new, which fail on the old rules) and 8 editor checks. 84 whole games to choose and confirm the numbers, 252
+rivals, all of whom beat the dragon. The exact version on 12 games: 32, 55, 76, 99, 106, 136, 205, 205, 261 and 329 minutes a zone, the
+dragon at 20.3 to 29.4 hours, 24.5 in the middle. No zone is shorter than the one before, but zones 7 and 8 are level, and 12 games move a
+zone by about 20%. A save made with 5.4.30 on the old green rock opens 3 tiles away with everything kept. Not tested: a player's own game
+through these zones, and later cycles with the new numbers.
 
 ## M185 — v5.4.31: the build refuses code worse than the audit left it
 

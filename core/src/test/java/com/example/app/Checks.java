@@ -28,7 +28,7 @@ public final class Checks {
 
     private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class,
             CycleTest.class, DiplomacyTest.class, MenuTest.class,
-            GrowthTest.class, GuardsTest.class, ReplayTest.class};
+            GrowthTest.class, WorldTest.class, GuardsTest.class, ReplayTest.class};
 
     private Checks() {
     }

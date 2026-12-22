@@ -36,9 +36,9 @@ so you climb the ladder one capture at a time.
 | 5 Redrock Canyon | 10 | x2.8 | 17 - 20 | Coyote | Rock Golem | 5.46T / 219B | x2.7 |
 | 6 Howling Peaks | 8 | x3.1 | 21 - 24 | Wolf | Troll | 2.31Qa / 92.8T | x3 |
 | 7 Frostveil Tundra | 10 | x3.3 | 25 - 28 | Snow Owl | Mammoth | 6.35Qi / 255Qa | x4.6 |
-| 8 Glimmer Grotto | 9 | x3.5 | 29 - 32 | Spore Shooter | Crystal Golem | 12.1Sx / 488Qi | x4.8 |
-| 9 Ashen Wastes | 10 | x3.7 | 33 - 36 | Fire Imp | Magma Golem | 74.6Sp / 2.99Sp | x4.9 |
-| 10 Dragon's Maw | 7 | x3.9 | 37 - 40 | Dragon Whelp | Obsidian Knight | 42.5Oc / 1.71Oc | x4.6 |
+| 8 Glimmer Grotto | 9 | x3.5 | 29 - 32 | Spore Shooter | Crystal Golem | 12.1Sx / 488Qi | x5.1 |
+| 9 Ashen Wastes | 10 | x3.7 | 33 - 36 | Fire Imp | Magma Golem | 74.6Sp / 2.99Sp | x5.4 |
+| 10 Dragon's Maw | 7 | x3.9 | 37 - 40 | Dragon Whelp | Obsidian Knight | 42.5Oc / 1.71Oc | x5.4 |
 <!-- end -->
 
 Big numbers are shortened: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc, then Ud, Dd, Td, Qad, Qid, Sxd, Spd, Ocd, Nod, Vg.
@@ -132,22 +132,22 @@ far from you judge from it.
 | 7 | Ice Wyrm | mini boss | 294Qi | 4.60Qi | x145 | x7.23 | 44% |
 | 7 | Yeti Chieftain | mini boss | 305Qi | 4.77Qi | x154 | x9.37 | 44% |
 | 7 | Frost Mammoth | **boss** | 538Qi | 6.72Qi | x287 | x31 | 24% |
-| 8 | Lantern Wisp | elite | 11.4Sx | 1.07Sx | x1.85 | x0.39 | - |
-| 8 | Amethyst Spider | elite | 16.4Sx | 4.62Sx | x18 | x3.73 | - |
-| 8 | Cave Basilisk | elite | 27.2Sx | 3.00Sx | x9.99 | x2.08 | - |
-| 8 | Myconid Elder | mini boss | 635Sx | 9.92Sx | x174 | x6.31 | 44% |
-| 8 | Deep Worm | mini boss | 653Sx | 10.2Sx | x181 | x9.59 | 44% |
-| 8 | Crystal Queen | **boss** | 1.02Sp | 12.8Sx | x286 | x18 | 24% |
-| 9 | Cinder Wraith | elite | 146Sp | 28.7Sp | x11 | x2.22 | - |
-| 9 | Ember Lynx | elite | 104Sp | 29.4Sp | x19 | x3.86 | - |
-| 9 | Slag Brute | elite | 148Sp | 16.3Sp | x8.32 | x1.7 | - |
-| 9 | Hellhound Alpha | mini boss | 3.95Oc | 61.7Sp | x177 | x6.84 | 44% |
-| 9 | Fire Giant | mini boss | 3.76Oc | 58.8Sp | x165 | x6.06 | 45% |
-| 9 | Magma Titan | **boss** | 6.67Oc | 83.4Sp | x311 | x18 | 20% |
-| 10 | Dragon Priest | elite | 78.9Oc | 7.39Oc | x5.1 | x1.11 | - |
-| 10 | Lava Drake | elite | 134Oc | 21.6Oc | x33 | x7.07 | - |
-| 10 | Kobold Warlord | elite | 165Oc | 18.2Oc | x23 | x4.97 | - |
-| 10 | Ember Dragon | **boss** | 3.97No | 49.6Oc | x331 | x9.61 | 22% |
+| 8 | Lantern Wisp | elite | 11.9Sx | 1.11Sx | x1.97 | x0.39 | - |
+| 8 | Amethyst Spider | elite | 17.1Sx | 4.81Sx | x19 | x3.73 | - |
+| 8 | Cave Basilisk | elite | 28.3Sx | 3.12Sx | x11 | x2.08 | - |
+| 8 | Myconid Elder | mini boss | 661Sx | 10.3Sx | x185 | x6.31 | 44% |
+| 8 | Deep Worm | mini boss | 680Sx | 10.6Sx | x193 | x9.59 | 44% |
+| 8 | Crystal Queen | **boss** | 1.07Sp | 13.3Sx | x304 | x18 | 24% |
+| 9 | Cinder Wraith | elite | 156Sp | 30.6Sp | x12 | x2.22 | - |
+| 9 | Ember Lynx | elite | 111Sp | 31.4Sp | x21 | x3.86 | - |
+| 9 | Slag Brute | elite | 158Sp | 17.4Sp | x9.17 | x1.7 | - |
+| 9 | Hellhound Alpha | mini boss | 4.21Oc | 65.9Sp | x195 | x6.84 | 44% |
+| 9 | Fire Giant | mini boss | 4.02Oc | 62.8Sp | x182 | x6.06 | 45% |
+| 9 | Magma Titan | **boss** | 7.12Oc | 89.0Sp | x343 | x18 | 20% |
+| 10 | Dragon Priest | elite | 87.8Oc | 8.23Oc | x5.99 | x1.11 | - |
+| 10 | Lava Drake | elite | 149Oc | 24.0Oc | x38 | x7.07 | - |
+| 10 | Kobold Warlord | elite | 184Oc | 20.3Oc | x27 | x4.97 | - |
+| 10 | Ember Dragon | **boss** | 4.42No | 55.2Oc | x389 | x9.61 | 22% |
 <!-- end -->
 
 - **Healing:** 1% of their health a second in a fight, 10% out of one (no target and 2 s without a hit).

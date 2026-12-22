@@ -1258,11 +1258,12 @@ public class World {
     }
 
     /**
-     * Debug mode, a classic map saved while it shows: every creature inside the map and off blocking tiles, moved to the
-     * nearest tile it can stand on (maxTiles around at most, else only kept inside). Returns how many moved. A world.png saved
-     * while it shows too.
+     * The ground changed under the creatures (a run continued on a newer world; debug mode, a map saved while it shows): each
+     * one inside the map and off blocking tiles, moved to the nearest tile it can stand on (maxTiles around at most, else only
+     * kept inside). Returns how many moved.
      */
     public int unstick(int maxTiles) {
+        flushAdds();
         int moved = 0;
         double ww = host.tileM.getWorldWidth(), wh = host.tileM.getWorldHeight();
         for (Unit u : units) {

@@ -225,7 +225,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** Continue a run kept by "Save and quit" (or by the autosave). */
     private void resume(SaveData save, SaveData.RunState r) {
         w.spawnPlayer(r.x, r.y, SHAMAN_HP, SHAMAN_DMG);
-        startZone = Math.max(0, zoneAt(r.x, r.y));
+        w.unstick(40);      // a newer world may have a rock where the run was left
+        startZone = Math.max(0, zoneAt(w.player.x, w.player.y));
         double[] waystone = waystoneSpot(save.startZone(info.zones));
         runStartX = waystone[0];
         runStartY = waystone[1];

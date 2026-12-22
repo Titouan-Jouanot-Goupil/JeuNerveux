@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.31.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.32.jar
 ```
 
 ### Launch options
@@ -313,10 +313,11 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 |---|---|---|---|---|---|---|---|---|---|---|
 | Target | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 |
 | Measured when it was tuned (5.4.17, 36 rivals, median) | 30 | 54 | 93 | 101 | 129 | 164 | 210 | 216 | 254 | 288 |
-| Now (5.4.30, 54 rivals): zones 8 to 10 to be tuned again | 31 | 56 | 88 | 103 | 120 | 133 | 202 | 175 | 185 | 194 |
+| Now (5.4.32, 36 rivals, median) | 32 | 55 | 76 | 99 | 106 | 136 | 205 | 205 | 261 | 329 |
 
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
-- A guard much past x5 is out of reach: a rival at its ceiling (30 creatures, level 38-43) never beats it.
+- The last zones' guards are at x5.4, which every rival beats. Much higher is out of reach: at x19 in zone 9, a rival at its ceiling
+  (30 creatures, level 38-43) never won.
 - `BalanceSim tune` and `tuneguards` work without the guards' pace, which the game adds on top, so a tune keeps the curve.
 - Work log and every earlier curve: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 
@@ -356,7 +357,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
   forest of zone 2 is thinned to 25% of trees and rocks so that armies can pass.
 - Pictures drawn by an AI are cleaned first: small black specks become land, walls that stop short are extended, two biomes that
   touch get a wall, a road crossing a wall gets a gate.
-- **Safety:** holes between two zones are sealed, unreachable zones get a gated passage, unreachable pockets are filled.
+- **Safety:** holes between two zones are sealed, looked for from every zone, unreachable zones get a gated passage, unreachable pockets are filled.
 - **Places:** 3 hidden roosts a zone (25 tiles or more from roads, gates and bosses), elite spots out of sight of the road, lairs.
   `game/SpotShrines` draws rune stones around them, for looks only.
 - `road.txt` (from the start to the dragon) and `build_report.txt` (zones, gates, minutes a zone, obstacle cover) are written next
@@ -368,7 +369,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.31.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.32.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -500,7 +501,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.31.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.4.32.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -508,7 +509,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.4.31.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.4.32.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -563,7 +564,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.31.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.4.32.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -598,7 +599,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.4.31.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.4.32.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.
