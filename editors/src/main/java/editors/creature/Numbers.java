@@ -1,6 +1,6 @@
 package editors.creature;
 
-import editors.settings.SettingsPanel;
+import editors.common.Fields;
 import editors.table.Table;
 
 import javax.swing.BorderFactory;
@@ -127,7 +127,7 @@ final class Numbers extends JPanel {
         }
         JTextField text = new JTextField(now);
         text.setPreferredSize(new Dimension(120, 26));
-        text.getDocument().addDocumentListener(SettingsPanel.listener(() -> set(col, text.getText(), check)));
+        text.getDocument().addDocumentListener(Fields.typed(() -> set(col, text.getText(), check)));
         return text;
     }
 

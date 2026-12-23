@@ -1,5 +1,7 @@
 package editors.settings;
 
+import editors.common.Fields;
+
 import javax.swing.Box;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -13,8 +15,6 @@ import javax.swing.JSlider;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -254,7 +254,7 @@ public final class SettingsPanel extends JPanel {
 
         private JTextField text(int cols) {
             JTextField f = new JTextField(s.value, cols);
-            f.getDocument().addDocumentListener(listener(() -> set(f.getText())));
+            f.getDocument().addDocumentListener(Fields.typed(() -> set(f.getText())));
             return f;
         }
 
@@ -307,7 +307,7 @@ public final class SettingsPanel extends JPanel {
             swatch.setToolTipText("Choose a colour");
             JTextField hex = new JTextField(s.value, alpha ? 8 : 6);
             JSlider opacity = alpha ? new JSlider(0, 255, alphaOf(s.value)) : null;
-            hex.getDocument().addDocumentListener(listener(() -> {
+            hex.getDocument().addDocumentListener(Fields.typed(() -> {
                 set(hex.getText().trim().toUpperCase(Locale.ROOT));
                 if (opacity != null && s.problem(s.value) == null) {
                     updating = true;
@@ -340,25 +340,6 @@ public final class SettingsPanel extends JPanel {
             }
             return p;
         }
-    }
-
-    public static DocumentListener listener(Runnable r) {
-        return new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                r.run();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                r.run();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                r.run();
-            }
-        };
     }
 
     /** A colour swatch over a checkerboard (so see-through colours show as such). */

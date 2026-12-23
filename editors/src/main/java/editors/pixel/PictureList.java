@@ -1,5 +1,7 @@
 package editors.pixel;
 
+import editors.common.Fields;
+
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
 import javax.swing.JCheckBox;
@@ -9,8 +11,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -51,22 +51,7 @@ public final class PictureList extends JPanel {
         this.pictures = pictures;
         JPanel top = new JPanel(new BorderLayout());
         search.setToolTipText(tip);
-        search.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                filter();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                filter();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                filter();
-            }
-        });
+        search.getDocument().addDocumentListener(Fields.typed(this::filter));
         paintedOnly.addActionListener(e -> filter());
         top.add(new JLabel(" Find "), BorderLayout.WEST);
         top.add(search, BorderLayout.CENTER);
@@ -74,6 +59,8 @@ public final class PictureList extends JPanel {
         add(top, BorderLayout.NORTH);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.setCellRenderer(new Cell());
+        list.setFixedCellHeight(ICON + 4);       // else every picture is made at once, to measure the list
+        list.setFixedCellWidth(200);
         list.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting() && !telling && list.getSelectedValue() != null) {
                 chosen.accept(list.getSelectedValue().key);
@@ -81,6 +68,7 @@ public final class PictureList extends JPanel {
         });
         add(new JScrollPane(list), BorderLayout.CENTER);
         setPreferredSize(new Dimension(230, 600));
+        setMinimumSize(new Dimension(200, 200));
     }
 
     public void show(List<Item> items) {

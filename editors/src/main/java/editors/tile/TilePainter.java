@@ -1,6 +1,8 @@
 package editors.tile;
 
+import editors.common.Ask;
 import editors.common.EditorConfig;
+import editors.common.Fields;
 import editors.common.Help;
 import editors.common.Play;
 import editors.pixel.Desk;
@@ -67,8 +69,12 @@ public final class TilePainter {
     private final SceneView scene;
     private final IslandPanel island;
     private final Map<String, Ground> grounds = new HashMap<>();
+    /** The tiles as they are on disk, read once: the land is drawn again at each stroke. */
+    private final Map<String, Ground> disk = new HashMap<>();
     private Ground.Part part = Ground.Part.PICTURE;
     private Tiles.Tile tile;
+    /** The ground of the list "Over" whose border is on the desk. */
+    private Object overShown;
     private Map<String, Integer> shares = new LinkedHashMap<>();
     private boolean sharesChanged, telling;
 
@@ -79,9 +85,13 @@ public final class TilePainter {
     TilePainter(EditorConfig config) throws IOException {
         this.config = config;
         tiles = new Tiles(config);
+        if (tiles.all().isEmpty()) {
+            throw new IOException("This config names no tile (tile.1 = grass ground Grass)");
+        }
         list = new PictureList("Shows the tiles with this text in their name or kind", this::picture, this::choose);
         for (Ground.Part p : Ground.Part.values()) {
             Painter desk = new Painter(Tiles.looks(), this::changed, status::setText);
+            desk.turned = this::title;
             desks.put(p, desk);
             JPanel card = new JPanel(new BorderLayout());
             card.add(p == Ground.Part.PICTURE ? pictureBar() : borderBar(p), BorderLayout.NORTH);
@@ -107,10 +117,17 @@ public final class TilePainter {
                 return ground(tiles.of(name));
             }
         }, tiles.dots);
-        island = new IslandPanel(tiles, List.of(config.get("zones", "").split("\\s*\\|\\s*")), this::changed);
+        island = new IslandPanel(tiles, List.of(config.get("zones", "").split("\\s*\\|\\s*")), () -> {
+            disk.clear();
+            changed();
+        });
     }
 
     // ---------------------------------------------------------------- window
+
+    JFrame frame() {
+        return frame;
+    }
 
     void open() {
         JToolBar bar = bar();
@@ -133,7 +150,6 @@ public final class TilePainter {
         frame.getContentPane().add(status, BorderLayout.SOUTH);
         desks.values().forEach(d -> d.keys(d));
         Desk.key(frame, "ctrl S", this::save);
-    Desk.key(frame, "ctrl Y", () -> desk().redo());
         Desk.closes(frame, this::keepChanges);
         frame.setSize(1680, 960);
         frame.setLocationRelativeTo(null);
@@ -214,7 +230,7 @@ public final class TilePainter {
             bar.add(over);
             over.addActionListener(e -> {
                 if (!telling) {
-                    openBorder();
+                    overChosen();
                 }
             });
             bar.add(new JLabel("   Waves, %"));
@@ -275,15 +291,9 @@ public final class TilePainter {
 
     void show(Tiles.Tile t) {
         tile = t;
-        try {
-            shares = tiles.shares(t);
-            desks.get(Ground.Part.PICTURE).open(tiles.picture(t));
-            Drawing shore = tiles.border(Ground.Part.SHORE, t.name());
-            desks.get(Ground.Part.SHORE).open(shore == null ? blankBorder() : shore);
-        } catch (IOException | RuntimeException e) {
-            status.setText("Cannot read the painting of " + t.name() + ": " + e.getMessage());
-        }
-        sharesChanged = false;
+        disk.clear();
+        openPicture();
+        openShore();
         List<Tiles.Tile> order = tiles.order();
         telling = true;
         over.removeAllItems();
@@ -293,7 +303,7 @@ public final class TilePainter {
         openBorder();
         List<String> others = order.stream().map(Tiles.Tile::name).filter(n -> !n.equals(t.name())).toList();
         List<String> first = Stream.concat(Stream.of(config.get("beside", "").split("\\s+")), others.stream()).filter(others::contains).distinct().toList();
-        scene.grounds(others, first.getFirst(), first.get(1));
+        scene.grounds(others, first.isEmpty() ? null : first.getFirst(), first.size() < 2 ? null : first.get(1));
         parts.get(Ground.Part.EDGE).setEnabled(t.kind().spreads());
         parts.get(Ground.Part.SHORE).setEnabled(t.kind().spreads());
         if (!t.kind().spreads()) {
@@ -309,20 +319,64 @@ public final class TilePainter {
         return Tiles.drawing(Edge.SIDE * tiles.squares, 4, List.of());
     }
 
-    /** The border over the ground chosen: its own, else the one over any ground to start from. */
-    private void openBorder() {
+    /** What a painting's files hold, or what the desk starts from without them. */
+    private interface Reading {
+        Drawing get() throws IOException;
+    }
+
+    /** Opens a painting on its desk. One that cannot be read leaves the desk empty, and a save asks before it replaces it. */
+    private void open(Ground.Part p, String name, Drawing empty, Reading what) {
+        Drawing d = empty;
+        try {
+            Sheet.opens(tiles.folder(p), name);
+            d = what.get();
+        } catch (IOException | RuntimeException e) {
+            Sheet.notRead(tiles.folder(p), name);
+            status.setText("Cannot read the painting of " + name + ": " + e.getMessage());
+        }
+        desks.get(p).open(d);
+    }
+
+    private void openPicture() {
+        shares = new LinkedHashMap<>();
+        sharesChanged = false;
+        int n = tiles.squares;
+        open(Ground.Part.PICTURE, tile.name(), Tiles.drawing(n, 1, List.of(List.of(Pixels.empty(n, n)))), () -> {
+            Drawing d = tiles.picture(tile);
+            shares = tiles.shares(tile);
+            return d;
+        });
+    }
+
+    private void openShore() {
+        open(Ground.Part.SHORE, tile.name(), blankBorder(), () -> {
+            Drawing d = tiles.border(Ground.Part.SHORE, tile.name());
+            return d == null ? blankBorder() : d;
+        });
+    }
+
+    /** Another ground in the list "Over": its border opens, unless the one on the desk has changes to keep. */
+    private void overChosen() {
         Painter desk = desks.get(Ground.Part.EDGE);
-        String pair = pair();
-        if (desk.dirty() && !Desk.yes(frame, "Drop the changes of the border?")) {
+        desk.canvas().drop();
+        if (desk.dirty() && !Desk.yes(frame, "Drop the changes of the border over " + overShown + "?")) {
+            telling = true;
+            over.setSelectedItem(overShown);
+            telling = false;
             return;
         }
-        try {
+        openBorder();
+    }
+
+    /** The border over the ground chosen: its own, else the one over any ground to start from. */
+    private void openBorder() {
+        overShown = over.getSelectedItem();
+        String pair = pair();
+        open(Ground.Part.EDGE, pair == null ? tile.name() : pair, blankBorder(), () -> {
             Drawing d = pair == null ? null : tiles.border(Ground.Part.EDGE, pair);
             d = d == null ? tiles.border(Ground.Part.EDGE, tile.name()) : d;
-            desk.open(d == null ? blankBorder() : d);
-        } catch (IOException | RuntimeException e) {
-            status.setText("Cannot read the border: " + e.getMessage());
-        }
+            return d == null ? blankBorder() : d;
+        });
         if (pair != null) {
             scene.beside((String) over.getSelectedItem());
         }
@@ -367,16 +421,20 @@ public final class TilePainter {
     /** What the scene draws of a tile: the one open as it is on the desks, the others as they are on disk. */
     private Ground ground(Tiles.Tile t) {
         return t == null ? null : grounds.computeIfAbsent(t.name(), k -> {
-            try {
-                Ground disk = tiles.ground(t);
-                return t.equals(tile) ? disk.with(tiles.height(t), desks.get(Ground.Part.PICTURE).drawing(), shares,
-                        desks.get(Ground.Part.EDGE).drawing(), pair() == null ? null : (String) over.getSelectedItem(),
-                        desks.get(Ground.Part.SHORE).drawing()) : disk;
-            } catch (IOException | RuntimeException e) {
-                status.setText("Cannot read " + t.name() + ": " + e.getMessage());
-                return new Ground(t.name(), -1, tiles.dots, Tiles.drawing(1, 1, List.of()), Map.of(), null, null, Map.of());
-            }
+            Ground saved = disk.computeIfAbsent(k, n -> onDisk(t));
+            return !t.equals(tile) ? saved : saved.with(tiles.height(t), desks.get(Ground.Part.PICTURE).drawing(), shares,
+                    desks.get(Ground.Part.EDGE).drawing(), pair() == null ? null : (String) over.getSelectedItem(),
+                    desks.get(Ground.Part.SHORE).drawing());
         });
+    }
+
+    private Ground onDisk(Tiles.Tile t) {
+        try {
+            return tiles.ground(t);
+        } catch (IOException | RuntimeException e) {
+            status.setText("Cannot read " + t.name() + ": " + e.getMessage());
+            return new Ground(t.name(), -1, tiles.dots, Tiles.drawing(1, 1, List.of()), Map.of(), null, null, Map.of());
+        }
     }
 
     // ---------------------------------------------------------------- changes
@@ -467,8 +525,17 @@ public final class TilePainter {
         } else if (Desk.yes(frame, "Delete this painting of " + name + "? This cannot be undone.")) {
             try {
                 Sheet.delete(tiles.folder(part), name);
-                desk().saved();
-                again();
+                disk.clear();
+                switch (part) {        // this painting only: the tile's others may have changes to keep
+                    case PICTURE -> openPicture();
+                    case EDGE -> openBorder();
+                    case SHORE -> openShore();
+                }
+                items();
+                list.redraw(tile.name());
+                list.select(tile.name());
+                dress();
+                changed();
                 status.setText("The painting of " + name + " is gone");
             } catch (IOException e) {
                 status.setText("Not deleted: " + e.getMessage());
@@ -491,6 +558,10 @@ public final class TilePainter {
         if (!maps.isEmpty()) {
             status.setText("Not deleted: " + tile.title() + " is on the map " + String.join(", ", maps) + "; take it off there first");
         } else if (Desk.yes(frame, "Delete " + tile.title() + " with all its paintings and its places? This cannot be undone.")) {
+            if (!tiles.mayWrite(frame)) {
+                status.setText("Not deleted");
+                return;
+            }
             try {
                 String gone = tile.title();
                 tiles.delete(tile);
@@ -523,14 +594,19 @@ public final class TilePainter {
         show(tiles.of(tile.name()) == null ? tiles.all().getFirst() : tiles.of(tile.name()));
     }
 
+    /** What is typed and what the mouse holds go in their place. */
+    private void settle() {
+        Fields.commitNumbers(frame);
+        desks.values().forEach(d -> d.canvas().drop());
+    }
+
     /** True when nothing would be lost: saved, dropped on purpose, or nothing changed. */
     private boolean keepChanges() {
-        desks.values().forEach(d -> d.canvas().drop());
+        settle();
         if (!dirty()) {
             return true;
         }
-        int a = Desk.offscreen() ? JOptionPane.YES_OPTION : JOptionPane.showConfirmDialog(frame, "Save the changes of " + tile.title() + "?",
-                "Tile painter", JOptionPane.YES_NO_CANCEL_OPTION);
+        int a = Ask.choice(frame, "Save the changes of " + tile.title() + "?", "Tile painter");
         if (a != JOptionPane.NO_OPTION) {
             return a == JOptionPane.YES_OPTION && save();
         }
@@ -547,7 +623,7 @@ public final class TilePainter {
 
     /** The pictures, then the file that names the tiles; false when a problem stopped it (the status line says which). */
     boolean save() {
-        desks.values().forEach(d -> d.canvas().drop());
+        settle();
         Painter picture = desks.get(Ground.Part.PICTURE);
         if (picture.drawing().strip("look1").frames().isEmpty()) {
             status.setText("Not saved: the first look has no frame");
@@ -569,6 +645,7 @@ public final class TilePainter {
             return false;
         }
         sharesChanged = false;
+        disk.clear();
         items();
         list.redraw(tile.name());
         list.select(tile.name());

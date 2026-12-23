@@ -336,11 +336,12 @@ public final class Pixels {
         return p;
     }
 
-    /** A line of one colour around the drawing, on the see-through squares that touch it. */
-    public Pixels outline(int argb) {
+    /** A line of one colour around the drawing in a part, on the see-through squares that touch it. */
+    public Pixels outline(int argb, Rectangle part) {
+        Rectangle r = part(part);
         Pixels p = copy();
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
+        for (int y = r.y; y < r.y + r.height; y++) {
+            for (int x = r.x; x < r.x + r.width; x++) {
                 if (get(x, y) == 0 && (get(x - 1, y) != 0 || get(x + 1, y) != 0 || get(x, y - 1) != 0 || get(x, y + 1) != 0)) {
                     p.px[y * w + x] = argb;
                 }
@@ -361,8 +362,8 @@ public final class Pixels {
     }
 
     /**
-     * The same drawing on more or fewer dots, as the game shows it: each dot is the mean of the squares under it, or see-through
-     * when less than half of it is painted, so the edges stay sharp.
+     * The same drawing on more or fewer dots, as the game shows it: each dot is the mean of the squares under it, a see-through one
+     * counting for less; nothing when less than half of it is painted, so the edges stay sharp.
      */
     public Pixels smooth(int nw, int nh) {
         Pixels p = empty(nw, nh);
@@ -379,19 +380,19 @@ public final class Pixels {
         for (int y = (int) y0; y < y1 && y < h; y++) {
             for (int x = (int) x0; x < x1 && x < w; x++) {
                 int c = px[y * w + x];
-                double part = c == 0 ? 0 : (Math.min(x1, x + 1) - Math.max(x0, x)) * (Math.min(y1, y + 1) - Math.max(y0, y));
+                double part = c >>> 24 == 0 ? 0 : (Math.min(x1, x + 1) - Math.max(x0, x)) * (Math.min(y1, y + 1) - Math.max(y0, y));
+                double solid = part * (c >>> 24);
                 painted += part;
-                a += part * (c >>> 24);
-                r += part * (c >> 16 & 255);
-                g += part * (c >> 8 & 255);
-                b += part * (c & 255);
+                a += solid;
+                r += solid * (c >> 16 & 255);
+                g += solid * (c >> 8 & 255);
+                b += solid * (c & 255);
             }
         }
         if (painted * 2 < (x1 - x0) * (y1 - y0) - 1e-9) {
             return 0;
         }
-        return (int) Math.round(a / painted) << 24 | (int) Math.round(r / painted) << 16 | (int) Math.round(g / painted) << 8
-                | (int) Math.round(b / painted);
+        return (int) Math.round(a / painted) << 24 | (int) Math.round(r / a) << 16 | (int) Math.round(g / a) << 8 | (int) Math.round(b / a);
     }
 
     /** Its mean colour; of an empty picture, grey. */

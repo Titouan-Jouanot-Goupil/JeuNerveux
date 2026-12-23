@@ -1,6 +1,8 @@
 package editors.creature;
 
+import editors.common.Ask;
 import editors.common.EditorConfig;
+import editors.common.Fields;
 import editors.pixel.Desk;
 import editors.pixel.Drawing;
 import editors.pixel.Painter;
@@ -20,6 +22,7 @@ import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -53,6 +56,15 @@ final class PaintingPage extends JPanel {
     private final PictureList list;
     private final Numbers numbers;
     private Table.Row row;
+    /** The first picture of each creature, for the list and the preview's neighbours, which ask for it at each of their pictures. */
+    private final Map<String, Pixels> firsts = new HashMap<>();
+    /** The drawing at the last change, and the last time the project's own drawing was taken over (null: not since this creature opened). */
+    private Drawing seen;
+    private Taken today;
+
+    /** The drawing and the options before the project's were taken over, and after: undo and redo carry both. */
+    private record Taken(Drawing before, Map<String, String> options, Drawing after, Map<String, String> own) {
+    }
 
     /** Rows changed since the project last drew them. */
     private final Set<Table.Row> stale = new LinkedHashSet<>();
@@ -72,7 +84,7 @@ final class PaintingPage extends JPanel {
         paintings = new Paintings(config.path("painted"), strips);
         looks = new Looks(config, strips);
         lookSoon.setRepeats(false);
-        painter = new Painter(titles, owner::changed, owner::say);
+        painter = new Painter(titles, this::drawn, owner::say);
         options = new Options(config.list("option"), owner::changed);
         painter.canvas().guide = Double.parseDouble(config.get("feet", "-1"));
         list = new PictureList("Shows the creatures with this text in their name or zone", this::picture, k -> choose(table.row(k)));
@@ -95,7 +107,6 @@ final class PaintingPage extends JPanel {
         tabs.setPreferredSize(new Dimension(380, 600));
         tabs.setMinimumSize(new Dimension(330, 200));
         painter.setMinimumSize(new Dimension(640, 400));
-        list.setMinimumSize(new Dimension(200, 200));
         JSplitPane east = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, painter, tabs);
         east.setResizeWeight(1);
         add(bar(), BorderLayout.NORTH);
@@ -117,7 +128,6 @@ final class PaintingPage extends JPanel {
         return bar;
     }
 
-
     /** The window is on screen: the project draws its creatures. */
     void start() {
         SwingUtilities.invokeLater(painter.canvas()::fit);
@@ -128,15 +138,16 @@ final class PaintingPage extends JPanel {
 
     /** Shows a table just read; what was painted and not saved is dropped. */
     void show(Table t) {
+        t.first();
         String key = row == null ? null : paintings.key(row);
         lookSoon.stop();
         stale.clear();
         table = t;
         paintings.read(t);
-        list.redraw(null);
+        redraw(null);
         items();
         Table.Row same = key == null ? null : t.row(key);
-        open(same == null ? t.rows.getFirst() : same);
+        open(same == null ? t.first() : same);
     }
 
     /** The table may have changed on its own page. */
@@ -145,17 +156,23 @@ final class PaintingPage extends JPanel {
         numbers.show(table, row);
         palette();
         emptySize();
-        stale.forEach(r -> list.redraw(table.key(r)));
+        stale.forEach(r -> redraw(table.key(r)));
         items();
         list.select(table.key(row));
         lookIfRight();
     }
 
-    /** What the mouse still holds goes in the painting; the row open may be gone. */
-    private void settle() {
+    /** What is typed and what the mouse holds go in the painting. */
+    void putDown() {
+        Fields.commitNumbers(this);
         painter.canvas().drop();
+    }
+
+    /** Nothing is held any more; the row open may be gone. */
+    private void settle() {
+        putDown();
         if (!table.rows.contains(row)) {
-            open(table.rows.getFirst());
+            open(table.first());
         }
         stale.retainAll(table.rows);
     }
@@ -191,6 +208,23 @@ final class PaintingPage extends JPanel {
 
     /** A creature's first picture: as it is painted, else as the project draws it. */
     private Pixels picture(String key) {
+        if (!firsts.containsKey(key)) {
+            firsts.put(key, first(key));
+        }
+        return firsts.get(key);
+    }
+
+    /** One looks different now (null: all of them). */
+    private void redraw(String key) {
+        if (key == null) {
+            firsts.clear();
+        } else {
+            firsts.remove(key);
+        }
+        list.redraw(key);
+    }
+
+    private Pixels first(String key) {
         try {
             Table.Row r = table.row(key);
             Sheet.Read s = r == null ? null : paintings.has(r) ? paintings.of(r) : look(r);
@@ -213,17 +247,19 @@ final class PaintingPage extends JPanel {
         row = r;
         Map<String, String> own = Map.of();
         Drawing d = blank();
-        if (paintings.has(r)) {
-            try {
-                Sheet.Read read = paintings.of(r);
+        try {
+            Sheet.Read read = paintings.open(r);
+            if (read != null) {
                 d = read.drawing();
                 own = read.options();
-            } catch (IOException | RuntimeException e) {
-                owner.say("Cannot read the painting of " + table.key(r) + ": " + e.getMessage());
             }
+        } catch (IOException | RuntimeException e) {
+            owner.say("Cannot read the painting of " + table.key(r) + ": " + e.getMessage());
         }
         options.show(own);
         painter.open(d);
+        seen = painter.drawing();
+        today = null;
         numbers.show(table, r);
         said();
         palette();
@@ -277,6 +313,27 @@ final class PaintingPage extends JPanel {
     /** Is something painted to save? The numbers are the table's to tell. */
     boolean dirty() {
         return painter.dirty() || options.changed() && !painter.drawing().blank();
+    }
+
+    /** The painting, or a painting whose row changed names and that did not follow yet. */
+    boolean toSave() {
+        return dirty() || paintings.behind(table);
+    }
+
+    String problem() {
+        return Paintings.problem(table);
+    }
+
+    /** The drawing changed. Undone past the project's drawing taken over, it has the options it had before too; redone, the project's. */
+    private void drawn() {
+        Drawing now = painter.drawing();
+        if (today != null && seen == today.after && now == today.before) {
+            options.take(today.options);
+        } else if (today != null && seen == today.before && now == today.after) {
+            options.take(today.own);
+        }
+        seen = now;
+        owner.changed();
     }
 
     private void numberChanged(int column) {
@@ -344,9 +401,14 @@ final class PaintingPage extends JPanel {
         if (r == null) {
             owner.say("The game's drawing of " + table.key(row) + " is not ready");
         } else if (painter.drawing().blank() || Desk.yes(this, "Replace the painting of " + table.key(row)
-                + " with the game's drawing? (Ctrl+Z brings its squares back)")) {
+                + " with the game's drawing? (Ctrl+Z brings it back)")) {
+            painter.canvas().drop();
+            Drawing before = painter.drawing();
+            Map<String, String> old = options.values();
             painter.replace(r.drawing().resized(squares(), squares()));
             options.take(r.options());
+            today = new Taken(before, old, painter.drawing(), options.values());
+            owner.changed();
         }
     }
 
@@ -361,7 +423,7 @@ final class PaintingPage extends JPanel {
                 }
                 open(row);
                 items();
-                list.redraw(key);
+                redraw(key);
             } catch (IOException e) {
                 owner.say("Not deleted: " + e.getMessage());
             }
@@ -370,11 +432,11 @@ final class PaintingPage extends JPanel {
 
     /** True when no painting would be lost: saved, dropped on purpose, or not changed. The numbers wait in the table. */
     private boolean mayLeave() {
-        painter.canvas().drop();
+        putDown();
         if (!dirty()) {
             return true;
         }
-        int a = JOptionPane.showConfirmDialog(this, "Save the painting of " + table.key(row) + "?", "Creature designer", JOptionPane.YES_NO_CANCEL_OPTION);
+        int a = Ask.choice(this, "Save the painting of " + table.key(row) + "?", "Creature designer");
         if (a == JOptionPane.NO_OPTION) {
             open(row);
             return true;
@@ -396,7 +458,7 @@ final class PaintingPage extends JPanel {
         }
         painter.saved();
         options.saved();
-        list.redraw(null);
+        redraw(null);
         items();
         list.select(table.key(row));
         lookIfRight();
@@ -431,13 +493,6 @@ final class PaintingPage extends JPanel {
         }
     }
 
-    /** For tests: the same without a thread. */
-    String lookNow(List<String> keys) {
-        String why = looks.make(table.content(), keys);
-        looked(keys, why);
-        return why;
-    }
-
     private void looked(List<String> keys, String why) {
         if (why != null) {
             owner.say("The game's drawings are not there: " + why);
@@ -445,9 +500,9 @@ final class PaintingPage extends JPanel {
             owner.say("Ready: choose a creature, then paint, or start from today's look");
         }
         if (keys.isEmpty()) {
-            list.redraw(null);
+            redraw(null);
         }
-        keys.forEach(list::redraw);
+        keys.forEach(this::redraw);
         said();
     }
 

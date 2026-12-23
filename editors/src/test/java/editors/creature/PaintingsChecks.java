@@ -1,5 +1,6 @@
 package editors.creature;
 
+import editors.EditorChecks;
 import editors.common.EditorConfig;
 import editors.pixel.Drawing;
 import editors.pixel.Pixels;
@@ -29,7 +30,7 @@ public final class PaintingsChecks {
     }
 
     public static void run() throws IOException {
-        Path dir = Files.createTempDirectory("paintings"), painted = dir.resolve("painted");
+        Path dir = EditorChecks.folder("paintings"), painted = dir.resolve("painted");
         Files.writeString(dir.resolve("t.csv"), "id,size\nfox,1\nwolf,1\nbear,1\n");
         Files.writeString(dir.resolve("t.properties"), "file = t.csv\ncolumn.size = number 0..9\n");
         Table t = Table.read(EditorConfig.load(dir.resolve("t.properties")));

@@ -24,8 +24,8 @@ final class Options extends JPanel {
     }
 
     private final Map<String, Field> fields = new LinkedHashMap<>();
-    /** The user changed one since the painting was shown. */
-    private boolean changed;
+    /** The values the painting has on disk. */
+    private Map<String, String> saved = Map.of();
     private boolean showing;
 
     /** @param lines "hop true A small hop at each step": a name, its usual value (true, false or a number from 0), its words */
@@ -34,7 +34,6 @@ final class Options extends JPanel {
         setBorder(BorderFactory.createTitledBorder("In the game"));
         Runnable touched = () -> {
             if (!showing) {
-                changed = true;
                 onChange.run();
             }
         };
@@ -67,16 +66,15 @@ final class Options extends JPanel {
 
     /** A painting's own values, the usual ones where it has none. */
     void show(Map<String, String> own) {
-        showing = true;
-        fields.forEach((name, f) -> f.show.accept(own.getOrDefault(name, f.usual)));
-        showing = false;
-        changed = false;
+        take(own);
+        saved();
     }
 
-    /** The values of another drawing, taken over: a change to save. */
+    /** The values of another drawing, taken over: to save when they are not those on disk. */
     void take(Map<String, String> other) {
-        show(other);
-        changed = true;
+        showing = true;
+        fields.forEach((name, f) -> f.show.accept(other.getOrDefault(name, f.usual)));
+        showing = false;
     }
 
     Map<String, String> values() {
@@ -86,10 +84,10 @@ final class Options extends JPanel {
     }
 
     boolean changed() {
-        return changed;
+        return !values().equals(saved);
     }
 
     void saved() {
-        changed = false;
+        saved = values();
     }
 }

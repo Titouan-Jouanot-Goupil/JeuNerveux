@@ -129,8 +129,14 @@ public final class PixelCanvas extends ZoomView {
 
     public void select(Rectangle r) {
         drop();
-        selection = r == null || r.isEmpty() ? null : r;
+        choose(r);
         repaint();
+    }
+
+    /** The part chosen, as far as it lies on the picture. */
+    private void choose(Rectangle r) {
+        Rectangle in = r == null ? null : r.intersection(picture.all());
+        selection = in == null || in.isEmpty() ? null : in;
     }
 
     /** Lays a picture on this one as a lifted part, at the selection's corner, ready to be dragged. */
@@ -145,18 +151,24 @@ public final class PixelCanvas extends ZoomView {
         refresh();
     }
 
-    /** Puts the part being moved down for good. */
+    /** What the mouse holds goes in the picture for good: the part being moved, or the stroke not finished yet. */
     public void drop() {
+        boolean drawing = from != null && before != null && picture != before;
+        from = null;
+        before = null;
         if (lifted != null) {
             Pixels p = picture.paste(lifted, liftedAt.x, liftedAt.y);
             lifted = null;
+            choose(selection);
             finish(p);
+        } else if (drawing) {
+            finish(picture);
         }
     }
 
-    /** Takes another tool; a part being moved is put down first. */
+    /** Takes another tool; what the mouse holds is put down first. */
     public void use(Tool t) {
-        if (t != Tool.SELECT) {
+        if (t != Tool.SELECT || lifted == null) {
             drop();
         }
         tool = t;
@@ -189,6 +201,9 @@ public final class PixelCanvas extends ZoomView {
         if (!SwingUtilities.isLeftMouseButton(e)) {
             return;
         }
+        if (tool == Tool.SELECT) {
+            grab(p);
+        }
         from = p;
         last = p;
         before = picture;
@@ -200,7 +215,6 @@ public final class PixelCanvas extends ZoomView {
                     finish(picture.recolour(picture.get(p.x, p.y), argb, selection));
                 }
             }
-            case SELECT -> grab(p);
             default -> {
             }
         }

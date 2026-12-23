@@ -1,5 +1,6 @@
 package editors.table;
 
+import editors.common.Fields;
 import editors.pixel.Desk;
 import editors.settings.SettingsPanel;
 
@@ -104,7 +105,7 @@ public final class TablePage extends JPanel {
         bar.add(new JLabel("Find "));
         search.setMaximumSize(new Dimension(220, 28));
         search.setToolTipText("Shows the rows with this text in a cell");
-        search.getDocument().addDocumentListener(SettingsPanel.listener(this::filter));
+        search.getDocument().addDocumentListener(Fields.typed(this::filter));
         bar.add(search);
         return bar;
     }

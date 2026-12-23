@@ -1,7 +1,9 @@
 # What JeuNerveux expects
 
 ## The pictures
-- A tile is 48 x 48 dots in the game. The grounds drawn by code have 16 x 16 squares, the trees and rocks 32 x 32; you may paint up to 32 x 32.
+- A tile is 48 x 48 dots in the game. All the tiles drawn by code have 32 x 32 squares, and so may yours.
+- The game strews **tufts, stones and cracks** larger than a tile over the grounds it draws. A ground you paint shows as you painted it,
+  without them; remove the painting and they come back.
 - The paintings are in `src/main/resources/tiles`: `painted` (the tiles), `edges` (the borders; `grass+water` is the border of
   grass over water only) and `shores`.
 - Trees, rocks and flowers stand on a ground: leave their background see-through.

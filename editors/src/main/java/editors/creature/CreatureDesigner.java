@@ -1,10 +1,13 @@
 package editors.creature;
 
+import editors.common.Ask;
 import editors.common.EditorConfig;
+import editors.common.Fields;
 import editors.common.Help;
 import editors.common.OpenFiles;
 import editors.common.Play;
 import editors.pixel.Desk;
+import editors.pixel.Sheet;
 import editors.settings.SettingsPanel;
 import editors.table.CheckPage;
 import editors.table.Table;
@@ -56,7 +59,9 @@ public final class CreatureDesigner {
 
     public static void main(String[] args) throws Exception {
         if (args.length > 1 && args[1].startsWith("--")) {
-            System.exit(TableCommands.run(tableConfig(EditorConfig.load(Path.of(args[0]))), List.of(args).subList(1, args.length)));
+            EditorConfig config = EditorConfig.load(Path.of(args[0]));
+            System.exit(TableCommands.run(tableConfig(config), List.of(args).subList(1, args.length),
+                    key -> config.has("painted") && Sheet.exists(config.path("painted"), key)));
         }
         Desk.start(args, "Creature designer", config -> new CreatureDesigner(config).open(args.length > 1 ? args[1] : ""));
     }
@@ -134,7 +139,7 @@ public final class CreatureDesigner {
         JTextField search = new JTextField(16);
         search.setMaximumSize(search.getPreferredSize());
         search.setToolTipText("Shows the numbers with this text in their name");
-        search.getDocument().addDocumentListener(SettingsPanel.listener(() -> settings.filter(search.getText())));
+        search.getDocument().addDocumentListener(Fields.typed(() -> settings.filter(search.getText())));
         bar.add(new JLabel("Find "));
         bar.add(search);
         JPanel page = new JPanel(new BorderLayout());
@@ -174,14 +179,23 @@ public final class CreatureDesigner {
     }
 
     private boolean changed() {
-        return table.changed() || settings != null && settings.changed() || painting != null && painting.dirty();
+        return table.changed() || settings != null && settings.changed() || painting != null && painting.toSave();
+    }
+
+    /** What is typed in a cell or a field, and what the mouse holds, go in their place. */
+    private void settle() {
+        all.stopEditing();
+        if (painting != null) {
+            painting.putDown();
+        }
     }
 
     /** Saves what changed on every tab; false when a problem stopped it (the status line says which). */
     boolean save() {
-        all.stopEditing();
+        settle();
         List<String> wrong = table.problems();
         String why = !wrong.isEmpty() ? wrong.getFirst() : settings == null ? null : settings.problem();
+        why = why == null && painting != null ? painting.problem() : why;
         if (why != null) {
             say("Not saved: " + why);
             return false;
@@ -220,7 +234,7 @@ public final class CreatureDesigner {
     }
 
     void revert() {
-        all.stopEditing();
+        settle();
         if (changed() && !Desk.yes(frame, "Drop everything that is not saved, on every tab?")) {
             return;
         }
@@ -236,12 +250,12 @@ public final class CreatureDesigner {
         }
     }
 
-    private boolean mayClose() {
-        all.stopEditing();
+    boolean mayClose() {
+        settle();
         if (!changed()) {
             return true;
         }
-        int a = JOptionPane.showConfirmDialog(frame, "Save the changes?", "Creature designer", JOptionPane.YES_NO_CANCEL_OPTION);
+        int a = Ask.choice(frame, "Save the changes?", "Creature designer");
         return a == JOptionPane.NO_OPTION || a == JOptionPane.YES_OPTION && save();
     }
 

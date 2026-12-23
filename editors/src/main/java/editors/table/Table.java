@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -230,6 +231,19 @@ public final class Table {
             r.cells.set(col, v);
             r.dirty = true;
         }
+    }
+
+    /** The first row; a table that has none yet gets an empty one to fill in. */
+    public Row first() {
+        if (rows.isEmpty()) {
+            Row r = new Row(null, columns.size(), new ArrayList<>(Collections.nCopies(columns.size(), "")));
+            r.cells.set(keyColumn, "new");
+            r.dirty = true;
+            rows.add(r);
+            layout.add(r);
+            structureChanged = true;
+        }
+        return rows.getFirst();
     }
 
     /** A copy of row r, right under it, its key followed by _copy (and a number if needed). */

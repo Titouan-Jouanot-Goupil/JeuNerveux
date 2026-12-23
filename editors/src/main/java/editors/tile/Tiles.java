@@ -254,7 +254,7 @@ final class Tiles {
             return sheet(home(t), t.name).drawing();
         }
         Path png = drawn.resolve(t.name + ".png");
-        Pixels p = Files.exists(png) ? Pixels.of(OpenFiles.read(png, f -> ImageIO.read(f.toFile()))) : Pixels.empty(squares, squares);
+        Pixels p = Files.exists(png) ? Pixels.of(ImageIO.read(png.toFile())) : Pixels.empty(squares, squares);
         return drawing(p.w, SPEED, List.of(List.of(p)));
     }
 

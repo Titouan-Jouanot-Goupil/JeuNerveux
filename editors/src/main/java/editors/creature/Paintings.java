@@ -7,9 +7,11 @@ import editors.table.Table;
 import java.awt.Component;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -42,6 +44,41 @@ final class Paintings {
         return keys.containsKey(r) && Sheet.exists(folder, keys.get(r));
     }
 
+    /** Null when each row can have a painting of its own on any system, else why not. */
+    static String problem(Table table) {
+        Map<String, String> seen = new HashMap<>();
+        for (Table.Row r : table.rows) {
+            String key = table.key(r), other = seen.put(key.toLowerCase(Locale.ROOT), key);
+            if (!Sheet.mayName(key)) {
+                return "\"" + key + "\" cannot be the name of a file: no \\ / : * ? \" < > | and no dot or space at the end";
+            }
+            if (other != null) {
+                return key + " and " + other + " differ by their capitals only: their paintings would be the same file";
+            }
+        }
+        return null;
+    }
+
+    /** True while a row renamed or deleted has its painting under the name it had: the next save moves or deletes it. */
+    boolean behind(Table table) {
+        return !renamed(table).isEmpty() || !gone(table).isEmpty();
+    }
+
+    /** Opens a row's painting to change it; null when it has none. */
+    Sheet.Read open(Table.Row r) throws IOException {
+        String key = keys.get(r);
+        if (key == null || !Sheet.mayName(key)) {
+            return null;
+        }
+        Sheet.opens(folder, key);
+        try {
+            return has(r) ? of(r) : null;
+        } catch (IOException | RuntimeException e) {
+            Sheet.notRead(folder, key);
+            throw e;
+        }
+    }
+
     Sheet.Read of(Table.Row r) throws IOException {
         return Sheet.read(folder, keys.get(r), strips);
     }
@@ -53,7 +90,7 @@ final class Paintings {
     private Map<String, String> renamed(Table table) {
         Map<String, String> out = new LinkedHashMap<>();
         for (Table.Row r : table.rows) {
-            if (has(r) && !key(r).equals(table.key(r))) {
+            if (key(r) != null && !key(r).equals(table.key(r)) && has(r)) {
                 out.put(key(r), table.key(r));
             }
         }

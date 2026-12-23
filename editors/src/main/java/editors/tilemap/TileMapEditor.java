@@ -1,10 +1,10 @@
 package editors.tilemap;
 
 import editors.common.EditorConfig;
+import editors.common.Fields;
 import editors.common.Help;
 import editors.common.OpenFiles;
 import editors.common.Play;
-import editors.settings.SettingsPanel;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
@@ -377,7 +377,7 @@ public final class TileMapEditor {
         });
         showTiles();
         find.setToolTipText("Shows the tiles whose name or id has this text");
-        find.getDocument().addDocumentListener(SettingsPanel.listener(this::showTiles));
+        find.getDocument().addDocumentListener(Fields.typed(this::showTiles));
         JPanel left = new JPanel(new BorderLayout(0, 4));
         left.add(find, BorderLayout.NORTH);
         left.add(new JScrollPane(palette), BorderLayout.CENTER);

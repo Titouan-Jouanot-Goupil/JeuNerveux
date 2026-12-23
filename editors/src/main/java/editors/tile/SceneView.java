@@ -26,7 +26,7 @@ import java.util.Map;
 @SuppressWarnings("serial")
 final class SceneView extends JPanel {
 
-    /** What the land is made of; the third ground may be null. */
+    /** What the land is made of; null for a ground the project does not have. */
     interface Model {
         Ground open();
 
@@ -95,11 +95,6 @@ final class SceneView extends JPanel {
         return (String) beside.getSelectedItem();
     }
 
-    /** Shows one of the lands (its name in the list). */
-    void land(String name) {
-        lands.setSelectedItem(name);
-    }
-
     void play(boolean on) {
         if (on) {
             clock.start();
@@ -116,12 +111,17 @@ final class SceneView extends JPanel {
         repaint();
     }
 
+    /** A project with one or two grounds shows them again. */
+    private static Ground or(Ground wanted, Ground instead) {
+        return wanted == null ? instead : wanted;
+    }
+
     /** The land as the project draws it: the grounds with their borders, then what stands on them. */
     BufferedImage picture(long ms) {
         int cols = land[0].length, rows = land.length;
         BufferedImage out = new BufferedImage(cols * dots, rows * dots, BufferedImage.TYPE_INT_RGB);
         Graphics2D g = out.createGraphics();
-        Ground open = model.open(), other = model.beside(beside()), last = model.beside((String) third.getSelectedItem());
+        Ground open = model.open(), other = or(model.beside(beside()), open), last = or(model.beside((String) third.getSelectedItem()), other);
         Scene.draw(g, (c, r) -> {
             char at = land[Math.clamp(r, 0, rows - 1)][Math.clamp(c, 0, cols - 1)];
             return at == '+' ? last : at == '#' && open.height >= 0 ? open : other;

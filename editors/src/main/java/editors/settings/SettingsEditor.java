@@ -1,6 +1,7 @@
 package editors.settings;
 
 import editors.common.EditorConfig;
+import editors.common.Fields;
 import editors.common.Help;
 import editors.common.OpenFiles;
 import editors.common.Play;
@@ -140,7 +141,7 @@ public final class SettingsEditor {
         bar.add(new JLabel("Find "));
         search.setMaximumSize(new Dimension(220, 28));
         search.setToolTipText("Shows the settings whose name or description has this text");
-        search.getDocument().addDocumentListener(SettingsPanel.listener(() -> panel.filter(search.getText())));
+        search.getDocument().addDocumentListener(Fields.typed(() -> panel.filter(search.getText())));
         bar.add(search);
         bar.add(Box.createHorizontalGlue());
         bar.add(new JLabel(panel.file().getFileName() + "  "));

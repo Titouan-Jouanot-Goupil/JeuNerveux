@@ -1,5 +1,6 @@
 package editors.tilemap;
 
+import editors.EditorChecks;
 import editors.common.EditorConfig;
 import editors.pixel.Drawing;
 import editors.pixel.Pixels;
@@ -29,7 +30,7 @@ public final class TileSetChecks {
     }
 
     public static void run() throws IOException {
-        Path dir = Files.createTempDirectory("tileset"), painted = dir.resolve("painted"), made = dir.resolve("tiles.properties");
+        Path dir = EditorChecks.folder("tileset"), painted = dir.resolve("painted"), made = dir.resolve("tiles.properties");
         for (String name : List.of("sand", "wall")) {
             ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB), "png", dir.resolve(name + ".png").toFile());
         }

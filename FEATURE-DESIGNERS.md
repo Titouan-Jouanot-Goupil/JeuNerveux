@@ -122,4 +122,6 @@ Done when: both editors open, paint, save; the game draws what they save (live i
   the ground (flowers, reeds, bones, pebbles, glowing mushrooms) and the camp hut.
 - 5.13.0: all other tiles and the camp hut at 32 squares a tile, 4 looks each, 8 pictures for the liquids. Nothing is left at 16.
 - 5.14.0: a walk and a run a species (24 pictures), landmarks on the feet, everything stops in the pause menu. 25 atlas pages instead of 19.
+- 5.14.3: the audit's bugs of both editors. Reading for a list or a preview never counts as opening (`OpenFiles.opens`, `Sheet.opens`): only an opened file
+  is known. Every question goes through `common/Ask`, so tests answer it; `Fields.commitNumbers` takes typed numbers at a save.
 - Neither editor was tried by the user yet.

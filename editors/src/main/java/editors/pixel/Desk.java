@@ -1,5 +1,6 @@
 package editors.pixel;
 
+import editors.common.Ask;
 import editors.common.EditorConfig;
 
 import javax.swing.AbstractAction;
@@ -75,7 +76,7 @@ public final class Desk {
     }
 
     public static boolean yes(Component on, String question) {
-        return offscreen() || JOptionPane.showConfirmDialog(on, question, title(on), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
+        return Ask.sure(on, question, title(on));
     }
 
     private static String title(Component on) {

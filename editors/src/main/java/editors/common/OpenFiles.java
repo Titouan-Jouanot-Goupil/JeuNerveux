@@ -1,6 +1,5 @@
 package editors.common;
 
-import javax.swing.JOptionPane;
 import java.awt.Component;
 import java.io.IOException;
 import java.nio.file.FileSystemException;
@@ -36,6 +35,22 @@ public final class OpenFiles {
         return content;
     }
 
+    /** The file is opened as it is now, or as missing: what another program does to it from here on is seen. Before reading it. */
+    public static void opens(Path file) {
+        KNOWN.put(key(file), stamp(file));
+    }
+
+    /** What the file holds could not be shown: nothing replaces it without asking. */
+    public static void notRead(Path file) {
+        KNOWN.put(key(file), "not read");
+    }
+
+    /** The editor takes the file away itself. */
+    public static void delete(Path file) throws IOException {
+        Files.deleteIfExists(file);
+        KNOWN.put(key(file), stamp(file));
+    }
+
     /** Another program changed or removed the file since it was opened or saved here. */
     public static boolean changedOutside(Path file) {
         String known = KNOWN.get(key(file));
@@ -44,9 +59,10 @@ public final class OpenFiles {
 
     /** True when the file may be written: nobody else changed it, or the user replaces it all the same. */
     public static boolean mayWrite(Component parent, Path file) {
-        return !changedOutside(file) || JOptionPane.showConfirmDialog(parent, file.getFileName()
-                        + " was changed by another program since it was opened.\nReplace it with yours? Its changes would be lost.",
-                "Changed outside the editor", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) == JOptionPane.YES_OPTION;
+        return !changedOutside(file) || Ask.allSame(parent, file.getFileName() + (KNOWN.get(key(file)).equals("not read")
+                        ? " could not be read: what it holds is not what you see.\nReplace it with yours?"
+                        : " was changed by another program since it was opened.\nReplace it with yours? Its changes would be lost."),
+                "Changed outside the editor");
     }
 
     public static void write(Path file, byte[] content) throws IOException {

@@ -22,6 +22,7 @@ import java.awt.event.MouseEvent;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 
 /** The strips of a drawing, the frames of the one open, and the buttons that add, copy, order and time them. */
@@ -96,20 +97,21 @@ public final class Timeline extends JPanel {
     }
 
     private void blank() {
-        Drawing d = owner.drawing();
-        insert(Pixels.empty(d.w(), d.h()));
+        insert(d -> null);
     }
 
     /** The frame open once more, after it; the first frame of an empty strip is empty. */
     public void copy() {
-        Drawing d = owner.drawing();
-        Pixels p = d.frame(owner.strip(), owner.frame());
-        insert(p == null ? Pixels.empty(d.w(), d.h()) : p);
+        insert(d -> d.frame(owner.strip(), owner.frame()));
     }
 
-    private void insert(Pixels p) {
-        int at = Math.min(owner.frame() + 1, owner.drawing().strip(owner.strip()).frames().size());
-        owner.edit(d -> d.inserted(owner.strip(), at, p), at);
+    /** A frame after the one open, taken from the drawing once the part being moved is put down; an empty one for none. */
+    private void insert(Function<Drawing, Pixels> frame) {
+        int next = owner.frame() + 1;
+        owner.edit(d -> {
+            Pixels p = frame.apply(d);
+            return d.inserted(owner.strip(), Math.min(next, d.strip(owner.strip()).frames().size()), p == null ? Pixels.empty(d.w(), d.h()) : p);
+        }, next);
     }
 
     private void delete() {

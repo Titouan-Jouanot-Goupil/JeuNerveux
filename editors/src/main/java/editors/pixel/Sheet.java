@@ -40,25 +40,41 @@ public final class Sheet {
         return folder.resolve(name + ".properties");
     }
 
+    /** Can a file have this name on every system? */
+    public static boolean mayName(String name) {
+        return name.matches("[^\\\\/:*?\"<>|\\p{Cntrl}]*[^\\\\/:*?\"<>|\\p{Cntrl}. ]");
+    }
+
     public static boolean exists(Path folder, String name) {
-        return Files.isRegularFile(picture(folder, name)) && Files.isRegularFile(text(folder, name));
+        return mayName(name) && Files.isRegularFile(picture(folder, name)) && Files.isRegularFile(text(folder, name));
     }
 
     /** A picture of the project: all of it, or its first frame when a text beside it makes it a sheet. */
     public static BufferedImage first(Path png) throws IOException {
-        BufferedImage image = OpenFiles.read(png, f -> ImageIO.read(f.toFile()));
+        BufferedImage image = ImageIO.read(png.toFile());
         boolean sheet = image != null && exists(png.toAbsolutePath().getParent(), png.getFileName().toString().replaceFirst("\\.[^.]+$", ""));
         return sheet && image.getWidth() > image.getHeight() ? image.getSubimage(0, 0, image.getHeight(), image.getHeight()) : image;
     }
 
+    /** The sheet opens in an editor, there or not: changes made to it from outside are seen from here on. Before reading it. */
+    public static void opens(Path folder, String name) {
+        OpenFiles.opens(picture(folder, name));
+        OpenFiles.opens(text(folder, name));
+    }
+
+    /** The sheet could not be read: a save asks before it replaces it. */
+    public static void notRead(Path folder, String name) {
+        OpenFiles.notRead(picture(folder, name));
+    }
+
     /** Reads a sheet into the strips the project names; a strip the file lacks is empty, at its usual speed. */
     public static Read read(Path folder, String name, Map<String, Double> strips) throws IOException {
-        BufferedImage image = OpenFiles.read(picture(folder, name), f -> ImageIO.read(f.toFile()));
+        BufferedImage image = ImageIO.read(picture(folder, name).toFile());
         if (image == null) {
             throw new IOException(name + ".png is not a picture");
         }
         Properties p = new Properties();
-        p.load(new StringReader(OpenFiles.read(text(folder, name), Files::readString)));
+        p.load(new StringReader(Files.readString(text(folder, name))));
         int h = image.getHeight(), w = Integer.parseInt(p.getProperty("width", String.valueOf(h)).trim());
         Pixels sheet = Pixels.of(image);
         List<Drawing.Strip> out = new ArrayList<>();
@@ -123,16 +139,26 @@ public final class Sheet {
             OpenFiles.write(f.getKey(), f.getValue());
         }
         for (String old : names.keySet()) {
-            if (!names.containsValue(old)) {
+            // A name changed by its capitals only is still the same file on some systems: the one just written
+            boolean kept = names.values().stream().anyMatch(n -> n.equalsIgnoreCase(old) && sameFile(picture(folder, n), picture(folder, old)));
+            if (!kept) {
                 delete(folder, old);
             }
         }
     }
 
+    private static boolean sameFile(Path a, Path b) {
+        try {
+            return Files.isSameFile(a, b);
+        } catch (IOException gone) {
+            return false;
+        }
+    }
+
     /** Takes a sheet away (the project draws the thing its own way again). */
     public static void delete(Path folder, String name) throws IOException {
-        Files.deleteIfExists(text(folder, name));
-        Files.deleteIfExists(picture(folder, name));
+        OpenFiles.delete(text(folder, name));
+        OpenFiles.delete(picture(folder, name));
     }
 
     private static String number(double d) {

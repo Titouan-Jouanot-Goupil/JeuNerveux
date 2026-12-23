@@ -42,6 +42,9 @@ public final class Painter extends JPanel implements Timeline.Owner {
     private String strip;
     private int frame;
     private Pixels clipboard;
+    /** Told when another animation or frame shows. */
+    public Runnable turned = () -> {
+    };
 
     /** @param strips the strips' names on screen, by strip; the first one opens first */
     public Painter(Map<String, String> strips, Runnable changed, Consumer<String> status) {
@@ -122,6 +125,7 @@ public final class Painter extends JPanel implements Timeline.Owner {
         this.strip = strip;
         this.frame = frame;
         showFrame();
+        turned.run();
     }
 
     @Override
@@ -241,7 +245,7 @@ public final class Painter extends JPanel implements Timeline.Owner {
         add(box, "Turn", "A quarter turn clockwise (T)", (p, r) -> p.turn(r));
         add(box, "Move left", "One square left; what leaves comes back on the other side", (p, r) -> p.shift(-1, 0, true, r));
         add(box, "Move right", "One square right; what leaves comes back on the other side", (p, r) -> p.shift(1, 0, true, r));
-        add(box, "Outline", "A line of the colour in hand around the drawing", (p, r) -> p.outline(canvas.argb));
+        add(box, "Outline", "A line of the colour in hand around the drawing", (p, r) -> p.outline(canvas.argb, r));
         add(box, "Move up", "One square up; what leaves comes back on the other side", (p, r) -> p.shift(0, -1, true, r));
         add(box, "Move down", "One square down; what leaves comes back on the other side", (p, r) -> p.shift(0, 1, true, r));
         add(box, "Clear", "Empties it (Delete)", (p, r) -> p.clear(r));

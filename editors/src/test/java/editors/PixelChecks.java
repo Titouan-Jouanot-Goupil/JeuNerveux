@@ -81,7 +81,7 @@ final class PixelChecks {
         same("moved around the edge", p.shift(-1, 0, true, null), "b.a", "..a", "...");
         same("moved out, it is lost", p.shift(-1, 0, false, null), "b..", "...", "...");
         same("cut, then pasted", p.clear(new Rectangle(0, 0, 2, 1)).paste(p.cut(new Rectangle(0, 0, 2, 1)), 1, 2), "...", "a..", ".ab");
-        same("an outline", picture("...", ".a.", "...").outline(B), ".b.", "bab", ".b.");
+        same("an outline", picture("...", ".a.", "...").outline(B, null), ".b.", "bab", ".b.");
     }
 
     private static void colours() {
@@ -115,7 +115,7 @@ final class PixelChecks {
     }
 
     private static void sheets() throws IOException {
-        Path folder = Files.createTempDirectory("sheets").resolve("new");
+        Path folder = EditorChecks.folder("sheets").resolve("new");
         Map<String, Double> strips = new LinkedHashMap<>();
         strips.put("rest", 1.0);
         strips.put("walk", 1.0);
@@ -128,7 +128,7 @@ final class PixelChecks {
     }
 
     private static void config() throws IOException {
-        Path f = Files.createTempDirectory("cp").resolve("c.properties");
+        Path f = EditorChecks.folder("cp").resolve("c.properties");
         Files.writeString(f, "k = {cp:a|../b}\n");
         EditorConfig c = EditorConfig.load(f);
         String[] both = c.expand(c.require("k"), Map.of()).split(File.pathSeparator);

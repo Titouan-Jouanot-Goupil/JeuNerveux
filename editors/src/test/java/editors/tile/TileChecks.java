@@ -1,5 +1,6 @@
 package editors.tile;
 
+import editors.EditorChecks;
 import editors.common.EditorConfig;
 import editors.pixel.Drawing;
 import editors.pixel.Pixels;
@@ -132,7 +133,7 @@ public final class TileChecks {
     }
 
     private static void project() throws IOException {
-        Path dir = Files.createTempDirectory("tiles");
+        Path dir = EditorChecks.folder("tiles");
         Tiles t = tiles(dir);
         check("borders for the three grounds and a shore for the water, only once",
                 t.makeMissing(new Waves.Style(0.12, 1)) == 4 && t.makeMissing(new Waves.Style(0.12, 1)) == 0);

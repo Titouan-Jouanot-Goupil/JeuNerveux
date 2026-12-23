@@ -108,12 +108,4 @@ public final class CheckPage extends JPanel {
             }
         }
     }
-
-    boolean running() {
-        return running;
-    }
-
-    String report() {
-        return report.getText();
-    }
 }

@@ -84,6 +84,27 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M203 | v5.14.0 | Every species walks calmly and runs when it hurries, its feet planted; nothing moves in the pause menu | Done |
 | M204 | v5.14.1 | Fix: nothing shakes any more as the shaman walks, above all on the slow computer settings | Done |
 | M205 | v5.14.2 | Fix: the game's bugs found by the audit of 5.13.0 | Done |
+| M206 | v5.14.3 | Fix: the editors' bugs found by the audit of 5.13.0: nothing painted is lost without a word | Done |
+
+## M206 — v5.14.3: the editors' bugs found by the audit
+
+The user (2026-12-24): "You can fix all of the bugs you found too". Five of these could lose a painting.
+
+- **Tile painter:** Cancel on "Drop the changes of the border?" also puts the list "Over" back: the border was saved over another ground's. "Take the
+  painting away" touches that painting only; it threw away the changes of the tile's others. A new tile deleted leaves nothing on the desks.
+- **Creature designer:** Revert and closing count a part still held by the mouse. A species renamed by its capitals only (wolf, Wolf) keeps its painting,
+  which was deleted. A name no file can have (`bear?`) is refused with the reason; the window did not open any more. A painting that could not follow its
+  new name is still to save. The command line does not rename a painted species.
+- **Files changed by another program** are asked about again: the list and the preview, which read them all the time, made them pass for known. A painting
+  that cannot be read shows an empty desk and is not replaced without asking; the tile before stayed on the desk.
+- **Numbers typed** and not confirmed are saved. The share shown is that of the look open. "Start from today's look" undone gives the options back too.
+- **Drawing:** a part put down half outside, Outline on a part, a tool's key in the middle of a stroke, a frame copied while a part is held, see-through
+  squares shown smaller as the game shows them. Projects with one or two grounds, or a table without a row, open.
+- The land beside a tile is drawn again in 8 ms after a stroke instead of 35: the files are read once.
+- The tests drive both windows without showing them, end on any error (a window's clock kept them waiting) and leave nothing in the temporary folder.
+
+Checks: `gradlew check` (94 rule tests; 28 new editor checks, which find every bug above in 5.14.2's editors). Both editors opened on a copy of the project, painted,
+saved and drawn into pictures. Not tested: with a real mouse on screen. The game is the same: no file of it changed.
 
 ## M205 — v5.14.2: the game's bugs found by the audit
 
