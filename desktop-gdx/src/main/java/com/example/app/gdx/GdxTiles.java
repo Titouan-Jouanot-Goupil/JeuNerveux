@@ -3,6 +3,7 @@ package com.example.app.gdx;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.example.app.core.Pixels;
+import com.example.app.tile.Groves;
 import com.example.app.tile.Tile;
 import com.example.app.tile.TileDress;
 import com.example.app.tile.TileManager;
@@ -59,6 +60,9 @@ final class GdxTiles {
     /** The view's ground, a tile more on each side (one reads the neighbours of what one draws). */
     private int[] ground = new int[0];
     private int c0, r0, wide;
+    /** What stands on the view's tiles and two more on each side: those just outside reach in, and look at their own neighbours. */
+    private int[] standing = new int[0];
+    private static final int MARGIN = 2;
 
     private int ground(int col, int row) {
         return ground[(row - r0) * wide + col - c0];
@@ -99,12 +103,46 @@ final class GdxTiles {
             for (int row = top; row <= bottom; row++) {
                 for (int col = left; col <= right; col++) {
                     int id = tm.layerTile(col, row, layer);
-                    if (art.dress().height(id) < 0) {      // a wall among the grounds keeps its corners
+                    // A wall among the grounds keeps its corners; trees and rocks come after all this
+                    if (art.dress().height(id) < 0 && !stands(id, layer)) {
                         draw(batch, id, TileDress.choose(art.dress().tile(id), col, row), now, col * ts - camX, row * ts - camY);
                     }
                 }
             }
         }
+        scenery(batch, tm, new int[]{left, top, right, bottom}, camX, camY);
+    }
+
+    /** Is it a tree or a rock on a ground? One with no ground under it fills its square. */
+    private boolean stands(int id, int layer) {
+        return layer > 0 && art.dress().stand(id) != null;
+    }
+
+    /** Trees and rocks over all the rest of the land: those of a tile more on each side reach into the view. */
+    private void scenery(PolygonSpriteBatch batch, TileManager tm, int[] view, int camX, int camY) {
+        int ts = GdxGame.TILE, side = (int) (Groves.SIDE * ts), c = view[0] - MARGIN, r = view[1] - MARGIN, across = view[2] - view[0] + 1 + 2 * MARGIN;
+        int count = across * (view[3] - view[1] + 1 + 2 * MARGIN);
+        if (standing.length < count) {
+            standing = new int[count];
+        }
+        for (int i = 0; i < count; i++) {
+            standing[i] = standingOn(tm, c + i % across, r + i / across);
+        }
+        new Groves(art.dress()).draw((col, row) -> standing[(row - r) * across + col - c], view[0], view[1], view[2], view[3],
+                (id, part, look, col, row) -> batch.draw(art.scenery(id, part, look), Math.round(col * ts) - camX, Math.round(row * ts) - camY, side, side));
+    }
+
+    private int standingOn(TileManager tm, int col, int row) {
+        if (col < 0 || row < 0 || col >= tm.getMaxWorldCol() || row >= tm.getMaxWorldRow()) {
+            return 0;
+        }
+        for (int layer = tm.getLayerCount() - 1; layer > 0; layer--) {
+            int id = tm.layerTile(col, row, layer);
+            if (stands(id, layer)) {
+                return id;
+            }
+        }
+        return 0;
     }
 
     private void readGround(TileManager tm, int left, int top, int right, int bottom) {

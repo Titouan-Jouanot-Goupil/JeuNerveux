@@ -11,6 +11,7 @@ import com.example.app.core.Motion;
 import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
+import com.example.app.tile.Groves;
 import com.example.app.tile.TileDress;
 
 import java.io.IOException;
@@ -360,6 +361,11 @@ final class GdxArt implements Art {
         return tile(3, id, 0, look, frame, own, around);
     }
 
+    /** A tree, a rock or a piece of many, larger than its tile. */
+    TextureRegion scenery(int id, Groves.Part part, int look) {
+        return tile(4, id, part.ordinal(), look, 0, 0, 0);
+    }
+
     private TextureRegion tile(int part, int id, int beside, int look, int frame, int own, int around) {
         long key = ((((((long) part << 8 | id) << 8 | beside) << 4 | look) << 8 | frame) << 8 | own) << 4 | around;
         TextureRegion r = tiles.get(key);
@@ -381,7 +387,8 @@ final class GdxArt implements Art {
             case 0 -> "t|" + id + "|" + look + "|" + frame;
             case 1 -> "m|" + id + "|" + frame;
             case 2 -> "e|" + id + "|" + beside + "|" + look + "|" + frame + "|" + own + "|" + around;
-            default -> "s|" + id + "|" + look + "|" + frame + "|" + own + "|" + around;
+            case 3 -> "s|" + id + "|" + look + "|" + frame + "|" + own + "|" + around;
+            default -> "g|" + id + "|" + beside + "|" + look;
         };
     }
 

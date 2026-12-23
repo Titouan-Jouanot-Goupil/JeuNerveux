@@ -1,12 +1,13 @@
 package com.example.app.creature;
 
 import com.example.app.creature.Gait.Pace;
+import com.example.app.paint.Warp;
 
 /**
  * How the whole body gives with what it does: it rises with each breath, rides its steps, rocks in a gallop, stretches in a leap,
  * throws itself forward to strike. Feet on the ground stay where they are: the lower a part, the less it moves.
  */
-final class Bend {
+final class Bend implements Warp {
 
     private static final double GROUND = 0.965;
 
@@ -43,8 +44,8 @@ final class Bend {
         };
     }
 
-    /** Moves a point of the picture (x, y at i, i + 1). */
-    void move(double[] xy, int i) {
+    @Override
+    public void move(double[] xy, int i) {
         double x = xy[i], y = xy[i + 1];
         double held = flying ? 1 : Math.max(0, Math.min(1, (0.93 - y) / 0.33));
         // Nothing is pushed out of the picture

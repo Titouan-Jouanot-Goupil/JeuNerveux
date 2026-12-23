@@ -1,7 +1,9 @@
-package com.example.app.creature;
+package com.example.app.paint;
+
+import com.example.app.utils.Scatter;
 
 /** The grain of a skin: how many tones lighter or darker each square is, from its place in squares and the picture's size. */
-interface Grain {
+public interface Grain {
 
     Grain NONE = (x, y, n) -> 0;
 
@@ -17,6 +19,18 @@ interface Grain {
         return h < 0.30 ? -1.1 : h > 0.78 ? 0.9 : 0;
     };
 
+    /** Small leaves in heaps, light above and dark between them. */
+    Grain LEAVES = (x, y, n) -> {
+        double[] near = cell(x, y, 3.1);
+        return near[1] - near[0] < 0.55 ? -1.1 : near[2] > 0.72 ? 0.9 : near[2] < 0.15 ? -0.6 : 0;
+    };
+
+    /** Needles, slanting down on both sides. */
+    Grain NEEDLES = (x, y, n) -> {
+        double h = chance((2 * x < n ? x + y : x - y) / 2, y / 2, 13);
+        return h < 0.28 ? -1 : h > 0.82 ? 0.9 : 0;
+    };
+
     /** Curls of wool. */
     Grain WOOL = (x, y, n) -> {
         double[] near = cell(x, y, Math.max(3.2, n / 11.0));
@@ -28,6 +42,12 @@ interface Grain {
 
     /** Rows of feathers, longer than scales. */
     Grain FEATHERS = (x, y, n) -> tiles(x, y, n < 40 ? 3 : n < 90 ? 5 : 7, n < 40 ? 3 : n < 90 ? 4 : 6);
+
+    /** Rough stone: scattered pits and bright grains. */
+    Grain GRIT = (x, y, n) -> {
+        double h = chance(x, y, 19), patch = chance(x / 3, y / 2, 29);
+        return (h < 0.07 ? -0.8 : h > 0.95 ? 0.7 : 0) + (patch < 0.18 ? -0.6 : patch > 0.85 ? 0.5 : 0);
+    };
 
     /** Blocks of stone with dark cracks between them. */
     Grain STONE = (x, y, n) -> {
@@ -99,8 +119,6 @@ interface Grain {
 
     /** Always the same number between 0 and 1 for a place. */
     static double chance(int x, int y, int salt) {
-        int h = x * 374761393 + y * 668265263 + salt * 1442695041;
-        h = (h ^ h >>> 13) * 1274126177;
-        return ((h ^ h >>> 16) & 0xFFFFFF) / (double) 0x1000000;
+        return Scatter.at(x, y, salt);
     }
 }

@@ -1,4 +1,4 @@
-package com.example.app.creature;
+package com.example.app.paint;
 
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -10,12 +10,12 @@ import java.awt.image.BufferedImage;
 import java.util.Arrays;
 
 /**
- * The picture of a creature while it is painted, part over part, the far ones first. Each part is lit from above as if it were
+ * A picture while it is painted, part over part, the far ones first. Each part is lit from above as if it were
  * round, takes the grain of its skin, and leaves a dark seam and a little shade on the parts it covers.
  */
-final class Plate {
+public final class Plate {
 
-    final int n;
+    public final int n;
     private final int[] rgb;
     /** The tone each square was painted with, and which layer painted it (0: nothing yet). */
     private final double[] tone;
@@ -25,14 +25,15 @@ final class Plate {
     private int current = 1;
     /** The colour of the light around the whole creature, or none. */
     private int shine = -1;
+    private boolean lined = true;
     /** How the body gives at this moment, or null; a part held in a hand is turned first. */
-    private final Bend bend;
+    private final Warp bend;
     private AffineTransform turned;
     /** While a thing that must keep its form is drawn (an eye): how far it is moved as a whole. */
     private double[] pinned;
 
     /** @param bend how the whole body gives, or null: everything where it is drawn */
-    Plate(int n, Bend bend) {
+    public Plate(int n, Warp bend) {
         this.n = n;
         this.bend = bend;
         rgb = new int[n * n];
@@ -42,12 +43,12 @@ final class Plate {
     }
 
     /** At least that many squares, as a share of the picture. */
-    double least(double share, double squares) {
+    public double least(double share, double squares) {
         return Math.max(share, squares / n);
     }
 
     /** From now on, marks touch only the parts painted after this. */
-    void fresh() {
+    public void fresh() {
         current++;
     }
 
@@ -62,14 +63,14 @@ final class Plate {
     // ---------------------------------------------------------------- movement
 
     /** Draws something turned around a point, by an angle in radians: forward (to the right at the top) above 0. */
-    void turned(double angle, double x, double y, Runnable drawing) {
+    public void turned(double angle, double x, double y, Runnable drawing) {
         turned = angle == 0 ? null : AffineTransform.getRotateInstance(angle, x, y);
         drawing.run();
         turned = null;
     }
 
     /** Draws something that keeps its form, moved with the body by whole squares: a bent eye would lose some of its few squares. */
-    void pinned(double x, double y, Runnable drawing) {
+    public void pinned(double x, double y, Runnable drawing) {
         double[] at = moved(x, y);
         pinned = new double[]{Math.round((at[0] - x) * n) / (double) n, Math.round((at[1] - y) * n) / (double) n};
         drawing.run();
@@ -117,7 +118,7 @@ final class Plate {
 
     // ---------------------------------------------------------------- parts
 
-    void part(Shape shape, Skin skin) {
+    public void part(Shape shape, Skin skin) {
         boolean[] mask = mask(shape);
         if (skin.fringe() > 0) {
             fringe(mask, skin.fringe());
@@ -268,11 +269,11 @@ final class Plate {
     // ---------------------------------------------------------------- marks
 
     /** Another colour on the parts of this layer, with the light they already have. */
-    void mark(Shape shape, int[] tones) {
+    public void mark(Shape shape, int[] tones) {
         mark(shape, tones, 0);
     }
 
-    void mark(Shape shape, int[] tones, double lift) {
+    public void mark(Shape shape, int[] tones, double lift) {
         boolean[] mask = mask(shape);
         for (int i = 0; i < mask.length; i++) {
             if (mask[i] && layer[i] == current) {
@@ -282,7 +283,7 @@ final class Plate {
     }
 
     /** One square of a plain colour. */
-    void square(double x, double y, int colour) {
+    public void square(double x, double y, int colour) {
         double[] at = moved(x, y);
         int sx = (int) Math.floor(at[0] * n), sy = (int) Math.floor(at[1] * n);
         if (in(sx, sy)) {
@@ -292,7 +293,7 @@ final class Plate {
     }
 
     /** One square of a plain colour, only where the creature is. */
-    void speck(double x, double y, int colour) {
+    public void speck(double x, double y, int colour) {
         double[] at = moved(x, y);
         if (painted((int) Math.floor(at[0] * n), (int) Math.floor(at[1] * n))) {
             square(x, y, colour);
@@ -300,7 +301,7 @@ final class Plate {
     }
 
     /** A plain shape, neither lit nor grained (a glint, a pupil, a flame's heart). */
-    void flat(Shape shape, int colour) {
+    public void flat(Shape shape, int colour) {
         boolean[] mask = mask(shape);
         for (int i = 0; i < mask.length; i++) {
             if (mask[i]) {
@@ -312,7 +313,7 @@ final class Plate {
     }
 
     /** A light around a place, seen where nothing is painted. */
-    void glow(double x, double y, double reach, int colour) {
+    public void glow(double x, double y, double reach, int colour) {
         double[] at = moved(x, y);
         double cx = at[0], cy = at[1];
         // Never cut by the edge of the picture
@@ -327,14 +328,20 @@ final class Plate {
     }
 
     /** The whole creature shines: a light that follows its outline. */
-    void shine(int colour) {
+    public void shine(int colour) {
         shine = colour;
+    }
+
+    /** No line around it: a shade that fades away instead, so that it melts into what lies behind. */
+    public void melt(int shade) {
+        shine = shade;
+        lined = false;
     }
 
     // ---------------------------------------------------------------- the end
 
     /** The picture, with an outline darker than what it runs along, and the lights around it. */
-    BufferedImage image() {
+    public BufferedImage image() {
         BufferedImage out = new BufferedImage(n, n, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
@@ -363,7 +370,7 @@ final class Plate {
     private int outline(int x, int y) {
         int[][] around = {{0, -1}, {-1, 0}, {1, 0}, {0, 1}};
         for (int[] d : around) {
-            if (painted(x + d[0], y + d[1])) {
+            if (lined && painted(x + d[0], y + d[1])) {
                 return 0xFF000000 | Tones.mix(Tones.times(rgb[(y + d[1]) * n + x + d[0]], 0.34), 0x140C20, 0.35);
             }
         }

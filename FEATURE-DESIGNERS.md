@@ -68,6 +68,9 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **Species baked and atlas pages read in parallel**: 21 s to 10 s for the bake, the start as quick as before with 16 pages instead of 6.
 - **Texture pages of 4096 when the card allows**: 26 species on one screen fit one page, 5 draw calls instead of 105.
 - **A number among the designer's options** (`option.4 = stride 0 ...`), and "today's look" brings the game's own options along.
+- **A wood as one mass** (`Groves`): whole trees only where their foot shows, elsewhere leafy pieces moved about by up to 0.2 tile, one more where
+  four meet, no outline but a shade that fades. Pieces never move towards open ground. The decision is in `core`, so tests and a scratch renderer
+  use the same one as the game.
 - **A tile a map still holds cannot be deleted**: the game refuses a map with an unknown tile, and would not start on the title's.
 
 ## What didn't work
@@ -79,6 +82,8 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - A small spider with its eight legs, or legs hanging in front: a tangle, then an elephant. Four legs, knees above the back.
 - A dog's head high on a thin neck: a llama. Lower, thicker neck, shorter snout.
 - White dots of war paint near the shaman's mouth: a monkey's teeth. Thin tail feathers with an eye on the flying phoenix: insect legs.
+- Forests of whole trees, even with others between: rows of round balls. Two crowns a piece: too busy, one is enough.
+- A mesa with one flat top: it looked like ground to walk on. Piled blocks.
 - A squash or a glow the same on both halves of its round: the same picture twice in a row. Uneven halves.
 - A scorpion's tail bent bead by bead for the blow: the beads come apart. A tube under them, and less bend.
 - Wings lowered as far as they rise: cut by the picture's edge. A bird lowers them less.
@@ -87,6 +92,8 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 ## Untested ideas
 - A frame buffer twice as large, so that a square is a whole number of screen dots.
 - A painted creature is stored at its size on screen, 2.25 times the dots of its squares: stored at its squares too, if many are painted.
+- Trees and rocks painted by hand at a tile and a half in the tile painter, joined like the game's own.
+- Creatures half hidden behind the crowns they stand behind: they are drawn over them today, so none is lost from sight.
 - A hit and a death of their own for the species drawn by code (they flash and fade today).
 
 ## Current state
@@ -98,4 +105,6 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - 5.9.0: the shaman, the merchant birds and the phoenix in flight at 32 too, from the same package (`PixelSprites` and `SkyArt` are gone). Left at
   16: the camp hut.
 - 5.10.0: 16 pictures a species and for the shaman (12 for what flies), steps that follow the ground.
+- 5.11.0: trees and rocks at 32 squares a tile, a tile and a half large, joined into woods and ridges. Left at 16: the grounds, the gates, what lies on
+  the ground (flowers, reeds, bones, pebbles, glowing mushrooms) and the camp hut.
 - Neither editor was tried by the user yet.

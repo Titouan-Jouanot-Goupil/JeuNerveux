@@ -1,5 +1,7 @@
 package com.example.app.creature;
 
+import com.example.app.paint.Plate;
+
 import java.util.function.BiConsumer;
 
 /** Four-legged beasts: which family of animals the look words describe, how far its feet swing and who draws it. */

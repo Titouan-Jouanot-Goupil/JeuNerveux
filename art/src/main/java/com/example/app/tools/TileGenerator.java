@@ -1,18 +1,23 @@
 package com.example.app.tools;
 
+import com.example.app.scenery.Scenery;
+
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.Locale;
 import java.util.Random;
 
 /**
- * Dev tool: draws the 16x16 pixel-art tiles added for the zoned adventure map. Ground tiles are opaque; overlay tiles (layer 1)
- * have a transparent background.
+ * Dev tool: draws the tiles' files. Ground tiles are 16x16 and opaque; what lies on them has a transparent background. Trees and rocks
+ * are there as the editors show them, one in its square; the game draws them larger ({@link Scenery}).
  * {@code java -cp art/build/libs/art.jar;<the game jar> com.example.app.tools.TileGenerator src/main/resources/tiles}
  */
 public final class TileGenerator {
 
     private static final int S = 16;
+    /** A tree or a rock in its square: the squares a side of the tile painter. */
+    private static final int ICON = 32;
 
     public static void main(String[] args) throws Exception {
         File dir = new File(args.length > 0 ? args[0] : "src/main/resources/tiles");
@@ -22,11 +27,14 @@ public final class TileGenerator {
         write(dir, "den_floor", ground(0x3E2A22, 0x2E1F19, 0x4E362B, 13));
         write(dir, "flowers", flowers());
         write(dir, "gate", gate());
-        write(dir, "boulder", boulder());
-        write(dir, "pine", pine());
         write(dir, "bones", bones());
         write(dir, "road", ground(0xC98943, 0xA86E33, 0xDDA05A, 19));
         BiomeTiles.writeAll(dir);
+        for (Scenery s : Scenery.values()) {
+            if (s != Scenery.WALL) {        // its file is the wall of the classic maps, which fills its square
+                write(dir, s.name().toLowerCase(Locale.ROOT), s.icon(ICON));
+            }
+        }
         System.out.println("Tiles written to " + dir.getAbsolutePath());
     }
 
@@ -106,51 +114,6 @@ public final class TileGenerator {
         for (int x = 0; x < S; x++) {
             im.setRGB(x, 6, rope);
             im.setRGB(x, 11, rope);
-        }
-        return im;
-    }
-
-    private static BufferedImage boulder() {
-        BufferedImage im = img();
-        for (int y = 0; y < S; y++) {
-            for (int x = 0; x < S; x++) {
-                double dx = (x - 7.5) / 7.2, dy = (y - 9) / 6.0;
-                double d = dx * dx + dy * dy;
-                if (d < 1) {
-                    int c;
-                    if (d > 0.78) {
-                        c = 0x3A3A3A;
-                    } else if (dy < -0.3 && dx < 0.2) {
-                        c = 0xA9A9A9;
-                    } else if (dy > 0.4) {
-                        c = 0x5E5E5E;
-                    } else {
-                        c = 0x808080;
-                    }
-                    im.setRGB(x, y, argb(c));
-                }
-            }
-        }
-        return im;
-    }
-
-    private static BufferedImage pine() {
-        BufferedImage im = img();
-        int dark = argb(0x0F4A22), mid = argb(0x17662E), light = argb(0x2A8A40), trunk = argb(0x5A3A1A);
-        for (int y = 13; y < 16; y++) {
-            im.setRGB(7, y, trunk);
-            im.setRGB(8, y, trunk);
-        }
-        for (int y = 0; y < 14; y++) {
-            int half = 1 + (y % 5) + y / 3;
-            half = Math.min(half, 7);
-            for (int x = 8 - half; x < 8 + half; x++) {
-                if (x < 0 || x >= S) {
-                    continue;
-                }
-                int c = (x == 8 - half || x == 8 + half - 1) ? dark : (x < 7 ? light : mid);
-                im.setRGB(x, y, c);
-            }
         }
         return im;
     }

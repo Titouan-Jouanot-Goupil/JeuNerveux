@@ -1,8 +1,12 @@
 package com.example.app.creature;
 
-import static com.example.app.creature.Shapes.along;
-import static com.example.app.creature.Shapes.poly;
-import static com.example.app.creature.Shapes.tube;
+import static com.example.app.paint.Shapes.along;
+import static com.example.app.paint.Shapes.poly;
+import static com.example.app.paint.Shapes.tube;
+import com.example.app.paint.Grain;
+import com.example.app.paint.Plate;
+import com.example.app.paint.Skin;
+import com.example.app.paint.Tones;
 
 import java.awt.geom.Path2D;
 

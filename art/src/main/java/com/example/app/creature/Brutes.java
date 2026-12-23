@@ -1,9 +1,14 @@
 package com.example.app.creature;
 
-import static com.example.app.creature.Shapes.blob;
-import static com.example.app.creature.Shapes.oval;
-import static com.example.app.creature.Shapes.poly;
-import static com.example.app.creature.Shapes.tube;
+import com.example.app.paint.Grain;
+import com.example.app.paint.Plate;
+import com.example.app.paint.Skin;
+import com.example.app.paint.Tones;
+
+import static com.example.app.paint.Shapes.blob;
+import static com.example.app.paint.Shapes.oval;
+import static com.example.app.paint.Shapes.poly;
+import static com.example.app.paint.Shapes.tube;
 
 /** The big ones on two legs: trolls, ogres, yetis and giants, broad and stooped; golems of stone, bark, crystal and lava. */
 final class Brutes {

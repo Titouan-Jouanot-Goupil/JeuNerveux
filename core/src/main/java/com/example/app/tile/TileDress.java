@@ -23,6 +23,15 @@ public final class TileDress {
         }
     }
 
+    /**
+     * A tree or a rock, drawn larger than its tile by {@link Groves}.
+     *
+     * @param family what grows together
+     * @param looks  how many different ones there are of each part
+     */
+    public record Stand(int family, int looks) {
+    }
+
     /** A border over any ground (tile 0 is the empty one). */
     public static final int ANY = 0;
     private static final List<Look> PLAIN = List.of(new Look(1, 1, 100, 1));
@@ -30,16 +39,21 @@ public final class TileDress {
     /** A tile id is a byte in the island's files. */
     private static final int IDS = 256;
     private final int[] heights = new int[IDS];
+    private final Stand[] stands = new Stand[IDS];
     /** By id, and for the borders by the ground beside; read for every tile of every frame. */
     private final List<List<Look>> tiles = none(IDS), shores = none(IDS), edges = none(IDS * IDS);
 
-    /** A line a fact: {@code height <id> <n>}, {@code tile|shore <id> <frames> <speed> <share> <own>}, {@code edge <id> <beside> ...}. */
+    /**
+     * A line a fact: {@code height <id> <n>}, {@code tile|shore <id> <frames> <speed> <share> <own>}, {@code edge <id> <beside> ...},
+     * {@code stand <id> <family> <looks>}.
+     */
     public TileDress(String text) {
         Arrays.fill(heights, -1);
         for (String line : text.split("\n")) {
             String[] f = line.trim().split(" ");
             switch (f[0]) {
                 case "height" -> heights[Integer.parseInt(f[1])] = Integer.parseInt(f[2]);
+                case "stand" -> stands[Integer.parseInt(f[1])] = new Stand(Integer.parseInt(f[2]), Integer.parseInt(f[3]));
                 case "tile" -> add(tiles, Integer.parseInt(f[1]), f);
                 case "shore" -> add(shores, Integer.parseInt(f[1]), f);
                 case "edge" -> add(edges, Integer.parseInt(f[1]) * IDS + Integer.parseInt(f[2]), f);
@@ -63,6 +77,11 @@ public final class TileDress {
     /** -1: no ground, always drawn as a whole square. */
     public int height(int id) {
         return heights[id];
+    }
+
+    /** Null: a tile drawn in its square. */
+    public Stand stand(int id) {
+        return stands[id];
     }
 
     public List<Look> tile(int id) {

@@ -77,6 +77,30 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M196 | v5.8.0 | Every species drawn again, twice as fine and in more detail | Done |
 | M197 | v5.9.0 | The shaman, the merchant birds and the flying phoenix drawn again too | Done |
 | M198 | v5.10.0 | Sixteen pictures a species, and steps that fit the speed | Done |
+| M199 | v5.11.0 | Trees and rocks drawn again, woods and ridges as one mass | Done |
+
+## M199 — v5.11.0: trees and rocks drawn again, woods and ridges as one mass
+
+The user (2026-12-23), the second half of the message of M198: "also improve the design of rocks and trees to fit the new style : maybe add blurring
+between trees to make forests."
+
+- **13 trees and rocks drawn again** at 32 squares a tile, like the species: leafy trees, pines, snowy pines, dead trees, cactuses, giant mushrooms;
+  boulders, red rock, snowy crags, ice, volcanic glass, basalt columns, crystals. Six different ones of each; a little larger than their tile, their
+  shade on the ground. The Howling Peaks' grey brick walls are crags now.
+- **Many together make one mass.** Inside a wood there are no single trees any more: leafy pieces that overlap and fade into each other, moved about
+  so that no row shows. Whole trees with their trunks stand along the lower edge. Rocks, mushrooms and cactuses do the same.
+- Only the look: where one walks, the island, the maps' colours and the saves are the same.
+- **Editors**: the tile painter and the tile map editor show the new trees and rocks, one in its square. A tree painted by hand shows as painted.
+- The drawing tools of the species moved to a package of their own (`paint`), which the trees and rocks share; the old drawings are gone.
+
+Checks: `gradlew check`: 74 rule tests (4 new, on where the pictures of a wood go; each seen failing on code broken on purpose, and one of them had
+found a missing row at the bottom of the view) and the editors' tests. Six seeded games on 5.10.0 and this version: the same step for step, 675
+fingerprints. The 6 758 pictures of creatures, menus, shaman, birds and phoenix are the same to the pixel as 5.10.0's; only the 12 small tree and rock
+tiles changed, and 169 large ones are new. The same twenty places of the island photographed in both versions, all ten zones, 0 exceptions; hidden
+games in three zones, Endless, the title screen and one from the jar, 0 exceptions of the game's. The land takes 0.03 to 0.05 ms more a frame to draw
+in dense woods, still in one draw call. The build draws all pictures in 8.5 s; a tile saved live, 2.3 s. The tile painter and the tile map editor
+driven off screen on copies of the project, every step passed; a tree painted by hand baked as painted. Not tested: the real window by hand, the frame
+rate of a whole game in the woods (the measures jumped too much from one run to the next to compare), Linux and macOS.
 
 ## M198 — v5.10.0: sixteen pictures a species, and steps that fit the speed
 

@@ -1,10 +1,15 @@
 package com.example.app.creature;
 
-import static com.example.app.creature.Shapes.along;
-import static com.example.app.creature.Shapes.blob;
-import static com.example.app.creature.Shapes.oval;
-import static com.example.app.creature.Shapes.poly;
-import static com.example.app.creature.Shapes.tube;
+import com.example.app.paint.Grain;
+import com.example.app.paint.Plate;
+import com.example.app.paint.Skin;
+import com.example.app.paint.Tones;
+
+import static com.example.app.paint.Shapes.along;
+import static com.example.app.paint.Shapes.blob;
+import static com.example.app.paint.Shapes.oval;
+import static com.example.app.paint.Shapes.poly;
+import static com.example.app.paint.Shapes.tube;
 
 /** Birds of legend: the phoenix, all fire, and griffins, eagles before and lions behind. */
 final class Fabled {

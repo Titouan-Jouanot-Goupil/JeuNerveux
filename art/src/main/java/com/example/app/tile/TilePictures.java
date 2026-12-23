@@ -1,5 +1,6 @@
 package com.example.app.tile;
 
+import com.example.app.scenery.Scenery;
 import com.example.app.utils.FileUtils;
 
 import javax.imageio.ImageIO;
@@ -18,7 +19,7 @@ import java.util.function.BiConsumer;
  * and where two grounds meet its border over a lower one ({@code edges}, {@code <tile>} over any ground, {@code <tile>+<other>}
  * over that one) and what a ground shows along those that cover it ({@code shores}). A border is one picture of 4 x 4 tiles that
  * holds each way four tiles can meet once, as the tile painter makes it: see-through is the ground beside, three colours are the
- * tile's own picture.
+ * tile's own picture. Trees and rocks have larger pictures of their own ({@link Scenery}).
  */
 public final class TilePictures {
 
@@ -58,6 +59,7 @@ public final class TilePictures {
         }
         int height = TileFile.GAME.height(name);
         if (height < 0) {
+            standing(id, name);
             return;
         }
         text.append("height ").append(id).append(' ').append(height).append('\n');
@@ -73,6 +75,25 @@ public final class TilePictures {
                     Painting.of("tiles/edges", name + "+" + TileRegistry.ALL[other].file()), own);
         }
         border("shore " + id, "s|" + id, Painting.of("tiles/shores", name), own);
+    }
+
+    /** A tree or a rock nobody painted: the pictures {@link Groves} lays. A painted one stays in its square, as painted. */
+    private void standing(int id, String name) {
+        Scenery kind = Scenery.of(name);
+        if (kind == null || Painting.of("tiles/painted", name) != null) {
+            return;
+        }
+        text.append("stand ").append(id).append(' ').append(kind.family).append(' ').append(Scenery.LOOKS).append('\n');
+        int side = (int) Math.round(Groves.SIDE * size);
+        add.accept(key(id, Groves.Part.SHADE, 0), kind.shade(side));
+        for (int look = 0; look < Scenery.LOOKS; look++) {
+            add.accept(key(id, Groves.Part.AMID, look), Painting.sized(kind.picture(look, true), side));
+            add.accept(key(id, Groves.Part.WHOLE, look), Painting.sized(kind.picture(look, false), side));
+        }
+    }
+
+    private static String key(int id, Groves.Part part, int look) {
+        return "g|" + id + "|" + part.ordinal() + "|" + look;
     }
 
     /** Is there a lower ground? The lowest one never spreads, whatever border it has. */

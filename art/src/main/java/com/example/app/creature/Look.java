@@ -1,5 +1,7 @@
 package com.example.app.creature;
 
+import com.example.app.paint.Tones;
+
 import java.util.Set;
 
 /**

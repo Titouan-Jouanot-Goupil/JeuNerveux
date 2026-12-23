@@ -30,7 +30,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`; pixel font Press Start 2P (FreeType) |
-| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 16 pages of 1024 x 1024 |
+| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 17 pages of 1024 x 1024 |
 | Music | A chiptune composed in code (`Chiptune`) |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.10.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.11.0.jar
 ```
 
 ### Launch options
@@ -382,7 +382,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.10.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.11.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -422,6 +422,11 @@ deleted and the build fails.
   the middle of a tile to the middle of the next: the lowest ground whole with its shore, then each higher one cut along its border
   (`height.*` in `tiles.properties`). The borders are painted sheets (`tiles/edges`, `tiles/shores`) that `tile.TilePictures` cuts and
   bakes; `tiles.txt` in the atlas tells the looks and frames. Only the look: the rules walk tile by tile.
+- **Trees and rocks** (`tile.Groves`): 13 solid tiles have pictures of a tile and a half, 32 squares a tile (module `art`, package `scenery`), laid
+  over the ground row after row. One whose foot shows is drawn whole; amid others of its family (trees; rocks; cactuses; giant mushrooms) it
+  becomes a piece of one mass, moved about, with one more where four tiles meet, and pieces fade into each other instead of having an outline.
+  A place always looks the same. A tile painted in the tile painter stays in its square, as painted; so does the brick wall of the classic
+  maps, which has no ground under it. The files `tiles/tree.png`... are what the editors show (`tools.TileGenerator` writes them).
 - **New tiles** (`tile.TileFile`): `new.*` lines of `tiles.properties`, ids from 41. `world.WorldShares` gives each its percent of a zone in
   place of tiles of the same kind, after everything else is placed: walking, roads, gates and bosses stay, and so do the saves. Without
   a `zone.*` line the island is the same to the byte.
@@ -532,7 +537,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.10.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.11.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -540,7 +545,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.10.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.11.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -596,7 +601,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.10.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.11.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -616,13 +621,16 @@ foot that slides while it is down. To see them all: `com.example.app.tools.Creat
 
 | Classes | Draw |
 |---|---|
-| `Plate`, `Skin`, `Grain`, `Shapes`, `Tones` | The tools: rounded parts lit from the top left, their grain (fur, wool, scales, feathers, stone, bark...), outline, lights |
+| `Plate`, `Skin`, `Grain`, `Shapes`, `Tones` | The tools (package `paint`, shared with the trees and rocks): rounded parts lit from the top left, their grain (fur, scales, leaves, bark...), outline, lights |
 | `Coat`, `Wings`, `Gear` | What several families wear: eyes, horns, antlers, spines, flames, patterns, crowns; wings; weapons and shields |
 | `Beasts` | Four-legged ones, sent to `Paws`, `Hooves`, `Low`, `Scaly` or `Giants` |
 | `Birds`, `Bugs`, `Crawlers`, `Serpents`, `Slimes`, `Spirits`, `Dragons`, `Fabled` | One family each |
 | `Folk`, `Brutes`, `Sprouts` | On two legs: goblins and people; trolls, giants and golems; mushrooms and cacti |
 | `Shaman`, `Flocks`, `Beat` | The shaman; the merchant birds, in the air and on the ground; a moment of a wing beat, for `Wings` to follow |
 | `Moves`, `Moment`, `Gait`, `Bend` | The animations: how many pictures and how quick; which one; where each foot is; the whole body's sway, stretch or squash |
+
+**Trees and rocks** come from the package `scenery`: `Scenery` lists them (family, shade, who draws), `Trees`, `Rocks` and `Growths` draw 6 whole
+ones and 6 pieces of a mass each. A look differs by its `Dice`, the same throws at each build.
 
 Look words by body (`features` in `creatures.csv`, separated by spaces):
 
@@ -669,7 +677,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.10.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.11.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

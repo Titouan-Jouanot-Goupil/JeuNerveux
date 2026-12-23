@@ -1,5 +1,7 @@
 package com.example.app.creature;
 
+import com.example.app.paint.Plate;
+
 import java.awt.image.BufferedImage;
 import java.util.function.BiConsumer;
 
