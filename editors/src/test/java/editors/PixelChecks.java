@@ -86,8 +86,8 @@ final class PixelChecks {
         Pixels p = picture("ab", "a.");
         same("every square of a colour", p.recolour(A, B, null), "bb", "b.");
         check("lighter stops at white and leaves see-through alone", p.shade(1, null).get(0, 0) == 0xFFFFFFFF && p.shade(1, null).get(1, 1) == 0);
-        Pixels once = p.shadeLine(0, 0, 0, 1, -0.5, Brush.of(0), p);
-        check("one stroke darkens a square once, however often it passes", once.shadeLine(0, 0, 0, 1, -0.5, Brush.of(0), p).equals(once));
+        Pixels once = p.shadeLine(0, 0, 0, 1, -0.5, Brush.of(0), p, Pixels::shaded);
+        check("one stroke darkens a square once, however often it passes", once.shadeLine(0, 0, 0, 1, -0.5, Brush.of(0), p, Pixels::shaded).equals(once));
         check("the most used colour first", p.colours().equals(List.of(A, B)));
         Pixels big = picture("aabb", "aabb", "....", "...a");
         same("shown smaller: a dot is see-through when less than half is painted", big.smooth(2, 2), "ab", "..");

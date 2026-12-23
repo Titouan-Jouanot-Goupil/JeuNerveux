@@ -33,8 +33,9 @@ import java.util.TreeSet;
  * own pixel size: the makers draw on a small canvas and enlarge it 3 times with nearest neighbour, so the atlas keeps the small
  * canvas and the graphics card enlarges it (the same pixels, 9 times less memory). Run by desktop-gdx's {@code bakeAtlas} task:
  * {@code AtlasBake <folder>} writes {@code <folder>/atlas/sprites.txt} (one picture a line: key, page, x, y, width, height,
- * scale), {@code motions.txt} (the painted creatures) and {@code sprites<N>.png}. Facing left is the picture mirrored (checked
- * here); the build fails on any picture the atlas could not give back exactly.
+ * scale), {@code motions.txt} (the painted creatures), {@code tiles.txt} (how the tiles show and meet) and
+ * {@code sprites<N>.png}. Facing left is the picture mirrored (checked here); the build fails on any picture
+ * the atlas could not give back exactly.
  */
 public final class AtlasBake {
     /** Page size of the atlas files (the game packs the pictures it uses into its own texture pages). */
@@ -51,6 +52,8 @@ public final class AtlasBake {
     private int mirrored;
     /** The painted creatures: a line a value, "id name value" (core.Motion). */
     private final StringBuilder motions = new StringBuilder();
+    /** How the tiles show and meet (tile.TileDress). */
+    private final StringBuilder tiles = new StringBuilder();
     /** Pages cut below their last shelf (the species of a live save: small files for the running game to read). */
     private boolean crop;
 
@@ -63,6 +66,13 @@ public final class AtlasBake {
             bake.creatures(Set.of(args[1].split(",")));
             bake.crop = true;
             bake.write(Path.of(args[2], "atlas"));
+            return;
+        }
+        if (args.length == 2 && args[0].equals("--tiles")) {
+            // The same for the tiles (a save in the tile painter)
+            bake.tiles();
+            bake.crop = true;
+            bake.write(Path.of(args[1], "atlas"));
             return;
         }
         bake.creatures(null);
@@ -146,7 +156,7 @@ public final class AtlasBake {
                 }
             }
         }
-        p.text.forEach((k, v) -> motions.append(t.id).append(" ").append(k).append(" ").append(v).append("\n"));
+        p.text().forEach((k, v) -> motions.append(t.id).append(" ").append(k).append(" ").append(v).append("\n"));
     }
 
     private void animal(AnimalType t, int variant, int c, int frame) {
@@ -187,10 +197,11 @@ public final class AtlasBake {
         add("hut", CampHutRenderer.image(), null, 0);
     }
 
-    /** Every tile at the game's tile size (TilePictures, scaled as Swing scales them). */
+    /** Every tile at the game's tile size: its looks, its movement, its borders. */
     private void tiles() {
-        for (int id = 0; id < TileRegistry.ALL.length; id++) {
-            add("t|" + id, Assets.scaled(TilePictures.of(id), TS, TS), null, 0);
+        TilePictures pictures = new TilePictures(TS, (key, image) -> add(key, image, null, 0), tiles);
+        for (int id = 1; id < TileRegistry.ALL.length; id++) {
+            pictures.bake(id);
         }
     }
 
@@ -285,6 +296,7 @@ public final class AtlasBake {
         }
         Files.writeString(dir.resolve("sprites.txt"), index, StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("motions.txt"), motions, StandardCharsets.UTF_8);
+        Files.writeString(dir.resolve("tiles.txt"), tiles, StandardCharsets.UTF_8);
         System.out.printf("[ATLAS] %d pictures (%d checked mirrored), %d pixels, %d pages of %d%n",
                 entries.size(), mirrored, pixels, pages.size(), PAGE);
     }

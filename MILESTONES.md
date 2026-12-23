@@ -72,6 +72,33 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M191 | v5.4.37 | The debug layer of the maps shows the phoenix and the merchants wherever they are | Done |
 | M192 | v5.4.38 | The guards of zones 5 to 10 tuned again: the dragon in about 24 hours | Done |
 | M193 | v5.5.0 | A creature designer, and creatures painted by hand | Done |
+| M194 | v5.6.0 | A tile painter, and grounds that meet in waves | Done |
+
+## M194 — v5.6.0: a tile painter, and grounds that meet in waves
+
+The user (2026-12-23): "Make a tile painter : * We should be able to paint squares to make tiles * We should be able to make variants so that
+the tiles go along with others (today its lines and there is no blurring between tiles and other tiles types, for example a sand tile near a
+water tile should be more stylised than now : around corner it should not be 90° angle, there should be like waves, ...) * Add a way to see the
+tiles we are designing a side from other tiles : sand aside from water". They chose all the extras: automatic wavy borders, several looks a
+tile, moving tiles, new tiles on the island; and soft borders on "All ground".
+
+- **Soft borders in the game**: where two grounds meet, the higher one spreads over the lower one with waves and round corners, on the island,
+  in the arena and behind the title. Water, lava and bog have foam along their shores, and move. Only the look: one walks tile by tile.
+- **The tile painter** (`:editors:tiles`): each tile square by square (up to 32 x 32), four looks mixed by the game, frames, "Make it flow";
+  its border over any ground or over one only, made as waves then changed by hand; its shore; a piece of land beside it, drawn and moving as in
+  the game, where one lays tiles with the mouse.
+- **New tiles without code**: a ground, a decor, something solid or a liquid, and its percent of each zone. It takes the place of tiles of its
+  own kind, so walking, roads, gates, bosses and saves stay (`tiles.properties`, `tile.TileFile`, `world.WorldShares`).
+- **Live**: in the debug game a saved tile shows about 2.5 s later.
+- The balance editor's help said each species is 3 times as strong as the one before; it is 1.6 to 3.9 times, by zone.
+
+Checks: `gradlew check`: 66 rule tests (6 new) and the editors' tests (16 new); the rules' six were seen failing on code broken on
+purpose, and so were two of the editors'. `same.sh` against 5.4.38: six seeded games identical. The island is the same to the last tile;
+with four new tiles in two zones 69,611 places changed and walking or swimming at none. The 2,306 atlas pictures that are no tile are the
+same to the pixel; the atlas goes from 2 to 4 pages. Real game, hidden window: ten zones, the title, the arena and the adventure looked
+at; four live saves in a row, no more texture pages. Drawing the ground takes 0.05 ms a frame instead of 0.03. The painter was driven
+without its window on a copy of the project (paint, border over one ground, new tile, zones, delete). Not tested: the painter with a real
+mouse on screen, other computers.
 
 ## M193 — v5.5.0: a creature designer, and creatures painted by hand
 
@@ -94,8 +121,6 @@ animations, the numbers in the same window, a preview in place; and squares twic
 byte. Six seeded games play the same step for step (`same.sh`). With two test paintings, the five animations were seen in the real game (window hidden); a
 painting saved while the game runs showed 1.7 s later, and the look of before came back once it was deleted. The editor's window was driven and looked at
 without a screen. Not tested: painting by hand with a mouse, a painted creature in a long play session.
-
-## M192 — v5.4.38: the guards of zones 5 to 10 tuned again: the dragon in about 24 hours
 
 ## M192 — v5.4.38: the guards of zones 5 to 10 tuned again, the dragon in about 24 hours
 

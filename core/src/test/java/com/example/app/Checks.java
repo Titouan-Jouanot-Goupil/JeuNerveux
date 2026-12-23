@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.core.Pixels;
+import com.example.app.world.SharesTest;
 
 import java.io.File;
 import java.lang.annotation.ElementType;
@@ -28,7 +29,8 @@ public final class Checks {
 
     private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class,
             CycleTest.class, DiplomacyTest.class, MenuTest.class,
-            ShownTest.class, MotionTest.class, MapTest.class, GrowthTest.class, WorldTest.class, GuardsTest.class, ReplayTest.class};
+            ShownTest.class, MotionTest.class, MapTest.class, GrowthTest.class, WorldTest.class,
+            TileTest.class, SharesTest.class, GuardsTest.class, ReplayTest.class};
 
     private Checks() {
     }
@@ -68,19 +70,19 @@ public final class Checks {
         System.exit(failed.isEmpty() ? 0 : 1);
     }
 
-    static void isTrue(String what, boolean ok) {
+    public static void isTrue(String what, boolean ok) {
         if (!ok) {
             throw new AssertionError(what);
         }
     }
 
-    static void same(String what, Object expected, Object found) {
+    public static void same(String what, Object expected, Object found) {
         if (!expected.equals(found)) {
             throw new AssertionError(what + ": expected " + expected + ", found " + found);
         }
     }
 
-    static void near(String what, double expected, double found, double margin) {
+    public static void near(String what, double expected, double found, double margin) {
         if (Math.abs(expected - found) > margin) {
             throw new AssertionError(what + ": expected " + expected + " +-" + margin + ", found " + found);
         }

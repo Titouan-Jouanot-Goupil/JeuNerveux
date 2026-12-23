@@ -1,6 +1,4 @@
-package editors.creature;
-
-import editors.pixel.Pixels;
+package editors.pixel;
 
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
@@ -23,18 +21,18 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.DefaultListCellRenderer;
 
-/** The creatures to choose from, with their picture; a text narrows them down, and so does "Painted only". */
+/** What the project holds (its creatures, its tiles), each with its picture, to choose one; a text narrows them down, and so does "Painted only". */
 @SuppressWarnings("serial")
-final class SpeciesList extends JPanel {
+public final class PictureList extends JPanel {
 
     private static final int ICON = 36;
 
-    /** A creature of the list: its key, what to write beside its picture, and whether it is painted. */
-    record Item(String key, String text, boolean painted) {
+    /** One of the list: its key, what to write beside its picture, and whether it is painted. */
+    public record Item(String key, String text, boolean painted) {
     }
 
-    /** The picture of a creature, or null. */
-    interface Pictures {
+    /** The picture of one, or null. */
+    public interface Pictures {
         Pixels of(String key);
     }
 
@@ -47,11 +45,12 @@ final class SpeciesList extends JPanel {
     private List<Item> all = List.of();
     private boolean telling;
 
-    SpeciesList(Pictures pictures, Consumer<String> chosen) {
+    /** @param tip what the text narrows down */
+    public PictureList(String tip, Pictures pictures, Consumer<String> chosen) {
         super(new BorderLayout(2, 2));
         this.pictures = pictures;
         JPanel top = new JPanel(new BorderLayout());
-        search.setToolTipText("Shows the creatures with this text in their name or zone");
+        search.setToolTipText(tip);
         search.getDocument().addDocumentListener(new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {
@@ -84,7 +83,7 @@ final class SpeciesList extends JPanel {
         setPreferredSize(new Dimension(230, 600));
     }
 
-    void show(List<Item> items) {
+    public void show(List<Item> items) {
         all = items;
         filter();
     }
@@ -102,8 +101,8 @@ final class SpeciesList extends JPanel {
         }
     }
 
-    /** Marks a creature as the one open, without opening it. */
-    void select(String key) {
+    /** Marks one as open, without opening it. */
+    public void select(String key) {
         telling = true;
         for (int i = 0; i < model.size(); i++) {
             if (model.get(i).key.equals(key)) {
@@ -114,8 +113,8 @@ final class SpeciesList extends JPanel {
         telling = false;
     }
 
-    /** A creature looks different now (null: all of them). */
-    void redraw(String key) {
+    /** One looks different now (null: all of them). */
+    public void redraw(String key) {
         if (key == null) {
             icons.clear();
         } else {

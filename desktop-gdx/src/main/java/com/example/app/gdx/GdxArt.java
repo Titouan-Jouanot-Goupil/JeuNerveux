@@ -5,11 +5,13 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.LongMap;
 import com.example.app.core.Art;
 import com.example.app.core.Motion;
 import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
+import com.example.app.tile.TileDress;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -49,7 +51,11 @@ final class GdxArt implements Art {
     private final Sprite[][][] flying = new Sprite[4][Art.GLIDE + 1][2], ground = new Sprite[4][4][2];
     private final Sprite[][] phoenix = new Sprite[Art.PHOENIX_GLIDE + 1][2];
     private Sprite hut;
-    private final TextureRegion[] tiles;
+    /** How the tiles show and meet, and their pictures by {@link #tileName}. */
+    private TileDress dress;
+    private final LongMap<TextureRegion> tiles = new LongMap<>();
+    /** The files of the tiles' last live bake, let go at the next one (0: none yet). */
+    private int tileFiles, tileFilesEnd;
     private final Set<String> missed = new HashSet<>();
     // Pictures of pixels (the minimap's): opaque or not, and the big ones in their own texture
     private final Map<Sprite, Boolean> opaque = new IdentityHashMap<>();
@@ -65,7 +71,7 @@ final class GdxArt implements Art {
         for (int i = 0; i < count; i++) {
             files.add(new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png")));
         }
-        tiles = new TextureRegion[(int) atlas.keySet().stream().filter(k -> k.startsWith("t|")).count()];
+        dress = new TileDress(Gdx.files.classpath("atlas/tiles.txt").readString("UTF-8"));
     }
 
     /** The index of an atlas: a picture a line. Gives how many page files it names. */
@@ -96,8 +102,8 @@ final class GdxArt implements Art {
         values.forEach((id, v) -> into.put(id, new Motion(v)));
     }
 
-    /** Pictures of some species baked again (a live save of creatures.csv), read off the game thread. */
-    private record Loaded(Map<String, Entry> entries, Map<String, Motion> motions, List<Pixmap> files) {
+    /** Pictures of some species, or of the tiles, baked again (a live save), read off the game thread; the tiles' text or an empty one. */
+    private record Loaded(Map<String, Entry> entries, Map<String, Motion> motions, String tiles, List<Pixmap> files) {
     }
 
     @Override
@@ -111,7 +117,7 @@ final class GdxArt implements Art {
             // Decoding a picture touches no graphics card: done here, not between two frames
             read.add(new Pixmap(new FileHandle(dir.resolve("sprites" + i + ".png").toFile())));
         }
-        return new Loaded(entries, moves, read);
+        return new Loaded(entries, moves, Files.readString(dir.resolve("tiles.txt"), StandardCharsets.UTF_8), read);
     }
 
     @Override
@@ -131,6 +137,34 @@ final class GdxArt implements Art {
             atlas.put(me.getKey(), new Entry(first + e.page, e.x, e.y, e.w, e.h, e.scale));
         }
         motions.putAll(l.motions);
+        if (!l.tiles.isEmpty()) {
+            dress = new TileDress(l.tiles);
+            redrawTiles(first);
+        }
+    }
+
+    /** The tiles in use take their new pictures where they are in the texture pages, so save after save takes no more memory. */
+    private void redrawTiles(int first) {
+        LongMap.Entries<TextureRegion> all = new LongMap.Entries<>(tiles);
+        while (all.hasNext()) {
+            LongMap.Entry<TextureRegion> t = all.next();
+            Entry e = atlas.get(tileName(t.key));
+            TextureRegion r = t.value;
+            if (e != null && Math.abs(r.getRegionWidth()) == e.w && Math.abs(r.getRegionHeight()) == e.h) {
+                Pixmap pm = pixmap(e);
+                Texture page = r.getTexture();
+                int x = Math.round(Math.min(r.getU(), r.getU2()) * page.getWidth()), y = Math.round(Math.min(r.getV(), r.getV2()) * page.getHeight());
+                page.draw(pm, x, y);
+                pm.dispose();
+            } else {
+                all.remove();
+            }
+        }
+        for (int i = tileFiles; i > 0 && i < tileFilesEnd; i++) {
+            files.get(i).dispose();
+        }
+        tileFiles = first;
+        tileFilesEnd = files.size();
     }
 
     /** The makers' canvas for a creature of px pixels (PixelSprites.animal, AtlasBake.canvas). */
@@ -138,12 +172,17 @@ final class GdxArt implements Art {
         return Math.max(8, Math.round(px / 3f));
     }
 
-    /** The atlas picture copied into the texture pages, flipped for the view's downward y. */
-    private TextureRegion region(Entry e) {
-        Pixmap file = files.get(e.page);
+    /** The picture of an atlas file, alone. */
+    private Pixmap pixmap(Entry e) {
         Pixmap pm = new Pixmap(e.w, e.h, Pixmap.Format.RGBA8888);
         pm.setBlending(Pixmap.Blending.None);
-        pm.drawPixmap(file, 0, 0, e.x, e.y, e.w, e.h);
+        pm.drawPixmap(files.get(e.page), 0, 0, e.x, e.y, e.w, e.h);
+        return pm;
+    }
+
+    /** The atlas picture copied into the texture pages, flipped for the view's downward y. */
+    private TextureRegion region(Entry e) {
+        Pixmap pm = pixmap(e);
         TextureRegion r = pages.add(pm);
         pm.dispose();
         placed++;
@@ -280,22 +319,53 @@ final class GdxArt implements Art {
         return hut;
     }
 
-    /** A tile's picture (drawn at the tile size: the atlas keeps it at its own pixel size). */
-    TextureRegion tile(int id) {
-        TextureRegion r = tiles[id];
+    TileDress dress() {
+        return dress;
+    }
+
+    /** A look of a tile, at one of its frames. */
+    TextureRegion tile(int id, int look, int frame) {
+        return tile(0, id, 0, look, frame, 0, 0);
+    }
+
+    /** A ground between four of its own tiles. */
+    TextureRegion middle(int id, int frame) {
+        return tile(1, id, 0, 0, frame, 0, 0);
+    }
+
+    /** A corner of a tile's border over another ground (TileDress.ANY: over any). */
+    TextureRegion edge(int id, int beside, int look, int frame, int own, int around) {
+        return tile(2, id, beside, look, frame, own, around);
+    }
+
+    /** A corner of what a ground shows along those that cover it. */
+    TextureRegion shore(int id, int look, int frame, int own, int around) {
+        return tile(3, id, 0, look, frame, own, around);
+    }
+
+    private TextureRegion tile(int part, int id, int beside, int look, int frame, int own, int around) {
+        long key = ((((((long) part << 8 | id) << 8 | beside) << 4 | look) << 8 | frame) << 8 | own) << 4 | around;
+        TextureRegion r = tiles.get(key);
         if (r == null) {
-            Entry e = atlas.get("t|" + id);
+            Entry e = atlas.get(tileName(key));
             if (e == null) {
-                throw new IllegalStateException("not in the sprite atlas: tile " + id);
+                throw new IllegalStateException("not in the sprite atlas: " + tileName(key));
             }
             r = region(e);
-            tiles[id] = r;
+            tiles.put(key, r);
         }
         return r;
     }
 
-    int tileCount() {
-        return tiles.length;
+    /** The atlas name (AtlasBake, TilePictures) of a tile's picture. */
+    private static String tileName(long key) {
+        long around = key & 15, own = key >> 4 & 255, frame = key >> 12 & 255, look = key >> 20 & 15, beside = key >> 24 & 255, id = key >> 32 & 255;
+        return switch ((int) (key >> 40)) {
+            case 0 -> "t|" + id + "|" + look + "|" + frame;
+            case 1 -> "m|" + id + "|" + frame;
+            case 2 -> "e|" + id + "|" + beside + "|" + look + "|" + frame + "|" + own + "|" + around;
+            default -> "s|" + id + "|" + look + "|" + frame + "|" + own + "|" + around;
+        };
     }
 
     @Override
@@ -350,7 +420,9 @@ final class GdxArt implements Art {
 
     void dispose() {
         for (Pixmap p : files) {
-            p.dispose();
+            if (!p.isDisposed()) {
+                p.dispose();
+            }
         }
     }
 }

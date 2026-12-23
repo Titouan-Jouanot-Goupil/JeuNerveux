@@ -2,6 +2,7 @@ package editors;
 
 import editors.common.OpenFiles;
 import editors.settings.SettingsChecks;
+import editors.tile.TileChecks;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -44,6 +45,7 @@ public final class EditorChecks {
         check("a file never opened here is not asked about", !OpenFiles.changedOutside(Path.of("other.txt")));
         SettingsChecks.run();
         PixelChecks.run();
+        TileChecks.run();
         System.out.println(failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }

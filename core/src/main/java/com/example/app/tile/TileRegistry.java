@@ -1,15 +1,19 @@
 package com.example.app.tile;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Every tile of the game in id order: image file, minimap color class, whether it blocks walkers,
- * whether it is a liquid (flyers cross it) and its color on the overview / world map.
+ * whether it is a liquid (flyers cross it) and its color on the overview / world map. The tiles made in the tile painter
+ * ({@link TileFile}) come after those drawn by code.
  */
 public final class TileRegistry {
 
     public record Def(String file, int colorNum, boolean solid, boolean liquid, int overview) {
     }
 
-    public static final Def[] ALL = {
+    private static final Def[] DRAWN = {
             new Def("transparent", Tile.TRANSPARENT, false, false, 0x000000),   // 0
             new Def("grass", Tile.GREEN, false, false, 0x2E9A35),               // 1
             new Def("wall", Tile.GRAY, true, false, 0x6A6A6A),                  // 2
@@ -53,7 +57,46 @@ public final class TileRegistry {
             new Def("pebbles", Tile.GRAY, false, false, 0x7A7468),              // 40
     };
 
+    public static final Def[] ALL = with(TileFile.GAME.made());
+
     private TileRegistry() {
+    }
+
+    /** The drawn tiles, then the made ones at their ids; an id nobody has is an empty tile. */
+    static Def[] with(List<TileFile.Made> made) {
+        List<Def> all = new ArrayList<>(List.of(DRAWN));
+        for (TileFile.Made m : made) {
+            if (m.id() < all.size() || m.id() > 255 || all.stream().anyMatch(d -> d.file().equals(m.name()))) {
+                System.out.println("[TILES] the tile " + m.name() + " is left out: its number " + m.id() + " or its name is taken");
+                continue;
+            }
+            while (all.size() < m.id()) {
+                all.add(DRAWN[0]);
+            }
+            all.add(switch (m.kind()) {
+                case GROUND -> new Def(m.name(), Tile.BROWN, false, false, m.colour());
+                case DECOR -> new Def(m.name(), Tile.GREEN, false, false, m.colour());
+                case SOLID -> new Def(m.name(), Tile.GRAY, true, false, m.colour());
+                case LIQUID -> new Def(m.name(), Tile.BLUE, true, true, m.colour());
+            });
+        }
+        return all.toArray(new Def[0]);
+    }
+
+    /** The id of a tile by its name, -1 when there is none. */
+    public static int byName(String name) {
+        for (int id = 1; id < ALL.length; id++) {
+            if (ALL[id].file().equals(name)) {
+                return id;
+            }
+        }
+        return -1;
+    }
+
+    public static TileFile.Kind kind(int id) {
+        Def d = ALL[id];
+        return d.liquid() ? TileFile.Kind.LIQUID : d.solid() ? TileFile.Kind.SOLID
+                : TileFile.GAME.height(d.file()) >= 0 ? TileFile.Kind.GROUND : TileFile.Kind.DECOR;
     }
 
     public static boolean isSolid(int id) {

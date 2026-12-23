@@ -2,8 +2,9 @@
 
 ## Species (the Species tab, creatures.csv)
 - One row is one species. Its first zone (the **zones** column: 0 = Whisper Meadow ... 9 = Dragon's Maw) puts it on
-  the game's **ladder**. Inside a zone, keep the rows **from the weakest to the strongest**: each row is about 3 times
-  as strong as the row above it, and a zone's weakest species 3 times as strong as the strongest of the zone before.
+  the game's **ladder**. Inside a zone, keep the rows **from the weakest to the strongest**: each row is stronger
+  than the row above it by the zone's step (1.6 times in the first zone, 3.9 in the last), and a zone's weakest species by the
+  same step than the strongest of the zone before.
   Moving a row moves its strength.
 - Health and damage are not in the table: the ladder gives them. The **role** only shapes them (more health or more
   damage); every role has the same power on the same rung.

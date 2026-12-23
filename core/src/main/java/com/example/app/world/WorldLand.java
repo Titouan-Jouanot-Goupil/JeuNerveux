@@ -88,7 +88,7 @@ final class WorldLand {
         return c > 0 && r > 0 && c < cols - 1 && r < rows - 1;
     }
 
-    private double hash(int x, int y, int salt) {
+    double hash(int x, int y, int salt) {
         long h = seed * 0x9E3779B97F4A7C15L + x * 0x632BE59BD9B4E019L + y * 0x85157AF5L + salt * 0x27D4EB2FL;
         h ^= (h >>> 31);
         h *= 0xBF58476D1CE4E5B9L;
@@ -106,7 +106,7 @@ final class WorldLand {
         return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy;
     }
 
-    private double fractal(int c, int r, double s, int salt) {
+    double fractal(int c, int r, double s, int salt) {
         return noise(c * s, r * s, salt) * 0.65 + noise(c * s * 2.3, r * s * 2.3, salt + 50) * 0.35;
     }
 
@@ -301,6 +301,12 @@ final class WorldLand {
 
     boolean walkableClosed(int i) {
         return !TileRegistry.isSolid(ground[i] & 255) && !TileRegistry.isSolid(decor[i] & 255) && obstacle[i] == 0;
+    }
+
+    /** The biome's own ground: no shore, no floor laid for a lair. */
+    boolean plain(int i) {
+        Biome b = STYLE[tbiome[i]];
+        return (ground[i] & 255) == b.ground() || (ground[i] & 255) == b.alt();
     }
 
     int[] nearestWalkable(double c0, double r0, int zone, boolean preferRoad) {

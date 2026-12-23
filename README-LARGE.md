@@ -30,7 +30,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`; pixel font Press Start 2P (FreeType) |
-| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 2 pages of 1024 x 1024 |
+| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 4 pages of 1024 x 1024 |
 | Music | A chiptune composed in code (`Chiptune`) |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.5.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.6.0.jar
 ```
 
 ### Launch options
@@ -381,7 +381,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.5.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.6.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -391,7 +391,7 @@ the world it builds (1 pixel = 3 tiles).
 ### Classic maps
 
 The title screen and the Endless arena use a text format: one line a row, tiles separated by spaces, each tile
-`layer0:layer1:layer2` (ids in `tile/Tiles`, properties in `tile/TileRegistry`: 41 tiles). The tile map editor edits them in
+`layer0:layer1:layer2` (ids in `tile/Tiles`, properties in `tile/TileRegistry`: 41 tiles, and those of `tiles.properties`). The tile map editor edits them in
 `src/main/resources/maps/`; a map of the same name in `<user home>/.myapp/jeuNerveux/maps/` takes priority.
 
 ## Architecture
@@ -415,6 +415,13 @@ deleted and the build fails.
 - A creature painted by hand (`entities/painted/<id>.png` and `<id>.properties`, `game.PaintedCreature`) replaces the one drawn by code. Its
   32 squares a tile are blended down to each size on screen; `core.Motion` says which picture shows (attack, else hit, else walk, else
   rest; the death where it fell). The atlas carries the animations in `motions.txt`.
+- **The ground** (`tile.TileDress`, `GdxTiles`): each tile whole, then a picture laid over every corner where different grounds meet, from
+  the middle of a tile to the middle of the next: the lowest ground whole with its shore, then each higher one cut along its border
+  (`height.*` in `tiles.properties`). The borders are painted sheets (`tiles/edges`, `tiles/shores`) that `tile.TilePictures` cuts and
+  bakes; `tiles.txt` in the atlas tells the looks and frames. Only the look: the rules walk tile by tile.
+- **New tiles** (`tile.TileFile`): `new.*` lines of `tiles.properties`, ids from 41. `world.WorldShares` gives each its percent of a zone in
+  place of tiles of the same kind, after everything else is placed: walking, roads, gates and bosses stay, and so do the saves. Without
+  a `zone.*` line the island is the same to the byte.
 - Every picture comes from the sprite atlas baked at build time, small and enlarged 3 times by the graphics card. libGDX draws a
   whole frame, HUD included, in about 5 draw calls.
 - The game runs in fixed steps of 1/60 s; with a seed a run replays exactly at any speed.
@@ -489,6 +496,7 @@ editor, reusable in other projects. A project says what an editor edits in a `.p
 | Balance | `creatures.csv` as a table, `balance.properties` (packs, elites, Endless waves) | `.\gradlew.bat :editors:balance` |
 | Tile maps | The title screen's and the arena's maps | `.\gradlew.bat :editors:tileMaps` |
 | Creatures | Each species painted square by square, its animations, its numbers, new species: `entities/painted/`, `creatures.csv` | `.\gradlew.bat :editors:creatures` |
+| Tiles | Each tile painted square by square, its looks and movement, its borders and shores, new tiles and their zones: `tiles/`, `tiles.properties` | `.\gradlew.bat :editors:tiles` |
 
 - **Play** saves, then starts the debug game on what is being edited; later saves show in it live.
 - **Help** (F1) explains the editor and what the game expects. JeuNerveux's part is `editors/configs/help/*.md`: keep it in step
@@ -509,6 +517,7 @@ read leaves the game as it is, and the console says why (`[LIVE] ...`). A player
 | `balance.properties` | The next pack, elite draw or wave uses the new numbers |
 | `creatures.csv` | A changed species keeps its creatures and heroes, rescaled; the ladder is laid out again. New looks are baked in a separate process and swapped in about half a second later. New or removed species: at the next start. A table with a wrong row is refused whole |
 | `entities/painted/*` | The painted creature shows its new pictures and animations about two seconds later; its painting taken away, it goes back to the look drawn by code |
+| `tiles/painted/*`, `tiles/edges/*`, `tiles/shores/*`, `tiles.properties` | The tiles and their borders show their new pictures about two seconds later. A new tile and the shares of the zones: at the next start |
 | `maps/*` | The map on screen is swapped; creatures standing on a new wall move to the nearest free tile |
 | `maps/world.png` | The island is built again in the background (2-3 s), then the run goes on there. The save then belongs to the new island: explored map kept, side gates closed again |
 
@@ -519,7 +528,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.5.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.6.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -527,7 +536,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.5.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.6.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -583,7 +592,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.5.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.6.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -618,7 +627,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.5.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.6.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

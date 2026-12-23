@@ -132,7 +132,8 @@ public class TileManager {
                 && !TileRegistry.isSolid(layerTile(col, row, 2)));
     }
 
-    private int layerTile(int col, int row, int layer) {
+    /** The tile at a place of the map, on one of its layers. */
+    public int layerTile(int col, int row, int layer) {
         if (regions != null) {
             return regions.get(col, row, layer);
         }

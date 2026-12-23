@@ -1,6 +1,7 @@
 package com.example.app.world;
 
 import com.example.app.core.Pixels;
+import com.example.app.tile.TileFile;
 import com.example.app.tile.Tiles;
 import com.example.app.utils.FileUtils;
 
@@ -71,7 +72,7 @@ public final class WorldStore {
     }
 
     private static String pictureHash(byte[] bytes) {
-        return hash(bytes, String.valueOf(WorldBuilder.VERSION).getBytes());
+        return hash(bytes, (WorldBuilder.VERSION + TileFile.GAME.island()).getBytes());
     }
 
     /** Layout id: the picture and the last builder version that changed the layout (the world id of older saves). */

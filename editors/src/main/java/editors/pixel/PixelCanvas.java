@@ -58,6 +58,14 @@ public final class PixelCanvas extends ZoomView {
     public Consumer<BufferedImage> dress = i -> {
     };
 
+    /** What lies behind the picture, shown through its empty squares (null: a chequered board). */
+    public BufferedImage under;
+    /** More marks over the picture, in squares (null: none); a line every so many squares helps to count. */
+    public Consumer<Graphics2D> marks;
+    public int gridStep = 8;
+    /** A colour made lighter or darker: one with a meaning of its own may change otherwise. */
+    public Pixels.Shade shade = Pixels::shaded;
+
     private Pixels picture = Pixels.empty(16, 16), before;
     private BufferedImage shown;
     private Rectangle selection;
@@ -96,7 +104,8 @@ public final class PixelCanvas extends ZoomView {
         return picture;
     }
 
-    private void refresh() {
+    /** Draws the picture again, after what dresses it changed. */
+    public void refresh() {
         shown = (lifted == null ? picture : picture.paste(lifted, liftedAt.x, liftedAt.y)).image();
         dress.accept(shown);
         repaint();
@@ -246,8 +255,8 @@ public final class PixelCanvas extends ZoomView {
 
     private void stroke(Point p) {
         Pixels next = switch (tool) {
-            case LIGHTEN -> picture.shadeLine(last.x, last.y, p.x, p.y, SHADE, brush(), before);
-            case DARKEN -> picture.shadeLine(last.x, last.y, p.x, p.y, -SHADE, brush(), before);
+            case LIGHTEN -> picture.shadeLine(last.x, last.y, p.x, p.y, SHADE, brush(), before, shade);
+            case DARKEN -> picture.shadeLine(last.x, last.y, p.x, p.y, -SHADE, brush(), before, shade);
             default -> picture.line(last.x, last.y, p.x, p.y, brush());
         };
         last = p;
@@ -313,7 +322,10 @@ public final class PixelCanvas extends ZoomView {
         AffineTransform at = view();
         Graphics2D p = (Graphics2D) g.create();
         p.transform(at);
-        for (int y = 0; y < picture.h; y += 4) {
+        if (under != null) {
+            p.drawImage(under, 0, 0, picture.w, picture.h, null);
+        }
+        for (int y = 0; under == null && y < picture.h; y += 4) {
             for (int x = 0; x < picture.w; x += 4) {
                 p.setColor((x + y) / 4 % 2 == 0 ? CHECK_A : CHECK_B);
                 p.fillRect(x, y, Math.min(4, picture.w - x), Math.min(4, picture.h - y));
@@ -331,7 +343,7 @@ public final class PixelCanvas extends ZoomView {
         p.dispose();
         if (showGrid && scale() >= 6) {
             grid(g, GRID, 1);
-            grid(g, TILE_GRID, 8);
+            grid(g, TILE_GRID, gridStep);
         }
         g.dispose();
     }
@@ -343,6 +355,9 @@ public final class PixelCanvas extends ZoomView {
         p.setColor(GUIDE);
         if (guide >= 0) {
             p.draw(new Line2D.Double(0, picture.h * guide, picture.w, picture.h * guide));
+        }
+        if (marks != null) {
+            marks.accept(p);
         }
         if (mirrorX) {
             p.draw(new Line2D.Double(picture.w / 2.0, 0, picture.w / 2.0, picture.h));

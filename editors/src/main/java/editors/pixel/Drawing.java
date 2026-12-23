@@ -90,6 +90,11 @@ public record Drawing(int w, int h, List<Strip> strips) {
         return strips.stream().mapToInt(s -> s.frames.size()).sum();
     }
 
+    /** No see-through square anywhere. */
+    public boolean full() {
+        return strips.stream().allMatch(s -> s.frames.stream().allMatch(Pixels::full));
+    }
+
     public boolean blank() {
         return strips.stream().allMatch(s -> s.frames.stream().allMatch(Pixels::blank));
     }

@@ -1,6 +1,7 @@
 package com.example.app.world;
 
 import com.example.app.core.Pixels;
+import com.example.app.tile.TileFile;
 
 import java.io.File;
 import java.io.IOException;
@@ -111,6 +112,7 @@ public final class WorldBuilder {
         sites.placeEliteSpots();
         sites.writeRoadWaypoints();
         land.thinForest(info);
+        new WorldShares(land, report).take(TileFile.GAME.shares());
         land.reportCover();
         WorldStore.save(info, land.ground, land.decor, land.obstacle, land.tzone);
         progress.step("Done", 1.0);

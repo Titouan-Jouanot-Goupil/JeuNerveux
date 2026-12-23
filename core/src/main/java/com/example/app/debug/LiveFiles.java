@@ -8,6 +8,7 @@ import com.example.app.game.EndlessMode;
 import com.example.app.game.TitleMode;
 import com.example.app.game.World;
 import com.example.app.screen.App;
+import com.example.app.tile.TileFile;
 import com.example.app.tile.TileManager;
 import com.example.app.tile.TileMap;
 import com.example.app.utils.FileUtils;
@@ -207,6 +208,7 @@ public final class LiveFiles {
             watch("creatures.csv", creatures, AnimalType::parseLive, (rows, w) -> LiveArt.bake(AnimalType.reload(rows, w), creatures));
             watchPainted(creatures);
         }
+        watchTiles();
         // The tile map editor: the classic maps: the one on screen swapped at once, the others when they next open
         Path maps = project("jn.maps", "maps");
         if (maps != null && Files.isDirectory(maps)) {
@@ -258,6 +260,14 @@ public final class LiveFiles {
             watch("entities/painted", folder, f -> known.changed(), (types, w) -> LiveArt.bake(types, creatures));
         } catch (IOException e) {
             System.out.println("[LIVE] " + folder + ": cannot be listed (" + e.getMessage() + ")");
+        }
+    }
+
+    /** The tile painter: the painted tiles and their borders, baked again together; a new tile comes with the next start. */
+    private static void watchTiles() {
+        Path resources = FileUtils.projectResources();
+        for (String name : resources == null ? List.<String>of() : List.of("tiles/painted", "tiles/edges", "tiles/shores", TileFile.FILE)) {
+            watch(name, resources.resolve(name), f -> f, (f, w) -> LiveArt.bakeTiles());
         }
     }
 

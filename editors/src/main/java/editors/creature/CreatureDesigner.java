@@ -4,19 +4,18 @@ import editors.common.EditorConfig;
 import editors.common.Help;
 import editors.common.OpenFiles;
 import editors.common.Play;
+import editors.pixel.Desk;
 import editors.pixel.Drawing;
 import editors.pixel.Painter;
+import editors.pixel.PictureList;
 import editors.pixel.Pixels;
 import editors.pixel.Sheet;
 import editors.table.Table;
 
-import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
-import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -24,18 +23,11 @@ import javax.swing.JPanel;
 import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JToolBar;
-import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.WindowConstants;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
-import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -69,7 +61,7 @@ public final class CreatureDesigner {
     private final JLabel status = new JLabel(" ");
     private final JTabbedPane tabs = new JTabbedPane();
     private final Painter painter;
-    private final SpeciesList list;
+    private final PictureList list;
     private final Numbers numbers;
     private final Preview preview;
     private Table.Row row;
@@ -80,26 +72,7 @@ public final class CreatureDesigner {
     private final Timer lookSoon = new Timer(700, e -> lookIfRight());
 
     public static void main(String[] args) throws Exception {
-        String cfg = args.length > 0 ? args[0] : choose();
-        if (cfg == null) {
-            return;
-        }
-        EditorConfig c = EditorConfig.load(Path.of(cfg));
-        SwingUtilities.invokeLater(() -> {
-            try {
-                new CreatureDesigner(c).open();
-            } catch (Exception e) {
-                JOptionPane.showMessageDialog(null, e.getMessage(), "Creature designer", JOptionPane.ERROR_MESSAGE);
-                System.exit(1);
-            }
-        });
-    }
-
-    private static String choose() {
-        JFileChooser ch = new JFileChooser(new File("."));
-        ch.setDialogTitle("Creature designer: choose a config");
-        ch.setFileFilter(new FileNameExtensionFilter("Editor config (.properties)", "properties"));
-        return ch.showOpenDialog(null) == JFileChooser.APPROVE_OPTION ? ch.getSelectedFile().getPath() : null;
+        Desk.start(args, "Creature designer", config -> new CreatureDesigner(config).open());
     }
 
     CreatureDesigner(EditorConfig config) throws IOException {
@@ -116,7 +89,7 @@ public final class CreatureDesigner {
         lookSoon.setRepeats(false);
         painter = new Painter(titles, this::changed, status::setText);
         painter.canvas().guide = Double.parseDouble(config.get("feet", "-1"));
-        list = new SpeciesList(this::picture, this::choose);
+        list = new PictureList("Shows the creatures with this text in their name or zone", this::picture, this::choose);
         numbers = new Numbers(this::numberChanged);
         String[] order = config.get("order", "").split("\\|", 3);
         if (order.length == 3) {
@@ -147,22 +120,13 @@ public final class CreatureDesigner {
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         frame.getContentPane().add(status, BorderLayout.SOUTH);
         painter.keys(frame.getRootPane());
-        key("ctrl S", this::save);
-        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
-        frame.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosing(WindowEvent e) {
-                if (keepChanges()) {
-                    frame.dispose();
-                    System.exit(0);
-                }
-            }
-        });
+        Desk.key(frame, "ctrl S", this::save);
+        Desk.closes(frame, this::keepChanges);
         frame.setSize(1560, 960);
         frame.setLocationRelativeTo(null);
         items();
         show(table.rows.getFirst());
-        if (!Boolean.getBoolean("editors.offscreen")) {
+        if (!Desk.offscreen()) {
             frame.setVisible(true);
             SwingUtilities.invokeLater(painter.canvas()::fit);
             look(List.of());
@@ -172,20 +136,20 @@ public final class CreatureDesigner {
     private JToolBar bar() {
         JToolBar bar = new JToolBar();
         bar.setFloatable(false);
-        bar.add(button("Save", "Saves the painting and the numbers (Ctrl+S)", this::save));
+        bar.add(Desk.button("Save", "Saves the painting and the numbers (Ctrl+S)", this::save));
         bar.addSeparator();
-        bar.add(button("Undo", "Takes the last change of the painting back (Ctrl+Z)", painter::undo));
-        bar.add(button("Redo", "Does it again (Ctrl+Y)", painter::redo));
+        bar.add(Desk.button("Undo", "Takes the last change of the painting back (Ctrl+Z)", painter::undo));
+        bar.add(Desk.button("Redo", "Does it again (Ctrl+Y)", painter::redo));
         bar.addSeparator();
-        bar.add(button("New creature", "A new creature, with the numbers of the one open to start from", this::create));
+        bar.add(Desk.button("New creature", "A new creature, with the numbers of the one open to start from", this::create));
         if (looks.configured()) {
-            bar.add(button("Start from today's look", "Paints over the squares the game shows now", () -> start(false)));
-            bar.add(button("... drawn finer", "The same creature drawn again by the game with twice the squares", () -> start(true)));
+            bar.add(Desk.button("Start from today's look", "Paints over the squares the game shows now", () -> start(false)));
+            bar.add(Desk.button("... drawn finer", "The same creature drawn again by the game with twice the squares", () -> start(true)));
         }
-        bar.add(button("Remove the painting", "The game draws this creature its own way again", this::unpaint));
+        bar.add(Desk.button("Remove the painting", "The game draws this creature its own way again", this::unpaint));
         if (Play.configured(config)) {
             bar.addSeparator();
-            bar.add(button("Play", "Saves, then starts the game", () -> {
+            bar.add(Desk.button("Play", "Saves, then starts the game", () -> {
                 if (save()) {
                     Play.start(config, Map.of(), status::setText);
                 }
@@ -211,26 +175,6 @@ public final class CreatureDesigner {
         return box;
     }
 
-    private static JButton button(String text, String tip, Runnable r) {
-        JButton b = new JButton(text);
-        b.setToolTipText(tip);
-        b.addActionListener(e -> r.run());
-        return b;
-    }
-
-    private void key(String stroke, Runnable r) {
-        JComponent root = frame.getRootPane();
-        root.getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke(stroke), stroke);
-        root.getActionMap().put(stroke, new AbstractAction() {
-            private static final long serialVersionUID = 1;
-
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                r.run();
-            }
-        });
-    }
-
     // ---------------------------------------------------------------- the creature open
 
     private String cell(Table.Row r, String column) {
@@ -240,7 +184,7 @@ public final class CreatureDesigner {
 
     private void items() {
         String name = config.get("name.column", ""), group = config.get("group.column", "");
-        list.show(table.rows.stream().map(r -> new SpeciesList.Item(table.key(r),
+        list.show(table.rows.stream().map(r -> new PictureList.Item(table.key(r),
                 (cell(r, name).isEmpty() ? table.key(r) : cell(r, name)) + (group.isEmpty() ? "" : "  (" + cell(r, group) + ")"),
                 Sheet.exists(painted, table.key(r)))).toList());
     }
@@ -408,7 +352,7 @@ public final class CreatureDesigner {
             status.setText("The game's drawing of " + openKey + " is not ready");
             return;
         }
-        if (!painter.drawing().blank() && !yes("Replace the painting of " + openKey + " with the game's drawing? (Ctrl+Z brings it back)")) {
+        if (!painter.drawing().blank() && !Desk.yes(frame, "Replace the painting of " + openKey + " with the game's drawing? (Ctrl+Z brings it back)")) {
             return;
         }
         int n = squares();
@@ -420,7 +364,7 @@ public final class CreatureDesigner {
             status.setText(openKey + " is not painted");
             return;
         }
-        if (!yes("Delete the painting of " + openKey + "? The game draws it its own way again. This cannot be undone.")) {
+        if (!Desk.yes(frame, "Delete the painting of " + openKey + "? The game draws it its own way again. This cannot be undone.")) {
             return;
         }
         try {
@@ -431,11 +375,6 @@ public final class CreatureDesigner {
         } catch (IOException e) {
             status.setText("Not deleted: " + e.getMessage());
         }
-    }
-
-    private boolean yes(String question) {
-        return Boolean.getBoolean("editors.offscreen") || JOptionPane.showConfirmDialog(frame, question, "Creature designer",
-                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
     }
 
     /** True when nothing would be lost: saved, dropped on purpose, or nothing changed. */
@@ -511,7 +450,7 @@ public final class CreatureDesigner {
 
     /** Asks the project to draw some creatures again (all when empty), in the background. */
     private void look(List<String> keys) {
-        if (!looks.configured() || Boolean.getBoolean("editors.offscreen")) {
+        if (!looks.configured() || Desk.offscreen()) {
             return;
         }
         String csv = table.content();

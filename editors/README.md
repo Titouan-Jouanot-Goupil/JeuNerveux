@@ -10,6 +10,7 @@ it edits in a small `.properties` config file, so any project can use them. JeuN
 | Table | A CSV-like file (one row a line, a header, comments kept) with a typed column per field; optional settings file and check command beside it | `table-editor-<version>.jar` |
 | Tile map | A text tile map (a line a row, cells of layer ids) drawn with the project's tile pictures; layers, pencil, rectangle, fill, picker | `tilemap-editor-<version>.jar` |
 | Creature | The creatures of a table, each painted square by square with its animations and its row's numbers, moving in a preview | `creature-editor-<version>.jar` |
+| Tile | The tiles of a project painted square by square: looks, movement, borders where two grounds meet, new tiles and their places | `tile-editor-<version>.jar` |
 
 ## Run
 
@@ -21,9 +22,10 @@ Java 21 or newer. From the project folder (PowerShell, `JAVA_HOME` set):
 .\gradlew.bat :editors:balance
 .\gradlew.bat :editors:tileMaps
 .\gradlew.bat :editors:creatures
+.\gradlew.bat :editors:tiles
 ```
 
-Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar`, `tilemapJar`, `creatureJar` alone) and use
+Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar`, `tilemapJar`, `creatureJar`, `tileJar` alone) and use
 them anywhere:
 
 ```powershell
@@ -200,6 +202,43 @@ read, with the file's own line endings.
 A painting is two files: `<key>.png`, its square frames side by side, and `<key>.properties`: `walk = 2 4 8` says the walk is 4
 frames from frame 2, 8 a second; then the options. The sheets of `looks.command` are the same, in `{out}/exact` (the very squares
 the project shows) and `{out}/fine` (drawn with the editor's squares), with `view.<name>` sizes and an `info` line for the Numbers tab.
+
+### Tile
+
+| Key | Meaning |
+|---|---|
+| `title` | Window title |
+| `file` | The tiles' file: heights, new tiles, shares of the zones (below); its comments stay |
+| `drawn` | The folder of the pictures the project draws itself, `<name>.png` |
+| `painted`, `edges`, `shores` | The folders of the paintings: the tiles, their borders, their shores |
+| `squares` | The most squares a side of a tile, and the squares a tile of the borders |
+| `dots` | Dots a side of a tile on the project's screen: the preview shows those |
+| `tile.1`, `tile.2`, ... | `sand ground Sand`: a tile of the project: its name in the files, its kind (`ground`, `decor`, `solid`, `liquid`), its title |
+| `new.first` | The first number a new tile may take |
+| `foam.1`, ... | `water CFE4F7`: the colour of the foam made along a liquid |
+| `zones` | The names of the zones, separated by a vertical line |
+| `beside` | The grounds shown beside the tile open: the first two that are not the tile itself |
+
+A painting is `<name>.png`, its square frames side by side, and `<name>.properties`: `look1 = 0 4 3` says the first look is 4 frames
+from frame 0, 3 a second; `share.look2 = 20` that the second look shows in 20% of the places.
+
+**Borders.** A border is one picture of 4 x 4 tiles; `#` is the tile itself, `.` the ground beside, and the picture goes round (its right
+side touches its left side, its bottom its top):
+
+```
+..#.
+###.
+.###
+.#..
+```
+
+Its 16 corners are the 16 ways four tiles can meet, each once. The project draws, at each place where four tiles meet, the lowest
+ground whole, then each higher one through the corner that fits, from the middle of a tile to the middle of the next. See-through squares
+are the ground beside; `FF00FF`, `C000C0` and `FF80FF` show the tile's own picture as it is, darker and lighter. `<name>` is the border
+over any ground, `<name>+<other>` over that one only. A shore is the same picture, laid on the lower ground under the borders.
+
+**The tiles' file.** `height.sand = 110`: the higher ground spreads over the lower. `new.clover = 41 087D34 ground`: a tile made here, its
+number, its colour on the maps, its kind. `zone.1.clover = 12`: the percent of zone 1 it takes.
 
 ## Rules
 

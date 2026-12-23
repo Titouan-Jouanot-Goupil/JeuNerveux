@@ -34,7 +34,16 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **Today's look** by a project command (`tools.CreatureLooks`), 1.1 s for the 152 species, two versions: exact, and drawn again at twice the squares.
 - **Live**: the folder is one watched "file" (all its times and sizes); 1.7 s from the save to the screen, and back when the painting goes.
 
+- **One border picture of 4 x 4 tiles** that goes round and holds each of the 16 corners once: a border is painted as one small island.
+- **Waves from the corner's place, not its case** (plus a chance that fades at its sides): any two corners meet, whatever their looks.
+- **Shares after everything else is placed**, in place of tiles of the same kind: four new tiles changed 69 611 places and walking at none.
+- **Borders tell whether they show the tile's own picture**: foam does not, so moving water does not multiply its shores (4 pages, not 7).
+- **Live bakes drawn in place** in the texture pages: save after save takes no more memory. 2.5 s from the save to the screen.
+
 ## What didn't work
+- Corners smoothed as a circle (smoothstep): slanted shores looked like stairs. 30% of it is enough.
+- Waves of 18% of a tile, or with many small ripples: specks and thin arms. 12% looks natural.
+- Borders kept by name in a map: the ground took 3 times as long to draw. Arrays by id: 0.02 ms more a frame than plain squares.
 - Colours of the world's own atlas scale (blocks of 3 dots): 32 squares do not fall on 48 dots; hence the dot by dot bake.
 
 ## Untested ideas
@@ -43,5 +52,6 @@ Done when: both editors open, paint, save; the game draws what they save (live i
   with a dozen pictures each, about 130 MB of memory.
 
 ## Current state
-- 5.5.0: the creature designer, painted creatures in the game, live saves. Not tried by the user yet.
-- Next: soft edges, then the tile painter (looks, moving tiles, new tiles).
+- 5.5.0: the creature designer, painted creatures in the game, live saves.
+- 5.6.0: soft edges on all ground, moving water, lava and bog, and the tile painter (`:editors:tiles`) with looks, borders, shores, new tiles.
+- Neither editor was tried by the user yet.

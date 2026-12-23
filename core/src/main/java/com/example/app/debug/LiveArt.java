@@ -31,6 +31,8 @@ public final class LiveArt {
     /** The platform's sprites (set when the game starts). */
     private static Art art;
     private static final Set<String> pending = new LinkedHashSet<>();
+    /** Among what waits for its bake: the tiles, all together. */
+    private static final String TILES = "the tiles";
     private static Path pendingFile;
     private static boolean running;
 
@@ -84,7 +86,15 @@ public final class LiveArt {
         if (types.isEmpty()) {
             return;
         }
-        List<String> ids = types.stream().map(t -> t.id).toList();
+        ask(types.stream().map(t -> t.id).toList(), file);
+    }
+
+    /** Game thread (a save in the tile painter): the tiles and their borders get new pictures, in the background. */
+    static void bakeTiles() {
+        ask(List.of(TILES), null);
+    }
+
+    private static void ask(List<String> ids, Path file) {
         if (art == null) {
             return;
         }
@@ -95,7 +105,7 @@ public final class LiveArt {
         }
         synchronized (LiveArt.class) {
             pending.addAll(ids);
-            pendingFile = file;
+            pendingFile = file != null ? file : pendingFile;
             if (running) {
                 return;     // baked with the next round, from the newest file
             }
@@ -126,8 +136,8 @@ public final class LiveArt {
                     running = false;
                     return;
                 }
-                ids = new LinkedHashSet<>(pending);
-                pending.clear();
+                ids = pending.contains(TILES) ? Set.of(TILES) : new LinkedHashSet<>(pending);
+                pending.removeAll(ids);
                 file = pendingFile;
             }
             bakeRound(ids, file);
@@ -136,22 +146,20 @@ public final class LiveArt {
 
     private static void bakeRound(Set<String> ids, Path file) {
         String names = String.join(", ", ids);
+        boolean tiles = ids.contains(TILES);
         long t0 = System.nanoTime();
         Path dir = null;
         try {
             dir = Files.createTempDirectory("jn-live-art");
-            Path csv = dir.resolve("creatures.csv");
-            Files.copy(file, csv);
-            List<String> cmd = new ArrayList<>();
-            cmd.add(ProcessHandle.current().info().command().orElse("java"));
-            cmd.add("-Djava.awt.headless=true");
-            cmd.add("-Djn.creatures=" + csv.toAbsolutePath());
-            cmd.add("-Duser.home=" + System.getProperty("user.home"));
-            cmd.add("-cp");
-            cmd.add(artClasspath());
-            cmd.add("com.example.app.tools.AtlasBake");
-            cmd.add("--species");
-            cmd.add(String.join(",", ids));
+            List<String> cmd = new ArrayList<>(List.of(ProcessHandle.current().info().command().orElse("java"), "-Djava.awt.headless=true",
+                    "-Duser.home=" + System.getProperty("user.home")));
+            if (!tiles) {
+                Path csv = dir.resolve("creatures.csv");
+                Files.copy(file, csv);
+                cmd.add("-Djn.creatures=" + csv.toAbsolutePath());
+            }
+            cmd.addAll(List.of("-cp", artClasspath(), "com.example.app.tools.AtlasBake"));
+            cmd.addAll(tiles ? List.of("--tiles") : List.of("--species", String.join(",", ids)));
             cmd.add(dir.toAbsolutePath().toString());
             Path log = dir.resolve("bake.log");
             Process p = new ProcessBuilder(cmd).redirectErrorStream(true).redirectOutput(log.toFile())

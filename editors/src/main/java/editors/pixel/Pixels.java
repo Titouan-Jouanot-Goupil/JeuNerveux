@@ -9,6 +9,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntBinaryOperator;
 import java.util.function.IntUnaryOperator;
 
 /**
@@ -47,6 +48,15 @@ public final class Pixels {
             px[i] = px[i] >>> 24 == 0 ? 0 : px[i];
         }
         return new Pixels(w, h, px);
+    }
+
+    /** A picture made square by square. */
+    public static Pixels made(int w, int h, IntBinaryOperator colour) {
+        Pixels p = empty(w, h);
+        for (int i = 0; i < p.px.length; i++) {
+            p.px[i] = colour.applyAsInt(i % w, i / w);
+        }
+        return p;
     }
 
     public BufferedImage image() {
@@ -203,12 +213,17 @@ public final class Pixels {
         return map(only, c -> shaded(c, by));
     }
 
+    /** How a colour is made lighter (by above 0) or darker. */
+    public interface Shade {
+        int of(int argb, double by);
+    }
+
     /** The same under a brush: each square of the stroke once. */
-    public Pixels shadeLine(int x0, int y0, int x1, int y1, double by, Brush b, Pixels before) {
+    public Pixels shadeLine(int x0, int y0, int x1, int y1, double by, Brush b, Pixels before, Shade shade) {
         Pixels touched = line(x0, y0, x1, y1, new Brush(TOUCHED, b.size, b.mirrorX, b.mirrorY, b.only)), p = copy();
         for (int i = 0; i < px.length; i++) {
             if (touched.px[i] == TOUCHED) {
-                p.px[i] = shaded(before.px[i], by);
+                p.px[i] = shade.of(before.px[i], by);
             }
         }
         return p;
@@ -217,7 +232,7 @@ public final class Pixels {
     /** A colour no picture holds: it marks a stroke's squares. */
     private static final int TOUCHED = 0x01FE00FD;
 
-    static int shaded(int c, double by) {
+    public static int shaded(int c, double by) {
         if (c >>> 24 == 0) {
             return c;
         }
@@ -379,6 +394,21 @@ public final class Pixels {
                 | (int) Math.round(b / painted);
     }
 
+    /** Its mean colour; of an empty picture, grey. */
+    public int mean() {
+        long[] sum = new long[4];
+        for (int c : px) {
+            if (c >>> 24 != 0) {
+                sum[3]++;
+                for (int i = 0; i < 3; i++) {
+                    sum[i] += c >> 8 * i & 255;
+                }
+            }
+        }
+        long n = sum[3];
+        return n == 0 ? 0xFF808080 : (int) (0xFF000000L | sum[2] / n << 16 | sum[1] / n << 8 | sum[0] / n);
+    }
+
     /** Its colours, the most used first (see-through left out). */
     public List<Integer> colours() {
         Map<Integer, Integer> n = new HashMap<>();
@@ -390,6 +420,10 @@ public final class Pixels {
         List<Integer> out = new ArrayList<>(n.keySet());
         out.sort((a, b) -> n.get(b).equals(n.get(a)) ? Integer.compareUnsigned(a, b) : n.get(b) - n.get(a));
         return out;
+    }
+
+    public boolean full() {
+        return Arrays.stream(px).allMatch(c -> c >>> 24 != 0);
     }
 
     public boolean blank() {
