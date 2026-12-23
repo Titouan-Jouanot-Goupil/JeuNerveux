@@ -12,15 +12,16 @@ import com.example.app.game.Shown;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 
-/** The pause menu of a run: resume, save and quit, controls, achievements, end the run. */
+/** The pause menu of a run: resume, save and quit, controls, graphics, achievements, end the run. */
 final class PauseMenu {
 
-    private static final int BUTTON_H = 44, STEP = 56, WIDTH = 260;
+    private static final int BUTTON_H = 44, STEP = 56, WIDTH = 300, GAP = 6;
 
     private final App app;
     private final PlayScreen run;
     private final World world;
     private final ControlsPanel controls = new ControlsPanel();
+    private final GraphicsPanel graphics = new GraphicsPanel();
     /** "Save and quit" could not write the save: the button now quits without it. */
     private boolean saveFailed;
 
@@ -30,9 +31,9 @@ final class PauseMenu {
         this.world = run.world;
     }
 
-    /** Its keys are the ones being chosen, not the game's. */
-    boolean controlsOpen() {
-        return controls.isOpen();
+    /** Over the pause menu, the controls or the graphics: the keys are theirs, not the game's. */
+    boolean settingsOpen() {
+        return controls.isOpen() || graphics.isOpen();
     }
 
     void closed() {
@@ -43,6 +44,10 @@ final class PauseMenu {
     void draw(Gfx g, int width) {
         if (controls.isOpen()) {
             controls.draw(app, g);
+            return;
+        }
+        if (graphics.isOpen()) {
+            graphics.draw(app, g, world);
             return;
         }
         boolean rivals = run.hasLeaderboard() && Shown.is("show.pause_leaderboard", world), time = Shown.is("show.pause_time", world);
@@ -66,11 +71,7 @@ final class PauseMenu {
             });
         }
         y += STEP;
-        boolean achievements = run.hasAchievements();
-        button(g, x, y, achievements ? 108 : WIDTH, "Controls", true, controls::open);
-        if (achievements) {
-            button(g, x + 114, y, 146, "Achievements", true, run::showAchievements);
-        }
+        settings(g, x, y);
         y += STEP;
         if (adventure != null && adventure.canEndCycle()) {
             // The Ember Dragon fell during this run: ending it starts the next cycle
@@ -98,6 +99,19 @@ final class PauseMenu {
         if (keys) {
             Ui.textCentered(g, "Resume: Esc / " + Keybinds.describe(Action.PAUSE) + "   Dash: " + Keybinds.describe(Action.DASH), cx,
                     y, TextStyle.SMALL, Ui.MUTED);
+        }
+    }
+
+    /** The controls, the graphics and the achievements side by side: the last two only where their rule lets them open. */
+    private void settings(Gfx g, int x, int y) {
+        boolean achievements = run.hasAchievements(), look = Shown.is("show.graphics", world);
+        int right = achievements ? 112 : 0, left = WIDTH - (achievements ? right + GAP : 0), w = look ? (left - GAP) / 2 : left;
+        button(g, x, y, w, "Controls", true, controls::open);
+        if (look) {
+            button(g, x + w + GAP, y, w, "Graphics", true, graphics::open);
+        }
+        if (achievements) {
+            button(g, x + WIDTH - right, y, right, "Achievements", true, run::showAchievements);
         }
     }
 

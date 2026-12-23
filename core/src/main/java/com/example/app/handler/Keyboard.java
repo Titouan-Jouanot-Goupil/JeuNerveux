@@ -8,7 +8,7 @@ import java.util.Arrays;
 
 /**
  * Keyboard state. The platform's key events are latched ({@link #press}, {@link #release}, {@link #typed}) and only published
- * to the game at the start of each frame ({@link #beginFrame()}), so a key tapped between two frames is never lost. Key codes
+ * to the game at the start of each step ({@link #beginFrame}), so a key tapped between two pictures is never lost. Key codes
  * are core.Keys' (Java's).
  */
 public class Keyboard extends Input {
@@ -33,22 +33,23 @@ public class Keyboard extends Input {
     /** Set while the Controls screen waits for a key: actions do not fire. */
     public boolean capturing;
 
-    /** Called once at the start of every frame by the game loop. */
-    public synchronized void beginFrame() {
+    /**
+     * Called at the start of every step. When a slow computer takes several steps for one picture, only the last one (`drawn`) is given
+     * the keys that went down and the letter typed: the rules see them once, and so do the menus, which answer while they are drawn.
+     */
+    public synchronized void beginFrame(boolean drawn) {
+        firstPressed = -1;
         for (int i = 0; i < KEY_COUNT; i++) {
             down[i] = downAwt[i];
-            pressed[i] = pressedLatch[i];
-            pressedLatch[i] = false;
-        }
-        typedThisFrame = typedLatch;
-        typedLatch = -1;
-
-        firstPressed = -1;
-        for (int i = 0; i < KEY_COUNT && firstPressed < 0; i++) {
-            if (pressed[i]) {
+            pressed[i] = drawn && pressedLatch[i];
+            pressedLatch[i] &= !drawn;
+            if (pressed[i] && firstPressed < 0) {
                 firstPressed = i;
             }
         }
+        typedThisFrame = drawn ? typedLatch : -1;
+        typedLatch = drawn ? -1 : typedLatch;
+
         upPressed = isDown(Action.UP);
         downPressed = isDown(Action.DOWN);
         leftPressed = isDown(Action.LEFT);

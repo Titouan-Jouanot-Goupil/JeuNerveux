@@ -73,7 +73,7 @@ public class PlayScreen implements Screen {
         if (DevMode.available()) {
             DebugPanel.update(app, world);
         }
-        if (!pause.controlsOpen()) {
+        if (!pause.settingsOpen()) {
             menuKeys();
             mapKey();
             worldMapControls();
@@ -255,9 +255,9 @@ public class PlayScreen implements Screen {
         drawMenus(g);
     }
 
-    /** The debug panel shows over every menu, but not while the Controls screen waits for keys. */
+    /** The debug panel shows over every menu, but not while the controls or the graphics are open. */
     private boolean debugPanelOpen() {
-        return DevMode.available() && DevMode.panel && !pause.controlsOpen();
+        return DevMode.available() && DevMode.panel && !pause.settingsOpen();
     }
 
     /** The menu open and the debug panel; their buttons answer as they are drawn. */

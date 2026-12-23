@@ -12,9 +12,13 @@ public final class WeatherRenderer {
             Rgb.of(225, 125, 40, 26), Rgb.of(190, 215, 255, 38)};
     public static final Rgb[] TEXT = {Rgb.of(255, 170, 210), Rgb.of(255, 215, 90), Rgb.of(240, 150, 70), Rgb.of(185, 220, 255)};
 
+    private static boolean hidden(Weather self) {
+        return self.season < 0 || GraphicsOptions.light(GraphicsOptions.Option.WEATHER);
+    }
+
     /** The season's tint (under the night overlay). */
     public static void drawUnder(Weather self, Gfx g2, int sw, int sh) {
-        if (self.season < 0) {
+        if (hidden(self)) {
             return;
         }
         g2.setColor(TINT[self.season]);
@@ -23,7 +27,7 @@ public final class WeatherRenderer {
 
     /** Falling particles and fireflies, over the night overlay (dimmed at night so they stay faint; fireflies glow). */
     public static void drawOver(Weather self, Gfx g2, double darkness) {
-        if (self.season < 0) {
+        if (hidden(self)) {
             return;
         }
         float dim = (float) (1 - 0.55 * darkness);

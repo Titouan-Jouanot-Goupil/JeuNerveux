@@ -5,6 +5,8 @@ import com.example.app.core.DebugFlags;
 import com.example.app.core.DevMode;
 import com.example.app.core.Keys;
 import com.example.app.core.UiFile;
+import com.example.app.game.GraphicsOptions;
+import com.example.app.game.GraphicsOptions.Option;
 import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
@@ -87,6 +89,31 @@ final class MenuTest {
             DevMode.panel = false;
             DebugFlags.gameSpeed = 1;
             unlocked.setBoolean(null, false);
+        }
+    }
+
+    @Check("the graphics options open from the pause menu, answer and close back to it; not where their rule says never")
+    void graphicsFromPause() throws ReflectiveOperationException {
+        try {
+            same("paused", "PAUSE stops", press(Keys.VK_ESCAPE));
+            app.click(372, 324);        // Graphics, between the controls and the achievements
+            same("Escape is the options' own there", "PAUSE stops", press(Keys.VK_ESCAPE));
+            app.click(588, 193);        // 30 pictures a second
+            isTrue("one choice", GraphicsOptions.light(Option.PICTURES) && !GraphicsOptions.light(Option.WORLD));
+            app.click(384, 447);        // Slow computer
+            isTrue("all of them", GraphicsOptions.light(Option.WORLD) && GraphicsOptions.light(Option.WEATHER));
+            app.click(556, 447);        // Done
+            app.click(384, 212);        // Resume, under it
+            same("resumed", "NONE goes on", press(Keys.VK_F9));
+            GraphicsOptions.chooseAll(false);
+            UiFile.apply(Map.of("show.graphics", "never"));
+            same("paused again", "PAUSE stops", press(Keys.VK_ESCAPE));
+            app.click(372, 324);
+            app.click(588, 193);
+            isTrue("no such menu", !GraphicsOptions.light(Option.PICTURES));
+        } finally {
+            UiFile.apply(Map.of());
+            GraphicsOptions.chooseAll(false);
         }
     }
 

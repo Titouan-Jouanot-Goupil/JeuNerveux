@@ -206,10 +206,10 @@ final class GdxInput extends Keyboard {
         mouse.moveTo(v[0], v[1], dragging);
     }
 
-    /** Called once at the start of every step. */
-    void beginStep() {
-        beginFrame();
-        mouse.beginFrame();
+    /** Called once at the start of every step; `drawn`: the picture is drawn after it. */
+    void beginStep(boolean drawn) {
+        beginFrame(drawn);
+        mouse.beginFrame(drawn);
     }
 
     /** Gives the key events back to libGDX alone (the window closes). */

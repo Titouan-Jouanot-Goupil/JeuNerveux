@@ -12,6 +12,21 @@ simulation results).
 - The same `[SIM]` hash in every run, before and after (windowed, fullscreen, capped).
 - Left: SpatialGrid.separate, BalanceSim.step and tile collisions are the update's top now; drawing is small on the game thread.
 
+- 2026-12-23, v5.12.0, the user: "Can a little computer still run this game ? [...] Add graphical options to allow potatoe pc to run the game".
+  Done: section "Slow computers" below. Not tried on a real old computer.
+
+## Slow computers
+- Before: one step a picture, so under 60 pictures a second the game played in slow motion (39% of its speed at 24 pictures a second).
+- No graphics card (SwiftShader, 2 cores, ms a picture): land 5.9, whole world 7.4, season's tint 2.1, night 2.4, HUD 1.7, whole picture 8.8;
+  the world at half size 2.6, enlarging it 1.9. With 130 creatures: rules 0.6, drawing 1.0, pixels 10. Pixels are the cost, not the processor.
+- Each option alone, 5 times slower, forest: 30 pictures: 22 a second (it cannot help a computer that never reaches 30, only calm one that does more);
+  half-size world: 36; no weather: 26; nothing: 17 to 24.
+- Full screen without a card: + 6 ms (1920 x 1080), the smoothed enlargement.
+- Kept simple: no thinner forests, fewer animations or smaller texture pages: the half-size world saves more, and memory (about 330 MB) is no
+  problem.
+- Harness (this PC only): `build/bench/weak`: `build.sh <snap>`, `one.sh` (parts, menus by script with `-Dw.do=`), `pace.sh <name>
+  full|light <times slower>` (the game's own pacing, work stretched). The `Card` runs need nothing else using the graphics card.
+
 ## Test setup
 - Bench: `bash build/bench/tmp/fps.sh <snap> <name> <game s> [flags]`: the end of live run AJ1 (build/bench/fpsbase: 24 bots in
   zones 3-5, about 520-800 units), player idle in zone 4 (god), -Djn.fps=0 -Djn.speed=1 -Djn.seed=1 -Djn.botsMode=real,
@@ -53,6 +68,8 @@ simulation results).
   662 / 574 fps against 690 / 665 without it: no gain, undone.
 
 ## Untested ideas
+- A computer with no OpenGL 2.0 at all: ANGLE (Direct3D 11 under OpenGL ES) would open a window there; one more library to ship.
+- The land kept in a texture and drawn again only when the view crosses a tile or the water moves: same look, fewer pixels.
 - BalanceSim: fewer lists in pickTarget / others (allocations); careful, the RND draws must stay in the same order.
 - SpatialGrid.separate (11% of update): already a tight loop over grid cells.
 - Math.hypot is slow (3% of update) but Math.sqrt gives other bits: not allowed (changes the simulation).

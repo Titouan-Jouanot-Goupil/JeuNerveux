@@ -22,15 +22,15 @@ public class Mouse implements Input.Pointer {
     private int screenX, screenY;
     private boolean isDragging = false;
 
-    /** Called once at the start of every frame by the game loop. */
-    public void beginFrame() {
-        leftClickClicked = leftLatch;
-        rightClickClicked = rightLatch;
-        leftLatch = false;
-        rightLatch = false;
+    /** Called at the start of every step; the clicks and the wheel wait for the step before a picture, like the keyboard's keys. */
+    public void beginFrame(boolean drawn) {
+        leftClickClicked = drawn && leftLatch;
+        rightClickClicked = drawn && rightLatch;
+        leftLatch &= !drawn;
+        rightLatch &= !drawn;
         leftClickPressed = leftDownLive || leftClickClicked;
         rightClickPressed = rightDownLive || rightClickClicked;
-        wheel = wheelAwt.getAndSet(0);
+        wheel = drawn ? wheelAwt.getAndSet(0) : 0;
     }
 
     /** Debug (autopilot): a left click published at the start of the next frame. */

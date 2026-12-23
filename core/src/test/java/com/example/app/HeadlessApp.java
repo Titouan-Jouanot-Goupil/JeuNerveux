@@ -55,8 +55,8 @@ final class HeadlessApp extends App {
 
     void steps(int n) {
         for (int i = 0; i < n; i++) {
-            keyH.beginFrame();
-            mouseH.beginFrame();
+            keyH.beginFrame(true);
+            mouseH.beginFrame(true);
             update();
         }
     }

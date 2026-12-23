@@ -17,6 +17,12 @@ public interface Gfx {
     void drawTiles(TileManager tiles, int camX, int camY);
 
     /**
+     * Draws this at half the size, then enlarged over the whole view: a quarter of the pixels to paint, for a slow computer. It sets no
+     * clip.
+     */
+    void drawCoarse(Runnable picture);
+
+    /**
      * The map seen from above for the minimap: one pixel a tile, or a pixel every {@code overviewScale} tiles in a streamed
      * world (its overview picture); colours as 0xRRGGBB, opaque.
      */

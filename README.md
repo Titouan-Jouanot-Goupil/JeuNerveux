@@ -21,6 +21,19 @@ and crosses a huge island of 10 zones up to the Ember Dragon.
 | Build | Gradle 9 (wrapper included) |
 | JDK | Any JDK 21 or newer (tested: IntelliJ JBR 21, Temurin 24) |
 
+## Minimum computer
+
+| Part | Minimum |
+|---|---|
+| System | 64-bit Windows 10, Linux or macOS, with Java 21 |
+| Processor | Two cores at about 2 GHz |
+| Graphics | Any chip with OpenGL 2.0, built into the processor or not, with its driver |
+| Memory | 2 GB; the game takes about 350 MB |
+| Disk | 50 MB, and Java |
+
+On a slow computer: **Graphics** (title screen or pause menu), then **Slow computer**. How it was estimated:
+[README-LARGE.md](README-LARGE.md), "Slow computers".
+
 ## How to run
 
 ### Dev
@@ -47,7 +60,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 20 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.11.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.12.0.jar
 ```
 
 ### Test

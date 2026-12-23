@@ -33,6 +33,7 @@ final class GdxGfx implements Gfx {
     private final GdxArt art;
     private final GdxTiles tiles;
     private final GdxFonts fonts;
+    private final GdxCoarse coarse;
     private final int viewW, viewH;
 
     // State, like Graphics2D's: colour or gradient, stroke, opacity, font
@@ -53,12 +54,13 @@ final class GdxGfx implements Gfx {
     private final float[] poly = new float[256];
     private final GlyphLayout layout = new GlyphLayout();
 
-    GdxGfx(PolygonSpriteBatch batch, GdxPages pages, GdxArt art, GdxTiles tiles, GdxFonts fonts, int viewW, int viewH) {
+    GdxGfx(PolygonSpriteBatch batch, GdxPages pages, GdxArt art, GdxTiles tiles, GdxFonts fonts, GdxCoarse coarse, int viewW, int viewH) {
         this.batch = batch;
         this.pages = pages;
         this.art = art;
         this.tiles = tiles;
         this.fonts = fonts;
+        this.coarse = coarse;
         this.viewW = viewW;
         this.viewH = viewH;
     }
@@ -83,6 +85,11 @@ final class GdxGfx implements Gfx {
     public void drawTiles(TileManager tm, int camX, int camY) {
         batch.setPackedColor(Color.WHITE_FLOAT_BITS);
         tiles.draw(batch, tm, camX, camY);
+    }
+
+    @Override
+    public void drawCoarse(Runnable picture) {
+        coarse.draw(picture);
     }
 
     @Override

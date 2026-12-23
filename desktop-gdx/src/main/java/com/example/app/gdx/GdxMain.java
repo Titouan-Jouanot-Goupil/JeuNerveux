@@ -8,6 +8,8 @@ import com.example.app.debug.CrashFile;
 import com.example.app.debug.LogCapture;
 import com.example.app.screen.App;
 
+import java.nio.file.Path;
+
 /**
  * The game on libGDX for Windows, Linux and macOS: one window of 768 x 576 that runs the core's game, and the seeded autopilot
  * with -Djn.autopilot.
@@ -41,7 +43,10 @@ public final class GdxMain {
         try {
             new Lwjgl3Application(new GdxGame(), config);     // returns once the window is closed
         } catch (RuntimeException | Error e) {
-            CrashFile.write(e);       // no window (OpenGL missing) or an error of its own: started by a double-click, nothing else tells
+            Path details = CrashFile.write(e);       // no window (OpenGL missing) or an error of its own
+            if (!Boolean.getBoolean("jn.dev") && System.getProperty("jn.autopilot") == null) {
+                NoWindow.tell(details);       // it waits for the player: a scripted run ends at once
+            }
             System.exit(1);
         }
         System.exit(0);       // the world's background loader may still be running

@@ -78,6 +78,29 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M197 | v5.9.0 | The shaman, the merchant birds and the flying phoenix drawn again too | Done |
 | M198 | v5.10.0 | Sixteen pictures a species, and steps that fit the speed | Done |
 | M199 | v5.11.0 | Trees and rocks drawn again, woods and ridges as one mass | Done |
+| M200 | v5.12.0 | Slow computers: the game keeps its speed, and a Graphics menu | Done |
+
+## M200 — v5.12.0: slow computers: the game keeps its speed, and a Graphics menu
+
+The user (2026-12-23): "Can a little computer still run this game ? Which configuration minimum ? Add graphical options to allow potatoe pc to run the
+game".
+
+- **No more slow motion.** The game did one step of 1/60 s a picture: at 24 pictures a second it played at 39% of its speed. A late picture now takes
+  up to 4 steps, so the game keeps the clock's time down to 15 pictures a second. On a computer that keeps up nothing changes.
+- **A Graphics menu** on the title screen and in the pause menu: 60 or 30 pictures a second, land and creatures fine or coarse (drawn at half the size,
+  texts and bars stay sharp), weather on or off, full screen, and two buttons for all at once: "Best look", "Slow computer". It shows the pictures a
+  second measured. Kept for every save; the best look is still the default.
+- **A computer without OpenGL 2.0** gets a message that says so (Windows); before, the game closed without a word.
+- **The UI editor** has a Graphics tab: when the menu opens from the pause menu, whether it shows the pictures a second. Its window is 20 pixels taller, for the second row of tabs.
+- **Minimum computer** in README.md: two cores at about 2 GHz, any graphics chip with OpenGL 2.0, 2 GB of memory, 50 MB of disk, Java 21.
+
+Checks: `gradlew check`: 81 rule tests (7 new: the pace, the keys and clicks of several steps, the options kept, their menu; each seen failing on code broken on
+purpose). Six seeded games on 5.11.0 and this version: the same step for step, 675 fingerprints; a drawn seeded game too, with every option light. The
+default picture is 5.11.0's to the pixel, but for the shaman, whose rest follows the real clock. With no graphics card and all work made 5 times
+slower: 30 pictures a second at full speed with "Slow computer", a crowd too; 13 in full screen, at 87% of the speed. Menus clicked by a script on the
+title screen and in a run, with 45 ms between pictures too; pictures of night, full screen and map with the coarse look. The message seen on a hidden
+desktop, the window library taken away. Not tested: a real old computer (the processor and the memory asked for are estimates from this PC), the
+frame rate with a real graphics card (another game was using it), the new menu by hand, Linux and macOS.
 
 ## M199 — v5.11.0: trees and rocks drawn again, woods and ridges as one mass
 

@@ -58,7 +58,25 @@ public final class WorldRenderer {
     public static void draw(World self, Gfx g2) {
         int camX = self.camera.getCameraWorldX();
         int camY = self.camera.getCameraWorldY();
+        findVisible(self);
+        if (GraphicsOptions.light(GraphicsOptions.Option.WORLD)) {
+            // From an even pixel: the land falls on whole pixels of the half-size picture, and does not shimmer as the view moves
+            g2.drawCoarse(() -> drawScene(self, g2, camX & ~1, camY & ~1));
+        } else {
+            drawScene(self, g2, camX, camY);
+        }
+        if (Shown.is("show.creature_bars", self)) {
+            for (Unit u : drawList) {
+                UnitRenderer.drawHealthBar(u, g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
+            }
+        }
+        drawRivals(self, g2, camX, camY);
+        BehaviorsRenderer.draw(self.behaviors, g2, camX, camY);
+        EffectsRenderer.drawTop(self.effects, g2, camX, camY);
+    }
 
+    /** The land and all that lives on it, the weather and the night; what is read (bars, names, numbers) comes over it. */
+    private static void drawScene(World self, Gfx g2, int camX, int camY) {
         g2.drawTiles(self.host.tileM, camX, camY);
         EffectsRenderer.drawGround(self.effects, g2, camX, camY);
         for (Pickup pk : self.pickups) {
@@ -68,8 +86,17 @@ public final class WorldRenderer {
         }
         GameModeRenderer.drawGround(self.mode, g2, camX, camY);
         EffectsRenderer.drawFallen(self.effects, g2, camX, camY);
+        for (Unit u : drawList) {
+            u.drawScale = World.drawScale(u);
+            UnitRenderer.draw(u, g2, camX, camY);
+        }
+        GameModeRenderer.drawWeather(self.mode, g2, camX, camY);
+        drawNight(self, g2, camX, camY);
+        GameModeRenderer.drawSky(self.mode, g2, camX, camY);
+    }
 
-        // Visible units sorted by feet position (insertion sort: the list is almost sorted every frame)
+    /** The visible units, sorted by feet position (insertion sort: the list is almost sorted every frame). */
+    private static void findVisible(World self) {
         drawList.clear();
         int margin = self.ts * 4;
         for (Unit u : self.units) {
@@ -86,21 +113,6 @@ public final class WorldRenderer {
             }
             drawList.set(j + 1, key);
         }
-        for (Unit u : drawList) {
-            u.drawScale = World.drawScale(u);
-            UnitRenderer.draw(u, g2, camX, camY);
-        }
-        GameModeRenderer.drawWeather(self.mode, g2, camX, camY);
-        drawNight(self, g2, camX, camY);
-        GameModeRenderer.drawSky(self.mode, g2, camX, camY);
-        if (Shown.is("show.creature_bars", self)) {
-            for (Unit u : drawList) {
-                UnitRenderer.drawHealthBar(u, g2, camX, camY, u.isPlayer || (u.boss && u.team == Unit.TEAM_WILD));
-            }
-        }
-        drawRivals(self, g2, camX, camY);
-        BehaviorsRenderer.draw(self.behaviors, g2, camX, camY);
-        EffectsRenderer.drawTop(self.effects, g2, camX, camY);
     }
 
     /** Over a rival shaman's health bar: its name and level, what it says, its relation with the player; under it, the key to talk. */

@@ -11,11 +11,13 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.example.app.core.Pace;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.debug.AutoPilot;
 import com.example.app.debug.CrashFile;
 import com.example.app.debug.LiveArt;
+import com.example.app.game.GraphicsOptions;
 import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
@@ -26,8 +28,8 @@ import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
 /**
- * The libGDX game. It runs the shared {@link App}: every frame does fixed steps of 1/60 s (1, or -Djn.speed=N in development),
- * the controls read once a step, then one picture drawn with OpenGL.
+ * The libGDX game. It runs the shared {@link App}: every frame does fixed steps of 1/60 s (as many as the clock asks: {@link Pace}; or
+ * -Djn.speed=N in development), then one picture drawn with OpenGL.
  */
 final class GdxGame extends ApplicationAdapter {
     static final int TILE = 48, WIDTH = TILE * 16, HEIGHT = TILE * 12;
@@ -41,6 +43,10 @@ final class GdxGame extends ApplicationAdapter {
     private GdxArt art;
     private GdxFonts fonts;
     private GdxGfx gfx;
+    private GdxCoarse coarse;
+    private final Pace pace = new Pace();
+    private long lastPicture;
+    private int cap = App.FRAME_CAP;
     final GdxInput input = new GdxInput();
     private final GdxMusic music = new GdxMusic();
     private Game app;
@@ -62,7 +68,8 @@ final class GdxGame extends ApplicationAdapter {
         art = new GdxArt(pages);
         LiveArt.platform(art);     // debug mode: a species' new looks swapped in
         fonts = new GdxFonts(pages);
-        gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, WIDTH, HEIGHT);
+        coarse = new GdxCoarse(batch, this::onFrame);
+        gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, coarse, WIDTH, HEIGHT);
         Gdx.input.setInputProcessor(input.processor);
         input.listen();
 
@@ -133,10 +140,27 @@ final class GdxGame extends ApplicationAdapter {
         }
     }
 
+    /** The steps before the next picture: what the clock asks, or in development -Djn.speed's with no regard for the clock. */
+    private int steps(long now) {
+        double elapsed = lastPicture == 0 ? 0 : (now - lastPicture) / 1e9;
+        lastPicture = now;
+        if (App.SPEED > 1 || App.FRAME_CAP == 0) {
+            return App.SPEED;
+        }
+        boolean half = GraphicsOptions.light(GraphicsOptions.Option.PICTURES);
+        int wanted = half ? App.FRAME_CAP / 2 : App.FRAME_CAP;
+        if (cap != wanted) {
+            cap = wanted;
+            Gdx.graphics.setForegroundFPS(cap);
+        }
+        return pace.steps(elapsed, half ? 2 : 1);
+    }
+
     private void playFrame() {
         long t0 = System.nanoTime();
-        for (int s = 0; s < App.SPEED; s++) {
-            input.beginStep();
+        int steps = steps(t0);
+        for (int s = 1; s <= steps; s++) {
+            input.beginStep(s == steps || App.SPEED > 1);
             app.update();
         }
         drawFrame(() -> {
@@ -160,16 +184,27 @@ final class GdxGame extends ApplicationAdapter {
         }
     }
 
-    private void drawFrame(Runnable picture) {
-        int bw = Gdx.graphics.getBackBufferWidth(), bh = Gdx.graphics.getBackBufferHeight();
-        boolean scaled = bw != WIDTH || bh != HEIGHT;
-        if (scaled) {
+    private static boolean scaled() {
+        return Gdx.graphics.getBackBufferWidth() != WIDTH || Gdx.graphics.getBackBufferHeight() != HEIGHT;
+    }
+
+    /** What follows is drawn on the frame: the window, or the frame buffer that is then scaled. */
+    private void onFrame() {
+        if (scaled()) {
             if (frame == null) {
                 frame = new FrameBuffer(Pixmap.Format.RGB888, WIDTH, HEIGHT, false);
                 screenCamera = new OrthographicCamera();
             }
             frame.begin();
+        } else {
+            FrameBuffer.unbind();
+            Gdx.gl.glViewport(0, 0, WIDTH, HEIGHT);
         }
+    }
+
+    private void drawFrame(Runnable picture) {
+        boolean scaled = scaled();
+        onFrame();
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
         camera.update();
@@ -180,7 +215,7 @@ final class GdxGame extends ApplicationAdapter {
         batch.end();
         if (scaled) {
             frame.end();
-            showScaled(bw, bh);
+            showScaled(Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
         }
     }
 
@@ -247,6 +282,7 @@ final class GdxGame extends ApplicationAdapter {
         fonts.dispose();
         art.dispose();
         pages.dispose();
+        coarse.dispose();
         if (frame != null) {
             frame.dispose();
         }

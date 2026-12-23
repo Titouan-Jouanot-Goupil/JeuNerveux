@@ -170,7 +170,8 @@ public final class SettingsEditor {
             }
         });
         // the help beside the form: the window wider by the help's width, so the form keeps its room
-        frame.setSize(Math.min(980 + (help.shown() ? 400 : 0), Toolkit.getDefaultToolkit().getScreenSize().width - 40), 760);
+        Dimension screen = Toolkit.getDefaultToolkit().getScreenSize();
+        frame.setSize(Math.min(980 + (help.shown() ? 400 : 0), screen.width - 40), Math.min(780, screen.height - 40));
         frame.setLocationRelativeTo(null);
         title();
         if (!Boolean.getBoolean("editors.offscreen")) {

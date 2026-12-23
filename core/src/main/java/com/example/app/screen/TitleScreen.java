@@ -27,6 +27,7 @@ public class TitleScreen implements Screen {
     }
 
     private final ControlsPanel controls = new ControlsPanel();
+    private final GraphicsPanel graphics = new GraphicsPanel();
     private boolean achievements;
 
     public TitleScreen(App app) {
@@ -48,9 +49,13 @@ public class TitleScreen implements Screen {
     @Override
     public void draw(Gfx g) {
         WorldRenderer.draw(world, g);
-        // The controls and the achievements are see-through: the title's texts are not drawn under them
+        // The controls, the graphics and the achievements are see-through: the title's texts are not drawn under them
         if (controls.isOpen()) {
             controls.draw(app, g);
+            return;
+        }
+        if (graphics.isOpen()) {
+            graphics.draw(app, g, world);
             return;
         }
         if (achievements) {
@@ -94,7 +99,9 @@ public class TitleScreen implements Screen {
         y += bh + 14;
         Ui.button(g, app.keyH, x, y, bw, bh, "Endless Survival", true, () -> app.startRun(new EndlessMode()));
         y += bh + 14;
-        Ui.button(g, app.keyH, x, y, bw, bh, "Controls", true, controls::open);
+        int half = (bw - 10) / 2;
+        Ui.button(g, app.keyH, x, y, half, bh, "Controls", true, controls::open);
+        Ui.button(g, app.keyH, x + bw - half, y, half, bh, "Graphics", true, graphics::open);
         y += bh + 14;
         Ui.button(g, app.keyH, x, y, bw, bh, "Achievements (" + Achievements.get().count() + "/" + total + ")", true,
                 () -> achievements = true);

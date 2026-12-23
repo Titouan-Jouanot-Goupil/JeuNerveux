@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.11.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.12.0.jar
 ```
 
 ### Launch options
@@ -126,7 +126,7 @@ table are for tests.
 | `-Djn.shots=<folder>` | A picture every 6 s |
 | `-Djn.mode=endless` | The autopilot plays Endless |
 | `-Djn.speed=<n>` | n steps of 1/60 s a frame, 1 to 64: the same run as at 1, only sooner |
-| `-Djn.fps=<n>` | Frame cap (60); 0 = none |
+| `-Djn.fps=<n>` | Frame cap (60), the game at its real speed; 0 = none, one step a frame |
 | `-Djn.seed=<n>` | The same random draws every time: a run replays exactly, and the autopilot logs a `[SIM]` fingerprint every 2 s. From the jar, add `--add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED` |
 | `-Djn.debugWorld=true` | The world builder also writes its intermediate pictures |
 
@@ -382,7 +382,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.11.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.12.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -434,13 +434,46 @@ deleted and the build fails.
   brought to its size on screen when first shown (`core.Pixels.sized`, 0.07 ms on average); the white flash of a hit is made from the same
   picture. The shaman, the merchant birds and the flying phoenix have as many squares and are stored at their size on screen; the camp hut is
   blocks of 3 x 3 dots, enlarged by the graphics card. libGDX draws a whole frame, HUD included, in about 5 draw calls.
-- The game runs in fixed steps of 1/60 s; with a seed a run replays exactly at any speed.
+- The game runs in fixed steps of 1/60 s, more of them a picture when the computer is late ("Slow computers"); with a seed a run replays
+  exactly at any speed.
 - Fullscreen: the frame is drawn at 768 x 576, then scaled to the screen with black bars (sharp at a whole scale, smoothed
   otherwise).
 - Units look for targets 4 times a second, staggered, through the spatial grid, with a line-of-sight check over tiles.
 - Measured on the bench: about 1 500 frames a second without a cap; steady 60 with 24 live rivals and 520 units, worst frame
   7 ms. Work log: [FEATURE-PERFORMANCE.md](FEATURE-PERFORMANCE.md).
 - The title screen shows the version (bottom right), read from `version.properties`, filled by Gradle from `build.gradle`.
+
+### Slow computers
+
+- **The clock's time is kept down to 15 pictures a second** (`core.Pace`): a late picture takes up to 4 steps of the rules, so a slow
+  computer shows fewer pictures instead of playing in slow motion. On time, it is one step a picture. Of several steps only the last one is
+  given the keys that went down and the clicks, so that each counts once, in the rules and in the menus.
+- **Graphics menu** (`game.GraphicsOptions`, `screen.GraphicsPanel`; title screen and pause menu), kept in `graphics.properties`. Only the
+  look changes: a seeded game plays the same with every option.
+
+| Option | Lighter choice | What it saves |
+|---|---|---|
+| Pictures a second | 30 | Half of the drawing |
+| Land and creatures | Coarse: drawn at half the size, then enlarged (`gdx.GdxCoarse`); bars, names, menus stay sharp | Three quarters of the land's pixels |
+| Weather | Off: no petals, leaves, snow, fireflies nor season's colour | A see-through layer over the whole view |
+
+"Slow computer" takes the three, "Best look" none. A window is lighter than the full screen.
+
+- **Where the minimum in README.md comes from.** Measured on the development PC (i7-11700KF): the rules and the drawing calls take 1 to 1.6 ms a
+  picture, Java needs 40 MB, the whole program 311 to 330 MB. Estimated: a small laptop's core is 4 to 6 times slower. No real old computer
+  was tried.
+- **Measured as if 5 times slower and with no graphics card at all** (two cores, OpenGL drawn by the processor, every piece of work stretched),
+  in a dense forest:
+
+| | Pictures a second | Speed of the game |
+|---|---|---|
+| Before these options | 24 | 39% |
+| Best look | 17 to 22 | 89 to 99% (two runs, the first with one long picture) |
+| Slow computer | 30 | 100% |
+| Slow computer, 8 times slower | 23 | 100% |
+| Slow computer, full screen 1920 x 1080 | 13 | 87% |
+
+- Without OpenGL 2.0 (most often a missing driver) no window can open: on Windows a message says so (`gdx.NoWindow`).
 
 ### Other platforms
 
@@ -463,6 +496,7 @@ every 60 s, on "Save and quit" and when the window closes.
 | `records.properties` | Endless best score and wave, last slot played |
 | `achievements.properties` | The date each achievement was earned |
 | `keys.properties` | The key mapping (Java key codes, up to 3 an action) |
+| `graphics.properties` | The graphics options: `full` or `light` each |
 
 - Saves of older versions are read and brought up to date when loaded (`game/SaveData`, field `balance`).
 - `<user home>/.myapp/jeuNerveux/worlds/` holds the built world and can be deleted at any time.
@@ -537,7 +571,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.11.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.12.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -545,7 +579,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.11.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.12.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -601,7 +635,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.11.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.12.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -677,7 +711,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.11.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.12.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.
@@ -685,6 +719,8 @@ limits file). Then ask the user, and:
   save is kept.
 - **"Damaged save"**: neither the slot's file nor its `.bak` can be read. Both are plain text, to be mended by hand; the slot can
   otherwise only be deleted.
+- **"The game could not start"**: the graphics card's driver is missing or too old for OpenGL 2.0. Install its maker's.
+- **The game is jerky**: Graphics > Slow computer, and a window rather than the full screen.
 - **The game stopped**: the report is in `<user home>/.myapp/jeuNerveux/crashes/`.
 
 ## Other documents

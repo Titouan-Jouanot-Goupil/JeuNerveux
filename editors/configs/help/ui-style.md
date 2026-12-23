@@ -4,7 +4,7 @@
 setting, type a word of it in **Find** (leaderboard, map, gold...).
 
 ## The tabs
-- **One tab per menu**: Leaderboard, Bestiary, Heroes, World map, Shop, Camp, Talk, Achievements, Pause. The first line says
+- **One tab per menu**: Leaderboard, Bestiary, Heroes, World map, Shop, Camp, Talk, Achievements, Graphics, Pause. The first line says
   when the menu opens, the next ones when each of its columns or parts shows. The **leaderboard (L)** opens, as shipped, at a
   camp hut or with F10 or F12: tick **always** to open it anywhere. A menu that may not open now closes, and its key hint and
   its pause menu button go away.

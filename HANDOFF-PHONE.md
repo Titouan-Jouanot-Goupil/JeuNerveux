@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.11.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.12.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,9 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.9.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.12.0** (not pushed): a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
+  (30 pictures a second, coarse land and creatures, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
+  (README-LARGE.md, "Slow computers").
 - **5.11.0** (not pushed): trees and rocks drawn again at 32 squares a tile, larger than their tile; many together melt into one wood or ridge
   (README-LARGE.md, "Rendering and performance"). Walking, the island and the saves are the same.
 - **5.10.0** (not pushed): every species and the shaman breathe at rest, walk in 8 pictures and strike in 4; the steps follow the ground they
@@ -38,7 +41,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, rule tests (74 today) and a check on GitHub, dead code out, the giant methods cut into
+  rivals that start again with each cycle, one menu at a time, rule tests (81 today) and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
@@ -52,6 +55,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
 
 | Still at 16 squares a tile | The camp hut, the grounds, the gates, the flowers, reeds, bones and pebbles: draw them finer too? |
+| A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
+| No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |
