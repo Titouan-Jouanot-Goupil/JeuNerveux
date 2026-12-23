@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.14.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.14.1, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,13 +13,14 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.14.1** (not pushed): on the slow computer settings nothing shakes any more as the shaman walks: only the land is coarse, laid to the pixel.
 - **5.14.0** (not pushed): every species walks calmly and runs when it hurries, its feet planted, with landmarks on its feet that the build checks
   (`tools.Feet`; README-LARGE.md, "Drawing a species"). The pause menu stops every animation.
 - **5.13.0:** every tile that was still old is drawn again at 32 squares, and so is the camp hut: the 18 grounds, water, bog and lava,
   what lies on the ground, gates, the classic maps' wall and paths (README-LARGE.md, "Rendering and performance"). Nothing is left at 16.
 - **5.12.1:** the shaman and the rivals run with half as many steps for the same way (README-LARGE.md, "Drawing a species").
 - **5.12.0:** a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
-  (30 pictures a second, coarse land and creatures, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
+  (30 pictures a second, coarse land, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
   (README-LARGE.md, "Slow computers").
 - **5.11.0:** trees and rocks drawn again at 32 squares a tile, larger than their tile; many together melt into one wood or ridge
   (README-LARGE.md, "Rendering and performance"). Walking, the island and the saves are the same.

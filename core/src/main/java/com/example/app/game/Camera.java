@@ -34,21 +34,25 @@ public class Camera implements ITrackable {
         return y;
     }
 
+    /** The left edge of the view in the world, to the fraction of a pixel. */
+    double viewX() {
+        int worldW = host.tileM.getWorldWidth();
+        return worldW <= host.screenWidth ? -(host.screenWidth - worldW) / 2.0 : calcCameraWorldX(host.screenWidth, worldW);
+    }
+
+    /** Its top edge. */
+    double viewY() {
+        int worldH = host.tileM.getWorldHeight();
+        return worldH <= host.screenHeight ? -(host.screenHeight - worldH) / 2.0 : calcCameraWorldY(host.screenHeight, worldH);
+    }
+
     @Override
     public int getCameraWorldX() {
-        int worldW = host.tileM.getWorldWidth();
-        if (worldW <= host.screenWidth) {
-            return -(host.screenWidth - worldW) / 2;
-        }
-        return (int) calcCameraWorldX(host.screenWidth, worldW);
+        return (int) viewX();
     }
 
     @Override
     public int getCameraWorldY() {
-        int worldH = host.tileM.getWorldHeight();
-        if (worldH <= host.screenHeight) {
-            return -(host.screenHeight - worldH) / 2;
-        }
-        return (int) calcCameraWorldY(host.screenHeight, worldH);
+        return (int) viewY();
     }
 }

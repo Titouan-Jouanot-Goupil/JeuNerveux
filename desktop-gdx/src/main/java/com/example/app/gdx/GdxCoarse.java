@@ -7,9 +7,15 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.math.Matrix4;
+import com.example.app.core.Gfx;
 
-/** What is drawn at half the size, then enlarged: a quarter of the pixels to paint (the graphics options, for a slow computer). */
+/** The land drawn at half the size, then enlarged: a quarter of the pixels to paint (the graphics options, for a slow computer). */
 final class GdxCoarse {
+    /** The land drawn, one dot of two pixels more than the view on each side: the view may start in the middle of a dot. */
+    private static final int WIDE = GdxGame.WIDTH + 2, HIGH = GdxGame.HEIGHT + 2;
+
+    private final Matrix4 before = new Matrix4(), whole = new Matrix4().setToOrtho(0, WIDE, HIGH, 0, 0, 1);
     private final PolygonSpriteBatch batch;
     /** Draws on the frame again: the window, or the frame buffer that is then scaled. */
     private final Runnable backToFrame;
@@ -21,22 +27,27 @@ final class GdxCoarse {
         this.backToFrame = backToFrame;
     }
 
-    /** The batch keeps the view's coordinates: only the picture under it is smaller. */
-    void draw(Runnable picture) {
+    /**
+     * The land always falls on whole dots of the small picture, so that it keeps its look as the view moves; the picture is then laid to
+     * the pixel, so that it goes by as evenly as a fine one.
+     */
+    void draw(int camX, int camY, Gfx.Land land) {
         batch.flush();
         if (small == null) {
-            small = new FrameBuffer(Pixmap.Format.RGB888, GdxGame.WIDTH / 2, GdxGame.HEIGHT / 2, false);
+            small = new FrameBuffer(Pixmap.Format.RGB888, WIDE / 2, HIGH / 2, false);
             small.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
         small.begin();
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        picture.run();
-        batch.flush();
+        before.set(batch.getProjectionMatrix());
+        batch.setProjectionMatrix(whole);
+        land.draw(camX & ~1, camY & ~1);
+        batch.setProjectionMatrix(before);
         backToFrame.run();
         batch.disableBlending();
         batch.setPackedColor(Color.WHITE_FLOAT_BITS);
         // The frame buffer's first row is its bottom, the view's y goes down
-        batch.draw(small.getColorBufferTexture(), 0, 0, GdxGame.WIDTH, GdxGame.HEIGHT, 0, 1, 1, 0);
+        batch.draw(small.getColorBufferTexture(), -(camX & 1), -(camY & 1), WIDE, HIGH, 0, 1, 1, 0);
         batch.enableBlending();
     }
 

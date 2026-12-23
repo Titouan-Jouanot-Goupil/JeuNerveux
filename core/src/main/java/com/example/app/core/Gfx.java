@@ -16,11 +16,16 @@ public interface Gfx {
     /** The world's tiles seen from the camera at (camX, camY) (each platform has its own tile drawing). */
     void drawTiles(TileManager tiles, int camX, int camY, double time);
 
+    /** The land seen from a corner of the world. */
+    interface Land {
+        void draw(int camX, int camY);
+    }
+
     /**
-     * Draws this at half the size, then enlarged over the whole view: a quarter of the pixels to paint, for a slow computer. It sets no
-     * clip.
+     * Draws the land seen from (camX, camY) at half the size, then enlarged over the whole view: a quarter of the pixels to paint, for a
+     * slow computer. It sets no clip.
      */
-    void drawCoarse(Runnable picture);
+    void drawCoarse(int camX, int camY, Land land);
 
     /**
      * The map seen from above for the minimap: one pixel a tile, or a pixel every {@code overviewScale} tiles in a streamed

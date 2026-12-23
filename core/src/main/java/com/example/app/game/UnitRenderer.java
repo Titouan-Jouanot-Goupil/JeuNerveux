@@ -25,10 +25,9 @@ public final class UnitRenderer {
     private static final float THIN = 1f;
 
     /** @param time the game's: what moves on its own stops with it */
-    public static void draw(Unit self, Gfx g2, int camX, int camY, double time) {
+    static void draw(Unit self, Gfx g2, double time) {
         int dpx = self.drawPx();
-        int sx = (int) self.x - camX;
-        int sy = (int) self.y - camY;
+        int sx = self.viewX, sy = self.viewY;
         boolean moving = self.moveX != 0 || self.moveY != 0;
         int shadowW = (int) (dpx * 0.55 * (self.hover > 0 ? 0.8 : 1));
         int shadowH = Math.max(4, dpx / 7);
@@ -145,15 +144,15 @@ public final class UnitRenderer {
         g2.drawPolygon(xs, ys, xs.length);
     }
 
-    public static void drawHealthBar(Unit self, Gfx g2, int camX, int camY, boolean always) {
+    static void drawHealthBar(Unit self, Gfx g2, boolean always) {
         int dpx = self.drawPx();
         if (!always && self.hp >= self.maxHp) {
             return;
         }
         int w = Math.max(24, (int) (dpx * 0.6));
         int h = self.boss ? 6 : 4;
-        int sx = (int) self.x - camX - w / 2;
-        int sy = (int) self.y - camY - (int) (dpx * 0.95) - 8;
+        int sx = self.viewX - w / 2;
+        int sy = self.viewY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
         g2.setColor(self.sideColor != null ? self.sideColor : self.team == Unit.TEAM_PLAYER ? (self.hero ? HERO_RING : BAR_ALLY)

@@ -88,8 +88,8 @@ final class GdxGfx implements Gfx {
     }
 
     @Override
-    public void drawCoarse(Runnable picture) {
-        coarse.draw(picture);
+    public void drawCoarse(int camX, int camY, Land land) {
+        coarse.draw(camX, camY, land);
     }
 
     @Override

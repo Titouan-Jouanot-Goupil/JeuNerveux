@@ -123,6 +123,8 @@ public class Unit {
 
     /** Drawing scale: species strong for the zone the shaman is in look bigger (set by the world each frame). */
     public double drawScale = 1;
+    /** Where its feet show in the view ({@link WorldRenderer}). */
+    int viewX, viewY;
 
     /** Sprite size on screen (px times the drawing scale). */
     public int drawPx() {

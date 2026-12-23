@@ -21,6 +21,8 @@ simulation results).
   the world at half size 2.6, enlarging it 1.9. With 130 creatures: rules 0.6, drawing 1.0, pixels 10. Pixels are the cost, not the processor.
 - Each option alone, 5 times slower, forest: 30 pictures: 22 a second (it cannot help a computer that never reaches 30, only calm one that does more);
   half-size world: 36; no weather: 26; nothing: 17 to 24.
+- **Coarse land only, laid to the pixel**: rounded to dots of two pixels at each picture, creatures and land shook (8, 6, 8, 6 pixels a picture). Creatures
+  drawn sharp over it cost nothing to see: 28 to 30 pictures a second 5 times slower, as before.
 - Full screen without a card: + 6 ms (1920 x 1080), the smoothed enlargement.
 - Kept simple: no thinner forests, fewer animations or smaller texture pages: the half-size world saves more, and memory (about 330 MB) is no
   problem.

@@ -18,7 +18,7 @@ public final class GraphicsOptions {
     /** What can be drawn lighter: its name, its two choices and what the lighter one does. */
     public enum Option {
         PICTURES("Pictures a second", "60", "30", "30: half the work, less smooth"),
-        WORLD("Land and creatures", "Fine", "Coarse", "Coarse: bigger squares, less to draw"),
+        WORLD("Land", "Fine", "Coarse", "Coarse: bigger squares, less to draw"),
         WEATHER("Weather", "On", "Off", "Off: no petals, leaves nor snow");
 
         public final String label, full, light, hint;

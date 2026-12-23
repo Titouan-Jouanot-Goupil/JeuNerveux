@@ -82,6 +82,22 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M201 | v5.12.1 | The shaman runs with longer, slower steps | Done |
 | M202 | v5.13.0 | Every other tile and the camp hut drawn again in the new style | Done |
 | M203 | v5.14.0 | Every species walks calmly and runs when it hurries, its feet planted; nothing moves in the pause menu | Done |
+| M204 | v5.14.1 | Fix: nothing shakes any more as the shaman walks, above all on the slow computer settings | Done |
+
+## M204 — v5.14.1: nothing shakes any more as the shaman walks
+
+The user (2026-12-24): "The slow computer mode is odd, seems like it is shaking when we move".
+
+- **Why**: the coarse picture has dots of two pixels, and everything was rounded to one of them on its own at each picture. As the view goes along with
+  the shaman, the shaman and the army jumped by a dot or two at almost every picture, and the land went by 8, 6, 8, 6 pixels in turns.
+- **The coarse land is laid to the pixel** now: it goes by 7 pixels a picture, as evenly as the fine one. The creatures, the weather and the night are
+  drawn over it, sharp. The option is called "Land".
+- **Who walks beside the shaman stays put on screen**, with the best look too, where they shook by one pixel.
+
+Checks: `gradlew check` (89 rule tests; the 2 new ones, a shaman walking with a wolf beside them past a standing bear, seen failing with the old
+rounding). In a hidden window, the way the land goes from one picture to the next, over 45 pictures. It went by 6 or 8, and
+goes by 7 or 8. On this PC made 5 times slower and without its graphics card, the slow computer settings still give 28 to 30 pictures a second at the
+clock's speed, in a forest, among 105 creatures and at night. Not tested: the real window by hand, a real slow computer.
 
 ## M203 — v5.14.0: every species walks calmly and runs when it hurries; nothing moves in the pause menu
 
@@ -101,7 +117,7 @@ same spot for the wanted feet", then "animations are not stopped when in pause m
 
 Checks: `gradlew check` (87 rule tests, 3 of them new; the one for the pause menu seen failing with the old clock). Six seeded games on 5.13.0 and this
 version the same step for step, 675 fingerprints. Every foot of the 124 species that walk (28 fly) and of the shaman stays within 2.5% of the creature's size. Old and new
-steps of 11 species filmed side by side over ground that passes at the real speed. The jar is about 1 MB bigger, the sprites take 24 MB more memory.
+steps of 11 species filmed side by side over ground that passes at the real speed. The jar is 1.5 MB bigger, the sprites take 24 MB more memory.
 Not tested: the real window by hand, a slow computer.
 
 ## M202 — v5.13.0: every other tile and the camp hut drawn again in the new style

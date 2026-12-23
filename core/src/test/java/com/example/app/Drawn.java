@@ -4,6 +4,7 @@ import com.example.app.core.Art;
 import com.example.app.core.Gfx;
 import com.example.app.core.Motion;
 import com.example.app.core.Sprite;
+import com.example.app.game.AnimalType;
 import com.example.app.tile.TileManager;
 
 import java.lang.reflect.InvocationHandler;
@@ -39,11 +40,17 @@ final class Drawn {
         if (method.getReturnType() != void.class) {
             return method.getReturnType() == int.class ? 0 : null;
         }
-        if (with != null && with[0] instanceof Runnable part) {
-            part.run();
+        if (with != null && with[with.length - 1] instanceof Gfx.Land land) {
+            land.draw((int) with[0], (int) with[1]);
         }
         calls.add(method.getName() + words(with));
         return null;
+    }
+
+    /** Of the last such call, the number so many places before its end (0: the last). */
+    int number(String call, int fromEnd) {
+        String[] said = calls.stream().filter(c -> c.startsWith(call)).reduce((a, b) -> b).orElseThrow().split(" ");
+        return Integer.parseInt(said[said.length - 1 - fromEnd]);
     }
 
     private static String words(Object[] of) {
@@ -52,10 +59,11 @@ final class Drawn {
             out.append(' ').append(switch (o) {
                 case null -> "none";
                 case Sprite s -> s.platform;
+                case AnimalType t -> t.id;
                 case int[] line -> Arrays.toString(line);
                 case float[] line -> Arrays.toString(line);
                 case Object[] many -> Arrays.toString(many);
-                case Runnable r -> "";
+                case Gfx.Land l -> "";
                 case TileManager t -> "";
                 default -> o;
             });
