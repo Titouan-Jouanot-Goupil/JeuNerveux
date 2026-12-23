@@ -197,7 +197,7 @@ The tile painter's files are read again when the window comes back to the front.
 | `name.column`, `group.column` | What the list writes: the name, and in brackets the group |
 | `strip.1`, `strip.2`, ... | `walk 7 Walk`: an animation, its usual frames a second, its title. The first one shows in place of an empty one |
 | `once` | The animations that play one time, not round and round |
-| `option.1`, `option.2`, ... | `hop true A small hop at each step`: a tick saved with each painting |
+| `option.1`, `option.2`, ... | `hop true A small hop at each step`: a tick saved with each painting; `stride 0 Way of a round`: a number |
 | `looks.command` | Optional: the project draws its unpainted creatures. Placeholders: `{table}` a copy of the table as it is in the editor, `{out}` the folder to fill; the creatures wanted come after it (none: all) |
 | `views` | The names of the sizes on screen, from the project's sheets (`view.<name>`) |
 | `ground.1`, ... | `grass.png Grass`: what the preview stands on |

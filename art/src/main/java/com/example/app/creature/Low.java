@@ -44,13 +44,20 @@ final class Low {
     }
 
     private void feet(double front, double hind, Skin skin) {
-        double s = k.pose(0, 0.06);
-        p.part(tube(front - s * 0.6, 0.90, 0.022, front + 0.04 - s, 0.95, 0.018), skin.far());
-        p.part(tube(front + 0.06 + s * 0.6, 0.89, 0.022, front + 0.11 + s, 0.95, 0.020), skin);
-        p.part(tube(hind - s, 0.93, 0.024, hind + 0.10 - s, 0.95, 0.020), skin);
+        Moment.Step far = k.foot(Gait.FAR_FORE), fore = k.foot(Gait.NEAR_FORE);
+        p.part(tube(front + far.x() * 0.4, 0.90, 0.022, front + 0.04 + far.x(), 0.95 - far.up(), 0.018), skin.far());
+        p.part(tube(front + 0.06 + fore.x() * 0.4, 0.89, 0.022, front + 0.11 + fore.x(), 0.95 - fore.up(), 0.020), skin);
+        longFoot(hind, 0.10, skin);
+    }
+
+    /** A hind foot flat on the ground, its heel first off it. */
+    private void longFoot(double x, double length, Skin skin) {
+        Moment.Step s = k.foot(Gait.NEAR_HIND);
+        p.part(tube(x + s.x(), 0.93 - s.up() * 1.2, 0.024, x + length + s.x(), 0.95 - s.up() * 0.8, 0.020), skin);
     }
 
     private void ratHead() {
+        c.jaw(0.80, 0.83, 0.895, 0.85, 0.026, c.light.lift(-1));
         p.part(oval(0.60, 0.57, 0.055, 0.06), c.main.far());
         p.fresh();
         p.part(oval(0.655, 0.585, 0.075, 0.08), c.main);
@@ -71,10 +78,9 @@ final class Low {
 
     static void mole(Plate p, Look k) {
         Low a = new Low(p, k);
-        double s = k.pose(0, 0.05);
-        p.part(tube(0.16, 0.84, 0.022, 0.07, 0.80 - s * 0.5, 0.016), Skin.of(PINK));
-        a.spade(0.60 - s, a.c.accent.far());
-        p.part(tube(0.24 - s, 0.93, 0.024, 0.32 - s, 0.95, 0.020), a.c.accent);
+        p.part(tube(0.16, 0.84, 0.022, 0.07, 0.80 - k.pose(0, 0.025), 0.016), Skin.of(PINK));
+        a.spade(0.60, a.c.accent.far(), k.foot(Gait.FAR_FORE));
+        a.longFoot(0.24, 0.08, a.c.accent);
         p.fresh();
         p.part(blob(0.11, 0.80, 0.17, 0.63, 0.36, 0.54, 0.58, 0.57, 0.76, 0.68, 0.86, 0.79, 0.80, 0.88, 0.58, 0.94, 0.30, 0.95, 0.15, 0.92), a.c.main);
         p.mark(blob(0.22, 0.90, 0.50, 0.89, 0.78, 0.85, 0.70, 1, 0.22, 1), a.c.light.tones(), 0.8);
@@ -83,15 +89,16 @@ final class Low {
         p.speck(0.95, 0.785, Tones.BLACK);
         a.c.eye(0.745, 0.715, k.has("glow_eyes") ? 0.018 : 0.012, 0x1A1010);
         a.c.whiskers(0.84, 0.82, 0.04);
-        a.spade(0.62 + s, a.c.accent);
+        a.spade(0.62, a.c.accent, k.bite() > 0 ? new Moment.Step(0.12 * k.bite(), 0.14 * k.bite()) : k.foot(Gait.NEAR_FORE));
     }
 
     /** A hand made for digging. */
-    private void spade(double x, Skin skin) {
+    private void spade(double at, Skin skin, Moment.Step s) {
+        double x = at + s.x(), y = 0.88 - s.up();
         p.fresh();
-        p.part(oval(x + 0.04, 0.91, 0.075, 0.05), skin.round(0.04));
+        p.part(oval(x + 0.04, y + 0.03, 0.075, 0.05), skin.round(0.04));
         for (int i = 0; i < 4; i++) {
-            p.part(tube(x + 0.055 + i * 0.018, 0.88 + i * 0.022, 0.014, x + 0.115 + i * 0.012, 0.895 + i * 0.024, 0.008), Skin.of(Tones.BONE));
+            p.part(tube(x + 0.055 + i * 0.018, y + i * 0.022, 0.014, x + 0.115 + i * 0.012, y + 0.015 + i * 0.024, 0.008), Skin.of(Tones.BONE));
         }
     }
 
@@ -130,24 +137,26 @@ final class Low {
 
     static void hare(Plate p, Look k) {
         Low a = new Low(p, k);
-        double s = k.pose(0, 1), up = 0.03 * s;
-        a.sittingTail(up);
-        p.part(tube(0.60, 0.72, 0.045, 0.64 + 0.05 * s, 0.84, 0.028, 0.66 + 0.06 * s, 0.94, 0.024), a.c.main.far());
+        // In a leap the hind legs push behind, then come forward under the body; the forelegs reach out to land
+        double air = k.at().air(), push = air * Math.cos(Math.PI * (k.at().turn() - 0.38) / 0.62), fore = 0.13 * air;
+        a.sittingTail();
+        p.part(tube(0.60, 0.72, 0.045, 0.64 + fore * 0.6, 0.84 - fore * 0.4, 0.028, 0.66 + fore, 0.94 - fore * 0.7, 0.024), a.c.main.far());
         p.fresh();
-        p.part(blob(0.17, 0.80 - up, 0.24, 0.60 - up, 0.42, 0.49 - up, 0.58, 0.47 - up, 0.67, 0.58 - up, 0.66, 0.76, 0.58, 0.90, 0.36, 0.95, 0.21, 0.92), a.c.main);
+        p.part(blob(0.17, 0.80, 0.24, 0.60, 0.42, 0.49, 0.58, 0.47, 0.67, 0.58, 0.66, 0.76, 0.58, 0.90, 0.36, 0.95, 0.21, 0.92), a.c.main);
         p.mark(blob(0.60, 0.56, 0.70, 0.60, 0.68, 0.88, 0.50, 0.96, 0.52, 0.80), a.c.light.tones(), 0.8);
         a.c.pattern(0.38, 0.68, 0.20, 0.17);
-        a.c.spine(0.24, 0.62 - up, 0.02, 0.36, 0.53 - up, 0.02, 0.50, 0.48 - up, 0.02);
+        a.c.spine(0.24, 0.62, 0.02, 0.36, 0.53, 0.02, 0.50, 0.48, 0.02);
         p.part(blob(0.18, 0.80, 0.26, 0.67, 0.40, 0.67, 0.48, 0.80, 0.42, 0.93, 0.24, 0.94), a.c.main);
-        p.part(tube(0.30 - 0.06 * s, 0.945, 0.028, 0.50 - 0.06 * s, 0.945, 0.024), a.c.light);
-        p.part(tube(0.57, 0.72, 0.045, 0.60 + 0.03 * s, 0.84, 0.028, 0.63 + 0.03 * s, 0.945, 0.024), a.c.main);
-        a.hareHead(0.70, 0.43 - up);
+        double back = 0.16 * Math.max(0, push), under = 0.10 * Math.max(0, -push);
+        p.part(tube(0.30 - back + under, 0.945 - back * 0.2, 0.028, 0.50 - back * 2 + under, 0.945 + back * 0.12, 0.024), a.c.light);
+        p.part(tube(0.57, 0.72, 0.045, 0.60 + fore * 0.6, 0.84 - fore * 0.4, 0.028, 0.63 + fore, 0.945 - fore * 0.6, 0.024), a.c.main);
+        a.hareHead(0.70, 0.43);
     }
 
-    private void sittingTail(double up) {
+    private void sittingTail() {
         p.fresh();
         if (k.has("tail_bushy")) {
-            p.part(tube(0.24, 0.88, 0.05, 0.10, 0.76, 0.075, 0.10, 0.54 - up, 0.095, 0.22, 0.36 - up, 0.085, 0.15, 0.24 - up, 0.05), c.main.grain(Grain.LOCKS));
+            p.part(tube(0.24, 0.88, 0.05, 0.10, 0.76, 0.075, 0.10, 0.54, 0.095, 0.22, 0.36, 0.085, 0.15, 0.24, 0.05), c.main.grain(Grain.LOCKS));
             p.mark(tube(0.03, 0.72, 0.03, 0.02, 0.50, 0.035, 0.10, 0.27, 0.035), c.light.tones(), 0.3);
         } else {
             p.part(oval(0.16, 0.84, 0.06, 0.06), Skin.of(Tones.WHITE).grain(Grain.FUR));

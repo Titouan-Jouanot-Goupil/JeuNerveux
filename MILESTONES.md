@@ -76,6 +76,33 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M195 | v5.7.0 | One window for the species, and the tile painter's tiles in the map editor | Done |
 | M196 | v5.8.0 | Every species drawn again, twice as fine and in more detail | Done |
 | M197 | v5.9.0 | The shaman, the merchant birds and the flying phoenix drawn again too | Done |
+| M198 | v5.10.0 | Sixteen pictures a species, and steps that fit the speed | Done |
+
+## M198 — v5.10.0: sixteen pictures a species, and steps that fit the speed
+
+The user (2026-12-23): "Push it, then add more animations for the species (make sure their walking animation fit their speed) also improve the
+design of rocks and trees to fit the new style : maybe add blurring between trees to make forests." (5.9.0 was pushed first; the trees and rocks come
+next.)
+
+- **All 152 species and the shaman** breathe at rest (4 pictures), walk in 8 pictures and strike in 4; what flies has one wing beat of 8 for rest and
+  walk, and 4 for the strike. Before: one picture at rest, one in mid-step. Each family has its own walk: paws, hooves, pacing giants, eight legs in
+  waves, hops, slithering, squashing slimes; bites, horn blows, stings, sword and club swings, bows drawn.
+- **The walk fits the speed.** A step advances with the ground really covered, in the creature's own size, not with the clock: a slowed creature steps
+  slower, a charge steps faster, and one held by a wall stops its feet. The foot on the ground stays where it is.
+- The build refuses a foot that slides, a picture that shows nothing and the same picture twice in a row.
+- **Creature designer**: "Start from today's look" brings all the pictures and the settings that go with them; a new setting, "Its sizes covered in a
+  round of steps", gives a painted creature the same walk.
+- The atlas grew from 6 pages to 16 (2 675 pictures to 6 807, the jar 2.8 MB bigger). Read in parallel, the start takes as long as before. Texture
+  pages are as large as the graphics card allows, up to 4096.
+
+Checks: `gradlew check`: 70 rule tests (2 changed or new, on the steps; each seen failing on code broken on purpose, like the build's own check of the
+feet) and the editors' tests (4 new). Six seeded games on 5.9.0 and this version: the same step for step, 675 fingerprints. Compared with 5.9.0's
+atlas, 1 887 of the 1 898 rest pictures are the same to the pixel; the 11 others differ by a few sparks or dots. Every picture of the 152 species and
+of the shaman looked at on sheets, twelve species also walking over ground that passes at their real speed. In a hidden window,
+0 exceptions in ten short games, one of them from the jar. The designer driven on a copy of the project: the fox and the dragon taken over
+and saved with their 16 pictures, then the 26 steps of 5.7.0's script. Two species baked again as a live save does: 0.7 s. Without the frame cap, with 130 creatures of 26
+species in sight, the same frames a second as 5.9.0 within luck (about 200 with everything on screen); memory 351 MB, 274 before. Not tested: the
+real window by hand, a live save from the designer seen in a running game, Linux and macOS.
 
 ## M197 — v5.9.0: the shaman, the merchant birds and the flying phoenix drawn again too
 

@@ -25,10 +25,9 @@ final class Brutes {
     static void brute(Plate p, Look k) {
         boolean hairy = k.has("fur"), giant = k.any("ice", "fire");
         Brutes a = new Brutes(p, k, hairy && !giant ? Grain.LOCKS : Grain.HIDE);
-        double s = k.pose(0, 0.045);
         int hang = hairy && !giant ? Math.max(2, p.n / 18) : 0;
-        a.leg(0.57 + s, a.c.main.far(), hang);
-        a.leg(0.37 - s, a.c.main, hang);
+        a.leg(0.57, a.c.main.far(), hang, k.foot(Gait.FAR_HIND));
+        a.leg(0.37, a.c.main, hang, k.foot(Gait.NEAR_HIND));
         a.farArm(hang);
         p.fresh();
         p.part(blob(0.22, 0.40, 0.28, 0.26, 0.42, 0.20, 0.60, 0.22, 0.73, 0.33, 0.74, 0.50, 0.70, 0.67, 0.58, 0.77, 0.38, 0.77, 0.27, 0.66), a.c.main.fringe(hang));
@@ -37,27 +36,26 @@ final class Brutes {
             a.loincloth(giant);
         }
         a.bruteHead(hairy, giant);
-        double hx = 0.765, hy = 0.60 + k.pose(0, 0.02);
-        if (k.any("club", "spear", "staff", "bow", "bomb", "shield")) {
-            gearInHand(a, hx, hy);
+        boolean armed = k.any("club", "spear", "staff", "bow", "bomb", "shield");
+        double swing = -0.4 * k.foot(Gait.NEAR_HIND).x();
+        double[] h = a.gear.hand(armed ? 0.765 + swing * 0.4 : 0.66 + swing, armed ? 0.60 + k.pose(0, 0.02) : 0.74 - 0.14 * k.bite(), 1.25);
+        if (armed) {
+            a.gear.weapon(h[0], h[1], 1.25);
         }
-        a.nearArm(k.any("club", "spear", "staff", "bow", "bomb", "shield") ? hx : 0.66, k.any("club", "spear", "staff", "bow", "bomb", "shield") ? hy : 0.74, hang, giant);
+        a.nearArm(h[0], h[1], hang, giant);
     }
 
-    private static void gearInHand(Brutes a, double hx, double hy) {
-        a.gear.weapon(hx, hy, 1.25);
-    }
-
-    private void leg(double x, Skin skin, int hang) {
-        p.part(tube((x + 0.47) / 2, 0.70, 0.085, x, 0.82, 0.070, x, 0.90, 0.060), skin.fringe(hang));
-        p.part(blob(x - 0.07, 0.90, x + 0.05, 0.885, x + 0.125, 0.93, x + 0.12, 0.965, x - 0.07, 0.965), skin.grain(Grain.HIDE));
+    private void leg(double at, Skin skin, int hang, Moment.Step s) {
+        double x = at + s.x(), up = s.up();
+        p.part(tube((at + 0.47) / 2, 0.70, 0.085, at + s.x() * 0.5 + up * 0.5, 0.82 - up * 0.4, 0.070, x, 0.90 - up, 0.060), skin.fringe(hang));
+        p.part(blob(x - 0.07, 0.90 - up, x + 0.05, 0.885 - up, x + 0.125, 0.93 - up, x + 0.12, 0.965 - up, x - 0.07, 0.965 - up), skin.grain(Grain.HIDE));
         for (int i = 0; i < 3; i++) {
-            p.square(x + 0.05 + i * 0.032, 0.955, Tones.BONE);
+            p.square(x + 0.05 + i * 0.032, 0.955 - up, Tones.BONE);
         }
     }
 
     private void farArm(int hang) {
-        double s = k.pose(0, 0.03);
+        double s = k.at().going() ? 0.4 * k.foot(Gait.FAR_HIND).x() : k.pose(0, 0.03);
         p.part(tube(0.66, 0.33, 0.075, 0.80, 0.50, 0.060, 0.83 - s, 0.66, 0.055), c.main.far().fringe(hang));
         fist(0.835 - s, 0.715, c.main.far());
     }
@@ -170,10 +168,9 @@ final class Brutes {
     static void golem(Plate p, Look k) {
         boolean bark = k.has("flower");
         Brutes a = new Brutes(p, k, bark ? Grain.BARK : k.has("crystals") ? Grain.NONE : Grain.STONE);
-        double s = k.pose(0, 0.04);
-        a.pillar(0.61 + s, a.c.main.far());
-        a.pillar(0.35 - s, a.c.main);
-        a.boulderArm(0.75, 0.84 - s * 0.5, a.c.main.far());
+        a.pillar(0.61, a.c.main.far(), k.foot(Gait.FAR_HIND));
+        a.pillar(0.35, a.c.main, k.foot(Gait.NEAR_HIND));
+        a.boulderArm(0.75, 0.84 - 0.35 * k.foot(Gait.FAR_HIND).x(), 0, a.c.main.far());
         if (k.has("crystals")) {
             a.shards(0.24, 0.72, 0.27, 0.20);
         }
@@ -182,11 +179,14 @@ final class Brutes {
         a.veins();
         a.golemHead(bark);
         if (k.any("club", "spear", "staff", "bow", "bomb")) {
-            a.gear.weapon(0.77, 0.66, 1.05);
-            p.part(tube(0.27, 0.42, 0.105, 0.44, 0.62, 0.080, 0.67, 0.67, 0.075), a.c.main);
-            p.part(oval(0.765, 0.665, 0.078, 0.072), a.c.main.round(0.06));
+            double[] h = a.gear.hand(0.77, 0.66, 1.05);
+            a.gear.weapon(h[0], h[1], 1.05);
+            p.part(tube(0.27, 0.42, 0.105, (h[0] + 0.11) / 2, h[1] - 0.04, 0.080, h[0] - 0.10, h[1] + 0.01, 0.075), a.c.main);
+            p.part(oval(h[0] - 0.005, h[1] + 0.005, 0.078, 0.072), a.c.main.round(0.06));
         } else {
-            a.boulderArm(0.20, 0.15 + s * 0.5, a.c.main);
+            // It strikes with its fist, thrown across from its side
+            double blow = k.at().blow();
+            a.boulderArm(0.20, 0.15 - 0.35 * k.foot(Gait.NEAR_HIND).x() + (blow > 0 ? 0.60 : 0.05) * blow, 0.13 * k.bite(), a.c.main);
         }
         if (bark) {
             a.leaves();
@@ -196,23 +196,26 @@ final class Brutes {
         }
     }
 
-    private void pillar(double x, Skin skin) {
+    private void pillar(double at, Skin skin, Moment.Step s) {
+        double x = at + s.x(), up = s.up(), hip = at + s.x() * 0.25, knee = at + s.x() * 0.75;
         p.fresh();
-        p.part(blob(x - 0.08, 0.66, x + 0.08, 0.66, x + 0.085, 0.80, x - 0.085, 0.80), skin);
-        p.part(blob(x - 0.10, 0.82, x - 0.05, 0.785, x + 0.07, 0.785, x + 0.125, 0.86, x + 0.13, 0.965, x - 0.11, 0.965), skin.round(0.07));
-        cracks(x, 0.87, 0.07, skin.shift());
+        p.part(blob(hip - 0.08, 0.66, hip + 0.08, 0.66, knee + 0.085, 0.80 - up * 0.7, knee - 0.085, 0.80 - up * 0.7), skin);
+        p.part(blob(x - 0.10, 0.82 - up, x - 0.05, 0.785 - up, x + 0.07, 0.785 - up, x + 0.125, 0.86 - up, x + 0.13, 0.965 - up, x - 0.11, 0.965 - up), skin.round(0.07));
+        cracks(x, 0.87 - up, 0.07, skin.shift());
     }
 
-    /** A shoulder, a forearm and a fist, each its own stone. */
-    private void boulderArm(double sx, double hx, Skin skin) {
+    /** A shoulder, a forearm and a fist raised by so much, each its own stone. */
+    private void boulderArm(double sx, double hx, double up, Skin skin) {
+        double arm = up * 0.5;
         p.fresh();
-        p.part(tube(sx, 0.40, 0.075, (sx + hx) / 2, 0.52, 0.060), skin);
+        p.part(tube(sx, 0.40, 0.075, (sx + hx) / 2, 0.52 - arm, 0.060), skin);
         p.part(blob(sx - 0.115, 0.36, sx - 0.07, 0.24, sx + 0.06, 0.23, sx + 0.115, 0.34, sx + 0.07, 0.45, sx - 0.07, 0.46), skin.round(0.08));
-        p.part(blob(hx - 0.085, 0.55, hx + 0.02, 0.50, hx + 0.095, 0.56, hx + 0.10, 0.70, hx - 0.09, 0.70), skin.round(0.08));
-        p.part(blob(hx - 0.105, 0.74, hx - 0.05, 0.68, hx + 0.07, 0.68, hx + 0.115, 0.76, hx + 0.07, 0.85, hx - 0.07, 0.85), skin.round(0.08));
-        cracks(hx, 0.64, 0.07, skin.shift());
+        double ex = hx + (sx - hx) * Math.min(0.45, up * 3.5);
+        p.part(blob(ex - 0.085, 0.55 - arm, ex + 0.02, 0.50 - arm, ex + 0.095, 0.56 - arm, ex + 0.10, 0.70 - arm, ex - 0.09, 0.70 - arm), skin.round(0.08));
+        p.part(blob(hx - 0.105, 0.74 - up, hx - 0.05, 0.68 - up, hx + 0.07, 0.68 - up, hx + 0.115, 0.76 - up, hx + 0.07, 0.85 - up, hx - 0.07, 0.85 - up), skin.round(0.08));
+        cracks(ex, 0.64 - arm, 0.07, skin.shift());
         for (int i = 0; i < 3; i++) {
-            p.mark(tube(hx - 0.04 + i * 0.04, 0.80, 0.5 / p.n, hx - 0.04 + i * 0.04, 0.85, 0.5 / p.n), c.dark.tones(), -1.5);
+            p.mark(tube(hx - 0.04 + i * 0.04, 0.80 - up, 0.5 / p.n, hx - 0.04 + i * 0.04, 0.85 - up, 0.5 / p.n), c.dark.tones(), -1.5);
         }
     }
 

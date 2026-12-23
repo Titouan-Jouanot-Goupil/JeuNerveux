@@ -26,6 +26,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 
 /**
  * The world's sprites on libGDX, from the sprite atlas baked at build time (tools.AtlasBake): each picture is copied on first use
@@ -44,9 +45,10 @@ final class GdxArt implements Art {
     private int placed;
     /** Creatures: per species, by canvas, frame, flash and facing. */
     private final Map<AnimalType, Sprite[]> animals = new IdentityHashMap<>();
-    /** The painted creatures' movements, by species id. */
+    /** How the pictures of each species, and of the {@link #SHAMAN}, follow each other. */
     private final Map<String, Motion> motions = new HashMap<>();
     private static final int CANVASES = 256;
+    private static final String SHAMAN = "shaman";
     private final Map<Integer, Sprite[]> shamans = new HashMap<>();
     private final Sprite[][][] flying = new Sprite[4][Art.GLIDE + 1][2], ground = new Sprite[4][4][2];
     private final Sprite[][] phoenix = new Sprite[Art.PHOENIX_GLIDE + 1][2];
@@ -67,10 +69,8 @@ final class GdxArt implements Art {
         this.pages = pages;
         int count = entries(Gdx.files.classpath("atlas/sprites.txt").readString("UTF-8"), atlas);
         motions(Gdx.files.classpath("atlas/motions.txt").readString("UTF-8"), motions);
-        // The atlas files are read now, so no frame of the game waits for one
-        for (int i = 0; i < count; i++) {
-            files.add(new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png")));
-        }
+        // The atlas files are read now, all at once, so no frame of the game waits for one
+        files.addAll(IntStream.range(0, count).parallel().mapToObj(i -> new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png"))).toList());
         dress = new TileDress(Gdx.files.classpath("atlas/tiles.txt").readString("UTF-8"));
     }
 
@@ -90,7 +90,7 @@ final class GdxArt implements Art {
         return count;
     }
 
-    /** How the painted creatures move, by species: a line a value, "id name value". */
+    /** How the creatures move, by species: a line a value, "id name value". */
     private static void motions(String text, Map<String, Motion> into) {
         Map<String, Map<String, String>> values = new HashMap<>();
         for (String line : text.split("\n")) {
@@ -229,7 +229,7 @@ final class GdxArt implements Art {
 
     @Override
     public Motion motion(AnimalType type) {
-        return motions.getOrDefault(type.id, Motion.DRAWN);
+        return motions.get(type.id);
     }
 
     @Override
@@ -277,21 +277,22 @@ final class GdxArt implements Art {
     }
 
     @Override
-    public Sprite player(String frame, int px, boolean flash) {
-        int f = frame.startsWith("attack") ? 2 : frame.endsWith("2") ? 1 : 0;
+    public Motion shamanMotion() {
+        return motions.get(SHAMAN);
+    }
+
+    @Override
+    public Sprite shaman(boolean left, int variant, int px, int frame) {
+        boolean flash = variant == V_FLASH;
         int c = canvas(px);
-        Sprite[] all = shamans.get(c);
-        if (all == null) {
-            all = new Sprite[12];
-            shamans.put(c, all);
-        }
-        int i = (f * 2 + (flash ? 1 : 0)) * 2;
+        Sprite[] all = shamans.computeIfAbsent(c, k -> new Sprite[shamanMotion().pictures * 4]);
+        int i = (frame * 2 + (flash ? 1 : 0)) * 2;
         if (all[i] == null) {
-            Sprite[] p = pair("p|" + (f == 2 ? "attack" : "walk" + f) + "|" + c, flash);
+            Sprite[] p = pair("p|" + c + "|" + frame, flash);
             all[i] = p[0];
             all[i + 1] = p[1];
         }
-        return all[i + (frame.contains("left") ? 1 : 0)];
+        return all[i + (left ? 1 : 0)];
     }
 
     @Override

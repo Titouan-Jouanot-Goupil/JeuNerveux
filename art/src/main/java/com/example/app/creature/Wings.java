@@ -16,14 +16,9 @@ final class Wings {
     }
 
     /**
-     * A wing of feathers from the shoulder, raised or lowered, `size` long: long flight feathers behind, a row of shorter ones over
-     * them, small ones along the arm.
+     * A wing of feathers from the shoulder, `size` long: long flight feathers behind, a row of shorter ones over them, small ones
+     * along the arm. Between up and down the wing comes towards the eye, so it looks shorter.
      */
-    void feathered(double x, double y, boolean up, double size, Skin flight, Skin cover) {
-        feathered(x, y, up ? Beat.UP : Beat.DOWN, size, flight, cover);
-    }
-
-    /** The same at any moment of a beat: between up and down the wing comes towards the eye, so it looks shorter. */
     void feathered(double x, double y, Beat b, double size, Skin flight, Skin cover) {
         double long1 = size * b.open();
         double wx = x - long1 * between(b.lift(), 0.18, 0.10), wy = y + long1 * between(b.lift(), -0.40, 0.42);
@@ -68,9 +63,22 @@ final class Wings {
     /**
      * A wing of skin: the arm goes to a wrist, long fingers open from it and the skin hangs between their tips in curves.
      *
-     * @param tips where each finger ends, from the farthest one to the one nearest the body, in shares of the size
+     * @param up   where each finger ends when the wing is raised, from the farthest one to the one nearest the body, in shares of
+     *             the size; `down`: when it is lowered
      */
-    void skin(double x, double y, double size, double[] wrist, double[][] tips, Skin bone, Skin skin) {
+    void skin(double x, double y, double size, Beat b, double[] wristUp, double[] wristDown, double[][] up, double[][] down, Skin bone, Skin skin) {
+        double[][] tips = new double[up.length][];
+        for (int i = 0; i < up.length; i++) {
+            tips[i] = between(up[i], down[i], (1 - b.ends()) / 2, b.open());
+        }
+        skin(x, y, size, between(wristUp, wristDown, b.lowered(), 1), tips, bone, skin);
+    }
+
+    private static double[] between(double[] from, double[] to, double part, double open) {
+        return new double[]{(from[0] + (to[0] - from[0]) * part) * open, (from[1] + (to[1] - from[1]) * part) * open};
+    }
+
+    private void skin(double x, double y, double size, double[] wrist, double[][] tips, Skin bone, Skin skin) {
         double wx = x + wrist[0] * size, wy = y + wrist[1] * size;
         Path2D web = new Path2D.Double();
         web.moveTo(x, y);

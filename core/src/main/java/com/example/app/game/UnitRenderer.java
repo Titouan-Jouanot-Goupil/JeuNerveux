@@ -34,10 +34,11 @@ public final class UnitRenderer {
         drawShadow(self, g2, sx, sy, dpx, shadowW, shadowH);
         drawRings(self, g2, sx, sy, dpx, shadowW, shadowH);
 
-        Motion motion = self.isPlayer ? Motion.DRAWN : g2.art().motion(self.type);
-        Sprite image = self.isPlayer ? g2.art().player(playerFrame(self, moving), dpx, self.flashTimer > 0)
-                : g2.art().animal(self.type, self.facingLeft, motion.flash && self.flashTimer > 0 ? Art.V_FLASH : Art.V_NORMAL, dpx,
-                        motion.now(self.attackAge, self.hurtTimer, moving, self.animTime, Unit.flightClock() + self.animTime));
+        Motion motion = self.isPlayer ? g2.art().shamanMotion() : g2.art().motion(self.type);
+        int variant = motion.flash && self.flashTimer > 0 ? Art.V_FLASH : Art.V_NORMAL;
+        int frame = motion.now(self.attackAge, self.hurtTimer, moving, self.animTime, self.way, Unit.flightClock() + self.animTime);
+        Sprite image = self.isPlayer ? g2.art().shaman(self.facingLeft, variant, dpx, frame)
+                : g2.art().animal(self.type, self.facingLeft, variant, dpx, frame);
         // Small hop while walking
         int bob = 0;
         if (moving && motion.hop && !self.isPlayer) {
@@ -102,13 +103,6 @@ public final class UnitRenderer {
         }
     }
 
-    private static String playerFrame(Unit self, boolean moving) {
-        String side = self.facingLeft ? "left" : "right";
-        if (self.attackAnimTimer > 0) {
-            return "attack_" + side;
-        }
-        return side + (moving && ((int) (self.animTime * 6) % 2 == 1) ? 2 : 1);
-    }
 
     /** Spectral wings of a flying shaman: two pale cyan wings that beat slowly. */
     private static void drawSpiritWings(Unit self, Gfx g2, int cx, int cy) {

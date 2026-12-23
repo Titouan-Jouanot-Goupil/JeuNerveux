@@ -1,7 +1,10 @@
 package com.example.app.tools;
 
 import com.example.app.core.Art;
-import com.example.app.creature.Shaman;
+import com.example.app.core.Motion;
+import com.example.app.creature.Gait;
+import com.example.app.creature.Moment;
+import com.example.app.creature.Moves;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Behaviors;
 import com.example.app.game.CampHutRenderer;
@@ -18,17 +21,23 @@ import com.example.app.tile.TileRegistry;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 
 /**
  * The game's sprite atlas, baked at build time: the sprite makers draw every picture the game can ask for (creatures at each
@@ -36,7 +45,7 @@ import java.util.function.IntFunction;
  * square, and the game brings it to its size on screen when it first shows it; the others are stored as they show, but for the
  * pictures made of blocks of dots (the camp hut), which the graphics card enlarges. Run by desktop-gdx's {@code bakeAtlas} task:
  * {@code AtlasBake <folder>} writes {@code <folder>/atlas/sprites.txt} (one picture a line: key, page, x, y, width, height,
- * scale), {@code motions.txt} (the painted creatures), {@code tiles.txt} (how the tiles show and meet) and
+ * scale), {@code motions.txt} (how the creatures move), {@code tiles.txt} (how the tiles show and meet) and
  * {@code sprites<N>.png}. Facing left is the picture mirrored, made by the game; the build
  * fails on a species that shows nothing or does not move, and on a movement with the same picture twice.
  */
@@ -52,7 +61,7 @@ public final class AtlasBake {
     }
 
     private final List<Entry> entries = new ArrayList<>();
-    /** The painted creatures: a line a value, "id name value" (core.Motion). */
+    /** How the creatures move: a line a value, "id name value" (core.Motion). */
     private final StringBuilder motions = new StringBuilder();
     /** How the tiles show and meet (tile.TileDress). */
     private final StringBuilder tiles = new StringBuilder();
@@ -100,56 +109,100 @@ public final class AtlasBake {
         return u.px;
     }
 
-    /** Every creature (or those of `only`) at every size its data gives: wild, tamed, hero, a splitter's copies, the panels' icons. */
+    /** Every creature, or those of `only`: drawn at the same time, kept in the table's order. */
     private void creatures(Set<String> only) {
-        for (AnimalType t : AnimalType.values()) {
-            if (only != null && !only.contains(t.id)) {
-                continue;
+        List<AtlasBake> parts = Arrays.stream(AnimalType.values()).parallel().filter(t -> only == null || only.contains(t.id)).map(t -> {
+            AtlasBake part = new AtlasBake();
+            part.creature(t);
+            return part;
+        }).toList();
+        for (AtlasBake part : parts) {
+            entries.addAll(part.entries);
+            motions.append(part.motions);
+        }
+    }
+
+    /** A creature at every size its data gives: wild, tamed, hero, a splitter's copies, the panels' icons. */
+    private void creature(AnimalType t) {
+        TreeSet<Integer> unit = units(t), all = new TreeSet<>(unit);
+        // Icons: the HUD's heroes (18 px), the bestiary (26 px at most), the hero panel (44 px)
+        for (int px : new int[]{18, 25, 26, 44}) {
+            all.add(canvas(px));
+        }
+        PaintedCreature painted = PaintedCreature.of(t.id);
+        if (painted != null) {
+            painted(t, painted, all);
+            return;
+        }
+        Moves moves = CreatureArt.moves(t);
+        firm(t.id, moves);
+        for (int c : all) {
+            // The panels' icons stay still
+            moving("a|" + t.id + "|" + c, unit.contains(c) ? moves.pictures() : List.of(Moment.STILL), at -> CreatureArt.draw(t, 2 * c, at));
+        }
+        motion(t.id, moves.text());
+    }
+
+    /** The sizes a creature has in the world. */
+    private static TreeSet<Integer> units(AnimalType t) {
+        TreeSet<Integer> unit = new TreeSet<>();
+        boolean split = Behaviors.kindOf(t) == Behaviors.SPLITTER;
+        double tamedRatio = t.tamedSize() / t.size;
+        // The tuned size and creatures.csv's (a game folder's tuning.csv may differ from the build's)
+        for (double s : new double[]{t.size, t.size / Tuning.mul(t, Tuning.SIZE)}) {
+            drawPx(t, s, unit, split);
+            drawPx(t, s * tamedRatio, unit, split);
+            drawPx(t, s * tamedRatio * HeroRoster.SIZE_MUL, unit, split);
+            if (Behaviors.kindOf(t) == Behaviors.PHOENIX) {
+                unit.add(canvas((int) (s * TS)));     // PhoenixRenderer: perched, not a unit
             }
-            TreeSet<Integer> unit = new TreeSet<>(), icon = new TreeSet<>();
-            boolean split = Behaviors.kindOf(t) == Behaviors.SPLITTER;
-            double tamedRatio = t.tamedSize() / t.size;
-            // The tuned size and creatures.csv's (a game folder's tuning.csv may differ from the build's)
-            for (double s : new double[]{t.size, t.size / Tuning.mul(t, Tuning.SIZE)}) {
-                drawPx(t, s, unit, split);
-                drawPx(t, s * tamedRatio, unit, split);
-                drawPx(t, s * tamedRatio * HeroRoster.SIZE_MUL, unit, split);
-                if (Behaviors.kindOf(t) == Behaviors.PHOENIX) {
-                    unit.add(canvas((int) (s * TS)));     // PhoenixRenderer: perched, not a unit
+        }
+        return unit;
+    }
+
+    /** A foot on the ground must go back under the body as far as the body goes forward: refused when it slides. */
+    private static void firm(String id, Moves moves) {
+        double stride = new Motion(moves.text()).stride;
+        List<Moment> round = moves.pictures().stream().filter(m -> m.act() == Moment.Act.GOING).toList();
+        for (int i = 1; i < round.size(); i++) {
+            Gait g = round.get(i).gait();
+            double from = round.get(i - 1).turn(), to = round.get(i).turn();
+            for (int leg = 0; leg < 4; leg++) {
+                double back = g.foot(leg, from) - g.foot(leg, to);
+                if (g.down(leg, from) && g.down(leg, to) && Math.abs(back - (to - from) * stride) > 0.002) {
+                    throw new IllegalStateException(id + ": foot " + leg + " slides at picture " + i + " of its steps");
                 }
-            }
-            // Icons: the HUD's heroes (18 px), the bestiary (26 px at most), the hero panel (44 px)
-            for (int px : new int[]{18, 25, 26, 44}) {
-                icon.add(canvas(px));
-            }
-            TreeSet<Integer> all = new TreeSet<>(unit);
-            all.addAll(icon);
-            PaintedCreature painted = PaintedCreature.of(t.id);
-            if (painted != null) {
-                painted(t, painted, all);
-                continue;
-            }
-            for (int c : all) {
-                drawn(t, c);
             }
         }
     }
 
-    /** A creature drawn by code: its two pictures at one size, refused when they show nothing or do not move. */
-    private void drawn(AnimalType t, int c) {
-        BufferedImage rest = CreatureArt.draw(t, 2 * c, 0), step = CreatureArt.draw(t, 2 * c, 1);
-        int painted = 0, moved = 0;
-        for (int y = 0; y < 2 * c; y++) {
-            for (int x = 0; x < 2 * c; x++) {
-                painted += rest.getRGB(x, y) >>> 24 == 255 ? 1 : 0;
-                moved += rest.getRGB(x, y) != step.getRGB(x, y) ? 1 : 0;
+    /** How the pictures of a creature follow each other. */
+    private void motion(String id, Map<String, String> text) {
+        text.forEach((k, v) -> motions.append(id).append(" ").append(k).append(" ").append(v).append("\n"));
+    }
+
+    /** What a creature drawn by code shows, refused when it shows nothing or when a picture is the same as the one before: it would seem to stop. */
+    private void moving(String name, List<Moment> moments, Function<Moment, BufferedImage> drawing) {
+        IntBuffer before = null;
+        for (int i = 0; i < moments.size(); i++) {
+            BufferedImage image = drawing.apply(moments.get(i));
+            IntBuffer dots = dots(image);
+            long painted = Arrays.stream(dots.array()).filter(argb -> argb >>> 24 == 255).count();
+            if (painted < dots.capacity() / 12) {
+                throw new IllegalStateException(name + "|" + i + ": " + painted + " dots painted");
             }
+            if (dots.equals(before) && moments.get(i).act() == moments.get(i - 1).act()) {
+                throw new IllegalStateException(name + "|" + i + ": the same picture as the one before it");
+            }
+            before = dots;
+            add(name + "|" + i, image, 1);
         }
-        if (painted < c * c / 3 || moved == 0) {
-            throw new IllegalStateException(t.id + " at " + 2 * c + " squares: " + painted + " painted, " + moved + " moving with a step");
-        }
-        add("a|" + t.id + "|" + c + "|0", rest, 1);
-        add("a|" + t.id + "|" + c + "|1", step, 1);
+    }
+
+    /** A picture's dots, equal to those of the same picture. */
+    private static IntBuffer dots(BufferedImage image) {
+        int w = image.getWidth(), h = image.getHeight();
+        return IntBuffer.wrap(image.getRGB(0, 0, w, h, null, 0, w));
     }
 
     /** A creature painted by hand: each of its pictures at each size, dot by dot, and how they follow each other. */
@@ -159,14 +212,16 @@ public final class AtlasBake {
                 add("a|" + t.id + "|" + c + "|" + i, p.picture(i, 3 * c), 1);
             }
         }
-        p.text().forEach((k, v) -> motions.append(t.id).append(" ").append(k).append(" ").append(v).append("\n"));
+        motion(t.id, p.text());
     }
 
     /** The shaman (the player and the rivals), the merchant birds, the phoenix and the camp hut: one size each. */
     private void others() {
         int c = canvas((int) Math.round(SHAMAN * TS));
-        String[] poses = {"walk0", "walk1", "attack"};
-        moving(poses.length, i -> "p|" + poses[i] + "|" + c, i -> CreatureArt.shaman(Shaman.Pose.values()[i], 3 * c));
+        Moves shaman = CreatureArt.shamanMoves(3 * c);
+        firm("shaman", shaman);
+        moving("p|" + c, shaman.pictures(), at -> CreatureArt.shaman(at, 3 * c));
+        motion("shaman", shaman.text());
         for (int f = 0; f < Merchants.FLOCKS; f++) {
             int flock = f;
             moving(Art.GLIDE + 1, i -> "bf|" + flock + "|" + i, i -> CreatureArt.flying(flock, i));
@@ -178,11 +233,10 @@ public final class AtlasBake {
 
     /** The pictures of one movement, refused when two of them are the same: it would seem to stop. */
     private void moving(int count, IntFunction<String> key, IntFunction<BufferedImage> picture) {
-        Set<List<Integer>> seen = new HashSet<>();
+        Set<IntBuffer> seen = new HashSet<>();
         for (int i = 0; i < count; i++) {
             BufferedImage image = picture.apply(i);
-            int w = image.getWidth(), h = image.getHeight();
-            if (!seen.add(Arrays.stream(image.getRGB(0, 0, w, h, null, 0, w)).boxed().toList())) {
+            if (!seen.add(dots(image))) {
                 throw new IllegalStateException(key.apply(i) + ": the same picture as one before it");
             }
             add(key.apply(i), image, 1);
@@ -231,6 +285,14 @@ public final class AtlasBake {
         return true;
     }
 
+    private static void page(BufferedImage page, Path file) {
+        try {
+            ImageIO.write(page, "png", file.toFile());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** Pages of PAGE x PAGE, pictures on shelves (tallest first), and the index. */
     private void write(Path dir) throws IOException {
         Files.createDirectories(dir);
@@ -241,8 +303,15 @@ public final class AtlasBake {
         StringBuilder index = new StringBuilder("# key page x y width height scale (AtlasBake, 5.2.4)\n");
         BufferedImage page = null;
         int x = 0, y = 0, shelf = 0, pixels = 0;
+        Map<IntBuffer, String> placed = new HashMap<>();
         for (Entry e : order) {
             int w = e.small.getWidth(), h = e.small.getHeight();
+            IntBuffer dots = dots(e.small);
+            String same = placed.get(dots);
+            if (same != null && same.contains(" " + w + " " + h + " ")) {
+                index.append(e.key).append(same);     // kept once
+                continue;
+            }
             if (page != null && x + w > PAGE) {
                 y += shelf + 1;
                 x = 0;
@@ -257,9 +326,10 @@ public final class AtlasBake {
                 shelf = 0;
             }
             used.set(pages.size() - 1, Math.max(used.getLast(), y + h));
-            page.setRGB(x, y, w, h, e.small.getRGB(0, 0, w, h, null, 0, w), 0, w);
-            index.append(e.key).append(' ').append(pages.size() - 1).append(' ').append(x).append(' ').append(y).append(' ')
-                    .append(w).append(' ').append(h).append(' ').append(e.scale).append('\n');
+            page.setRGB(x, y, w, h, dots.array(), 0, w);
+            String place = " " + (pages.size() - 1) + " " + x + " " + y + " " + w + " " + h + " " + e.scale + "\n";
+            placed.put(dots, place);
+            index.append(e.key).append(place);
             x += w + 1;
             shelf = Math.max(shelf, h);
             pixels += w * h;
@@ -269,10 +339,8 @@ public final class AtlasBake {
                 Files.delete(old);
             }
         }
-        for (int i = 0; i < pages.size(); i++) {
-            BufferedImage p = crop ? pages.get(i).getSubimage(0, 0, PAGE, Math.max(1, used.get(i))) : pages.get(i);
-            ImageIO.write(p, "png", dir.resolve("sprites" + i + ".png").toFile());
-        }
+        IntStream.range(0, pages.size()).parallel().forEach(i -> page(crop ? pages.get(i).getSubimage(0, 0, PAGE, Math.max(1, used.get(i))) : pages.get(i),
+                dir.resolve("sprites" + i + ".png")));
         Files.writeString(dir.resolve("sprites.txt"), index, StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("motions.txt"), motions, StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("tiles.txt"), tiles, StandardCharsets.UTF_8);

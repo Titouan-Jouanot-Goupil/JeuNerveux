@@ -28,13 +28,13 @@ final class Fabled {
     }
 
     private void phoenix() {
-        boolean up = !k.step();
+        Beat beat = k.beat();
         double bob = k.pose(0.008, -0.008), y = 0.55 + bob, sway = k.pose(-0.02, 0.02);
         p.shine(Tones.FLAME);
-        wings.feathered(0.60, y - 0.09, up, 0.42, c.dark, c.main.lift(-1));
+        wings.feathered(0.60, y - 0.09, beat.far(), 0.42, c.dark, c.main.lift(-1));
         plumes(y, sway);
         for (int i = 0; i < 2; i++) {
-            talon(0.47 + i * 0.075, y + 0.10, c.accent.lift(i - 1));
+            talon(0.47 + i * 0.075 + 0.05 * k.bite(), y + 0.10, c.accent.lift(i - 1));
         }
         double[] neck = {0.60, y - 0.02, 0.095, 0.70, y - 0.09, 0.062, 0.70, y - 0.21, 0.045, 0.76, y - 0.29, 0.044};
         p.fresh();
@@ -43,8 +43,8 @@ final class Fabled {
         p.mark(blob(0.46, y + 0.09, 0.60, y + 0.03, 0.72, y - 0.06, 0.75, y - 0.19, 0.80, y - 0.20, 0.78, y - 0.04, 0.70, y + 0.14, 0.52, y + 0.20), c.light.tones(), 0.7);
         phoenixHead(0.785, y - 0.315, 0.058);
         c.flames(0.33, y + 0.02, 0.07, 0.12);
-        wings.feathered(0.52, y - 0.07, up, 0.50, c.main.lift(-1), c.light);
-        embers(up, y);
+        wings.feathered(0.52, y - 0.07, beat.near(), 0.50, c.main.lift(-1), c.light);
+        embers(beat.lift() > 0, y);
     }
 
     /** The same bird on its way across the sky: stretched out, its talons tucked in, its long tail rippling behind. */
@@ -129,7 +129,7 @@ final class Fabled {
     /** Sparks around it, others at each picture. */
     private void embers(boolean up, double y) {
         for (int i = 0; i < 14; i++) {
-            double t = Grain.chance(i, k.frame(), 61), u = Grain.chance(i, k.frame(), 67);
+            double t = Grain.chance(i, k.at().flicker(), 61), u = Grain.chance(i, k.at().flicker(), 67);
             p.square(0.08 + 0.80 * t, up ? 0.04 + 0.42 * u : y + 0.38 * u, i % 3 == 0 ? Tones.WHITE : i % 3 == 1 ? Tones.SPARK : Tones.FLAME);
         }
     }
@@ -142,39 +142,40 @@ final class Fabled {
 
     private void griffin() {
         double s = k.pose(0, 0.045);
-        boolean up = !k.step();
+        Beat beat = k.beat();
         Skin hide = c.main.grain(Grain.FUR), white = c.main.colour(Tones.WHITE);
-        wings.feathered(0.55, 0.47, up, 0.36, c.dark.far(), c.dark);
+        wings.feathered(0.55, 0.47, beat.far(), 0.36, c.dark.far(), c.dark);
         double[] tail = {0.20, 0.58, 0.026, 0.08, 0.62, 0.020, 0.05, 0.46 + s, 0.018, 0.11, 0.38 + s, 0.016};
         p.part(tube(tail), hide);
         p.part(oval(0.125, 0.355 + s, 0.040, 0.045), c.dark.grain(Grain.LOCKS));
-        hindLeg(0.33 + s, hide.far());
-        eagleLeg(0.66 - s, c.accent.far(), white.far());
+        hindLeg(0.33, hide.far(), k.foot(Gait.FAR_HIND));
+        eagleLeg(0.66, c.accent.far(), white.far(), k.foot(Gait.FAR_FORE));
         p.fresh();
         p.part(blob(0.15, 0.64, 0.19, 0.52, 0.36, 0.48, 0.54, 0.46, 0.68, 0.50, 0.70, 0.62, 0.60, 0.70, 0.40, 0.68, 0.23, 0.73), hide);
         p.mark(blob(0.28, 0.66, 0.46, 0.63, 0.60, 0.66, 0.50, 0.76, 0.28, 0.76), c.light.tones(), 0.8);
-        hindLeg(0.23 - s, hide);
-        eagleLeg(0.58 + s, c.accent, white);
+        hindLeg(0.23, hide, k.foot(Gait.NEAR_HIND));
+        eagleLeg(0.58, c.accent, white, k.bite() > 0 ? new Moment.Step(0.14 * k.bite(), 0.17 * k.bite()) : k.foot(Gait.NEAR_FORE));
         p.fresh();
         p.part(blob(0.53, 0.60, 0.55, 0.46, 0.64, 0.34, 0.72, 0.25, 0.80, 0.33, 0.77, 0.50, 0.70, 0.66, 0.60, 0.69), white.fringe(Math.max(1, p.n / 24)));
         griffinHead(0.755, 0.255, 0.092, white);
-        wings.feathered(0.47, 0.49, up, 0.41, c.dark, c.main);
+        wings.feathered(0.47, 0.49, beat.near(), 0.41, c.dark, c.main);
     }
 
-    private void hindLeg(double x, Skin skin) {
+    private void hindLeg(double at, Skin skin, Moment.Step s) {
+        double fx = s.x(), up = s.up(), x = at + fx * 0.25;
         p.fresh();
         p.part(blob(x - 0.075, 0.62, x, 0.54, x + 0.085, 0.62, x + 0.05, 0.75, x - 0.03, 0.77), skin);
-        p.part(tube(x, 0.73, 0.042, x - 0.035, 0.82, 0.030, x - 0.005, 0.925, 0.028), skin.soft());
-        p.part(oval(x + 0.018, 0.942, 0.045, 0.024), skin);
+        p.part(tube(x + fx * 0.15, 0.73 - up * 0.2, 0.042, at - 0.035 + fx * 0.85, 0.82 - up * 0.8, 0.030, at - 0.005 + fx, 0.925 - up, 0.028), skin.soft());
+        p.part(oval(at + 0.018 + fx, 0.942 - up, 0.045, 0.024), skin);
     }
 
-    private void eagleLeg(double x, Skin claw, Skin feathers) {
-        double w = p.least(0.016, 0.7);
-        p.part(tube(x + 0.005, 0.76, w * 1.1, x, 0.92, w), claw);
+    private void eagleLeg(double x, Skin claw, Skin feathers, Moment.Step s) {
+        double w = p.least(0.016, 0.7), knee = x + 0.005 + s.x() * 0.5 + s.up() * 0.5, high = 0.76 - s.up() * 0.4, foot = x + s.x(), low = 0.92 - s.up();
+        p.part(tube(knee, high, w * 1.1, foot, low, w), claw);
         for (int i = 0; i < 3; i++) {
-            p.part(tube(x, 0.92, w, x + 0.025 + i * 0.028, 0.955, w * 0.7), claw);
+            p.part(tube(foot, low, w, foot + 0.025 + i * 0.028, low + 0.035, w * 0.7), claw);
         }
-        p.part(tube(x, 0.62, 0.060, x + 0.005, 0.76, 0.034), feathers.fringe(1));
+        p.part(tube(x + s.x() * 0.12, 0.62, 0.060, knee, high, 0.034), feathers.fringe(1));
     }
 
     private void griffinHead(double x, double y, double r, Skin white) {

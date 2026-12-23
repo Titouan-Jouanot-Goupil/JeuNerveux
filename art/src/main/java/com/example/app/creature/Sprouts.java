@@ -22,9 +22,9 @@ final class Sprouts {
 
     static void mushroom(Plate p, Look k) {
         Sprouts a = new Sprouts(p, k);
-        double s = k.pose(0, 0.045), bob = k.pose(0, 0.012);
-        a.foot(0.58 + s, a.c.main.far());
-        a.foot(0.42 - s, a.c.main);
+        double bob = 0.02 * k.at().wave(0);
+        a.foot(0.58, a.c.main.far(), k.foot(Gait.FAR_HIND));
+        a.foot(0.42, a.c.main, k.foot(Gait.NEAR_HIND));
         a.root(0.61, 0.60 + bob, 0.74, 0.72 + bob, a.c.main.far());
         p.fresh();
         p.part(blob(0.36, 0.44 + bob, 0.50, 0.40 + bob, 0.64, 0.44 + bob, 0.66, 0.62, 0.71, 0.82, 0.60, 0.90, 0.40, 0.90, 0.29, 0.82, 0.34, 0.62), a.c.main.grain(Grain.BARK).round(0.14));
@@ -34,13 +34,16 @@ final class Sprouts {
         }
         a.mushroomFace(bob);
         a.cap(bob);
-        double hx = 0.76, hy = 0.66 + bob;
-        new Gear(p, k).weapon(hx, hy, 0.9);
-        a.root(0.36, 0.60 + bob, k.any("staff", "club", "spear", "bow", "bomb") ? hx : 0.56, k.any("staff", "club", "spear", "bow", "bomb") ? hy : 0.77 + bob, a.c.main);
+        boolean armed = k.any("staff", "club", "spear", "bow", "bomb");
+        Gear gear = new Gear(p, k);
+        double[] h = gear.hand(armed ? 0.76 : 0.56, (armed ? 0.66 : 0.77) + bob, 0.9);
+        gear.weapon(h[0], h[1], 0.9);
+        a.root(0.36, 0.60 + bob, h[0], h[1], a.c.main);
     }
 
-    private void foot(double x, Skin skin) {
-        p.part(blob(x - 0.055, 0.87, x + 0.05, 0.87, x + 0.115, 0.935, x + 0.10, 0.965, x - 0.07, 0.965), skin);
+    private void foot(double at, Skin skin, Moment.Step s) {
+        double x = at + s.x(), up = s.up();
+        p.part(blob(x - 0.055, 0.87 - up * 0.6, x + 0.05, 0.87 - up * 0.6, x + 0.115, 0.935 - up, x + 0.10, 0.965 - up, x - 0.07, 0.965 - up), skin);
     }
 
     /** An arm like a root, with three fingers. */
@@ -80,7 +83,7 @@ final class Sprouts {
             p.mark(oval(w[0], y + w[1], w[2], w[2] * 0.75), Tones.of(0xF8ECDC), 0.2);
         }
         for (int i = 0; i < 5 && p.n >= 28; i++) {
-            p.square(0.12 + 0.19 * i, y - 0.24 - 0.05 * ((i + k.frame()) % 2) + 0.09 * Math.abs(i - 2) / 2.0, Tones.mix(k.accent(), Tones.WHITE, 0.45));
+            p.square(0.12 + 0.19 * i, y - 0.24 - (i % 2 == 0 ? k.pose(0, 0.05) : k.pose(0.05, 0)) + 0.09 * Math.abs(i - 2) / 2.0, Tones.mix(k.accent(), Tones.WHITE, 0.45));
         }
         if (k.has("crown")) {
             c.crown(0.52, y - 0.25, 0.10);
@@ -91,9 +94,8 @@ final class Sprouts {
 
     static void cactus(Plate p, Look k) {
         Sprouts a = new Sprouts(p, k);
-        double s = k.pose(0, 0.035);
-        a.foot(0.57 + s, a.c.dark.lift(1));
-        a.foot(0.42 - s, a.c.dark.lift(2));
+        a.foot(0.57, a.c.dark.lift(1), k.foot(Gait.FAR_HIND));
+        a.foot(0.42, a.c.dark.lift(2), k.foot(Gait.NEAR_HIND));
         a.branch(0.62, 0.60, 1, a.c.main.far(), k.pose(0, 0.03));
         a.branch(0.36, 0.66, -1, a.c.main, k.pose(0.03, 0));
         p.fresh();

@@ -56,9 +56,9 @@ final class Paws {
     // ---------------------------------------------------------------- the body
 
     private void body() {
-        double s = k.pose(0, 1), back = b.back, belly = b.belly;
-        frontLeg(b.chest - 0.03 - 0.12 * s, c.main.far(), 0.02 * s);
-        hindLeg(b.rump + 0.17 + 0.05 * s, c.main.far(), 0.02 * s);
+        double back = b.back, belly = b.belly;
+        frontLeg(b.chest - 0.03, c.main.far(), k.foot(Gait.FAR_FORE));
+        hindLeg(b.rump + 0.17, c.main.far(), k.foot(Gait.FAR_HIND));
         tail();
         p.fresh();
         p.part(blob(b.rump, back + 0.11, b.rump + 0.06, back + 0.02, 0.42, back + 0.02, b.chest - 0.13, back - 0.015, b.chest, back + 0.09, b.chest - 0.02, belly - 0.06,
@@ -67,20 +67,24 @@ final class Paws {
                 c.light.tones(), 1);
         double mid = (back + belly) / 2;
         c.pattern((b.rump + b.chest) / 2, mid - 0.01, (b.chest - b.rump) / 2, (belly - back) / 2);
-        hindLeg(b.rump + 0.09 - 0.07 * s, c.main, 0);
-        frontLeg(b.chest - 0.10 + 0.08 * s, c.main, 0.03 * s);
+        hindLeg(b.rump + 0.09, c.main, k.foot(Gait.NEAR_HIND));
+        // Cats and bears strike with a paw
+        frontLeg(b.chest - 0.10, c.main, k.bite() > 0 && b != DOG ? new Moment.Step(0.15 * k.bite(), 0.19 * k.bite()) : k.foot(Gait.NEAR_FORE));
         c.spine(b.rump + 0.05, back + 0.05, 0.02, 0.42, back + 0.03, 0.02, b.chest - 0.10, back, 0.02, b.hx - b.hr * 0.9, b.hy + 0.02, 0.02);
     }
 
-    private void frontLeg(double x, Skin skin, double lift) {
-        double top = b.belly - 0.09;
-        p.part(tube(x - 0.01, top, b.shank * 1.7, x - 0.015, (top + 0.9) / 2, b.shank * 1.15, x + 0.005, 0.89 - lift, b.shank * 0.9), k.has("socks") ? skin : skin.soft());
-        paw(x + 0.015, lift, skin);
+    private void frontLeg(double x, Skin skin, Moment.Step s) {
+        double top = b.belly - 0.09, fx = s.x(), up = s.up();
+        p.part(tube(x - 0.01 + fx * 0.15, top, b.shank * 1.7, x - 0.015 + fx * 0.45 + up * 0.5, (top + 0.9) / 2 - up * 0.35, b.shank * 1.15, x + 0.005 + fx, 0.89 - up, b.shank * 0.9),
+                k.has("socks") ? skin : skin.soft());
+        paw(x + 0.015 + fx, up, skin);
     }
 
-    private void hindLeg(double x, Skin skin, double lift) {
-        p.part(tube(x, b.back + 0.15, b.thigh, x + 0.045, b.belly, b.thigh * 0.62, x - 0.035, 0.84 - lift, b.shank * 1.05, x - 0.015, 0.90 - lift, b.shank * 0.95), skin.soft());
-        paw(x, lift, skin);
+    private void hindLeg(double x, Skin skin, Moment.Step s) {
+        double fx = s.x(), up = s.up();
+        p.part(tube(x + fx * 0.12, b.back + 0.15, b.thigh, x + 0.045 + fx * 0.35 + up * 0.5, b.belly - up * 0.2, b.thigh * 0.62, x - 0.035 + fx * 0.85, 0.84 - up * 0.9, b.shank * 1.05,
+                x - 0.015 + fx, 0.90 - up, b.shank * 0.95), skin.soft());
+        paw(x + fx, up, skin);
     }
 
     private void paw(double x, double lift, Skin near) {
@@ -143,10 +147,11 @@ final class Paws {
 
     private void dogHead() {
         double hx = b.hx, hy = b.hy, hr = b.hr;
+        double nose = k.has("snout_long") ? 1.80 : 1.5;
         ear(hx - hr * 0.05, hy - hr * 0.55, hr, true);
+        c.jaw(hx + hr * 0.35, hy + hr * 0.50, hx + hr * (nose - 0.1), hy + hr * 0.62, hr * 0.30, c.light.lift(-1));
         p.fresh();
         p.part(oval(hx, hy, hr, hr * 0.92), c.main);
-        double nose = k.has("snout_long") ? 1.80 : 1.5;
         p.part(tube(hx + hr * 0.45, hy + hr * 0.30, hr * 0.52, hx + hr * nose, hy + hr * 0.52, hr * 0.27), c.main.soft());
         p.mark(blob(hx - hr * 0.7, hy + hr * 0.4, hx + hr * 0.3, hy + hr * 0.42, hx + hr * nose, hy + hr * 0.62, hx + hr * nose, hy + hr, hx, hy + hr * 1.2), c.light.tones());
         mouth(hx + hr * 0.75, hy + hr * 0.72, hx + hr * (nose + 0.05), hy + hr * 0.68);
@@ -216,6 +221,7 @@ final class Paws {
         if (k.has("tufts")) {
             p.part(poly(hx - hr * 0.7, hy + hr * 0.1, hx - hr * 0.1, hy + hr * 0.5, hx - hr * 0.55, hy + hr * 1.35, hx - hr * 1.0, hy + hr * 0.8), c.light.soft());
         }
+        c.jaw(hx + hr * 0.45, hy + hr * 0.55, hx + hr * 1.0, hy + hr * 0.62, hr * 0.26, c.light.lift(-1));
         p.part(oval(hx + hr * 0.62, hy + hr * 0.38, hr * 0.52, hr * 0.42), c.light.soft());
         p.mark(oval(hx + hr * 0.1, hy + hr * 0.95, hr * 0.8, hr * 0.35), c.light.tones());
         if (k.any("stripe", "spots")) {
@@ -242,6 +248,7 @@ final class Paws {
         ear(hx + hr * 0.25, hy - hr * 0.65, hr, true);
         p.fresh();
         p.part(oval(hx, hy, hr, hr * 0.93), c.main);
+        c.jaw(hx + hr * 0.5, hy + hr * 0.50, hx + hr * 1.25, hy + hr * 0.62, hr * 0.30, c.light.lift(-1));
         p.part(oval(hx + hr * 0.78, hy + hr * 0.36, hr * 0.58, hr * 0.42), c.light.soft());
         if (k.has("stripe_head")) {
             p.mark(oval(hx, hy, hr * 1.5, hr * 1.2), c.light.tones());

@@ -1,6 +1,8 @@
 package com.example.app.tools;
 
 import com.example.app.core.Text;
+import com.example.app.creature.Moment;
+import com.example.app.creature.Moves;
 import com.example.app.game.AnimalType;
 import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
@@ -11,9 +13,11 @@ import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -45,11 +49,14 @@ public final class CreatureLooks {
         }
         List<String> only = List.of(args).subList(1, args.length);
         Path out = Path.of(args[0]);
-        for (AnimalType t : all) {
-            if (only.isEmpty() || only.contains(t.id)) {
+        Files.createDirectories(out);
+        Arrays.stream(all).parallel().filter(t -> only.isEmpty() || only.contains(t.id)).forEach(t -> {
+            try {
                 write(out, t, Math.max(8, 2 * (int) Math.round(t.size * SQUARES / 2)));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
             }
-        }
+        });
     }
 
     /** The size on screen of a creature of some tiles. */
@@ -61,17 +68,19 @@ public final class CreatureLooks {
     }
 
     private static void write(Path folder, AnimalType t, int squares) throws IOException {
-        Files.createDirectories(folder);
-        BufferedImage sheet = new BufferedImage(2 * squares, squares, BufferedImage.TYPE_INT_ARGB);
+        Moves moves = CreatureArt.moves(t);
+        List<Moment> pictures = moves.pictures();
+        BufferedImage sheet = new BufferedImage(pictures.size() * squares, squares, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = sheet.createGraphics();
-        for (int frame = 0; frame < 2; frame++) {
-            g.drawImage(CreatureArt.draw(t, squares, frame), frame * squares, 0, null);
+        for (int i = 0; i < pictures.size(); i++) {
+            g.drawImage(CreatureArt.draw(t, squares, pictures.get(i)), i * squares, 0, null);
         }
         g.dispose();
         ImageIO.write(sheet, "png", folder.resolve(t.id + ".png").toFile());
         double hero = t.tamedSize() * HeroRoster.SIZE_MUL;
-        String text = "idle = 0 1 4\nwalk = 0 2 7\n"
-                + "view.Wild = " + size(t, t.size) + "\nview.Army = " + size(t, t.tamedSize()) + "\nview.Hero = " + size(t, hero)
+        StringBuilder motion = new StringBuilder();
+        moves.text().forEach((k, v) -> motion.append(k).append(" = ").append(v).append("\n"));
+        String text = motion + "view.Wild = " + size(t, t.size) + "\nview.Army = " + size(t, t.tamedSize()) + "\nview.Hero = " + size(t, hero)
                 + "\nview.Panel = " + 3 * AtlasBake.canvas(44) + "\nview.Icon = " + 3 * AtlasBake.canvas(18)
                 + "\ninfo = " + String.format(Locale.ROOT, "%s, level %d. Wild: %s health, %s damage. In the army: %s health, %s damage.",
                 t.kind.name().toLowerCase(Locale.ROOT), t.level(), Text.num(t.hp), Text.num(t.dmg), Text.num(t.tamedHp), Text.num(t.tamedDmg))

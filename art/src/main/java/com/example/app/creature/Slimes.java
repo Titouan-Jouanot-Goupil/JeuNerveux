@@ -22,7 +22,9 @@ final class Slimes {
 
     static void slime(Plate p, Look k) {
         Slimes a = new Slimes(p, k, Grain.NONE);
-        double w = k.pose(0.36, 0.41), h = k.pose(0.50, 0.41), top = 0.965 - h, mid = 0.965 - h * 0.45;
+        // On its way it leaps, and its whole body gives: only at rest does it swell and sink here
+        boolean calm = !k.at().going();
+        double w = calm ? k.pose(0.36, 0.41) : 0.36, h = calm ? k.pose(0.50, 0.41) + 0.12 * k.bite() : 0.50, top = 0.965 - h, mid = 0.965 - h * 0.45;
         if (k.has("crystals")) {
             a.crystals(top);
         }
@@ -60,11 +62,17 @@ final class Slimes {
     }
 
     private void face(double y) {
-        double r = Math.max(0.048, 1.4 / p.n), one = 1.0 / p.n;
+        double r = Math.max(0.048, 1.4 / p.n), one = 1.0 / p.n, open = k.bite();
         for (double x : new double[]{0.52, 0.72}) {
-            p.flat(oval(x, y, r, r * 1.25), Tones.WHITE);
-            p.flat(oval(x + r * 0.35, y + r * 0.2, r * 0.6, r * 0.8), Tones.BLACK);
-            p.square(x + r * 0.1, y - r * 0.3, Tones.WHITE);
+            p.pinned(x, y, () -> {
+                p.flat(oval(x, y, r, r * 1.25), Tones.WHITE);
+                p.flat(oval(x + r * 0.35, y + r * 0.2, r * 0.6, r * 0.8), Tones.BLACK);
+                p.square(x + r * 0.1, y - r * 0.3, Tones.WHITE);
+            });
+        }
+        if (open > 0) {
+            p.flat(oval(0.62, y + 0.14, 0.085, 0.03 + 0.05 * open), Tones.times(k.dark(), 0.45));
+            return;
         }
         p.flat(tube(0.56, y + 0.11, one * 0.5, 0.62, y + 0.135, one * 0.6, 0.68, y + 0.11, one * 0.5), Tones.times(k.dark(), 0.55));
     }
@@ -95,7 +103,7 @@ final class Slimes {
             p.mark(oval(0.5 + s[0] * w, top + s[1], s[2], s[2] * 0.75), Tones.of(0xF6F0FF), 0.3);
         }
         for (int i = 0; i < 4; i++) {
-            p.square(0.20 + 0.2 * i, top - 0.21 + 0.05 * ((i + k.frame()) % 2), Tones.mix(k.accent(), Tones.WHITE, 0.4));
+            p.square(0.20 + 0.2 * i, top - 0.21 + (i % 2 == 0 ? k.pose(0, 0.05) : k.pose(0.05, 0)), Tones.mix(k.accent(), Tones.WHITE, 0.4));
         }
         double one = 1.0 / p.n;
         for (double x : new double[]{0.55, 0.70}) {
@@ -108,22 +116,24 @@ final class Slimes {
 
     static void frog(Plate p, Look k) {
         Slimes a = new Slimes(p, k, k.has("venom") ? Grain.WARTS : Grain.NONE);
-        if (k.step()) {
+        double turn = k.at().turn();
+        if (k.at().air() > 0 && turn < 0.72 || k.bite() > 0.5) {
             a.leap();
         } else {
-            a.sit();
+            a.sit(0.10 * k.at().air());
         }
     }
 
-    private void sit() {
-        p.part(tube(0.66, 0.78, 0.045, 0.72, 0.89, 0.028, 0.77, 0.95, 0.022), c.main.far());
+    /** On its haunches, on the ground or about to land, its forelegs reaching for it. */
+    private void sit(double reach) {
+        p.part(tube(0.66, 0.78, 0.045, 0.72 + reach * 0.5, 0.89, 0.028, 0.77 + reach, 0.95, 0.022), c.main.far());
         torso(0, 0);
         p.fresh();
         p.part(blob(0.14, 0.86, 0.20, 0.72, 0.34, 0.70, 0.44, 0.80, 0.40, 0.92, 0.22, 0.95), c.main);
         p.mark(tube(0.20, 0.80, 0.016, 0.30, 0.765, 0.018, 0.38, 0.80, 0.014), c.dark.tones(), 0.4);
         toes(0.22, 0.945, 0.20, c.main);
-        p.part(tube(0.60, 0.80, 0.045, 0.60, 0.90, 0.028, 0.63, 0.94, 0.024), c.main);
-        toes(0.60, 0.95, 0.12, c.main);
+        p.part(tube(0.60, 0.80, 0.045, 0.60 + reach * 0.5, 0.90, 0.028, 0.63 + reach, 0.94, 0.024), c.main);
+        toes(0.60 + reach, 0.95, 0.12, c.main);
     }
 
     private void leap() {
@@ -156,6 +166,10 @@ final class Slimes {
         }
         p.mark(tube(0.64 + dx, 0.700 + dy, 0.5 / p.n, 0.78 + dx, 0.675 + dy, 0.5 / p.n, 0.885 + dx, 0.655 + dy, 0.5 / p.n), c.dark.tones(), -2);
         p.speck(0.865 + dx, 0.605 + dy, Tones.times(k.dark(), 0.6));
+        if (k.bite() > 0) {
+            // Its tongue
+            p.part(tube(0.80 + dx, 0.69 + dy, 0.016, 0.93 + dx, 0.70 + dy, 0.014, 0.965, 0.74 + dy, 0.024), Skin.of(0xE05070).round(0.02));
+        }
         p.fresh();
         p.part(oval(0.70 + dx, 0.515 + dy, 0.072, 0.068), c.main.grain(Grain.NONE));
         c.eye(0.715 + dx, 0.505 + dy, Math.max(0.042, 1.0 / p.n), k.accent());

@@ -241,7 +241,7 @@ public final class BotShaman {
     }
 
     private double shamanSpeed() {
-        return 215 * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
+        return World.SHAMAN_SPEED * (1 + 0.05 * rank(Upgrade.SWIFTNESS));
     }
 
     /** Its shaman's hit: 12, plus its staff. */

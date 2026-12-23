@@ -22,26 +22,21 @@ final class Hooves {
 
     /** The far legs, then what the body is, then the near legs. */
     private void legs(boolean far, double hind, double front, double hip, double w) {
-        double s = k.pose(0, 1);
         Skin skin = far ? c.main.far() : c.main;
-        if (far) {
-            hindLeg(hind + 0.07 + 0.03 * s, hip, w, skin, 0.02 * s);
-            frontLeg(front + 0.06 - 0.10 * s, hip, w, skin, 0.02 * s);
-        } else {
-            hindLeg(hind - 0.05 * s, hip, w, skin, 0);
-            frontLeg(front + 0.06 * s, hip, w, skin, 0.03 * s);
-        }
+        hindLeg(hind + (far ? 0.07 : 0), hip, w, skin, k.foot(far ? Gait.FAR_HIND : Gait.NEAR_HIND));
+        frontLeg(front + (far ? 0.06 : 0), hip, w, skin, k.foot(far ? Gait.FAR_FORE : Gait.NEAR_FORE));
     }
 
-    private void frontLeg(double x, double hip, double w, Skin skin, double lift) {
-        p.part(tube(x - 0.005, hip, w * 2.1, x, (hip + 0.93) / 2, w * 1.25, x + 0.004, 0.90 - lift, w * 0.95), skin.soft());
-        hoof(x + 0.006, lift, w);
+    private void frontLeg(double x, double hip, double w, Skin skin, Moment.Step s) {
+        double fx = s.x(), up = s.up();
+        p.part(tube(x - 0.005 + fx * 0.12, hip, w * 2.1, x + fx * 0.5 + up * 0.6, (hip + 0.93) / 2 - up * 0.35, w * 1.25, x + 0.004 + fx, 0.90 - up, w * 0.95), skin.soft());
+        hoof(x + 0.006 + fx, up, w);
     }
 
-    private void hindLeg(double x, double hip, double w, Skin skin, double lift) {
-        double knee = hip + (0.93 - hip) * 0.45;
-        p.part(tube(x + 0.01, hip - 0.02, w * 3.0, x + 0.03, knee, w * 1.6, x - 0.025, knee + 0.10, w * 1.1, x, 0.90 - lift, w * 0.95), skin.soft());
-        hoof(x + 0.004, lift, w);
+    private void hindLeg(double x, double hip, double w, Skin skin, Moment.Step s) {
+        double knee = hip + (0.93 - hip) * 0.45, fx = s.x(), up = s.up();
+        p.part(tube(x + 0.01 + fx * 0.10, hip - 0.02, w * 3.0, x + 0.03 + fx * 0.40 + up * 0.5, knee - up * 0.2, w * 1.6, x - 0.025 + fx * 0.80, knee + 0.10 - up * 0.8, w * 1.1, x + fx, 0.90 - up, w * 0.95), skin.soft());
+        hoof(x + 0.004 + fx, up, w);
     }
 
     private void hoof(double x, double lift, double w) {

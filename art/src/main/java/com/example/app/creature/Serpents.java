@@ -32,9 +32,13 @@ final class Serpents {
     // ---------------------------------------------------------------- snakes, eels
 
     private void snake() {
-        double s = k.pose(0, 1), fat = 0.062;
-        double[] tail = {0.015, 0.83 - 0.05 * s, 0.010, 0.09, 0.92 - 0.02 * s, 0.026, 0.20, 0.90, 0.042, 0.29, 0.80 + 0.03 * s, 0.052};
-        double[] body = {0.27, 0.82 + 0.03 * s, 0.052, 0.38, 0.755 + 0.06 * s, fat, 0.50, 0.88 - 0.04 * s, fat, 0.63, 0.885 - 0.02 * s, fat, 0.72, 0.76, 0.056, 0.72, 0.62, 0.050, 0.78, 0.53, 0.048};
+        double fat = 0.062;
+        double[] tail = {0.015, 0.83, 0.010, 0.09, 0.92, 0.026, 0.20, 0.90, 0.042, 0.29, 0.80, 0.052};
+        double[] body = {0.27, 0.82, 0.052, 0.38, 0.755, fat, 0.50, 0.88, fat, 0.63, 0.885, fat, 0.72, 0.76, 0.056, 0.72, 0.62, 0.050, 0.78, 0.53, 0.048};
+        if (k.at().going()) {
+            ripple(tail);
+            ripple(body);
+        }
         if (k.has("fins")) {
             fin(body);
         }
@@ -42,17 +46,25 @@ final class Serpents {
         p.part(tube(tail), c.main);
         if (k.has("rattle")) {
             for (int i = 0; i < 4; i++) {
-                p.part(oval(0.045 - i * 0.003, 0.86 - i * 0.045 - 0.04 * s, 0.028 - i * 0.004, 0.026), c.light.round(0.03));
+                p.part(oval(0.045 - i * 0.003 + 0.012 * k.flutter(0, 1), tail[1] + 0.03 - i * 0.045, 0.028 - i * 0.004, 0.026), c.light.round(0.03));
             }
         }
         p.part(tube(body), c.main);
-        p.mark(tube(0.38, 0.81 + 0.06 * s, 0.018, 0.50, 0.94 - 0.04 * s, 0.018, 0.65, 0.94 - 0.02 * s, 0.018, 0.775, 0.77, 0.020, 0.77, 0.62, 0.020, 0.83, 0.56, 0.02), c.light.tones(), 0.8);
+        p.mark(tube(0.38, body[4] + 0.055, 0.018, 0.50, body[7] + 0.06, 0.018, 0.65, body[10] + 0.055, 0.018, 0.775, 0.77, 0.020, 0.77, 0.62, 0.020, 0.83, 0.56, 0.02), c.light.tones(), 0.8);
         diamonds(tail, 3);
         diamonds(body, 8);
         if (k.has("crystals")) {
             shards(body);
         }
         snakeHead();
+    }
+
+    /** On the move, what lies on the ground takes the form of a wave that runs back along the body, and so stays where it is on the ground. */
+    private void ripple(double[] line) {
+        for (int i = 0; i < line.length; i += 3) {
+            double part = Math.max(0, Math.min(1, (0.74 - line[i]) / 0.10));
+            line[i + 1] += part * (0.843 + 0.060 * k.at().wave(-line[i] / k.at().gait().stride()) - line[i + 1]);
+        }
     }
 
     /** The pattern along the back. */
@@ -86,6 +98,7 @@ final class Serpents {
         double hx = 0.83, hy = 0.49, flick = k.pose(0, 0.02);
         p.part(tube(0.95, hy + 0.045, 0.5 / p.n, 0.985, hy + 0.05 + flick, 0.5 / p.n), Skin.of(0xD83040));
         p.square(0.99, hy + 0.025 + flick, 0xD83040);
+        c.jaw(hx - 0.03, hy + 0.055, hx + 0.09, hy + 0.055, 0.026, c.light.lift(-1));
         p.fresh();
         p.part(blob(hx - 0.11, hy + 0.01, hx - 0.07, hy - 0.075, hx + 0.03, hy - 0.075, hx + 0.125, hy + 0.0, hx + 0.125, hy + 0.045, hx + 0.01, hy + 0.085, hx - 0.08, hy + 0.075), c.main);
         p.mark(blob(hx - 0.08, hy + 0.05, hx + 0.02, hy + 0.045, hx + 0.13, hy + 0.035, hx + 0.08, hy + 0.12, hx - 0.08, hy + 0.12), c.light.tones(), 0.8);
@@ -107,8 +120,13 @@ final class Serpents {
     // ---------------------------------------------------------------- great worms
 
     private void worm() {
-        double s = k.pose(0, 1);
-        double[] body = {0.02, 0.93, 0.022, 0.12, 0.885 - 0.02 * s, 0.075, 0.26, 0.85 + 0.015 * s, 0.105, 0.42, 0.83 - 0.02 * s, 0.120, 0.58, 0.76, 0.128, 0.70, 0.62, 0.128, 0.77, 0.47, 0.125};
+        double[] body = {0.02, 0.93, 0.022, 0.12, 0.885, 0.075, 0.26, 0.85, 0.105, 0.42, 0.83, 0.120, 0.58, 0.76, 0.128, 0.70, 0.62, 0.128, 0.77, 0.47, 0.125};
+        // It draws itself along: a swelling runs back through its body
+        for (int i = 3; i < body.length - 6; i += 3) {
+            double w = k.at().wave(-body[i] / k.at().gait().stride());
+            body[i + 1] -= 0.028 * w;
+            body[i + 2] *= 1 + 0.11 * w;
+        }
         int rings = Math.max(8, Math.min(17, p.n / 4));
         if (k.has("ice")) {
             for (int i = 0; i < 8; i++) {
@@ -138,13 +156,14 @@ final class Serpents {
             p.part(tube(x + i * 0.05 - 0.02, y - 0.10, 0.032, x + i * 0.14 - 0.02, y - 0.22, 0.022, x + i * 0.10, y - 0.35, 0.007), Skin.of(Tones.BONE).round(0.03));
         }
         p.fresh();
-        p.part(oval(x, y, 0.155, 0.150), c.main.round(0.06));
-        p.part(oval(x + 0.025, y + 0.005, 0.120, 0.115), Skin.of(Tones.mix(k.accent(), 0xA04050, 0.6)).round(0.05));
-        p.flat(oval(x + 0.035, y + 0.01, 0.072, 0.068), 0x24101C);
+        double open = 1 + 0.16 * k.bite() - 0.22 * Math.max(0, -k.at().blow());
+        p.part(oval(x, y, 0.155 * open, 0.150 * open), c.main.round(0.06));
+        p.part(oval(x + 0.025, y + 0.005, 0.120 * open, 0.115 * open), Skin.of(Tones.mix(k.accent(), 0xA04050, 0.6)).round(0.05));
+        p.flat(oval(x + 0.035, y + 0.01, 0.072 * open, 0.068 * open), 0x24101C);
         double r = p.least(0.017, 0.6);
         for (int ring = 0; ring < (p.n < 40 ? 1 : 2); ring++) {
             int many = p.n < 40 ? 7 : 12 - ring * 4;
-            double wide = 0.100 - ring * 0.045;
+            double wide = (0.100 - ring * 0.045) * open;
             for (int i = 0; i < many; i++) {
                 double a = 2 * Math.PI * (i + 0.5 * ring + k.pose(0, 0.3)) / many, cx = x + 0.028, cy = y + 0.008;
                 double ox = cx + Math.cos(a) * wide, oy = cy + Math.sin(a) * wide, ix = cx + Math.cos(a) * (wide - 0.038), iy = cy + Math.sin(a) * (wide - 0.038);
@@ -165,17 +184,19 @@ final class Serpents {
         hydraNeck(new double[]{0.44, 0.66, 0.075, 0.32, 0.50, 0.055, 0.35 - s, 0.32, 0.046, 0.42 - s, 0.22, 0.042}, c.main.far());
         hydraNeck(new double[]{0.52, 0.64, 0.080, 0.53, 0.45, 0.058, 0.60 + s, 0.29, 0.048, 0.66 + s, 0.16, 0.044}, c.main);
         for (int i = 0; i < 2; i++) {
-            p.part(tube(0.34 + i * 0.24, 0.84, 0.055, 0.35 + i * 0.24, 0.93, 0.045), c.main.far());
+            Moment.Step f = k.foot(i == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
+            p.part(tube(0.34 + i * 0.24, 0.84, 0.055, 0.35 + i * 0.24 + f.x(), 0.93 - f.up(), 0.045), c.main.far());
         }
         p.fresh();
         p.part(blob(0.17, 0.80, 0.24, 0.66, 0.42, 0.60, 0.60, 0.62, 0.70, 0.74, 0.66, 0.88, 0.44, 0.93, 0.24, 0.91), c.main);
         p.mark(blob(0.34, 0.90, 0.50, 0.78, 0.66, 0.68, 0.76, 0.80, 0.60, 1, 0.34, 1), c.light.tones(), 0.8);
         c.thorns(new double[]{0.20, 0.72, 0.02, 0.32, 0.64, 0.02, 0.46, 0.61, 0.02}, 0, 1, 0.07, c.accent);
         for (int i = 0; i < 2; i++) {
-            double x = 0.27 + i * 0.27;
-            p.part(tube(x, 0.82, 0.065, x + 0.02, 0.925, 0.050), c.main);
+            Moment.Step f = k.foot(i == 0 ? Gait.FAR_HIND : Gait.NEAR_HIND);
+            double x = 0.27 + i * 0.27, foot = x + f.x();
+            p.part(tube(x, 0.82, 0.065, foot + 0.02, 0.925 - f.up(), 0.050), c.main);
             for (int t = 0; t < 3; t++) {
-                p.square(x + t * 0.03, 0.965, Tones.BONE);
+                p.square(foot + t * 0.03, 0.965 - f.up(), Tones.BONE);
             }
         }
         hydraNeck(new double[]{0.60, 0.72, 0.082, 0.72, 0.62, 0.060, 0.70 - s, 0.48, 0.050, 0.78 - s, 0.40, 0.046}, c.main);
@@ -188,7 +209,7 @@ final class Serpents {
         p.part(tube(line), skin);
         c.rings(line, 9, c.dark.tones());
         c.thorns(line, 0.25, 0.95, 0.045, c.accent.lift(skin.shift()));
-        double open = 0.022;
+        double open = 0.022 + 0.055 * k.bite();
         p.part(tube(hx - 0.02, hy + 0.035, 0.028, hx + 0.09, hy + 0.055 + open, 0.014), c.light.lift(skin.shift() - 1));
         p.fresh();
         p.part(blob(hx - 0.075, hy, hx - 0.03, hy - 0.06, hx + 0.045, hy - 0.05, hx + 0.12, hy + 0.005, hx + 0.11, hy + 0.04, hx - 0.02, hy + 0.05), skin);

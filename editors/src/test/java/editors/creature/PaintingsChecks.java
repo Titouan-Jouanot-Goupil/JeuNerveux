@@ -57,5 +57,20 @@ public final class PaintingsChecks {
         p.write(bear, drawing(BLUE), Map.of("hop", "false"));
         p.write(bear, new Drawing(4, 4, List.of(new Drawing.Strip("walk", 7, List.of()))), Map.of());
         check("a painting wiped clean is taken away", !p.has(bear));
+        options();
+    }
+
+    private static void options() {
+        int[] told = {0};
+        Options o = new Options(List.of("hop true A hop", "stride 0 How far a walk goes"), () -> told[0]++);
+        check("a painting without options has the usual ones", o.values().equals(Map.of("hop", "true", "stride", "0.0")));
+        Map<String, String> own = Map.of("hop", "false", "stride", "0.822");
+        o.show(own);
+        check("a painting shows its own options, ticks and numbers, and nothing is to save", o.values().equals(own) && !o.changed() && told[0] == 0);
+        o.show(Map.of());
+        o.take(own);
+        check("the project's drawing taken over brings its options, to save", o.values().equals(own) && o.changed());
+        o.saved();
+        check("saved, they are not to save again", !o.changed());
     }
 }

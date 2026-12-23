@@ -40,10 +40,13 @@ final class Crawlers {
         double w = p.least(0.018, 0.75);
         double[][] legs = {{0.14, 0.26, 0.07}, {0.31, 0.35, 0.25}, {0.73, 0.35, 0.79}, {0.86, 0.27, 0.93}};
         for (int i = 0; i < 4; i++) {
-            double s = ((i + k.frame()) % 2 == 0 ? 0.018 : -0.018) * (in > 0 ? -1 : 1), way = i < 2 ? in : -in;
-            double knee = legs[i][0] + way + s * 0.6, high = y - legs[i][1] - in * 0.6, foot = legs[i][2] + way * 1.6 + s;
+            boolean first = i % 2 == 0 ^ in > 0;
+            // It strikes with its front legs in the air
+            Moment.Step f = i == 3 && k.bite() > 0 ? new Moment.Step(-0.03 * k.bite(), 0.24 * k.bite()) : k.foot(first ? Gait.NEAR_HIND : Gait.FAR_HIND);
+            double s = f.x() + (first ? 0.018 : -0.018), up = f.up(), way = i < 2 ? in : -in;
+            double knee = legs[i][0] + way + s * 0.6, high = y - legs[i][1] - in * 0.6 - up * 0.3, foot = legs[i][2] + way * 1.6 + s;
             p.fresh();
-            p.part(tube(0.50 + i * 0.03, y - 0.02, w * 1.2, (0.50 + knee) / 2, high + 0.045, w, knee, high + 0.02, w * 1.1, (knee + foot) / 2 + (i < 2 ? -0.02 : 0.02), (high + 0.95) / 2, w * 0.8, foot, 0.945 - in * 0.4, p.least(w * 0.5, 0.5)), skin.round(0.03));
+            p.part(tube(0.50 + i * 0.03, y - 0.02, w * 1.2, (0.50 + knee) / 2, high + 0.045, w, knee, high + 0.02, w * 1.1, (knee + foot) / 2 + (i < 2 ? -0.02 : 0.02), (high + 0.95) / 2 - up * 0.4, w * 0.8, foot, 0.945 - in * 0.4 - up, p.least(w * 0.5, 0.5)), skin.round(0.03));
             p.mark(oval(knee, high + 0.02, w * 1.7, w * 1.5), c.light.tones(), skin.shift());
         }
     }
@@ -112,19 +115,31 @@ final class Crawlers {
     private void scorpionLegs(double y, boolean far) {
         double w = p.least(0.015, 0.65);
         for (int i = 0; i < 4; i++) {
-            double s = (i + k.frame() + (far ? 1 : 0)) % 2 == 0 ? 0.02 : -0.02, x = 0.33 + i * 0.075, foot = x - 0.10 + i * 0.05 + s;
-            p.part(tube(x, y + 0.02, w * 1.3, (x + foot) / 2 - 0.01, y - (far ? 0.02 : -0.005), w, foot, 0.95 - (far ? 0.015 : 0), w * 0.7), far ? c.dark.far() : c.dark.lift(1).round(0.02));
+            boolean first = i % 2 == 0 ^ far;
+            Moment.Step f = k.foot(first ? Gait.NEAR_HIND : Gait.FAR_HIND);
+            double x = 0.33 + i * 0.075, foot = x - 0.10 + i * 0.05 + f.x() + (first ? 0.02 : -0.02);
+            p.part(tube(x, y + 0.02, w * 1.3, (x + foot) / 2 - 0.01, y - (far ? 0.02 : -0.005) - f.up() * 0.5, w, foot, 0.95 - (far ? 0.015 : 0) - f.up(), w * 0.7), far ? c.dark.far() : c.dark.lift(1).round(0.02));
         }
     }
 
     /** The tail over the back, bead after bead, and its sting. */
     private void sting(double y) {
-        double s = k.pose(0, 0.02);
+        // It strikes over its own head: the farther a bead is along the tail, the farther it goes
+        double blow = k.at().blow(), s = blow == 0 ? k.pose(0, 0.02) : 0;
         double[][] beads = {{0.17, y - 0.03, 0.062}, {0.09, y - 0.13, 0.058}, {0.065, y - 0.25, 0.054}, {0.10, y - 0.37, 0.050}, {0.19, y - 0.455, 0.047}, {0.30, y - 0.475, 0.046}};
+        double x = 0.40 + 0.19 * blow, top = y - 0.45 + s * 1.5 + 0.06 * blow;
         for (int i = 0; i < beads.length; i++) {
-            p.part(oval(beads[i][0], beads[i][1] + s * i / 4, beads[i][2], beads[i][2]), c.main.lift(i % 2 == 0 ? 0 : -1).round(0.05));
+            double far = i * i / 25.0;
+            beads[i][0] += 0.16 * far * blow;
+            beads[i][1] += s * i / 4 + 0.02 * far * blow;
         }
-        double x = 0.40, top = y - 0.45 + s * 1.5;
+        if (blow > 0) {
+            // Stretched, it shows what holds its beads together
+            p.part(tube(beads[3][0], beads[3][1], 0.040, beads[4][0], beads[4][1], 0.040, beads[5][0], beads[5][1], 0.040, x, top, 0.036), c.main.lift(-1).round(0.05));
+        }
+        for (int i = 0; i < beads.length; i++) {
+            p.part(oval(beads[i][0], beads[i][1], beads[i][2], beads[i][2]), c.main.lift(i % 2 == 0 ? 0 : -1).round(0.05));
+        }
         p.part(oval(x, top, 0.055, 0.050), c.accent.round(0.05));
         p.part(tube(x + 0.03, top + 0.01, 0.022, x + 0.09, top + 0.045, 0.014, x + 0.105, top + 0.12, 0.005), k.has("glow_eyes") ? c.accent.lift(1) : c.dark);
         if (k.has("venom")) {
@@ -133,7 +148,7 @@ final class Crawlers {
     }
 
     private void claw(double x, double y, Skin skin, double off) {
-        double open = k.pose(0.02, 0.0);
+        double open = k.at().blow() < 0 ? 0.045 : k.pose(0.02, 0.0);
         p.part(tube(0.68, 0.79, 0.026, x - 0.06, y + 0.055 + off, 0.024, x, y, 0.030), skin);
         p.fresh();
         p.part(blob(x - 0.05, y + 0.01, x, y - 0.075, x + 0.09, y - 0.085 - open, x + 0.175, y - 0.045 - open, x + 0.09, y - 0.020, x + 0.07, y + 0.02), skin);

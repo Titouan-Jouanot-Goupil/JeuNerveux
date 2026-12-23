@@ -1,6 +1,7 @@
 package com.example.app.creature;
 
 import java.awt.image.BufferedImage;
+import java.util.function.BiConsumer;
 
 /**
  * Every creature drawn by code, from its body plan, its colours and its look words. A picture is a square of so many squares a
@@ -13,7 +14,7 @@ public final class Creatures {
     }
 
     public static BufferedImage draw(Look k, int squares) {
-        Plate p = new Plate(squares);
+        Plate p = new Plate(squares, Bend.of(k, squares));
         switch (k.body()) {
             case "bird" -> Birds.draw(p, k);
             case "insect" -> Bugs.draw(p, k);
@@ -22,7 +23,7 @@ public final class Creatures {
             case "serpent" -> Serpents.draw(p, k);
             case "slime" -> Slimes.slime(p, k);
             case "hopper" -> Slimes.frog(p, k);
-            case "biped" -> walker(p, k);
+            case "biped" -> Walker.of(k).drawing.accept(p, k);
             case "drake" -> Dragons.drake(p, k);
             case "dragon" -> Dragons.dragon(p, k);
             case "phoenix" -> Fabled.phoenix(p, k);
@@ -34,23 +35,39 @@ public final class Creatures {
 
     /** The phoenix in flight, one of the pictures of a wing beat of so many; the one after the last is its glide. */
     public static BufferedImage phoenixFlying(Look k, int squares, int frame, int frames) {
-        Plate p = new Plate(squares);
+        Plate p = new Plate(squares, null);
         Fabled.phoenixFlying(p, k, Beat.at(frame, frames));
         return p.image();
     }
 
-    /** On two legs: which family its look words describe. */
-    private static void walker(Plate p, Look k) {
-        if (k.has("golem")) {
-            Brutes.golem(p, k);
-        } else if (k.has("mushroom_cap")) {
-            Sprouts.mushroom(p, k);
-        } else if (k.has("spikes")) {
-            Sprouts.cactus(p, k);
-        } else if (k.has("fur") || k.has("club") && !k.any("ears_pointy", "horns")) {
-            Brutes.brute(p, k);
-        } else {
-            Folk.draw(p, k);
+    /** On two legs, how far a foot swings and who draws it, by family. */
+    private enum Walker {
+        GOLEM(0.105, Brutes::golem), MUSHROOM(0.075, Sprouts::mushroom), CACTUS(0.065, Sprouts::cactus), BRUTE(0.115, Brutes::brute), FOLK(0.100, Folk::draw);
+
+        final double reach;
+        final BiConsumer<Plate, Look> drawing;
+
+        Walker(double reach, BiConsumer<Plate, Look> drawing) {
+            this.reach = reach;
+            this.drawing = drawing;
         }
+
+        /** Which family its look words describe. */
+        static Walker of(Look k) {
+            if (k.has("golem")) {
+                return GOLEM;
+            }
+            if (k.has("mushroom_cap")) {
+                return MUSHROOM;
+            }
+            if (k.has("spikes")) {
+                return CACTUS;
+            }
+            return k.has("fur") || k.has("club") && !k.any("ears_pointy", "horns") ? BRUTE : FOLK;
+        }
+    }
+
+    static double reach(Look k) {
+        return Walker.of(k).reach;
     }
 }

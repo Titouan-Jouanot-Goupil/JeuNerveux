@@ -1,11 +1,15 @@
 package com.example.app.gdx;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.utils.BufferUtils;
 import com.example.app.core.Pixels;
 
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -15,9 +19,12 @@ import java.util.List;
  * calls to the graphics card.
  */
 final class GdxPages {
-    static final int SIZE = 2048;
+    /** Room for the movements of some thirty species at once: creatures of two pages in turn would cost a call each. */
+    private static final int WANTED = 4096;
     private static final int PAD = 1;
 
+    /** The side of a page, smaller on an old graphics card. */
+    private final int size;
     private final List<Texture> pages = new ArrayList<>();
     private Texture page;
     private int shelfX, shelfY, shelfH;
@@ -26,6 +33,9 @@ final class GdxPages {
     final float whiteU, whiteV;
 
     GdxPages() {
+        IntBuffer most = BufferUtils.newIntBuffer(16);
+        Gdx.gl.glGetIntegerv(GL20.GL_MAX_TEXTURE_SIZE, most);
+        size = Math.min(WANTED, most.get(0));
         Pixmap w = new Pixmap(4, 4, Pixmap.Format.RGBA8888);
         w.setColor(1, 1, 1, 1);
         w.fill();
@@ -60,16 +70,16 @@ final class GdxPages {
     /** A picture placed in a page as it is, not flipped (the font's letters, which BitmapFont flips itself). */
     TextureRegion place(Pixmap pm) {
         int w = pm.getWidth(), h = pm.getHeight();
-        if (w + PAD > SIZE || h + PAD > SIZE) {
+        if (w + PAD > size || h + PAD > size) {
             throw new IllegalArgumentException("picture too big for a page: " + w + "x" + h);
         }
-        if (page != null && shelfX + w + PAD > SIZE) {
+        if (page != null && shelfX + w + PAD > size) {
             shelfY += shelfH + PAD;
             shelfX = 0;
             shelfH = 0;
         }
-        if (page == null || shelfY + h + PAD > SIZE) {
-            page = new Texture(SIZE, SIZE, Pixmap.Format.RGBA8888);
+        if (page == null || shelfY + h + PAD > size) {
+            page = new Texture(size, size, Pixmap.Format.RGBA8888);
             page.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             pages.add(page);
             shelfX = 0;

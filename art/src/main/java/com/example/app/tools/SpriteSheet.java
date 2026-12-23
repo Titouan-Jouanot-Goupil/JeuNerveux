@@ -1,5 +1,6 @@
 package com.example.app.tools;
 
+import com.example.app.creature.Moment;
 import com.example.app.game.AnimalType;
 import com.example.app.game.CreatureArt;
 
@@ -14,7 +15,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Dev tool: every species drawn by code on one picture, its two frames side by side, 32 squares a tile, a row or more per zone.
+ * Dev tool: every species drawn by code on one picture, at rest and in mid-step side by side, 32 squares a tile, a row or more per zone.
  * {@code SpriteSheet out.png [zoom] [biggest size in tiles]}: the biggest creatures are drawn at that size, to keep the rows low.
  */
 public final class SpriteSheet {
@@ -76,8 +77,9 @@ public final class SpriteSheet {
         int x = 0;
         for (AnimalType t : species) {
             int n = squares(t, biggest), side = n * zoom;
-            for (int frame = 0; frame < 2; frame++) {
-                g.drawImage(CreatureArt.draw(t, n, frame), x + frame * side, tall - side, side, side, null);
+            Moment[] shown = {Moment.STILL, new Moment(Moment.Act.GOING, 0.5, CreatureArt.moves(t).gait())};
+            for (int i = 0; i < shown.length; i++) {
+                g.drawImage(CreatureArt.draw(t, n, shown[i]), x + i * side, tall - side, side, side, null);
             }
             g.drawString(t.id, x + 2, tall + LABEL - 3);
             x += 2 * side + GAP;

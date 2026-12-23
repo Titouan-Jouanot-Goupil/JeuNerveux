@@ -37,10 +37,11 @@ final class Bugs {
         }
     }
 
-    /** A leg with a knee; the walk moves every other one. */
+    /** A leg with a knee; every other one is on the ground while the rest go forward. */
     private void leg(double x, double y, double reach, double knee, double foot, int i, Skin skin) {
-        double s = (i + k.frame()) % 2 == 0 ? 0.02 : -0.02;
-        p.part(tube(x, y, thin * 1.5, x + reach * 0.55 + s * 0.5, knee, thin * 1.2, x + reach + s, foot, thin), skin.round(0.02));
+        Moment.Step f = k.foot(i % 2 == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
+        double s = f.x() + (i % 2 == 0 ? 0.02 : -0.02);
+        p.part(tube(x, y, thin * 1.5, x + reach * 0.55 + s * 0.5, knee - f.up() * 0.6, thin * 1.2, x + reach + s, foot - f.up(), thin), skin.round(0.02));
     }
 
     private void antennae(double x, double y, double reach, double rise) {
@@ -79,7 +80,7 @@ final class Bugs {
 
     /** A clear wing with veins. */
     private void beeWing(double x, double y, boolean far) {
-        double up = k.pose(1, 0.45), off = far ? 0.08 : 0;
+        double up = k.flutter(1, 0.45), off = far ? 0.08 : 0;
         Skin glass = Skin.of(far ? 0xB8CCE0 : 0xDCEAF8).round(0.03);
         p.fresh();
         p.part(tube(x + off, y, 0.02, x - 0.08 + off, y - 0.17 * up, 0.060, x - 0.21 + off, y - 0.30 * up, 0.055), glass);
@@ -225,8 +226,9 @@ final class Bugs {
         p.part(oval(0.50, y - 0.02, 0.095, 0.062), c.main.lift(-1));
         p.fresh();
         p.part(blob(0.60, y - 0.04, 0.68, y - 0.13, 0.79, y - 0.10, 0.83, y - 0.01, 0.76, y + 0.06, 0.64, y + 0.05), c.main);
-        p.part(tube(0.79, y + 0.03, 0.020, 0.88, y + 0.05, 0.018, 0.90, y - 0.01, 0.008), c.dark.lift(1).round(0.02));
-        p.part(tube(0.77, y + 0.05, 0.018, 0.84, y + 0.10, 0.016, 0.89, y + 0.08, 0.008), c.dark.lift(1).round(0.02));
+        double open = 0.045 * k.bite();
+        p.part(tube(0.79, y + 0.03, 0.020, 0.88, y + 0.05 - open, 0.018, 0.90, y - 0.01 - open, 0.008), c.dark.lift(1).round(0.02));
+        p.part(tube(0.77, y + 0.05, 0.018, 0.84, y + 0.10 + open, 0.016, 0.89, y + 0.08 + open, 0.008), c.dark.lift(1).round(0.02));
         c.eye(0.74, y - 0.045, Math.max(0.024, 1.0 / p.n), 0x1A1010);
         antennae(0.75, y - 0.11, 0.17, 0.10);
         for (int i = 0; i < 3; i++) {

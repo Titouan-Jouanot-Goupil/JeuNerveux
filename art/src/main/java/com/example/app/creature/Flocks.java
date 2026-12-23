@@ -27,7 +27,7 @@ public final class Flocks {
 
     private Flocks(int squares, Look k) {
         this.k = k;
-        p = new Plate(squares);
+        p = new Plate(squares, null);
         c = new Coat(p, k, Grain.FEATHERS);
         wings = new Wings(p);
         flight = (raven() ? c.dark.colour(Tones.mix(k.dark(), 0x5A5E96, 0.42)) : c.dark).lift(1);

@@ -12,32 +12,38 @@ import java.util.Set;
 /** The shaman: a teal robe under a collar of fur, a hood with antlers and red feathers, a staff that holds a blue light. */
 public final class Shaman {
 
-    /** At rest, in mid-step, or the staff thrust forward. */
-    public enum Pose { REST, STEP, ATTACK }
 
     private static final int ROBE = 0x2F7E78, SASH = 0xD9732B, FUR = 0xD8CBB0, HOOD = 0x6A4630, LIGHT = 0x6FD8FF, FEATHER = 0xC8352E, HIDE = 0x7A5438;
 
     private final Plate p;
     private final Coat c;
     private final Skin robe = Skin.of(ROBE).grain(Grain.CLOTH), hand = Skin.of(0xC98E62), bone = Skin.of(Tones.BONE).round(0.03), wood = Skin.of(Tones.WOOD).grain(Grain.BARK).round(0.03);
-    private final boolean attack;
-    /** How far the feet, the hem and the arms have moved in this pose. */
-    private final double stride, sway;
+    /** How far a foot swings: the robe leaves little room. */
+    private static final double REACH = 0.085;
+    private final Moment at;
+    /** How far the staff is thrust forward, from 0 to 1; how far the hem and the arms sway. */
+    private final double thrust, sway;
 
-    private Shaman(Plate p, Pose pose) {
+    private Shaman(Plate p, Look k) {
         this.p = p;
-        c = new Coat(p, new Look("shaman", ROBE, FUR, HOOD, LIGHT, Set.of(), pose.ordinal(), 1), Grain.CLOTH);
-        attack = pose == Pose.ATTACK;
-        stride = pose == Pose.STEP ? 0.065 : attack ? 0.05 : 0;
-        sway = pose == Pose.STEP ? 0.02 : attack ? -0.03 : 0;
+        c = new Coat(p, k, Grain.CLOTH);
+        at = k.at();
+        thrust = at.bite();
+        sway = at.going() ? 0.02 * at.wave(0.10) : -0.03 * thrust + 0.008 * (thrust > 0 ? 0 : at.part());
+    }
+
+    /** The shaman's pictures: like a creature's, from the size on screen and the way covered in a second, in that size. */
+    public static Moves moves(double speed, int px) {
+        return Moves.steps(REACH, speed, px);
     }
 
     /** Facing right, on squares x squares. */
-    public static BufferedImage draw(int squares, Pose pose) {
-        Shaman s = new Shaman(new Plate(squares), pose);
+    public static BufferedImage draw(int squares, Moment at) {
+        Look k = new Look("biped", ROBE, FUR, HOOD, LIGHT, Set.of(), at, 1);
+        Shaman s = new Shaman(new Plate(squares, Bend.of(k, squares)), k);
         s.antler(0.590, 0.190, 1);
-        s.boot(0.555 + s.stride, true);
-        s.boot(0.425 - s.stride, false);
+        s.boot(0.555 + 0.05 * s.thrust, at.foot(Gait.FAR_HIND), true);
+        s.boot(0.425 - 0.05 * s.thrust, at.foot(Gait.NEAR_HIND), false);
         s.farArm();
         s.robe();
         s.belt();
@@ -50,8 +56,8 @@ public final class Shaman {
 
     // ---------------------------------------------------------------- the body
 
-    private void boot(double x, boolean far) {
-        double up = far && stride > 0 && !attack ? 0.03 : 0;
+    private void boot(double hip, Moment.Step step, boolean far) {
+        double x = hip + step.x(), up = step.up();
         Skin hide = Skin.of(HIDE).grain(Grain.HIDE);
         p.part(blob(x - 0.045, 0.86 - up, x + 0.045, 0.86 - up, x + 0.10, 0.925 - up, x + 0.095, 0.965 - up, x - 0.05, 0.965 - up), far ? hide.far() : hide);
         p.mark(tube(x - 0.05, 0.885 - up, 0.012, x + 0.05, 0.885 - up, 0.012), Tones.of(FUR), far ? -1 : 0);
@@ -145,11 +151,16 @@ public final class Shaman {
 
     /** Where the near hand holds the staff. */
     private double[] grip() {
-        return attack ? new double[]{0.775, 0.500} : new double[]{0.755, 0.590 - sway * 0.5};
+        return new double[]{thrust(0.755, 0.775), thrust(0.590 - sway * 0.5, 0.500)};
+    }
+
+    /** A value at rest, another with the staff thrust forward. */
+    private double thrust(double rest, double forward) {
+        return rest + (forward - rest) * thrust;
     }
 
     private void farArm() {
-        double hx = attack ? 0.735 : 0.690 + sway, hy = attack ? 0.600 : 0.610 + sway;
+        double hx = thrust(0.690 + sway, 0.735), hy = thrust(0.610 + sway, 0.600);
         p.part(tube(0.595, 0.470, 0.050, 0.650, 0.560, 0.045, hx, hy, 0.038), robe.far());
         p.part(oval(hx + 0.025, hy + 0.010, 0.027, 0.027), hand.far());
     }
@@ -164,18 +175,18 @@ public final class Shaman {
 
     private void staff() {
         double[] h = grip();
-        double footX = attack ? 0.600 : 0.745, footY = attack ? 0.850 : 0.955, topX = attack ? 0.860 : 0.775, topY = attack ? 0.300 : 0.215;
-        double r = p.least(0.015, 0.7), stone = attack ? 0.050 : 0.044;
+        double footX = thrust(0.745, 0.600), footY = thrust(0.955, 0.850), topX = thrust(0.775, 0.860), topY = thrust(0.215, 0.300);
+        double r = p.least(0.015, 0.7), stone = thrust(0.044, 0.050);
         p.fresh();
         p.part(tube(footX, footY, r, h[0], h[1], r * 1.1, topX, topY, r), wood);
         // Its head: two arms of wood closed around the light
-        double lx = topX + (attack ? 0.020 : 0.005), ly = topY - 0.065;
+        double lx = topX + thrust(0.005, 0.020), ly = topY - 0.065;
         p.part(tube(topX, topY + 0.01, r * 1.1, lx - 0.062, ly + 0.035, r, lx - 0.050, ly - 0.045, r * 0.7), wood.soft());
         p.part(tube(topX, topY + 0.01, r * 1.1, lx + 0.058, ly + 0.030, r, lx + 0.046, ly - 0.045, r * 0.7), wood.soft());
-        p.part(oval(lx, ly, stone, stone), Skin.of(LIGHT).round(0.05).lift(attack ? 1 : 0));
+        p.part(oval(lx, ly, stone, stone), Skin.of(LIGHT).round(0.05).lift(thrust > 0 ? 1 : 0));
         p.square(lx - stone * 0.4, ly - stone * 0.45, Tones.WHITE);
-        p.glow(lx, ly, attack ? 0.17 : 0.12 + sway, LIGHT);
-        if (attack) {
+        p.glow(lx, ly, thrust(0.12 + sway, 0.17), LIGHT);
+        if (thrust > 0.5) {
             p.flat(oval(lx, ly, 0.024, 0.024), Tones.WHITE);
             for (int i = 0; i < 6; i++) {
                 double a = Math.PI / 3 * i + 0.4;
@@ -183,7 +194,7 @@ public final class Shaman {
             }
         }
         // A red feather and beads tied under the head
-        double tx = topX - (attack ? 0.022 : 0.002), ty = topY + 0.055;
+        double tx = topX - thrust(0.002, 0.022), ty = topY + 0.055;
         p.part(tube(tx - 0.03, ty, r, tx + 0.03, ty, r), Skin.of(SASH).round(0.02));
         p.part(tube(tx - 0.022, ty + 0.01, 0.010, tx - 0.045 - sway, ty + 0.055, 0.017, tx - 0.050 - sway * 2, ty + 0.105, 0.008), Skin.of(FEATHER).round(0.03));
         p.square(tx + 0.030, ty + 0.025, LIGHT);

@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.9.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.10.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,9 +11,11 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.8.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.9.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.9.0** (not pushed): the shaman, the merchant birds and the phoenix in the sky are drawn again at 32 squares a tile too, with whole wing
+- **5.10.0** (not pushed): every species and the shaman breathe at rest, walk in 8 pictures and strike in 4; the steps follow the ground they
+  cover, so no foot slides at any speed (README-LARGE.md, "Drawing a species"). About 80 MB more memory, the same frame rate.
+- **5.9.0:** the shaman, the merchant birds and the phoenix in the sky are drawn again at 32 squares a tile too, with whole wing
   beats. Only the camp hut still has 16.
 - **5.8.0:** the 152 species are drawn again at the designer's 32 squares a tile, twice as fine, with fur, scales, light and faces
   (README-LARGE.md, "Drawing a species"). Sizes, hit boxes and fights are the same.
@@ -34,7 +36,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, rule tests (69 today) and a check on GitHub, dead code out, the giant methods cut into
+  rivals that start again with each cycle, one menu at a time, rule tests (70 today) and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
@@ -46,7 +48,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
-| More animation | A species drawn by code has two pictures, at rest and in mid-step, the shaman a third for the attack. They asked "is there more animations now ?": add a smoother walk, an attack, a breath at rest? |
+
 | Camp hut | Draw it at 32 squares a tile too? |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |

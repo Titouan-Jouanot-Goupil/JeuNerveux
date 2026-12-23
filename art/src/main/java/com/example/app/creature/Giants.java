@@ -23,32 +23,34 @@ final class Giants {
     static void mammoth(Plate p, Look k) {
         boolean hairy = k.has("fur");
         Giants a = new Giants(p, k, hairy ? Grain.LOCKS : Grain.HIDE);
-        double s = k.pose(0, 0.04);
         int hang = hairy ? Math.max(2, p.n / 14) : 0;
-        a.column(0.27 + s, a.c.main.far());
-        a.column(0.59 - s, a.c.main.far());
-        p.part(tube(0.09, 0.42, 0.018, 0.05, 0.55, 0.014, 0.06 - s * 0.5, 0.64, 0.02), a.c.main);
+        a.column(0.27, a.c.main.far(), k.foot(Gait.FAR_HIND));
+        a.column(0.59, a.c.main.far(), k.foot(Gait.FAR_FORE));
+        p.part(tube(0.09, 0.42, 0.018, 0.05, 0.55, 0.014, 0.06 - k.pose(0, 0.025), 0.64, 0.02), a.c.main);
         p.fresh();
         p.part(blob(0.07, 0.52, 0.10, 0.37, 0.24, 0.27, 0.40, 0.24, 0.54, 0.22, 0.68, 0.30, 0.70, 0.55, 0.62, 0.70, 0.36, 0.72, 0.13, 0.70), a.c.main.fringe(hang));
         p.mark(blob(0.12, 0.63, 0.36, 0.64, 0.64, 0.60, 0.66, 0.85, 0.12, 0.85), a.c.dark.tones(), 0.7);
-        a.column(0.18 - s, a.c.main);
-        a.column(0.52 + s, a.c.main);
+        a.column(0.18, a.c.main, k.foot(Gait.NEAR_HIND));
+        a.column(0.52, a.c.main, k.foot(Gait.NEAR_FORE));
         a.mammothHead(hairy, hang);
     }
 
-    private void column(double x, Skin skin) {
-        p.part(tube(x, 0.62, 0.075, x, 0.78, 0.060, x + 0.004, 0.915, 0.062), skin.soft());
+    private void column(double x, Skin skin, Moment.Step s) {
+        double fx = s.x(), up = s.up();
+        p.part(tube(x + fx * 0.08, 0.62, 0.075, x + fx * 0.5 + up * 0.5, 0.78 - up * 0.4, 0.060, x + 0.004 + fx, 0.915 - up, 0.062), skin.soft());
         for (int i = 0; i < 3; i++) {
-            p.part(oval(x - 0.012 + i * 0.030, 0.952, 0.014, 0.013), Skin.of(Tones.mix(k.light(), Tones.BONE, 0.5)).lift(skin.shift()).round(0.01));
+            p.part(oval(x - 0.012 + i * 0.030 + fx, 0.952 - up, 0.014, 0.013), Skin.of(Tones.mix(k.light(), Tones.BONE, 0.5)).lift(skin.shift()).round(0.01));
         }
     }
 
     private void mammothHead(boolean hairy, int hang) {
-        double sway = k.pose(0, 0.02);
+        double bite = k.bite(), sway = bite > 0 ? 0 : k.pose(0, 0.03);
         tusk(0.80, 0.52, -1);
         p.fresh();
         p.part(blob(0.58, 0.40, 0.62, 0.22, 0.72, 0.145, 0.82, 0.19, 0.88, 0.34, 0.88, 0.50, 0.78, 0.58, 0.64, 0.54), c.main);
-        double[] trunk = {0.86, 0.44, 0.062, 0.915, 0.60, 0.044, 0.90 + sway, 0.76, 0.034, 0.93 + sway, 0.87, 0.027, 0.97 + sway * 0.5, 0.855, 0.022};
+        // It strikes with its trunk thrown up
+        double[] trunk = {0.86, 0.44, 0.062, 0.915 + 0.01 * bite, 0.60 - 0.09 * bite, 0.044, 0.90 + sway + 0.05 * bite, 0.76 - 0.27 * bite, 0.034, 0.93 + sway + 0.015 * bite, 0.87 - 0.51 * bite, 0.027,
+                0.97 + sway * 0.5 - 0.055 * bite, 0.855 - 0.59 * bite, 0.022};
         p.part(tube(trunk), c.main.grain(Grain.HIDE).soft());
         c.rings(trunk, 12, c.dark.tones());
         if (hairy) {

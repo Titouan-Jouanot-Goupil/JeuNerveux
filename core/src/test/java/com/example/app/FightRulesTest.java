@@ -118,6 +118,24 @@ final class FightRulesTest {
         near("attack", wolf.atk * 0.9, c.atkInterval, 1e-9);
     }
 
+    @Check("a creature's steps count the ground it covers, in its own size: held by the edge of the world, its feet stop")
+    void steps() throws ReflectiveOperationException {
+        var move = World.class.getDeclaredMethod("move", Unit.class, double.class);
+        move.setAccessible(true);
+        Unit bear = new Unit(AnimalType.BEAR, Unit.TEAM_WILD, w.ts);
+        bear.setPosition(w.player.x, w.player.y);
+        bear.moveX = 1;
+        double way = bear.way, x = bear.x;
+        move.invoke(w, bear, 0.1);
+        isTrue("it walks", bear.x > x);
+        near("the way", (bear.x - x) / bear.drawPx(), bear.way - way, 1e-9);
+        bear.setPosition(1, w.player.y);
+        bear.moveX = -1;
+        way = bear.way;
+        move.invoke(w, bear, 0.1);
+        near("held", way, bear.way, 1e-9);
+    }
+
     @Check("a unit taken out in the step it was added never enters the world")
     void takenOutAtOnce() {
         Unit u = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 5 * w.ts, w.player.y);

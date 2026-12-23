@@ -207,6 +207,8 @@ public class World {
     public final int[] gear = new int[Item.values().length];
     /** The shaman's armor and staff: the save's in Adventure, none elsewhere. */
     public Equipment equipment = new Equipment();
+    /** A shaman's walk on open ground, in pixels a second. */
+    public static final double SHAMAN_SPEED = 215;
     /** Party speed (Swift Sandals) and night light (Spirit Lantern) multipliers. */
     public double partySpeedMul = 1, lanternMul = 1;
     /** Wind Feathers: the shaman, the army and the heroes cross water (and the sea wind carries them). */
@@ -297,7 +299,7 @@ public class World {
         p.hp = maxHp;
         p.dmg = dmg;
         p.atkInterval = 0.6;
-        p.speed = 215;
+        p.speed = SHAMAN_SPEED;
         p.reach = ts * 1.0;
         p.setPosition(x, y);
         player = p;
@@ -510,6 +512,9 @@ public class World {
         u.velY += ((u.y - oy) / dt - u.velY) * vk;
         if (u.moveX != 0 || u.moveY != 0) {
             u.animTime += dt;
+            // Only the ground it covers its own way: pushed aside or held by a wall, its feet do not run
+            double along = (u.x - ox) * u.moveX + (u.y - oy) * u.moveY;
+            u.way += Math.max(0, along) / Math.hypot(u.moveX, u.moveY) / Math.max(1, u.drawPx());
         }
         u.moveSpeedMul = 1;
     }

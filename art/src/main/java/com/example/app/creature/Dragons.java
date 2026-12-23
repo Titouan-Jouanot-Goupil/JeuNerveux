@@ -27,7 +27,7 @@ final class Dragons {
     }
 
     private void wing(double x, double y, double size, Skin bone, Skin skin) {
-        wings.skin(x, y, size, k.step() ? WRIST_DOWN : WRIST_UP, k.step() ? DOWN : UP, bone, skin);
+        wings.skin(x, y, size, k.beat(), WRIST_UP, WRIST_DOWN, UP, DOWN, bone, skin);
     }
 
     /** Pale plates across a belly or a throat. */
@@ -58,14 +58,14 @@ final class Dragons {
         ridge(tail, 0.05, 0.85, 0.06);
         p.part(tube(tail), c.main);
         p.part(poly(0.055, 0.72 - s, 0.02, 0.60 - s, 0.12, 0.64 - s), c.accent);
-        leg(0.53 - s, 0.66, 0.050, c.main.far());
+        leg(0.53, 0.66, 0.050, c.main.far(), k.foot(Gait.FAR_HIND));
         double[] neck = young ? new double[]{0.52, 0.56, 0.105, 0.63, 0.45, 0.082, 0.69, 0.36, 0.080} : new double[]{0.53, 0.55, 0.105, 0.67, 0.49, 0.066, 0.68, 0.36, 0.054, 0.74, 0.275, 0.052};
         ridge(neck, 0.05, 0.95, 0.075);
         p.fresh();
         p.part(tube(neck), c.main.soft());
         p.part(blob(0.30, 0.64, 0.34, 0.51, 0.48, 0.45, 0.62, 0.50, 0.65, 0.62, 0.57, 0.74, 0.42, 0.76), c.main.soft());
         plates(young ? new double[]{0.47, 0.73, 0.055, 0.62, 0.63, 0.055, 0.72, 0.46, 0.04} : new double[]{0.46, 0.73, 0.055, 0.62, 0.63, 0.055, 0.72, 0.51, 0.026, 0.725, 0.38, 0.020}, 8);
-        leg(0.42 + s, 0.66, 0.060, c.main);
+        leg(0.42, 0.66, 0.060, c.main, k.foot(Gait.NEAR_HIND));
         if (young) {
             head(0.74, 0.31, 0.105);
         } else {
@@ -77,24 +77,25 @@ final class Dragons {
         wing(0.46, 0.51, size, c.dark.lift(1), web);
     }
 
-    private void leg(double x, double hip, double w, Skin skin) {
+    private void leg(double at, double hip, double w, Skin skin, Moment.Step s) {
+        double fx = s.x(), up = s.up(), x = at + fx * 0.25, foot = at + w * 0.1 + fx;
         p.fresh();
         p.part(blob(x - w * 1.6, hip, x, hip - w * 1.5, x + w * 1.5, hip, x + w, hip + w * 1.9, x - w * 0.8, hip + w * 1.8), skin);
-        p.part(tube(x + w * 0.2, hip + w * 1.6, w * 0.75, x - w * 0.5, (hip + 0.94) / 2 + w, w * 0.6, x + w * 0.1, 0.925, w * 0.55), skin);
-        foot(x + w * 0.1, w, skin);
+        p.part(tube(x + w * 0.2, hip + w * 1.6, w * 0.75, at - w * 0.5 + fx * 0.8, (hip + 0.94) / 2 + w - up * 0.7, w * 0.6, foot, 0.925 - up, w * 0.55), skin);
+        foot(foot, up, w, skin);
     }
 
-    private void foot(double x, double w, Skin skin) {
+    private void foot(double x, double up, double w, Skin skin) {
         for (int i = 0; i < 3; i++) {
             double tx = x + w * (0.2 + i * 0.85);
-            p.part(oval(tx, 0.940, w * 0.55, 0.022), skin);
-            p.part(poly(tx + w * 0.25, 0.925, tx + w * 0.95, 0.965, tx + w * 0.1, 0.965), Skin.of(Tones.BONE).round(0.02));
+            p.part(oval(tx, 0.940 - up, w * 0.55, 0.022), skin);
+            p.part(poly(tx + w * 0.25, 0.925 - up, tx + w * 0.95, 0.965 - up, tx + w * 0.1, 0.965 - up), Skin.of(Tones.BONE).round(0.02));
         }
     }
 
     /** Horns, a brow, a long muzzle with teeth, the jaw a little open. */
     private void head(double x, double y, double r) {
-        double open = k.pose(0.25, 0.45) * r;
+        double open = (k.at().going() ? k.pose(0.25, 0.32) : 0.25 + 0.65 * k.bite()) * r;
         Skin horn = Skin.of(Tones.BONE).round(0.03);
         if (k.has("horns")) {
             horn(x, y, r, horn.far(), 0.35);
@@ -147,8 +148,8 @@ final class Dragons {
         ridge(tail, 0.02, 0.92, 0.055);
         p.part(tube(tail), c.main);
         p.part(poly(0.085, 0.67 - s, 0.10, 0.56 - s, 0.185, 0.615 - s, 0.12, 0.665 - s), c.accent.lift(-1));
-        leg(0.37 + s, 0.72, 0.052, c.main.far());
-        foreleg(0.66 - s, c.main.far());
+        leg(0.37, 0.72, 0.052, c.main.far(), k.foot(Gait.FAR_HIND));
+        foreleg(0.66, c.main.far(), k.foot(Gait.FAR_FORE));
         double[] neck = {0.56, 0.60, 0.135, 0.69, 0.51, 0.095, 0.71, 0.38, 0.068, 0.755, 0.28, 0.060};
         ridge(neck, 0.02, 0.98, 0.075);
         ridge(new double[]{0.24, 0.62, 0.02, 0.38, 0.52, 0.02, 0.54, 0.49, 0.02}, 0, 1, 0.085);
@@ -157,8 +158,8 @@ final class Dragons {
         p.part(blob(0.20, 0.70, 0.25, 0.57, 0.40, 0.50, 0.58, 0.48, 0.69, 0.57, 0.67, 0.72, 0.56, 0.82, 0.38, 0.83, 0.25, 0.80), c.main.soft().round(0.14));
         plates(new double[]{0.34, 0.82, 0.045, 0.52, 0.80, 0.060, 0.66, 0.68, 0.070, 0.755, 0.53, 0.042, 0.755, 0.40, 0.028, 0.79, 0.31, 0.022}, 16);
         p.part(blob(0.22, 0.72, 0.27, 0.60, 0.38, 0.60, 0.43, 0.71, 0.38, 0.84, 0.26, 0.84), c.main);
-        leg(0.32 - s, 0.74, 0.058, c.main);
-        foreleg(0.58 + s, c.main);
+        leg(0.32, 0.74, 0.058, c.main, k.foot(Gait.NEAR_HIND));
+        foreleg(0.58, c.main, k.foot(Gait.NEAR_FORE));
         head(0.815, 0.235, 0.073);
         if (k.has("fire")) {
             c.flames(0.135, 0.60 - s, 0.055, 0.10);
@@ -167,18 +168,20 @@ final class Dragons {
         wing(0.50, 0.52, 0.52, c.dark.lift(1), web);
     }
 
-    private void foreleg(double x, Skin skin) {
+    private void foreleg(double x, Skin skin, Moment.Step s) {
+        double fx = s.x(), up = s.up();
         p.fresh();
-        p.part(tube(x, 0.66, 0.072, x + 0.035, 0.79, 0.045, x + 0.005, 0.92, 0.036), skin);
-        foot(x + 0.01, 0.046, skin);
+        p.part(tube(x + fx * 0.12, 0.66, 0.072, x + 0.035 + fx * 0.5 + up * 0.5, 0.79 - up * 0.4, 0.045, x + 0.005 + fx, 0.92 - up, 0.036), skin);
+        foot(x + 0.01 + fx, up, 0.046, skin);
     }
 
     /** Fire waiting in the open mouth. */
     private void breath(double x, double y) {
+        double bite = k.bite();
         p.glow(x - 0.03, y, 0.09, Tones.FLAME);
-        for (int i = 0; i < 7; i++) {
-            double h = (i * 0.37 + k.frame() * 0.21) % 1;
-            p.square(x - 0.045 + 0.06 * h, y - 0.012 + 0.03 * ((i * 0.61) % 1) - 0.05 * h * h, i % 3 == 0 ? Tones.SPARK : Tones.FLAME);
+        for (int i = 0; i < 7 + 30 * bite; i++) {
+            double h = (i * 0.37 + k.at().turn()) % 1;
+            p.square(x - 0.045 + 0.06 * h - 0.02 * bite, y - 0.012 + (0.03 + 0.05 * bite) * ((i * 0.61) % 1) - 0.05 * h * h * (1 - bite), i % 3 == 0 ? Tones.SPARK : Tones.FLAME);
         }
     }
 }

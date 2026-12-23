@@ -24,8 +24,10 @@ public interface Art {
     /** How the pictures of a creature follow each other. */
     Motion motion(AnimalType type);
 
-    /** The shaman: frame "left1", "right2", "attack_left"..., about px x px. */
-    Sprite player(String frame, int px, boolean flash);
+    /** The shaman, like a creature: one of the pictures of its {@link #shamanMotion}. */
+    Sprite shaman(boolean left, int variant, int px, int frame);
+
+    Motion shamanMotion();
 
     /** A merchant flock's bird in flight. */
     Sprite birdFlying(int flock, int frame, boolean left);

@@ -4,6 +4,8 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.geom.AffineTransform;
+import java.awt.geom.Path2D;
+import java.awt.geom.PathIterator;
 import java.awt.image.BufferedImage;
 import java.util.Arrays;
 
@@ -23,9 +25,16 @@ final class Plate {
     private int current = 1;
     /** The colour of the light around the whole creature, or none. */
     private int shine = -1;
+    /** How the body gives at this moment, or null; a part held in a hand is turned first. */
+    private final Bend bend;
+    private AffineTransform turned;
+    /** While a thing that must keep its form is drawn (an eye): how far it is moved as a whole. */
+    private double[] pinned;
 
-    Plate(int n) {
+    /** @param bend how the whole body gives, or null: everything where it is drawn */
+    Plate(int n, Bend bend) {
         this.n = n;
+        this.bend = bend;
         rgb = new int[n * n];
         tone = new double[n * n];
         layer = new int[n * n];
@@ -48,6 +57,62 @@ final class Plate {
 
     private boolean painted(int x, int y) {
         return in(x, y) && layer[y * n + x] > 0;
+    }
+
+    // ---------------------------------------------------------------- movement
+
+    /** Draws something turned around a point, by an angle in radians: forward (to the right at the top) above 0. */
+    void turned(double angle, double x, double y, Runnable drawing) {
+        turned = angle == 0 ? null : AffineTransform.getRotateInstance(angle, x, y);
+        drawing.run();
+        turned = null;
+    }
+
+    /** Draws something that keeps its form, moved with the body by whole squares: a bent eye would lose some of its few squares. */
+    void pinned(double x, double y, Runnable drawing) {
+        double[] at = moved(x, y);
+        pinned = new double[]{Math.round((at[0] - x) * n) / (double) n, Math.round((at[1] - y) * n) / (double) n};
+        drawing.run();
+        pinned = null;
+    }
+
+    /** Where a point is once the body has moved. */
+    private double[] moved(double x, double y) {
+        double[] at = {x, y};
+        if (pinned != null) {
+            return new double[]{x + pinned[0], y + pinned[1]};
+        }
+        if (turned != null) {
+            turned.transform(at, 0, at, 0, 1);
+        }
+        if (bend != null) {
+            bend.move(at, 0);
+        }
+        return at;
+    }
+
+    private Shape moved(Shape shape) {
+        if (bend == null && turned == null && pinned == null) {
+            return shape;
+        }
+        Path2D out = new Path2D.Double(Path2D.WIND_NON_ZERO);
+        double[] xy = new double[6];
+        for (PathIterator i = shape.getPathIterator(null); !i.isDone(); i.next()) {
+            int kind = i.currentSegment(xy);
+            for (int at = 0; at < 6; at += 2) {
+                double[] to = moved(xy[at], xy[at + 1]);
+                xy[at] = to[0];
+                xy[at + 1] = to[1];
+            }
+            switch (kind) {
+                case PathIterator.SEG_MOVETO -> out.moveTo(xy[0], xy[1]);
+                case PathIterator.SEG_LINETO -> out.lineTo(xy[0], xy[1]);
+                case PathIterator.SEG_QUADTO -> out.quadTo(xy[0], xy[1], xy[2], xy[3]);
+                case PathIterator.SEG_CUBICTO -> out.curveTo(xy[0], xy[1], xy[2], xy[3], xy[4], xy[5]);
+                default -> out.closePath();
+            }
+        }
+        return out;
     }
 
     // ---------------------------------------------------------------- parts
@@ -93,7 +158,7 @@ final class Plate {
         BufferedImage image = new BufferedImage(n, n, BufferedImage.TYPE_BYTE_GRAY);
         Graphics2D g = image.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-        g.fill(AffineTransform.getScaleInstance(n, n).createTransformedShape(shape));
+        g.fill(AffineTransform.getScaleInstance(n, n).createTransformedShape(moved(shape)));
         g.dispose();
         byte[] dots = ((java.awt.image.DataBufferByte) image.getRaster().getDataBuffer()).getData();
         boolean[] mask = new boolean[n * n];
@@ -218,7 +283,8 @@ final class Plate {
 
     /** One square of a plain colour. */
     void square(double x, double y, int colour) {
-        int sx = (int) Math.floor(x * n), sy = (int) Math.floor(y * n);
+        double[] at = moved(x, y);
+        int sx = (int) Math.floor(at[0] * n), sy = (int) Math.floor(at[1] * n);
         if (in(sx, sy)) {
             rgb[sy * n + sx] = colour;
             layer[sy * n + sx] = Math.max(1, layer[sy * n + sx]);
@@ -227,7 +293,8 @@ final class Plate {
 
     /** One square of a plain colour, only where the creature is. */
     void speck(double x, double y, int colour) {
-        if (painted((int) Math.floor(x * n), (int) Math.floor(y * n))) {
+        double[] at = moved(x, y);
+        if (painted((int) Math.floor(at[0] * n), (int) Math.floor(at[1] * n))) {
             square(x, y, colour);
         }
     }
@@ -245,7 +312,9 @@ final class Plate {
     }
 
     /** A light around a place, seen where nothing is painted. */
-    void glow(double cx, double cy, double reach, int colour) {
+    void glow(double x, double y, double reach, int colour) {
+        double[] at = moved(x, y);
+        double cx = at[0], cy = at[1];
         // Never cut by the edge of the picture
         double r = Math.min(reach, Math.min(Math.min(cx, 1 - cx), Math.min(cy, 1 - cy)));
         for (int i = 0; i < halo.length; i++) {

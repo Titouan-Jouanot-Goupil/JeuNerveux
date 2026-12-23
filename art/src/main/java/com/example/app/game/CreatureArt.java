@@ -4,6 +4,8 @@ import com.example.app.core.Art;
 import com.example.app.creature.Creatures;
 import com.example.app.creature.Flocks;
 import com.example.app.creature.Look;
+import com.example.app.creature.Moment;
+import com.example.app.creature.Moves;
 import com.example.app.creature.Shaman;
 import com.example.app.tile.Painting;
 
@@ -28,22 +30,32 @@ public final class CreatureArt {
     /** Their pictures' sides on screen, in the air and on the ground, and the phoenix's: a flying bird needs room for its wings. */
     private static final int[] FLYING = {36, 66, 84, 54}, GROUND = {30, 60, 51, 45};
     private static final int PHOENIX = 120;
+    /** The game's tile. */
+    private static final int TILE = 48;
 
     private CreatureArt() {
     }
 
-    /** A species on squares x squares, at rest (frame 0) or in mid-step (1). */
-    public static BufferedImage draw(AnimalType t, int squares, int frame) {
-        return Creatures.draw(look(t, frame), squares);
+    /** A species on squares x squares, at one of the moments of its {@link #moves}. */
+    public static BufferedImage draw(AnimalType t, int squares, Moment at) {
+        return Creatures.draw(look(t).at(at), squares);
     }
 
-    private static Look look(AnimalType t, int frame) {
-        Look look = new Look(t.body, t.main, t.light, t.dark, t.accent, t.features, frame, t.id.hashCode());
+    /** What a species' pictures show and how they follow each other: its steps cover the ground it covers in the wild. */
+    public static Moves moves(AnimalType t) {
+        Unit u = new Unit(t, Unit.TEAM_WILD, TILE);
+        u.setSize(t.size, TILE);
+        u.drawScale = World.drawScale(u);
+        return Moves.of(look(t), t.speed / u.drawPx(), u.drawPx());
+    }
+
+    private static Look look(AnimalType t) {
+        Look look = new Look(t.body, t.main, t.light, t.dark, t.accent, t.features, Moment.STILL, t.id.hashCode());
         return t.tint == null ? look : look.tinted(t.tint.argb & 0xFFFFFF, TINT);
     }
 
     private static Look bird(String kind, int body, int belly, int wings, int beak) {
-        return new Look(kind, body, belly, wings, beak, Set.of(), 0, 0);
+        return new Look(kind, body, belly, wings, beak, Set.of(), Moment.STILL, 0);
     }
 
     /** How many squares a picture of px pixels has: 32 for a tile of 48. */
@@ -52,8 +64,13 @@ public final class CreatureArt {
     }
 
     /** The shaman, px x px on screen. */
-    public static BufferedImage shaman(Shaman.Pose pose, int px) {
-        return Painting.sized(Shaman.draw(squares(px), pose), px);
+    public static BufferedImage shaman(Moment at, int px) {
+        return Painting.sized(Shaman.draw(squares(px), at), px);
+    }
+
+    /** The shaman's pictures, px on screen, the steps covering the ground its speed does. */
+    public static Moves shamanMoves(int px) {
+        return Shaman.moves(World.SHAMAN_SPEED / px, px);
     }
 
     /** A flock's bird in the air: a picture of its wing beat, or its glide (Art.GLIDE). */
@@ -74,6 +91,6 @@ public final class CreatureArt {
 
     /** The phoenix in the sky, in the colours it has on the ground: a picture of its wing beat, or its glide (Art.PHOENIX_GLIDE). */
     public static BufferedImage phoenix(int frame) {
-        return Painting.sized(Creatures.phoenixFlying(look(AnimalType.byId(Phoenix.ID), 0), squares(PHOENIX), frame, Art.PHOENIX_FRAMES), PHOENIX);
+        return Painting.sized(Creatures.phoenixFlying(look(AnimalType.byId(Phoenix.ID)), squares(PHOENIX), frame, Art.PHOENIX_FRAMES), PHOENIX);
     }
 }

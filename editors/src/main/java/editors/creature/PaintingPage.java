@@ -9,9 +9,6 @@ import editors.pixel.Pixels;
 import editors.pixel.Sheet;
 import editors.table.Table;
 
-import javax.swing.BorderFactory;
-import javax.swing.JCheckBox;
-import javax.swing.JComponent;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JSplitPane;
@@ -21,7 +18,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import java.awt.GridLayout;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -50,14 +46,14 @@ final class PaintingPage extends JPanel {
     private Table table;
     private final Paintings paintings;
     private final Map<String, Double> strips = new LinkedHashMap<>();
-    private final Map<String, JCheckBox> options = new LinkedHashMap<>();
+    private final Options options;
     private final Looks looks;
     private final JTabbedPane tabs = new JTabbedPane();
     private final Painter painter;
     private final PictureList list;
     private final Numbers numbers;
     private Table.Row row;
-    private boolean optionsChanged;
+
     /** Rows changed since the project last drew them. */
     private final Set<Table.Row> stale = new LinkedHashSet<>();
     /** The numbers changed: the project is asked for its drawing again once the typing stops. */
@@ -77,6 +73,7 @@ final class PaintingPage extends JPanel {
         looks = new Looks(config, strips);
         lookSoon.setRepeats(false);
         painter = new Painter(titles, owner::changed, owner::say);
+        options = new Options(config.list("option"), owner::changed);
         painter.canvas().guide = Double.parseDouble(config.get("feet", "-1"));
         list = new PictureList("Shows the creatures with this text in their name or zone", this::picture, k -> choose(table.row(k)));
         numbers = new Numbers(this::numberChanged);
@@ -92,7 +89,7 @@ final class PaintingPage extends JPanel {
     private void lay(Preview preview) {
         JPanel right = new JPanel(new BorderLayout());
         right.add(preview, BorderLayout.CENTER);
-        right.add(optionBoxes(), BorderLayout.SOUTH);
+        right.add(options, BorderLayout.SOUTH);
         tabs.add("Preview", right);
         tabs.add("Numbers", numbers);
         tabs.setPreferredSize(new Dimension(380, 600));
@@ -120,21 +117,6 @@ final class PaintingPage extends JPanel {
         return bar;
     }
 
-    private JComponent optionBoxes() {
-        JPanel box = new JPanel(new GridLayout(0, 1));
-        box.setBorder(BorderFactory.createTitledBorder("In the game"));
-        for (String o : config.list("option")) {
-            String[] f = o.split("\\s+", 3);
-            JCheckBox b = new JCheckBox(f[2], Boolean.parseBoolean(f[1]));
-            b.addActionListener(e -> {
-                optionsChanged = true;
-                owner.changed();
-            });
-            options.put(f[0], b);
-            box.add(b);
-        }
-        return box;
-    }
 
     /** The window is on screen: the project draws its creatures. */
     void start() {
@@ -240,11 +222,7 @@ final class PaintingPage extends JPanel {
                 owner.say("Cannot read the painting of " + table.key(r) + ": " + e.getMessage());
             }
         }
-        for (String o : config.list("option")) {
-            String[] f = o.split("\\s+", 3);
-            options.get(f[0]).setSelected(Boolean.parseBoolean(own.getOrDefault(f[0], f[1])));
-        }
-        optionsChanged = false;
+        options.show(own);
         painter.open(d);
         numbers.show(table, r);
         said();
@@ -298,7 +276,7 @@ final class PaintingPage extends JPanel {
 
     /** Is something painted to save? The numbers are the table's to tell. */
     boolean dirty() {
-        return painter.dirty() || optionsChanged && !painter.drawing().blank();
+        return painter.dirty() || options.changed() && !painter.drawing().blank();
     }
 
     private void numberChanged(int column) {
@@ -366,8 +344,9 @@ final class PaintingPage extends JPanel {
         if (r == null) {
             owner.say("The game's drawing of " + table.key(row) + " is not ready");
         } else if (painter.drawing().blank() || Desk.yes(this, "Replace the painting of " + table.key(row)
-                + " with the game's drawing? (Ctrl+Z brings it back)")) {
+                + " with the game's drawing? (Ctrl+Z brings its squares back)")) {
             painter.replace(r.drawing().resized(squares(), squares()));
+            options.take(r.options());
         }
     }
 
@@ -413,12 +392,10 @@ final class PaintingPage extends JPanel {
     void save() throws IOException {
         paintings.follow(table);
         if (dirty()) {
-            Map<String, String> own = new LinkedHashMap<>();
-            options.forEach((o, b) -> own.put(o, String.valueOf(b.isSelected())));
-            paintings.write(row, painter.drawing(), own);
+            paintings.write(row, painter.drawing(), options.values());
         }
         painter.saved();
-        optionsChanged = false;
+        options.saved();
         list.redraw(null);
         items();
         list.select(table.key(row));

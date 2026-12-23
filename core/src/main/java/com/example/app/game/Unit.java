@@ -53,6 +53,8 @@ public class Unit {
     double attackAge = 99;
     private double attackLeft;
     public double animTime;
+    /** The way it has walked, in its own sizes, for its steps. */
+    public double way;
     public Unit lastAttacker;
     public WildPack pack;
     public int slot;
@@ -114,6 +116,7 @@ public class Unit {
         hp = maxHp;
         thinkTimer = Math.random() * 0.3;
         animTime = Math.random() * 10;
+        way = animTime;     // no two of a pack in step
         atkTimer = Math.random() * 0.5;
     }
 

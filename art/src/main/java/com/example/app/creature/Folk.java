@@ -58,15 +58,19 @@ final class Folk {
     // ---------------------------------------------------------------- limbs
 
     private void legs(Skin leg, Skin boot) {
-        double s = k.pose(0, 0.055);
-        leg(0.455 + 0.095 + s, leg.far(), boot.far(), k.pose(0, 0.02));
-        leg(0.455 - s, leg, boot, 0);
+        leg(0.455 + 0.095, leg.far(), boot.far(), k.foot(Gait.FAR_HIND));
+        leg(0.455, leg, boot, k.foot(Gait.NEAR_HIND));
     }
 
-    private void leg(double x, Skin leg, Skin boot, double lift) {
-        double top = b.hip - 0.02, w = b.limb;
-        p.part(tube((x + 0.47) / 2, top, w * 1.35, x, (top + 0.94) / 2, w * 1.1, x - 0.004, 0.90 - lift, w * 0.9), leg);
-        p.part(blob(x - w * 1.05, 0.875 - lift, x + w * 1.0, 0.875 - lift, x + w * 2.3, 0.935 - lift, x + w * 2.2, 0.965 - lift, x - w * 1.1, 0.965 - lift), boot);
+    private void leg(double at, Skin leg, Skin boot, Moment.Step s) {
+        double top = b.hip - 0.02, w = b.limb, x = at + s.x(), up = s.up();
+        p.part(tube((at + 0.47) / 2, top, w * 1.35, at + s.x() * 0.5 + up * 0.8, (top + 0.94) / 2 - up * 0.3, w * 1.1, x - 0.004, 0.90 - up, w * 0.9), leg);
+        p.part(blob(x - w * 1.05, 0.875 - up, x + w * 1.0, 0.875 - up, x + w * 2.3, 0.935 - up, x + w * 2.2, 0.965 - up, x - w * 1.1, 0.965 - up), boot);
+    }
+
+    /** An arm swings forward as the leg on its side goes back. */
+    private double swing(int leg) {
+        return -0.45 * k.foot(leg).x();
     }
 
     /** An arm from the shoulder over the elbow to a hand. */
@@ -81,11 +85,11 @@ final class Folk {
     private void arms(Skin sleeve, Skin hand, boolean near) {
         double s = k.pose(0, 0.015);
         if (near) {
-            double hx = k.any("bow", "staff", "club") ? 0.74 : 0.68, hy = b.shoulder + 0.18 + s;
-            gear.weapon(hx, hy, 0.95);
-            arm(0.41, hx, hy, sleeve, hand);
+            double[] h = gear.hand((k.any("bow", "staff", "club") ? 0.74 : 0.68) + swing(Gait.NEAR_HIND) * 0.4, b.shoulder + 0.18 + s, 0.95);
+            gear.weapon(h[0], h[1], 0.95);
+            arm(0.41, h[0], h[1], sleeve, hand);
         } else {
-            double hx = k.has("shield") ? 0.72 : 0.66, hy = b.shoulder + 0.16 - s;
+            double hx = k.has("shield") ? 0.72 : 0.66 + swing(Gait.FAR_HIND), hy = b.shoulder + 0.16 - s;
             arm(0.56, hx, hy, sleeve.far(), hand.far());
         }
     }
@@ -204,7 +208,7 @@ final class Folk {
     private void snout(double x, double y, double r) {
         horn(x + r * 0.1, y - r * 0.5, r, -1);
         p.part(tube(0.48, b.shoulder + 0.03, r * 0.75, x - r * 0.15, y + r * 0.35, r * 0.65), c.main.soft());
-        p.part(tube(x + r * 0.4, y + r * 0.62, r * 0.32, x + r * 1.45, y + r * 0.62 + k.pose(0, 0.008), r * 0.20), c.light.lift(-1));
+        p.part(tube(x + r * 0.4, y + r * 0.62, r * 0.32, x + r * 1.45, y + r * 0.62 + 0.5 * r * k.bite(), r * 0.20), c.light.lift(-1));
         p.fresh();
         p.part(blob(x - r * 0.95, y + r * 0.15, x - r * 0.6, y - r * 0.8, x + r * 0.35, y - r * 0.8, x + r * 1.0, y - r * 0.12, x + r * 1.85, y + r * 0.10, x + r * 1.88, y + r * 0.48, x + r * 0.7, y + r * 0.62, x - r * 0.5, y + r * 0.7), c.main);
         p.speck(x + r * 1.68, y + r * 0.12, Tones.BLACK);
@@ -268,7 +272,7 @@ final class Folk {
 
     private void snoutLizard(double x, double y, double r) {
         p.part(tube(0.48, b.shoulder + 0.03, r * 0.95, x - r * 0.1, y + r * 0.3, r * 0.75), c.main.soft());
-        p.part(tube(x + r * 0.4, y + r * 0.62, r * 0.32, x + r * 1.9, y + r * 0.60, r * 0.20), c.light.lift(-1));
+        p.part(tube(x + r * 0.4, y + r * 0.62, r * 0.32, x + r * 1.9, y + r * (0.60 + 0.6 * k.bite()), r * 0.20), c.light.lift(-1));
         p.fresh();
         p.part(blob(x - r * 0.95, y + r * 0.1, x - r * 0.5, y - r * 0.8, x + r * 0.45, y - r * 0.75, x + r * 1.1, y - r * 0.15, x + r * 2.2, y + r * 0.05, x + r * 2.2, y + r * 0.45, x + r * 0.7, y + r * 0.60, x - r * 0.5, y + r * 0.7), c.main);
         p.speck(x + r * 2.0, y + r * 0.1, Tones.BLACK);
@@ -329,7 +333,9 @@ final class Folk {
             tail(s);
         }
         for (int i = 0; i < 2; i++) {
-            p.part(blob(0.40 + i * 0.13 + s * (i * 2 - 1), 0.93, 0.50 + i * 0.13 + s * (i * 2 - 1), 0.925, 0.54 + i * 0.13 + s * (i * 2 - 1), 0.965, 0.39 + i * 0.13 + s * (i * 2 - 1), 0.965), Skin.of(0x3A2A20));
+            Moment.Step f = k.foot(i == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
+            double x = 0.40 + i * 0.13 + f.x(), up = f.up();
+            p.part(blob(x, 0.93 - up, x + 0.10, 0.925 - up, x + 0.14, 0.965 - up, x - 0.01, 0.965 - up), Skin.of(0x3A2A20));
         }
         arms(cloth, hand, false);
         p.fresh();
@@ -349,12 +355,13 @@ final class Folk {
 
     /** The near arm in a wide sleeve, its hand on the staff. */
     private void sleeve(Skin cloth, Skin hem, Skin hand) {
-        double hx = 0.74, hy = b.shoulder + 0.18 + k.pose(0, 0.015);
+        double[] h = gear.hand(0.74, b.shoulder + 0.18 + k.pose(0, 0.015), 0.95);
+        double hx = h[0], hy = h[1];
         gear.weapon(hx, hy, 0.95);
         p.fresh();
         p.part(oval(hx, hy, p.least(0.030, 0.9), p.least(0.030, 0.9)), hand);
-        p.part(blob(0.37, b.shoulder + 0.05, 0.44, b.shoulder + 0.01, 0.60, hy - 0.055, 0.715, hy - 0.03, 0.70, hy + 0.085, 0.54, hy + 0.05), cloth);
-        p.mark(tube(0.715, hy - 0.04, 0.013, 0.70, hy + 0.09, 0.013), hem.tones());
+        p.part(blob(0.37, b.shoulder + 0.05, 0.44, b.shoulder + 0.01, hx - 0.14, hy - 0.055, hx - 0.025, hy - 0.03, hx - 0.04, hy + 0.085, hx - 0.20, hy + 0.05), cloth);
+        p.mark(tube(hx - 0.025, hy - 0.04, 0.013, hx - 0.04, hy + 0.09, 0.013), hem.tones());
     }
 
     private void face(Skin skin) {

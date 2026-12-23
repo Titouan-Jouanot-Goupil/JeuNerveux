@@ -8,11 +8,14 @@ import static com.example.app.creature.Shapes.tube;
 /** Birds in flight, their wings up then down: songbirds, birds of prey, herons, vultures, owls, harpies; penguins and bats. */
 final class Birds {
 
+    /** Where the fingers of a bat's left wing end, raised and lowered. */
+    private static final double[][] BAT_UP = {{-1.0, -0.62}, {-0.92, -0.05}, {-0.62, 0.22}, {-0.28, 0.32}}, BAT_DOWN = {{-0.98, 0.30}, {-0.78, 0.62}, {-0.45, 0.66}, {-0.20, 0.50}};
+
     private final Plate p;
     private final Look k;
     private final Coat c;
     private final Wings wings;
-    /** Up at the first picture, a little lower at the second. */
+    /** The wings push the body up on their way down: it is lowest when they are raised. */
     private final double bob;
 
     private Birds(Plate p, Look k) {
@@ -37,9 +40,10 @@ final class Birds {
     }
 
     private void flier() {
-        boolean up = !k.step(), owl = k.has("big_eyes");
+        boolean owl = k.has("big_eyes");
+        Beat beat = k.beat();
         double size = k.has("small") ? 0.42 : 0.50, y = 0.58 + bob;
-        wings.feathered(0.55, y - 0.09, up, size * 0.95, c.dark.far(), c.dark);
+        wings.feathered(0.55, y - 0.09, beat.far(), size * 0.95, c.dark.far(), c.dark);
         tail(y);
         feet(y);
         p.fresh();
@@ -57,7 +61,7 @@ final class Birds {
         } else {
             head(y);
         }
-        wings.feathered(0.50, y - 0.06, up, size, c.dark, c.main);
+        wings.feathered(0.50, y - 0.06, beat.near(), size, c.dark, c.main);
         if (k.has("fire")) {
             c.flames(0.13, y + 0.03, 0.10, 0.13);
         }
@@ -74,7 +78,7 @@ final class Birds {
     }
 
     private void feet(double y) {
-        double thin = p.least(0.012, 0.6);
+        double thin = p.least(0.012, 0.6), reach = 0.12 * k.bite();
         if (k.has("long_legs")) {
             for (int i = 0; i < 2; i++) {
                 double x = 0.42 + i * 0.09, s = k.pose(0.01, -0.01) * (i * 2 - 1);
@@ -84,10 +88,11 @@ final class Birds {
             return;
         }
         for (int i = 0; i < 2; i++) {
-            double x = 0.42 + i * 0.09;
-            p.part(tube(x, y + 0.09, 0.03, x - 0.01, y + 0.17, 0.02), c.main.lift(i - 1));
+            // It strikes claws first
+            double x = 0.42 + i * 0.09, foot = x + reach;
+            p.part(tube(x, y + 0.09, 0.03, foot - 0.01, y + 0.17, 0.02), c.main.lift(i - 1));
             for (int t = 0; t < 3; t++) {
-                p.part(tube(x - 0.01, y + 0.18, thin, x - 0.03 + t * 0.028, y + 0.235, thin * 0.8), c.accent.lift(i - 1).round(0.02));
+                p.part(tube(foot - 0.01, y + 0.18, thin, foot - 0.03 + t * 0.028 + reach * 0.6, y + 0.235, thin * 0.8), c.accent.lift(i - 1).round(0.02));
             }
         }
     }
@@ -192,8 +197,9 @@ final class Birds {
     private void penguin() {
         double s = k.pose(0, 0.025);
         for (int i = 0; i < 2; i++) {
-            double x = 0.42 + i * 0.15;
-            p.part(blob(x - 0.05, 0.94, x, 0.90, x + 0.09, 0.925, x + 0.10, 0.96, x - 0.04, 0.965), c.accent.lift(i - 1));
+            Moment.Step f = k.foot(i == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
+            double x = 0.42 + i * 0.15 + f.x(), up = f.up();
+            p.part(blob(x - 0.05, 0.94 - up, x, 0.90 - up, x + 0.09, 0.925 - up, x + 0.10, 0.96 - up, x - 0.04, 0.965 - up), c.accent.lift(i - 1));
         }
         p.part(poly(0.30, 0.80, 0.19, 0.93, 0.36, 0.91), c.dark);
         p.part(tube(0.62 + s, 0.50, 0.04, 0.74 + s * 2, 0.62, 0.035, 0.76 + s * 2, 0.74, 0.015), c.main.far());
@@ -207,22 +213,25 @@ final class Birds {
         p.part(poly(0.66 + s, 0.29, 0.81 + s, 0.335, 0.66 + s, 0.375), c.accent.round(0.03));
         c.eye(0.60 + s, 0.265, 0.024, 0x3A1A10);
         p.fresh();
-        p.part(tube(0.38 + s, 0.50, 0.045, 0.27 + s - 0.04 * k.frame(), 0.64, 0.045, 0.25 - 0.05 * k.frame(), 0.78, 0.018), c.main.grain(Grain.FUR));
+        p.part(tube(0.38 + s, 0.50, 0.045, 0.27 + s - k.pose(0, 0.04), 0.64, 0.045, 0.25 - k.pose(0, 0.05), 0.78, 0.018), c.main.grain(Grain.FUR));
     }
 
     // ---------------------------------------------------------------- bats
 
-    private void bat() {
-        double y = 0.52 - bob, up = k.pose(-1, 0.45);
-        double[][] tips = k.step() ? new double[][]{{-0.98, 0.30}, {-0.78, 0.62}, {-0.45, 0.66}, {-0.20, 0.50}} : new double[][]{{-1.0, -0.62}, {-0.92, -0.05}, {-0.62, 0.22}, {-0.28, 0.32}};
-        double[] wrist = {-0.42, 0.45 * up};
-        Skin web = Skin.of(Tones.mix(k.dark(), k.light(), 0.35));
-        wings.skin(0.47, y - 0.02, 0.46, wrist, tips, c.dark, web);
-        double[][] other = new double[tips.length][];
+    private static double[][] sided(double[][] tips, int side) {
+        double[][] out = new double[tips.length][];
         for (int i = 0; i < tips.length; i++) {
-            other[i] = new double[]{-tips[i][0], tips[i][1]};
+            out[i] = new double[]{tips[i][0] * side, tips[i][1]};
         }
-        wings.skin(0.53, y - 0.02, 0.46, new double[]{-wrist[0], wrist[1]}, other, c.dark, web);
+        return out;
+    }
+
+    private void bat() {
+        double y = 0.52 - bob;
+        Skin web = Skin.of(Tones.mix(k.dark(), k.light(), 0.35));
+        for (int side = 1; side >= -1; side -= 2) {
+            wings.skin(0.5 - side * 0.03, y - 0.02, 0.46, k.beat(), new double[]{-0.42 * side, -0.45}, new double[]{-0.42 * side, 0.20}, sided(BAT_UP, side), sided(BAT_DOWN, side), c.dark, web);
+        }
         p.fresh();
         p.part(oval(0.5, y + 0.07, 0.095, 0.145), c.main.grain(Grain.FUR));
         p.mark(oval(0.5, y + 0.11, 0.055, 0.09), c.light.tones(), 0.3);

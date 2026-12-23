@@ -61,6 +61,13 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **A wing beat as numbers** (`Beat`: height, feathers' lag, fold, near or far side), the wings' two old poses mixed along it: the species keep their
   wings to the pixel, the birds and the phoenix get 8 and 12 different pictures (the old birds had 5).
 - **`painted` optional in the config**: the same window opens any table of any project, as the table editor did.
+- **Steps from the ground, not the clock** (`Unit.way`, `Motion.stride`): stride = 2 x reach of a foot / share of the round it is down. The bake
+  measures each foot on the ground and refuses one that slides. Only the ground covered in its own direction counts: a pushed creature does not walk.
+- **Every pose from one `Moment`** (act, how far): legs by `Gait`, the body by `Bend` (sway, stretch, squash), flames by a flicker that is the same
+  at rest as before. 1 887 of 1 898 rest pictures did not change.
+- **Species baked and atlas pages read in parallel**: 21 s to 10 s for the bake, the start as quick as before with 16 pages instead of 6.
+- **Texture pages of 4096 when the card allows**: 26 species on one screen fit one page, 5 draw calls instead of 105.
+- **A number among the designer's options** (`option.4 = stride 0 ...`), and "today's look" brings the game's own options along.
 - **A tile a map still holds cannot be deleted**: the game refuses a map with an unknown tile, and would not start on the title's.
 
 ## What didn't work
@@ -72,13 +79,15 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - A small spider with its eight legs, or legs hanging in front: a tangle, then an elephant. Four legs, knees above the back.
 - A dog's head high on a thin neck: a llama. Lower, thicker neck, shorter snout.
 - White dots of war paint near the shaman's mouth: a monkey's teeth. Thin tail feathers with an eye on the flying phoenix: insect legs.
+- A squash or a glow the same on both halves of its round: the same picture twice in a row. Uneven halves.
+- A scorpion's tail bent bead by bead for the blow: the beads come apart. A tube under them, and less bend.
 - Wings lowered as far as they rise: cut by the picture's edge. A bird lowers them less.
 - Colours of the world's own atlas scale (blocks of 3 dots): 32 squares do not fall on 48 dots; hence the dot by dot bake.
 
 ## Untested ideas
 - A frame buffer twice as large, so that a square is a whole number of screen dots.
 - A painted creature is stored at its size on screen, 2.25 times the dots of its squares: stored at its squares too, if many are painted.
-- More than two pictures for the walk of the species drawn by code.
+- A hit and a death of their own for the species drawn by code (they flash and fade today).
 
 ## Current state
 - 5.5.0: the creature designer, painted creatures in the game, live saves.
@@ -88,4 +97,5 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - 5.8.0: the 152 species drawn again at 32 squares a tile; the designer's two "today's look" buttons are one.
 - 5.9.0: the shaman, the merchant birds and the phoenix in flight at 32 too, from the same package (`PixelSprites` and `SkyArt` are gone). Left at
   16: the camp hut.
+- 5.10.0: 16 pictures a species and for the shaman (12 for what flies), steps that follow the ground.
 - Neither editor was tried by the user yet.

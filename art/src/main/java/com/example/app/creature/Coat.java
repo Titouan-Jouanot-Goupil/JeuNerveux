@@ -25,6 +25,10 @@ final class Coat {
 
     /** An eye: from one square on a small creature to a round iris, a pupil and a glint on a big one. */
     void eye(double x, double y, double r, int iris) {
+        p.pinned(x, y, () -> pinnedEye(x, y, r, iris));
+    }
+
+    private void pinnedEye(double x, double y, double r, int iris) {
         boolean glowing = k.has("glow_eyes");
         int colour = glowing ? k.accent() : iris;
         int across = (int) Math.round(2 * r * p.n);
@@ -48,6 +52,22 @@ final class Coat {
             } else {
                 p.flat(oval(x + r * 0.15, y, Math.max(0.6 * one, r * 0.45), Math.max(one, r * 0.7)), Tones.BLACK);
                 p.square(x - r * 0.4, y - r * 0.5, Tones.WHITE);
+            }
+        }
+    }
+
+    /**
+     * The lower jaw of a mouth that opens to bite, from its hinge to its end, and the red inside: drawn before the head, which hides
+     * it when it is shut.
+     */
+    void jaw(double x, double y, double endX, double endY, double r, Skin skin) {
+        double open = k.bite();
+        if (open > 0) {
+            double drop = (endX - x) * 0.62 * open;
+            p.part(tube(x, y, r, endX, endY + drop, r * 0.62), skin);
+            p.part(tube(x + r * 0.4, y - r * 0.2, r * 0.75, x + (endX - x) * 0.8, y + (endY - y) * 0.8 + drop * 0.45, r * 0.45), Skin.of(0xB83848).round(0.02));
+            if (p.n >= 26) {
+                p.square(endX, endY + drop - r * 0.62 - 0.6 / p.n, Tones.WHITE);
             }
         }
     }
@@ -106,7 +126,7 @@ final class Coat {
         for (int c = 0; c < 3; c++) {
             double s = 1 - c * 0.30;
             for (int i = -1; i <= 1; i++) {
-                double h = tall * s * (i == 0 ? 1 : k.step() == (i < 0) ? 0.72 : 0.5), x = cx + i * wide * 0.55 * s, w = wide * 0.42 * s;
+                double h = tall * s * (i == 0 ? 1 : i < 0 ? k.pose(0.5, 0.72) : k.pose(0.72, 0.5)), x = cx + i * wide * 0.55 * s, w = wide * 0.42 * s;
                 p.flat(poly(x - w, foot, x - w * 0.9, foot - h * 0.35, x + (sway + i * 0.12) * h, foot - h, x + w * 0.9, foot - h * 0.4, x + w, foot), colours[c]);
             }
         }
