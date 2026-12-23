@@ -11,14 +11,14 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.9.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.12.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.12.0** (not pushed): a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
+- **5.12.0:** a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
   (30 pictures a second, coarse land and creatures, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
   (README-LARGE.md, "Slow computers").
-- **5.11.0** (not pushed): trees and rocks drawn again at 32 squares a tile, larger than their tile; many together melt into one wood or ridge
+- **5.11.0:** trees and rocks drawn again at 32 squares a tile, larger than their tile; many together melt into one wood or ridge
   (README-LARGE.md, "Rendering and performance"). Walking, the island and the saves are the same.
-- **5.10.0** (not pushed): every species and the shaman breathe at rest, walk in 8 pictures and strike in 4; the steps follow the ground they
+- **5.10.0:** every species and the shaman breathe at rest, walk in 8 pictures and strike in 4; the steps follow the ground they
   cover, so no foot slides at any speed (README-LARGE.md, "Drawing a species"). About 80 MB more memory, the same frame rate.
 - **5.9.0:** the shaman, the merchant birds and the phoenix in the sky are drawn again at 32 squares a tile too, with whole wing
   beats. Only the camp hut still has 16.
