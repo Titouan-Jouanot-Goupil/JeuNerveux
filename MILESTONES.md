@@ -79,6 +79,22 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M198 | v5.10.0 | Sixteen pictures a species, and steps that fit the speed | Done |
 | M199 | v5.11.0 | Trees and rocks drawn again, woods and ridges as one mass | Done |
 | M200 | v5.12.0 | Slow computers: the game keeps its speed, and a Graphics menu | Done |
+| M201 | v5.12.1 | The shaman runs with longer, slower steps | Done |
+
+## M201 — v5.12.1: the shaman runs with longer, slower steps
+
+The user (2026-12-23): "The shaman footsteps (animation) are too quick compared to its speed".
+
+- **Half as many steps for the same way.** The shaman covers 2.8 times its own height in a second, but its feet swung so little under the robe that
+  they had to go round 4.2 times a second. It now runs: the feet swing almost twice as far, both are off the ground between two steps, and a round
+  takes 0.48 s instead of 0.24 s. Slowed or sped up, the steps still follow the ground covered.
+- The robe's hem follows the legs, and the staff is carried instead of sliding along the ground. Standing and striking are drawn as before.
+- The rivals are drawn with the same pictures, so they run the same way.
+- **The build refuses** a shaman whose round of steps takes less than 0.4 s.
+
+Checks: `gradlew check` (81 rule tests); six seeded games on 5.12.0 and this version the same step for step, 675 fingerprints. The build's new check seen refusing the old pace. The pictures of the shaman at rest and
+striking are the same to the pixel as 5.12.0's. Old and new steps filmed side by side over ground that passes at the real speed. Not tested: the real
+window by hand.
 
 ## M200 — v5.12.0: slow computers: the game keeps its speed, and a Graphics menu
 

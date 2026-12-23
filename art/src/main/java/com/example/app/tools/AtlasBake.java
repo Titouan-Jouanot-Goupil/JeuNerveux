@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -56,6 +57,8 @@ public final class AtlasBake {
     static final int TS = 48;
     /** The shaman's size in tiles (World and BotShaman: setSize(1.6)). */
     static final double SHAMAN = 1.6;
+    /** The least time a round of the shaman's steps, left and right, takes at its usual speed, in seconds. */
+    private static final double ROUND = 0.4;
 
     private record Entry(String key, BufferedImage small, int scale) {
     }
@@ -176,6 +179,14 @@ public final class AtlasBake {
         }
     }
 
+    /** The shaman is looked at all the time: refused when its feet go faster than those of someone who runs at its speed. */
+    private static void unhurried(Moves shaman) {
+        double round = new Motion(shaman.text()).seconds(Motion.State.WALK);
+        if (round < ROUND) {
+            throw new IllegalStateException(String.format(Locale.ROOT, "shaman: a round of its steps in %.2f s, too quick for its speed", round));
+        }
+    }
+
     /** How the pictures of a creature follow each other. */
     private void motion(String id, Map<String, String> text) {
         text.forEach((k, v) -> motions.append(id).append(" ").append(k).append(" ").append(v).append("\n"));
@@ -220,6 +231,7 @@ public final class AtlasBake {
         int c = canvas((int) Math.round(SHAMAN * TS));
         Moves shaman = CreatureArt.shamanMoves(3 * c);
         firm("shaman", shaman);
+        unhurried(shaman);
         moving("p|" + c, shaman.pictures(), at -> CreatureArt.shaman(at, 3 * c));
         motion("shaman", shaman.text());
         for (int f = 0; f < Merchants.FLOCKS; f++) {

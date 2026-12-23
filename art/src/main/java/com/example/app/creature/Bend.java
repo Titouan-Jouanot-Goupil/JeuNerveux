@@ -34,6 +34,8 @@ final class Bend implements Warp {
             case GOING -> switch (g.pace()) {
                 // Highest when it stands on one foot, twice a round
                 case WALK, TROT -> new Bend(Math.max(g.pace() == Pace.TROT ? 0.016 : 0.010, 0.55 * one) * Math.cos(4 * Math.PI * (turn - g.duty() / 2)), 0, 0, 0, 0, false);
+                // Highest between two steps, both feet in the air, and leaning into it
+                case RUN -> new Bend(-0.022 * Math.cos(4 * Math.PI * (turn - g.duty() / 2)), 0.030, 0, 0, 0, false);
                 case GALLOP -> new Bend(0.020 * Math.sin(2 * Math.PI * (turn - 0.2)), 0, 0.085 * Math.cos(2 * Math.PI * (turn - 0.05)), 0, 0, false);
                 // Nose up as it leaves the ground, down as it comes back
                 case HOP -> new Bend(0, 0, at.air() == 0 ? 0 : -0.16 * Math.cos(Math.PI * (turn - g.duty()) / (1 - g.duty())), g.reach() * at.air(), 0.17 * at.squash() - 0.05 * at.air(), false);

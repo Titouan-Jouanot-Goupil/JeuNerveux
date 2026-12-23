@@ -36,12 +36,7 @@ public final class Moves {
         return walking(gait, speed, px);
     }
 
-    /** Someone on two legs, a foot swinging this far. */
-    static Moves steps(double reach, double speed, int px) {
-        return walking(Gait.steps(reach, speed), speed, px);
-    }
-
-    private static Moves walking(Gait gait, double speed, int px) {
+    static Moves walking(Gait gait, double speed, int px) {
         return new Moves(gait, BREATH / (1.0 + px / 120.0), ROUND * speed / gait.stride());
     }
 

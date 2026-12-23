@@ -12,7 +12,7 @@ package com.example.app.creature;
 public record Gait(double reach, double duty, double stride, Pace pace) {
 
     /** The order of the legs; or no legs: leaps, waves along the body, wings. */
-    public enum Pace { WALK, TROT, GALLOP, HOP, WAVE, FLY }
+    public enum Pace { WALK, RUN, TROT, GALLOP, HOP, WAVE, FLY }
 
     /** The legs, near the eye or on the far side. Two legs are a near and a far hind one. */
     public static final int NEAR_HIND = 0, NEAR_FORE = 1, FAR_HIND = 2, FAR_FORE = 3;
@@ -37,6 +37,11 @@ public record Gait(double reach, double duty, double stride, Pace pace) {
     private static Gait steps(double reach, double speed, Pace pace) {
         double duty = Math.max(0.12, Math.min(0.62, Math.min(0.68 - 0.10 * speed, 2 * reach * MOST / speed)));
         return new Gait(reach, duty, 2 * reach / duty, pace);
+    }
+
+    /** On two legs at a run, this many rounds a second at this speed: the slower the feet, the longer both are in the air. */
+    static Gait run(double reach, double speed, double rounds) {
+        return new Gait(reach, 2 * reach * rounds / speed, speed / rounds, Pace.RUN);
     }
 
     /** By leaps at least this long, this high. */

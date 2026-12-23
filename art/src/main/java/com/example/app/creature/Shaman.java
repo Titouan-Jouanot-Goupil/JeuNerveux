@@ -22,11 +22,16 @@ public final class Shaman {
     private final Plate p;
     private final Coat c;
     private final Skin robe = Skin.of(ROBE).grain(Grain.CLOTH), hand = Skin.of(0xC98E62), bone = Skin.of(Tones.BONE).round(0.03), wood = Skin.of(Tones.WOOD).grain(Grain.BARK).round(0.03);
-    /** How far a foot swings: the robe leaves little room. */
-    private static final double REACH = 0.085;
+    /** How far a foot swings under the robe, and how many rounds of steps a second at the usual speed: those of someone who jogs. */
+    private static final double REACH = 0.150, ROUNDS = 2.1;
+
     private final Moment at;
     /** How far the staff is thrust forward, from 0 to 1; how far the hem and the arms sway. */
     private final double thrust, sway;
+    /** Where the legs come out of the hips: side by side at a run. */
+    private final double farHip, nearHip;
+    /** How far the legs push the hem forward and back, and how much of it lifts. */
+    private final double front, back, raised;
 
     private Shaman(Plate p, Look k) {
         this.p = p;
@@ -34,11 +39,17 @@ public final class Shaman {
         at = k.at();
         thrust = at.bite();
         sway = at.going() ? 0.02 * at.wave(0.10) : -0.03 * thrust + 0.008 * (thrust > 0 ? 0 : at.part());
+        farHip = at.going() ? 0.515 : 0.555 + 0.05 * thrust;
+        nearHip = at.going() ? 0.475 : 0.425 - 0.05 * thrust;
+        double far = at.foot(Gait.FAR_HIND).x(), near = at.foot(Gait.NEAR_HIND).x();
+        front = 0.40 * Math.max(far, near);
+        back = -0.40 * Math.min(far, near);
+        raised = at.going() ? 0.030 : 0;
     }
 
     /** The shaman's pictures: like a creature's, from the size on screen and the way covered in a second, in that size. */
     public static Moves moves(double speed, int px) {
-        return Moves.steps(REACH, speed, px);
+        return Moves.walking(Gait.run(REACH, speed, ROUNDS), speed, px);
     }
 
     /** Facing right, on squares x squares. */
@@ -46,8 +57,8 @@ public final class Shaman {
         Look k = new Look("biped", ROBE, FUR, HOOD, LIGHT, Set.of(), at, 1);
         Shaman s = new Shaman(new Plate(squares, Bend.of(k, squares)), k);
         s.antler(0.590, 0.190, 1);
-        s.boot(0.555 + 0.05 * s.thrust, at.foot(Gait.FAR_HIND), true);
-        s.boot(0.425 - 0.05 * s.thrust, at.foot(Gait.NEAR_HIND), false);
+        s.leg(s.farHip, at.foot(Gait.FAR_HIND), true);
+        s.leg(s.nearHip, at.foot(Gait.NEAR_HIND), false);
         s.farArm();
         s.robe();
         s.belt();
@@ -60,24 +71,28 @@ public final class Shaman {
 
     // ---------------------------------------------------------------- the body
 
-    private void boot(double hip, Moment.Step step, boolean far) {
+    /** A boot, and at a run the leg that comes out from under the robe. */
+    private void leg(double hip, Moment.Step step, boolean far) {
         double x = hip + step.x(), up = step.up();
-        Skin hide = Skin.of(HIDE).grain(Grain.HIDE);
+        Skin hide = Skin.of(HIDE).grain(Grain.HIDE), cloth = Skin.of(0x5A4A3C).grain(Grain.CLOTH);
+        if (at.going()) {
+            p.part(tube(hip, 0.72, 0.050, (hip + x) / 2 + 0.20 * up, 0.80 - up / 2, 0.045, x, 0.88 - up, 0.040), far ? cloth.far() : cloth);
+        }
         p.part(blob(x - 0.045, 0.86 - up, x + 0.045, 0.86 - up, x + 0.10, 0.925 - up, x + 0.095, 0.965 - up, x - 0.05, 0.965 - up), far ? hide.far() : hide);
         p.mark(tube(x - 0.05, 0.885 - up, 0.012, x + 0.05, 0.885 - up, 0.012), Tones.of(FUR), far ? -1 : 0);
     }
 
     private void robe() {
-        double s = sway;
+        double s = sway, f = s + front, b = s + back, up = raised;
         p.fresh();
-        p.part(blob(0.375, 0.445, 0.47, 0.405, 0.60, 0.42, 0.645, 0.50, 0.66, 0.64, 0.705 + s, 0.86, 0.66 + s, 0.905, 0.50, 0.925, 0.335 - s, 0.91, 0.275 - s, 0.87, 0.335, 0.62), robe);
+        p.part(blob(0.375, 0.445, 0.47, 0.405, 0.60, 0.42, 0.645, 0.50, 0.66, 0.64, 0.705 + f, 0.86 - up, 0.66 + f, 0.905 - up, 0.50, 0.925 - up, 0.335 - b, 0.91 - up, 0.275 - b, 0.87 - up, 0.335, 0.62), robe);
         // The robe is open in front, over a lighter tunic
-        p.mark(blob(0.565, 0.44, 0.615, 0.45, 0.60, 0.66, 0.635 + s, 0.93, 0.545 + s, 0.93, 0.565, 0.66), Tones.of(0x57A89C), 0.3);
-        p.mark(tube(0.565, 0.44, 0.45 / p.n, 0.562, 0.66, 0.45 / p.n, 0.545 + s, 0.92, 0.45 / p.n), robe.tones(), -2);
+        p.mark(blob(0.565, 0.44, 0.615, 0.45, 0.60, 0.66, 0.635 + f, 0.93 - up, 0.545 + f, 0.93 - up, 0.565, 0.66), Tones.of(0x57A89C), 0.3);
+        p.mark(tube(0.565, 0.44, 0.45 / p.n, 0.562, 0.66, 0.45 / p.n, 0.545 + f, 0.92 - up, 0.45 / p.n), robe.tones(), -2);
         // A band with teeth along the hem
-        p.mark(tube(0.25 - s, 0.875, 0.021, 0.48, 0.90, 0.021, 0.73 + s, 0.865, 0.021), Tones.of(0xE8C878));
+        p.mark(tube(0.25 - b, 0.875 - up, 0.021, 0.48, 0.90 - up, 0.021, 0.73 + f, 0.865 - up, 0.021), Tones.of(0xE8C878));
         for (int i = 0; i < 9; i++) {
-            double x = 0.30 - s + i * (0.05 + s * 0.22), y = 0.880 + 0.018 * Math.sin(Math.PI * i / 8);
+            double x = 0.30 - b + i * (0.05 + (f + b) * 0.11), y = 0.880 - up + 0.018 * Math.sin(Math.PI * i / 8);
             p.mark(poly(x - 0.016, y + 0.018, x, y - 0.014, x + 0.016, y + 0.018), Tones.of(0x9A3428));
         }
     }
@@ -179,7 +194,9 @@ public final class Shaman {
 
     private void staff() {
         double[] h = grip();
-        double footX = thrust(0.745, 0.600), footY = thrust(0.955, 0.850), topX = thrust(0.775, 0.860), topY = thrust(0.215, 0.300);
+        // Carried at a run: a staff that touched the ground would slide along it
+        double carried = at.going() ? 0.060 : 0, swung = at.going() ? carried + sway : 0;
+        double footX = thrust(0.745 - swung, 0.600), footY = thrust(0.955 - carried, 0.850), topX = thrust(0.775 + carried / 2, 0.860), topY = thrust(0.215, 0.300);
         double r = p.least(0.015, 0.7), stone = thrust(0.044, 0.050);
         p.fresh();
         p.part(tube(footX, footY, r, h[0], h[1], r * 1.1, topX, topY, r), wood);

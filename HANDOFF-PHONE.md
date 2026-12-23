@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.12.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.12.1, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.12.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.12.1** (not pushed): the shaman and the rivals run with half as many steps for the same way (README-LARGE.md, "Drawing a species").
 - **5.12.0:** a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
   (30 pictures a second, coarse land and creatures, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
   (README-LARGE.md, "Slow computers").
