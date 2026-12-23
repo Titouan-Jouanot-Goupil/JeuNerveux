@@ -69,6 +69,21 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M188 | v5.4.34 | The order to attack makes no enemy by itself, 10 s to answer a challenge | Done |
 | M189 | v5.4.35 | A hero's last level is 20, x9 power, about an hour of farming | Done |
 | M190 | v5.4.36 | The UI editor has a tab per menu and says when each one opens | Done |
+| M191 | v5.4.37 | The debug layer of the maps shows the phoenix and the merchants wherever they are | Done |
+
+## M191 — v5.4.37: the debug layer of the maps shows the phoenix and the merchants wherever they are
+
+The user: "i never see the phenix moving, even with F10, it is normal ?", on the map.
+
+- **It did move, the map left it out.** The debug layer (F10) drew the world's units, and the phoenix is one of them only while it is perched within
+  45 tiles of the shaman, when it sits still. So nobody could see it fly on a map.
+- **F10 now marks it wherever it is**, a flame with "perched" or "flying" beside it on the world map (M). The four merchant flocks, left out for the
+  same reason, are marked too.
+- Without F10 nothing changes: the minimap shows the phoenix and the flocks within 40 tiles, the world map only the roosts found.
+
+**Checks:** `gradlew check` (57 rule tests; the new one, the phoenix perched far away then flying on the map, fails on the map as it was). Four pictures of the
+world map 30 seconds apart: the flame crosses it. Every other menu, map and HUD against 5.4.36: the same to the pixel, but for the frame time F10
+writes. Not tested: a real play session.
 
 ## M190 — v5.4.36: the UI editor has a tab per menu and says when each one opens
 

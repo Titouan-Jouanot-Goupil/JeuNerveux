@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.4.36, 2026-12-22)
+# Handoff: where JeuNerveux stands (after 5.4.37, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,8 +11,9 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` and `master` at 5.4.32 (merged on 2026-12-22). 5.4.33 to 5.4.36 are on this PC's `phone` only: ask before the
+- **Git:** GitHub has `phone` and `master` at 5.4.32 (merged on 2026-12-22). 5.4.33 to 5.4.37 are on this PC's `phone` only: ask before the
   push. Merge into `master` only when the user asks.
+- **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
 - **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).
 - **5.4.35:** a hero's last level is 20 (x9 power), an hour of farming at most, one level a kill at most. **It breaks the 24-hour curve**, see
   Balance. **5.4.34:** the order [R] makes no enemy by itself, and an Honorable's challenge leaves 10 s. **5.4.33:** F12 over the pause menu.
@@ -22,7 +23,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, rule tests (56 today) and a check on GitHub, dead code out, the giant methods cut into
+  rivals that start again with each cycle, one menu at a time, rule tests (57 today) and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. **Not so since

@@ -415,11 +415,12 @@ public final class Minimap {
 
     /** Wild creature dot on the debug layer. */
     private static final Rgb WILD = Rgb.of(230, 230, 230);
+    private static final Rgb FLAME = Rgb.of(255, 170, 60);
 
     /**
      * Debug layer: every living creature (wild light grey, elites gold, mini bosses orange, bosses red, rivals' creatures in
-     * their colour, your army green) and every rival shaman with its name, at x0 + (tile - src) * scale. Reads only: no
-     * sighting is noted.
+     * their colour, your army green), every rival shaman with its name, the merchant flocks and the phoenix, at x0 + (tile - src)
+     * * scale. Reads only: no sighting is noted. Returns how many creatures.
      */
     private static int drawAllUnits(Gfx g, World w, int x0, int y0, double scale, double srcX, double srcY, boolean names) {
         int n = 0;
@@ -444,7 +445,27 @@ public final class Minimap {
                         names ? 4 : 3, names);
             }
         }
-        return n;
+        return w.mode instanceof AdventureMode adv ? n + drawAllFlyers(g, w, adv, new View(x0, y0, srcX, srcY, scale, w.ts), names) : n;
+    }
+
+    /** The merchant flocks and the phoenix wherever they are: they live outside the world's units. Returns the creatures not counted yet. */
+    private static int drawAllFlyers(Gfx g, World w, AdventureMode adv, View v, boolean names) {
+        Merchants m = adv.merchants();
+        for (int f = 0; f < Merchants.FLOCKS; f++) {
+            if (m.isPlaced(f)) {
+                drawBirdMark(g, v.x(m.x(f)), v.y(m.y(f)), Merchants.COLORS[f], 4);
+            }
+        }
+        Phoenix ph = adv.phoenix();
+        if (ph.state() == Phoenix.State.DEAD) {
+            return 0;
+        }
+        int x = v.x(ph.x()), y = v.y(ph.y());
+        drawFlameMark(g, x, y);
+        if (names) {
+            Ui.text(g, ph.type.displayName + (ph.state() == Phoenix.State.FLYING ? ", flying" : ", perched"), x + 9, y + 4, TextStyle.SMALL, FLAME);
+        }
+        return ph.unit() == null ? 1 : 0;      // close to the shaman it is one of the units
     }
 
     /** "40 s ago", "3 min ago", "2 h ago". */
@@ -585,12 +606,16 @@ public final class Minimap {
         }
         Phoenix ph = adv.phoenix();
         if (ph != null && ph.nearShaman(NEAR_FLOCK_TILES * w.ts)) {
-            int x = v.x(ph.x()), y = v.y(ph.y());
-            g.setColor(255, 120, 30);
-            g.fillOval(x - 4, y - 4, 9, 9);
-            g.setColor(255, 230, 120);
-            g.fillOval(x - 2, y - 2, 4, 4);
+            drawFlameMark(g, v.x(ph.x()), v.y(ph.y()));
         }
+    }
+
+    /** The phoenix. */
+    private static void drawFlameMark(Gfx g, int x, int y) {
+        g.setColor(255, 120, 30);
+        g.fillOval(x - 4, y - 4, 9, 9);
+        g.setColor(255, 230, 120);
+        g.fillOval(x - 2, y - 2, 4, 4);
     }
 
     private static void drawPlayer(Gfx g, World w, View v, int r) {
