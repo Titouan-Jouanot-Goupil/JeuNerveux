@@ -159,10 +159,13 @@ public class PlayScreen implements Screen {
         return adventure != null && adventure.atCampHut();
     }
 
-    /** World map zoom: wheel (around the pointer) or the zoom keys (around the view's centre); drag with the left button. */
+    /**
+     * World map zoom: wheel (around the pointer) or the zoom keys (around the view's centre); drag with the left button. Not under
+     * an open menu, whose own lists take the wheel and the clicks.
+     */
     private void worldMapControls() {
         Minimap map = Minimap.of(world);
-        if (!map.isWorldMap()) {
+        if (!map.isWorldMap() || menu != Menu.NONE) {
             dragging = false;
             return;
         }
@@ -188,8 +191,8 @@ public class PlayScreen implements Screen {
         double speed = DevMode.available() ? DebugFlags.gameSpeed : 1;
         if (speed <= 0) {
             world.whileFrozen();
-        } else if (speed <= 1) {
-            world.update(dt * speed);
+        } else if (speed <= 1 || world.paused) {     // paused: one step, which leaves the keys to the menu drawn after it
+            world.update(dt * Math.min(1, speed));
         } else {
             for (int i = 0; i < (int) speed; i++) {
                 world.update(dt);      // whole steps, the same simulation only faster

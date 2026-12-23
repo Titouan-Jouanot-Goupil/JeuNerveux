@@ -37,7 +37,8 @@ final class GdxTiles {
             try {
                 return Pixels.png().read(Files.readAllBytes(WorldFormat.overviewFile(tm.regions.info.dir)));
             } catch (IOException e) {
-                return new Pixels(1, 1, new int[]{0xFF000000});
+                System.err.println("The map's picture cannot be read: " + e);
+                return null;
             }
         }
         int w = Math.max(1, tm.getMaxWorldCol()), h = Math.max(1, tm.getMaxWorldRow());

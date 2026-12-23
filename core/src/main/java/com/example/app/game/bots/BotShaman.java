@@ -1910,21 +1910,26 @@ public final class BotShaman {
             die(foe.displayName);
             return;
         }
+        wonOnPaper(foe, Math.max(0.1, 0.8 - 0.6 * p));
+        if (foe.isMiniBoss()) {
+            onMiniDefeated();
+        }
+        System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
+    }
+
+    /** What a guard beaten on paper brings, as any kill does, and the share of the army it cost. */
+    private void wonOnPaper(AnimalType foe, double lost) {
         kills++;
         heroKills[foe.ordinal()]++;
         gainXp(xpOf(foe));
         essence += foe.essence * w.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
         gold += foe.gold * w.rewardMul;
-        int lose = (int) Math.round(stored.size() * Math.max(0.1, 0.8 - 0.6 * p));
+        int lose = (int) Math.round(stored.size() * lost);
         Collections.shuffle(stored);
         for (int i = 0; i < lose && !stored.isEmpty(); i++) {
             stored.remove(stored.size() - 1);
         }
         tamePaper(foe);
-        if (foe.isMiniBoss()) {
-            onMiniDefeated();
-        }
-        System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
     }
 
     /** A boss fight on paper: won at bossOdds (most of the army falls), lost = its shaman falls. */
@@ -1934,18 +1939,8 @@ public final class BotShaman {
         System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, boss.displayName, p * 100,
                 level, armySize());
         if (Math.random() < p) {
-            kills++;
             bossKills++;
-            gainXp(boss.xp * w.rewardMul);
-            essence += boss.essence * w.rewardMul;
-            gold += boss.gold * w.rewardMul;
-            heroKills[boss.ordinal()]++;
-            int lose = (int) Math.round(stored.size() * 0.7);
-            Collections.shuffle(stored);
-            for (int i = 0; i < lose && !stored.isEmpty(); i++) {
-                stored.remove(stored.size() - 1);
-            }
-            tamePaper(boss);
+            wonOnPaper(boss, 0.7);
             onBossDefeated(z);
         } else {
             die(boss.displayName);

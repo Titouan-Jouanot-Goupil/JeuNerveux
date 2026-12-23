@@ -83,6 +83,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M202 | v5.13.0 | Every other tile and the camp hut drawn again in the new style | Done |
 | M203 | v5.14.0 | Every species walks calmly and runs when it hurries, its feet planted; nothing moves in the pause menu | Done |
 | M204 | v5.14.1 | Fix: nothing shakes any more as the shaman walks, above all on the slow computer settings | Done |
+| M205 | v5.14.2 | Fix: the game's bugs found by the audit of 5.13.0 | Done |
+
+## M205 — v5.14.2: the game's bugs found by the audit
+
+The user (2026-12-24): "You can fix all of the bugs you found too".
+
+- **A run left in flight over the water** (Wind Feathers), or in an opened gate, goes on where it was: it went on up to 40 tiles away. The gates and what the
+  party wears now come before anyone is placed.
+- **An Honorable waits for the fight where it challenged**: it went on hunting, and 11 of 46 challenges came to nothing without a word. The player 30 tiles
+  away by then still refuses, and is told.
+- **A boss a rival beats on paper** pays like every other kill: Fortune counts, and a boss far below its level gives less experience.
+- **The world map** no longer moves nor grows behind an open menu; a map picture that cannot be read is said to the player (black map, no word before).
+- **No hitch for a new page of pictures**: made by the graphics card, 1 to 2 ms instead of 31 to 33 (RTX 3070).
+- Debug mode: Escape closes the graphics and the controls at any game speed; species saved again and again no longer fill the memory.
+
+Checks: `gradlew check` (94 rule tests; the 5 new ones and one made longer seen failing before the fixes). Seeded games (`same.sh`) against 5.14.1: the one
+without a challenge is the same, the 5 others part right after an Honorable's challenge. 93 challenges provoked, the player still or following: 93 fights.
+Pictures of the hidden game. Not tested: by hand.
 
 ## M204 — v5.14.1: nothing shakes any more as the shaman walks
 

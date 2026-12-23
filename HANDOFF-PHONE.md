@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.14.1, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.14.2, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.14.2** (not pushed): the game's bugs found by the audit: runs left in flight, an Honorable that walked away from its own challenge, the world map behind the
+  menus, rivals' bosses on paper.
 - **5.14.1** (not pushed): on the slow computer settings nothing shakes any more as the shaman walks: only the land is coarse, laid to the pixel.
 - **5.14.0** (not pushed): every species walks calmly and runs when it hurries, its feet planted, with landmarks on its feet that the build checks
   (`tools.Feet`; README-LARGE.md, "Drawing a species"). The pause menu stops every animation.

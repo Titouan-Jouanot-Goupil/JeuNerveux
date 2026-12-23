@@ -22,6 +22,16 @@ final class MapTest {
     private final HeadlessApp app = HeadlessApp.adventure(SaveData.create(6));
     private final World w = app.world();
 
+    @Check("a map whose picture cannot be read stays black and says so, one time")
+    void unreadableMap() {
+        Drawn drawn = new Drawn();       // its overview gives no picture
+        w.events.clear();
+        Minimap.of(w).draw(drawn.gfx, w);
+        Minimap.of(w).draw(drawn.gfx, w);
+        same("told", 1L, w.events.stream().filter(e -> e.text().contains("map")).count());
+        isTrue("drawn all the same", drawn.calls.stream().anyMatch(c -> c.startsWith("drawImage")));
+    }
+
     /** The debug layer of the world map, a pixel a tile: the texts it writes ("text @x,y"), then how many creatures it counts. */
     private List<String> allCreatures() throws ReflectiveOperationException {
         List<String> said = new ArrayList<>();

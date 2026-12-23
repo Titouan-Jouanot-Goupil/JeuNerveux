@@ -57,8 +57,6 @@ final class GdxArt implements Art {
     /** How the tiles show and meet, and their pictures by {@link #tileName}. */
     private TileDress dress;
     private final LongMap<TextureRegion> tiles = new LongMap<>();
-    /** The files of the tiles' last live bake, let go at the next one (0: none yet). */
-    private int tileFiles, tileFilesEnd;
     private final Set<String> missed = new HashSet<>();
     // Pictures of pixels (the minimap's): opaque or not, and the big ones in their own texture
     private final Map<Sprite, Boolean> opaque = new IdentityHashMap<>();
@@ -140,12 +138,27 @@ final class GdxArt implements Art {
         motions.putAll(l.motions);
         if (!l.tiles.isEmpty()) {
             dress = new TileDress(l.tiles);
-            redrawTiles(first);
+            redrawTiles();
+        }
+        freeOldFiles();
+    }
+
+    /** Files no picture is read from any more, all baked again since: save after save takes no more memory. */
+    private void freeOldFiles() {
+        Set<Integer> read = new HashSet<>();
+        for (Entry e : atlas.values()) {
+            read.add(e.page);
+        }
+        for (int i = 0; i < files.size(); i++) {
+            if (files.get(i) != null && !read.contains(i)) {
+                files.get(i).dispose();
+                files.set(i, null);
+            }
         }
     }
 
     /** The tiles in use take their new pictures where they are in the texture pages, so save after save takes no more memory. */
-    private void redrawTiles(int first) {
+    private void redrawTiles() {
         LongMap.Entries<TextureRegion> all = new LongMap.Entries<>(tiles);
         while (all.hasNext()) {
             LongMap.Entry<TextureRegion> t = all.next();
@@ -161,11 +174,6 @@ final class GdxArt implements Art {
                 all.remove();
             }
         }
-        for (int i = tileFiles; i > 0 && i < tileFilesEnd; i++) {
-            files.get(i).dispose();
-        }
-        tileFiles = first;
-        tileFilesEnd = files.size();
     }
 
     /** A creature of px pixels in blocks of 3 dots: the size its pictures are named by (AtlasBake.canvas). */
@@ -455,7 +463,7 @@ final class GdxArt implements Art {
 
     void dispose() {
         for (Pixmap p : files) {
-            if (!p.isDisposed()) {
+            if (p != null && !p.isDisposed()) {
                 p.dispose();
             }
         }

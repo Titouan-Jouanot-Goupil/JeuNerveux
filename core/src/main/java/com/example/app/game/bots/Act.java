@@ -20,6 +20,7 @@ enum Act {
     GATHER("gathering for", true, false),
     ROAM("roaming", true, false),
     REST("resting", false, false),
+    AWAIT("waiting to fight", false, false),
     DIE("dying to reach its camp", false, false);
 
     final String words;

@@ -4,6 +4,7 @@ import com.example.app.Checks.Check;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
+import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
@@ -83,6 +84,23 @@ final class CycleTest {
         double odds = b.oddsAgainst(boss);
         w.enemyMul = 1.5;
         isTrue("a boss is harder than in the first cycle", b.oddsAgainst(boss) < odds - 0.1);
+    }
+
+    @Check("a boss a rival beats far from the player brings it what any other kill does")
+    void bossOnPaper() throws ReflectiveOperationException {
+        World w = HeadlessApp.adventure(save()).world();
+        w.enemyMul = 1e-6;       // sure to win
+        BotShaman b = w.bots.get(0);
+        AnimalType boss = AnimalType.bossOfZone(0);
+        b.ranks[Upgrade.FORTUNE.ordinal()] = 5;
+        b.level = 90;       // far above the boss: hardly any experience
+        double essence = b.essence, xp = b.xp;
+        var fight = BotShaman.class.getDeclaredMethod("farBossFight", int.class);
+        fight.setAccessible(true);
+        fight.invoke(b, 0);
+        same("beaten", 1, b.bossKills);
+        near("essence, half more with Fortune 5", boss.essence * 1.5, b.essence - essence, 1e-9);
+        isTrue("less experience than at the boss's level, not " + (b.xp - xp), b.xp - xp < boss.xp * 0.5);
     }
 
     @Check("without the dragon beaten the rivals go on as they were")

@@ -91,8 +91,31 @@ final class DiplomacyTest {
         }
     }
 
-    /** A world with one rival, a real shaman 8 tiles from the player, of his level and with these creatures. */
+    @Check("an Honorable waits for the fight where it challenged; the player far away then has refused, and is told")
+    void waitsForItsFight() {
+        HeadlessApp app = appWithRivalNear("HONORABLE", AnimalType.BEAR);
+        World w = app.world();
+        BotShaman b = w.bots.get(0);
+        w.packs.clear();
+        challenged(w, b);
+        double x = b.unit.x, y = b.unit.y;
+        app.steps(8 * 60);
+        near("tiles walked meanwhile", 0, Math.hypot(b.unit.x - x, b.unit.y - y) / w.ts, 1.5);
+        b.unit.setPosition(w.player.x + 40 * w.ts, w.player.y);
+        w.events.clear();
+        w.time += 10;
+        w.diplomacy.update(1);
+        isTrue("refused", !w.diplomacy.hostile(b.team, ME));
+        same("over", -1, w.diplomacy.challengeOf(b.team));
+        isTrue("told", w.events.stream().anyMatch(e -> e.text().contains("challenge")));
+    }
+
     private static World rivalNear(String personality, AnimalType... creatures) {
+        return appWithRivalNear(personality, creatures).world();
+    }
+
+    /** A world with one rival, a real shaman 8 tiles from the player, of his level and with these creatures. */
+    private static HeadlessApp appWithRivalNear(String personality, AnimalType... creatures) {
         SaveData save = save(personality);
         save.bots.setProperty("bots.alwaysReal", "true");
         HeadlessApp app = HeadlessApp.adventure(save);
@@ -107,7 +130,7 @@ final class DiplomacyTest {
         for (AnimalType t : creatures) {
             b.army.minions.add(new Unit(t, b.team, w.ts));
         }
-        return w;
+        return app;
     }
 
     /** Waits until bot b challenges the player: it decides on it by chance, every 3 minutes. */

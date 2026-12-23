@@ -29,7 +29,7 @@ public interface Gfx {
 
     /**
      * The map seen from above for the minimap: one pixel a tile, or a pixel every {@code overviewScale} tiles in a streamed
-     * world (its overview picture); colours as 0xRRGGBB, opaque.
+     * world (its overview picture); colours as 0xRRGGBB, opaque. Null when that picture cannot be read.
      */
     Pixels overview(TileManager tiles);
 

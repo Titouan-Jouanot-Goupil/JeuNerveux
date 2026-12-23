@@ -398,7 +398,7 @@ everyone.
 |---|---|---|
 | Kind | Never; flees and avoids its attacker for 4 minutes | Offers to anyone, accepts unless it avoids you |
 | Traitor | A shaman under 90% of its power or 40% health | Offers when under half your power; breaks it at 1.5 times yours |
-| Honorable | Challenges an equal or higher level with at least 70% of its power; you have 10 s before the fight, a rival 3 | Offers now and then; refuses Traitors; never breaks a truce |
+| Honorable | Challenges an equal or higher level with at least 70% of its power; you have 10 s before the fight, a rival 3; it waits where you met, and gives up if you are 30 tiles away by then | Offers now and then; refuses Traitors; never breaks a truce |
 | Vengeful | Whoever hit it, until one of them falls | Accepts 60% of the time, never with its enemy |
 | Mercenary | Its employer's enemies | For gold: 5 minutes; an enemy can pay 1.5 times to turn it |
 

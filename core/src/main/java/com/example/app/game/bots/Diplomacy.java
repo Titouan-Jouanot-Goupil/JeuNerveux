@@ -174,6 +174,11 @@ public final class Diplomacy {
         return t >= 0 && t < TEAMS ? challenged[t] : -1;
     }
 
+    /** The side bot side t challenged and whose fight with it has not started yet, or -1. */
+    public int awaited(int t) {
+        return challengeAt[t] > w.time ? challenged[t] : -1;
+    }
+
     /** Seconds before a rival that challenged the player attacks him, or -1 when none did. */
     public double challengeLeft() {
         double left = -1;
@@ -533,6 +538,10 @@ public final class Diplomacy {
             } else if (!b.dead && !allied(t, challenged[t]) && tilesBetween(t, challenged[t]) < ENCOUNTER_TILES * 1.5) {
                 declareAttack(t, challenged[t], "En garde!");
             } else {
+                if (challenged[t] == Unit.TEAM_PLAYER && !b.dead) {
+                    b.say("Another time, then.");
+                    w.event(b.name + "'s challenge is over: you did not come", ALLY);
+                }
                 challenged[t] = -1;
             }
         }

@@ -146,6 +146,10 @@ public final class Minimap {
         if (terrain == null || version != tm.getVersion()) {
             version = tm.getVersion();
             terrain = g.overview(tm);
+            if (terrain == null) {
+                terrain = new Pixels(1, 1, new int[]{0xFF000000});
+                w.event("The map's picture cannot be read: the map stays black", Rgb.of(235, 90, 80));
+            }
             if (terrainPicture != null) {
                 g.art().forget(terrainPicture);
                 terrainPicture = null;
@@ -238,7 +242,6 @@ public final class Minimap {
     /** A merchant flock shows on the minimap within this many tiles of the shaman. */
     private static final double NEAR_FLOCK_TILES = 40;
 
-    /** A small bird (a "v" over a dot) for the merchant flocks. */
     /** Camp hut mark: a small brown house with a straw roof. */
     private static void drawHutMark(Gfx g, int x, int y, int s) {
         g.setColor(132, 88, 52);
@@ -382,6 +385,7 @@ public final class Minimap {
         g.drawImage(mark, x - mark.getWidth() / 2, y - mark.getHeight() / 2);
     }
 
+    /** A small bird (a "v" over a dot) for the merchant flocks. */
     private static void drawBirdMark(Gfx g, int x, int y, Rgb c, int s) {
         g.setColor(Ui.BLACK);
         g.fillOval(x - s / 2 - 1, y - s / 2 - 1, s + 2, s + 2);
@@ -391,7 +395,6 @@ public final class Minimap {
         g.drawPolyline(new int[]{x - s, x - s / 3, x, x + s / 3, x + s}, new int[]{y - s, y - s - 2, y - s / 2 - 2, y - s - 2, y - s}, 5);
     }
 
-    /** Wild creatures show on the map only while the shaman can see them. */
     /** A rival bot shaman's mark: a dot in its colour, ringed green for an ally or red when hostile, its name on the world map. */
     private static void drawRival(Gfx g, World w, BotShaman b, int x, int y, int r, boolean name) {
         g.setColor(Ui.BLACK);

@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.game.Item;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.tile.TileRegistry;
@@ -13,6 +14,7 @@ import java.io.IOException;
 import java.util.ArrayDeque;
 
 import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.near;
 import static com.example.app.Checks.same;
 
 /** The world built from the game's picture: what blocks the way, and the ways between zones. */
@@ -115,6 +117,37 @@ final class WorldTest {
         isTrue("beside it", !again.isBlocked(again.player.x, again.player.y, again.player));
         double away = Math.hypot(again.player.x / w.ts - rock % info.cols, again.player.y / w.ts - rock / info.cols);
         isTrue("close to it, not " + away + " tiles away", away < 10);
+    }
+
+    @Check("a run left in flight over the water, or in an opened gate, goes on where it was")
+    void resumedInFlight() {
+        SaveData save = SaveData.create(6);
+        save.bots.setProperty("bots.count", "0");
+        save.items[Item.WIND_FEATHERS.ordinal()] = 1;
+        save.bossDefeated[0] = true;
+        World w = HeadlessApp.adventure(save).world();
+        for (int[] tile : new int[][]{openWater(), info.gate[0]}) {
+            w.player.setPosition((tile[0] + 0.5) * w.ts, (tile[1] + 0.8) * w.ts);
+            isTrue("the way is free", !w.isBlocked(w.player.x, w.player.y, w.player));
+            w.mode.saveRun();
+            World again = HeadlessApp.adventure(SaveData.select(6)).world();
+            near("tiles away", 0, Math.hypot(again.player.x - w.player.x, again.player.y - w.player.y) / w.ts, 0.1);
+        }
+    }
+
+    /** Water with nothing to stand on for five tiles around. */
+    private int[] openWater() {
+        for (int col = 10; col < info.cols - 10; col++) {
+            int row = info.rows / 2, dry = 0;
+            for (int i = 0; i < 121; i++) {
+                int tile = col - 5 + i % 11 + (row - 5 + i / 11) * info.cols;
+                dry += solid(tile) && at(OBSTACLE, tile) == 0 ? 0 : 1;
+            }
+            if (dry == 0) {
+                return new int[]{col, row};
+            }
+        }
+        throw new AssertionError("no open water halfway down the map");
     }
 
     private int rockNear(int col, int row) {

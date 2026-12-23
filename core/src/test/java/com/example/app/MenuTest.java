@@ -1,8 +1,10 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.core.Action;
 import com.example.app.core.DebugFlags;
 import com.example.app.core.DevMode;
+import com.example.app.handler.Keybinds;
 import com.example.app.core.Keys;
 import com.example.app.core.UiFile;
 import com.example.app.game.AnimalType;
@@ -108,7 +110,13 @@ final class MenuTest {
             app.click(500, 155);        // its search box
             app.keyH.typed(27);
             same("Escape ends the typing only", "PAUSE stops", press(Keys.VK_ESCAPE));
-            app.click(194, 212);        // Resume, in the middle of what the panel leaves
+            DebugFlags.gameSpeed = 64;
+            app.click(182, 324);        // Graphics
+            app.keyH.inject(Keys.VK_ESCAPE, true);
+            app.click(1, 1);
+            app.keyH.inject(Keys.VK_ESCAPE, false);
+            DebugFlags.gameSpeed = 1;
+            app.click(194, 212);        // Resume, in the middle of what the panel leaves, the graphics closed at any speed
             same("resumed", "NONE goes on", press(Keys.VK_F9));
             same("the panel closes", "NONE goes on", press(Keys.VK_F12));
             same("paused again", "PAUSE stops", press(Keys.VK_ESCAPE));
@@ -144,6 +152,21 @@ final class MenuTest {
             UiFile.apply(Map.of());
             GraphicsOptions.chooseAll(false);
         }
+    }
+
+    @Check("the world map neither moves nor grows behind an open menu")
+    void mapBehindMenu() throws ReflectiveOperationException {
+        press(Keys.VK_M);
+        isTrue("the world map", Minimap.of(w).isWorldMap());
+        Minimap.of(w).draw(new Drawn().gfx, w);      // its frame, which the zoom needs
+        var zoom = Minimap.class.getDeclaredField("zoom");
+        zoom.setAccessible(true);
+        press(Keys.VK_B);
+        press(Keybinds.key(Action.MAP_ZOOM_IN, 0));
+        same("behind the bestiary", 1.0, zoom.get(Minimap.of(w)));
+        press(Keys.VK_B);
+        press(Keybinds.key(Action.MAP_ZOOM_IN, 0));
+        same("alone", 1.5, zoom.get(Minimap.of(w)));
     }
 
     @Check("a talk closes when the rival falls, every menu when the run ends")

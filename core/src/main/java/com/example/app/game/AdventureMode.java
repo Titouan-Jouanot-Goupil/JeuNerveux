@@ -98,13 +98,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         openWorld(save);
         closeGatesOfAnotherWorld(save);
+        // Before the party stands anywhere: a run may have been left in flight over the water, or in an opened gate
+        openBeatenGates(save);
+        wearGear(save);
         SaveData.RunState run = save.run;        // null: a new run
         if (run != null) {
             resume(save, run);
         } else {
             startFresh(save);
         }
-        wearGear(save);
         if (run != null) {
             phoenix.start(run.phoenixRespawn, run.phoenixIslet);
         } else {
@@ -113,7 +115,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 phoenix.perchNow(debugIslet, 6);
             }
         }
-        openBeatenGates(save);
         refreshHuts();
         spawner = new OpenWorldSpawner(w, info, this);
         startGuardTimers(save, run);

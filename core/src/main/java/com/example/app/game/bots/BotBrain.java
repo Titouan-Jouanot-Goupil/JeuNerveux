@@ -367,6 +367,11 @@ public final class BotBrain {
         if (fight(w, u) || attackShaman(w, u)) {
             return;
         }
+        int awaited = w.diplomacy.awaited(b.team);
+        if (awaited >= 0) {     // it challenged that side: it stays where they met until the fight
+            stay(Act.AWAIT, w.diplomacy.name(awaited));
+            return;
+        }
         Unit ally = w.diplomacy.shamanUnit(w.diplomacy.following(b));
         if (ally != null && helpAlly(w, u, ally) || walkBack(w, u, ally != null) || visitCamp(w, u) || visitShop(w, u)
                 || goToBoss(w, u) || goToMiniBoss(w, u) || goToElite(w, u) || goToNextZone(w) || rest(w, u) || goBackToFarm(w)) {
