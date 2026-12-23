@@ -11,11 +11,11 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.12.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.13.0** (not pushed): every tile that was still old is drawn again at 32 squares, and so is the camp hut: the 18 grounds, water, bog and lava,
+- **5.13.0:** every tile that was still old is drawn again at 32 squares, and so is the camp hut: the 18 grounds, water, bog and lava,
   what lies on the ground, gates, the classic maps' wall and paths (README-LARGE.md, "Rendering and performance"). Nothing is left at 16.
-- **5.12.1** (not pushed): the shaman and the rivals run with half as many steps for the same way (README-LARGE.md, "Drawing a species").
+- **5.12.1:** the shaman and the rivals run with half as many steps for the same way (README-LARGE.md, "Drawing a species").
 - **5.12.0:** a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
   (30 pictures a second, coarse land and creatures, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
   (README-LARGE.md, "Slow computers").
