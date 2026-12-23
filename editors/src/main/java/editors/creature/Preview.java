@@ -28,8 +28,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The creature moving as the project shows it: on a ground, between two others, then at each size it is used at. The dots are the
- * project's own (each picture is brought to its size on screen first, then only enlarged).
+ * The creature moving as the project shows it: on a ground, between two others, then at each size it is used at. As it steps the
+ * ground goes by under it, so a foot that slides is seen. The dots are the project's own (each picture is brought to its size on
+ * screen first, then only enlarged).
  */
 @SuppressWarnings("serial")
 final class Preview extends JPanel {
@@ -40,6 +41,9 @@ final class Preview extends JPanel {
 
         String strip();
 
+        /** The way a round of the strip open covers, in shares of the creature's size; 0: it stays where it is. */
+        double way();
+
         Map<String, Integer> views();
 
         /** The creatures beside it: their pictures and sizes, the one before then the one after. */
@@ -49,7 +53,8 @@ final class Preview extends JPanel {
     record Neighbour(String name, Pixels picture, int size) {
     }
 
-    private static final double PAUSE = 0.6;
+    private static final double PAUSE = 0.6, SLOW = 0.2;
+    private static final Color PEG = new Color(255, 255, 255, 170);
 
     private final Model model;
     private final Set<String> once;
@@ -58,7 +63,7 @@ final class Preview extends JPanel {
     private final int tile;
     private final Map<String, Pixels> grounds = new LinkedHashMap<>();
     private final JComboBox<String> ground = new JComboBox<>();
-    private final JCheckBox left = new JCheckBox("Facing left");
+    private final JCheckBox left = new JCheckBox("Facing left"), slowly = new JCheckBox("Slowly");
     private final JLabel note = new JLabel(" ");
     private final Map<Pixels, Map<Integer, BufferedImage>> cache = new HashMap<>();
     private final long start = System.nanoTime();
@@ -84,6 +89,8 @@ final class Preview extends JPanel {
         top.add(new JLabel("On"));
         top.add(ground);
         top.add(left);
+        slowly.setToolTipText("Five times slower, and the ground goes on with the frames: a foot on the ground must not move against it");
+        top.add(slowly);
         add(top, BorderLayout.NORTH);
         add(new Scene(), BorderLayout.CENTER);
         add(note, BorderLayout.SOUTH);
@@ -126,23 +133,32 @@ final class Preview extends JPanel {
                 return;
             }
             boolean one = once.contains(model.strip());
-            Pixels p = frameAt(d, model.strip(), rest, one, (System.nanoTime() - start) / 1e9);
-            boolean empty = d.strip(model.strip()).frames().isEmpty();
+            double seconds = (System.nanoTime() - start) / 1e9 * (slowly.isSelected() ? SLOW : 1);
+            Pixels p = frameAt(d, model.strip(), rest, one, seconds);
+            Drawing.Strip strip = d.strip(model.strip());
+            boolean empty = strip.frames().isEmpty();
+            double frames = seconds * strip.speed(), way = one || empty ? 0 : model.way();
+            double gone = way * (slowly.isSelected() ? Math.floor(frames) : frames) / Math.max(1, strip.frames().size());
             note.setText(empty ? " This animation has no frame: the game shows \"" + rest + "\" instead" : " ");
             int half = getHeight() * 11 / 20;
-            among(g, p, views.values().iterator().next(), half);
+            int size = views.values().iterator().next();
+            among(g, p, size, half, way > 0, gone * size);
             sizes(g.create(0, half, getWidth(), getHeight() - half), p, views);
         }
 
-        /** The creature between its neighbours, on the ground. */
-        private void among(Graphics2D g, Pixels p, int size, int h) {
-            List<Neighbour> all = new ArrayList<>(model.neighbours());
+        /** The creature between its neighbours, on the ground; as it steps it is alone and the ground goes by. */
+        private void among(Graphics2D g, Pixels p, int size, int h, boolean steps, double gone) {
+            List<Neighbour> all = new ArrayList<>(steps ? List.of() : model.neighbours());
             int at = Math.min(1, all.size());
             all.add(at, new Neighbour("", p, size));
             int wide = all.stream().mapToInt(Neighbour::size).sum() + 16 * (all.size() + 1);
             int tall = all.stream().mapToInt(Neighbour::size).max().orElse(1) + 40;
             double k = zoom(Math.min(getWidth() / (double) wide, h / (double) tall));
-            floor(g, h, k);
+            double past = left.isSelected() ? -gone : gone;
+            floor(g, h, k, past);
+            if (steps) {
+                pegs(g, (int) (h - 24 * k), k, past);
+            }
             double x = (getWidth() - wide * k) / 2 + 16 * k;
             for (Neighbour n : all) {
                 if (n.picture != null) {
@@ -154,7 +170,21 @@ final class Preview extends JPanel {
             }
         }
 
-        private void floor(Graphics2D g, int h, double k) {
+        /** Marks on the ground, half a tile apart, along the feet. */
+        private void pegs(Graphics2D g, int y, double k, double past) {
+            double apart = tile * k / 2;
+            g.setColor(PEG);
+            for (double x = -mod(past * k, apart); x < getWidth(); x += apart) {
+                g.fillRect((int) x, y, 2, 6);
+            }
+        }
+
+        private static double mod(double a, double b) {
+            return a - Math.floor(a / b) * b;
+        }
+
+        /** @param past how far the ground has gone by, to the left */
+        private void floor(Graphics2D g, int h, double k, double past) {
             Pixels f = grounds.get((String) ground.getSelectedItem());
             if (f == null) {
                 g.setColor(new Color(60, 110, 60));
@@ -166,7 +196,7 @@ final class Preview extends JPanel {
             int s = (int) Math.round(tile * k);
             BufferedImage image = f.image();
             for (int y = 0; y < h; y += s) {
-                for (int x = 0; x < getWidth(); x += s) {
+                for (int x = (int) -mod(past * k, s); x < getWidth(); x += s) {
                     c.drawImage(image, x, y, s, s, null);
                 }
             }

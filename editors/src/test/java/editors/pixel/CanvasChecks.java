@@ -49,6 +49,13 @@ public final class CanvasChecks {
         return new MouseEvent(on, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON1_DOWN_MASK, 1, 1, 1, false, MouseEvent.BUTTON1);
     }
 
+    /** A click of the left or of the right button on a square, for the tests of the windows. */
+    public static void press(PixelCanvas on, Point p, boolean left) {
+        MouseEvent e = left ? left(on) : new MouseEvent(on, MouseEvent.MOUSE_PRESSED, 0, InputEvent.BUTTON3_DOWN_MASK, 1, 1, 1, false, MouseEvent.BUTTON3);
+        on.press(p, e);
+        on.release(p, e);
+    }
+
     private static void drag(PixelCanvas on, Point from, Point to) {
         on.press(from, left(on));
         on.drag(to, left(on));

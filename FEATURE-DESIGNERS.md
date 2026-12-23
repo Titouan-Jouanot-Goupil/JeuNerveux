@@ -124,4 +124,6 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - 5.14.0: a walk and a run a species (24 pictures), landmarks on the feet, everything stops in the pause menu. 25 atlas pages instead of 19.
 - 5.14.3: the audit's bugs of both editors. Reading for a list or a preview never counts as opening (`OpenFiles.opens`, `Sheet.opens`): only an opened file
   is known. Every question goes through `common/Ask`, so tests answer it; `Fields.commitNumbers` takes typed numbers at a save.
+- 5.15.0: marks on the feet (`Drawing.Strip.marks`, `Strides`, `FeetPage`): the way of a round is the slope that fits all the stances best (least squares),
+  the stray is from where the foot landed. Kept in shares of the picture: resizing changes nothing. `marks.walk` in the painting's text, which the game skips.
 - Neither editor was tried by the user yet.

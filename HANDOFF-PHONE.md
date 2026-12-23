@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.14.3, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.15.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.15.0** (not pushed): the creature designer has a Feet tab: marks on the feet set how far a round of the steps goes, and the ground goes by in the
+  preview.
 - **5.14.3** (not pushed): the editors' bugs found by the audit: nothing painted is lost without a word any more.
 - **5.14.2** (not pushed): the game's bugs found by the audit: runs left in flight, an Honorable that walked away from its own challenge, the world map behind the
   menus, rivals' bosses on paper.

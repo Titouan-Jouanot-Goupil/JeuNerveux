@@ -35,6 +35,7 @@ public final class Painter extends JPanel implements Timeline.Owner {
     private final ColourBox colours = new ColourBox(this::take);
     private final Timeline timeline;
     private final Map<PixelCanvas.Tool, JToggleButton> tools = new EnumMap<>(PixelCanvas.Tool.class);
+    private final ButtonGroup group = new ButtonGroup();
     private final JCheckBox ghost = new JCheckBox("Ghost", true), everywhere = new JCheckBox("All frames");
     private final Runnable changed;
     private final String first;
@@ -190,10 +191,19 @@ public final class Painter extends JPanel implements Timeline.Owner {
         canvas.use(t);
     }
 
+    /** The clicks on the canvas go there until a tool is taken again (null: now). */
+    public void place(PixelCanvas.Placing what) {
+        if (what == null) {
+            use(canvas.tool);
+        } else {
+            group.clearSelection();
+            canvas.place(what);
+        }
+    }
+
     private JComponent toolBox() {
         JPanel box = new JPanel(new GridLayout(0, 3, 2, 2));
         box.setBorder(BorderFactory.createTitledBorder("Tools"));
-        ButtonGroup group = new ButtonGroup();
         for (PixelCanvas.Tool t : PixelCanvas.Tool.values()) {
             JToggleButton b = new JToggleButton(t.title, t == PixelCanvas.Tool.PENCIL);
             b.setToolTipText(t.tip + " (" + t.key + ")");

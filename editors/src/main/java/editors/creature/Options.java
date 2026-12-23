@@ -77,6 +77,17 @@ final class Options extends JPanel {
         showing = false;
     }
 
+    boolean has(String name) {
+        return fields.containsKey(name);
+    }
+
+    /** One value set for the user, to save. */
+    void put(String name, double value) {
+        showing = true;
+        fields.get(name).show.accept(String.valueOf(value));
+        showing = false;
+    }
+
     Map<String, String> values() {
         Map<String, String> all = new LinkedHashMap<>();
         fields.forEach((name, f) -> all.put(name, f.read.get()));

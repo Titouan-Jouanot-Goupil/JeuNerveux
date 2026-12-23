@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
  * The pictures of a creature, in order, and how they follow each other: it breathes, it walks, it strikes, it runs. What flies
@@ -158,6 +160,27 @@ public final class Moves {
             text.put("charge", "" + after);
         }
         return text;
+    }
+
+    /**
+     * The landmarks on its feet as the creature designer writes them: for the walk and the run, picture by picture between bars, the
+     * number of each foot on the ground with how far across and down its landmark is.
+     */
+    public Map<String, String> landmarks() {
+        Map<String, String> text = new TreeMap<>();
+        for (Gait gait : gaits()) {
+            String marks = String.join(" | ", IntStream.range(0, ROUND).mapToObj(i -> landmarks(gait, i / (double) ROUND)).toList());
+            if (marks.matches(".*\\d.*")) {
+                text.put(gait == walk ? "marks.walk" : "marks.run", marks);
+            }
+        }
+        return text;
+    }
+
+    private String landmarks(Gait gait, double turn) {
+        List<Plate.Sole> soles = drawing.apply(Footing.SQUARES).apply(new Moment(Moment.Act.GOING, turn, gait, -1, frame)).soles();
+        return IntStream.range(0, soles.size()).filter(i -> gait.down(soles.get(i).leg(), turn))
+                .mapToObj(i -> String.format(Locale.ROOT, "%d %.4f %.4f", i + 1, soles.get(i).x(), soles.get(i).y())).collect(Collectors.joining(", "));
     }
 
     private String stride(Gait gait) {

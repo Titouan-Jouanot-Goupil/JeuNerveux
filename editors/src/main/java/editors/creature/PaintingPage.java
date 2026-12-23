@@ -50,6 +50,9 @@ final class PaintingPage extends JPanel {
     private final Paintings paintings;
     private final Map<String, Double> strips = new LinkedHashMap<>();
     private final Options options;
+    /** The animations of steps, each with the option that says how far a round of them goes. */
+    private final Map<String, String> steps = new LinkedHashMap<>();
+    private final FeetPage feet;
     private final Looks looks;
     private final JTabbedPane tabs = new JTabbedPane();
     private final Painter painter;
@@ -86,6 +89,15 @@ final class PaintingPage extends JPanel {
         lookSoon.setRepeats(false);
         painter = new Painter(titles, this::drawn, owner::say);
         options = new Options(config.list("option"), owner::changed);
+        for (String s : config.get("steps", "").isBlank() ? new String[0] : config.get("steps", "").trim().split("\\s+")) {
+            String[] f = s.split(":", 2);
+            if (f.length < 2 || !strips.containsKey(f[0]) || !options.has(f[1])) {
+                throw new IOException("steps: " + s + " is not an animation and one of the options (walk:stride)");
+            }
+            steps.put(f[0], f[1]);
+        }
+        feet = new FeetPage(painter, steps, titles, options::put, owner::say);
+        painter.turned = feet::tell;
         painter.canvas().guide = Double.parseDouble(config.get("feet", "-1"));
         list = new PictureList("Shows the creatures with this text in their name or zone", this::picture, k -> choose(table.row(k)));
         numbers = new Numbers(this::numberChanged);
@@ -103,6 +115,9 @@ final class PaintingPage extends JPanel {
         right.add(preview, BorderLayout.CENTER);
         right.add(options, BorderLayout.SOUTH);
         tabs.add("Preview", right);
+        if (!steps.isEmpty()) {
+            tabs.add("Feet", feet);
+        }
         tabs.add("Numbers", numbers);
         tabs.setPreferredSize(new Dimension(380, 600));
         tabs.setMinimumSize(new Dimension(330, 200));
@@ -260,6 +275,7 @@ final class PaintingPage extends JPanel {
         painter.open(d);
         seen = painter.drawing();
         today = null;
+        feet.tell();
         numbers.show(table, r);
         said();
         palette();
@@ -331,8 +347,11 @@ final class PaintingPage extends JPanel {
             options.take(today.options);
         } else if (today != null && seen == today.before && now == today.after) {
             options.take(today.own);
+        } else {
+            feet.drawn(seen, now);
         }
         seen = now;
+        feet.tell();
         owner.changed();
     }
 
@@ -529,6 +548,14 @@ final class PaintingPage extends JPanel {
         @Override
         public String strip() {
             return painter.strip();
+        }
+
+        @Override
+        public double way() {
+            String option = steps.get(painter.strip());
+            Sheet.Read game = painter.drawing().blank() ? look(row) : null;
+            Map<String, String> own = game == null ? options.values() : game.options();
+            return option == null ? 0 : Double.parseDouble(own.getOrDefault(option, "0"));
         }
 
         @Override

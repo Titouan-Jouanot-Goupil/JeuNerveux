@@ -3,6 +3,7 @@ package editors;
 import editors.common.OpenFiles;
 import editors.creature.DesignerChecks;
 import editors.creature.PaintingsChecks;
+import editors.creature.StridesChecks;
 import editors.pixel.CanvasChecks;
 import editors.settings.SettingsChecks;
 import editors.table.TableChecks;
@@ -72,6 +73,7 @@ public final class EditorChecks {
             TileChecks.run();
             TableChecks.run();
             PaintingsChecks.run();
+            StridesChecks.run();
             TileSetChecks.run();
             windows();
         } catch (Throwable e) {

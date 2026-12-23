@@ -3,9 +3,11 @@ package editors.creature;
 import editors.EditorChecks;
 import editors.common.Ask;
 import editors.common.EditorConfig;
+import editors.pixel.CanvasChecks;
 import editors.pixel.Drawing;
 import editors.pixel.Painter;
 import editors.pixel.PictureList;
+import editors.pixel.PixelCanvas;
 import editors.pixel.Pixels;
 import editors.pixel.Pixels.Brush;
 import editors.pixel.Sheet;
@@ -16,6 +18,7 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -42,7 +45,7 @@ public final class DesignerChecks {
     private DesignerChecks(String rows) throws IOException {
         Files.writeString(csv, "id,size\n" + rows);
         Files.writeString(dir.resolve("d.properties"), "file = t.csv\ncolumn.size = number 0..9\nrequired = size\npainted = painted\nsquares = 16\n"
-                + "squares.column = size\nstrip.1 = walk 7 Walk\noption.1 = hop true A hop\nlooks.command = none\n");
+                + "squares.column = size\nstrip.1 = walk 7 Walk\noption.1 = hop true A hop\noption.2 = stride 0 Way of a round\nsteps = walk:stride\nlooks.command = none\n");
         Ask.answeredBy(q -> {
             asked.add(q);
             return answer;
@@ -64,6 +67,7 @@ public final class DesignerChecks {
         new DesignerChecks(three).today();
         new DesignerChecks(three).lateFollower();
         new DesignerChecks(three).commandLine();
+        new DesignerChecks(three).feet();
         DesignerChecks none = new DesignerChecks("");
         check("a table without a row opens with one to fill in", none.table().rows.size() == 1 && !none.window.save());
         Ask.answeredBy(null);
@@ -184,6 +188,48 @@ public final class DesignerChecks {
         Files.delete(wall);
         Files.delete(wall.getParent());
         check("and follows at the next save", window.save() && window.mayClose() && Sheet.exists(painted, "red_fox") && !Sheet.exists(painted, "fox"));
+    }
+
+    /** Four frames of a square that slides under a creature that goes 2 squares a frame. */
+    private void feet() throws IOException {
+        paint("fox", RED);
+        for (int i = 0; i < 3; i++) {
+            CanvasChecks.button(desk(), "Copy frame").doClick();
+        }
+        FeetPage feet = field(page(), "feet");
+        Options options = field(page(), "options");
+        desk().open("walk", 0);
+        feet.take(2);
+        PixelCanvas canvas = desk().canvas();
+        for (int x : new int[]{10, 8, 6}) {
+            CanvasChecks.press(canvas, new Point(x, 14), true);
+        }
+        Drawing marked = desk().drawing();
+        check("clicks mark a foot frame after frame, paint nothing, and set the way of a round", desk().frame() == 3 && options.values().get("stride").equals("0.5")
+                && marked.strip("walk").marks().stream().map(Map::size).toList().equals(List.of(1, 1, 1, 0))
+                && marked.strip("walk").frames().stream().distinct().count() == 1);
+        BufferedImage seen = new BufferedImage(400, 400, BufferedImage.TYPE_INT_RGB);
+        canvas.setSize(400, 400);
+        canvas.fit();
+        canvas.paint(seen.createGraphics());
+        check("a ring shows where the foot should be next", colours(seen).contains(0xFF40D8FF));
+        desk().open("walk", 2);
+        CanvasChecks.press(canvas, new Point(1, 1), false);
+        boolean taken = desk().drawing().strip("walk").marks().get(2).isEmpty();
+        desk().undo();
+        check("the right button takes a mark away, undo brings it back", taken && desk().drawing().equals(marked));
+        canvas.use(PixelCanvas.Tool.PENCIL);
+        CanvasChecks.press(canvas, new Point(1, 1), true);
+        check("with a tool in hand again, clicks paint", desk().drawing().strip("walk").marks().equals(marked.strip("walk").marks())
+                && !desk().canvas().picture().equals(marked.strip("walk").frames().get(2)));
+        boolean saved = window.save();
+        Drawing.Spot back = Sheet.read(painted, "fox", Map.of("walk", 7.0)).drawing().strip("walk").marks().get(1).get(2);
+        check("marks and way are saved, and read again", saved && Math.abs(back.x() - 8.5 / 16) < 1e-3 && Math.abs(back.y() - 14.5 / 16) < 1e-3
+                && Files.readString(painted.resolve("fox.properties")).contains("stride = 0.5"));
+    }
+
+    private static List<Integer> colours(BufferedImage image) {
+        return Pixels.of(image).colours();
     }
 
     private void commandLine() throws Exception {

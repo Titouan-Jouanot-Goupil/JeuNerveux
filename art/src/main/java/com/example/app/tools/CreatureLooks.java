@@ -24,7 +24,8 @@ import java.util.Locale;
 /**
  * The creatures as the sprite makers draw them, for the creature designer: {@code CreatureLooks <folder> [ids]} writes, for each
  * species of {@code -Djn.creatures} (all of them without ids), a sheet like a painted creature's, {@value #SQUARES} squares a
- * tile as the designer paints. The text beside the picture also says the size of each use on screen and the creature's strength.
+ * tile as the designer paints. The text beside the picture also gives the landmarks on its feet, the size of each use on screen and
+ * the creature's strength.
  */
 public final class CreatureLooks {
 
@@ -80,6 +81,7 @@ public final class CreatureLooks {
         double hero = t.tamedSize() * HeroRoster.SIZE_MUL;
         StringBuilder motion = new StringBuilder();
         moves.text().forEach((k, v) -> motion.append(k).append(" = ").append(v).append("\n"));
+        moves.landmarks().forEach((k, v) -> motion.append(k).append(" = ").append(v).append("\n"));
         String text = motion + "view.Wild = " + size(t, t.size) + "\nview.Army = " + size(t, t.tamedSize()) + "\nview.Hero = " + size(t, hero)
                 + "\nview.Panel = " + 3 * AtlasBake.canvas(44) + "\nview.Icon = " + 3 * AtlasBake.canvas(18)
                 + "\ninfo = " + String.format(Locale.ROOT, "%s, level %d. Wild: %s health, %s damage. In the army: %s health, %s damage.",

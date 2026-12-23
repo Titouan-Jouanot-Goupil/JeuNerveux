@@ -85,6 +85,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M204 | v5.14.1 | Fix: nothing shakes any more as the shaman walks, above all on the slow computer settings | Done |
 | M205 | v5.14.2 | Fix: the game's bugs found by the audit of 5.13.0 | Done |
 | M206 | v5.14.3 | Fix: the editors' bugs found by the audit of 5.13.0: nothing painted is lost without a word | Done |
+| M207 | v5.15.0 | Creature designer: marks on the feet set the way of the steps; the ground goes by in the preview | Done |
+
+## M207 — v5.15.0: marks on the feet, in the creature designer
+
+The user (2026-12-24): "maybe make a tool that fine tune the walking animation speed by putting landmarks on the feet of species and making sure when a
+specie go forward the feet from one frame and the feet from another frame are on the same spot for the wanted feet". 5.14.0 did it for the species drawn
+by code; this is the tool for those painted by hand.
+
+- **The Feet tab**, beside the preview: take a foot (1 to 8), click where it touches the ground, frame after frame. The marks are kept with their
+  frames: undo, frames moved or deleted and saves follow. A ring shows where a foot that was down should be on the frame open.
+- **The way of a round is set from the marks**, for the walk and for the run, and the tab names the foot that slides most, in squares.
+- **The preview's ground goes by** under a creature that steps, with pegs along its feet; "Slowly" shows it frame by frame.
+- **"Start from today's look" brings the landmarks** of the game's own drawing with it.
+- For another project: `steps = walk:stride run:stride.run` in the config; without it nothing changes.
+
+Checks: `gradlew check` (94 rule tests, 13 new editor checks: the sums, the frames, the files, the window driven by clicks). The editor's own measure of the
+162 walks and runs drawn by code: no foot strays by more than 2.5% of the size, as the build says. A wolf saved with its marks, baked and read by the
+game's classes: 24 pictures, both strides. Window drawn into pictures. Not tested: with a real mouse on screen. The game is the same: no rule changed.
 
 ## M206 — v5.14.3: the editors' bugs found by the audit
 

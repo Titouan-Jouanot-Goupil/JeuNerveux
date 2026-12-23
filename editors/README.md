@@ -198,6 +198,7 @@ The tile painter's files are read again when the window comes back to the front.
 | `strip.1`, `strip.2`, ... | `walk 7 Walk`: an animation, its usual frames a second, its title. The first one shows in place of an empty one |
 | `once` | The animations that play one time, not round and round |
 | `option.1`, `option.2`, ... | `hop true A small hop at each step`: a tick saved with each painting; `stride 0 Way of a round`: a number |
+| `steps` | Optional: `walk:stride run:stride.run`: the animations of steps, each with the option (a number) for the way of a round, in sizes. Gives the Feet tab: marks on the feet, picture by picture, set that number |
 | `looks.command` | Optional: the project draws its unpainted creatures. Placeholders: `{table}` a copy of the table as it is in the editor, `{out}` the folder to fill; the creatures wanted come after it (none: all) |
 | `views` | The names of the sizes on screen, from the project's sheets (`view.<name>`) |
 | `ground.1`, ... | `grass.png Grass`: what the preview stands on |
@@ -206,7 +207,8 @@ The tile painter's files are read again when the window comes back to the front.
 | `new.empty` | The columns a new creature does not copy from the one open |
 
 A painting is two files: `<key>.png`, its square frames side by side, and `<key>.properties`: `walk = 2 4 8` says the walk is 4
-frames from frame 2, 8 a second; then the options. The sheets of `looks.command` are the same, in `{out}`, with `view.<name>` sizes and an
+frames from frame 2, 8 a second; then the options. `marks.walk = 1 0.40 0.95, 2 0.70 0.95 | 1 0.30 0.95` holds the marks on the feet, a part a frame
+between bars: the foot's number, how far across and how far down the picture. The sheets of `looks.command` are the same, in `{out}`, with `view.<name>` sizes and an
 `info` line for the Numbers tab.
 
 ### Tile

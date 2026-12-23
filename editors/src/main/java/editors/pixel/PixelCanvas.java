@@ -43,6 +43,17 @@ public final class PixelCanvas extends ZoomView {
         }
     }
 
+    /** What a click does in place of the tool in hand, until another tool is taken. */
+    public interface Placing {
+        void put(Point p);
+
+        /** The right button: takes away what was put. */
+        void take(Point p);
+
+        /** A tool is in hand again. */
+        void over();
+    }
+
     private static final Color GRID = new Color(0, 0, 0, 45), TILE_GRID = new Color(0, 0, 0, 110);
     private static final Color CHECK_A = new Color(94, 96, 104), CHECK_B = new Color(82, 84, 92), GUIDE = new Color(255, 210, 60, 150);
     private static final double SHADE = 0.12;
@@ -72,6 +83,7 @@ public final class PixelCanvas extends ZoomView {
     /** A part lifted from the picture: it follows the pointer until it is dropped. */
     private Pixels lifted;
     private Point from, last, liftedAt;
+    private Placing placing;
 
     private final Consumer<Pixels> painted;
     private final IntConsumer picked;
@@ -172,7 +184,18 @@ public final class PixelCanvas extends ZoomView {
             drop();
         }
         tool = t;
+        place(null);
         repaint();
+    }
+
+    /** The clicks go there from now on (null: to the tool in hand). */
+    public void place(Placing what) {
+        drop();
+        Placing was = placing;
+        placing = what;
+        if (was != null && was != what) {
+            was.over();
+        }
     }
 
     private Pixels.Brush brush() {
@@ -194,6 +217,14 @@ public final class PixelCanvas extends ZoomView {
 
     @Override
     protected void press(Point p, MouseEvent e) {
+        if (placing != null) {
+            if (SwingUtilities.isLeftMouseButton(e)) {
+                placing.put(p);
+            } else if (SwingUtilities.isRightMouseButton(e)) {
+                placing.take(p);
+            }
+            return;
+        }
         if (picks(e)) {
             pick(p);
             return;
@@ -222,6 +253,9 @@ public final class PixelCanvas extends ZoomView {
 
     @Override
     protected void drag(Point p, MouseEvent e) {
+        if (placing != null) {
+            return;
+        }
         if (picks(e)) {
             pick(p);
             return;
@@ -386,7 +420,7 @@ public final class PixelCanvas extends ZoomView {
             p.setStroke(new BasicStroke(one, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10, new float[]{4 * one, 4 * one}, 0));
             p.draw(selection);
         } else if (hover != null && tool != Tool.SELECT) {
-            int s = tool == Tool.FILL || tool == Tool.RECOLOUR || tool == Tool.PICK ? 1 : size;
+            int s = placing != null || tool == Tool.FILL || tool == Tool.RECOLOUR || tool == Tool.PICK ? 1 : size;
             p.setColor(Color.WHITE);
             p.drawRect(hover.x - s / 2, hover.y - s / 2, s, s);
         }

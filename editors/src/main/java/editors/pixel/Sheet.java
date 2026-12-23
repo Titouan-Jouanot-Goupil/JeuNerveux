@@ -18,12 +18,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 
 /**
  * A drawing on disk: {@code <name>.png}, its frames side by side, and {@code <name>.properties}, a line a strip:
- * {@code walk = 2 4 8} says that the walk is 4 frames from frame 2, 8 a second. Other lines are the project's own options.
+ * {@code walk = 2 4 8} says that the walk is 4 frames from frame 2, 8 a second. {@code marks.walk = 1 0.4 0.95, 2 0.7 0.95 | 1 0.3 0.95}
+ * gives the places marked on its frames, from one bar to the next. Other lines are the project's own options.
  */
 public final class Sheet {
+
+    private static final String MARKS = "marks.";
 
     private Sheet() {
     }
@@ -90,12 +95,32 @@ public final class Sheet {
                     frames.add(sheet.cut(new Rectangle((first + i) * w, 0, w, h)));
                 }
             }
-            out.add(new Drawing.Strip(s.getKey(), speed, frames));
+            out.add(new Drawing.Strip(s.getKey(), speed, frames, marks(p.getProperty(MARKS + s.getKey(), ""))));
         }
         Map<String, String> options = new LinkedHashMap<>();
-        p.stringPropertyNames().stream().sorted().filter(k -> !strips.containsKey(k) && !k.equals("width"))
+        p.stringPropertyNames().stream().sorted().filter(k -> !strips.containsKey(k) && !k.equals("width") && !k.startsWith(MARKS))
                 .forEach(k -> options.put(k, p.getProperty(k).trim()));
         return new Read(new Drawing(w, h, out), options);
+    }
+
+    private static List<Map<Integer, Drawing.Spot>> marks(String text) {
+        List<Map<Integer, Drawing.Spot>> all = new ArrayList<>();
+        for (String frame : text.split("\\|", -1)) {
+            Map<Integer, Drawing.Spot> marks = new TreeMap<>();
+            for (String mark : frame.isBlank() ? new String[0] : frame.split(",")) {
+                String[] n = mark.trim().split("\\s+");
+                marks.put(Integer.parseInt(n[0]), new Drawing.Spot(Double.parseDouble(n[1]), Double.parseDouble(n[2])));
+            }
+            all.add(marks);
+        }
+        return all;
+    }
+
+    /** The marks of a strip as {@link #marks} reads them; empty without any. */
+    private static String marks(Drawing.Strip s) {
+        return s.marks().stream().allMatch(Map::isEmpty) ? "" : s.marks().stream().map(m -> new TreeMap<>(m).entrySet().stream()
+                .map(e -> String.format(Locale.ROOT, "%d %.4f %.4f", e.getKey(), e.getValue().x(), e.getValue().y()))
+                .collect(Collectors.joining(", "))).collect(Collectors.joining(" | "));
     }
 
     /** True when both files may be written (see OpenFiles.mayWrite). */
@@ -116,6 +141,9 @@ public final class Sheet {
             if (!s.frames().isEmpty()) {
                 text.append(String.format(Locale.ROOT, "%s = %d %d %s%n", s.name(), at, s.frames().size(), number(s.speed()))
                         .replace("\r", ""));
+            }
+            if (!marks(s).isEmpty()) {
+                text.append(MARKS).append(s.name()).append(" = ").append(marks(s)).append('\n');
             }
             for (Pixels f : s.frames()) {
                 sheet = sheet.paste(f, at++ * d.w(), 0);

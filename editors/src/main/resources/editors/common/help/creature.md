@@ -37,6 +37,14 @@ Going to another creature asks about a painting not saved; numbers changed just 
 - The **Preview** plays the animation open, on a ground you choose, between two other creatures, then at every size the
   game uses. Small sizes blend the squares, as in the game.
 
+## Feet that do not slide
+- When the project has steps that follow the ground, the **Feet** tab beside the preview takes **marks on the feet**. Open the walk, take
+  **Foot 1**, then click where that foot touches the ground, frame after frame, as long as it is down. Do the same for the others.
+- A foot on the ground stays on its spot while the creature goes forward: in the picture it goes back, to the left. A **ring** shows
+  where a foot that was down should be now: paint the foot there, or put its mark right.
+- The way a round of steps covers is set **from the marks**, and the tab names the foot that slides most, in squares.
+- In the **Preview** the ground goes by, with pegs along the feet. **Slowly** shows it frame by frame: no foot may move against a peg.
+
 ## Numbers
 - Hold the pointer on a name to see what it takes. A wrong value turns red with the reason; nothing is saved until all
   are right.
