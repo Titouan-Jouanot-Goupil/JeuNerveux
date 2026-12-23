@@ -11,8 +11,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` and `master` at 5.4.32 (merged on 2026-12-22). 5.4.33 to 5.4.37 are on this PC's `phone` only: ask before the
-  push. Merge into `master` only when the user asks.
+- **Git:** GitHub has `phone` at 5.4.37 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+  user asks.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
 - **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).
 - **5.4.35:** a hero's last level is 20 (x9 power), an hour of farming at most, one level a kill at most. **It breaks the 24-hour curve**, see
