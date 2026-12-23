@@ -709,8 +709,9 @@ limits that better code allows; it never raises one.
 **The audit.** Numbers cannot judge everything, so `check` prints AUDIT DUE ten milestones after the last one (`audited-milestone` in the
 limits file). Then ask the user, and:
 
-1. Give a note out of 20 to the same ten aspects. At 5.4.30: architecture 15, code noodles 14, readability 15, duplication and dead code
-   17, bugs 15, robustness 16, tests 14, performance 18, build and repository 16, documentation 15.
+1. Give a note out of 20 to the same ten aspects. At 5.13.0 (5.4.30): architecture 15 (15), code noodles 15 (14), readability 14 (15),
+   duplication and dead code 16 (17), bugs 13 (15), robustness 15 (16), tests 13 (14), performance 18 (18), build and repository 16 (16),
+   documentation 16 (15).
 2. Measure before judging (`quality`, `tools/bench`), and have the changes since the last audit read by a reviewer who did not write them.
 3. Say why each note moved, and check each serious finding by running the game or a test. Fix nothing before the user has read it.
 4. Tighten the limits and write the new `audited-milestone`.
