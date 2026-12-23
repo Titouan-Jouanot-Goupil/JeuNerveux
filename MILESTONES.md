@@ -74,6 +74,32 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M193 | v5.5.0 | A creature designer, and creatures painted by hand | Done |
 | M194 | v5.6.0 | A tile painter, and grounds that meet in waves | Done |
 | M195 | v5.7.0 | One window for the species, and the tile painter's tiles in the map editor | Done |
+| M196 | v5.8.0 | Every species drawn again, twice as fine and in more detail | Done |
+
+## M196 — v5.8.0: every species drawn again, twice as fine and in more detail
+
+The user (2026-12-23): "Push, then rework the design if species to match the new resolution : make it more detailed for every species." (5.5.0 to
+5.7.0 were pushed first.)
+
+- **All 152 species are drawn again**, 32 squares a tile like the creature designer, 16 before: fur, wool, scales, feathers, stone and bark, light
+  from the top left, faces, paws and hooves, weapons, worn crowns and horns. Each family has its own build: a camel is no longer a tall dog, nor a
+  yeti a pear. Sizes on screen and hit boxes are the same.
+- Creatures that only looked like their body plan have a look of their own: the harpies (a bird with a face), the Storm Griffin, the Mirage Djinn,
+  the Lantern Wisp, the forest sprite, the Cinder Wraith, the ogres' tusks, the lynxes' ear tufts, the Venom Eel's fins, the Stone Ram's stone.
+  New look words in `creatures.csv`, looks only.
+- The drawing code is a package of its own (`art`, `creature`), which knows nothing of the game. How to use its words: README-LARGE.md, "Drawing a
+  species". The old drawings are gone, and with them the rest of the code of the first illustrations.
+- The atlas holds a creature once, one dot a square; the game sizes it and makes the white flash of a hit itself.
+- **Creature designer**: "Start from today's look" gives the very squares of the game; "... drawn finer" had nothing left to do and is gone.
+
+Checks: `gradlew check`: 69 rule tests (3 new: sizing, sharp edges, white flash; each seen failing on code broken on purpose) and the editors' tests.
+The build now refuses a species that shows nothing or does not move with a step: it stopped on the hedgehog, still at icon size, mended. Six seeded
+games on 5.7.0 and this version (zones 1, 4, 7 and 10, another seed, 15 minutes at x64): the same step for step, 675 fingerprints. Every species looked
+at in both frames, at its wild size and at two menu sizes. The game in a hidden window: sixteen runs, one of them from the jar, 0 exceptions, pictures in zones 1, 2, 5 and 10,
+the bestiary; the same draw calls and texture page as 5.7.0. Every picture of every species made once: 0.07 ms on average, 9.8 ms at worst; 5 texture
+pages of 16 MB when all are shown with their flash, 1 before; a zone needs 1. A colour changed in the table while the game ran: on screen after 0.5 s.
+The designer driven on a copy of the project: today's look of the fox and the dragon, then the 26 steps of 5.7.0's script.
+Not tested: the real window by hand, the frame rate without its cap (the hidden window stayed at 48 on both versions), Linux and macOS.
 
 ## M195 — v5.7.0: one window for the species, and the tile painter's tiles in the map editor
 

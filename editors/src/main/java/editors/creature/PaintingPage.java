@@ -114,8 +114,7 @@ final class PaintingPage extends JPanel {
         bar.addSeparator();
         bar.add(Desk.button("New creature", "A new creature, with the numbers of the one open to start from", this::create));
         if (looks.configured()) {
-            bar.add(Desk.button("Start from today's look", "Paints over the squares the game shows now", () -> start(false)));
-            bar.add(Desk.button("... drawn finer", "The same creature drawn again by the game with twice the squares", () -> start(true)));
+            bar.add(Desk.button("Start from today's look", "Paints over the squares the game shows now", this::startFromToday));
         }
         bar.add(Desk.button("Remove the painting", "The game draws this creature its own way again", this::unpaint));
         return bar;
@@ -361,9 +360,9 @@ final class PaintingPage extends JPanel {
         owner.say(name + " is new: paint it, set its numbers, then save");
     }
 
-    /** Paints over what the project shows today: its squares doubled, or the project's own finer drawing. */
-    void start(boolean fine) {
-        Sheet.Read r = looks.of(table.key(row), fine);
+    /** Paints over what the project shows today. */
+    void startFromToday() {
+        Sheet.Read r = looks.of(table.key(row));
         if (r == null) {
             owner.say("The game's drawing of " + table.key(row) + " is not ready");
         } else if (painter.drawing().blank() || Desk.yes(this, "Replace the painting of " + table.key(row)
@@ -477,8 +476,8 @@ final class PaintingPage extends JPanel {
 
     /** The project's drawing of a row; under its key on disk while the new one is not drawn yet. */
     private Sheet.Read look(Table.Row r) {
-        Sheet.Read now = looks.of(table.key(r), false);
-        return now != null || paintings.key(r) == null ? now : looks.of(paintings.key(r), false);
+        Sheet.Read now = looks.of(table.key(r));
+        return now != null || paintings.key(r) == null ? now : looks.of(paintings.key(r));
     }
 
     private void said() {

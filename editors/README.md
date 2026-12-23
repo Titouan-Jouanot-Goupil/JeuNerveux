@@ -206,8 +206,8 @@ The tile painter's files are read again when the window comes back to the front.
 | `new.empty` | The columns a new creature does not copy from the one open |
 
 A painting is two files: `<key>.png`, its square frames side by side, and `<key>.properties`: `walk = 2 4 8` says the walk is 4
-frames from frame 2, 8 a second; then the options. The sheets of `looks.command` are the same, in `{out}/exact` (the very squares
-the project shows) and `{out}/fine` (drawn with the editor's squares), with `view.<name>` sizes and an `info` line for the Numbers tab.
+frames from frame 2, 8 a second; then the options. The sheets of `looks.command` are the same, in `{out}`, with `view.<name>` sizes and an
+`info` line for the Numbers tab.
 
 ### Tile
 

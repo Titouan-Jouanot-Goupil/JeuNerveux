@@ -30,7 +30,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`; pixel font Press Start 2P (FreeType) |
-| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 4 pages of 1024 x 1024 |
+| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 5 pages of 1024 x 1024 |
 | Music | A chiptune composed in code (`Chiptune`) |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.7.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.8.0.jar
 ```
 
 ### Launch options
@@ -188,7 +188,8 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 
 - **152 species**, one line each in `creatures.csv` (zones, role, behavior, body plan, size, colors, look features, pack size,
   spawn weight, escort, summons, corrections): 93 regular (7 to 10 a zone), 30 elites (3 a zone), 18 mini bosses (2 a zone but the
-  last), 10 zone bosses and a legend, the Ashborn Phoenix. How to add one: [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md).
+  last), 10 zone bosses and a legend, the Ashborn Phoenix. How to add one: [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md); how it
+  is drawn: "Drawing a species" below.
 - **Behaviors**, kept when tamed: *ranged* (shoots where the target is heading, steps back), *flyer* (crosses water, bog and
   lava), *charger* (dash for x1.6 damage), *healer* (the most wounded ally), *exploder* (fuse then blast; wild ones die in it,
   tamed ones recharge), *splitter* (two smaller copies on death), *summoner* (calls helpers; tamed summons last 18 s), *venom*
@@ -381,7 +382,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.7.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.8.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -422,8 +423,10 @@ deleted and the build fails.
 - **New tiles** (`tile.TileFile`): `new.*` lines of `tiles.properties`, ids from 41. `world.WorldShares` gives each its percent of a zone in
   place of tiles of the same kind, after everything else is placed: walking, roads, gates and bosses stay, and so do the saves. Without
   a `zone.*` line the island is the same to the byte.
-- Every picture comes from the sprite atlas baked at build time, small and enlarged 3 times by the graphics card. libGDX draws a
-  whole frame, HUD included, in about 5 draw calls.
+- Every picture comes from the sprite atlas baked at build time. A creature is stored with one dot a square (32 squares a tile) and
+  brought to its size on screen when first shown (`core.Pixels.sized`, 0.07 ms on average); the white flash of a hit is made from the same
+  picture. The shaman and the merchant birds are blocks of 3 x 3 dots, enlarged by the graphics card. libGDX draws a whole frame, HUD
+  included, in about 5 draw calls.
 - The game runs in fixed steps of 1/60 s; with a seed a run replays exactly at any speed.
 - Fullscreen: the frame is drawn at 768 x 576, then scaled to the screen with black bars (sharp at a whole scale, smoothed
   otherwise).
@@ -527,7 +530,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.7.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.8.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -535,7 +538,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.7.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.8.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -558,7 +561,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 
 | Tool | Purpose |
 |---|---|
-| `tools.SpriteSheet <out.png> [frame]` | Every creature on one picture |
+| `tools.SpriteSheet <out.png> [zoom] [biggest size in tiles]` | Every species drawn by code on one picture, its two frames side by side |
 | `tools.CreatureLooks <folder> [ids]` | The creatures as drawn by code, as sheets the creature designer opens |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws a 10-zone world picture |
 | `tools.TileGenerator <tiles dir>` | Draws the generated tiles again |
@@ -591,11 +594,41 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.7.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.8.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
   speed and logs the time spent in each zone.
+
+## Drawing a species
+
+A species nobody painted is drawn by the module `art`, package `creature`, from its line of `creatures.csv`: the body plan, the four
+colours, the tint and the look words. The package knows neither the game nor its species: `Creatures.draw(Look, squares)` gives a picture of
+any size, at rest or in mid-step. A build fails on a species that shows nothing or does not move with a step.
+
+| Classes | Draw |
+|---|---|
+| `Plate`, `Skin`, `Grain`, `Shapes`, `Tones` | The tools: rounded parts lit from the top left, their grain (fur, wool, scales, feathers, stone, bark...), outline, lights |
+| `Coat`, `Wings`, `Gear` | What several families wear: eyes, horns, antlers, spines, flames, patterns, crowns; wings; weapons and shields |
+| `Beasts` | Four-legged ones, sent to `Paws`, `Hooves`, `Low`, `Scaly` or `Giants` |
+| `Birds`, `Bugs`, `Crawlers`, `Serpents`, `Slimes`, `Spirits`, `Dragons`, `Fabled` | One family each |
+| `Folk`, `Brutes`, `Sprouts` | On two legs: goblins and people; trolls, giants and golems; mushrooms and cacti |
+
+Look words by body (`features` in `creatures.csv`, separated by spaces):
+
+| Body | Words |
+|---|---|
+| `quadruped` | `ears_pointy`, `ears_round`, `ears_big`, `ears_flop`, `ears_long`, `tufts`; `tail_bushy`, `tail_thin`, `tail_up`, `tail_short`, `tail_puff`, `tail_long`; `snout_long`, `short_legs`, `long_legs`, `socks`, `claws`, `sitting`; `antlers`, `horns`, `tusks`, `trunk`, `hump`, `beard`, `mane`; `fur`, `scales`, `stone`, `spikes`, `stripe`, `stripe_head`, `spots` |
+| `bird` | `small`, `long_beak`, `hooked_beak`, `long_legs`, `big_eyes`, `crest`, `bald`, `white_head`; another animal: `bat`, `penguin`, `harpy`, `griffin` |
+| `insect`, `spider`, `scorpion` | `wings_bug`, `stinger`, `stripes`, `shell`, `horn`, `crystals` |
+| `serpent` | `worm`, `multi`, `rattle`, `fins`, `horns`, `crystals`, `ice` |
+| `slime`, `hopper` | `eyes`, `spots`, `crystals`, `mushroom_cap` |
+| `biped` | `golem`, `mushroom_cap`, `spikes` (a cactus), `fur`, `tusks`, `ice`; `ears_pointy`, `scales`, `tail`, `horns`, `hat`, `hood`; `club`, `spear`, `bow`, `staff`, `bomb`, `shield` |
+| `wisp` | `flower`, `lantern`, `djinn`, `hood`, `dust`, `ice` |
+| `drake`, `dragon` | `horns`, `spikes`, `small` |
+| most of them | `crown`, `glow`, `glow_eyes`, `fire` |
+
+**`fire`, `venom`, `multi`, `slow` and `fast` also change how the species fights or walks.** The others are looks only.
 
 ## Quality
 
@@ -626,7 +659,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.7.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.8.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

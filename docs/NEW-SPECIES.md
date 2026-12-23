@@ -10,7 +10,7 @@ Rules used:
 - Stats come from the new ladder (kind and zone), not from the look.
 - 3 are kept: they are already species of their own (Bog Hydra, Ice Wyrm, Ember Dragon).
 
-New drawing parts (PixelSprites): 3 bodies (mantis, crab, theropod) and 12 features (shell on four-legged bodies,
+New drawing parts (module `art`, package `creature`): 3 bodies (mantis, crab, theropod) and 12 features (shell on four-legged bodies,
 straw, branches, wings, tail_club, scorp_tail, cloud, lure, legs, tentacles, mandibles, snail_shell).
 
 | Zone | Kind | Today | New species | Look (body, features, colours) | Style, escort |

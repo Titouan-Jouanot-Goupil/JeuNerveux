@@ -1,9 +1,8 @@
 package com.example.app.tools;
 
-import com.example.app.core.Art;
 import com.example.app.core.Text;
 import com.example.app.game.AnimalType;
-import com.example.app.game.Assets;
+import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -20,9 +19,8 @@ import java.util.Locale;
 
 /**
  * The creatures as the sprite makers draw them, for the creature designer: {@code CreatureLooks <folder> [ids]} writes, for each
- * species of {@code -Djn.creatures} (all of them without ids), a sheet like a painted creature's in {@code exact} (the very
- * squares the game shows) and in {@code fine} (drawn again with {@value #SQUARES} squares a tile, as the designer paints). The
- * text beside the picture also says the size of each use on screen and the creature's strength.
+ * species of {@code -Djn.creatures} (all of them without ids), a sheet like a painted creature's, {@value #SQUARES} squares a
+ * tile as the designer paints. The text beside the picture also says the size of each use on screen and the creature's strength.
  */
 public final class CreatureLooks {
 
@@ -49,9 +47,7 @@ public final class CreatureLooks {
         Path out = Path.of(args[0]);
         for (AnimalType t : all) {
             if (only.isEmpty() || only.contains(t.id)) {
-                int wild = size(t, t.size);
-                write(out.resolve("exact"), t, AtlasBake.canvas(wild));
-                write(out.resolve("fine"), t, Math.max(8, 2 * (int) Math.round(t.size * SQUARES / 2)));
+                write(out, t, Math.max(8, 2 * (int) Math.round(t.size * SQUARES / 2)));
             }
         }
     }
@@ -69,8 +65,7 @@ public final class CreatureLooks {
         BufferedImage sheet = new BufferedImage(2 * squares, squares, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = sheet.createGraphics();
         for (int frame = 0; frame < 2; frame++) {
-            // The makers enlarge their squares three times: back to one dot a square
-            g.drawImage(Assets.animal(t, false, Art.V_NORMAL, 3 * squares, frame), frame * squares, 0, squares, squares, null);
+            g.drawImage(CreatureArt.draw(t, squares, frame), frame * squares, 0, null);
         }
         g.dispose();
         ImageIO.write(sheet, "png", folder.resolve(t.id + ".png").toFile());

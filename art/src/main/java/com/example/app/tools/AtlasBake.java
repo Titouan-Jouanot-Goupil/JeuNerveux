@@ -2,12 +2,13 @@ package com.example.app.tools;
 
 import com.example.app.core.Art;
 import com.example.app.game.AnimalType;
-import com.example.app.game.Assets;
 import com.example.app.game.Behaviors;
 import com.example.app.game.CampHutRenderer;
+import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Merchants;
 import com.example.app.game.PaintedCreature;
+import com.example.app.game.PixelSprites;
 import com.example.app.game.SkyArt;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
@@ -29,13 +30,13 @@ import java.util.TreeSet;
 
 /**
  * The game's sprite atlas, baked at build time: the sprite makers draw every picture the game can ask for (creatures at each
- * size their data gives, the shaman, the merchant birds, the phoenix, the camp hut, the tiles) and each one is stored at its
- * own pixel size: the makers draw on a small canvas and enlarge it 3 times with nearest neighbour, so the atlas keeps the small
- * canvas and the graphics card enlarges it (the same pixels, 9 times less memory). Run by desktop-gdx's {@code bakeAtlas} task:
+ * size their data gives, the shaman, the merchant birds, the phoenix, the camp hut, the tiles) and each one is stored with one dot
+ * a square: the game brings a creature to its size on screen when it first shows it, and the graphics card enlarges the pictures
+ * made of blocks of 3 x 3 dots (the shaman, the birds). Run by desktop-gdx's {@code bakeAtlas} task:
  * {@code AtlasBake <folder>} writes {@code <folder>/atlas/sprites.txt} (one picture a line: key, page, x, y, width, height,
  * scale), {@code motions.txt} (the painted creatures), {@code tiles.txt} (how the tiles show and meet) and
  * {@code sprites<N>.png}. Facing left is the picture mirrored (checked here); the build fails on any picture
- * the atlas could not give back exactly.
+ * the atlas could not give back exactly, and on a species that shows nothing or does not move.
  */
 public final class AtlasBake {
     /** Page size of the atlas files (the game packs the pictures it uses into its own texture pages). */
@@ -82,7 +83,7 @@ public final class AtlasBake {
         bake.write(Path.of(args[0], "atlas"));
     }
 
-    /** The makers' canvas for a creature of px pixels (PixelSprites.animal). */
+    /** A creature of px pixels in blocks of 3 dots: the size its pictures are named by; one drawn by code has twice as many squares. */
     static int canvas(int px) {
         return Math.max(8, Math.round(px / 3f));
     }
@@ -130,54 +131,47 @@ public final class AtlasBake {
             all.addAll(icon);
             PaintedCreature painted = PaintedCreature.of(t.id);
             if (painted != null) {
-                painted(t, painted, unit, all);
+                painted(t, painted, all);
                 continue;
             }
             for (int c : all) {
-                for (int frame = 0; frame < 2; frame++) {
-                    animal(t, Art.V_NORMAL, c, frame);
-                    if (unit.contains(c)) {
-                        animal(t, Art.V_FLASH, c, frame);
-                    }
-                }
+                drawn(t, c);
             }
         }
     }
 
+    /** A creature drawn by code: its two pictures at one size, refused when they show nothing or do not move. */
+    private void drawn(AnimalType t, int c) {
+        BufferedImage rest = CreatureArt.draw(t, 2 * c, 0), step = CreatureArt.draw(t, 2 * c, 1);
+        int painted = 0, moved = 0;
+        for (int y = 0; y < 2 * c; y++) {
+            for (int x = 0; x < 2 * c; x++) {
+                painted += rest.getRGB(x, y) >>> 24 == 255 ? 1 : 0;
+                moved += rest.getRGB(x, y) != step.getRGB(x, y) ? 1 : 0;
+            }
+        }
+        if (painted < c * c / 3 || moved == 0) {
+            throw new IllegalStateException(t.id + " at " + 2 * c + " squares: " + painted + " painted, " + moved + " moving with a step");
+        }
+        add("a|" + t.id + "|" + c + "|0", rest, null, 1);
+        add("a|" + t.id + "|" + c + "|1", step, null, 1);
+    }
+
     /** A creature painted by hand: each of its pictures at each size, dot by dot, and how they follow each other. */
-    private void painted(AnimalType t, PaintedCreature p, Set<Integer> unit, Set<Integer> all) {
+    private void painted(AnimalType t, PaintedCreature p, Set<Integer> all) {
         for (int c : all) {
             for (int i = 0; i < p.pictures; i++) {
-                BufferedImage image = p.picture(i, 3 * c);
-                add("a|" + t.id + "|" + Art.V_NORMAL + "|" + c + "|" + i, image, Assets.flipped(image), 1);
-                if (unit.contains(c)) {
-                    BufferedImage flash = Assets.flash(image);
-                    add("a|" + t.id + "|" + Art.V_FLASH + "|" + c + "|" + i, flash, Assets.flipped(flash), 1);
-                }
+                add("a|" + t.id + "|" + c + "|" + i, p.picture(i, 3 * c), null, 1);
             }
         }
         p.text().forEach((k, v) -> motions.append(t.id).append(" ").append(k).append(" ").append(v).append("\n"));
     }
 
-    private void animal(AnimalType t, int variant, int c, int frame) {
-        BufferedImage right = Assets.animal(t, false, variant, 3 * c, frame);
-        BufferedImage left = Assets.animal(t, true, variant, 3 * c, frame);
-        if (right.getWidth() != 3 * c || right.getHeight() != 3 * c) {
-            throw new IllegalStateException(t.id + " at canvas " + c + ": " + right.getWidth() + "x" + right.getHeight());
-        }
-        add("a|" + t.id + "|" + variant + "|" + c + "|" + frame, right, left, 3);
-    }
-
-    /** The shaman (the player and the rival shamans): walk frames and attack, flashing or not. */
+    /** The shaman (the player and the rival shamans): walk frames and attack. */
     private void shaman() {
         int px = (int) Math.round(SHAMAN * TS);
-        int c = shamanCanvas(px);
-        String[] right = {"right1", "right2", "attack_right"}, left = {"left1", "left2", "attack_left"},
-                name = {"walk0", "walk1", "attack"};
-        for (int i = 0; i < right.length; i++) {
-            for (boolean flash : new boolean[]{false, true}) {
-                add("p|" + name[i] + "|" + c + "|" + flash, Assets.player(right[i], px, flash), Assets.player(left[i], px, flash), 3);
-            }
+        for (String frame : new String[]{"walk0", "walk1", "attack"}) {
+            add("p|" + frame + "|" + shamanCanvas(px), PixelSprites.shaman(frame, px), null, 3);
         }
     }
 

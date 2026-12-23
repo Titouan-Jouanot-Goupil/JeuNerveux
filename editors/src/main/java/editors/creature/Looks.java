@@ -16,8 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The creatures as the project draws them when nobody painted them, made by the project's own command ({@code looks.command}): it
  * gets the table as it is in the editor ({@code {table}}), a folder to fill ({@code {out}}) and the creatures wanted ({@code
- * {keys}}, all of them when empty). It writes a {@link Sheet} for each one in {@code exact} (the very squares the project shows)
- * and in {@code fine} (drawn again with more squares).
+ * {keys}}, all of them when empty). It writes a {@link Sheet} for each one.
  */
 final class Looks {
 
@@ -62,23 +61,18 @@ final class Looks {
         if (keys.isEmpty()) {
             read.clear();
         }
-        keys.forEach(k -> {
-            read.remove("exact/" + k);
-            read.remove("fine/" + k);
-        });
+        keys.forEach(read::remove);
         return null;
     }
 
     /** The project's drawing of a creature, or null when it has none (yet). */
-    Sheet.Read of(String key, boolean fine) {
-        String at = (fine ? "fine/" : "exact/") + key;
-        return read.computeIfAbsent(at, k -> {
-            Path dir = folder.resolve(fine ? "fine" : "exact");
-            if (!Sheet.exists(dir, key)) {
+    Sheet.Read of(String key) {
+        return read.computeIfAbsent(key, k -> {
+            if (!Sheet.exists(folder, k)) {
                 return null;
             }
             try {
-                return Sheet.read(dir, key, strips);
+                return Sheet.read(folder, k, strips);
             } catch (IOException | RuntimeException e) {
                 return null;
             }

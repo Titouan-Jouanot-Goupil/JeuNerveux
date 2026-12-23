@@ -8,8 +8,7 @@ import java.util.Map;
 
 /**
  * A creature painted by hand ({@code entities/painted/<id>}, a {@link Painting}); its text says how its pictures follow each
- * other ({@link Motion}). Its squares are finer than the makers', so each picture is brought to the creature's size on screen dot
- * by dot, not in blocks of three.
+ * other ({@link Motion}). Each picture is brought to the creature's size on screen dot by dot.
  */
 public final class PaintedCreature {
 

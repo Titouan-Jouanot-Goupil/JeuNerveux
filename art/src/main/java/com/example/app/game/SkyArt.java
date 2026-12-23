@@ -60,7 +60,7 @@ public final class SkyArt {
         BufferedImage img = CACHE.get(key);
         if (img == null) {
             if (left) {
-                img = Assets.flipped(get(what, flock, frame, false));
+                img = PixelSprites.flipped(get(what, flock, frame, false));
             } else {
                 int c = what.equals("f") ? FLY_CANVAS[flock] : GROUND_CANVAS[flock];
                 BufferedImage small = new BufferedImage(c, c, BufferedImage.TYPE_INT_ARGB);
@@ -94,7 +94,7 @@ public final class SkyArt {
         BufferedImage img = CACHE.get(key);
         if (img == null) {
             if (left) {
-                img = Assets.flipped(phoenix(frame, false));
+                img = PixelSprites.flipped(phoenix(frame, false));
             } else {
                 int c = PHOENIX_CANVAS;
                 BufferedImage small = new BufferedImage(c, c, BufferedImage.TYPE_INT_ARGB);

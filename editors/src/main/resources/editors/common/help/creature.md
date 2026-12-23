@@ -10,8 +10,7 @@ the right shows it **moving** and its **numbers**. A creature nobody painted kee
 Going to another creature asks about a painting not saved; numbers changed just wait for the next save.
 
 ## Start
-- **Start from today's look** puts the squares the game shows now on the canvas, to paint over. **... drawn finer** asks
-  the game to draw the same creature with all the squares you have.
+- **Start from today's look** puts the creature as the game draws it now on the canvas, to paint over.
 - Or paint on an empty canvas. **New creature** makes another one, with the numbers of the creature open.
 
 ## Paint

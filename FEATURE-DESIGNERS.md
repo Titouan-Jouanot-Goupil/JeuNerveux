@@ -17,8 +17,11 @@ the game; moving tiles (water, lava, bog); new tiles on the island without code.
 creature editor », then « Merge them and fix the tile map gap »): painting, table of all species, spawn numbers and check in the creature designer;
 the tile map editor shows the painted and the new tiles.
 
+**The species drawn again** (asked the same day: « rework the design if species to match the new resolution : make it more detailed for every
+species »): the 152 species drawn by code at 32 squares a tile, each with more detail. Same sizes on screen, same fights.
+
 Done when: both editors open, paint, save; the game draws what they save (live in the debug game, and in the built jar); gameplay identical
-(`same.sh`); unpainted creatures identical to the pixel; frame rate not lower in a way that can be told from luck.
+(`same.sh`); frame rate not lower in a way that can be told from luck.
 
 ## Design
 - `editors.pixel`: the shared part. `Pixels` (one picture, ARGB, pure operations), `Drawing` (frames by animation, immutable, undo = the states
@@ -47,6 +50,14 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **`Paintings` holds the key each row had on disk**: a rename or a deletion moves the files at the save only, so Revert brings everything back.
 - **The painting's keys bound to its page, not to the window**: Swing leaves them asleep on the other tabs (Delete in the table must not wipe a
   painting).
+- **A small drawing engine for the species** (`art`, package `creature`): a part is a shape with a height, so light, shade and outline come by
+  themselves; the grain (fur, scales, feathers, stone) moves the tone of a square by one step. 20 small family classes instead of one big one.
+- **Each part drawn from its share of the picture, small details from a least number of squares** (`Plate.least`): one drawing for icons of 16
+  squares and bosses of 150.
+- **One picture a size in the atlas, at its squares**: the game sizes it dot by dot and makes the white flash itself. 2 675 pictures, 5 pages, the jar
+  0.65 MB bigger; 0.07 ms a picture on average, 9 ms at worst. All species at all sizes with their flash: 5 texture pages of 16 MB (1 before);
+  a zone: 1.
+- **The build refuses a species that does not move**: it found the hedgehog, still at icon size.
 - **`painted` optional in the config**: the same window opens any table of any project, as the table editor did.
 - **A tile a map still holds cannot be deleted**: the game refuses a map with an unknown tile, and would not start on the title's.
 
@@ -54,16 +65,22 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - Corners smoothed as a circle (smoothstep): slanted shores looked like stairs. 30% of it is enough.
 - Waves of 18% of a tile, or with many small ripples: specks and thin arms. 12% looks natural.
 - Borders kept by name in a map: the ground took 3 times as long to draw. Arrays by id: 0.02 ms more a frame than plain squares.
+- Halos as discs, or cut by the picture's edge: a light that follows the outline and fades towards the edge.
+- Scales and feathers as square blocks on big creatures: bricks. Rounded from 90 squares.
+- A small spider with its eight legs, or legs hanging in front: a tangle, then an elephant. Four legs, knees above the back.
+- A dog's head high on a thin neck: a llama. Lower, thicker neck, shorter snout.
 - Colours of the world's own atlas scale (blocks of 3 dots): 32 squares do not fall on 48 dots; hence the dot by dot bake.
 
 ## Untested ideas
 - A frame buffer twice as large, so that a square is a whole number of screen dots.
-- The white flash made when drawing, not baked: a painted dragon of 14 pictures takes 9 times the atlas of a drawn one; if all 152 species were painted
-  with a dozen pictures each, about 130 MB of memory.
+- A painted creature is stored at its size on screen, 2.25 times the dots of its squares: stored at its squares too, if many are painted.
+- More than two pictures for the walk of the species drawn by code.
 
 ## Current state
 - 5.5.0: the creature designer, painted creatures in the game, live saves.
 - 5.6.0: soft edges on all ground, moving water, lava and bog, and the tile painter (`:editors:tiles`) with looks, borders, shores, new tiles.
 - 5.7.0: the balance editor is part of the creature designer (`:editors:balance` opens it on its table); the tile map editor reads the tile
   painter's files, again each time its window comes to the front.
+- 5.8.0: the 152 species drawn again at 32 squares a tile; the designer's two "today's look" buttons are one. Left at 16: the shaman (`PixelSprites`),
+  the merchant birds and the phoenix in flight (`SkyArt`).
 - Neither editor was tried by the user yet.

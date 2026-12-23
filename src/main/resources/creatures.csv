@@ -34,7 +34,7 @@ beetle,Beetle,0|1,tank,melee,insect,0.7,3E5A8A,6A8AC0,1E2A4A,A0C0F0,horn shell,f
 mole,Mole,0,brute,melee,quadruped,0.85,4A3E36,7A6A5E,2A221E,E8A0A0,short_legs snout_long claws,false,1-8,5,,,,0.949,0.949
 fox,Fox,1,skirmisher,melee,quadruped,1.0,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks,true,3-9,3,,,,1,1
 owl,Owl,1,flyer,flyer,bird,0.8,8A6E50,D8C8A8,4A3A2A,F0D040,crest big_eyes,true,3-9,2,,,,1.03,1.03
-sprite,Forest Sprite,1,support,healer,wisp,0.7,A0F0A0,E8FFE8,50A050,FFFFFF,glow,false,4-10,1,,,,0.696,0.696
+sprite,Forest Sprite,1,support,healer,wisp,0.7,A0F0A0,E8FFE8,50A050,FFFFFF,glow flower,false,4-10,1,,,,0.696,0.696
 goblin_archer,Goblin Archer,1|4,ranged,ranged,biped,0.9,6A9A40,A8D070,3A5A20,8A5A30,bow hood ears_pointy,true,3-8,2,,,,0.938,0.938
 wildcat,Wildcat,1,assassin,melee,quadruped,1.0,9A9AA6,E6E6EE,5E5E6A,E8A0A0,ears_pointy tail_up stripe,true,4-10,2,,,,1.16,1.16
 badger,Badger,1,tank,melee,quadruped,1.0,3A3A3E,E8E8E8,1A1A1E,FFFFFF,ears_round stripe_head short_legs claws,false,4-10,2,,,,0.778,0.778
@@ -72,7 +72,7 @@ bison,Bison,4,tank,charger,quadruped,1.5,5A3E2A,8A6A4A,2A1E14,E8E0D0,horns mane 
 ram,Ram,4|5,brute,charger,quadruped,1.15,E8E0D0,FFFFFF,8A8070,8A6A40,horns fur ears_flop tail_short,true,1-10,2,,,,0.88,0.88
 rock_golem,Rock Golem,4|5,tank,melee,biped,1.4,8A6A5A,B89A8A,4A3A30,F0A040,golem glow_eyes,false,1-10,1,,,,0.77,0.77
 wolf,Wolf,5,skirmisher,melee,quadruped,1.1,8C8C96,DCDCE2,55555E,2A2A30,ears_pointy tail_bushy snout_long stripe,true,1-10,3,,,,1,1
-harpy,Harpy,5,ranged,ranged,bird,1.0,8A6A8A,D8B8D8,4A2A4A,F0D060,crest,true,1-10,2,,,,0.938,0.938
+harpy,Harpy,5,ranged,ranged,bird,1.0,8A6A8A,D8B8D8,4A2A4A,F0D060,crest harpy,true,1-10,2,,,,0.938,0.938
 mountain_goat,Mountain Goat,5,brute,charger,quadruped,1.0,D8D0C0,FFFFFF,8A8070,6A5A40,horns beard tail_short,false,1-10,2,,,,0.882,0.882
 mountain_dog,Mountain Dog,5,brute,melee,quadruped,1.1,B07A44,F0D8B0,7A5028,2A2018,ears_flop tail_up fur,true,1-10,2,,,,0.949,0.949
 bear,Bear,5,tank,melee,quadruped,1.8,6B4A30,9A7A58,45301E,B89A78,ears_round tail_short,true,1-10,1,,,,0.777,0.777
@@ -120,30 +120,30 @@ obsidian_knight,Obsidian Knight,9,tank,melee,biped,1.4,2A2A3A,6A5E8A,10101A,FF40
 # (ELITE_TANK), then fix_wild. Always tamed when killed; hero after 3 kills.
 thornback_hare,Thornback Hare,0,skirmisher,melee,quadruped,1.0,A88050,E8D4A8,6A4A28,5A8A3A,ears_long tail_puff spikes,true,1-1,1,,,,1.08,1.08,elite
 hornet_queen,Hornet Queen,0,flyer,flyer,insect,0.8,D89818,FFE070,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,,,,1.13,1.13,elite
-meadow_lynx,Meadow Lynx,0,assassin,melee,quadruped,1.0,C8A060,F4E4C0,8A6A38,2A2018,ears_pointy tail_up spots,true,1-1,1,,,,0.949,0.949,elite
+meadow_lynx,Meadow Lynx,0,assassin,melee,quadruped,1.0,C8A060,F4E4C0,8A6A38,2A2018,ears_pointy tail_up tufts spots,true,1-1,1,,,,0.949,0.949,elite
 thorn_wolf,Thorn Wolf,1,skirmisher,melee,quadruped,1.15,4E5E3A,8A9A6A,2A3420,C04040,ears_pointy tail_bushy snout_long spikes glow_eyes,true,1-1,1,,,,1.2,1.2,elite
 shadow_owl,Shadow Owl,1,flyer,flyer,bird,0.95,3A2E4A,7A6A90,1A1424,F0D040,crest big_eyes glow_eyes,true,1-1,1,,,,1.11,1.11,elite
 bark_golem,Bark Golem,1,tank,melee,biped,1.5,6A4A2A,9A7A50,3A2614,7AC050,golem flower,true,1-1,1,,,,0.505,0.505,elite
-venom_eel,Venom Eel,2,assassin,melee,serpent,1.0,2A6A6A,7AC0B0,143A3A,F0E040,venom spots,true,1-1,1,,,,1.62,1.62,elite
+venom_eel,Venom Eel,2,assassin,melee,serpent,1.0,2A6A6A,7AC0B0,143A3A,F0E040,venom spots fins,true,1-1,1,,,,1.62,1.62,elite
 gloom_moth,Gloom Moth,2,flyer,flyer,insect,0.9,6A5A7A,B0A0C0,3A2E44,E0F070,wings_bug glow,true,1-1,1,,,,1.05,1.05,elite
 snapjaw_turtle,Snapjaw Turtle,2,tank,melee,quadruped,1.3,5A6A30,9AA860,30381A,D0C080,short_legs snout_long hump scales,true,1-1,1,,,,0.447,0.447,elite
-mirage_djinn,Mirage Djinn,3,ranged,ranged,wisp,1.0,70C0E8,E8F8FF,3A7AA8,F0C040,glow,true,1-1,1,,,,1.44,1.44,elite
+mirage_djinn,Mirage Djinn,3,ranged,ranged,wisp,1.0,70C0E8,E8F8FF,3A7AA8,F0C040,glow djinn,true,1-1,1,,,,1.44,1.44,elite
 sun_scarab,Sun Scarab,3,tank,melee,insect,1.0,D8A020,FFE080,7A5208,40C0C0,horn shell glow,true,1-1,1,,,,0.571,0.571,elite
 dune_stalker,Dune Stalker,3,assassin,melee,quadruped,1.3,D0A060,F4DCB0,8A6430,6A3A1A,ears_round mane tail_thin,true,1-1,1,,,,1.13,1.13,elite
 copperback_lizard,Copperback Lizard,4,skirmisher,melee,quadruped,1.1,B86A30,E8A870,6A3818,40A0A0,short_legs tail_long scales spikes,true,1-1,1,,,,1.37,1.37,elite
 thunder_hawk,Thunder Hawk,4,flyer,flyer,bird,1.0,4A5A7A,C0D0E8,2A3248,F0E040,hooked_beak crest,true,1-1,1,,,,1.16,1.16,elite
-cliff_ogre,Cliff Ogre,4,brute,melee,biped,1.6,B07A50,E0B088,6A4428,6A6A6A,club,true,1-1,1,,,,0.731,0.731,elite
+cliff_ogre,Cliff Ogre,4,brute,melee,biped,1.6,B07A50,E0B088,6A4428,6A6A6A,club tusks,true,1-1,1,,,,0.731,0.731,elite
 wind_spirit,Wind Spirit,5,ranged,ranged,wisp,0.9,D0E8F0,FFFFFF,8AA8B8,7AD0F0,dust glow,true,1-1,1,,,,2.29,2.29,elite
-storm_griffin,Storm Griffin,5,flyer,flyer,bird,1.3,B08A40,F0E0B0,6A5020,F0F0F0,hooked_beak white_head crest,true,1-1,1,,,,2.02,2.02,elite
+storm_griffin,Storm Griffin,5,flyer,flyer,bird,1.3,B08A40,F0E0B0,6A5020,F0F0F0,hooked_beak white_head crest griffin,true,1-1,1,,,,2.02,2.02,elite
 rockhide_yak,Rockhide Yak,5,tank,charger,quadruped,1.6,4A3A2E,7A6A5A,2A2018,D8D0C0,horns fur hump tail_short,true,1-1,1,,,,0.853,0.853,elite
 ice_serpent,Ice Serpent,6,assassin,melee,serpent,1.1,A0D8F0,F0FAFF,5A90B0,FFFFFF,ice crystals venom,true,1-1,1,,,,2.08,2.08,elite
 aurora_stag,Aurora Stag,6,brute,charger,quadruped,1.5,E8F0F8,FFFFFF,90A8C0,70F0C0,antlers glow long_legs neck_long,true,1-1,1,,,,1.17,1.17,elite
 frost_giant,Frost Giant,6,tank,melee,biped,1.8,90B8D8,E0F0FF,4A6A8A,FFFFFF,fur club ice,true,1-1,1,,,,0.603,0.603,elite
-lantern_wisp,Lantern Wisp,7,support,healer,wisp,0.8,F0E070,FFFFD0,A09030,7AF0A0,glow,false,1-1,1,,,,0.656,0.656,elite
+lantern_wisp,Lantern Wisp,7,support,healer,wisp,0.8,F0E070,FFFFD0,A09030,7AF0A0,glow lantern,false,1-1,1,,,,0.656,0.656,elite
 amethyst_spider,Amethyst Spider,7,assassin,melee,spider,1.2,7A4AB0,C8A0F0,3A2060,FFFFFF,crystals venom glow,true,1-1,1,,,,2.36,2.36,elite
 cave_basilisk,Cave Basilisk,7,brute,melee,quadruped,1.4,5A6A50,9AA88A,2E3828,F0E040,short_legs tail_long scales glow_eyes,true,1-1,1,,,,1.27,1.27,elite
-cinder_wraith,Cinder Wraith,8,ranged,ranged,wisp,1.0,8A2010,E06030,400808,FFD060,fire glow,true,1-1,1,,,,2.11,2.11,elite
-ember_lynx,Ember Lynx,8,assassin,melee,quadruped,1.15,E07020,FFB060,7A3008,1A1010,ears_pointy tail_up spots fire,true,1-1,1,,,,2.42,2.42,elite
+cinder_wraith,Cinder Wraith,8,ranged,ranged,wisp,1.0,8A2010,E06030,400808,FFD060,fire glow hood,true,1-1,1,,,,2.11,2.11,elite
+ember_lynx,Ember Lynx,8,assassin,melee,quadruped,1.15,E07020,FFB060,7A3008,1A1010,ears_pointy tail_up tufts spots fire,true,1-1,1,,,,2.42,2.42,elite
 slag_brute,Slag Brute,8,brute,melee,biped,1.7,4A4040,7A6A6A,201818,FF7020,golem club fire,true,1-1,1,,,,1.11,1.11,elite
 dragon_priest,Dragon Priest,9,support,healer,biped,0.95,8A1A1A,D06040,400808,FFD060,staff horns tail hood,false,1-1,1,,,,1.32,1.32,elite
 lava_drake,Lava Drake,9,flyer,flyer,drake,1.4,E05010,FFA040,7A2008,FFE080,horns spikes fire,true,1-1,1,,,,3.6,3.6,elite
@@ -156,13 +156,13 @@ old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFF
 hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.341,0.593,miniboss,,0.63
 elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs neck_long,true,1-1,1,stag,,,0.561,0.859,miniboss,,0.57
 goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.514,0.798,miniboss,,0.53
-mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur,true,1-1,1,lizardman,,,0.617,0.507,miniboss,,0.43
+mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur tusks,true,1-1,1,lizardman,,,0.617,0.507,miniboss,,0.43
 leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.482,0.502,miniboss,,0.48
 bandit_king,Bandit King,3,boss,summoner,biped,1.6,B89058,F0D8A8,5A4428,D0A020,hood bow,true,1-1,1,sand_bandit,sand_bandit,,0.777,0.655,miniboss,,0.45
 sandstorm_scorpion,Sandstorm Scorpion,3,boss,melee,scorpion,2.0,B08038,E8C880,6A4818,E04040,venom,true,1-1,1,scorpion,,,0.478,0.471,miniboss,,0.45
 goblin_warlord,Goblin Warlord,4,boss,summoner,biped,1.7,5A7A30,98B860,30441A,9A9AA0,club ears_pointy shield,true,1-1,1,goblin_raider,goblin_raider,,0.755,0.655,miniboss,,0.43
-stone_ram,Stone Ram,4,boss,charger,quadruped,2.0,8A7A6A,C0B0A0,4A4038,F0A040,horns fur tail_short,true,1-1,1,ram,,,0.59,0.69,miniboss,,0.44
-harpy_queen,Harpy Queen,5,boss,ranged,bird,1.8,7A4A7A,D0A0D0,3A1E3A,F0D060,crest crown,true,1-1,1,harpy,harpy,,0.937,0.762,miniboss,,0.47
+stone_ram,Stone Ram,4,boss,charger,quadruped,2.0,8A7A6A,C0B0A0,4A4038,F0A040,horns fur tail_short stone,true,1-1,1,ram,,,0.59,0.69,miniboss,,0.44
+harpy_queen,Harpy Queen,5,boss,ranged,bird,1.8,7A4A7A,D0A0D0,3A1E3A,F0D060,crest crown harpy,true,1-1,1,harpy,harpy,,0.937,0.762,miniboss,,0.47
 avalanche_troll,Avalanche Troll,5,boss,melee,biped,2.2,A8B0B8,E0E8F0,5A6470,6A5A40,club fur,true,1-1,1,mountain_dog,,,0.678,0.507,miniboss,,0.42
 ice_wyrm,Ice Wyrm,6,boss,charger,serpent,2.4,8AC8E8,E0F6FF,4A88A8,FFFFFF,worm ice horns,true,1-1,1,frost_wolf,,,0.921,0.69,miniboss,,0.44
 yeti_chieftain,Yeti Chieftain,6,boss,summoner,biped,2.1,D8E4EC,FFFFFF,8A98A8,4A7AA0,fur crown,true,1-1,1,frost_wolf,frost_wolf,,0.764,0.655,miniboss,,0.44

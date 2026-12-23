@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.7.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.8.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,13 +11,16 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.4.38 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.7.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.7.0** (not pushed): the balance editor is part of the creature designer (tabs Painting, All species, Spawn numbers, Check), and the tile map
+- **5.8.0** (not pushed): the 152 species are drawn again at the designer's 32 squares a tile, twice as fine, with fur, scales, light and faces
+  (README-LARGE.md, "Drawing a species"). Sizes, hit boxes and fights are the same. The shaman, the merchant birds and the phoenix in flight
+  still have 16 squares a tile.
+- **5.7.0:** the balance editor is part of the creature designer (tabs Painting, All species, Spawn numbers, Check), and the tile map
   editor shows the tiles painted or made in the tile painter.
-- **5.6.0** (not pushed): grounds meet in waves with round corners, water, lava and bog move, and a tile painter (`:editors:tiles`): tiles, looks,
+- **5.6.0:** grounds meet in waves with round corners, water, lava and bog move, and a tile painter (`:editors:tiles`): tiles, looks,
   borders, shores, new tiles in the zones chosen ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)). Walking and the island are the same.
-- **5.5.0** (not pushed): a creature designer (`:editors:creatures`): paint a species square by square (32 a tile), five animations, its numbers, new
+- **5.5.0:** a creature designer (`:editors:creatures`): paint a species square by square (32 a tile), five animations, its numbers, new
   species, a moving preview. The game draws the painted ones ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)).
 - **5.4.38:** the guards of zones 5 to 10 are tuned again, the dragon in about 24 hours with 5.4.35's quicker heroes.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
@@ -30,7 +33,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, rule tests (66 today) and a check on GitHub, dead code out, the giant methods cut into
+  rivals that start again with each cycle, one menu at a time, rule tests (69 today) and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
@@ -42,6 +45,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
+| Shaman, merchant birds, flying phoenix | Draw them at 32 squares a tile too, to match the creatures? |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |

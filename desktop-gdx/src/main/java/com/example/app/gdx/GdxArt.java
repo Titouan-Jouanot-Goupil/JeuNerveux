@@ -14,6 +14,7 @@ import com.example.app.game.AnimalType;
 import com.example.app.tile.TileDress;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -27,10 +28,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The world's sprites on libGDX, from the sprite atlas baked at build time (tools.AtlasBake): each picture is stored at its own
- * pixel size (the sprite makers enlarge a small canvas 3 times), copied on first use into the texture pages and drawn enlarged,
- * so it shows the makers' very pixels; facing left is the same region mirrored. No picture is made at run time. A creature size
- * the atlas lacks (the Tune tab's) is drawn from its nearest baked size.
+ * The world's sprites on libGDX, from the sprite atlas baked at build time (tools.AtlasBake): each picture is stored with one dot a
+ * square and copied on first use into the texture pages, a creature at its size on screen, the others enlarged by the graphics
+ * card; facing left is the same region mirrored, the white flash of a hit is made from the picture. Nothing is drawn at run
+ * time. A creature size the atlas lacks (the Tune tab's) comes from its nearest baked size.
  */
 final class GdxArt implements Art {
     /** A picture of the atlas: its file page, place and size there, and how many times it is enlarged. */
@@ -167,7 +168,7 @@ final class GdxArt implements Art {
         tileFilesEnd = files.size();
     }
 
-    /** The makers' canvas for a creature of px pixels (PixelSprites.animal, AtlasBake.canvas). */
+    /** A creature of px pixels in blocks of 3 dots: the size its pictures are named by (AtlasBake.canvas). */
     static int canvas(int px) {
         return Math.max(8, Math.round(px / 3f));
     }
@@ -180,28 +181,47 @@ final class GdxArt implements Art {
         return pm;
     }
 
-    /** The atlas picture copied into the texture pages, flipped for the view's downward y. */
-    private TextureRegion region(Entry e) {
+    /** The same as colours, to change them. */
+    private Pixels pixels(Entry e) {
         Pixmap pm = pixmap(e);
+        ByteBuffer rgba = pm.getPixels();
+        Pixels p = new Pixels(e.w, e.h);
+        for (int i = 0; i < p.rgb.length; i++) {
+            p.rgb[i] = Integer.rotateRight(rgba.getInt(4 * i), 8);
+        }
+        pm.dispose();
+        return p;
+    }
+
+    private TextureRegion region(Entry e) {
+        return region(pixmap(e));
+    }
+
+    /** A picture placed in the texture pages, flipped for the view's downward y. */
+    private TextureRegion region(Pixmap pm) {
         TextureRegion r = pages.add(pm);
         pm.dispose();
         placed++;
         return r;
     }
 
-    /** A picture of the atlas facing right and left, w x h on screen. */
-    private Sprite[] pair(Entry e, int w, int h) {
-        TextureRegion right = region(e), left = new TextureRegion(right);
+    /** A picture facing right and left, w x h on screen. */
+    private Sprite[] pair(TextureRegion right, int w, int h) {
+        TextureRegion left = new TextureRegion(right);
         left.flip(true, false);
         return new Sprite[]{new Sprite(w, h, right), new Sprite(w, h, left)};
     }
 
-    private Sprite[] pair(String key) {
+    private Sprite[] pair(String key, boolean flash) {
         Entry e = atlas.get(key);
         if (e == null) {
             throw new IllegalStateException("not in the sprite atlas: " + key);
         }
-        return pair(e, e.w * e.scale, e.h * e.scale);
+        return pair(flash ? region(pixels(e).flash()) : region(e), e.w * e.scale, e.h * e.scale);
+    }
+
+    private TextureRegion region(Pixels p) {
+        return region(GdxPages.pixmap(p, 0, 0, p.width, p.height, false));
     }
 
     int count() {
@@ -215,7 +235,8 @@ final class GdxArt implements Art {
 
     @Override
     public Sprite animal(AnimalType type, boolean left, int variant, int px, int frame) {
-        int c = canvas(px), flash = variant == V_FLASH ? 1 : 0, frames = motion(type).pictures;
+        boolean flash = variant == V_FLASH;
+        int c = canvas(px), frames = motion(type).pictures;
         if (c >= CANVASES || frame < 0 || frame >= frames) {
             return make(type, c, frame, flash)[left ? 1 : 0];
         }
@@ -224,7 +245,7 @@ final class GdxArt implements Art {
             all = new Sprite[CANVASES * frames * 4];
             animals.put(type, all);
         }
-        int i = ((c * frames + frame) * 2 + flash) * 2;
+        int i = ((c * frames + frame) * 2 + (flash ? 1 : 0)) * 2;
         if (all[i] == null) {
             Sprite[] p = make(type, c, frame, flash);
             all[i] = p[0];
@@ -233,18 +254,13 @@ final class GdxArt implements Art {
         return all[i + (left ? 1 : 0)];
     }
 
-    private Sprite[] make(AnimalType type, int c, int frame, int flash) {
-        String key = key(type, flash, c, frame);
+    private Sprite[] make(AnimalType type, int c, int frame, boolean flash) {
+        String key = key(type, c, frame);
         Entry e = atlas.get(key);
         if (e == null) {
             // Not baked (a size from the Tune tab): the nearest baked canvas, enlarged or shrunk to this size
             for (int d = 1; e == null && d < CANVASES; d++) {
-                for (int f = flash; e == null && f >= 0; f--) {
-                    e = atlas.get(key(type, f, c - d, frame));
-                    if (e == null) {
-                        e = atlas.get(key(type, f, c + d, frame));
-                    }
-                }
+                e = atlas.getOrDefault(key(type, c - d, frame), atlas.get(key(type, c + d, frame)));
             }
             if (e == null) {
                 throw new IllegalStateException("not in the sprite atlas: " + key);
@@ -253,11 +269,12 @@ final class GdxArt implements Art {
                 System.out.println("[ART] not in the atlas: " + key + ", drawn from canvas " + e.w);
             }
         }
-        return pair(e, 3 * c, 3 * c);
+        Pixels p = pixels(e).sized(3 * c);
+        return pair(region(flash ? p.flash() : p), 3 * c, 3 * c);
     }
 
-    private static String key(AnimalType type, int flash, int c, int frame) {
-        return "a|" + type.id + "|" + (flash == 1 ? V_FLASH : V_NORMAL) + "|" + c + "|" + frame;
+    private static String key(AnimalType type, int c, int frame) {
+        return "a|" + type.id + "|" + c + "|" + frame;
     }
 
     @Override
@@ -271,7 +288,7 @@ final class GdxArt implements Art {
         }
         int i = (f * 2 + (flash ? 1 : 0)) * 2;
         if (all[i] == null) {
-            Sprite[] p = pair("p|" + (f == 2 ? "attack" : "walk" + f) + "|" + c + "|" + flash);
+            Sprite[] p = pair("p|" + (f == 2 ? "attack" : "walk" + f) + "|" + c, flash);
             all[i] = p[0];
             all[i + 1] = p[1];
         }
@@ -282,7 +299,7 @@ final class GdxArt implements Art {
     public Sprite birdFlying(int flock, int frame, boolean left) {
         Sprite[] p = flying[flock][frame];
         if (p[0] == null) {
-            Sprite[] made = pair("bf|" + flock + "|" + frame);
+            Sprite[] made = pair("bf|" + flock + "|" + frame, false);
             p[0] = made[0];
             p[1] = made[1];
         }
@@ -293,7 +310,7 @@ final class GdxArt implements Art {
     public Sprite birdGround(int flock, int pose, boolean left) {
         Sprite[] p = ground[flock][pose];
         if (p[0] == null) {
-            Sprite[] made = pair("bg|" + flock + "|" + pose);
+            Sprite[] made = pair("bg|" + flock + "|" + pose, false);
             p[0] = made[0];
             p[1] = made[1];
         }
@@ -304,7 +321,7 @@ final class GdxArt implements Art {
     public Sprite phoenix(int frame, boolean left) {
         Sprite[] p = phoenix[frame];
         if (p[0] == null) {
-            Sprite[] made = pair("ph|" + frame);
+            Sprite[] made = pair("ph|" + frame, false);
             p[0] = made[0];
             p[1] = made[1];
         }
@@ -314,7 +331,7 @@ final class GdxArt implements Art {
     @Override
     public Sprite campHut() {
         if (hut == null) {
-            hut = pair("hut")[0];
+            hut = pair("hut", false)[0];
         }
         return hut;
     }
