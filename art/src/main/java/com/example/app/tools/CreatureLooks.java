@@ -1,0 +1,86 @@
+package com.example.app.tools;
+
+import com.example.app.core.Art;
+import com.example.app.core.Text;
+import com.example.app.game.AnimalType;
+import com.example.app.game.Assets;
+import com.example.app.game.HeroRoster;
+import com.example.app.game.Unit;
+import com.example.app.game.World;
+
+import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * The creatures as the sprite makers draw them, for the creature designer: {@code CreatureLooks <folder> [ids]} writes, for each
+ * species of {@code -Djn.creatures} (all of them without ids), a sheet like a painted creature's in {@code exact} (the very
+ * squares the game shows) and in {@code fine} (drawn again with {@value #SQUARES} squares a tile, as the designer paints). The
+ * text beside the picture also says the size of each use on screen and the creature's strength.
+ */
+public final class CreatureLooks {
+
+    private static final int TS = 48, SQUARES = 32;
+
+    private CreatureLooks() {
+    }
+
+    public static void main(String[] args) throws IOException {
+        System.setProperty("java.awt.headless", "true");
+        AnimalType[] all;
+        try {
+            all = AnimalType.values();
+        } catch (ExceptionInInitializerError e) {
+            Throwable why = e;
+            while (why.getCause() != null) {
+                why = why.getCause();
+            }
+            System.out.println("the game cannot read the table: " + why.getMessage());
+            System.exit(1);
+            return;
+        }
+        List<String> only = List.of(args).subList(1, args.length);
+        Path out = Path.of(args[0]);
+        for (AnimalType t : all) {
+            if (only.isEmpty() || only.contains(t.id)) {
+                int wild = size(t, t.size);
+                write(out.resolve("exact"), t, AtlasBake.canvas(wild));
+                write(out.resolve("fine"), t, Math.max(8, 2 * (int) Math.round(t.size * SQUARES / 2)));
+            }
+        }
+    }
+
+    /** The size on screen of a creature of some tiles. */
+    private static int size(AnimalType t, double tiles) {
+        Unit u = new Unit(t, Unit.TEAM_WILD, TS);
+        u.setSize(tiles, TS);
+        u.drawScale = World.drawScale(u);
+        return 3 * AtlasBake.canvas(u.drawPx());
+    }
+
+    private static void write(Path folder, AnimalType t, int squares) throws IOException {
+        Files.createDirectories(folder);
+        BufferedImage sheet = new BufferedImage(2 * squares, squares, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = sheet.createGraphics();
+        for (int frame = 0; frame < 2; frame++) {
+            // The makers enlarge their squares three times: back to one dot a square
+            g.drawImage(Assets.animal(t, false, Art.V_NORMAL, 3 * squares, frame), frame * squares, 0, squares, squares, null);
+        }
+        g.dispose();
+        ImageIO.write(sheet, "png", folder.resolve(t.id + ".png").toFile());
+        double hero = t.tamedSize() * HeroRoster.SIZE_MUL;
+        String text = "idle = 0 1 4\nwalk = 0 2 7\n"
+                + "view.Wild = " + size(t, t.size) + "\nview.Army = " + size(t, t.tamedSize()) + "\nview.Hero = " + size(t, hero)
+                + "\nview.Panel = " + 3 * AtlasBake.canvas(44) + "\nview.Icon = " + 3 * AtlasBake.canvas(18)
+                + "\ninfo = " + String.format(Locale.ROOT, "%s, level %d. Wild: %s health, %s damage. In the army: %s health, %s damage.",
+                t.kind.name().toLowerCase(Locale.ROOT), t.level(), Text.num(t.hp), Text.num(t.dmg), Text.num(t.tamedHp), Text.num(t.tamedDmg))
+                + "\n";
+        Files.writeString(folder.resolve(t.id + ".properties"), text, StandardCharsets.UTF_8);
+    }
+}

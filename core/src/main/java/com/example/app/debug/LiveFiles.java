@@ -20,6 +20,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -204,6 +205,7 @@ public final class LiveFiles {
         Path creatures = project("jn.creatures", "creatures.csv");
         if (creatures != null) {
             watch("creatures.csv", creatures, AnimalType::parseLive, (rows, w) -> LiveArt.bake(AnimalType.reload(rows, w), creatures));
+            watchPainted(creatures);
         }
         // The tile map editor: the classic maps: the one on screen swapped at once, the others when they next open
         Path maps = project("jn.maps", "maps");
@@ -242,6 +244,21 @@ public final class LiveFiles {
             names.append(names.isEmpty() ? "" : ", ").append("maps/* (").append(mapCount).append(" maps)");
         }
         System.out.println("[LIVE] watching " + names + " (the editors' saves show while the game runs)");
+    }
+
+    /** The creature designer: the creatures painted by hand, whose pictures alone are baked again. */
+    private static void watchPainted(Path creatures) {
+        Path resources = FileUtils.projectResources();
+        if (resources == null) {
+            return;
+        }
+        Path folder = resources.resolve("entities/painted");
+        try {
+            Painted known = new Painted(folder);
+            watch("entities/painted", folder, f -> known.changed(), (types, w) -> LiveArt.bake(types, creatures));
+        } catch (IOException e) {
+            System.out.println("[LIVE] " + folder + ": cannot be listed (" + e.getMessage() + ")");
+        }
     }
 
     /**
@@ -304,9 +321,13 @@ public final class LiveFiles {
             readSize = seenSize = s[1];
         }
 
-        /** Last modified time and size; -1, -1 for a file that is not there. */
+        /** Last modified time and size (a folder: its files, all together); -1, -1 for a file that is not there. */
         long[] stamp() {
             try {
+                if (Files.isDirectory(file)) {
+                    Map<String, Long> all = Painted.stamps(file);
+                    return new long[]{all.hashCode(), all.size()};
+                }
                 BasicFileAttributes a = Files.readAttributes(file, BasicFileAttributes.class);
                 return new long[]{a.lastModifiedTime().toMillis(), a.size()};
             } catch (Exception e) {
@@ -327,7 +348,7 @@ public final class LiveFiles {
             long t0 = System.nanoTime();
             T value;
             try {
-                if (s[0] < 0) {
+                if (s[1] < 0) {
                     throw new NoSuchFileException(file.toString());
                 }
                 value = reader.read(file);

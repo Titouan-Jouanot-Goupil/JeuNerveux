@@ -43,6 +43,7 @@ public final class EditorChecks {
         check("no temporary file is left", !Files.exists(f.resolveSibling("a.properties.tmp")));
         check("a file never opened here is not asked about", !OpenFiles.changedOutside(Path.of("other.txt")));
         SettingsChecks.run();
+        PixelChecks.run();
         System.out.println(failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }

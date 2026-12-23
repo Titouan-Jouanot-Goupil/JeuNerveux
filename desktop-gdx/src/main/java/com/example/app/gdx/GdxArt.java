@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.example.app.core.Art;
+import com.example.app.core.Motion;
 import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
@@ -41,6 +42,8 @@ final class GdxArt implements Art {
     private int placed;
     /** Creatures: per species, by canvas, frame, flash and facing. */
     private final Map<AnimalType, Sprite[]> animals = new IdentityHashMap<>();
+    /** The painted creatures' movements, by species id. */
+    private final Map<String, Motion> motions = new HashMap<>();
     private static final int CANVASES = 256;
     private final Map<Integer, Sprite[]> shamans = new HashMap<>();
     private final Sprite[][][] flying = new Sprite[4][Art.GLIDE + 1][2], ground = new Sprite[4][4][2];
@@ -56,51 +59,59 @@ final class GdxArt implements Art {
 
     GdxArt(GdxPages pages) {
         this.pages = pages;
-        int count = 0, tileCount = 0;
-        for (String line : Gdx.files.classpath("atlas/sprites.txt").readString("UTF-8").split("\n")) {
+        int count = entries(Gdx.files.classpath("atlas/sprites.txt").readString("UTF-8"), atlas);
+        motions(Gdx.files.classpath("atlas/motions.txt").readString("UTF-8"), motions);
+        // The atlas files are read now, so no frame of the game waits for one
+        for (int i = 0; i < count; i++) {
+            files.add(new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png")));
+        }
+        tiles = new TextureRegion[(int) atlas.keySet().stream().filter(k -> k.startsWith("t|")).count()];
+    }
+
+    /** The index of an atlas: a picture a line. Gives how many page files it names. */
+    private static int entries(String index, Map<String, Entry> into) {
+        int count = 0;
+        for (String line : index.split("\n")) {
             if (line.isBlank() || line.startsWith("#")) {
                 continue;
             }
             String[] f = line.trim().split(" ");
             Entry e = new Entry(Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]),
                     Integer.parseInt(f[5]), Integer.parseInt(f[6]));
-            atlas.put(f[0], e);
+            into.put(f[0], e);
             count = Math.max(count, e.page + 1);
-            if (f[0].startsWith("t|")) {
-                tileCount = Math.max(tileCount, Integer.parseInt(f[0].substring(2)) + 1);
+        }
+        return count;
+    }
+
+    /** How the painted creatures move, by species: a line a value, "id name value". */
+    private static void motions(String text, Map<String, Motion> into) {
+        Map<String, Map<String, String>> values = new HashMap<>();
+        for (String line : text.split("\n")) {
+            String[] f = line.trim().split(" ", 3);
+            if (f.length == 3) {
+                values.computeIfAbsent(f[0], k -> new HashMap<>()).put(f[1], f[2]);
             }
         }
-        // The atlas files are read now, so no frame of the game waits for one
-        for (int i = 0; i < count; i++) {
-            files.add(new Pixmap(Gdx.files.classpath("atlas/sprites" + i + ".png")));
-        }
-        tiles = new TextureRegion[tileCount];
+        values.forEach((id, v) -> into.put(id, new Motion(v)));
     }
 
     /** Pictures of some species baked again (a live save of creatures.csv), read off the game thread. */
-    private record Loaded(Map<String, Entry> entries, List<Pixmap> files) {
+    private record Loaded(Map<String, Entry> entries, Map<String, Motion> motions, List<Pixmap> files) {
     }
 
     @Override
     public Object loadSpecies(Path dir) throws IOException {
         Map<String, Entry> entries = new HashMap<>();
-        int count = 0;
-        for (String line : Files.readAllLines(dir.resolve("sprites.txt"), StandardCharsets.UTF_8)) {
-            if (line.isBlank() || line.startsWith("#")) {
-                continue;
-            }
-            String[] f = line.trim().split(" ");
-            Entry e = new Entry(Integer.parseInt(f[1]), Integer.parseInt(f[2]), Integer.parseInt(f[3]), Integer.parseInt(f[4]),
-                    Integer.parseInt(f[5]), Integer.parseInt(f[6]));
-            entries.put(f[0], e);
-            count = Math.max(count, e.page + 1);
-        }
+        int count = entries(Files.readString(dir.resolve("sprites.txt"), StandardCharsets.UTF_8), entries);
+        Map<String, Motion> moves = new HashMap<>();
+        motions(Files.readString(dir.resolve("motions.txt"), StandardCharsets.UTF_8), moves);
         List<Pixmap> read = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             // Decoding a picture touches no graphics card: done here, not between two frames
             read.add(new Pixmap(new FileHandle(dir.resolve("sprites" + i + ".png").toFile())));
         }
-        return new Loaded(entries, read);
+        return new Loaded(entries, moves, read);
     }
 
     @Override
@@ -113,11 +124,13 @@ final class GdxArt implements Art {
             atlas.keySet().removeIf(k -> k.startsWith(prefix));
             missed.removeIf(k -> k.startsWith(prefix));
             animals.remove(t);     // its sprites are made again from the new pictures when next drawn
+            motions.remove(t.id);
         }
         for (Map.Entry<String, Entry> me : l.entries.entrySet()) {
             Entry e = me.getValue();
             atlas.put(me.getKey(), new Entry(first + e.page, e.x, e.y, e.w, e.h, e.scale));
         }
+        motions.putAll(l.motions);
     }
 
     /** The makers' canvas for a creature of px pixels (PixelSprites.animal, AtlasBake.canvas). */
@@ -157,17 +170,22 @@ final class GdxArt implements Art {
     }
 
     @Override
+    public Motion motion(AnimalType type) {
+        return motions.getOrDefault(type.id, Motion.DRAWN);
+    }
+
+    @Override
     public Sprite animal(AnimalType type, boolean left, int variant, int px, int frame) {
-        int c = canvas(px), flash = variant == V_FLASH ? 1 : 0;
-        if (c >= CANVASES || frame < 0 || frame > 1) {
+        int c = canvas(px), flash = variant == V_FLASH ? 1 : 0, frames = motion(type).pictures;
+        if (c >= CANVASES || frame < 0 || frame >= frames) {
             return make(type, c, frame, flash)[left ? 1 : 0];
         }
         Sprite[] all = animals.get(type);
         if (all == null) {
-            all = new Sprite[CANVASES * 8];
+            all = new Sprite[CANVASES * frames * 4];
             animals.put(type, all);
         }
-        int i = ((c * 2 + frame) * 2 + flash) * 2;
+        int i = ((c * frames + frame) * 2 + flash) * 2;
         if (all[i] == null) {
             Sprite[] p = make(type, c, frame, flash);
             all[i] = p[0];

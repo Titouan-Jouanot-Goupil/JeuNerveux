@@ -4,6 +4,7 @@
 //   gradlew :editors:settingsJar  ->  editors/build/libs/settings-editor-<version>.jar
 //   gradlew :editors:tableJar     ->  editors/build/libs/table-editor-<version>.jar (with the settings form)
 //   gradlew :editors:tilemapJar   ->  editors/build/libs/tilemap-editor-<version>.jar
+//   gradlew :editors:creatureJar ->  editors/build/libs/creature-editor-<version>.jar
 plugins {
     id 'java'
 }
@@ -46,6 +47,7 @@ def editors = [
         settings: [main: 'editors.settings.SettingsEditor', packages: ['settings']],
         table   : [main: 'editors.table.TableEditor', packages: ['table', 'settings']],
         tilemap : [main: 'editors.tilemap.TileMapEditor', packages: ['tilemap']],
+        creature: [main: 'editors.creature.CreatureDesigner', packages: ['creature', 'pixel', 'table', 'settings']],
 ]
 editors.each { name, e ->
     def main = e.main
@@ -62,7 +64,7 @@ editors.each { name, e ->
 }
 
 // JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file,
-// :editors:balance the species and spawn numbers, :editors:tileMaps the classic maps
+// :editors:balance the species and spawn numbers, :editors:tileMaps the classic maps, :editors:creatures the creature designer
 def javaExec = { String task, String editor, String config ->
     tasks.register(task, JavaExec) {
         group = 'editors'
@@ -76,3 +78,6 @@ javaExec('worldMap', 'palette', 'world-map.properties')
 javaExec('ui', 'settings', 'ui-style.properties')
 javaExec('balance', 'table', 'balance.properties')
 javaExec('tileMaps', 'tilemap', 'tile-maps.properties')
+javaExec('creatures', 'creature', 'creature-designer.properties')
+// The designer asks the game's sprite makers for the looks of today
+tasks.named('creatures') { dependsOn ':core:classes', ':art:classes' }

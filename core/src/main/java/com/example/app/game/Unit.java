@@ -49,6 +49,9 @@ public class Unit {
     public double hurtTimer = 99;     // seconds since the unit last took damage (a rival's foe its creatures never hurt)
     public double flashTimer;
     public double attackAnimTimer;
+    /** Seconds since its last attack began, for its pictures. */
+    double attackAge = 99;
+    private double attackLeft;
     public double animTime;
     public Unit lastAttacker;
     public WildPack pack;
@@ -196,7 +199,9 @@ public class Unit {
     void tick(double dt) {
         atkTimer -= dt;
         flashTimer -= dt;
+        attackAge = attackAnimTimer > attackLeft ? 0 : attackAge + dt;     // set again since the last step: a new attack
         attackAnimTimer -= dt;
+        attackLeft = attackAnimTimer;
         combatTimer += dt;
         hurtTimer += dt;
         if (buffTimer > 0) {

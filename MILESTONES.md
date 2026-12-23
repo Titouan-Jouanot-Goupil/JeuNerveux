@@ -71,6 +71,29 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M190 | v5.4.36 | The UI editor has a tab per menu and says when each one opens | Done |
 | M191 | v5.4.37 | The debug layer of the maps shows the phoenix and the merchants wherever they are | Done |
 | M192 | v5.4.38 | The guards of zones 5 to 10 tuned again: the dragon in about 24 hours | Done |
+| M193 | v5.5.0 | A creature designer, and creatures painted by hand | Done |
+
+## M193 — v5.5.0: a creature designer, and creatures painted by hand
+
+The user: "Make a full creature designer, we should be able to : make a design of the specie by painting squares, make multiple designes for the
+animation, see the animation, add tools : miroring, rotation, ..., filling". From the proposals they chose all four: today's look to start from, more
+animations, the numbers in the same window, a preview in place; and squares twice as fine.
+
+- **A new editor**, `.\gradlew.bat :editors:creatures`: pencil, eraser, line, rectangle, oval, fill, recolour, lighter, darker, select and move; mirror while
+  painting, flip, turn, shift, outline, copy and paste, on a part, a frame or all frames; undo and redo; the frame before shown through.
+- **Five animations** (idle, walk, attack, hit, death), each with its own frames and speed. A creature without attack or death frames does as before.
+- **Start from today's look** of any of the 152 species, as it is or drawn again with twice the squares.
+- **The species' numbers beside it**, a new species too, saved together. "Weaker" and "Stronger" move it on its zone's ladder. A species more makes all
+  those after it stronger: the help says so.
+- **The preview** plays the animation on real ground, between two other creatures, then at each size the game uses.
+- **The game draws painted creatures** from `entities/painted`: 32 squares a tile (16 for the others), at every size, in the built jar and live in the debug
+  game. The hop, the jump forward and the white flash can be turned off for each one.
+- No creature is painted yet: the game looks exactly as before.
+
+**Checks:** `gradlew check` (60 rule tests, 3 of them new, and 32 new tests of the painting tools). The baked sprites are the same files as 5.4.38's, byte for
+byte. Six seeded games play the same step for step (`same.sh`). With two test paintings, the five animations were seen in the real game (window hidden); a
+painting saved while the game runs showed 1.7 s later, and the look of before came back once it was deleted. The editor's window was driven and looked at
+without a screen. Not tested: painting by hand with a mouse, a painted creature in a long play session.
 
 ## M192 — v5.4.38: the guards of zones 5 to 10 tuned again: the dragon in about 24 hours
 

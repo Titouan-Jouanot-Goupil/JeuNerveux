@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.4.38, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.5.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.4.38 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.5.0** (not pushed): a creature designer (`:editors:creatures`): paint a species square by square (32 a tile), five animations, its numbers, new
+  species, a moving preview. The game draws the painted ones ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)). Next: soft tile edges and the tile painter.
 - **5.4.38:** the guards of zones 5 to 10 are tuned again, the dragon in about 24 hours with 5.4.35's quicker heroes.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
 - **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).
@@ -24,7 +26,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, rule tests (57 today) and a check on GitHub, dead code out, the giant methods cut into
+  rivals that start again with each cycle, one menu at a time, rule tests (60 today) and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On

@@ -28,18 +28,18 @@ import java.util.regex.Pattern;
  * {@code range a..b} (min-max, both whole numbers in a..b), {@code ref} (the key of another row). An empty cell is
  * allowed unless the column is in {@code required}.
  */
-final class Table {
+public final class Table {
 
-    enum Kind { TEXT, INT, NUMBER, CHOICE, BOOL, COLOUR, LIST, RANGE, REF }
+    public enum Kind { TEXT, INT, NUMBER, CHOICE, BOOL, COLOUR, LIST, RANGE, REF }
 
-    static final class Column {
-        final String name;
-        final Kind kind;
+    public static final class Column {
+        public final String name;
+        public final Kind kind;
         final double min, max;
-        final List<String> words;
+        public final List<String> words;
         final String listSep;
-        final boolean required;
-        final String help;
+        public final boolean required;
+        public final String help;
 
         Column(String name, String type, boolean required, String help) {
             this.name = name;
@@ -83,7 +83,7 @@ final class Table {
             this.listSep = sep;
         }
 
-        String typeText() {
+        public String typeText() {
             return switch (kind) {
                 case INT -> "int" + bounds();
                 case NUMBER -> "number" + bounds();
@@ -102,10 +102,10 @@ final class Table {
         }
     }
 
-    static final class Row {
+    public static final class Row {
         String original;
         int fields;
-        final List<String> cells;
+        public final List<String> cells;
         boolean dirty;
 
         Row(String original, int fields, List<String> cells) {
@@ -115,13 +115,13 @@ final class Table {
         }
     }
 
-    final Path file;
+    public final Path file;
     final String separator;
-    final List<Column> columns = new ArrayList<>();
+    public final List<Column> columns = new ArrayList<>();
     final int keyColumn;
     /** The file's lines in order: a String for a line kept as it is (comment, blank, header), a Row for a row. */
     private final List<Object> layout = new ArrayList<>();
-    final List<Row> rows = new ArrayList<>();
+    public final List<Row> rows = new ArrayList<>();
     private String newline = System.lineSeparator();
     private boolean endsWithNewline = true;
     private boolean structureChanged;
@@ -132,7 +132,7 @@ final class Table {
         this.keyColumn = keyColumn;
     }
 
-    static Table read(EditorConfig c) throws IOException {
+    public static Table read(EditorConfig c) throws IOException {
         return OpenFiles.read(c.path("file"), file -> parse(c, file));
     }
 
@@ -190,11 +190,15 @@ final class Table {
         return t;
     }
 
-    String key(Row r) {
+    public int keyColumn() {
+        return keyColumn;
+    }
+
+    public String key(Row r) {
         return r.cells.get(keyColumn);
     }
 
-    Row row(String key) {
+    public Row row(String key) {
         for (Row r : rows) {
             if (key(r).equals(key)) {
                 return r;
@@ -203,7 +207,7 @@ final class Table {
         return null;
     }
 
-    int column(String name) {
+    public int column(String name) {
         for (int i = 0; i < columns.size(); i++) {
             if (columns.get(i).name.equals(name)) {
                 return i;
@@ -212,7 +216,7 @@ final class Table {
         return -1;
     }
 
-    void set(Row r, int col, String value) {
+    public void set(Row r, int col, String value) {
         String v = value.trim();
         if (!r.cells.get(col).equals(v)) {
             r.cells.set(col, v);
@@ -221,7 +225,7 @@ final class Table {
     }
 
     /** A copy of row r, right under it, its key followed by _copy (and a number if needed). */
-    Row duplicate(Row r) {
+    public Row duplicate(Row r) {
         Row copy = new Row(null, r.fields, new ArrayList<>(r.cells));
         String base = key(r) + "_copy", k = base;
         for (int i = 2; row(k) != null; i++) {
@@ -235,13 +239,29 @@ final class Table {
         return copy;
     }
 
+    /** Moves a row one row earlier (-1) or later (1), past any comment between them; false at an end of the table. */
+    public boolean move(Row r, int by) {
+        int i = rows.indexOf(r), j = i + by;
+        if (j < 0 || j >= rows.size()) {
+            return false;
+        }
+        Row other = rows.get(j);
+        int a = layout.indexOf(r), b = layout.indexOf(other);
+        rows.set(i, other);
+        rows.set(j, r);
+        layout.set(a, other);
+        layout.set(b, r);
+        structureChanged = true;
+        return true;
+    }
+
     void delete(Row r) {
         rows.remove(r);
         layout.remove(r);
         structureChanged = true;
     }
 
-    boolean changed() {
+    public boolean changed() {
         if (structureChanged) {
             return true;
         }
@@ -254,7 +274,7 @@ final class Table {
     }
 
     /** Null if the cell fits its column, else why not. */
-    String problem(Row r, int col) {
+    public String problem(Row r, int col) {
         Column c = columns.get(col);
         String v = r.cells.get(col);
         if (v.contains(separator)) {
@@ -311,7 +331,7 @@ final class Table {
     }
 
     /** Every cell that does not fit: "key, column: why". */
-    List<String> problems() {
+    public List<String> problems() {
         List<String> out = new ArrayList<>();
         for (Row r : rows) {
             for (int i = 0; i < columns.size(); i++) {
@@ -336,7 +356,7 @@ final class Table {
     }
 
     /** The file as it is in the editor (unsaved changes included). */
-    String content() {
+    public String content() {
         List<String> out = new ArrayList<>();
         for (Object o : layout) {
             out.add(o instanceof Row r ? text(r) : (String) o);
@@ -344,7 +364,7 @@ final class Table {
         return String.join(newline, out) + (endsWithNewline ? newline : "");
     }
 
-    void save() throws IOException {
+    public void save() throws IOException {
         OpenFiles.write(file, content().getBytes(StandardCharsets.UTF_8));
         for (Row r : rows) {
             r.original = text(r);

@@ -9,6 +9,7 @@ it edits in a small `.properties` config file, so any project can use them. JeuN
 | Settings | A `.properties` file whose comments describe its settings (colours, numbers, choices, ticks), as a form with a tab per group | `settings-editor-<version>.jar` |
 | Table | A CSV-like file (one row a line, a header, comments kept) with a typed column per field; optional settings file and check command beside it | `table-editor-<version>.jar` |
 | Tile map | A text tile map (a line a row, cells of layer ids) drawn with the project's tile pictures; layers, pencil, rectangle, fill, picker | `tilemap-editor-<version>.jar` |
+| Creature | The creatures of a table, each painted square by square with its animations and its row's numbers, moving in a preview | `creature-editor-<version>.jar` |
 
 ## Run
 
@@ -19,9 +20,10 @@ Java 21 or newer. From the project folder (PowerShell, `JAVA_HOME` set):
 .\gradlew.bat :editors:ui
 .\gradlew.bat :editors:balance
 .\gradlew.bat :editors:tileMaps
+.\gradlew.bat :editors:creatures
 ```
 
-Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar`, `tilemapJar` alone) and use
+Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar`, `tilemapJar`, `creatureJar` alone) and use
 them anywhere:
 
 ```powershell
@@ -30,6 +32,7 @@ them anywhere:
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\settings-editor-1.0.0.jar editors\configs\ui-style.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\table-editor-1.0.0.jar editors\configs\balance.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\tilemap-editor-1.0.0.jar editors\configs\tile-maps.properties
+& "$env:JAVA_HOME\bin\java" -jar editors\build\libs\creature-editor-1.0.0.jar editors\configs\creature-designer.properties
 ```
 
 Without a config argument the editor asks for one. Headless, for scripts:
@@ -51,7 +54,8 @@ layer uses) and `--png <map> <out.png> [pixels a cell]` (the map as a picture).
 UTF-8 `.properties`. Paths are relative to the config's folder. Placeholders in values: `{java}` (the Java running
 the editor), `{config}` (the config's folder), `{newest:<glob>}` (the newest file matching a glob, for example
 `{newest:../../MyGame-*.jar}`), `{script:<path>}` (a script with the platform's own extension when there is one:
-`{script:../../gradlew}` is `gradlew.bat` on Windows), and the names an editor gives.
+`{script:../../gradlew}` is `gradlew.bat` on Windows), `{cp:<path>|<path>}` (files and folders joined as a Java
+class path), and the names an editor gives.
 
 **Play** (every editor, 5.4.8): with `play.command` in its config, an editor shows a Play button that saves what is
 being edited, then runs that command in `play.folder` (relative to the config; the config's folder if none): the
@@ -171,6 +175,31 @@ Left button: the tool (pencil P, rectangle R, fill F, picker I) on the chosen la
 picks; wheel: zoom around the pointer; middle button: move; Ctrl+Z / Ctrl+Y: undo and redo. "This layer only" draws
 the chosen layer alone. New and Resize ask for the size (Resize keeps the top left corner). Saving writes the format
 read, with the file's own line endings.
+
+### Creature
+
+| Key | Meaning |
+|---|---|
+| `title` | Window title |
+| `table.config` | The table editor's config of the creatures' table: its file, its columns and what they take |
+| `painted` | The folder of the paintings |
+| `squares`, `squares.column` | Squares a side for a creature of size 1, and the column with the size |
+| `tile` | Dots a side of a ground tile in the preview |
+| `feet` | Where the feet are, as a share of the height from the top: the yellow line |
+| `name.column`, `group.column` | What the list writes: the name, and in brackets the group |
+| `strip.1`, `strip.2`, ... | `walk 7 Walk`: an animation, its usual frames a second, its title. The first one shows in place of an empty one |
+| `once` | The animations that play one time, not round and round |
+| `option.1`, `option.2`, ... | `hop true A small hop at each step`: a tick saved with each painting |
+| `looks.command` | Optional: the project draws its unpainted creatures. Placeholders: `{table}` a copy of the table as it is in the editor, `{out}` the folder to fill; the creatures wanted come after it (none: all) |
+| `views` | The names of the sizes on screen, from the project's sheets (`view.<name>`) |
+| `ground.1`, ... | `grass.png Grass`: what the preview stands on |
+| `palette`, `palette.columns` | Colours at hand (RRGGBB), and the columns holding the creature's own |
+| `order` | Optional: `Weaker | Stronger | why`: two buttons that move the row, for a table whose order means something |
+| `new.empty` | The columns a new creature does not copy from the one open |
+
+A painting is two files: `<key>.png`, its square frames side by side, and `<key>.properties`: `walk = 2 4 8` says the walk is 4
+frames from frame 2, 8 a second; then the options. The sheets of `looks.command` are the same, in `{out}/exact` (the very squares
+the project shows) and `{out}/fine` (drawn with the editor's squares), with `view.<name>` sizes and an `info` line for the Numbers tab.
 
 ## Rules
 

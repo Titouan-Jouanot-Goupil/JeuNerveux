@@ -7,6 +7,7 @@ import com.example.app.game.Behaviors;
 import com.example.app.game.CampHutRenderer;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Merchants;
+import com.example.app.game.PaintedCreature;
 import com.example.app.game.SkyArt;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
@@ -32,8 +33,8 @@ import java.util.TreeSet;
  * own pixel size: the makers draw on a small canvas and enlarge it 3 times with nearest neighbour, so the atlas keeps the small
  * canvas and the graphics card enlarges it (the same pixels, 9 times less memory). Run by desktop-gdx's {@code bakeAtlas} task:
  * {@code AtlasBake <folder>} writes {@code <folder>/atlas/sprites.txt} (one picture a line: key, page, x, y, width, height,
- * scale) and {@code sprites<N>.png}. Facing left is the picture mirrored (checked here); the build fails on any picture the
- * atlas could not give back exactly.
+ * scale), {@code motions.txt} (the painted creatures) and {@code sprites<N>.png}. Facing left is the picture mirrored (checked
+ * here); the build fails on any picture the atlas could not give back exactly.
  */
 public final class AtlasBake {
     /** Page size of the atlas files (the game packs the pictures it uses into its own texture pages). */
@@ -48,6 +49,8 @@ public final class AtlasBake {
 
     private final List<Entry> entries = new ArrayList<>();
     private int mirrored;
+    /** The painted creatures: a line a value, "id name value" (core.Motion). */
+    private final StringBuilder motions = new StringBuilder();
     /** Pages cut below their last shelf (the species of a live save: small files for the running game to read). */
     private boolean crop;
 
@@ -115,6 +118,11 @@ public final class AtlasBake {
             }
             TreeSet<Integer> all = new TreeSet<>(unit);
             all.addAll(icon);
+            PaintedCreature painted = PaintedCreature.of(t.id);
+            if (painted != null) {
+                painted(t, painted, unit, all);
+                continue;
+            }
             for (int c : all) {
                 for (int frame = 0; frame < 2; frame++) {
                     animal(t, Art.V_NORMAL, c, frame);
@@ -124,6 +132,21 @@ public final class AtlasBake {
                 }
             }
         }
+    }
+
+    /** A creature painted by hand: each of its pictures at each size, dot by dot, and how they follow each other. */
+    private void painted(AnimalType t, PaintedCreature p, Set<Integer> unit, Set<Integer> all) {
+        for (int c : all) {
+            for (int i = 0; i < p.pictures; i++) {
+                BufferedImage image = p.picture(i, 3 * c);
+                add("a|" + t.id + "|" + Art.V_NORMAL + "|" + c + "|" + i, image, Assets.flipped(image), 1);
+                if (unit.contains(c)) {
+                    BufferedImage flash = Assets.flash(image);
+                    add("a|" + t.id + "|" + Art.V_FLASH + "|" + c + "|" + i, flash, Assets.flipped(flash), 1);
+                }
+            }
+        }
+        p.text.forEach((k, v) -> motions.append(t.id).append(" ").append(k).append(" ").append(v).append("\n"));
     }
 
     private void animal(AnimalType t, int variant, int c, int frame) {
@@ -261,6 +284,7 @@ public final class AtlasBake {
             ImageIO.write(p, "png", dir.resolve("sprites" + i + ".png").toFile());
         }
         Files.writeString(dir.resolve("sprites.txt"), index, StandardCharsets.UTF_8);
+        Files.writeString(dir.resolve("motions.txt"), motions, StandardCharsets.UTF_8);
         System.out.printf("[ATLAS] %d pictures (%d checked mirrored), %d pixels, %d pages of %d%n",
                 entries.size(), mirrored, pixels, pages.size(), PAGE);
     }

@@ -18,8 +18,11 @@ public interface Art {
     /** The phoenix in flight: flapping frames, then the gliding frame. */
     int PHOENIX_FRAMES = 12, PHOENIX_GLIDE = 12;
 
-    /** A creature, facing left or right, about px x px, walk frame 0 or 1. */
+    /** A creature, facing left or right, about px x px, one of the pictures of its {@link #motion}. */
     Sprite animal(AnimalType type, boolean left, int variant, int px, int frame);
+
+    /** How the pictures of a creature follow each other. */
+    Motion motion(AnimalType type);
 
     /** The shaman: frame "left1", "right2", "attack_left"..., about px x px. */
     Sprite player(String frame, int px, boolean flash);

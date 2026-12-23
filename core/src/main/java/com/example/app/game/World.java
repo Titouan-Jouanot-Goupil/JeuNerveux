@@ -1425,6 +1425,7 @@ public class World {
         }
         for (Unit v : deaths) {
             behaviors.onDeath(v);
+            effects.fall(v);
             units.remove(v);
             if (v.killer != null && v.killer.team == Unit.TEAM_WILD && v.killer.pack != null) {
                 feed(v.killer.pack);

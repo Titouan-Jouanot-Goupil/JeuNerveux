@@ -1,5 +1,6 @@
 package editors.common;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -20,7 +21,8 @@ import java.util.regex.Pattern;
  * Values may hold placeholders, expanded by {@link #expand}: {@code {java}} (the Java running the editor), {@code {config}}
  * (the config's folder), {@code {newest:glob}} (the newest file matching a glob, relative to the config's folder, for example
  * {@code {newest:../JeuNerveux-*.jar}}), {@code {script:path}} (a script relative to the config's folder, with the platform's
- * own extension when there is one: {@code {script:../../gradlew}} is gradlew.bat on Windows) and any name given by the editor.
+ * own extension when there is one: {@code {script:../../gradlew}} is gradlew.bat on Windows), {@code {cp:a|b}} (files or
+ * folders as a Java class path) and any name given by the editor.
  */
 public final class EditorConfig {
 
@@ -104,6 +106,8 @@ public final class EditorConfig {
                 rep = newest(arg).toString();
             } else if (arg != null && name.equals("script")) {
                 rep = script(arg).toString();
+            } else if (arg != null && name.equals("cp")) {
+                rep = classPath(arg);
             } else if (arg == null && name.equals("java")) {
                 rep = java();
             } else if (arg == null && name.equals("config")) {
@@ -117,6 +121,15 @@ public final class EditorConfig {
         }
         m.appendTail(sb);
         return sb.toString();
+    }
+
+    /** Files or folders between bars, relative to the config, joined as this system wants a class path. */
+    private String classPath(String paths) {
+        List<String> out = new ArrayList<>();
+        for (String p : paths.split("\\|")) {
+            out.add(resolve(p.trim()).toString());
+        }
+        return String.join(File.pathSeparator, out);
     }
 
     /** A script relative to the config's folder: on Windows its.bat or.cmd when there is one, else the path itself. */

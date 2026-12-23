@@ -47,7 +47,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 20 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.4.38.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.5.0.jar
 ```
 
 ### Test
@@ -60,7 +60,7 @@ The rules, the editors and the limits of the code's quality, about 10 seconds; G
 
 ### Editors
 
-The island, the menus' look, the species and spawn numbers, the classic maps ([editors/README.md](editors/README.md)):
+The island, the menus' look, the species and spawn numbers, the classic maps, painted creatures ([editors/README.md](editors/README.md)):
 
 ```powershell
 .\gradlew.bat :editors:worldMap
@@ -76,6 +76,10 @@ The island, the menus' look, the species and spawn numbers, the classic maps ([e
 
 ```powershell
 .\gradlew.bat :editors:tileMaps
+```
+
+```powershell
+.\gradlew.bat :editors:creatures
 ```
 
 ## Controls

@@ -67,6 +67,7 @@ public final class WorldRenderer {
             }
         }
         GameModeRenderer.drawGround(self.mode, g2, camX, camY);
+        EffectsRenderer.drawFallen(self.effects, g2, camX, camY);
 
         // Visible units sorted by feet position (insertion sort: the list is almost sorted every frame)
         drawList.clear();

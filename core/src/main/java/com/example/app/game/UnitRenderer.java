@@ -2,6 +2,7 @@ package com.example.app.game;
 
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Motion;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
@@ -33,16 +34,17 @@ public final class UnitRenderer {
         drawShadow(self, g2, sx, sy, dpx, shadowW, shadowH);
         drawRings(self, g2, sx, sy, dpx, shadowW, shadowH);
 
+        Motion motion = self.isPlayer ? Motion.DRAWN : g2.art().motion(self.type);
         Sprite image = self.isPlayer ? g2.art().player(playerFrame(self, moving), dpx, self.flashTimer > 0)
-                : g2.art().animal(self.type, self.facingLeft, self.flashTimer > 0 ? Art.V_FLASH : Art.V_NORMAL, dpx,
-                        moving && ((int) (self.animTime * 7) % 2 == 1) ? 1 : 0);
-        // Small hop while walking (the animal sprites have a single frame)
+                : g2.art().animal(self.type, self.facingLeft, motion.flash && self.flashTimer > 0 ? Art.V_FLASH : Art.V_NORMAL, dpx,
+                        motion.now(self.attackAge, self.hurtTimer, moving, self.animTime, Unit.flightClock() + self.animTime));
+        // Small hop while walking
         int bob = 0;
-        if (moving && !self.isPlayer) {
+        if (moving && motion.hop && !self.isPlayer) {
             bob = (int) (Math.abs(Math.sin(self.animTime * 10)) * dpx * 0.03);
         }
         int lunge = 0;
-        if (self.attackAnimTimer > 0 && !self.isPlayer) {
+        if (self.attackAnimTimer > 0 && motion.lunge && !self.isPlayer) {
             lunge = (int) (Math.sin(self.attackAnimTimer / 0.2 * Math.PI) * dpx * 0.12) * (self.facingLeft ? -1 : 1);
         }
         int iw = image.getWidth(), ih = image.getHeight();

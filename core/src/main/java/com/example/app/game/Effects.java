@@ -22,6 +22,18 @@ public final class Effects {
         Rgb color;
     }
 
+    /** A creature that just died, for the pictures of its death. */
+    static final class Fallen {
+        AnimalType type;
+        double x, y, age;
+        int px;
+        boolean left;
+    }
+
+    private static final int MAX_FALLEN = 60;
+    /** How long the longest death may last. */
+    static final double FALLEN_SECONDS = 5;
+    final ArrayList<Fallen> fallen = new ArrayList<>();
     final ArrayList<FloatText> texts = new ArrayList<>();
     final ArrayList<Ring> rings = new ArrayList<>();
 
@@ -61,12 +73,33 @@ public final class Effects {
         rings.add(r);
     }
 
+    /** A creature died here. */
+    void fall(Unit u) {
+        if (u.type == null) {
+            return;
+        }
+        if (fallen.size() >= MAX_FALLEN) {
+            fallen.remove(0);
+        }
+        Fallen f = new Fallen();
+        f.type = u.type;
+        f.x = u.x;
+        f.y = u.y;
+        u.drawScale = World.drawScale(u);     // a creature never drawn yet has none
+        f.px = u.drawPx();
+        f.left = u.facingLeft;
+        fallen.add(f);
+    }
+
     public void clear() {
+        fallen.clear();
         texts.clear();
         rings.clear();
     }
 
     public void update(double dt) {
+        fallen.forEach(f -> f.age += dt);
+        fallen.removeIf(f -> f.age > FALLEN_SECONDS);
         for (int i = texts.size() - 1; i >= 0; i--) {
             FloatText t = texts.get(i);
             t.life -= dt;

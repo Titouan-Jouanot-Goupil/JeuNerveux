@@ -2,6 +2,7 @@ package com.example.app.game;
 
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Motion;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
 
@@ -36,7 +37,8 @@ public final class PhoenixRenderer {
         if (self.unit == null) {
             // Not a unit (the shaman is far): its sprite, without a health bar
             int px = (int) (self.type.size * self.w.ts);
-            int frame = ((int) (self.w.time * 3)) % 2;
+            Motion m = g2.art().motion(self.type);
+            int frame = m == Motion.DRAWN ? (int) (self.w.time * 3) % 2 : m.loop(Motion.State.IDLE, self.w.time);
             Sprite img = g2.art().animal(self.type, self.left, Art.V_NORMAL, px, frame);
             g2.drawImage(img, sx - img.getWidth() / 2, sy - (int) (img.getHeight() * 0.95));
         }
