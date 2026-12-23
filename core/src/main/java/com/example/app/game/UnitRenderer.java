@@ -24,7 +24,8 @@ public final class UnitRenderer {
     private static final float HERO_STROKE = 2f;
     private static final float THIN = 1f;
 
-    public static void draw(Unit self, Gfx g2, int camX, int camY) {
+    /** @param time the game's: what moves on its own stops with it */
+    public static void draw(Unit self, Gfx g2, int camX, int camY, double time) {
         int dpx = self.drawPx();
         int sx = (int) self.x - camX;
         int sy = (int) self.y - camY;
@@ -36,7 +37,7 @@ public final class UnitRenderer {
 
         Motion motion = self.isPlayer ? g2.art().shamanMotion() : g2.art().motion(self.type);
         int variant = motion.flash && self.flashTimer > 0 ? Art.V_FLASH : Art.V_NORMAL;
-        int frame = motion.now(self.attackAge, self.hurtTimer, moving, self.animTime, self.way, Unit.flightClock() + self.animTime);
+        int frame = motion.now(self.attackAge, self.hurtTimer, moving, self.steps, self.animTime, time + self.animTime);
         Sprite image = self.isPlayer ? g2.art().shaman(self.facingLeft, variant, dpx, frame)
                 : g2.art().animal(self.type, self.facingLeft, variant, dpx, frame);
         // Small hop while walking
@@ -52,9 +53,9 @@ public final class UnitRenderer {
         int lift = 0;
         if (self.hover > 0) {
             // Flying over water: hovering with a slow bob over its shadow
-            lift = (int) (self.hover + Math.sin(Unit.flightClock() * 3 + self.x * 0.01) * self.hover * 0.18);
+            lift = (int) (self.hover + Math.sin(time * 3 + self.x * 0.01) * self.hover * 0.18);
             if (self.isPlayer) {
-                drawSpiritWings(self, g2, sx, sy - lift - (int) (ih * 0.5));
+                drawSpiritWings(self, g2, sx, sy - lift - (int) (ih * 0.5), time);
             }
         }
         int top = sy - (int) (ih * 0.95) - bob - lift;
@@ -105,9 +106,8 @@ public final class UnitRenderer {
 
 
     /** Spectral wings of a flying shaman: two pale cyan wings that beat slowly. */
-    private static void drawSpiritWings(Unit self, Gfx g2, int cx, int cy) {
-        double t = Unit.flightClock();
-        double beat = Math.sin(t * 5);
+    private static void drawSpiritWings(Unit self, Gfx g2, int cx, int cy, double time) {
+        double beat = Math.sin(time * 5);
         int span = (int) (self.drawPx() * 0.75), lift = (int) (beat * self.drawPx() * 0.22);
         Object old = g2.getComposite();
         float alpha = (float) Math.min(1, self.hover / (World.HOVER_TILES * 48)) * 0.75f;

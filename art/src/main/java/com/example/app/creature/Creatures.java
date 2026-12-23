@@ -16,6 +16,11 @@ public final class Creatures {
     }
 
     public static BufferedImage draw(Look k, int squares) {
+        return plate(k, squares).image();
+    }
+
+    /** The creature painted, with the places of its feet. */
+    static Plate plate(Look k, int squares) {
         Plate p = new Plate(squares, Bend.of(k, squares));
         switch (k.body()) {
             case "bird" -> Birds.draw(p, k);
@@ -32,7 +37,7 @@ public final class Creatures {
             case "wisp" -> Spirits.draw(p, k);
             default -> Beasts.draw(p, k);
         }
-        return p.image();
+        return p;
     }
 
     /** The phoenix in flight, one of the pictures of a wing beat of so many; the one after the last is its glide. */
@@ -44,7 +49,7 @@ public final class Creatures {
 
     /** On two legs, how far a foot swings and who draws it, by family. */
     private enum Walker {
-        GOLEM(0.105, Brutes::golem), MUSHROOM(0.075, Sprouts::mushroom), CACTUS(0.065, Sprouts::cactus), BRUTE(0.115, Brutes::brute), FOLK(0.100, Folk::draw);
+        GOLEM(0.150, Brutes::golem), MUSHROOM(0.105, Sprouts::mushroom), CACTUS(0.095, Sprouts::cactus), BRUTE(0.165, Brutes::brute), FOLK(0.150, Folk::draw);
 
         final double reach;
         final BiConsumer<Plate, Look> drawing;

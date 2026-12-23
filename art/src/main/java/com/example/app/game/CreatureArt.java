@@ -32,6 +32,8 @@ public final class CreatureArt {
     private static final int PHOENIX = 120;
     /** The game's tile. */
     private static final int TILE = 48;
+    /** Shares of its usual speed: between wandering about and going somewhere; after prey (WildBehaviour). */
+    private static final double STROLL = 0.75, HUNT = 1.2;
 
     private CreatureArt() {
     }
@@ -41,12 +43,21 @@ public final class CreatureArt {
         return Creatures.draw(look(t).at(at), squares);
     }
 
-    /** What a species' pictures show and how they follow each other: its steps cover the ground it covers in the wild. */
+    /**
+     * What a species' pictures show and how they follow each other. Its walk fits what it does in the wild, from a stroll to its usual
+     * speed; its run what it does in a hurry: hunting, or keeping up with a shaman in the size it has in an army.
+     */
     public static Moves moves(AnimalType t) {
+        double walk = t.speed * STROLL, run = Math.max(t.speed * HUNT, World.SHAMAN_SPEED);
+        return Moves.of(look(t), walk / size(t, t.size), run / size(t, t.tamedSize()), size(t, t.size));
+    }
+
+    /** The size on screen of a creature of some tiles. */
+    private static int size(AnimalType t, double tiles) {
         Unit u = new Unit(t, Unit.TEAM_WILD, TILE);
-        u.setSize(t.size, TILE);
+        u.setSize(tiles, TILE);
         u.drawScale = World.drawScale(u);
-        return Moves.of(look(t), t.speed / u.drawPx(), u.drawPx());
+        return u.drawPx();
     }
 
     private static Look look(AnimalType t) {

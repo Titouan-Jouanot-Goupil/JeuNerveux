@@ -88,6 +88,7 @@ final class Dragons {
         p.part(blob(x - w * 1.6, hip, x, hip - w * 1.5, x + w * 1.5, hip, x + w, hip + w * 1.9, x - w * 0.8, hip + w * 1.8), skin);
         p.part(tube(x + w * 0.2, hip + w * 1.6, w * 0.75, at - w * 0.5 + fx * 0.8, (hip + 0.94) / 2 + w - up * 0.7, w * 0.6, foot, 0.925 - up, w * 0.55), skin);
         foot(foot, up, w, skin);
+        p.sole(s.leg());
     }
 
     private void foot(double x, double up, double w, Skin skin) {
@@ -178,6 +179,7 @@ final class Dragons {
         p.fresh();
         p.part(tube(x + fx * 0.12, 0.66, 0.072, x + 0.035 + fx * 0.5 + up * 0.5, 0.79 - up * 0.4, 0.045, x + 0.005 + fx, 0.92 - up, 0.036), skin);
         foot(x + 0.01 + fx, up, 0.046, skin);
+        p.sole(s.leg());
     }
 
     /** Fire waiting in the open mouth. */

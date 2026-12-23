@@ -77,7 +77,7 @@ public final class WorldRenderer {
 
     /** The land and all that lives on it, the weather and the night; what is read (bars, names, numbers) comes over it. */
     private static void drawScene(World self, Gfx g2, int camX, int camY) {
-        g2.drawTiles(self.host.tileM, camX, camY);
+        g2.drawTiles(self.host.tileM, camX, camY, self.time);
         EffectsRenderer.drawGround(self.effects, g2, camX, camY);
         for (Pickup pk : self.pickups) {
             if (self.isOnScreen(pk.x, pk.y, self.ts)) {
@@ -88,7 +88,7 @@ public final class WorldRenderer {
         EffectsRenderer.drawFallen(self.effects, g2, camX, camY);
         for (Unit u : drawList) {
             u.drawScale = World.drawScale(u);
-            UnitRenderer.draw(u, g2, camX, camY);
+            UnitRenderer.draw(u, g2, camX, camY, self.time);
         }
         GameModeRenderer.drawWeather(self.mode, g2, camX, camY);
         drawNight(self, g2, camX, camY);

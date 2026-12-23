@@ -5,13 +5,17 @@ import com.example.app.core.DebugFlags;
 import com.example.app.core.DevMode;
 import com.example.app.core.Keys;
 import com.example.app.core.UiFile;
+import com.example.app.game.AnimalType;
 import com.example.app.game.GraphicsOptions;
 import com.example.app.game.GraphicsOptions.Option;
 import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
+import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
 
+import java.util.List;
 import java.util.Map;
 
 import static com.example.app.Checks.isTrue;
@@ -62,6 +66,31 @@ final class MenuTest {
         same("paused", "PAUSE stops", press(Keys.VK_ESCAPE));
         same("nothing opens over the pause", "PAUSE stops", press(Keys.VK_H));
         same("resumed", "NONE goes on", press(Keys.VK_ESCAPE));
+    }
+
+    @Check("in the pause menu nothing moves: no creature breathes, no wing beats, no water runs")
+    void nothingMoves() throws ReflectiveOperationException, InterruptedException {
+        for (String id : new String[]{"fox", "bat", "bog_slime"}) {
+            Unit u = new Unit(AnimalType.byId(id), Unit.TEAM_WILD, w.ts);
+            u.setPosition(w.player.x + 3 * w.ts, w.player.y);
+            w.addUnit(u);
+        }
+        w.player.hover = 40;
+        app.steps(30);
+        press(Keys.VK_ESCAPE);
+        var before = world();
+        Thread.sleep(700);
+        app.steps(30);
+        same("a while later", before, world());
+        press(Keys.VK_ESCAPE);
+        app.steps(30);
+        isTrue("the game goes on after it", !before.equals(world()));
+    }
+
+    private List<String> world() {
+        Drawn drawn = new Drawn();
+        WorldRenderer.draw(w, drawn.gfx);
+        return drawn.calls;
     }
 
     @Check("the debug settings change while the game is paused, beside the pause menu")

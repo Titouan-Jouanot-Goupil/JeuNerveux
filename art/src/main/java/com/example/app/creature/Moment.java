@@ -3,18 +3,24 @@ package com.example.app.creature;
 /**
  * What a creature does in one of its pictures, and how far it is into it.
  *
- * @param turn from 0 to 1: of a breath, of a round of its steps or its wings, or of a blow
+ * @param turn  from 0 to 1: of a breath, of a round of its steps or its wings, or of a blow
+ * @param hit   how far it is into a blow it strikes as it goes, from 0 to 1; below 0: none
+ * @param frame how it is fitted into its picture
  */
-public record Moment(Act act, double turn, Gait gait) {
+public record Moment(Act act, double turn, Gait gait, double hit, Frame frame) {
 
     public enum Act { REST, GOING, STRIKE }
 
-    /** Where a foot is from its place at rest: forward, and up. */
-    record Step(double x, double up) {
-        static final Step STILL = new Step(0, 0);
+    /** Where a foot is from its place at rest: forward, and up; which leg it is on, or none of them. */
+    record Step(double x, double up, int leg) {
+        /** A foot thrown by a blow. */
+        Step(double x, double up) {
+            this(x, up, NO_LEG);
+        }
     }
 
-    public static final Moment STILL = new Moment(Act.REST, 0, Gait.FLIGHT);
+    static final int NO_LEG = -1;
+    public static final Moment STILL = new Moment(Act.REST, 0, Gait.FLIGHT, -1, Frame.WHOLE);
     /** How much of a movement shows in a creature that only breathes. */
     private static final double QUIET = 0.5;
     /** Pictures a round, for what flickers. */
@@ -42,10 +48,10 @@ public record Moment(Act act, double turn, Gait gait) {
 
     /** A blow: below 0 while the creature draws back, 1 when it hits; 0 when it does not strike. */
     double blow() {
-        if (act != Act.STRIKE) {
+        if (hit < 0) {
             return 0;
         }
-        double t = turn * (BLOW.length - 1);
+        double t = hit * (BLOW.length - 1);
         int i = Math.min(BLOW.length - 2, (int) t);
         return BLOW[i] + (BLOW[i + 1] - BLOW[i]) * (t - i);
     }
@@ -61,11 +67,17 @@ public record Moment(Act act, double turn, Gait gait) {
     }
 
     Step foot(int leg) {
-        return going() ? new Step(gait.foot(leg, turn), gait.lift(leg, turn)) : Step.STILL;
+        return going() ? new Step(gait.foot(leg, turn), gait.lift(leg, turn), leg) : new Step(0, 0, leg);
     }
 
+    /** How high the whole creature is off the ground. */
     double air() {
         return going() ? gait.air(turn) : 0;
+    }
+
+    /** How far a leap has gone: 0 on the ground, then up to 1 as it lands. */
+    double flight() {
+        return going() ? gait.flight(turn) : 0;
     }
 
     double squash() {

@@ -48,6 +48,7 @@ final class Bugs {
         Moment.Step f = k.foot(i % 2 == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
         double s = f.x() + (i % 2 == 0 ? 0.02 : -0.02);
         p.part(tube(x, y, thin * 1.5, x + reach * 0.55 + s * 0.5, knee - f.up() * 0.6, thin * 1.2, x + reach + s, foot - f.up(), thin), skin.round(0.02));
+        p.sole(f.leg());
     }
 
     private void antennae(double x, double y, double reach, double rise) {

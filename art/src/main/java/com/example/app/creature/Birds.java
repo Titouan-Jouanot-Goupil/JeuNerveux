@@ -205,6 +205,7 @@ final class Birds {
             Moment.Step f = k.foot(i == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
             double x = 0.42 + i * 0.15 + f.x(), up = f.up();
             p.part(blob(x - 0.05, 0.94 - up, x, 0.90 - up, x + 0.09, 0.925 - up, x + 0.10, 0.96 - up, x - 0.04, 0.965 - up), c.accent.lift(i - 1));
+            p.sole(f.leg());
         }
         p.part(poly(0.30, 0.80, 0.19, 0.93, 0.36, 0.91), c.dark);
         p.part(tube(0.62 + s, 0.50, 0.04, 0.74 + s * 2, 0.62, 0.035, 0.76 + s * 2, 0.74, 0.015), c.main.far());

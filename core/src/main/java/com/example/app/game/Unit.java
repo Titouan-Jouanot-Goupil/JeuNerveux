@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Rgb;
+import com.example.app.core.Steps;
 import com.example.app.game.bots.BotShaman;
 
 /**
@@ -53,8 +54,8 @@ public class Unit {
     double attackAge = 99;
     private double attackLeft;
     public double animTime;
-    /** The way it has walked, in its own sizes, for its steps. */
-    public double way;
+    /** Its steps on the ground it covers, for its pictures. */
+    public final Steps steps;
     public Unit lastAttacker;
     public WildPack pack;
     public int slot;
@@ -116,7 +117,7 @@ public class Unit {
         hp = maxHp;
         thinkTimer = Math.random() * 0.3;
         animTime = Math.random() * 10;
-        way = animTime;     // no two of a pack in step
+        steps = new Steps(animTime);
         atkTimer = Math.random() * 0.5;
     }
 
@@ -229,15 +230,4 @@ public class Unit {
         }
         return type.displayName;
     }
-
-    // DRAW
-
-
-    static double flightClock() {
-        return System.nanoTime() / 1e9;
-    }
-
-
-
-
 }

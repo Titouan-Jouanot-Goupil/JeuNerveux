@@ -64,12 +64,16 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **A wing beat as numbers** (`Beat`: height, feathers' lag, fold, near or far side), the wings' two old poses mixed along it: the species keep their
   wings to the pixel, the birds and the phoenix get 8 and 12 different pictures (the old birds had 5).
 - **`painted` optional in the config**: the same window opens any table of any project, as the table editor did.
-- **Steps from the ground, not the clock** (`Unit.way`, `Motion.stride`): stride = 2 x reach of a foot / share of the round it is down. The bake
+- **Steps from the ground, not the clock** (`core.Steps`, `Motion.stride`): stride = 2 x reach of a foot / share of the round it is down. The bake
   measures each foot on the ground and refuses one that slides. Only the ground covered in its own direction counts: a pushed creature does not walk.
 - **Every pose from one `Moment`** (act, how far): legs by `Gait`, the body by `Bend` (sway, stretch, squash), flames by a flicker that is the same
   at rest as before. 1 887 of 1 898 rest pictures did not change.
 - **Species baked and atlas pages read in parallel**: 21 s to 10 s for the bake, the start as quick as before with 16 pages instead of 6.
 - **Texture pages of 4096 when the card allows**: 26 species on one screen fit one page, 5 draw calls instead of 105.
+- **Longer steps, not quicker legs**: rounds a second chosen first (1.5 at a walk, 2 at a run for one tile, fewer for a big one), then the reach, then the
+  time in the air. A walk and a run, since a wild stroll and a follower of the shaman are 2 to 4 times apart in speed.
+- **A landmark a foot, set while it is painted**: the lowest squares of the last part. A band too thick takes in the slanted leg and strays.
+- **Leapers' feet stay while the body passes over them**; spiders and insects do not bounce.
 - **A number among the designer's options** (`option.4 = stride 0 ...`), and "today's look" brings the game's own options along.
 - **A wood as one mass** (`Groves`): whole trees only where their foot shows, elsewhere leafy pieces moved about by up to 0.2 tile, one more where
   four meet, no outline but a shade that fades. Pieces never move towards open ground. The decision is in `core`, so tests and a scratch renderer
@@ -117,4 +121,5 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - 5.11.0: trees and rocks at 32 squares a tile, a tile and a half large, joined into woods and ridges. Left at 16: the grounds, the gates, what lies on
   the ground (flowers, reeds, bones, pebbles, glowing mushrooms) and the camp hut.
 - 5.13.0: all other tiles and the camp hut at 32 squares a tile, 4 looks each, 8 pictures for the liquids. Nothing is left at 16.
+- 5.14.0: a walk and a run a species (24 pictures), landmarks on the feet, everything stops in the pause menu. 25 atlas pages instead of 19.
 - Neither editor was tried by the user yet.

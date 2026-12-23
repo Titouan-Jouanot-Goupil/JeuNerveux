@@ -52,6 +52,7 @@ final class Crawlers {
             double knee = legs[i][0] + way + s * 0.6, high = y - legs[i][1] - in * 0.6 - up * 0.3, foot = legs[i][2] + way * 1.6 + s;
             p.fresh();
             p.part(tube(0.50 + i * 0.03, y - 0.02, w * 1.2, (0.50 + knee) / 2, high + 0.045, w, knee, high + 0.02, w * 1.1, (knee + foot) / 2 + (i < 2 ? -0.02 : 0.02), (high + 0.95) / 2 - up * 0.4, w * 0.8, foot, 0.945 - in * 0.4 - up, p.least(w * 0.5, 0.5)), skin.round(0.03));
+            p.sole(f.leg());
             p.mark(oval(knee, high + 0.02, w * 1.7, w * 1.5), c.light.tones(), skin.shift());
         }
     }
@@ -124,6 +125,7 @@ final class Crawlers {
             Moment.Step f = k.foot(first ? Gait.NEAR_HIND : Gait.FAR_HIND);
             double x = 0.33 + i * 0.075, foot = x - 0.10 + i * 0.05 + f.x() + (first ? 0.02 : -0.02);
             p.part(tube(x, y + 0.02, w * 1.3, (x + foot) / 2 - 0.01, y - (far ? 0.02 : -0.005) - f.up() * 0.5, w, foot, 0.95 - (far ? 0.015 : 0) - f.up(), w * 0.7), far ? c.dark.far() : c.dark.lift(1).round(0.02));
+            p.sole(f.leg());
         }
     }
 

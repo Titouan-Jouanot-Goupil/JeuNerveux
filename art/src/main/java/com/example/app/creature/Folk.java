@@ -71,6 +71,7 @@ final class Folk {
         double top = b.hip - 0.02, w = b.limb, x = at + s.x(), up = s.up();
         p.part(tube((at + 0.47) / 2, top, w * 1.35, at + s.x() * 0.5 + up * 0.8, (top + 0.94) / 2 - up * 0.3, w * 1.1, x - 0.004, 0.90 - up, w * 0.9), leg);
         p.part(blob(x - w * 1.05, 0.875 - up, x + w * 1.0, 0.875 - up, x + w * 2.3, 0.935 - up, x + w * 2.2, 0.965 - up, x - w * 1.1, 0.965 - up), boot);
+        p.sole(s.leg());
     }
 
     /** An arm swings forward as the leg on its side goes back. */
@@ -341,6 +342,7 @@ final class Folk {
             Moment.Step f = k.foot(i == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
             double x = 0.40 + i * 0.13 + f.x(), up = f.up();
             p.part(blob(x, 0.93 - up, x + 0.10, 0.925 - up, x + 0.14, 0.965 - up, x - 0.01, 0.965 - up), Skin.of(0x3A2A20));
+            p.sole(f.leg());
         }
         arms(cloth, hand, false);
         p.fresh();

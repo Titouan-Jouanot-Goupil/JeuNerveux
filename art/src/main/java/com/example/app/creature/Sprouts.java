@@ -49,6 +49,7 @@ final class Sprouts {
     private void foot(double at, Skin skin, Moment.Step s) {
         double x = at + s.x(), up = s.up();
         p.part(blob(x - 0.055, 0.87 - up * 0.6, x + 0.05, 0.87 - up * 0.6, x + 0.115, 0.935 - up, x + 0.10, 0.965 - up, x - 0.07, 0.965 - up), skin);
+        p.sole(s.leg());
     }
 
     /** An arm like a root, with three fingers. */

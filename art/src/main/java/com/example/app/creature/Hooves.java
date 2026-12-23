@@ -36,12 +36,14 @@ final class Hooves {
         double fx = s.x(), up = s.up();
         p.part(tube(x - 0.005 + fx * 0.12, hip, w * 2.1, x + fx * 0.5 + up * 0.6, (hip + 0.93) / 2 - up * 0.35, w * 1.25, x + 0.004 + fx, 0.90 - up, w * 0.95), skin.soft());
         hoof(x + 0.006 + fx, up, w);
+        p.sole(s.leg());
     }
 
     private void hindLeg(double x, double hip, double w, Skin skin, Moment.Step s) {
         double knee = hip + (0.93 - hip) * 0.45, fx = s.x(), up = s.up();
         p.part(tube(x + 0.01 + fx * 0.10, hip - 0.02, w * 3.0, x + 0.03 + fx * 0.40 + up * 0.5, knee - up * 0.2, w * 1.6, x - 0.025 + fx * 0.80, knee + 0.10 - up * 0.8, w * 1.1, x + fx, 0.90 - up, w * 0.95), skin.soft());
         hoof(x + 0.004 + fx, up, w);
+        p.sole(s.leg());
     }
 
     private void hoof(double x, double lift, double w) {

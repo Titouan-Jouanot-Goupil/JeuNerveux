@@ -49,11 +49,15 @@ public final class Shaman {
 
     /** The shaman's pictures: like a creature's, from the size on screen and the way covered in a second, in that size. */
     public static Moves moves(double speed, int px) {
-        return Moves.walking(Gait.run(REACH, speed, ROUNDS), speed, px);
+        return Moves.jogging(Gait.level(REACH, speed, ROUNDS), speed, px, squares -> at -> plate(squares, at));
     }
 
     /** Facing right, on squares x squares. */
     public static BufferedImage draw(int squares, Moment at) {
+        return plate(squares, at).image();
+    }
+
+    static Plate plate(int squares, Moment at) {
         Look k = new Look("biped", ROBE, FUR, HOOD, LIGHT, Set.of(), at, 1);
         Shaman s = new Shaman(new Plate(squares, Bend.of(k, squares)), k);
         s.antler(0.590, 0.190, 1);
@@ -66,7 +70,7 @@ public final class Shaman {
         s.head();
         s.staff();
         s.nearArm();
-        return s.p.image();
+        return s.p;
     }
 
     // ---------------------------------------------------------------- the body
@@ -79,6 +83,7 @@ public final class Shaman {
             p.part(tube(hip, 0.72, 0.050, (hip + x) / 2 + 0.20 * up, 0.80 - up / 2, 0.045, x, 0.88 - up, 0.040), far ? cloth.far() : cloth);
         }
         p.part(blob(x - 0.045, 0.86 - up, x + 0.045, 0.86 - up, x + 0.10, 0.925 - up, x + 0.095, 0.965 - up, x - 0.05, 0.965 - up), far ? hide.far() : hide);
+        p.sole(step.leg());
         p.mark(tube(x - 0.05, 0.885 - up, 0.012, x + 0.05, 0.885 - up, 0.012), Tones.of(FUR), far ? -1 : 0);
     }
 

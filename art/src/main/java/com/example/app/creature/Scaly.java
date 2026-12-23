@@ -74,6 +74,7 @@ final class Scaly {
     private void leg(double x, double hip, Skin skin, boolean hind, Moment.Step s) {
         double way = hind ? -1 : 1, one = 1.0 / p.n, fx = s.x(), up = s.up();
         p.part(tube(x + fx * 0.1, hip, 0.050, x + way * 0.045 + fx * 0.5, hip + 0.055 - up * 0.5, 0.032, x + way * 0.02 + fx, 0.93 - up, 0.022, x + 0.045 + fx, 0.95 - up, 0.018), skin.soft());
+        p.sole(s.leg());
         for (int i = 0; i < 3 && k.any("scales", "claws"); i++) {
             p.square(x + 0.04 + i * 1.5 * one + fx, 0.962 - up, Tones.BONE);
         }
@@ -148,6 +149,7 @@ final class Scaly {
 
     private void stump(double x, Skin skin, Moment.Step s) {
         p.part(tube(x + s.x() * 0.3, 0.83, 0.055, x + 0.01 + s.x(), 0.92 - s.up(), 0.045), skin);
+        p.sole(s.leg());
         for (int i = 0; i < 3; i++) {
             p.square(x + i * 0.028 + s.x(), 0.957 - s.up(), Tones.BONE);
         }

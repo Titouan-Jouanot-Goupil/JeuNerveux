@@ -191,6 +191,7 @@ final class Serpents {
         for (int i = 0; i < 2; i++) {
             Moment.Step f = k.foot(i == 0 ? Gait.NEAR_HIND : Gait.FAR_HIND);
             p.part(tube(0.34 + i * 0.24, 0.84, 0.055, 0.35 + i * 0.24 + f.x(), 0.93 - f.up(), 0.045), c.main.far());
+            p.sole(f.leg());
         }
         p.fresh();
         p.part(blob(0.17, 0.80, 0.24, 0.66, 0.42, 0.60, 0.60, 0.62, 0.70, 0.74, 0.66, 0.88, 0.44, 0.93, 0.24, 0.91), c.main);
@@ -200,6 +201,7 @@ final class Serpents {
             Moment.Step f = k.foot(i == 0 ? Gait.FAR_HIND : Gait.NEAR_HIND);
             double x = 0.27 + i * 0.27, foot = x + f.x();
             p.part(tube(x, 0.82, 0.065, foot + 0.02, 0.925 - f.up(), 0.050), c.main);
+            p.sole(f.leg());
             for (int t = 0; t < 3; t++) {
                 p.square(foot + t * 0.03, 0.965 - f.up(), Tones.BONE);
             }

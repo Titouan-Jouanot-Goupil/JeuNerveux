@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.13.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.14.0.jar
 ```
 
 ### Launch options
@@ -382,7 +382,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.13.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.14.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -415,8 +415,9 @@ deleted and the build fails.
 
 - A creature painted by hand (`entities/painted/<id>.png` and `<id>.properties`, `game.PaintedCreature`) replaces the one drawn by code. Its
   32 squares a tile are blended down to each size on screen; `core.Motion` says which picture shows (attack, else hit, else walk, else
-  rest; the death where it fell). With a `stride` its steps follow the ground it covers (`Unit.way`), not the clock: one round of the walk every
-  `stride` times its size, so a slowed creature steps slower and its feet never slide. The atlas carries the animations in `motions.txt`, those of
+  rest; the death where it fell). With a `stride` its steps follow the ground it covers (`core.Steps`), not the clock: one round of the walk every
+  `stride` times its size, so a slowed creature steps slower and its feet never slide. With pictures of a `run` and a `stride.run` too, it runs above
+  the middle of the two speeds. Everything that moves by itself follows the game's time, so the pause menu stops it. The atlas carries the animations in `motions.txt`, those of
   the species drawn by code and of the shaman too.
 - **The ground** (`tile.TileDress`, `GdxTiles`): each tile whole, then a picture laid over every corner where different grounds meet, from
   the middle of a tile to the middle of the next: the lowest ground whole with its shore, then each higher one cut along its border
@@ -576,7 +577,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.13.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.14.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -584,7 +585,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.13.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.14.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -609,6 +610,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 |---|---|
 | `tools.SpriteSheet <out.png> [zoom] [biggest size in tiles]` | Every species drawn by code on one picture, its two frames side by side |
 | `tools.CreatureLooks <folder> [ids]` | The creatures as drawn by code, as sheets the creature designer opens |
+| `tools.Feet [ids]` | How each species steps at a walk and at a run: rounds a second, stride, how far a foot's landmark strays from its spot |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws a 10-zone world picture |
 | `tools.TileGenerator <tiles dir>` | Draws the tiles' files again; to run after a change in the package `scenery` |
 | `tools.MapGenerator <maps dir>`, `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Makes the Endless arena; draws a classic map to a picture |
@@ -640,7 +642,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.13.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.14.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -650,13 +652,16 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 
 A species nobody painted is drawn by the module `art`, package `creature`, from its line of `creatures.csv`: the body plan, the four
 colours, the tint and the look words. The package knows neither the game nor its species: `Creatures.draw(Look, squares)` gives a picture of
-any size at any `Moment` of its rest, its walk or its attack. The shaman, the merchant birds and the phoenix in the sky come from the same package, their colours and
+any size at any `Moment` of its rest, its steps or its attack. The shaman, the merchant birds and the phoenix in the sky come from the same package, their colours and
 sizes from `CreatureArt`.
 
-**Animations** (`Moves`): 4 pictures at rest, 8 for a round of the walk, 4 for an attack; what flies has one wing beat of 8 for rest and walk. How a
-family steps is its `Gait` (steps, a pacing amble, a run, leaps, waves): how far a foot reaches and how long it stays down give the `stride`, so the
-pictures and the ground always agree. The shaman runs: 2.1 rounds of steps a second at its usual speed. A build fails on a species that shows nothing,
-on a movement with the same picture twice in a row, on a foot that slides while it is down, and on a shaman whose round takes less than 0.4 s. To see them all: `com.example.app.tools.CreatureLooks <folder> [ids]` writes each species' pictures in a row.
+**Animations** (`Moves`): 4 pictures at rest, 8 for a round of the walk, 4 for an attack, 8 for a round of the run; what flies has one wing beat of 8
+for rest and walk; the shaman has one pace, and 32 more pictures to strike on the way. `Moves` first says how many rounds of steps a second look calm
+(fewer for a big one); how a family steps is its `Gait` (steps, a pacing amble, a gallop, leaps, waves): from the speed it works out how long a foot
+stays down and gives the `stride`. Quicker means longer steps and more time in the air, not quicker legs. Each foot painted gets a landmark
+(`Plate.sole`); `Footing` checks that it stays on the same spot of the ground while the foot is down. `Frame` draws a creature smaller when a part
+would leave its picture. A build fails on a species that shows nothing, on a movement with the same picture twice in a row, on a foot that slides
+and on legs that go round more than 3.1 times a second. To see them all: `com.example.app.tools.CreatureLooks <folder> [ids]` writes each species' pictures in a row.
 
 | Classes | Draw |
 |---|---|
@@ -722,7 +727,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.13.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.14.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

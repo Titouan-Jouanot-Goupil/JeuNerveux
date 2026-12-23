@@ -44,8 +44,8 @@ final class GdxArt implements Art {
     /** The atlas pages; a live re-bake of some species' looks adds its own (debug mode). */
     private final List<Pixmap> files = new ArrayList<>();
     private int placed;
-    /** Creatures: per species, by canvas, frame, flash and facing. */
-    private final Map<AnimalType, Sprite[]> animals = new IdentityHashMap<>();
+    /** Creatures: per species and canvas (made when first drawn), by frame, flash and facing. */
+    private final Map<AnimalType, Sprite[][]> animals = new IdentityHashMap<>();
     /** How the pictures of each species, and of the {@link #SHAMAN}, follow each other. */
     private final Map<String, Motion> motions = new HashMap<>();
     private static final int CANVASES = 256;
@@ -240,12 +240,17 @@ final class GdxArt implements Art {
         if (c >= CANVASES || frame < 0 || frame >= frames) {
             return make(type, c, frame, flash)[left ? 1 : 0];
         }
-        Sprite[] all = animals.get(type);
-        if (all == null) {
-            all = new Sprite[CANVASES * frames * 4];
-            animals.put(type, all);
+        Sprite[][] sizes = animals.get(type);
+        if (sizes == null) {
+            sizes = new Sprite[CANVASES][];
+            animals.put(type, sizes);
         }
-        int i = ((c * frames + frame) * 2 + (flash ? 1 : 0)) * 2;
+        Sprite[] all = sizes[c];
+        if (all == null) {
+            all = new Sprite[frames * 4];
+            sizes[c] = all;
+        }
+        int i = (frame * 2 + (flash ? 1 : 0)) * 2;
         if (all[i] == null) {
             Sprite[] p = make(type, c, frame, flash);
             all[i] = p[0];

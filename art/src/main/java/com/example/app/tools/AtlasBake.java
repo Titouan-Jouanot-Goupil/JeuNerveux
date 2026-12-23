@@ -57,9 +57,7 @@ public final class AtlasBake {
     /** The game's tile size: creature sizes are in tiles. */
     static final int TS = 48;
     /** The shaman's size in tiles (World and BotShaman: setSize(1.6)). */
-    static final double SHAMAN = 1.6;
-    /** The least time a round of the shaman's steps, left and right, takes at its usual speed, in seconds. */
-    private static final double ROUND = 0.4;
+    private static final double SHAMAN = 1.6;
     /** The camp hut's size on screen, in dots. */
     private static final int HUT_WIDE = 102, HUT_HIGH = 90;
 
@@ -103,6 +101,11 @@ public final class AtlasBake {
         return Math.max(8, Math.round(px / 3f));
     }
 
+    /** The shaman's size on screen. */
+    static int shamanPx() {
+        return 3 * canvas((int) Math.round(SHAMAN * TS));
+    }
+
     private static int drawPx(AnimalType t, double sizeTiles, TreeSet<Integer> out, boolean split) {
         Unit u = new Unit(t, Unit.TEAM_WILD, TS);
         u.setSize(sizeTiles, TS);
@@ -144,7 +147,7 @@ public final class AtlasBake {
         firm(t.id, moves);
         for (int c : all) {
             // The panels' icons stay still
-            moving("a|" + t.id + "|" + c, unit.contains(c) ? moves.pictures() : List.of(Moment.STILL), at -> CreatureArt.draw(t, 2 * c, at));
+            moving("a|" + t.id + "|" + c, unit.contains(c) ? moves.pictures() : List.of(moves.still()), at -> CreatureArt.draw(t, 2 * c, at));
         }
         motion(t.id, moves.text());
     }
@@ -166,27 +169,11 @@ public final class AtlasBake {
         return unit;
     }
 
-    /** A foot on the ground must go back under the body as far as the body goes forward: refused when it slides. */
+    /** How a creature steps is refused when its legs go too quick or when a foot slides ({@link Feet}). */
     private static void firm(String id, Moves moves) {
-        double stride = new Motion(moves.text()).stride;
-        List<Moment> round = moves.pictures().stream().filter(m -> m.act() == Moment.Act.GOING).toList();
-        for (int i = 1; i < round.size(); i++) {
-            Gait g = round.get(i).gait();
-            double from = round.get(i - 1).turn(), to = round.get(i).turn();
-            for (int leg = 0; leg < 4; leg++) {
-                double back = g.foot(leg, from) - g.foot(leg, to);
-                if (g.down(leg, from) && g.down(leg, to) && Math.abs(back - (to - from) * stride) > 0.002) {
-                    throw new IllegalStateException(id + ": foot " + leg + " slides at picture " + i + " of its steps");
-                }
-            }
-        }
-    }
-
-    /** The shaman is looked at all the time: refused when its feet go faster than those of someone who runs at its speed. */
-    private static void unhurried(Moves shaman) {
-        double round = new Motion(shaman.text()).seconds(Motion.State.WALK);
-        if (round < ROUND) {
-            throw new IllegalStateException(String.format(Locale.ROOT, "shaman: a round of its steps in %.2f s, too quick for its speed", round));
+        String wrong = Feet.wrong(moves);
+        if (wrong != null) {
+            throw new IllegalStateException(id + ": " + wrong);
         }
     }
 
@@ -231,11 +218,10 @@ public final class AtlasBake {
 
     /** The shaman (the player and the rivals), the merchant birds, the phoenix and the camp hut: one size each. */
     private void others() {
-        int c = canvas((int) Math.round(SHAMAN * TS));
-        Moves shaman = CreatureArt.shamanMoves(3 * c);
+        int px = shamanPx(), c = canvas(px);
+        Moves shaman = CreatureArt.shamanMoves(px);
         firm("shaman", shaman);
-        unhurried(shaman);
-        moving("p|" + c, shaman.pictures(), at -> CreatureArt.shaman(at, 3 * c));
+        moving("p|" + c, shaman.pictures(), at -> CreatureArt.shaman(at, px));
         motion("shaman", shaman.text());
         for (int f = 0; f < Merchants.FLOCKS; f++) {
             int flock = f;

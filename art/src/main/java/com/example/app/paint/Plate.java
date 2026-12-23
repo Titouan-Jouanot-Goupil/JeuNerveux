@@ -6,14 +6,28 @@ import java.awt.Shape;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Path2D;
 import java.awt.geom.PathIterator;
+import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * A picture while it is painted, part over part, the far ones first. Each part is lit from above as if it were
  * round, takes the grain of its skin, and leaves a dark seam and a little shade on the parts it covers.
  */
 public final class Plate {
+
+    /**
+     * A landmark on a foot: the middle of what it puts on the ground, in shares of the picture.
+     *
+     * @param leg whose foot it is
+     */
+    public record Sole(int leg, double x, double y) {
+    }
+
+    /** How thick the sole of a foot is, in shares of the picture. */
+    private static final double SOLE = 0.012;
 
     public final int n;
     private final int[] rgb;
@@ -29,6 +43,11 @@ public final class Plate {
     /** How the body gives at this moment, or null; a part held in a hand is turned first. */
     private final Warp bend;
     private AffineTransform turned;
+    /** The space the parts take, edges of the picture passed or not: left, top, right. */
+    private double left = 1, top = 1, right;
+    /** The last part painted, and the marks left on the feet. */
+    private boolean[] last;
+    private final List<Sole> soles = new ArrayList<>();
     /** While a thing that must keep its form is drawn (an eye): how far it is moved as a whole. */
     private double[] pinned;
 
@@ -120,6 +139,8 @@ public final class Plate {
 
     public void part(Shape shape, Skin skin) {
         boolean[] mask = mask(shape);
+        last = mask;
+        reach(shape);
         if (skin.fringe() > 0) {
             fringe(mask, skin.fringe());
         }
@@ -147,6 +168,50 @@ public final class Plate {
             t += seam ? -2.2 : n < 22 ? 0 : skin.grain().at(x, y, n);
             put(i, skin.tones(), t);
         }
+    }
+
+    private void reach(Shape shape) {
+        Rectangle2D r = moved(shape).getBounds2D();
+        left = Math.min(left, r.getMinX());
+        top = Math.min(top, r.getMinY());
+        right = Math.max(right, r.getMaxX());
+    }
+
+    /** The part just painted is what this leg puts on the ground: marks the middle of its lowest squares. */
+    public void sole(int leg) {
+        int low = last.length - 1;
+        while (low >= 0 && !last[low]) {
+            low--;
+        }
+        if (leg < 0 || low < 0) {
+            return;
+        }
+        double sum = 0, count = 0;
+        for (int i = Math.max(0, (int) (low / n - SOLE * n)) * n; i < last.length; i++) {
+            if (last[i]) {
+                sum += i % n + 0.5;
+                count++;
+            }
+        }
+        soles.add(new Sole(leg, sum / count / n, (low / n + 1.0) / n));
+    }
+
+    /** The landmarks on its feet, in the order they were painted: the same in every picture of its steps. */
+    public List<Sole> soles() {
+        return soles;
+    }
+
+    /** Where what is painted begins and ends, in shares of the picture: below 0 or above 1, its edge cuts it. */
+    public double left() {
+        return left;
+    }
+
+    public double top() {
+        return top;
+    }
+
+    public double right() {
+        return right;
     }
 
     private void put(int i, int[] tones, double t) {
@@ -303,6 +368,7 @@ public final class Plate {
     /** A plain shape, neither lit nor grained (a glint, a pupil, a flame's heart). */
     public void flat(Shape shape, int colour) {
         boolean[] mask = mask(shape);
+        reach(shape);
         for (int i = 0; i < mask.length; i++) {
             if (mask[i]) {
                 rgb[i] = colour;

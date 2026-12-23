@@ -54,6 +54,7 @@ final class Brutes {
         double x = at + s.x(), up = s.up();
         p.part(tube((at + 0.47) / 2, 0.70, 0.085, at + s.x() * 0.5 + up * 0.5, 0.82 - up * 0.4, 0.070, x, 0.90 - up, 0.060), skin.fringe(hang));
         p.part(blob(x - 0.07, 0.90 - up, x + 0.05, 0.885 - up, x + 0.125, 0.93 - up, x + 0.12, 0.965 - up, x - 0.07, 0.965 - up), skin.grain(Grain.HIDE));
+        p.sole(s.leg());
         for (int i = 0; i < 3; i++) {
             p.square(x + 0.05 + i * 0.032, 0.955 - up, Tones.BONE);
         }
@@ -206,6 +207,7 @@ final class Brutes {
         p.fresh();
         p.part(blob(hip - 0.08, 0.66, hip + 0.08, 0.66, knee + 0.085, 0.80 - up * 0.7, knee - 0.085, 0.80 - up * 0.7), skin);
         p.part(blob(x - 0.10, 0.82 - up, x - 0.05, 0.785 - up, x + 0.07, 0.785 - up, x + 0.125, 0.86 - up, x + 0.13, 0.965 - up, x - 0.11, 0.965 - up), skin.round(0.07));
+        p.sole(s.leg());
         cracks(x, 0.87 - up, 0.07, skin.shift());
     }
 

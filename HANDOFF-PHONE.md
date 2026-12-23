@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.13.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.14.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.14.0** (not pushed): every species walks calmly and runs when it hurries, its feet planted, with landmarks on its feet that the build checks
+  (`tools.Feet`; README-LARGE.md, "Drawing a species"). The pause menu stops every animation.
 - **5.13.0:** every tile that was still old is drawn again at 32 squares, and so is the camp hut: the 18 grounds, water, bog and lava,
   what lies on the ground, gates, the classic maps' wall and paths (README-LARGE.md, "Rendering and performance"). Nothing is left at 16.
 - **5.12.1:** the shaman and the rivals run with half as many steps for the same way (README-LARGE.md, "Drawing a species").

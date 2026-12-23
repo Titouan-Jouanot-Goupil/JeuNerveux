@@ -46,6 +46,7 @@ final class Giants {
         for (int i = 0; i < 3; i++) {
             p.part(oval(x - 0.012 + i * 0.030 + fx, 0.952 - up, 0.014, 0.013), Skin.of(Tones.mix(k.light(), Tones.BONE, 0.5)).lift(skin.shift()).round(0.01));
         }
+        p.sole(s.leg());
     }
 
     private void mammothHead(boolean hairy, int hang) {
@@ -91,6 +92,7 @@ final class Giants {
     private void flipper(double x, Skin skin) {
         p.fresh();
         p.part(tube(x, 0.80, 0.06, x + 0.05, 0.90, 0.045, x + 0.14, 0.945, 0.022), skin);
+        p.sole(Gait.NEAR_FORE);
         for (int i = 0; i < 3; i++) {
             p.mark(tube(x + 0.06 + i * 0.03, 0.915, 0.4 / p.n, x + 0.09 + i * 0.03, 0.955, 0.4 / p.n), c.dark.tones(), -1.5);
         }

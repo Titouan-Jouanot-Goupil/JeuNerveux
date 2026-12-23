@@ -125,15 +125,15 @@ final class FightRulesTest {
         Unit bear = new Unit(AnimalType.BEAR, Unit.TEAM_WILD, w.ts);
         bear.setPosition(w.player.x, w.player.y);
         bear.moveX = 1;
-        double way = bear.way, x = bear.x;
+        double way = bear.steps.way(), x = bear.x;
         move.invoke(w, bear, 0.1);
         isTrue("it walks", bear.x > x);
-        near("the way", (bear.x - x) / bear.drawPx(), bear.way - way, 1e-9);
+        near("the way", (bear.x - x) / bear.drawPx(), bear.steps.way() - way, 1e-9);
         bear.setPosition(1, w.player.y);
         bear.moveX = -1;
-        way = bear.way;
+        way = bear.steps.way();
         move.invoke(w, bear, 0.1);
-        near("held", way, bear.way, 1e-9);
+        near("held", way, bear.steps.way(), 1e-9);
     }
 
     @Check("a unit taken out in the step it was added never enters the world")

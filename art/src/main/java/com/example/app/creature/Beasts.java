@@ -7,10 +7,10 @@ import java.util.function.BiConsumer;
 /** Four-legged beasts: which family of animals the look words describe, how far its feet swing and who draws it. */
 enum Beasts {
 
-    HARE(0, Low::hare), MAMMOTH(0.110, Giants::mammoth), TURTLE(0.065, Scaly::turtle), LIZARD(0.085, Scaly::lizard),
-    WALRUS(0, Giants::walrus), BOAR(0.080, Hooves::boar), BADGER(0.075, Paws::bear), HEDGEHOG(0.060, Low::hedgehog), MOLE(0.070, Low::mole), RAT(0.080, Low::rat),
-    OX(0.095, Hooves::ox), SHEEP(0.095, Hooves::sheep), CAMEL(0.120, Hooves::camel), DEER(0.130, Hooves::deer),
-    BEAR(0.110, Paws::bear), CAT(0.120, Paws::cat), DOG(0.130, Paws::dog);
+    HARE(0.130, Low::hare), MAMMOTH(0.150, Giants::mammoth), TURTLE(0.090, Scaly::turtle), LIZARD(0.115, Scaly::lizard),
+    WALRUS(0.080, Giants::walrus), BOAR(0.115, Hooves::boar), BADGER(0.110, Paws::bear), HEDGEHOG(0.085, Low::hedgehog), MOLE(0.100, Low::mole), RAT(0.110, Low::rat),
+    OX(0.135, Hooves::ox), SHEEP(0.135, Hooves::sheep), CAMEL(0.165, Hooves::camel), DEER(0.175, Hooves::deer),
+    BEAR(0.150, Paws::bear), CAT(0.165, Paws::cat), DOG(0.175, Paws::dog);
 
     private final double reach;
     private final BiConsumer<Plate, Look> drawing;
@@ -25,9 +25,9 @@ enum Beasts {
     }
 
     /** Hares leap, a walrus heaves itself forward, the others go on four legs. */
-    static Gait gait(Look k, double speed) {
+    static Gait gait(Look k, double speed, double rounds) {
         Beasts b = of(k);
-        return b == HARE ? Gait.leaps(0.90, 0.09, speed) : b == WALRUS ? Gait.leaps(0.50, 0.03, speed) : Gait.paces(b.reach, speed);
+        return b == HARE ? Gait.leaps(b.reach, 0.11, speed, rounds) : b == WALRUS ? Gait.leaps(b.reach, 0.03, speed, rounds) : Gait.paces(b.reach, speed, rounds);
     }
 
     private static Beasts of(Look k) {

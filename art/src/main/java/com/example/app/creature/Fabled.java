@@ -172,6 +172,7 @@ final class Fabled {
         p.part(blob(x - 0.075, 0.62, x, 0.54, x + 0.085, 0.62, x + 0.05, 0.75, x - 0.03, 0.77), skin);
         p.part(tube(x + fx * 0.15, 0.73 - up * 0.2, 0.042, at - 0.035 + fx * 0.85, 0.82 - up * 0.8, 0.030, at - 0.005 + fx, 0.925 - up, 0.028), skin.soft());
         p.part(oval(at + 0.018 + fx, 0.942 - up, 0.045, 0.024), skin);
+        p.sole(s.leg());
     }
 
     private void eagleLeg(double x, Skin claw, Skin feathers, Moment.Step s) {
@@ -180,6 +181,7 @@ final class Fabled {
         for (int i = 0; i < 3; i++) {
             p.part(tube(foot, low, w, foot + 0.025 + i * 0.028, low + 0.035, w * 0.7), claw);
         }
+        p.sole(s.leg());
         p.part(tube(x + s.x() * 0.12, 0.62, 0.060, knee, high, 0.034), feathers.fringe(1));
     }
 

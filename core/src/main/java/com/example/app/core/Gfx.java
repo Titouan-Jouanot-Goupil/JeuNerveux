@@ -14,7 +14,7 @@ public interface Gfx {
     Art art();
 
     /** The world's tiles seen from the camera at (camX, camY) (each platform has its own tile drawing). */
-    void drawTiles(TileManager tiles, int camX, int camY);
+    void drawTiles(TileManager tiles, int camX, int camY, double time);
 
     /**
      * Draws this at half the size, then enlarged over the whole view: a quarter of the pixels to paint, for a slow computer. It sets no

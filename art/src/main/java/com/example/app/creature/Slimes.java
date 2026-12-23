@@ -36,6 +36,7 @@ final class Slimes {
         p.fresh();
         p.part(blob(0.5 - w, 0.90, 0.5 - w * 0.88, mid, 0.5 - w * 0.5, top + 0.05, 0.5, top, 0.5 + w * 0.5, top + 0.05, 0.5 + w * 0.88, mid, 0.5 + w, 0.90, 0.5 + w * 0.7, 0.965, 0.5 - w * 0.7, 0.965),
                 a.c.main.round(0.14));
+        p.sole(Gait.NEAR_HIND);
         a.inside(w, h, top, mid);
         if (k.has("eyes")) {
             a.face(mid - 0.03);
@@ -121,11 +122,11 @@ final class Slimes {
 
     static void frog(Plate p, Look k) {
         Slimes a = new Slimes(p, k, k.has("venom") ? Grain.WARTS : Grain.NONE);
-        double turn = k.at().turn();
-        if (k.at().air() > 0 && turn < 0.72 || k.bite() > 0.5) {
+        double far = k.at().flight();
+        if (far > 0 && far < 0.6 || k.bite() > 0.5) {
             a.leap();
         } else {
-            a.sit(0.10 * k.at().air());
+            a.sit(0.10 * Math.sin(Math.PI * far));
         }
     }
 
@@ -151,6 +152,7 @@ final class Slimes {
 
     private void toes(double x, double y, double wide, Skin skin) {
         p.part(tube(x, y, 0.018, x + wide, y + 0.008, 0.016), skin.round(0.02));
+        p.sole(Gait.NEAR_HIND);
         for (int i = 0; i < 3; i++) {
             p.square(x + wide * (0.5 + 0.28 * i), y + 0.015, k.light());
         }

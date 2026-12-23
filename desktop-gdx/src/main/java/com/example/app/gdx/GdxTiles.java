@@ -74,7 +74,7 @@ final class GdxTiles {
         return over != 0 && dress.height(over) >= 0 ? over : tm.layerTile(c, r, 0);
     }
 
-    void draw(PolygonSpriteBatch batch, TileManager tm, int camX, int camY) {
+    void draw(PolygonSpriteBatch batch, TileManager tm, int camX, int camY, double now) {
         if (tm.tileMap == null && tm.regions == null) {
             return;
         }
@@ -86,7 +86,6 @@ final class GdxTiles {
             return;
         }
         readGround(tm, left, top, right, bottom);
-        double now = System.nanoTime() / 1e9;
         for (int row = top; row <= bottom; row++) {
             for (int col = left; col <= right; col++) {
                 int id = ground(col, row);

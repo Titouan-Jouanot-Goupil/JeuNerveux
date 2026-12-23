@@ -51,7 +51,9 @@ final class Low {
     private void feet(double front, double hind, Skin skin) {
         Moment.Step far = k.foot(Gait.FAR_FORE), fore = k.foot(Gait.NEAR_FORE);
         p.part(tube(front + far.x() * 0.4, 0.90, 0.022, front + 0.04 + far.x(), 0.95 - far.up(), 0.018), skin.far());
+        p.sole(far.leg());
         p.part(tube(front + 0.06 + fore.x() * 0.4, 0.89, 0.022, front + 0.11 + fore.x(), 0.95 - fore.up(), 0.020), skin);
+        p.sole(fore.leg());
         longFoot(hind, 0.10, skin);
     }
 
@@ -59,6 +61,7 @@ final class Low {
     private void longFoot(double x, double length, Skin skin) {
         Moment.Step s = k.foot(Gait.NEAR_HIND);
         p.part(tube(x + s.x(), 0.93 - s.up() * 1.2, 0.024, x + length + s.x(), 0.95 - s.up() * 0.8, 0.020), skin);
+        p.sole(s.leg());
     }
 
     private void ratHead() {
@@ -102,6 +105,7 @@ final class Low {
         double x = at + s.x(), y = 0.88 - s.up();
         p.fresh();
         p.part(oval(x + 0.04, y + 0.03, 0.075, 0.05), skin.round(0.04));
+        p.sole(s.leg());
         for (int i = 0; i < 4; i++) {
             p.part(tube(x + 0.055 + i * 0.018, y + i * 0.022, 0.014, x + 0.115 + i * 0.012, y + 0.015 + i * 0.024, 0.008), Skin.of(Tones.BONE));
         }
@@ -143,7 +147,7 @@ final class Low {
     static void hare(Plate p, Look k) {
         Low a = new Low(p, k);
         // In a leap the hind legs push behind, then come forward under the body; the forelegs reach out to land
-        double air = k.at().air(), push = air * Math.cos(Math.PI * (k.at().turn() - 0.38) / 0.62), fore = 0.13 * air;
+        double far = k.at().flight(), air = Math.sin(Math.PI * far), push = air * Math.cos(Math.PI * far), fore = 0.13 * air;
         a.sittingTail();
         p.part(tube(0.60, 0.72, 0.045, 0.64 + fore * 0.6, 0.84 - fore * 0.4, 0.028, 0.66 + fore, 0.94 - fore * 0.7, 0.024), a.c.main.far());
         p.fresh();
@@ -154,7 +158,9 @@ final class Low {
         p.part(blob(0.18, 0.80, 0.26, 0.67, 0.40, 0.67, 0.48, 0.80, 0.42, 0.93, 0.24, 0.94), a.c.main);
         double back = 0.16 * Math.max(0, push), under = 0.10 * Math.max(0, -push);
         p.part(tube(0.30 - back + under, 0.945 - back * 0.2, 0.028, 0.50 - back * 2 + under, 0.945 + back * 0.12, 0.024), a.c.light);
+        p.sole(Gait.NEAR_HIND);
         p.part(tube(0.57, 0.72, 0.045, 0.60 + fore * 0.6, 0.84 - fore * 0.4, 0.028, 0.63 + fore, 0.945 - fore * 0.6, 0.024), a.c.main);
+        p.sole(Gait.NEAR_FORE);
         a.hareHead(0.70, 0.43);
     }
 

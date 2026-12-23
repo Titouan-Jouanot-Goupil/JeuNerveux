@@ -514,7 +514,7 @@ public class World {
             u.animTime += dt;
             // Only the ground it covers its own way: pushed aside or held by a wall, its feet do not run
             double along = (u.x - ox) * u.moveX + (u.y - oy) * u.moveY;
-            u.way += Math.max(0, along) / Math.hypot(u.moveX, u.moveY) / Math.max(1, u.drawPx());
+            u.steps.cover(Math.max(0, along) / Math.hypot(u.moveX, u.moveY) / Math.max(1, u.drawPx()), dt);
         }
         u.moveSpeedMul = 1;
     }

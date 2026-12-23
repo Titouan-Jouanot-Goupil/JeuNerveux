@@ -81,6 +81,28 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M200 | v5.12.0 | Slow computers: the game keeps its speed, and a Graphics menu | Done |
 | M201 | v5.12.1 | The shaman runs with longer, slower steps | Done |
 | M202 | v5.13.0 | Every other tile and the camp hut drawn again in the new style | Done |
+| M203 | v5.14.0 | Every species walks calmly and runs when it hurries, its feet planted; nothing moves in the pause menu | Done |
+
+## M203 — v5.14.0: every species walks calmly and runs when it hurries; nothing moves in the pause menu
+
+The user (2026-12-24): "the walking animation is way too quick for every species : maybe make a tool that fine tune the walking animation speed by
+putting landmarks on the feet of species and making sure when a specie go forward the feet from one frame and the feet from another frame are on the
+same spot for the wanted feet", then "animations are not stopped when in pause menu".
+
+- **Why it was too quick**: the feet did stay on their spot, but each step was so short that the legs went round 4 to 6 times a second.
+- **A walk and a run.** Each species has 8 pictures of a calm walk and 8 of a run, with long steps and all feet off the ground between them. It walks
+  when it strolls and runs when it hurries; at its usual speeds its legs go round 0.9 to 2.3 times a second at a walk, 1.2 to 3 at a run. A bear
+  that follows the shaman makes 3 steps a second instead of 13. Wing beats are as before.
+- **Landmarks on the feet.** Each foot gets its mark as it is drawn (`Plate.sole`). Going forward, the mark of a foot on the ground must stay on the
+  same spot: `tools.Feet` lists each species, and the build refuses a foot that slides or legs that go too quick.
+- **The shaman strikes without sliding**: its feet go on while the blow lasts.
+- **No creature is cut by the edge of its picture** any more: one that would stick out is drawn a little smaller (12% at most, hares and frogs).
+- **The pause menu stops everything**: breath, wings, water, lava. They followed the computer's clock; they follow the game's time now.
+
+Checks: `gradlew check` (87 rule tests, 3 of them new; the one for the pause menu seen failing with the old clock). Six seeded games on 5.13.0 and this
+version the same step for step, 675 fingerprints. Every foot of the 124 species that walk (28 fly) and of the shaman stays within 2.5% of the creature's size. Old and new
+steps of 11 species filmed side by side over ground that passes at the real speed. The jar is about 1 MB bigger, the sprites take 24 MB more memory.
+Not tested: the real window by hand, a slow computer.
 
 ## M202 — v5.13.0: every other tile and the camp hut drawn again in the new style
 

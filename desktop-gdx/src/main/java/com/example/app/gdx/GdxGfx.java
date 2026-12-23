@@ -82,9 +82,9 @@ final class GdxGfx implements Gfx {
     }
 
     @Override
-    public void drawTiles(TileManager tm, int camX, int camY) {
+    public void drawTiles(TileManager tm, int camX, int camY, double time) {
         batch.setPackedColor(Color.WHITE_FLOAT_BITS);
-        tiles.draw(batch, tm, camX, camY);
+        tiles.draw(batch, tm, camX, camY, time);
     }
 
     @Override

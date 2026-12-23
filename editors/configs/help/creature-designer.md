@@ -12,9 +12,11 @@
   dies (played once where it fell, then it fades). An attack hides a hit.
 - Fights are quick (about one attack a second): keep attacks and hits under half a second.
 - The three ticks under the preview are what the game adds itself; untick them when your frames already do it.
-- **Its sizes covered in a round of steps**: with a number, the steps follow the ground instead of the clock, so the feet never slide: a slowed
+- **Its sizes covered in a round of walk steps**: with a number, the steps follow the ground instead of the clock, so the feet never slide: a slowed
   creature walks slower. A creature of size 1 with 0.8 shows all its Walk frames once each 0.8 tile. With 0 the walk plays at its frames a second.
-- **Start from today's look** brings the game's 16 frames (12 for what flies) and these settings with them.
+- **Run** is for when it hurries (it follows the shaman, it attacks). It shows when both rounds have a number, above the middle of the two speeds:
+  a round's way divided by the time its frames take. Without it the creature always walks.
+- **Start from today's look** brings the game's 24 frames (12 for what flies) and these settings with them.
 
 ## The species (All species, and the Numbers beside a painting: creatures.csv)
 - One row is one species. Its first zone (the **zones** column: 0 = Whisper Meadow ... 9 = Dragon's Maw; several are separated

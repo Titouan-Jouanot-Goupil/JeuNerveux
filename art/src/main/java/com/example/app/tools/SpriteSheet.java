@@ -77,9 +77,9 @@ public final class SpriteSheet {
         int x = 0;
         for (AnimalType t : species) {
             int n = squares(t, biggest), side = n * zoom;
-            Moment[] shown = {Moment.STILL, new Moment(Moment.Act.GOING, 0.5, CreatureArt.moves(t).gait())};
-            for (int i = 0; i < shown.length; i++) {
-                g.drawImage(CreatureArt.draw(t, n, shown[i]), x + i * side, tall - side, side, side, null);
+            List<Moment> all = CreatureArt.moves(t).pictures(), shown = List.of(all.get(0), all.get(all.size() / 2 - 1));
+            for (int i = 0; i < shown.size(); i++) {
+                g.drawImage(CreatureArt.draw(t, n, shown.get(i)), x + i * side, tall - side, side, side, null);
             }
             g.drawString(t.id, x + 2, tall + LABEL - 3);
             x += 2 * side + GAP;

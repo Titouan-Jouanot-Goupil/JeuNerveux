@@ -83,6 +83,7 @@ final class Paws {
         p.part(tube(x - 0.01 + fx * 0.15, top, b.shank * 1.7, x - 0.015 + fx * 0.45 + up * 0.5, (top + 0.9) / 2 - up * 0.35, b.shank * 1.15, x + 0.005 + fx, 0.89 - up, b.shank * 0.9),
                 k.has("socks") ? skin : skin.soft());
         paw(x + 0.015 + fx, up, skin);
+        p.sole(s.leg());
     }
 
     private void hindLeg(double x, Skin skin, Moment.Step s) {
@@ -90,6 +91,7 @@ final class Paws {
         p.part(tube(x + fx * 0.12, b.back + 0.15, b.thigh, x + 0.045 + fx * 0.35 + up * 0.5, b.belly - up * 0.2, b.thigh * 0.62, x - 0.035 + fx * 0.85, 0.84 - up * 0.9, b.shank * 1.05,
                 x - 0.015 + fx, 0.90 - up, b.shank * 0.95), skin.soft());
         paw(x + fx, up, skin);
+        p.sole(s.leg());
     }
 
     private void paw(double x, double lift, Skin near) {
