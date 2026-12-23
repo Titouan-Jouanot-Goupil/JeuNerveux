@@ -99,7 +99,8 @@ at in both frames, at its wild size and at two menu sizes. The game in a hidden 
 the bestiary; the same draw calls and texture page as 5.7.0. Every picture of every species made once: 0.07 ms on average, 9.8 ms at worst; 5 texture
 pages of 16 MB when all are shown with their flash, 1 before; a zone needs 1. A colour changed in the table while the game ran: on screen after 0.5 s.
 The designer driven on a copy of the project: today's look of the fox and the dragon, then the 26 steps of 5.7.0's script.
-Not tested: the real window by hand, the frame rate without its cap (the hidden window stayed at 48 on both versions), Linux and macOS.
+Without the frame cap, 220 game seconds with 385 creatures on average, two runs each in turn: 1 395 and 1 429 frames a second on 5.7.0, 1 518 and 1 344
+on this version, the same within luck. Not tested: the real window by hand, Linux and macOS.
 
 ## M195 — v5.7.0: one window for the species, and the tile painter's tiles in the map editor
 
