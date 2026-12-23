@@ -39,7 +39,7 @@ public class EndlessMode extends GameMode {
     }
 
     /**
-     * The Endless numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode): the
+     * The Endless numbers of balance.properties: at the start, and again at a live save of the creature designer (debug mode): the
      * next wave uses them, the one counting down keeps its time.
      */
     static void balance() {

@@ -45,10 +45,12 @@ public final class Help extends JPanel {
     private JSplitPane split;
     private boolean shown;
 
-    /** The help of {@code editor} (palette, settings, table, tilemap) for this config. */
-    public static Help of(EditorConfig config, String editor) {
-        Help h = new Help(config, editor);
-        h.add(builtIn(editor));
+    /** The help of an editor for this config: one shipped text or more ({@code palette}, {@code settings}, {@code table}...). */
+    public static Help of(EditorConfig config, String... texts) {
+        Help h = new Help(config, texts[0]);
+        for (String t : texts) {
+            h.add(builtIn(t));
+        }
         if (config.has("help")) {
             Path p = config.path("help");
             try {

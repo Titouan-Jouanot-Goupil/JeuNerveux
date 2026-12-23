@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Every species as the game loads it (the balance editor's Check): its rung, level, wild and army stats, pack and spawn weight,
+ * Every species as the game loads it (the creature designer's Check): its rung, level, wild and army stats, pack and spawn weight,
  * then what looks wrong (escort or summon ids that do not exist). Reads another species file with {@code
  * -Djn.creatures=<file>}; a file the game cannot read prints why and exits with 1.
  * <pre>

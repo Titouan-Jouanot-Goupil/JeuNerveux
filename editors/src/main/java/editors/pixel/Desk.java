@@ -12,6 +12,7 @@ import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
+import java.awt.Component;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -19,7 +20,7 @@ import java.io.File;
 import java.nio.file.Path;
 import java.util.function.BooleanSupplier;
 
-/** What the windows of the two painters share: how they start, close, ask, and their buttons and keys. */
+/** What the windows of the painters and the table share: how they start, close, ask, and their buttons and keys. */
 public final class Desk {
 
     private Desk() {
@@ -73,8 +74,12 @@ public final class Desk {
         return Boolean.getBoolean("editors.offscreen");
     }
 
-    public static boolean yes(JFrame frame, String question) {
-        return offscreen() || JOptionPane.showConfirmDialog(frame, question, frame.getTitle(), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
+    public static boolean yes(Component on, String question) {
+        return offscreen() || JOptionPane.showConfirmDialog(on, question, title(on), JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION;
+    }
+
+    private static String title(Component on) {
+        return (on instanceof JFrame f ? f : SwingUtilities.getWindowAncestor(on)) instanceof JFrame f ? f.getTitle() : "";
     }
 
     public static JButton button(String text, String tip, Runnable r) {

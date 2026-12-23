@@ -5,538 +5,300 @@ import editors.common.Help;
 import editors.common.OpenFiles;
 import editors.common.Play;
 import editors.pixel.Desk;
-import editors.pixel.Drawing;
-import editors.pixel.Painter;
-import editors.pixel.PictureList;
-import editors.pixel.Pixels;
-import editors.pixel.Sheet;
+import editors.settings.SettingsPanel;
+import editors.table.CheckPage;
 import editors.table.Table;
+import editors.table.TableCommands;
+import editors.table.TablePage;
 
 import javax.swing.BorderFactory;
 import javax.swing.Box;
-import javax.swing.JCheckBox;
-import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JSplitPane;
 import javax.swing.JTabbedPane;
+import javax.swing.JTextField;
 import javax.swing.JToolBar;
-import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.GridLayout;
+import java.awt.Component;
+import java.awt.Font;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Creature designer: the creatures of a project's table, each painted square by square and frame by frame, with its numbers and a
- * preview that moves.
+ * Creature designer: the creatures of a project's table, one page each to paint them ({@link PaintingPage}), to compare them all
+ * ({@link TablePage}), for the numbers that go with them (a settings file) and for the project's own check. The pages work on the
+ * same table and are saved together. A config without {@code painted} opens any table, without the painting page.
  * <pre>
- *   java -jar creature-designer.jar &lt;config.properties&gt;
+ *   java -jar creature-editor.jar &lt;config.properties&gt; [tab]      the window, on the tab with this title
+ *   java -jar creature-editor.jar &lt;config.properties&gt; --check    see {@link TableCommands}
  * </pre>
- * Config: {@code table.config} (the table editor's config: file, columns), {@code painted} (the folder of the sheets), {@code
- * squares} (for a creature of size 1, from {@code squares.column}), {@code strip.1 = walk 7 Walk} and so on ({@code once} names
- * those that play one time), {@code option.1 = hop true A small hop while walking}, {@code looks.command} (see {@link Looks}),
- * {@code ground.1 = grass.png Grass}, {@code palette} (colours) and {@code palette.columns}.
+ * Config: {@code table.config} (another config with the table: file, columns, settings, check; else this one holds them), {@code
+ * painted} (the folder of the sheets), {@code squares} (for a creature of size 1, from {@code squares.column}), {@code strip.1 =
+ * walk 7 Walk} and so on ({@code once} names those that play one time), {@code option.1 = hop true A small hop while walking},
+ * {@code looks.command} (see {@link Looks}), {@code ground.1 = grass.png Grass}, {@code palette} (colours) and {@code palette.columns}.
  */
 public final class CreatureDesigner {
 
-    private final EditorConfig config;
+    private final EditorConfig config, tableConfig;
     private Table table;
-    private final Path painted;
-    private final Map<String, Double> strips = new LinkedHashMap<>();
-    private final Map<String, JCheckBox> options = new LinkedHashMap<>();
-    private final Looks looks;
     private final JFrame frame = new JFrame();
     private final JLabel status = new JLabel(" ");
     private final JTabbedPane tabs = new JTabbedPane();
-    private final Painter painter;
-    private final PictureList list;
-    private final Numbers numbers;
-    private final Preview preview;
-    private Table.Row row;
-    /** The key its sheet has on disk (its row may have been renamed since). */
-    private String openKey;
-    private boolean optionsChanged;
-    /** The numbers changed: the project is asked for its drawing again once the typing stops. */
-    private final Timer lookSoon = new Timer(700, e -> lookIfRight());
+    /** Null when the config has no paintings, no settings, no check. */
+    private final PaintingPage painting;
+    private final SettingsPanel settings;
+    private final CheckPage check;
+    private final TablePage all;
 
     public static void main(String[] args) throws Exception {
-        Desk.start(args, "Creature designer", config -> new CreatureDesigner(config).open());
+        if (args.length > 1 && args[1].startsWith("--")) {
+            System.exit(TableCommands.run(tableConfig(EditorConfig.load(Path.of(args[0]))), List.of(args).subList(1, args.length)));
+        }
+        Desk.start(args, "Creature designer", config -> new CreatureDesigner(config).open(args.length > 1 ? args[1] : ""));
+    }
+
+    private static EditorConfig tableConfig(EditorConfig config) throws IOException {
+        return config.has("table.config") ? EditorConfig.load(config.path("table.config")) : config;
     }
 
     CreatureDesigner(EditorConfig config) throws IOException {
         this.config = config;
-        table = Table.read(EditorConfig.load(config.path("table.config")));
-        painted = config.path("painted");
-        Map<String, String> titles = new LinkedHashMap<>();
-        for (String s : config.list("strip")) {
-            String[] f = s.split("\\s+", 3);
-            strips.put(f[0], Double.parseDouble(f[1]));
-            titles.put(f[0], f[2]);
-        }
-        looks = new Looks(config, strips);
-        lookSoon.setRepeats(false);
-        painter = new Painter(titles, this::changed, status::setText);
-        painter.canvas().guide = Double.parseDouble(config.get("feet", "-1"));
-        list = new PictureList("Shows the creatures with this text in their name or zone", this::picture, this::choose);
-        numbers = new Numbers(this::numberChanged);
-        String[] order = config.get("order", "").split("\\|", 3);
-        if (order.length == 3) {
-            numbers.order(order[0].trim(), order[1].trim(), order[2].trim(), this::move);
-        }
-        preview = new Preview(config, new Shown(), Set.of(config.get("once", "").split("\\s+")), strips.keySet().iterator().next());
+        tableConfig = tableConfig(config);
+        painting = config.has("painted") ? new PaintingPage(config, new Painted()) : null;
+        all = new TablePage(new Rows(), this::say);
+        settings = tableConfig.has("settings") ? new SettingsPanel(tableConfig.path("settings"), this::say, this::title) : null;
+        check = CheckPage.configured(tableConfig) ? new CheckPage(tableConfig, this::say) : null;
     }
 
     // ---------------------------------------------------------------- window
 
-    void open() {
-        frame.getContentPane().add(bar(), BorderLayout.NORTH);
-        JPanel right = new JPanel(new BorderLayout());
-        right.add(preview, BorderLayout.CENTER);
-        right.add(optionBoxes(), BorderLayout.SOUTH);
-        tabs.add("Preview", right);
-        tabs.add("Numbers", numbers);
-        tabs.setPreferredSize(new Dimension(380, 600));
-        tabs.setMinimumSize(new Dimension(330, 200));
-        painter.setMinimumSize(new Dimension(640, 400));
-        list.setMinimumSize(new Dimension(200, 200));
-        JSplitPane east = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, painter, tabs);
-        east.setResizeWeight(1);
-        JSplitPane all = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, list, east);
-        Help help = Help.of(config, "creature");
-        ((JToolBar) frame.getContentPane().getComponent(0)).add(help.button(frame.getRootPane()));
-        frame.getContentPane().add(help.dock(all), BorderLayout.CENTER);
+    void open(String tab) throws IOException {
+        read();
+        if (painting != null) {
+            tabs.add("Painting", painting);
+        }
+        tabs.add(tableConfig.get("table.title", table.file.getFileName().toString()), all);
+        if (settings != null) {
+            tabs.add(tableConfig.get("settings.title", settings.file().getFileName().toString()), found(settings));
+        }
+        if (check != null) {
+            tabs.add("Check", check);
+        }
+        tabs.setFont(tabs.getFont().deriveFont(Font.BOLD, tabs.getFont().getSize() + 2f));
+        tabs.setSelectedIndex(Math.max(0, tabs.indexOfTab(tab)));
+        tabs.addChangeListener(e -> turned());
+        Help help = (painting == null ? Help.of(config, "table") : Help.of(config, "creature", "table")).add(TablePage.columnsHelp(table));
+        frame.getContentPane().add(bar(help), BorderLayout.NORTH);
+        frame.getContentPane().add(help.dock(tabs), BorderLayout.CENTER);
         status.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
         frame.getContentPane().add(status, BorderLayout.SOUTH);
-        painter.keys(frame.getRootPane());
         Desk.key(frame, "ctrl S", this::save);
-        Desk.closes(frame, this::keepChanges);
+        Desk.closes(frame, this::mayClose);
         frame.setSize(1560, 960);
         frame.setLocationRelativeTo(null);
-        items();
-        show(table.rows.getFirst());
+        title();
         if (!Desk.offscreen()) {
             frame.setVisible(true);
-            SwingUtilities.invokeLater(painter.canvas()::fit);
-            look(List.of());
+            if (painting != null) {
+                painting.start();
+            }
         }
     }
 
-    private JToolBar bar() {
+    private JToolBar bar(Help help) {
         JToolBar bar = new JToolBar();
         bar.setFloatable(false);
-        bar.add(Desk.button("Save", "Saves the painting and the numbers (Ctrl+S)", this::save));
-        bar.addSeparator();
-        bar.add(Desk.button("Undo", "Takes the last change of the painting back (Ctrl+Z)", painter::undo));
-        bar.add(Desk.button("Redo", "Does it again (Ctrl+Y)", painter::redo));
-        bar.addSeparator();
-        bar.add(Desk.button("New creature", "A new creature, with the numbers of the one open to start from", this::create));
-        if (looks.configured()) {
-            bar.add(Desk.button("Start from today's look", "Paints over the squares the game shows now", () -> start(false)));
-            bar.add(Desk.button("... drawn finer", "The same creature drawn again by the game with twice the squares", () -> start(true)));
+        bar.add(Desk.button("Save", "Saves everything changed, on every tab (Ctrl+S)", this::save));
+        bar.add(Desk.button("Revert", "Reads the files again (drops the changes not saved, on every tab)", this::revert));
+        if (check != null) {
+            bar.addSeparator();
+            bar.add(Desk.button("Check", "Runs the project's check on the table as it is (unsaved changes too)", this::check));
         }
-        bar.add(Desk.button("Remove the painting", "The game draws this creature its own way again", this::unpaint));
         if (Play.configured(config)) {
             bar.addSeparator();
-            bar.add(Desk.button("Play", "Saves, then starts the game", () -> {
-                if (save()) {
-                    Play.start(config, Map.of(), status::setText);
-                }
-            }));
+            bar.add(Desk.button("Play", "Saves, then starts the game on the saved files", this::play));
         }
         bar.add(Box.createHorizontalGlue());
+        bar.add(help.button(frame.getRootPane()));
         return bar;
     }
 
-    private JComponent optionBoxes() {
-        JPanel box = new JPanel(new GridLayout(0, 1));
-        box.setBorder(BorderFactory.createTitledBorder("In the game"));
-        for (String o : config.list("option")) {
-            String[] f = o.split("\\s+", 3);
-            JCheckBox b = new JCheckBox(f[2], Boolean.parseBoolean(f[1]));
-            b.addActionListener(e -> {
-                optionsChanged = true;
-                changed();
-            });
-            options.put(f[0], b);
-            box.add(b);
-        }
-        return box;
+    /** The settings' form under a field that narrows it down. */
+    private static JPanel found(SettingsPanel settings) {
+        JToolBar bar = new JToolBar();
+        bar.setFloatable(false);
+        JTextField search = new JTextField(16);
+        search.setMaximumSize(search.getPreferredSize());
+        search.setToolTipText("Shows the numbers with this text in their name");
+        search.getDocument().addDocumentListener(SettingsPanel.listener(() -> settings.filter(search.getText())));
+        bar.add(new JLabel("Find "));
+        bar.add(search);
+        JPanel page = new JPanel(new BorderLayout());
+        page.add(bar, BorderLayout.NORTH);
+        page.add(settings, BorderLayout.CENTER);
+        return page;
     }
 
-    // ---------------------------------------------------------------- the creature open
-
-    private String cell(Table.Row r, String column) {
-        int c = table.column(column);
-        return c < 0 ? "" : r.cells.get(c);
-    }
-
-    private void items() {
-        String name = config.get("name.column", ""), group = config.get("group.column", "");
-        list.show(table.rows.stream().map(r -> new PictureList.Item(table.key(r),
-                (cell(r, name).isEmpty() ? table.key(r) : cell(r, name)) + (group.isEmpty() ? "" : "  (" + cell(r, group) + ")"),
-                Sheet.exists(painted, table.key(r)))).toList());
-    }
-
-    /** A creature's first picture: as it is painted, else as the project draws it. */
-    private Pixels picture(String key) {
-        try {
-            Drawing d = Sheet.exists(painted, key) ? Sheet.read(painted, key, strips).drawing() : looks.drawing(key);
-            return d == null ? null : first(d);
-        } catch (IOException | RuntimeException e) {
-            return null;
-        }
-    }
-
-    private static Pixels first(Drawing d) {
-        return d.strips().stream().flatMap(s -> s.frames().stream()).findFirst().orElse(null);
-    }
-
-    private void choose(String key) {
-        if (keepChanges()) {
-            Table.Row r = table.row(key);
-            show(r == null ? table.rows.getFirst() : r);     // a new creature nobody saved is gone
-        } else {
-            list.select(table.key(row));
-        }
-    }
-
-    private void show(Table.Row r) {
-        row = r;
-        openKey = table.key(r);
-        Map<String, String> own = Map.of();
-        Drawing d = blank();
-        if (Sheet.exists(painted, openKey)) {
-            try {
-                Sheet.Read read = Sheet.read(painted, openKey, strips);
-                d = read.drawing();
-                own = read.options();
-            } catch (IOException | RuntimeException e) {
-                status.setText("Cannot read the painting of " + openKey + ": " + e.getMessage());
-            }
-        }
-        for (String o : config.list("option")) {
-            String[] f = o.split("\\s+", 3);
-            options.get(f[0]).setSelected(Boolean.parseBoolean(own.getOrDefault(f[0], f[1])));
-        }
-        optionsChanged = false;
-        painter.open(d);
-        numbers.show(table, r);
-        said();
-        palette();
-        list.select(openKey);
-        title();
-    }
-
-    private Drawing blank() {
-        int n = squares();
-        return new Drawing(n, n, strips.entrySet().stream().map(s -> new Drawing.Strip(s.getKey(), s.getValue(), List.of())).toList());
-    }
-
-    /** How many squares a side a creature of this size is painted with; an even number, so a mirror has a middle. */
-    private int squares() {
-        try {
-            double size = Double.parseDouble(cell(row, config.get("squares.column", "")));
-            return Math.max(8, 2 * (int) Math.round(size * config.getInt("squares", 32) / 2));
-        } catch (NumberFormatException e) {
-            return config.getInt("squares", 32);
-        }
-    }
-
-    private void palette() {
-        List<Integer> own = new ArrayList<>();
-        for (String c : config.get("palette.columns", "").split("\\s+")) {
-            hex(cell(row, c), own);
-        }
-        painter.colours().show("This creature's", own);
-        List<Integer> all = new ArrayList<>();
-        for (String c : config.get("palette", "").split("\\s+")) {
-            hex(c, all);
-        }
-        painter.colours().show("Palette", all);
-    }
-
-    private static void hex(String c, List<Integer> to) {
-        if (c.matches("[0-9A-Fa-f]{6}")) {
-            to.add(0xFF000000 | Integer.parseInt(c, 16));
-        }
-    }
-
-    // ---------------------------------------------------------------- changes
-
-    private void changed() {
-        title();
-    }
-
-    private boolean dirty() {
-        return painter.dirty() || optionsChanged && !painter.drawing().blank();
+    private void say(String line) {
+        status.setText(line);
     }
 
     private void title() {
-        frame.setTitle((dirty() || table.changed() ? "* " : "") + table.key(row) + " - " + config.get("title", "Creature designer"));
+        frame.setTitle((changed() ? "* " : "") + (painting == null ? "" : painting.title() + " - ") + config.get("title", "Creature designer"));
     }
 
-    private void numberChanged(int column) {
-        String name = table.columns.get(column).name;
-        if (name.equals(config.get("squares.column", "")) && painter.drawing().blank()) {
-            painter.open(blank());
-        }
-        if (config.get("palette.columns", "").contains(name)) {
-            palette();
-        }
-        lookSoon.restart();
-        title();
-    }
-
-    /** The row one place earlier or later in the table. */
-    private void move(int by) {
-        if (table.move(row, by)) {
-            items();
-            list.select(table.key(row));
-            status.setText(table.key(row) + " is now row " + (table.rows.indexOf(row) + 1) + " of " + table.rows.size());
-            title();
-            lookSoon.restart();
+    /** Another tab: it shows what was changed on the others. */
+    private void turned() {
+        all.stopEditing();
+        Component now = tabs.getSelectedComponent();
+        say(" ");
+        if (now == painting) {
+            painting.refresh();
+        } else if (now == all) {
+            all.refresh(painting == null ? null : painting.row());
         }
     }
 
-    private void create() {
-        if (!keepChanges()) {
-            return;
+    // ---------------------------------------------------------------- files
+
+    private void read() throws IOException {
+        table = Table.read(tableConfig);
+        if (painting != null) {
+            painting.show(table);
         }
-        String name = JOptionPane.showInputDialog(frame, "Name of the new creature (its numbers start as those of " + table.key(row) + "):",
-                "New creature", JOptionPane.QUESTION_MESSAGE);
-        if (name == null || name.isBlank()) {
-            return;
-        }
-        create(name.strip());
+        all.show(table);
     }
 
-    /** A copy of the row open under another name; what belongs to one creature only ({@code new.empty}) starts empty. */
-    void create(String name) {
-        String key = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "_").replaceAll("^_|_$", "");
-        if (key.isEmpty() || table.row(key) != null) {
-            status.setText(key.isEmpty() ? "A name needs a letter or a figure" : "There is a " + key + " already");
-            return;
-        }
-        Table.Row r = table.duplicate(row);
-        table.set(r, table.keyColumn(), key);
-        if (table.column(config.get("name.column", "")) >= 0) {
-            table.set(r, table.column(config.get("name.column", "")), name);
-        }
-        for (String c : config.get("new.empty", "").split("\\s+")) {
-            if (table.column(c) >= 0) {
-                table.set(r, table.column(c), "");
-            }
-        }
-        items();
-        show(r);
-        look(List.of(key));
-        status.setText(name + " is new: paint it, set its numbers, then save");
+    private boolean changed() {
+        return table.changed() || settings != null && settings.changed() || painting != null && painting.dirty();
     }
 
-    /** Paints over what the project shows today: its squares doubled, or the project's own finer drawing. */
-    void start(boolean fine) {
-        Sheet.Read r = looks.of(openKey, fine);
-        if (r == null) {
-            status.setText("The game's drawing of " + openKey + " is not ready");
-            return;
-        }
-        if (!painter.drawing().blank() && !Desk.yes(frame, "Replace the painting of " + openKey + " with the game's drawing? (Ctrl+Z brings it back)")) {
-            return;
-        }
-        int n = squares();
-        painter.replace(r.drawing().resized(n, n));
-    }
-
-    private void unpaint() {
-        if (!Sheet.exists(painted, openKey) && painter.drawing().blank()) {
-            status.setText(openKey + " is not painted");
-            return;
-        }
-        if (!Desk.yes(frame, "Delete the painting of " + openKey + "? The game draws it its own way again. This cannot be undone.")) {
-            return;
-        }
-        try {
-            Sheet.delete(painted, openKey);
-            show(row);
-            items();
-            list.redraw(openKey);
-        } catch (IOException e) {
-            status.setText("Not deleted: " + e.getMessage());
-        }
-    }
-
-    /** True when nothing would be lost: saved, dropped on purpose, or nothing changed. */
-    private boolean keepChanges() {
-        painter.canvas().drop();
-        if (!dirty() && !table.changed()) {
-            return true;
-        }
-        int a = JOptionPane.showConfirmDialog(frame, "Save the changes of " + table.key(row) + "?", "Creature designer",
-                JOptionPane.YES_NO_CANCEL_OPTION);
-        return a == JOptionPane.NO_OPTION ? forget() : a == JOptionPane.YES_OPTION && save();
-    }
-
-    /** Drops the changes: the painting's and the table's, read again from their files. */
-    boolean forget() {
-        lookSoon.stop();
-        try {
-            table = Table.read(EditorConfig.load(config.path("table.config")));
-        } catch (IOException | RuntimeException e) {
-            status.setText("Cannot read the table again: " + e.getMessage());
-            return false;
-        }
-        Table.Row r = table.row(openKey);
-        items();
-        show(r == null ? table.rows.getFirst() : r);
-        return true;
-    }
-
-    /** The numbers first, then the painting; false when a problem stopped it (the status line says which). */
+    /** Saves what changed on every tab; false when a problem stopped it (the status line says which). */
     boolean save() {
-        painter.canvas().drop();
+        all.stopEditing();
         List<String> wrong = table.problems();
-        if (!wrong.isEmpty()) {
-            status.setText("Not saved: " + wrong.getFirst());
+        String why = !wrong.isEmpty() ? wrong.getFirst() : settings == null ? null : settings.problem();
+        if (why != null) {
+            say("Not saved: " + why);
             return false;
         }
-        String key = table.key(row);
+        boolean any;
         try {
+            if (!mayWrite()) {
+                say("Not saved");
+                return false;
+            }
+            any = changed();
             if (table.changed()) {
-                if (!OpenFiles.mayWrite(frame, table.file)) {
-                    return false;
-                }
                 table.save();
             }
-            if ((dirty() || !key.equals(openKey)) && !painter.drawing().blank()) {
-                if (!Sheet.mayWrite(frame, painted, key)) {
-                    return false;
-                }
-                Map<String, String> own = new LinkedHashMap<>();
-                options.forEach((o, b) -> own.put(o, String.valueOf(b.isSelected())));
-                Sheet.write(painted, key, painter.drawing(), own, "Painted in the creature designer: first frame, frames, frames a second");
-                if (!key.equals(openKey)) {
-                    Sheet.delete(painted, openKey);
-                }
+            if (settings != null && settings.changed()) {
+                settings.save();
+            }
+            if (painting != null) {
+                painting.save();
             }
         } catch (IOException e) {
-            status.setText("Not saved: " + e.getMessage());
+            say("Not saved: " + e.getMessage());
             return false;
+        } finally {
+            all.repaint();
+            title();
         }
-        openKey = key;
-        painter.saved();
-        optionsChanged = false;
-        items();
-        list.select(key);
-        list.redraw(key);
-        title();
-        look(List.of(key));
-        status.setText("Saved " + key);
+        say(any ? "Saved" : "Nothing to save");
         return true;
     }
 
-    // ---------------------------------------------------------------- the project's own drawings
+    private boolean mayWrite() {
+        return (!table.changed() || OpenFiles.mayWrite(frame, table.file))
+                && (settings == null || !settings.changed() || OpenFiles.mayWrite(frame, settings.file()))
+                && (painting == null || painting.mayWrite());
+    }
 
-    /** Asks the project to draw some creatures again (all when empty), in the background. */
-    private void look(List<String> keys) {
-        if (!looks.configured() || Desk.offscreen()) {
+    void revert() {
+        all.stopEditing();
+        if (changed() && !Desk.yes(frame, "Drop everything that is not saved, on every tab?")) {
             return;
         }
-        String csv = table.content();
-        if (keys.isEmpty()) {
-            status.setText("Asking the game for its drawings...");
-        }
-        Thread t = new Thread(() -> {
-            String why = looks.make(csv, keys);
-            SwingUtilities.invokeLater(() -> looked(keys, why));
-        }, "looks");
-        t.setDaemon(true);
-        t.start();
-    }
-
-    private void lookIfRight() {
-        if (table.problems().isEmpty()) {
-            look(List.of(table.key(row)));
-        }
-    }
-
-    /** For tests: the same without a thread. */
-    String lookNow(List<String> keys) {
-        String why = looks.make(table.content(), keys);
-        looked(keys, why);
-        return why;
-    }
-
-    private void looked(List<String> keys, String why) {
-        if (why != null) {
-            status.setText("The game's drawings are not there: " + why);
-        } else if (keys.isEmpty()) {
-            status.setText("Ready: choose a creature, then paint, or start from today's look");
-        }
-        list.redraw(keys.isEmpty() ? null : keys.getFirst());
-        said();
-    }
-
-    private void said() {
-        Sheet.Read r = looks.of(openKey, false);
-        numbers.info(r == null ? "" : r.options().get(Looks.INFO));
-    }
-
-    /** What the preview shows. */
-    private final class Shown implements Preview.Model {
-        @Override
-        public Drawing drawing() {
-            Drawing d = painter.drawing();
-            Drawing game = d.blank() ? looks.drawing(openKey) : null;
-            return game == null ? d : game;
-        }
-
-        @Override
-        public String strip() {
-            return painter.strip();
-        }
-
-        @Override
-        public Map<String, Integer> views() {
-            Map<String, Integer> out = new LinkedHashMap<>();
-            Sheet.Read r = looks.of(openKey, false);
-            if (r == null) {
-                out.put("Size", squares() * config.getInt("tile", 48) / config.getInt("squares", 32));
-            } else {
-                for (String v : config.get("views", "").split("\\s+")) {
-                    out.put(v, Integer.parseInt(r.options().getOrDefault(Looks.VIEW + v, "48")));
-                }
+        try {
+            read();
+            if (settings != null) {
+                settings.revert();
             }
-            return out;
+            title();
+            say("Read again");
+        } catch (IOException | RuntimeException e) {
+            say("Cannot read the files again: " + e.getMessage());
+        }
+    }
+
+    private boolean mayClose() {
+        all.stopEditing();
+        if (!changed()) {
+            return true;
+        }
+        int a = JOptionPane.showConfirmDialog(frame, "Save the changes?", "Creature designer", JOptionPane.YES_NO_CANCEL_OPTION);
+        return a == JOptionPane.NO_OPTION || a == JOptionPane.YES_OPTION && save();
+    }
+
+    private void check() {
+        all.stopEditing();
+        tabs.setSelectedComponent(check);
+        check.run(table, settings == null ? null : settings.file());
+    }
+
+    private void play() {
+        if (save()) {
+            Play.start(config, Map.of("file", table.file.toString(), "name", table.file.getFileName().toString()), this::say);
+        }
+    }
+
+    /** What the painting page asks of the window. */
+    private final class Painted implements PaintingPage.Owner {
+        @Override
+        public void say(String line) {
+            CreatureDesigner.this.say(line);
         }
 
         @Override
-        public List<Preview.Neighbour> neighbours() {
-            List<Preview.Neighbour> out = new ArrayList<>();
-            int at = table.rows.indexOf(row);
-            Set<String> seen = new HashSet<>(Set.of(openKey));
-            for (int i : new int[]{at - 1, at + 1, at + 2, at - 2}) {
-                if (out.size() < 2 && i >= 0 && i < table.rows.size() && seen.add(table.key(table.rows.get(i)))) {
-                    String key = table.key(table.rows.get(i));
-                    Sheet.Read r = looks.of(key, false);
-                    if (r != null) {
-                        out.add(new Preview.Neighbour(key, picture(key), Integer.parseInt(r.options()
-                                .getOrDefault(Looks.VIEW + config.get("views", "").split("\\s+")[0], "48"))));
-                    }
-                }
+        public void changed() {
+            title();
+        }
+
+        @Override
+        public boolean save() {
+            return CreatureDesigner.this.save();
+        }
+    }
+
+    /** What the table's page asks of the window. */
+    private final class Rows implements TablePage.Owner {
+        @Override
+        public void changed(Table.Row r) {
+            if (painting != null) {
+                painting.changed(r);
             }
-            return out;
+            title();
+        }
+
+        @Override
+        public boolean opens() {
+            return painting != null;
+        }
+
+        @Override
+        public void open(Table.Row r) {
+            tabs.setSelectedComponent(painting);
+            painting.choose(r);
+        }
+
+        @Override
+        public String goesWith(Table.Row r) {
+            return painting != null && painting.painted(r) ? "Its painting goes with it at the next save." : "";
         }
     }
 }

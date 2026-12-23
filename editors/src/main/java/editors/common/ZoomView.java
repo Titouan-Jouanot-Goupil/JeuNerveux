@@ -24,6 +24,8 @@ public abstract class ZoomView extends JComponent {
     private Point panFrom;
     private double panVx, panVy;
     private boolean space;
+    /** Asked to show the whole picture before it had a size. */
+    private boolean fitLater;
     /** The picture pixel under the pointer, or null. */
     protected Point hover;
 
@@ -57,12 +59,22 @@ public abstract class ZoomView extends JComponent {
         return scale;
     }
 
+    /** Shows the whole picture: now, or as soon as the view has a size (its window or its tab opens). */
     public final void fit() {
+        fitLater = getWidth() == 0 || getHeight() == 0;
         int cw = Math.max(1, getWidth()), ch = Math.max(1, getHeight());
         scale = Math.min(maxScale, Math.min((double) cw / pictureWidth(), (double) ch / pictureHeight()) * 0.98);
         vx = pictureWidth() / 2.0 - cw / 2.0 / scale;
         vy = pictureHeight() / 2.0 - ch / 2.0 / scale;
         repaint();
+    }
+
+    @Override
+    public void setBounds(int x, int y, int width, int height) {
+        super.setBounds(x, y, width, height);
+        if (fitLater && width > 0 && height > 0) {
+            fit();
+        }
     }
 
     public final void zoomAt(Point screen, double factor) {

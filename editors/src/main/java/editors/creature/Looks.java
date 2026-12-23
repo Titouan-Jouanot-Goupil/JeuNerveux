@@ -2,7 +2,6 @@ package editors.creature;
 
 import editors.common.Command;
 import editors.common.EditorConfig;
-import editors.pixel.Drawing;
 import editors.pixel.Sheet;
 
 import java.io.IOException;
@@ -84,11 +83,6 @@ final class Looks {
                 return null;
             }
         });
-    }
-
-    Drawing drawing(String key) {
-        Sheet.Read r = of(key, false);
-        return r == null ? null : r.drawing();
     }
 
     private void clean() {

@@ -9,11 +9,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -95,6 +93,16 @@ public final class Table {
                 case REF -> "a key of another row";
                 case TEXT -> "text";
             } + (required ? ", required" : "");
+        }
+
+        /** The values it may take when they are few, the empty one too where it is allowed; none for a typed value. */
+        public List<String> choices() {
+            if (kind != Kind.CHOICE && kind != Kind.BOOL) {
+                return List.of();
+            }
+            List<String> out = new ArrayList<>(required ? List.of() : List.of(""));
+            out.addAll(kind == Kind.BOOL ? List.of("true", "false") : words);
+            return out;
         }
 
         private String bounds() {
@@ -255,7 +263,7 @@ public final class Table {
         return true;
     }
 
-    void delete(Row r) {
+    public void delete(Row r) {
         rows.remove(r);
         layout.remove(r);
         structureChanged = true;
@@ -372,15 +380,6 @@ public final class Table {
             r.dirty = false;
         }
         structureChanged = false;
-    }
-
-    /** How many rows each value of a column has (for the status line). */
-    Map<String, Integer> counts(int col) {
-        Map<String, Integer> m = new HashMap<>();
-        for (Row r : rows) {
-            m.merge(r.cells.get(col), 1, Integer::sum);
-        }
-        return m;
     }
 
     static String num(double d) {

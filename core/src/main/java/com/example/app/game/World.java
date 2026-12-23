@@ -121,7 +121,7 @@ public class World {
     }
 
     /**
-     * The elite numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode): the
+     * The elite numbers of balance.properties: at the start, and again at a live save of the creature designer (debug mode): the
      * next pack drawn uses them.
      */
     static void balance() {

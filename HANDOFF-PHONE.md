@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.6.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.7.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,10 +13,12 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.4.38 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.7.0** (not pushed): the balance editor is part of the creature designer (tabs Painting, All species, Spawn numbers, Check), and the tile map
+  editor shows the tiles painted or made in the tile painter.
 - **5.6.0** (not pushed): grounds meet in waves with round corners, water, lava and bog move, and a tile painter (`:editors:tiles`): tiles, looks,
   borders, shores, new tiles in the zones chosen ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)). Walking and the island are the same.
 - **5.5.0** (not pushed): a creature designer (`:editors:creatures`): paint a species square by square (32 a tile), five animations, its numbers, new
-  species, a moving preview. The game draws the painted ones ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)). 
+  species, a moving preview. The game draws the painted ones ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)).
 - **5.4.38:** the guards of zones 5 to 10 are tuned again, the dragon in about 24 hours with 5.4.35's quicker heroes.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
 - **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).

@@ -1,8 +1,11 @@
 package editors;
 
 import editors.common.OpenFiles;
+import editors.creature.PaintingsChecks;
 import editors.settings.SettingsChecks;
+import editors.table.TableChecks;
 import editors.tile.TileChecks;
+import editors.tilemap.TileSetChecks;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -46,6 +49,9 @@ public final class EditorChecks {
         SettingsChecks.run();
         PixelChecks.run();
         TileChecks.run();
+        TableChecks.run();
+        PaintingsChecks.run();
+        TileSetChecks.run();
         System.out.println(failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }

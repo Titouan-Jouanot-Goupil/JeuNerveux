@@ -196,12 +196,12 @@ public final class LiveFiles {
         if (ui != null) {
             watch(UiFile.FILE, ui, UiFile::read, (v, w) -> UiFile.apply(v));
         }
-        // The balance editor: the spawn numbers
+        // The creature designer: the spawn numbers
         Path balance = project("jn.balance", Balance.FILE);
         if (balance != null) {
             watch(Balance.FILE, balance, Balance::read, (v, w) -> Balance.apply(v));
         }
-        // The balance editor: the species, copied into the species the game holds, their creatures rescaled; the species whose
+        // The creature designer: the species, copied into the species the game holds, their creatures rescaled; the species whose
         // looks changed baked again in the background
         Path creatures = project("jn.creatures", "creatures.csv");
         if (creatures != null) {

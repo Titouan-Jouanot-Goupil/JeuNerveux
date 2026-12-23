@@ -2,9 +2,8 @@
 // project can use them with its own config files (editors/README.md). Each editor builds its own jar:
 //   gradlew :editors:paletteJar   ->  editors/build/libs/palette-editor-<version>.jar
 //   gradlew :editors:settingsJar  ->  editors/build/libs/settings-editor-<version>.jar
-//   gradlew :editors:tableJar     ->  editors/build/libs/table-editor-<version>.jar (with the settings form)
 //   gradlew :editors:tilemapJar   ->  editors/build/libs/tilemap-editor-<version>.jar
-//   gradlew :editors:creatureJar ->  editors/build/libs/creature-editor-<version>.jar
+//   gradlew :editors:creatureJar ->  editors/build/libs/creature-editor-<version>.jar (any table, with its settings and paintings)
 //   gradlew :editors:tileJar      ->  editors/build/libs/tile-editor-<version>.jar
 plugins {
     id 'java'
@@ -46,8 +45,7 @@ tasks.named('check') { dependsOn 'editorTests' }
 def editors = [
         palette : [main: 'editors.palette.PaletteEditor', packages: ['palette']],
         settings: [main: 'editors.settings.SettingsEditor', packages: ['settings']],
-        table   : [main: 'editors.table.TableEditor', packages: ['table', 'settings']],
-        tilemap : [main: 'editors.tilemap.TileMapEditor', packages: ['tilemap']],
+        tilemap : [main: 'editors.tilemap.TileMapEditor', packages: ['tilemap', 'tile', 'pixel', 'settings']],
         creature: [main: 'editors.creature.CreatureDesigner', packages: ['creature', 'pixel', 'table', 'settings']],
         tile    : [main: 'editors.tile.TilePainter', packages: ['tile', 'pixel']],
 ]
@@ -66,22 +64,22 @@ editors.each { name, e ->
 }
 
 // JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file,
-// :editors:balance the species and spawn numbers, :editors:tileMaps the classic maps, :editors:creatures the creature designer,
-// :editors:tiles the tile painter
-def javaExec = { String task, String editor, String config ->
+// :editors:tileMaps the classic maps, :editors:creatures the creature designer, :editors:balance the same window on its table of all
+// species, :editors:tiles the tile painter
+def javaExec = { String task, String editor, String config, String tab = null ->
     tasks.register(task, JavaExec) {
         group = 'editors'
         description = "Opens ${config} in the ${editor} editor"
         classpath = sourceSets.main.runtimeClasspath
         mainClass = editors[editor].main
-        args file("configs/${config}").path
+        args([file("configs/${config}").path, tab].findAll())
     }
 }
 javaExec('worldMap', 'palette', 'world-map.properties')
 javaExec('ui', 'settings', 'ui-style.properties')
-javaExec('balance', 'table', 'balance.properties')
 javaExec('tileMaps', 'tilemap', 'tile-maps.properties')
 javaExec('creatures', 'creature', 'creature-designer.properties')
+javaExec('balance', 'creature', 'creature-designer.properties', 'All species')
 javaExec('tiles', 'tile', 'tile-painter.properties')
 // The designer asks the game's sprite makers for the looks of today
-tasks.named('creatures') { dependsOn ':core:classes', ':art:classes' }
+['creatures', 'balance'].each { tasks.named(it) { dependsOn ':core:classes', ':art:classes' } }

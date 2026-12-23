@@ -49,7 +49,7 @@ public final class OpenWorldSpawner {
     }
 
     /**
-     * The spawn numbers of balance.properties: at the start, and again at a live save of the balance editor (debug mode): the
+     * The spawn numbers of balance.properties: at the start, and again at a live save of the creature designer (debug mode): the
      * next spawn and despawn checks use them.
      */
     static void balance() {

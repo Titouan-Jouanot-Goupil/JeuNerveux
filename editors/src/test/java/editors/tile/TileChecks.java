@@ -121,7 +121,8 @@ public final class TileChecks {
         Files.writeString(dir.resolve("tiles.properties"), "height.water = 0\nheight.sand = 10\nheight.grass = 20\n");
         Files.writeString(dir.resolve("a.properties"), "file = tiles.properties\ndrawn = .\npainted = painted\nedges = edges\nshores = shores\n"
                 + "tile.1 = water liquid Water\ntile.2 = sand ground Sand\ntile.3 = grass ground Grass\ntile.4 = tree solid Tree\nnew.first = 41\n"
-                + "foam.1 = water CFE4F7\n");
+                + "foam.1 = water CFE4F7\nmaps = maps\n");
+        Files.createDirectories(dir.resolve("maps"));
         return new Tiles(EditorConfig.load(dir.resolve("a.properties")));
     }
 
@@ -146,6 +147,10 @@ public final class TileChecks {
         Tiles again = new Tiles(EditorConfig.load(dir.resolve("a.properties")));
         check("all of it is there again: picture, looks, share of the zone", again.picture(again.of("blue_clover")).frame("look2", 1).equals(p)
                 && again.shares(clover).get("look2") == 35 && again.share(1, clover) == 12 && order(again).equals(order(t)));
+        Files.writeString(dir.resolve("maps/arena"), "1:0:41 1:0:2\n1:142:0 1:0:431\n");
+        Files.writeString(dir.resolve("maps/old.txt"), "tile 42 was here");
+        check("the maps that hold a tile, by its number alone", again.mapsWith(clover).equals(List.of("arena")) && again.mapsWith(pool).isEmpty()
+                && again.mapsWith(stump).isEmpty());
         again.delete(again.of("blue_clover"));
         check("a tile deleted leaves nothing", !Files.readString(dir.resolve("tiles.properties")).contains("clover")
                 && !again.painted(Ground.Part.PICTURE, "blue_clover") && again.of("blue_clover") == null);

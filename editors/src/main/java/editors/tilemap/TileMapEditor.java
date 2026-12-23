@@ -4,6 +4,7 @@ import editors.common.EditorConfig;
 import editors.common.Help;
 import editors.common.OpenFiles;
 import editors.common.Play;
+import editors.settings.SettingsPanel;
 
 import javax.imageio.ImageIO;
 import javax.swing.AbstractAction;
@@ -33,8 +34,6 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
@@ -57,14 +56,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
-import java.util.TreeSet;
 
 /**
  * Tile map editor: text tile maps ({@link Grid}) drawn with the project's tile pictures, layer by layer. Pencil,
@@ -78,17 +74,13 @@ import java.util.TreeSet;
  * </pre>
  * Config: {@code folder} (the maps), {@code maps} (names to list first), {@code file} (the map opened first),
  * {@code cell.separator} ({@code space} by default), {@code layer.separator} ({@code :}), {@code layers} (their names),
- * {@code tiles.folder}, {@code tile.<id> = <picture> <name>}, {@code empty} (the id drawn as nothing above layer 1,
+ * {@code tiles.folder}, {@code tile.<id> = <picture> <name>}, the tile painter's {@code tiles.painted} and {@code tiles.made} (see {@link TileSet}), {@code empty} (the id drawn as nothing above layer 1,
  * default 0), {@code solid} (ids that block, for the Solid view), {@code new.fill} (layer 1's id in a new map).
  */
 public final class TileMapEditor {
 
-    record Tile(int id, String name, BufferedImage image) {
-    }
-
     private final EditorConfig config;
-    private final Map<Integer, Tile> tiles = new TreeMap<>();
-    private final Set<Integer> solid = new HashSet<>();
+    private final TileSet tiles;
     private final List<String> layerNames = new ArrayList<>();
     private final int empty;
     private final String cellSep, layerSep;
@@ -99,8 +91,9 @@ public final class TileMapEditor {
     private final JFrame frame = new JFrame();
     private final JLabel status = new JLabel(" ");
     private final Canvas canvas = new Canvas();
-    private final DefaultListModel<Tile> paletteModel = new DefaultListModel<>();
-    private final JList<Tile> palette = new JList<>(paletteModel);
+    private final DefaultListModel<TileSet.Tile> paletteModel = new DefaultListModel<>();
+    private final JList<TileSet.Tile> palette = new JList<>(paletteModel);
+    private final JTextField find = new JTextField();
     private final JComboBox<String> layerBox = new JComboBox<>();
     private final JComboBox<String> mapBox = new JComboBox<>();
     private final JCheckBox gridBox = new JCheckBox("Grid", true), solidBox = new JCheckBox("Solid"),
@@ -155,29 +148,12 @@ public final class TileMapEditor {
         cellSep = cs.equals("space") ? " " : cs.equals("tab") ? "\t" : cs;
         layerSep = c.get("layer.separator", ":");
         empty = c.getInt("empty", 0);
-        for (String s : c.get("solid", "").trim().split("\\s+")) {
-            if (!s.isEmpty()) {
-                solid.add(Integer.parseInt(s));
-            }
-        }
         for (String s : c.get("layers", "").trim().split("\\s+")) {
             if (!s.isEmpty()) {
                 layerNames.add(s);
             }
         }
-        Path folder = c.has("tiles.folder") ? c.path("tiles.folder") : c.dir();
-        for (int id = 0; id < 10000; id++) {
-            if (!c.has("tile." + id)) {
-                continue;
-            }
-            String[] v = c.get("tile." + id, "").trim().split("\\s+", 2);
-            BufferedImage img = null;
-            Path p = folder.resolve(v[0]);
-            if (Files.isRegularFile(p)) {
-                img = ImageIO.read(p.toFile());
-            }
-            tiles.put(id, new Tile(id, v.length > 1 ? v[1] : v[0], img));
-        }
+        tiles = new TileSet(c);
     }
 
     // ------------------------------------------------------------------ HEADLESS
@@ -215,8 +191,8 @@ public final class TileMapEditor {
                     Map<Integer, Integer>[] used = counts(g);
                     for (int l = 0; l < g.layers; l++) {
                         for (int id : used[l].keySet()) {
-                            if (!tiles.containsKey(id)) {
-                                p.add(layerName(l) + ": tile id " + id + " is not in the config (" + used[l].get(id) + " cells)");
+                            if (tiles.of(id) == null) {
+                                p.add(layerName(l) + ": tile id " + id + " is no tile of the project (" + used[l].get(id) + " cells)");
                             }
                         }
                     }
@@ -277,8 +253,8 @@ public final class TileMapEditor {
     }
 
     private String name(int id) {
-        Tile t = tiles.get(id);
-        return t == null ? "#" + id + "?" : t.name;
+        TileSet.Tile t = tiles.of(id);
+        return t == null ? "#" + id + "?" : t.name();
     }
 
     /** Draws cells [0, cols) x [0, rows) at (x, y), px pixels a cell; onlyLayer >= 0 draws that layer alone. */
@@ -293,13 +269,13 @@ public final class TileMapEditor {
                 g.fillRect(sx, sy, size, size);
                 for (int l = 0; l < grid.layers; l++) {
                     int id = grid.ids[l][r][c];
-                    blocks |= solid.contains(id);
+                    blocks |= tiles.solid(id);
                     if (onlyLayer >= 0 && l != onlyLayer || l > 0 && id == empty) {
                         continue;
                     }
-                    Tile t = tiles.get(id);
-                    if (t != null && t.image != null) {
-                        g.drawImage(t.image, sx, sy, size, size, null);
+                    TileSet.Tile t = tiles.of(id);
+                    if (t != null && t.image() != null) {
+                        g.drawImage(t.image(), sx, sy, size, size, null);
                     } else {
                         g.setColor(Color.MAGENTA);
                         g.fillRect(sx, sy, size, size);
@@ -346,6 +322,11 @@ public final class TileMapEditor {
                     System.exit(0);
                 }
             }
+
+            
+            public void windowActivated(WindowEvent e) {
+                newTiles();
+            }
         });
         frame.setSize(1280, 820);
         frame.setLocationRelativeTo(null);
@@ -360,6 +341,20 @@ public final class TileMapEditor {
         }
     }
 
+    /** The tile painter may have saved while this window waited behind: its tiles are read again. */
+    void newTiles() {
+        try {
+            if (tiles.refresh()) {
+                showTiles();
+                select(tile);
+                canvas.repaint();
+                status.setText("The tiles were painted again: read again");
+            }
+        } catch (IOException | RuntimeException e) {
+            status.setText("The tiles cannot be read again: " + e.getMessage());
+        }
+    }
+
     /** The tiles on the left, with the field that filters them. */
     private JPanel tileList() {
         palette.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -367,38 +362,22 @@ public final class TileMapEditor {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean sel, boolean focus) {
                 super.getListCellRendererComponent(list, value, index, sel, focus);
-                Tile t = (Tile) value;
-                setText(t.id + "  " + t.name + (solid.contains(t.id) ? "  (solid)" : ""));
+                TileSet.Tile t = (TileSet.Tile) value;
+                setText(t.id() + "  " + t.name() + (tiles.solid(t.id()) ? "  (solid)" : ""));
                 setIcon(icon(t));
                 return this;
             }
         });
         palette.addListSelectionListener(e -> {
-            Tile t = palette.getSelectedValue();
+            TileSet.Tile t = palette.getSelectedValue();
             if (t != null) {
-                tile = t.id;
+                tile = t.id();
                 say();
             }
         });
-        showTiles("");
-        JTextField find = new JTextField();
+        showTiles();
         find.setToolTipText("Shows the tiles whose name or id has this text");
-        find.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                showTiles(find.getText());
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                showTiles(find.getText());
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                showTiles(find.getText());
-            }
-        });
+        find.getDocument().addDocumentListener(SettingsPanel.listener(this::showTiles));
         JPanel left = new JPanel(new BorderLayout(0, 4));
         left.add(find, BorderLayout.NORTH);
         left.add(new JScrollPane(palette), BorderLayout.CENTER);
@@ -408,11 +387,11 @@ public final class TileMapEditor {
     }
 
     /** Lists the tiles with this text in their name, or this id. */
-    private void showTiles(String text) {
-        String f = text.trim().toLowerCase(Locale.ROOT);
+    private void showTiles() {
+        String f = find.getText().trim().toLowerCase(Locale.ROOT);
         paletteModel.clear();
-        for (Tile t : tiles.values()) {
-            if (f.isEmpty() || t.name.toLowerCase(Locale.ROOT).contains(f) || String.valueOf(t.id).equals(f)) {
+        for (TileSet.Tile t : tiles.all()) {
+            if (f.isEmpty() || t.name().toLowerCase(Locale.ROOT).contains(f) || String.valueOf(t.id()).equals(f)) {
                 paletteModel.addElement(t);
             }
         }
@@ -493,22 +472,22 @@ public final class TileMapEditor {
             b.append("- Layers, from the first up: **").append(String.join("**, **", layerNames)).append("**.\n");
         }
         b.append("- Tile ").append(empty).append(" (").append(name(empty)).append(") draws nothing above the first layer.\n");
-        if (!solid.isEmpty()) {
+        if (!tiles.solid().isEmpty()) {
             List<String> s = new ArrayList<>();
-            for (int id : new TreeSet<>(solid)) {
+            for (int id : tiles.solid()) {
                 s.add(id + " " + name(id));
             }
             b.append("- Solid tiles, which walkers cannot cross (the Solid view): ").append(String.join(", ", s)).append(".\n");
         }
-        b.append("- ").append(tiles.size()).append(" tiles in all, listed on the left with their id.\n");
+        b.append("- ").append(tiles.all().size()).append(" tiles in all, listed on the left with their id.\n");
         return b.toString();
     }
 
-    private ImageIcon icon(Tile t) {
+    private ImageIcon icon(TileSet.Tile t) {
         BufferedImage b = new BufferedImage(24, 24, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = b.createGraphics();
-        if (t.image != null) {
-            g.drawImage(t.image, 0, 0, 24, 24, null);
+        if (t.image() != null) {
+            g.drawImage(t.image(), 0, 0, 24, 24, null);
         } else {
             g.setColor(Color.MAGENTA);
             g.fillRect(0, 0, 24, 24);
@@ -674,7 +653,7 @@ public final class TileMapEditor {
 
     void newMap(int cols, int rows, int layers) {
         grid = new Grid(cols, rows, layers, cellSep, layerSep);
-        grid.rect(0, 0, 0, cols - 1, rows - 1, config.getInt("new.fill", tiles.isEmpty() ? 0 : tiles.keySet().iterator().next()));
+        grid.rect(0, 0, 0, cols - 1, rows - 1, config.getInt("new.fill", tiles.all().isEmpty() ? 0 : tiles.all().iterator().next().id()));
         file = null;
         layerBox.removeAllItems();
         for (int l = 0; l < layers; l++) {
@@ -709,7 +688,7 @@ public final class TileMapEditor {
     private void select(int id) {
         tile = id;
         for (int i = 0; i < paletteModel.size(); i++) {
-            if (paletteModel.get(i).id == id) {
+            if (paletteModel.get(i).id() == id) {
                 palette.setSelectedIndex(i);
                 palette.ensureIndexIsVisible(i);
             }

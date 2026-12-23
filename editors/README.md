@@ -7,9 +7,8 @@ it edits in a small `.properties` config file, so any project can use them. JeuN
 |---|---|---|
 | Palette | A PNG whose colours mean things (a world map, a level mask), with a legend, checked by the project's own command | `palette-editor-<version>.jar` |
 | Settings | A `.properties` file whose comments describe its settings (colours, numbers, choices, ticks), as a form with a tab per group | `settings-editor-<version>.jar` |
-| Table | A CSV-like file (one row a line, a header, comments kept) with a typed column per field; optional settings file and check command beside it | `table-editor-<version>.jar` |
 | Tile map | A text tile map (a line a row, cells of layer ids) drawn with the project's tile pictures; layers, pencil, rectangle, fill, picker | `tilemap-editor-<version>.jar` |
-| Creature | The creatures of a table, each painted square by square with its animations and its row's numbers, moving in a preview | `creature-editor-<version>.jar` |
+| Creature | A CSV-like table (one row a line, a header, comments kept) with a typed column per field, its settings file and its check command; each row painted square by square with its animations, moving in a preview, when the project has paintings | `creature-editor-<version>.jar` |
 | Tile | The tiles of a project painted square by square: looks, movement, borders where two grounds meet, new tiles and their places | `tile-editor-<version>.jar` |
 
 ## Run
@@ -19,25 +18,25 @@ Java 21 or newer. From the project folder (PowerShell, `JAVA_HOME` set):
 ```powershell
 .\gradlew.bat :editors:worldMap
 .\gradlew.bat :editors:ui
-.\gradlew.bat :editors:balance
 .\gradlew.bat :editors:tileMaps
 .\gradlew.bat :editors:creatures
 .\gradlew.bat :editors:tiles
 ```
 
-Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tableJar`, `tilemapJar`, `creatureJar`, `tileJar` alone) and use
+`:editors:balance` opens the creature designer too, on its table of all species.
+
+Or build the jars once (`:editors:assemble`, or `paletteJar`, `settingsJar`, `tilemapJar`, `creatureJar`, `tileJar` alone) and use
 them anywhere:
 
 ```powershell
 .\gradlew.bat :editors:assemble
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\palette-editor-1.0.0.jar editors\configs\world-map.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\settings-editor-1.0.0.jar editors\configs\ui-style.properties
-& "$env:JAVA_HOME\bin\java" -jar editors\build\libs\table-editor-1.0.0.jar editors\configs\balance.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\tilemap-editor-1.0.0.jar editors\configs\tile-maps.properties
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\creature-editor-1.0.0.jar editors\configs\creature-designer.properties
 ```
 
-Without a config argument the editor asks for one. Headless, for scripts:
+Without a config argument the editor asks for one. The creature editor takes the title of the tab to open after it. Headless, for scripts:
 
 ```powershell
 & "$env:JAVA_HOME\bin\java" -jar editors\build\libs\palette-editor-1.0.0.jar editors\configs\world-map.properties --check
@@ -45,7 +44,7 @@ Without a config argument the editor asks for one. Headless, for scripts:
 
 `--stats` prints the pixels of each legend colour and the colours outside the legend; `--check` also runs the
 project's check and returns its exit code. The settings editor has `--list` (group, key, type, value of each setting)
-and `--set key=value ...` (checks every value, saves only if all fit, exit code 1 otherwise). The table editor has
+and `--set key=value ...` (checks every value, saves only if all fit, exit code 1 otherwise). The creature editor has
 `--check` (every wrong cell; exit code 1 if any), `--set <row key> <column>=<value> ...` and `--settings --list` /
 `--settings --set key=value ...` for its settings file. The tile map editor has `--check [map ...]` (unknown tile ids,
 rows or cells of the wrong size; exit code 1 if any; no name: the config's `maps`), `--stats [map ...]` (the tiles each
@@ -78,7 +77,7 @@ Java preferences) until F1 brings it back. Its first part, how to use the editor
 (`src/main/resources/editors/common/help/`). Then the project's own part, from the config's `help` key: a text file
 (relative to the config) saying what the project expects of the file, in a small Markdown: `#` and `##` headings, `- `
 list items (a line indented under one goes on with it), blank lines between paragraphs, `**bold**`, `` `code` ``. The
-table editor adds its columns (type and `help.<column>`, also the headers' tooltips), the tile map editor its layers,
+creature editor adds its table's columns (type and `help.<column>`, also the headers' tooltips), the tile map editor its layers,
 empty tile and solid tiles.
 
 ```properties
@@ -133,7 +132,10 @@ Saving changes only the values: comments, blank lines, order and line endings st
 type is marked in red and nothing is saved until it is fixed. Find filters the settings by key or description, greys
 the tabs without one and names the others; Revert reads the file again.
 
-### Table
+### Table (creature editor)
+
+The creature editor opens any table: these keys alone give the window its table, settings and check tabs. With the keys of
+"Creature" below it has the Painting tab too, on the same rows, saved together.
 
 | Key | Meaning |
 |---|---|
@@ -146,7 +148,7 @@ the tabs without one and names the others; Revert reads the file again.
 | `column.<name>` | `text` (the default), `int a..b`, `number a..b`, `choice a b c`, `bool`, `colour` (RRGGBB), `list <sep> a b c` (some of the words joined by sep), `range a..b` (min-max), `ref` (another row's key) |
 | `help.<name>` | Shown with the column's type in the cells' tooltips |
 | `table.title` | The table's tab name (default the file name) |
-| `settings` | Optional: a settings file (the settings editor's format) shown in a second tab and saved with the table |
+| `settings` | Optional: a settings file (the settings editor's format) shown in a tab of its own and saved with the table |
 | `settings.title` | That tab's name |
 | `check.command` | Optional: a command run on a temporary copy of the table as it is. Placeholders: `{file}` the copy, `{tmp}` its folder, `{name}` the file name without extension, `{settings}` the settings file |
 | `check.warning` | Optional: text that marks a warning line in the report (default `WARNING`) |
@@ -155,6 +157,7 @@ Sort by clicking a column's header (the file keeps its order), Find shows the ro
 row makes a copy under the selected row (its key followed by `_copy`), Delete row removes it. Wrong cells are red, rows
 changed and not saved pale yellow; nothing is saved while a cell is wrong. Saving rewrites only the rows that changed:
 comments, blank lines, untouched rows and line endings stay as they were.
+With paintings, two clicks on a row's key open its painting; a row renamed keeps its painting, a row deleted loses it at the next save.
 
 ### Tile map
 
@@ -168,6 +171,8 @@ comments, blank lines, untouched rows and line endings stay as they were.
 | `layer.separator` | Between a cell's layers (default `:`); the layer count is the first cell's |
 | `layers` | The layers' names, separated by spaces |
 | `tiles.folder` | The tile pictures' folder |
+| `tiles.painted` | Optional: the tile painter's folder of painted tiles; a painting shows in place of the picture (its first look) |
+| `tiles.made` | Optional: the tile painter's file; the tiles made there are listed after those of the config, solid or not as it says |
 | `tile.<id>` | `<picture> <name>`: a tile id, its picture and name; ids not listed are drawn magenta and reported |
 | `empty` | The id drawn as nothing above the first layer (default `0`) |
 | `solid` | Ids that block walkers, separated by spaces: the Solid view tints their cells red |
@@ -177,14 +182,15 @@ Left button: the tool (pencil P, rectangle R, fill F, picker I) on the chosen la
 picks; wheel: zoom around the pointer; middle button: move; Ctrl+Z / Ctrl+Y: undo and redo. "This layer only" draws
 the chosen layer alone. New and Resize ask for the size (Resize keeps the top left corner). Saving writes the format
 read, with the file's own line endings.
+The tile painter's files are read again when the window comes back to the front.
 
 ### Creature
 
 | Key | Meaning |
 |---|---|
 | `title` | Window title |
-| `table.config` | The table editor's config of the creatures' table: its file, its columns and what they take |
-| `painted` | The folder of the paintings |
+| `table.config` | Optional: another config that holds the keys of "Table" (without it they are in this one) |
+| `painted` | The folder of the paintings; without it there is no Painting tab and none of the keys below |
 | `squares`, `squares.column` | Squares a side for a creature of size 1, and the column with the size |
 | `tile` | Dots a side of a ground tile in the preview |
 | `feet` | Where the feet are, as a share of the height from the top: the yellow line |
@@ -215,6 +221,7 @@ the project shows) and `{out}/fine` (drawn with the editor's squares), with `vie
 | `dots` | Dots a side of a tile on the project's screen: the preview shows those |
 | `tile.1`, `tile.2`, ... | `sand ground Sand`: a tile of the project: its name in the files, its kind (`ground`, `decor`, `solid`, `liquid`), its title |
 | `new.first` | The first number a new tile may take |
+| `maps` | Optional: the folder of the text tile maps; a tile made here that one of them holds cannot be deleted |
 | `foam.1`, ... | `water CFE4F7`: the colour of the foam made along a liquid |
 | `zones` | The names of the zones, separated by a vertical line |
 | `beside` | The grounds shown beside the tile open: the first two that are not the tile itself |
@@ -243,5 +250,5 @@ number, its colour on the maps, its kind. `zone.1.clover = 12`: the percent of z
 ## Rules
 
 - No class of a game in `src/main/java`: `checkEditors` fails the build otherwise.
-- Each editor builds one jar with only its own packages and `editors.common` (the table editor also has the
-  settings form, for its settings tab).
+- Each editor builds one jar with only its own packages and `editors.common`, and those it shares with others (`build.gradle`): the settings
+  form in the creature editor, the tile painter's files in the tile map editor.

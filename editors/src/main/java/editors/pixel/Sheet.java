@@ -105,6 +105,23 @@ public final class Sheet {
         OpenFiles.write(text(folder, name), text.toString().getBytes(StandardCharsets.UTF_8));
     }
 
+    /** Sheets under other names, all in one go: two may change names with each other. */
+    public static void rename(Path folder, Map<String, String> names) throws IOException {
+        Map<Path, byte[]> files = new LinkedHashMap<>();
+        for (Map.Entry<String, String> n : names.entrySet()) {
+            files.put(picture(folder, n.getValue()), Files.readAllBytes(picture(folder, n.getKey())));
+            files.put(text(folder, n.getValue()), Files.readAllBytes(text(folder, n.getKey())));
+        }
+        for (Map.Entry<Path, byte[]> f : files.entrySet()) {
+            OpenFiles.write(f.getKey(), f.getValue());
+        }
+        for (String old : names.keySet()) {
+            if (!names.containsValue(old)) {
+                delete(folder, old);
+            }
+        }
+    }
+
     /** Takes a sheet away (the project draws the thing its own way again). */
     public static void delete(Path folder, String name) throws IOException {
         Files.deleteIfExists(text(folder, name));

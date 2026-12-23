@@ -1,7 +1,13 @@
 # How to use this editor
 
+Each big tab is a view of the same creatures: **Painting** shows one, the **table** compares them all, another tab holds the
+numbers that go with them, and **Check** the project's own report. What you change on one shows on the others, and **Save**
+(Ctrl+S) saves everything together. **Revert** drops everything not saved. The table is explained at the end.
+
+## The Painting tab
 The **list** on the left holds the project's creatures; a pencil marks the painted ones. The middle is the **painting**,
 the right shows it **moving** and its **numbers**. A creature nobody painted keeps the look the project draws itself.
+Going to another creature asks about a painting not saved; numbers changed just wait for the next save.
 
 ## Start
 - **Start from today's look** puts the squares the game shows now on the canvas, to paint over. **... drawn finer** asks
@@ -35,6 +41,6 @@ the right shows it **moving** and its **numbers**. A creature nobody painted kee
 ## Numbers
 - Hold the pointer on a name to see what it takes. A wrong value turns red with the reason; nothing is saved until all
   are right.
-- **Save** (Ctrl+S) saves the painting and the numbers together. **Play**, when the project has set it up, saves, then
+- They are the creature's row of the table, one line a column. **Play**, when the project has set it up, saves, then
   starts the project's program.
 - **Remove the painting** deletes it: the game draws the creature its own way again.

@@ -1,5 +1,6 @@
 package editors.creature;
 
+import editors.settings.SettingsPanel;
 import editors.table.Table;
 
 import javax.swing.BorderFactory;
@@ -11,8 +12,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -120,34 +119,15 @@ final class Numbers extends JPanel {
 
     private JComponent field(Table.Column column, int col, Runnable check) {
         String now = row.cells.get(col);
-        if (column.kind == Table.Kind.CHOICE || column.kind == Table.Kind.BOOL) {
-            JComboBox<String> box = new JComboBox<>();
-            if (!column.required) {
-                box.addItem("");
-            }
-            (column.kind == Table.Kind.BOOL ? List.of("true", "false") : column.words).forEach(box::addItem);
+        if (!column.choices().isEmpty()) {
+            JComboBox<String> box = new JComboBox<>(column.choices().toArray(String[]::new));
             box.setSelectedItem(now);
             box.addActionListener(e -> set(col, (String) box.getSelectedItem(), check));
             return box;
         }
         JTextField text = new JTextField(now);
         text.setPreferredSize(new Dimension(120, 26));
-        text.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                set(col, text.getText(), check);
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                set(col, text.getText(), check);
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                set(col, text.getText(), check);
-            }
-        });
+        text.getDocument().addDocumentListener(SettingsPanel.listener(() -> set(col, text.getText(), check)));
         return text;
     }
 

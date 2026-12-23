@@ -5,6 +5,7 @@ import editors.pixel.Drawing;
 import editors.pixel.History;
 import editors.pixel.Pixels;
 import editors.pixel.Pixels.Brush;
+import editors.pixel.PixelCanvas;
 import editors.pixel.Sheet;
 
 import java.awt.Rectangle;
@@ -33,6 +34,7 @@ final class PixelChecks {
         frames();
         sheets();
         config();
+        zoom();
     }
 
     private static Pixels picture(String... rows) {
@@ -131,5 +133,15 @@ final class PixelChecks {
         EditorConfig c = EditorConfig.load(f);
         String[] both = c.expand(c.require("k"), Map.of()).split(File.pathSeparator);
         check("a class path of two folders", both.length == 2 && Path.of(both[0]).equals(c.resolve("a")) && Path.of(both[1]).equals(c.resolve("../b")));
+    }
+
+    /** A tab not opened yet has no size: its picture must not be a speck when it opens. */
+    private static void zoom() {
+        PixelCanvas c = new PixelCanvas(p -> { }, i -> { }, s -> { });
+        c.show(Pixels.empty(32, 32));
+        c.setSize(640, 800);
+        double first = c.scale();
+        c.setSize(320, 400);
+        check("a picture shown before its tab opens fills it then, and keeps its zoom after", Math.abs(first - 640 / 32.0 * 0.98) < 0.01 && c.scale() == first);
     }
 }

@@ -58,6 +58,7 @@ configs in `editors/configs`, the game reading `ui.properties` and `balance.prop
   - **SettingsEditor** (UI, spawn numbers): the `.properties` file describes itself with comment lines (`# @group`,
     `# @type colour|colour+alpha|int a..b|number a..b|choice ..|flags ..|bool|text`, the last plain comment = the
     description); a form per group; saves only the values (comments, order, line endings kept); `--list`, `--set`.
+  - (Since 5.7.0 the table is a page of the creature designer, `table.TablePage`, and TableEditor is gone: FEATURE-DESIGNERS.md.)
   - **TableEditor** (species): header line + rows, comment lines anywhere; column types from the config (`text`, `int`,
     `number`, `choice`, `bool`, `colour`, `list <sep> words`, `range a..b`, `ref`), `required`, `key`; JTable with a
     TableRowSorter (view only), combo editors for choices, red wrong cells; optional `settings` tab (SettingsPanel)

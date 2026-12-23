@@ -10,6 +10,7 @@ import javax.imageio.ImageIO;
 import java.awt.Component;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -19,6 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * The project's tiles: those of the config, drawn by the project, and those made here, which the tiles' file names. A painting
@@ -45,7 +47,7 @@ final class Tiles {
 
     final int squares, dots;
     final Path file;
-    private final Path drawn, painted, edges, shores;
+    private final Path drawn, painted, edges, shores, maps;
     private final int firstId;
     private final Map<String, String> foams = new HashMap<>();
     private final List<Tile> own = new ArrayList<>();
@@ -61,6 +63,7 @@ final class Tiles {
         painted = config.path("painted");
         edges = config.path("edges");
         shores = config.path("shores");
+        maps = config.has("maps") ? config.path("maps") : null;
         for (String t : config.list("tile")) {
             String[] f = t.split("\\s+", 3);
             own.add(new Tile(f[0], f[2], Kind.valueOf(f[1].toUpperCase(Locale.ROOT)), 0));
@@ -82,12 +85,8 @@ final class Tiles {
     /** The project's tiles, then those made here. */
     List<Tile> all() {
         List<Tile> out = new ArrayList<>(own);
-        for (String key : text.keys("new.")) {
-            String[] f = text.get(key, "").split("\\s+");
-            String name = key.substring(4), title = name.replace('_', ' ');
-            out.add(new Tile(name, title.substring(0, 1).toUpperCase(Locale.ROOT) + title.substring(1), Kind.valueOf(f[2].toUpperCase(Locale.ROOT)),
-                    Integer.parseInt(f[0])));
-        }
+        text.keys(MadeTiles.START).stream().map(k -> MadeTiles.of(k, text.get(k, "")))
+                .forEach(m -> out.add(new Tile(m.name(), m.title(), Kind.valueOf(m.kind().toUpperCase(Locale.ROOT)), m.id())));
         return out;
     }
 
@@ -115,12 +114,30 @@ final class Tiles {
 
     /** The colour of a made tile on the project's maps goes with its picture. */
     void colour(String name, int id, Kind kind, int colour) {
-        text.set("new." + name, String.format("%d %06X %s", id, colour & 0xFFFFFF, kind.name().toLowerCase(Locale.ROOT)));
+        text.set(MadeTiles.START + name, String.format("%d %06X %s", id, colour & 0xFFFFFF, kind.name().toLowerCase(Locale.ROOT)));
+    }
+
+    /** The project's maps that hold a made tile: without it they could not be read any more. */
+    List<String> mapsWith(Tile t) throws IOException {
+        if (maps == null) {
+            return List.of();
+        }
+        Pattern id = Pattern.compile("(?<!\\d)" + t.id + "(?!\\d)");
+        List<String> out = new ArrayList<>();
+        try (DirectoryStream<Path> files = Files.newDirectoryStream(maps, Files::isRegularFile)) {
+            for (Path f : files) {
+                String s = Files.readString(f, StandardCharsets.ISO_8859_1);
+                if (s.matches("[\\d:\\s]+") && id.matcher(s).find()) {
+                    out.add(f.getFileName().toString());
+                }
+            }
+        }
+        return out;
     }
 
     /** Takes a made tile away, with all that was painted for it. */
     void delete(Tile t) throws IOException {
-        for (String key : List.of("new." + t.name, "height." + t.name)) {
+        for (String key : List.of(MadeTiles.START + t.name, "height." + t.name)) {
             text.remove(key);
         }
         text.keys("zone.").stream().filter(k -> k.endsWith("." + t.name)).forEach(text::remove);

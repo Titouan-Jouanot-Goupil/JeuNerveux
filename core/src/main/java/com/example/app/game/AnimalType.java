@@ -119,7 +119,7 @@ public final class AnimalType {
     public static List<AnimalType> BY_ZONE = byZone();
 
     // ------------------------------------------------------------------ FIELDS
-    // The columns of creatures.csv are not final: a live save of the balance editor (debug mode) copies a changed row into the
+    // The columns of creatures.csv are not final: a live save of the creature designer (debug mode) copies a changed row into the
     // species the game already holds (see reload), so the creatures, heroes and bots keep their species.
 
     private final int index;
@@ -317,7 +317,7 @@ public final class AnimalType {
     }
 
     private static void load() {
-        // -Djn.creatures=<file>: another species file (the balance editor's check, tools.SpeciesReport)
+        // -Djn.creatures=<file>: another species file (the creature designer's check, tools.SpeciesReport)
         String forced = System.getProperty("jn.creatures");
         try (InputStream in = forced != null ? Files.newInputStream(Path.of(forced)) : FileUtils.loadFile("", "creatures.csv")) {
             for (AnimalType t : rows(in)) {

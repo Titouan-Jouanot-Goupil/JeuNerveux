@@ -5,7 +5,7 @@ A save in any of the four editors shows in a running debug game, without restart
 
 - The user, 2026-12-19: "Can the editor edit the game and the debug play be updated dynamically ?", then "Yes, all four,
   will the debug mode be laggy ? Is there possibility to make the debug play update almost seemlessly ?"
-- The four files: `ui.properties` (UI editor), `balance.properties` and `creatures.csv` (balance editor), the classic tile
+- The four files: `ui.properties` (UI editor), `balance.properties` and `creatures.csv` (balance editor, a part of the creature designer since 5.7.0), the classic tile
   maps `maps/*` (tile map editor), `maps/world.png` (world map editor), all in `src/main/resources`.
 - Only while the debug mode is available (`DevMode.available()`: `-Djn.dev=true`, which `gradlew run` sets, or the secret
   keys). Players never get it. The game reads the project's own files, as the UI file already does.

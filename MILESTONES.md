@@ -73,6 +73,30 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M192 | v5.4.38 | The guards of zones 5 to 10 tuned again: the dragon in about 24 hours | Done |
 | M193 | v5.5.0 | A creature designer, and creatures painted by hand | Done |
 | M194 | v5.6.0 | A tile painter, and grounds that meet in waves | Done |
+| M195 | v5.7.0 | One window for the species, and the tile painter's tiles in the map editor | Done |
+
+## M195 — v5.7.0: one window for the species, and the tile painter's tiles in the map editor
+
+The user (2026-12-23): "Is there editors that can be merged together now ? Im thinking about balance editor and creature editor (maybe its not a
+good idea)", then "Merge them and fix the tile map gap". The world map and UI editors stay apart: they share no file with the others.
+
+- **One window for the species**: the creature designer has the tabs Painting, All species (the balance editor's table), Spawn numbers and
+  Check, on one table saved together. A change on one tab shows on the others; two clicks on a species' id open its painting. A species
+  renamed in the table keeps its painting, a species deleted loses it, both at the save: Revert brings everything back (it asks first).
+- `:editors:balance` still works and opens that window on the table. A config without paintings opens any table of any project, as before;
+  the command line (`--check`, `--set`, `--settings`) moved with it.
+- Going to another creature asks only about its painting; the numbers changed wait for the save.
+- A painting wiped clean and saved is taken away; it used to stay on disk without a word.
+- **The tile map editor** shows the tiles as painted in the tile painter, and lists the tiles made there, solid or not. It reads them again when
+  its window comes to the front. The tile painter refuses to delete a tile that a map holds: the game would refuse that map.
+- Two of the code's limits went down: long methods 3 to 2, deep nesting 21 to 20.
+
+Checks: `gradlew check`: the 66 rule tests and the editors' tests (79), 18 of them new; those of the paintings' files, of the map editor's tiles, of the
+refusal and of the zoom were seen failing on code broken on purpose or before the fix. The game's classes are those of 5.6.0 byte for byte. Both
+windows driven on a copy of the project, without showing or outside the screen: 26 steps in the merged one (paint, rename, delete, revert, wrong
+cells refused, spawn numbers, check), Ctrl+Z and Delete asleep on the table's tab; in the map editor a painted tile and a made one laid and saved,
+a wrong line of the tiles' file told. The game's own code reads a map with a new tile, and refuses it without the tile. The jars opened another
+project's table from an empty folder. Not tested: a real mouse on screen, `:editors:balance` started by hand.
 
 ## M194 — v5.6.0: a tile painter, and grounds that meet in waves
 

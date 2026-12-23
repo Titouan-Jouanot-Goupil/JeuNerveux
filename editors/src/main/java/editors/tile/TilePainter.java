@@ -479,6 +479,17 @@ public final class TilePainter {
     private void delete() {
         if (tile.id() == 0) {
             status.setText("Only a tile made here can be deleted; Take the painting away gives this one its own picture back");
+            return;
+        }
+        List<String> maps;
+        try {
+            maps = tiles.mapsWith(tile);
+        } catch (IOException e) {
+            status.setText("Not deleted: the maps cannot be read (" + e.getMessage() + ")");
+            return;
+        }
+        if (!maps.isEmpty()) {
+            status.setText("Not deleted: " + tile.title() + " is on the map " + String.join(", ", maps) + "; take it off there first");
         } else if (Desk.yes(frame, "Delete " + tile.title() + " with all its paintings and its places? This cannot be undone.")) {
             try {
                 String gone = tile.title();

@@ -36,7 +36,7 @@ import java.util.function.Consumer;
 /**
  * The form of one settings file ({@link Settings}): a tab per group, a line per setting with a widget for its type
  * (colour picker with hex and opacity, number, choice, ticks), a mark when changed or wrong. The settings editor shows
- * one; other editors can add one next to their own work (the balance editor's spawn numbers).
+ * one; other editors can add one next to their own work (the creature designer's spawn numbers).
  */
 @SuppressWarnings("serial")
 public final class SettingsPanel extends JPanel {
@@ -342,7 +342,7 @@ public final class SettingsPanel extends JPanel {
         }
     }
 
-    static DocumentListener listener(Runnable r) {
+    public static DocumentListener listener(Runnable r) {
         return new DocumentListener() {
             @Override
             public void insertUpdate(DocumentEvent e) {

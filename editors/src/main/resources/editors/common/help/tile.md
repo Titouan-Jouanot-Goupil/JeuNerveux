@@ -40,5 +40,6 @@ draws itself.
 - **New tile** starts from the picture of the one open. Say what it is: a ground, something lying on the ground, something in
   the way, or a liquid.
 - **Make the missing borders** gives waves to every ground without a border.
-- **Take the painting away** deletes the part you see (tile, border or shore). **Delete the tile** is for tiles made here.
+- **Take the painting away** deletes the part you see (tile, border or shore). **Delete the tile** is for tiles made here, and refuses one that a
+  map of the project still holds.
 - **Save** (Ctrl+S) saves everything. **Play**, when the project has set it up, saves, then starts the project's program.

@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.6.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.7.0.jar
 ```
 
 ### Launch options
@@ -381,7 +381,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.6.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.7.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -493,9 +493,8 @@ editor, reusable in other projects. A project says what an editor edits in a `.p
 |---|---|---|
 | World map | `maps/world.png`, painted with the legend of "World from a picture" | `.\gradlew.bat :editors:worldMap` |
 | UI | `ui.properties`: when each menu opens and each part shows (always, at a hut, F10, F12, never), a tab per menu; colours, text sizes | `.\gradlew.bat :editors:ui` |
-| Balance | `creatures.csv` as a table, `balance.properties` (packs, elites, Endless waves) | `.\gradlew.bat :editors:balance` |
-| Tile maps | The title screen's and the arena's maps | `.\gradlew.bat :editors:tileMaps` |
-| Creatures | Each species painted square by square, its animations, its numbers, new species: `entities/painted/`, `creatures.csv` | `.\gradlew.bat :editors:creatures` |
+| Tile maps | The title screen's and the arena's maps, with the tiles as the tile painter leaves them | `.\gradlew.bat :editors:tileMaps` |
+| Creatures | Each species painted square by square and animated (`entities/painted/`), all species in one table (`creatures.csv`), the packs, elites and Endless waves (`balance.properties`) | `.\gradlew.bat :editors:creatures`, or `:editors:balance` to open it on the table |
 | Tiles | Each tile painted square by square, its looks and movement, its borders and shores, new tiles and their zones: `tiles/`, `tiles.properties` | `.\gradlew.bat :editors:tiles` |
 
 - **Play** saves, then starts the debug game on what is being edited; later saves show in it live.
@@ -528,7 +527,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.6.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.7.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -536,7 +535,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.6.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.7.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -592,7 +591,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.6.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.7.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -627,7 +626,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.6.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.7.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

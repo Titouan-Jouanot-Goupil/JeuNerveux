@@ -13,6 +13,10 @@ tile should be more stylised than now : around corner it should not be 90° angl
 from other tiles : sand aside from water »). Chosen: automatic wavy edges for every ground tile, repainted where wanted; several looks a tile, mixed by
 the game; moving tiles (water, lava, bog); new tiles on the island without code. Soft edges on **all ground**, looks only: walking does not change.
 
+**One window for the species** (asked the same day: « Is there editors that can be merged together now ? Im thinking about balance editor and
+creature editor », then « Merge them and fix the tile map gap »): painting, table of all species, spawn numbers and check in the creature designer;
+the tile map editor shows the painted and the new tiles.
+
 Done when: both editors open, paint, save; the game draws what they save (live in the debug game, and in the built jar); gameplay identical
 (`same.sh`); unpainted creatures identical to the pixel; frame rate not lower in a way that can be told from luck.
 
@@ -39,6 +43,12 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **Shares after everything else is placed**, in place of tiles of the same kind: four new tiles changed 69 611 places and walking at none.
 - **Borders tell whether they show the tile's own picture**: foam does not, so moving water does not multiply its shores (4 pages, not 7).
 - **Live bakes drawn in place** in the texture pages: save after save takes no more memory. 2.5 s from the save to the screen.
+- **One `Table` shared by the pages**, each page shown again when its tab is: no copy to keep in step.
+- **`Paintings` holds the key each row had on disk**: a rename or a deletion moves the files at the save only, so Revert brings everything back.
+- **The painting's keys bound to its page, not to the window**: Swing leaves them asleep on the other tabs (Delete in the table must not wipe a
+  painting).
+- **`painted` optional in the config**: the same window opens any table of any project, as the table editor did.
+- **A tile a map still holds cannot be deleted**: the game refuses a map with an unknown tile, and would not start on the title's.
 
 ## What didn't work
 - Corners smoothed as a circle (smoothstep): slanted shores looked like stairs. 30% of it is enough.
@@ -54,4 +64,6 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 ## Current state
 - 5.5.0: the creature designer, painted creatures in the game, live saves.
 - 5.6.0: soft edges on all ground, moving water, lava and bog, and the tile painter (`:editors:tiles`) with looks, borders, shores, new tiles.
+- 5.7.0: the balance editor is part of the creature designer (`:editors:balance` opens it on its table); the tile map editor reads the tile
+  painter's files, again each time its window comes to the front.
 - Neither editor was tried by the user yet.

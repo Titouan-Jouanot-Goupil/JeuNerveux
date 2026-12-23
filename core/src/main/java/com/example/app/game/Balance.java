@@ -16,7 +16,7 @@ import java.util.TreeSet;
 
 /**
  * The spawn numbers' file, {@code balance.properties} (the user chose "Balance values": species and spawn numbers tuned without
- * code; the balance editor, editors/configs/balance.properties, writes it next to creatures.csv). Read once when the game
+ * code; the creature designer, editors/configs/balance.properties, writes it next to creatures.csv). Read once when the game
  * starts, like creatures.csv: the user's game folder first, else the game's own resources; {@code -Djn.balance=<file>} reads
  * another file. A missing or wrong line keeps the value in the code.
  * <p>
