@@ -90,7 +90,8 @@ The user: "You can do again the full fine tuning to make the pace fit the wanted
 | Now | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 | 25.0 h |
 
 **What is left.** Zones 6 and 7 are level, and zones 2 and 3 stay under the target. Raising a late boss's own hero to level 20 takes more than the hour the user
-asked for: a shaman at the end of the zone gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10. With the guards of before, zones 7 to 10
+asked for: a test shaman at the end of the zone gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10. That is the best case: they cannot die,
+their army is filled again every minute, their three heroes are at level 20, and they stay in the boss's circle, which calls it back at once. With the guards of before, zones 7 to 10
 were already over the hour, by less. That is the user's to decide.
 
 **Checks:** `gradlew check` (57 rule tests). 24 whole games with guards spread around a guess to find the values, then 12 on this exact version with new

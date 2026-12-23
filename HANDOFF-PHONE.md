@@ -11,8 +11,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.4.37 (pushed on 2026-12-23) and `master` at 5.4.32; 5.4.38 is not pushed. Ask before each
-  push. Merge into `master` only when the user asks.
+- **Git:** GitHub has `phone` at 5.4.38 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+  user asks.
 - **5.4.38:** the guards of zones 5 to 10 are tuned again, the dragon in about 24 hours with 5.4.35's quicker heroes.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
 - **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).
@@ -35,7 +35,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 | What | Detail |
 |---|---|
-| Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a shaman at the end of the zone gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10. Fewer kills for them, or leave it? |
+| Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |

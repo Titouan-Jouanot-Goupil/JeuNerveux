@@ -23,7 +23,8 @@
     177, 198, 253, 286 min (23.7 h): every zone longer. Kept as they are, since the gaps left are smaller than the luck of 12 games.
   - Zones 1-4 do not answer to their guards (up to twice as strong changed nothing that can be told from luck): only ZONE_STEPS would lengthen them. Zones 2
     and 3 stay under the target (40 and 84 against 55 and 95). Not touched.
-  - The price: a boss's hero takes longer. A shaman at the end of the zone hunting its boss for 75 minutes at most, guards before, then now: zone 5
+  - The price: a boss's hero takes longer. A test shaman at the end of the zone (cannot die, army filled again every minute, heroes at 20,
+    always in the boss's circle, so the best case) hunting its boss for 75 minutes at most, guards before, then now: zone 5
     level 20 in 17 then 36 min; zone 6 41 min, then 19 of 60 kills; zone 7 52 then 27 kills; zone 8 72 min, then 27 kills; zone 9 4 then 0; zone 10 none
     both times. The user decides.
   - `BalanceSim report` is the same on 5.4.32 and 5.4.37: the species need no new tune.
