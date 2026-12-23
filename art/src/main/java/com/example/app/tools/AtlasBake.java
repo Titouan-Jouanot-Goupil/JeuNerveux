@@ -1,6 +1,7 @@
 package com.example.app.tools;
 
 import com.example.app.core.Art;
+import com.example.app.creature.Shaman;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Behaviors;
 import com.example.app.game.CampHutRenderer;
@@ -8,8 +9,6 @@ import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Merchants;
 import com.example.app.game.PaintedCreature;
-import com.example.app.game.PixelSprites;
-import com.example.app.game.SkyArt;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -23,20 +22,23 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.IntFunction;
 
 /**
  * The game's sprite atlas, baked at build time: the sprite makers draw every picture the game can ask for (creatures at each
- * size their data gives, the shaman, the merchant birds, the phoenix, the camp hut, the tiles) and each one is stored with one dot
- * a square: the game brings a creature to its size on screen when it first shows it, and the graphics card enlarges the pictures
- * made of blocks of 3 x 3 dots (the shaman, the birds). Run by desktop-gdx's {@code bakeAtlas} task:
+ * size their data gives, the shaman, the merchant birds, the phoenix, the camp hut, the tiles). A species is stored with one dot a
+ * square, and the game brings it to its size on screen when it first shows it; the others are stored as they show, but for the
+ * pictures made of blocks of dots (the camp hut), which the graphics card enlarges. Run by desktop-gdx's {@code bakeAtlas} task:
  * {@code AtlasBake <folder>} writes {@code <folder>/atlas/sprites.txt} (one picture a line: key, page, x, y, width, height,
  * scale), {@code motions.txt} (the painted creatures), {@code tiles.txt} (how the tiles show and meet) and
- * {@code sprites<N>.png}. Facing left is the picture mirrored (checked here); the build fails on any picture
- * the atlas could not give back exactly, and on a species that shows nothing or does not move.
+ * {@code sprites<N>.png}. Facing left is the picture mirrored, made by the game; the build
+ * fails on a species that shows nothing or does not move, and on a movement with the same picture twice.
  */
 public final class AtlasBake {
     /** Page size of the atlas files (the game packs the pictures it uses into its own texture pages). */
@@ -50,7 +52,6 @@ public final class AtlasBake {
     }
 
     private final List<Entry> entries = new ArrayList<>();
-    private int mirrored;
     /** The painted creatures: a line a value, "id name value" (core.Motion). */
     private final StringBuilder motions = new StringBuilder();
     /** How the tiles show and meet (tile.TileDress). */
@@ -77,8 +78,7 @@ public final class AtlasBake {
             return;
         }
         bake.creatures(null);
-        bake.shaman();
-        bake.sky();
+        bake.others();
         bake.tiles();
         bake.write(Path.of(args[0], "atlas"));
     }
@@ -86,11 +86,6 @@ public final class AtlasBake {
     /** A creature of px pixels in blocks of 3 dots: the size its pictures are named by; one drawn by code has twice as many squares. */
     static int canvas(int px) {
         return Math.max(8, Math.round(px / 3f));
-    }
-
-    /** The shaman's canvas (PixelSprites.shaman). */
-    static int shamanCanvas(int px) {
-        return Math.max(12, Math.round(px / 3f));
     }
 
     private static int drawPx(AnimalType t, double sizeTiles, TreeSet<Integer> out, boolean split) {
@@ -153,47 +148,50 @@ public final class AtlasBake {
         if (painted < c * c / 3 || moved == 0) {
             throw new IllegalStateException(t.id + " at " + 2 * c + " squares: " + painted + " painted, " + moved + " moving with a step");
         }
-        add("a|" + t.id + "|" + c + "|0", rest, null, 1);
-        add("a|" + t.id + "|" + c + "|1", step, null, 1);
+        add("a|" + t.id + "|" + c + "|0", rest, 1);
+        add("a|" + t.id + "|" + c + "|1", step, 1);
     }
 
     /** A creature painted by hand: each of its pictures at each size, dot by dot, and how they follow each other. */
     private void painted(AnimalType t, PaintedCreature p, Set<Integer> all) {
         for (int c : all) {
             for (int i = 0; i < p.pictures; i++) {
-                add("a|" + t.id + "|" + c + "|" + i, p.picture(i, 3 * c), null, 1);
+                add("a|" + t.id + "|" + c + "|" + i, p.picture(i, 3 * c), 1);
             }
         }
         p.text().forEach((k, v) -> motions.append(t.id).append(" ").append(k).append(" ").append(v).append("\n"));
     }
 
-    /** The shaman (the player and the rival shamans): walk frames and attack. */
-    private void shaman() {
-        int px = (int) Math.round(SHAMAN * TS);
-        for (String frame : new String[]{"walk0", "walk1", "attack"}) {
-            add("p|" + frame + "|" + shamanCanvas(px), PixelSprites.shaman(frame, px), null, 3);
+    /** The shaman (the player and the rivals), the merchant birds, the phoenix and the camp hut: one size each. */
+    private void others() {
+        int c = canvas((int) Math.round(SHAMAN * TS));
+        String[] poses = {"walk0", "walk1", "attack"};
+        moving(poses.length, i -> "p|" + poses[i] + "|" + c, i -> CreatureArt.shaman(Shaman.Pose.values()[i], 3 * c));
+        for (int f = 0; f < Merchants.FLOCKS; f++) {
+            int flock = f;
+            moving(Art.GLIDE + 1, i -> "bf|" + flock + "|" + i, i -> CreatureArt.flying(flock, i));
+            moving(Merchants.FLAP + 1, i -> "bg|" + flock + "|" + i, i -> CreatureArt.ground(flock, i));
         }
+        moving(Art.PHOENIX_GLIDE + 1, i -> "ph|" + i, CreatureArt::phoenix);
+        add("hut", CampHutRenderer.image(), 0);
     }
 
-    /** The merchant birds, the phoenix and the camp hut (fixed sizes). */
-    private void sky() {
-        for (int flock = 0; flock < Merchants.FLOCKS; flock++) {
-            for (int frame = 0; frame <= Art.GLIDE; frame++) {
-                add("bf|" + flock + "|" + frame, SkyArt.flying(flock, frame, false), SkyArt.flying(flock, frame, true), 0);
+    /** The pictures of one movement, refused when two of them are the same: it would seem to stop. */
+    private void moving(int count, IntFunction<String> key, IntFunction<BufferedImage> picture) {
+        Set<List<Integer>> seen = new HashSet<>();
+        for (int i = 0; i < count; i++) {
+            BufferedImage image = picture.apply(i);
+            int w = image.getWidth(), h = image.getHeight();
+            if (!seen.add(Arrays.stream(image.getRGB(0, 0, w, h, null, 0, w)).boxed().toList())) {
+                throw new IllegalStateException(key.apply(i) + ": the same picture as one before it");
             }
-            for (int pose = 0; pose <= SkyArt.FLAP; pose++) {
-                add("bg|" + flock + "|" + pose, SkyArt.ground(flock, pose, false), SkyArt.ground(flock, pose, true), 0);
-            }
+            add(key.apply(i), image, 1);
         }
-        for (int frame = 0; frame <= Art.PHOENIX_GLIDE; frame++) {
-            add("ph|" + frame, SkyArt.phoenix(frame, false), SkyArt.phoenix(frame, true), 0);
-        }
-        add("hut", CampHutRenderer.image(), null, 0);
     }
 
     /** Every tile at the game's tile size: its looks, its movement, its borders. */
     private void tiles() {
-        TilePictures pictures = new TilePictures(TS, (key, image) -> add(key, image, null, 0), tiles);
+        TilePictures pictures = new TilePictures(TS, (key, image) -> add(key, image, 0), tiles);
         for (int id = 1; id < TileRegistry.ALL.length; id++) {
             pictures.bake(id);
         }
@@ -201,26 +199,13 @@ public final class AtlasBake {
 
     /**
      * Stores a picture at its pixel size (its blocks of scale x scale equal pixels as one); scale 0: the biggest of 3 and 2
-     * that gives it back exactly, else 1. Left, if given, must be the picture mirrored.
+     * that gives it back exactly, else 1.
      */
-    private void add(String key, BufferedImage image, BufferedImage left, int scale) {
+    private void add(String key, BufferedImage image, int scale) {
         int w = image.getWidth(), h = image.getHeight();
         int[] argb = image.getRGB(0, 0, w, h, null, 0, w);
-        if (left != null) {
-            int[] l = left.getRGB(0, 0, w, h, null, 0, w);
-            for (int y = 0; y < h; y++) {
-                for (int x = 0; x < w; x++) {
-                    if (l[y * w + x] != argb[y * w + (w - 1 - x)]) {
-                        throw new IllegalStateException(key + ": facing left is not the picture mirrored");
-                    }
-                }
-            }
-            mirrored++;
-        }
         if (scale == 0) {
             scale = blocks(argb, w, h, 3) ? 3 : blocks(argb, w, h, 2) ? 2 : 1;
-        } else if (!blocks(argb, w, h, scale)) {
-            throw new IllegalStateException(key + ": not " + scale + " times a smaller picture");
         }
         BufferedImage small = new BufferedImage(w / scale, h / scale, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < small.getHeight(); y++) {
@@ -291,7 +276,7 @@ public final class AtlasBake {
         Files.writeString(dir.resolve("sprites.txt"), index, StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("motions.txt"), motions, StandardCharsets.UTF_8);
         Files.writeString(dir.resolve("tiles.txt"), tiles, StandardCharsets.UTF_8);
-        System.out.printf("[ATLAS] %d pictures (%d checked mirrored), %d pixels, %d pages of %d%n",
-                entries.size(), mirrored, pixels, pages.size(), PAGE);
+        System.out.printf("[ATLAS] %d pictures, %d pixels, %d pages of %d%n",
+                entries.size(), pixels, pages.size(), PAGE);
     }
 }

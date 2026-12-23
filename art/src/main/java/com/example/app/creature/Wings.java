@@ -1,5 +1,6 @@
 package com.example.app.creature;
 
+import static com.example.app.creature.Shapes.along;
 import static com.example.app.creature.Shapes.poly;
 import static com.example.app.creature.Shapes.tube;
 
@@ -19,23 +20,49 @@ final class Wings {
      * them, small ones along the arm.
      */
     void feathered(double x, double y, boolean up, double size, Skin flight, Skin cover) {
-        double wx = x - size * (up ? 0.18 : 0.10), wy = y + size * (up ? -0.40 : 0.42);
+        feathered(x, y, up ? Beat.UP : Beat.DOWN, size, flight, cover);
+    }
+
+    /** The same at any moment of a beat: between up and down the wing comes towards the eye, so it looks shorter. */
+    void feathered(double x, double y, Beat b, double size, Skin flight, Skin cover) {
+        double long1 = size * b.open();
+        double wx = x - long1 * between(b.lift(), 0.18, 0.10), wy = y + long1 * between(b.lift(), -0.40, 0.42);
         p.fresh();
-        feathers(x, y, wx, wy, up, size, 9, flight);
-        feathers(x, y, wx, wy, up, size * 0.55, 7, cover.lift(-1));
+        feathers(x, y, wx, wy, b.ends(), long1, 9, flight);
+        feathers(x, y, wx, wy, b.ends(), long1 * 0.55, 7, cover.lift(-1));
         p.part(tube(x + size * 0.02, y, size * 0.13, (x + wx) / 2 + size * 0.03, (y + wy) / 2, size * 0.12, wx, wy, size * 0.075), cover.grain(Grain.FEATHERS).soft());
     }
 
+    private static double between(double lift, double up, double down) {
+        double t = (1 - lift) / 2;
+        return up * (1 - t) + down * t;
+    }
+
     /** One row: each feather starts on the arm; the first point to the tail, the last where the wing ends. */
-    private void feathers(double x, double y, double wx, double wy, boolean up, double length, int many, Skin skin) {
-        double back = Math.toRadians(up ? 185 : 165), tip = Math.toRadians(up ? 230 : 112);
+    private void feathers(double x, double y, double wx, double wy, double lift, double length, int many, Skin skin) {
         int count = p.n < 36 ? Math.max(4, many * 2 / 3) : many;
         for (int i = 0; i < count; i++) {
-            double t = i / (double) (count - 1), a = back + (tip - back) * t, l = length * (0.52 + 0.30 * t);
-            double fx = x + (wx - x) * t, fy = y + (wy - y) * t, ex = fx + Math.cos(a) * l, ey = fy + Math.sin(a) * l;
+            double t = i / (double) (count - 1), l = length * (0.52 + 0.30 * t), up = Math.toRadians(185 + 45 * t), down = Math.toRadians(165 - 53 * t);
+            double fx = x + (wx - x) * t, fy = y + (wy - y) * t;
+            double ex = fx + between(lift, Math.cos(up), Math.cos(down)) * l, ey = fy + between(lift, Math.sin(up), Math.sin(down)) * l;
             double w = p.least(length * 0.085, 0.8);
             p.part(tube(fx, fy, w * 0.8, (fx + ex) / 2, (fy + ey) / 2, w, ex, ey, w * 0.5), skin.lift(i % 2 == 0 ? 0 : -1).round(0.03));
         }
+    }
+
+    /** A long narrow wing, for a bird that glides for days: short feathers all along a thin arm, to a pointed end. */
+    void narrow(double x, double y, Beat b, double reach, double chord, Skin flight, Skin cover) {
+        double l = reach * b.open(), end = b.ends();
+        double[] arm = {x, y, chord * 0.55, x + l * 0.05, y - b.lift() * l * 0.48, chord * 0.42, x - l * (0.42 - 0.18 * Math.abs(end)), y - end * l, p.least(0.008, 0.5)};
+        p.fresh();
+        int many = Math.max(6, p.n / 4);
+        for (int i = many - 1; i >= 0; i--) {
+            double t = i / (double) (many - 1);
+            double[] at = along(arm, t);
+            double reachBack = chord * (1.25 - 0.55 * t), slant = end * chord * (0.10 + 0.75 * t);
+            p.part(tube(at[0], at[1], p.least(0.012, 0.7), at[0] - reachBack, at[1] - slant, p.least(0.010, 0.6)), flight.lift(i % 2 == 0 ? 0 : -1).round(0.03));
+        }
+        p.part(tube(arm), cover.grain(Grain.FEATHERS).soft());
     }
 
     /**

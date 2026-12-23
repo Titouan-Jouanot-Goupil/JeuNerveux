@@ -47,6 +47,44 @@ final class Fabled {
         embers(up, y);
     }
 
+    /** The same bird on its way across the sky: stretched out, its talons tucked in, its long tail rippling behind. */
+    static void phoenixFlying(Plate p, Look k, Beat b) {
+        new Fabled(p, k).phoenixFlying(b);
+    }
+
+    private void phoenixFlying(Beat b) {
+        double y = 0.52 + 0.016 * b.heave();
+        p.shine(Tones.FLAME);
+        wings.feathered(0.63, y - 0.045, b.far(), 0.41, c.dark.lift(1), c.main.lift(-1));
+        streamers(b, y + 0.015);
+        for (int i = 0; i < 2; i++) {
+            p.part(tube(0.52 + i * 0.05, y + 0.065, 0.024, 0.45 + i * 0.05, y + 0.100, p.least(0.011, 0.6), 0.40 + i * 0.05, y + 0.092, p.least(0.009, 0.5)), c.accent.lift(i - 1));
+        }
+        double hx = 0.845, hy = y - 0.080 - 0.006 * b.heave();
+        p.fresh();
+        p.part(tube(0.67, y - 0.01, 0.080, 0.74, y - 0.030, 0.053, 0.79, y - 0.062, 0.042, hx - 0.01, hy, 0.040), c.main.soft());
+        p.part(blob(0.38, y + 0.010, 0.48, y - 0.065, 0.61, y - 0.090, 0.73, y - 0.060, 0.755, y + 0.01, 0.67, y + 0.080, 0.53, y + 0.088, 0.43, y + 0.055), c.main.soft().round(0.12));
+        p.mark(blob(0.48, y + 0.055, 0.64, y + 0.02, 0.79, y - 0.040, 0.85, y - 0.045, 0.77, y + 0.05, 0.60, y + 0.14), c.light.tones(), 0.7);
+        phoenixHead(hx, hy, 0.050);
+        wings.feathered(0.57, y - 0.030, b.near(), 0.45, c.main, c.light.lift(1));
+    }
+
+    /** The tail in flight: long feathers that wave one after the other and turn to flame at their ends, the middle one the longest. */
+    private void streamers(Beat b, double y) {
+        for (int i : new int[]{0, 4, 1, 3, 2}) {
+            int side = i - 2, out = Math.abs(side);
+            double w = 0.034 * b.wave(0.10 + 0.12 * i), end = 0.030 + 0.070 * out;
+            double[] line = {0.47, y + side * 0.010, 0.032, 0.34, y + side * 0.024 + w * 0.3, 0.034, 0.17 + end * 0.5, y + side * 0.046 - w * 0.5, 0.028, end, y + side * 0.066 - w, p.least(0.006, 0.5)};
+            p.fresh();
+            p.part(tube(line), (out == 1 ? c.main : c.dark.lift(1)).round(0.03));
+            for (int step = 0; step < 3; step++) {
+                double[] at = along(line, 0.80 + 0.07 * step);
+                p.mark(oval(at[0] - 0.05, at[1], 0.075 - 0.012 * step, 0.05), Tones.of(step == 0 ? Tones.FLAME : step == 1 ? k.light() : Tones.SPARK), 0.5);
+            }
+            p.mark(tube(line[0], line[1], 0.4 / p.n, line[3], line[4], 0.4 / p.n, line[6], line[7], 0.4 / p.n), c.light.tones(), 0.5);
+        }
+    }
+
     /** Long tail feathers, each with a glowing eye at its end. */
     private void plumes(double y, double sway) {
         for (int i = 0; i < 5; i++) {

@@ -32,6 +32,13 @@ public final class Creatures {
         return p.image();
     }
 
+    /** The phoenix in flight, one of the pictures of a wing beat of so many; the one after the last is its glide. */
+    public static BufferedImage phoenixFlying(Look k, int squares, int frame, int frames) {
+        Plate p = new Plate(squares);
+        Fabled.phoenixFlying(p, k, Beat.at(frame, frames));
+        return p.image();
+    }
+
     /** On two legs: which family its look words describe. */
     private static void walker(Plate p, Look k) {
         if (k.has("golem")) {

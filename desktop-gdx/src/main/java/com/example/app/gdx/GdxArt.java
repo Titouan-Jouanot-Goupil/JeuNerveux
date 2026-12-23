@@ -28,9 +28,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The world's sprites on libGDX, from the sprite atlas baked at build time (tools.AtlasBake): each picture is stored with one dot a
- * square and copied on first use into the texture pages, a creature at its size on screen, the others enlarged by the graphics
- * card; facing left is the same region mirrored, the white flash of a hit is made from the picture. Nothing is drawn at run
+ * The world's sprites on libGDX, from the sprite atlas baked at build time (tools.AtlasBake): each picture is copied on first use
+ * into the texture pages, a species at its size on screen, one made of blocks of dots enlarged by the graphics card; facing left is the same region mirrored, the white flash of a hit is made from the picture. Nothing is drawn at run
  * time. A creature size the atlas lacks (the Tune tab's) comes from its nearest baked size.
  */
 final class GdxArt implements Art {
@@ -280,7 +279,7 @@ final class GdxArt implements Art {
     @Override
     public Sprite player(String frame, int px, boolean flash) {
         int f = frame.startsWith("attack") ? 2 : frame.endsWith("2") ? 1 : 0;
-        int c = Math.max(12, Math.round(px / 3f));     // PixelSprites.shaman
+        int c = canvas(px);
         Sprite[] all = shamans.get(c);
         if (all == null) {
             all = new Sprite[12];

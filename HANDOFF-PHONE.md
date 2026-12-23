@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.8.0, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.9.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,11 +11,12 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.7.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.8.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.8.0** (not pushed): the 152 species are drawn again at the designer's 32 squares a tile, twice as fine, with fur, scales, light and faces
-  (README-LARGE.md, "Drawing a species"). Sizes, hit boxes and fights are the same. The shaman, the merchant birds and the phoenix in flight
-  still have 16 squares a tile.
+- **5.9.0** (not pushed): the shaman, the merchant birds and the phoenix in the sky are drawn again at 32 squares a tile too, with whole wing
+  beats. Only the camp hut still has 16.
+- **5.8.0:** the 152 species are drawn again at the designer's 32 squares a tile, twice as fine, with fur, scales, light and faces
+  (README-LARGE.md, "Drawing a species"). Sizes, hit boxes and fights are the same.
 - **5.7.0:** the balance editor is part of the creature designer (tabs Painting, All species, Spawn numbers, Check), and the tile map
   editor shows the tiles painted or made in the tile painter.
 - **5.6.0:** grounds meet in waves with round corners, water, lava and bog move, and a tile painter (`:editors:tiles`): tiles, looks,
@@ -45,7 +46,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
-| Shaman, merchant birds, flying phoenix | Draw them at 32 squares a tile too, to match the creatures? |
+| More animation | A species drawn by code has two pictures, at rest and in mid-step, the shaman a third for the attack. They asked "is there more animations now ?": add a smoother walk, an attack, a breath at rest? |
+| Camp hut | Draw it at 32 squares a tile too? |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |

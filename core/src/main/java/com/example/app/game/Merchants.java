@@ -30,7 +30,7 @@ public final class Merchants {
     private long season = -1;
     double time;
 
-    /** Ground poses of a roosting bird (the rules' numbers; the desktop's SkyArt draws them). */
+    /** Ground poses of a roosting bird (the rules' numbers; CreatureArt draws them). */
     public static final int STAND = 0, PECK = 1, HOP = 2, FLAP = 3;
 
     static final class Flock {

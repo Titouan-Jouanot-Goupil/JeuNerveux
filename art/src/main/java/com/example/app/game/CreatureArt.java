@@ -1,22 +1,79 @@
 package com.example.app.game;
 
+import com.example.app.core.Art;
 import com.example.app.creature.Creatures;
+import com.example.app.creature.Flocks;
 import com.example.app.creature.Look;
+import com.example.app.creature.Shaman;
+import com.example.app.tile.Painting;
 
 import java.awt.image.BufferedImage;
+import java.util.Set;
 
-/** The species of creatures.csv drawn by code: their body plan, colours and look words given to {@link Creatures}. */
+/**
+ * The game's living things drawn by code: the species of creatures.csv (their body plan, colours and look words given to
+ * {@link Creatures}), the shaman, the merchant flocks' birds and the phoenix in the sky. They all face right.
+ */
 public final class CreatureArt {
 
     /** How strongly a species' tint colours the four others. */
     private static final double TINT = 0.45;
+    /** By flock (Merchants): Hearth Finches, Saffron Cranes, Storm Albatrosses, Ash Ravens. Body, belly, wings, beak or crown. */
+    private static final Look[] FLOCKS = {
+            bird("finch", 0xB4532A, 0xF2C27A, 0x5A2E1A, 0xF2C230),
+            bird("crane", 0xEFEBE0, 0xFFFFFF, 0x2A2A2E, 0xF4A62A),
+            bird("albatross", 0xF0F2F4, 0xFFFFFF, 0x46505E, 0xF0C850),
+            bird("raven", 0x2E2A30, 0x4A4250, 0x1A161C, 0xE8642A),
+    };
+    /** Their pictures' sides on screen, in the air and on the ground, and the phoenix's: a flying bird needs room for its wings. */
+    private static final int[] FLYING = {36, 66, 84, 54}, GROUND = {30, 60, 51, 45};
+    private static final int PHOENIX = 120;
 
     private CreatureArt() {
     }
 
-    /** A species facing right on squares x squares, at rest (frame 0) or in mid-step (1). */
+    /** A species on squares x squares, at rest (frame 0) or in mid-step (1). */
     public static BufferedImage draw(AnimalType t, int squares, int frame) {
+        return Creatures.draw(look(t, frame), squares);
+    }
+
+    private static Look look(AnimalType t, int frame) {
         Look look = new Look(t.body, t.main, t.light, t.dark, t.accent, t.features, frame, t.id.hashCode());
-        return Creatures.draw(t.tint == null ? look : look.tinted(t.tint.argb & 0xFFFFFF, TINT), squares);
+        return t.tint == null ? look : look.tinted(t.tint.argb & 0xFFFFFF, TINT);
+    }
+
+    private static Look bird(String kind, int body, int belly, int wings, int beak) {
+        return new Look(kind, body, belly, wings, beak, Set.of(), 0, 0);
+    }
+
+    /** How many squares a picture of px pixels has: 32 for a tile of 48. */
+    private static int squares(int px) {
+        return px * 2 / 3;
+    }
+
+    /** The shaman, px x px on screen. */
+    public static BufferedImage shaman(Shaman.Pose pose, int px) {
+        return Painting.sized(Shaman.draw(squares(px), pose), px);
+    }
+
+    /** A flock's bird in the air: a picture of its wing beat, or its glide (Art.GLIDE). */
+    public static BufferedImage flying(int flock, int frame) {
+        return Painting.sized(Flocks.flying(FLOCKS[flock], squares(FLYING[flock]), frame, Art.FLAP_FRAMES), FLYING[flock]);
+    }
+
+    /** A flock's bird on the ground, in a pose of Merchants. */
+    public static BufferedImage ground(int flock, int pose) {
+        Flocks.Pose p = switch (pose) {
+            case Merchants.PECK -> Flocks.Pose.PECK;
+            case Merchants.HOP -> Flocks.Pose.HOP;
+            case Merchants.FLAP -> Flocks.Pose.FLAP;
+            default -> Flocks.Pose.STAND;
+        };
+        return Painting.sized(Flocks.standing(FLOCKS[flock], squares(GROUND[flock]), p), GROUND[flock]);
+    }
+
+    /** The phoenix in the sky, in the colours it has on the ground: a picture of its wing beat, or its glide (Art.PHOENIX_GLIDE). */
+    public static BufferedImage phoenix(int frame) {
+        return Painting.sized(Creatures.phoenixFlying(look(AnimalType.byId(Phoenix.ID), 0), squares(PHOENIX), frame, Art.PHOENIX_FRAMES), PHOENIX);
     }
 }

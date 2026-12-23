@@ -75,6 +75,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M194 | v5.6.0 | A tile painter, and grounds that meet in waves | Done |
 | M195 | v5.7.0 | One window for the species, and the tile painter's tiles in the map editor | Done |
 | M196 | v5.8.0 | Every species drawn again, twice as fine and in more detail | Done |
+| M197 | v5.9.0 | The shaman, the merchant birds and the flying phoenix drawn again too | Done |
+
+## M197 — v5.9.0: the shaman, the merchant birds and the flying phoenix drawn again too
+
+The user (2026-12-23): "Push it, then redraw the shaman, birds and phoenix too, is there more animations now ?" (5.8.0 was pushed first.)
+
+- **The shaman**, the player's and the rivals', has 32 squares a tile like the creatures: antlers and red feathers on a fur hood, war paint, a collar
+  of fur, a belt with its pouch, a staff that holds a light. Same size, same three pictures (two for the walk, one for the attack).
+- **The four merchant flocks** are four different birds; the ravens were dark finches. Each has 8 different pictures for a wing beat, where the old
+  ones showed 3 of theirs twice: the wings fold on their way up and the feathers trail behind. On the ground they stand, peck, hop and flap as before.
+- **The phoenix in the sky** has the colours of the one on the ground, 12 pictures a beat and a tail of flames that ripples.
+- No new animation for the 152 species: still two pictures each, at rest and in mid-step.
+- `PixelSprites` and `SkyArt` are gone: the package `creature` draws everything alive. The camp hut keeps its 16 squares a tile.
+
+Checks: `gradlew check`: 69 rule tests and the editors' tests. Compared picture by picture with 5.8.0's atlas, the 1 550 pictures of the species, the
+tiles and the hut are the same to the pixel; the 68 others changed. The build now refuses a movement with the same picture twice, seen refusing one made
+on purpose. Six seeded games on 5.8.0 and this version: the same step for step, 675 fingerprints. In a hidden window, 0 exceptions in 21 short games, one from the jar:
+the four flocks at their roost and leaving it, the phoenix passing over on four seeds, the shaman walking and attacking. Without the frame cap, four
+runs each in turn: 1 381 frames a second on average on 5.8.0, 1 355 on this version, each from about 1 250 to 1 450: the same within luck. Not
+tested: the real window by hand, a rival shaman seen on screen, Linux and macOS.
 
 ## M196 — v5.8.0: every species drawn again, twice as fine and in more detail
 

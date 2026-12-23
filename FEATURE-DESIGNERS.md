@@ -58,6 +58,8 @@ Done when: both editors open, paint, save; the game draws what they save (live i
   0.65 MB bigger; 0.07 ms a picture on average, 9 ms at worst. All species at all sizes with their flash: 5 texture pages of 16 MB (1 before);
   a zone: 1.
 - **The build refuses a species that does not move**: it found the hedgehog, still at icon size.
+- **A wing beat as numbers** (`Beat`: height, feathers' lag, fold, near or far side), the wings' two old poses mixed along it: the species keep their
+  wings to the pixel, the birds and the phoenix get 8 and 12 different pictures (the old birds had 5).
 - **`painted` optional in the config**: the same window opens any table of any project, as the table editor did.
 - **A tile a map still holds cannot be deleted**: the game refuses a map with an unknown tile, and would not start on the title's.
 
@@ -69,6 +71,8 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - Scales and feathers as square blocks on big creatures: bricks. Rounded from 90 squares.
 - A small spider with its eight legs, or legs hanging in front: a tangle, then an elephant. Four legs, knees above the back.
 - A dog's head high on a thin neck: a llama. Lower, thicker neck, shorter snout.
+- White dots of war paint near the shaman's mouth: a monkey's teeth. Thin tail feathers with an eye on the flying phoenix: insect legs.
+- Wings lowered as far as they rise: cut by the picture's edge. A bird lowers them less.
 - Colours of the world's own atlas scale (blocks of 3 dots): 32 squares do not fall on 48 dots; hence the dot by dot bake.
 
 ## Untested ideas
@@ -81,6 +85,7 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - 5.6.0: soft edges on all ground, moving water, lava and bog, and the tile painter (`:editors:tiles`) with looks, borders, shores, new tiles.
 - 5.7.0: the balance editor is part of the creature designer (`:editors:balance` opens it on its table); the tile map editor reads the tile
   painter's files, again each time its window comes to the front.
-- 5.8.0: the 152 species drawn again at 32 squares a tile; the designer's two "today's look" buttons are one. Left at 16: the shaman (`PixelSprites`),
-  the merchant birds and the phoenix in flight (`SkyArt`).
+- 5.8.0: the 152 species drawn again at 32 squares a tile; the designer's two "today's look" buttons are one.
+- 5.9.0: the shaman, the merchant birds and the phoenix in flight at 32 too, from the same package (`PixelSprites` and `SkyArt` are gone). Left at
+  16: the camp hut.
 - Neither editor was tried by the user yet.
