@@ -237,16 +237,21 @@ final class Tiles {
         return Sheet.exists(folder(part), name);
     }
 
-    private Sheet.Read sheet(Ground.Part part, String name) throws IOException {
+    private static Sheet.Read sheet(Path folder, String name) throws IOException {
         Map<String, Double> strips = new LinkedHashMap<>();
         looks().keySet().forEach(k -> strips.put(k, SPEED));
-        return Sheet.read(folder(part), name, strips);
+        return Sheet.read(folder, name, strips);
     }
 
-    /** A tile's looks as painted, else as the project draws them. */
+    /** Where the looks of a tile are: painted, else drawn by the project. */
+    private Path home(Tile t) {
+        return painted(Ground.Part.PICTURE, t.name) ? painted : drawn;
+    }
+
+    /** A tile's looks as painted, else as the project draws them: a sheet like a painting, or one still picture. */
     Drawing picture(Tile t) throws IOException {
-        if (painted(Ground.Part.PICTURE, t.name)) {
-            return sheet(Ground.Part.PICTURE, t.name).drawing();
+        if (Sheet.exists(home(t), t.name)) {
+            return sheet(home(t), t.name).drawing();
         }
         Path png = drawn.resolve(t.name + ".png");
         Pixels p = Files.exists(png) ? Pixels.of(OpenFiles.read(png, f -> ImageIO.read(f.toFile()))) : Pixels.empty(squares, squares);
@@ -256,7 +261,7 @@ final class Tiles {
     /** How often each look shows, in percent; the first one takes what the others leave. */
     Map<String, Integer> shares(Tile t) throws IOException {
         Map<String, Integer> out = new LinkedHashMap<>();
-        Map<String, String> options = painted(Ground.Part.PICTURE, t.name) ? sheet(Ground.Part.PICTURE, t.name).options() : Map.of();
+        Map<String, String> options = Sheet.exists(home(t), t.name) ? sheet(home(t), t.name).options() : Map.of();
         for (String look : looks().keySet()) {
             out.put(look, Integer.parseInt(options.getOrDefault(SHARE + look, "15")));
         }
@@ -265,7 +270,7 @@ final class Tiles {
 
     /** A border or a shore, or null when there is none. */
     Drawing border(Ground.Part part, String name) throws IOException {
-        return painted(part, name) ? sheet(part, name).drawing() : null;
+        return painted(part, name) ? sheet(folder(part), name).drawing() : null;
     }
 
     void write(Ground.Part part, String name, Drawing d, Map<String, Integer> shares) throws IOException {

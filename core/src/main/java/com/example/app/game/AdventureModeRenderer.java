@@ -40,8 +40,7 @@ public final class AdventureModeRenderer {
     }
 
     /**
-     * Draws a hut whose door stands at (x, y) on screen, with a flickering fire to its right (moved from the desktop's
-     * CampHutRenderer, which keeps the hut's picture).
+     * Draws a hut whose door stands at (x, y) on screen, with a flickering fire to its right.
      * @param time world time in seconds (fire flicker and smoke)
      */
     private static void drawHut(Gfx g2, int x, int y, double time) {
@@ -66,7 +65,7 @@ public final class AdventureModeRenderer {
         g2.setColor(255, 200, 70);
         g2.fillPolygon(new int[]{fx - 4, fx + 1, fx + 4}, new int[]{fy, fy - fh * 2 / 3, fy}, 3);
         // Smoke from the roof hole
-        int sx = x - 6, sy = y - ih + 6;
+        int sx = x, sy = y - ih + 9;
         for (int i = 0; i < 3; i++) {
             double t = (time * 0.6 + i / 3.0) % 1.0;
             int a = (int) (90 * (1 - t));

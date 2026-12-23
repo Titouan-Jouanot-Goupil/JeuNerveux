@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.12.1, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.13.0, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.12.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.13.0** (not pushed): every tile that was still old is drawn again at 32 squares, and so is the camp hut: the 18 grounds, water, bog and lava,
+  what lies on the ground, gates, the classic maps' wall and paths (README-LARGE.md, "Rendering and performance"). Nothing is left at 16.
 - **5.12.1** (not pushed): the shaman and the rivals run with half as many steps for the same way (README-LARGE.md, "Drawing a species").
 - **5.12.0:** a slow computer shows fewer pictures instead of playing in slow motion, and a Graphics menu lightens the drawing
   (30 pictures a second, coarse land and creatures, no weather). Minimum computer in README.md, partly estimated: no old computer was tried
@@ -22,7 +24,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **5.10.0:** every species and the shaman breathe at rest, walk in 8 pictures and strike in 4; the steps follow the ground they
   cover, so no foot slides at any speed (README-LARGE.md, "Drawing a species"). About 80 MB more memory, the same frame rate.
 - **5.9.0:** the shaman, the merchant birds and the phoenix in the sky are drawn again at 32 squares a tile too, with whole wing
-  beats. Only the camp hut still has 16.
+  beats.
 - **5.8.0:** the 152 species are drawn again at the designer's 32 squares a tile, twice as fine, with fur, scales, light and faces
   (README-LARGE.md, "Drawing a species"). Sizes, hit boxes and fights are the same.
 - **5.7.0:** the balance editor is part of the creature designer (tabs Painting, All species, Spawn numbers, Check), and the tile map
@@ -55,7 +57,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 |---|---|
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
 
-| Still at 16 squares a tile | The camp hut, the grounds, the gates, the flowers, reeds, bones and pebbles: draw them finer too? |
+
 | A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
 | No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |

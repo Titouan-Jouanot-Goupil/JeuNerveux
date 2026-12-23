@@ -7,7 +7,6 @@ import com.example.app.creature.Moment;
 import com.example.app.creature.Moves;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Behaviors;
-import com.example.app.game.CampHutRenderer;
 import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Merchants;
@@ -15,6 +14,8 @@ import com.example.app.game.PaintedCreature;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.scenery.Hut;
+import com.example.app.tile.Painting;
 import com.example.app.tile.TilePictures;
 import com.example.app.tile.TileRegistry;
 
@@ -59,6 +60,8 @@ public final class AtlasBake {
     static final double SHAMAN = 1.6;
     /** The least time a round of the shaman's steps, left and right, takes at its usual speed, in seconds. */
     private static final double ROUND = 0.4;
+    /** The camp hut's size on screen, in dots. */
+    private static final int HUT_WIDE = 102, HUT_HIGH = 90;
 
     private record Entry(String key, BufferedImage small, int scale) {
     }
@@ -240,7 +243,7 @@ public final class AtlasBake {
             moving(Merchants.FLAP + 1, i -> "bg|" + flock + "|" + i, i -> CreatureArt.ground(flock, i));
         }
         moving(Art.PHOENIX_GLIDE + 1, i -> "ph|" + i, CreatureArt::phoenix);
-        add("hut", CampHutRenderer.image(), 0);
+        add("hut", Painting.sized(Hut.draw(), HUT_WIDE).getSubimage(0, HUT_WIDE - HUT_HIGH, HUT_WIDE, HUT_HIGH), 0);
     }
 
     /** The pictures of one movement, refused when two of them are the same: it would seem to stop. */

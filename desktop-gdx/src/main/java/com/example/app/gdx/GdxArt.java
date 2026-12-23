@@ -366,6 +366,11 @@ final class GdxArt implements Art {
         return tile(4, id, part.ordinal(), look, 0, 0, 0);
     }
 
+    /** What lies about on a ground, larger than its tile. */
+    TextureRegion litter(int id, int look) {
+        return tile(5, id, 0, look, 0, 0, 0);
+    }
+
     private TextureRegion tile(int part, int id, int beside, int look, int frame, int own, int around) {
         long key = ((((((long) part << 8 | id) << 8 | beside) << 4 | look) << 8 | frame) << 8 | own) << 4 | around;
         TextureRegion r = tiles.get(key);
@@ -388,7 +393,8 @@ final class GdxArt implements Art {
             case 1 -> "m|" + id + "|" + frame;
             case 2 -> "e|" + id + "|" + beside + "|" + look + "|" + frame + "|" + own + "|" + around;
             case 3 -> "s|" + id + "|" + look + "|" + frame + "|" + own + "|" + around;
-            default -> "g|" + id + "|" + beside + "|" + look;
+            case 4 -> "g|" + id + "|" + beside + "|" + look;
+            default -> "l|" + id + "|" + look;
         };
     }
 

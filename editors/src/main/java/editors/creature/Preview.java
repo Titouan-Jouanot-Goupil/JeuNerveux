@@ -3,8 +3,8 @@ package editors.creature;
 import editors.common.EditorConfig;
 import editors.pixel.Drawing;
 import editors.pixel.Pixels;
+import editors.pixel.Sheet;
 
-import javax.imageio.ImageIO;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
@@ -74,7 +74,7 @@ final class Preview extends JPanel {
         for (String g : config.list("ground")) {
             String[] f = g.split("\\s+", 2);
             try {
-                grounds.put(f[1], Pixels.of(ImageIO.read(config.resolve(f[0]).toFile())));
+                grounds.put(f[1], Pixels.of(Sheet.first(config.resolve(f[0]))));
                 ground.addItem(f[1]);
             } catch (IOException e) {
                 note.setText("No picture " + f[0]);

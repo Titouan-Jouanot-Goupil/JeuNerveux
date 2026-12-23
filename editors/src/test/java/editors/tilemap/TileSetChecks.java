@@ -44,6 +44,10 @@ public final class TileSetChecks {
         Files.writeString(made, "height.sand = 10\nnew.red_clover = 41 C02020 ground\nnew.totem = 42 808080 solid\n");
         check("the tile painter saved: the map shows the painting", t.refresh() && colour(t, 1) == RED && t.of(1).name().equals("Sand"));
         check("and has the tiles made there", t.of(41).name().equals("Red clover") && colour(t, 41) == RED && !t.solid(41) && t.solid(42) && t.of(43) == null);
+        Drawing two = new Drawing(32, 32, List.of(new Drawing.Strip("look1", 4, List.of(Pixels.empty(32, 32).rect(0, 0, 31, 31, true, Brush.of(RED)), Pixels.empty(32, 32)))));
+        Sheet.write(dir, "wall", two, Map.of(), "The project's own");
+        BufferedImage wall = Sheet.first(dir.resolve("wall.png"));
+        check("of a tile drawn in frames, one square", wall.getWidth() == 32 && wall.getHeight() == 32 && wall.getRGB(1, 1) == RED);
         Files.writeString(made, "new.red_clover = what\n");
         boolean told = false;
         try {

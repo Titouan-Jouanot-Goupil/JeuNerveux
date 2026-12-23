@@ -30,7 +30,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`; pixel font Press Start 2P (FreeType) |
-| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 17 pages of 1024 x 1024 |
+| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 19 pages of 1024 x 1024 |
 | Music | A chiptune composed in code (`Chiptune`) |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.12.1.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.13.0.jar
 ```
 
 ### Launch options
@@ -382,7 +382,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.12.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.13.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -422,6 +422,11 @@ deleted and the build fails.
   the middle of a tile to the middle of the next: the lowest ground whole with its shore, then each higher one cut along its border
   (`height.*` in `tiles.properties`). The borders are painted sheets (`tiles/edges`, `tiles/shores`) that `tile.TilePictures` cuts and
   bakes; `tiles.txt` in the atlas tells the looks and frames. Only the look: the rules walk tile by tile.
+- **What lies about on the grounds** (`tile.Strewn`): tufts, cracks, slabs, drifts, lilies, crust: pictures two tiles wide, 6 a ground, laid off the
+  tiles' grid on open ground only, so that a wide ground shows no squares. A place always looks the same. A ground painted in the tile painter shows
+  as painted, without them.
+- **Every tile** is drawn at 32 squares in 4 looks (`tiles/<name>.png` and `<name>.properties`, the format of a painting; `tools.TileGenerator`
+  writes them); water, bog and lava move in 8 pictures.
 - **Trees and rocks** (`tile.Groves`): 13 solid tiles have pictures of a tile and a half, 32 squares a tile (module `art`, package `scenery`), laid
   over the ground row after row. One whose foot shows is drawn whole; amid others of its family (trees; rocks; cactuses; giant mushrooms) it
   becomes a piece of one mass, moved about, with one more where four tiles meet, and pieces fade into each other instead of having an outline.
@@ -432,8 +437,8 @@ deleted and the build fails.
   a `zone.*` line the island is the same to the byte.
 - Every picture comes from the sprite atlas baked at build time. A creature is stored with one dot a square (32 squares a tile) and
   brought to its size on screen when first shown (`core.Pixels.sized`, 0.07 ms on average); the white flash of a hit is made from the same
-  picture. The shaman, the merchant birds and the flying phoenix have as many squares and are stored at their size on screen; the camp hut is
-  blocks of 3 x 3 dots, enlarged by the graphics card. libGDX draws a whole frame, HUD included, in about 5 draw calls.
+  picture. The shaman, the merchant birds, the flying phoenix and the camp hut have as many squares and are stored at their size on screen.
+  libGDX draws a whole frame, HUD included, in about 5 draw calls.
 - The game runs in fixed steps of 1/60 s, more of them a picture when the computer is late ("Slow computers"); with a seed a run replays
   exactly at any speed.
 - Fullscreen: the frame is drawn at 768 x 576, then scaled to the screen with black bars (sharp at a whole scale, smoothed
@@ -571,7 +576,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.12.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.13.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -579,7 +584,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.12.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.13.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -605,7 +610,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 | `tools.SpriteSheet <out.png> [zoom] [biggest size in tiles]` | Every species drawn by code on one picture, its two frames side by side |
 | `tools.CreatureLooks <folder> [ids]` | The creatures as drawn by code, as sheets the creature designer opens |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws a 10-zone world picture |
-| `tools.TileGenerator <tiles dir>` | Draws the generated tiles again |
+| `tools.TileGenerator <tiles dir>` | Draws the tiles' files again; to run after a change in the package `scenery` |
 | `tools.MapGenerator <maps dir>`, `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Makes the Endless arena; draws a classic map to a picture |
 
 `.\gradlew.bat checkCore` compiles the rules alone; every build does it first.
@@ -635,7 +640,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.12.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.13.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -665,6 +670,11 @@ on a movement with the same picture twice in a row, on a foot that slides while 
 
 **Trees and rocks** come from the package `scenery`: `Scenery` lists them (family, shade, who draws), `Trees`, `Rocks` and `Growths` draw 6 whole
 ones and 6 pieces of a mass each. A look differs by its `Dice`, the same throws at each build.
+
+**The other tiles** come from there too. `Ground` lists the 18 grounds (colour, on how many tiles out of 100 something lies, who draws), `Grounds`
+draws them on a `Soil`: a square whose sides fit any other look of the same ground, or a see-through patch for what lies about. Keep the square
+calm: what stands out in it is seen again on every tile; it belongs in the patch. `Small` draws what keeps to its tile (flowers, reeds, bones,
+pebbles, glowing mushrooms, gates, the classic maps' wall and paths), `Hut` the camp hut.
 
 Look words by body (`features` in `creatures.csv`, separated by spaces):
 
@@ -711,7 +721,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.12.1.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.13.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

@@ -7,8 +7,7 @@ import java.nio.file.Path;
 import java.util.Collection;
 
 /**
- * The sprites the world draws. Each platform makes them: the desktop with its sprite makers ({@code CreatureArt},
- * {@code CampHutRenderer}); a platform keeps each one made once.
+ * The sprites the world draws. Each platform has them in its own way, and keeps each one made once.
  */
 public interface Art {
     /** Sprite variants: as drawn, or flashing white when hit. */

@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.example.app.core.Pixels;
 import com.example.app.tile.Groves;
+import com.example.app.tile.Strewn;
 import com.example.app.tile.Tile;
 import com.example.app.tile.TileDress;
 import com.example.app.tile.TileManager;
@@ -57,12 +58,10 @@ final class GdxTiles {
         return new Pixels(w, h, rgb);
     }
 
-    /** The view's ground, a tile more on each side (one reads the neighbours of what one draws). */
-    private int[] ground = new int[0];
-    private int c0, r0, wide;
-    /** What stands on the view's tiles and two more on each side: those just outside reach in, and look at their own neighbours. */
-    private int[] standing = new int[0];
+    /** What lies and stands just outside the view reaches in, and looks at its own neighbours: two tiles more on each side are read. */
     private static final int MARGIN = 2;
+    private int[] ground = new int[0], standing = new int[0];
+    private int c0, r0, wide;
 
     private int ground(int col, int row) {
         return ground[(row - r0) * wide + col - c0];
@@ -91,7 +90,8 @@ final class GdxTiles {
         for (int row = top; row <= bottom; row++) {
             for (int col = left; col <= right; col++) {
                 int id = ground(col, row);
-                draw(batch, id, alone(id, col, row) ? TileDress.choose(art.dress().tile(id), col, row) : 0, now, col * ts - camX, row * ts - camY);
+                // Only there a look of its own, which no border would cut
+                draw(batch, id, Strewn.open(this::ground, col, row) ? TileDress.choose(art.dress().tile(id), col, row) : 0, now, col * ts - camX, row * ts - camY);
             }
         }
         for (int row = top; row <= bottom + 1; row++) {
@@ -99,6 +99,8 @@ final class GdxTiles {
                 corner(batch, col, row, now, col * ts - ts / 2 - camX, row * ts - ts / 2 - camY);
             }
         }
+        Strewn.draw(art.dress(), this::ground, left, top, right, bottom, (id, look, col, row) ->
+                batch.draw(art.litter(id, look), Math.round(col * ts) - camX, Math.round(row * ts) - camY, (int) (Strewn.SIDE * ts), (int) (Strewn.SIDE * ts)));
         for (int layer = 0; layer < tm.getLayerCount(); layer++) {
             for (int row = top; row <= bottom; row++) {
                 for (int col = left; col <= right; col++) {
@@ -146,10 +148,10 @@ final class GdxTiles {
     }
 
     private void readGround(TileManager tm, int left, int top, int right, int bottom) {
-        c0 = left - 1;
-        r0 = top - 1;
-        wide = right - left + 3;
-        int count = wide * (bottom - top + 3);
+        c0 = left - MARGIN;
+        r0 = top - MARGIN;
+        wide = right - left + 1 + 2 * MARGIN;
+        int count = wide * (bottom - top + 1 + 2 * MARGIN);
         if (ground.length < count) {
             ground = new int[count];
         }
@@ -158,15 +160,6 @@ final class GdxTiles {
         }
     }
 
-    /** The same ground all around: only there a look of its own, which no border would cut. */
-    private boolean alone(int id, int col, int row) {
-        for (int i = 0; i < 9; i++) {
-            if (ground(col + i % 3 - 1, row + i / 3 - 1) != id) {
-                return false;
-            }
-        }
-        return true;
-    }
 
     private void draw(PolygonSpriteBatch batch, int id, int look, double now, int x, int y) {
         if (id != 0 && id < TileRegistry.ALL.length) {

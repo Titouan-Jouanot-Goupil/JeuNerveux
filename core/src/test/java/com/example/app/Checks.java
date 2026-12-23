@@ -30,7 +30,7 @@ public final class Checks {
     private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class,
             CycleTest.class, DiplomacyTest.class, MenuTest.class,
             ShownTest.class, MotionTest.class, PixelsTest.class, MapTest.class, GrowthTest.class, WorldTest.class,
-            TileTest.class, GrovesTest.class, PaceTest.class, GraphicsTest.class, SharesTest.class, GuardsTest.class, ReplayTest.class};
+            TileTest.class, GrovesTest.class, StrewnTest.class, PaceTest.class, GraphicsTest.class, SharesTest.class, GuardsTest.class, ReplayTest.class};
 
     private Checks() {
     }

@@ -44,6 +44,13 @@ public final class Sheet {
         return Files.isRegularFile(picture(folder, name)) && Files.isRegularFile(text(folder, name));
     }
 
+    /** A picture of the project: all of it, or its first frame when a text beside it makes it a sheet. */
+    public static BufferedImage first(Path png) throws IOException {
+        BufferedImage image = OpenFiles.read(png, f -> ImageIO.read(f.toFile()));
+        boolean sheet = image != null && exists(png.toAbsolutePath().getParent(), png.getFileName().toString().replaceFirst("\\.[^.]+$", ""));
+        return sheet && image.getWidth() > image.getHeight() ? image.getSubimage(0, 0, image.getHeight(), image.getHeight()) : image;
+    }
+
     /** Reads a sheet into the strips the project names; a strip the file lacks is empty, at its usual speed. */
     public static Read read(Path folder, String name, Map<String, Double> strips) throws IOException {
         BufferedImage image = OpenFiles.read(picture(folder, name), f -> ImageIO.read(f.toFile()));

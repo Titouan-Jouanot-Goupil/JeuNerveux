@@ -80,6 +80,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M199 | v5.11.0 | Trees and rocks drawn again, woods and ridges as one mass | Done |
 | M200 | v5.12.0 | Slow computers: the game keeps its speed, and a Graphics menu | Done |
 | M201 | v5.12.1 | The shaman runs with longer, slower steps | Done |
+| M202 | v5.13.0 | Every other tile and the camp hut drawn again in the new style | Done |
+
+## M202 — v5.13.0: every other tile and the camp hut drawn again in the new style
+
+The user (2026-12-23): "also improve the other tiles to match the new style (every old tile) in a separated commit".
+
+- **28 tiles at 32 squares a side instead of 16, in 4 looks each**: the 18 grounds, flowers, reeds, bones, pebbles, glowing mushrooms, the gates, the
+  classic maps' wall and paths. Water, bog and lava move in 8 pictures instead of 4.
+- **What lies about on a ground** (tufts, cracked slabs, wind ripples, snow drifts, cracks in the ice, embers, lilies, crust on the lava): pictures two
+  tiles wide, laid off the tiles' grid (`tile.Strewn`), so that wide grounds no longer show squares. On open ground only: none crosses a border.
+- **The camp hut** too: planks, thatch, a hide at the door, a painted totem. It was the last picture in the old style.
+- **The project's own tiles are written in the tile painter's format** (looks, frames, shares), so the painter and the map editor show all of them.
+  A tile painted by hand still shows as painted. The three liquids painted for 5.6.0 are replaced by the new ones.
+- Walking, the island, the maps' colours, the zones and the saves are the same.
+
+Checks: `gradlew check` (84 rule tests, the editors' checks with 2 new ones); the three new rules seen failing on four broken versions. Six seeded games on
+5.12.1 and this version the same step for step, 675 fingerprints. All pictures of creatures, birds, trees, rocks and icons the same to the dot as
+5.12.1's. 20 places in the ten zones, 7 with water, bog, lava, gates and roads, the Endless arena, the title and the hut looked at in a hidden window,
+most of them beside 5.12.1. The land takes 0.08 to 0.09 ms a frame to draw instead of 0.07 to 0.08. Not tested: the real window by hand, a slow computer, the
+editors' windows (their reading of the 40 tiles was).
 
 ## M201 — v5.12.1: the shaman runs with longer, slower steps
 

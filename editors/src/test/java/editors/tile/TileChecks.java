@@ -4,6 +4,7 @@ import editors.common.EditorConfig;
 import editors.pixel.Drawing;
 import editors.pixel.Pixels;
 import editors.pixel.Pixels.Brush;
+import editors.pixel.Sheet;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -151,6 +152,9 @@ public final class TileChecks {
         Files.writeString(dir.resolve("maps/old.txt"), "tile 42 was here");
         check("the maps that hold a tile, by its number alone", again.mapsWith(clover).equals(List.of("arena")) && again.mapsWith(pool).isEmpty()
                 && again.mapsWith(stump).isEmpty());
+        Sheet.write(dir, "grass", Tiles.drawing(SIDE, 4, List.of(List.of(Pixels.empty(SIDE, SIDE)), List.of(p, p))), Map.of("share.look2", "40"), "The project's own");
+        check("a tile the project draws in looks and frames shows them, and is not painted", again.picture(again.of("grass")).frame("look2", 1).equals(p)
+                && again.shares(again.of("grass")).get("look2") == 40 && !again.painted(Ground.Part.PICTURE, "grass"));
         again.delete(again.of("blue_clover"));
         check("a tile deleted leaves nothing", !Files.readString(dir.resolve("tiles.properties")).contains("clover")
                 && !again.painted(Ground.Part.PICTURE, "blue_clover") && again.of("blue_clover") == null);

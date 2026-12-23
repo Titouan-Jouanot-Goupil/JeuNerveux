@@ -1,5 +1,6 @@
 package com.example.app.tile;
 
+import com.example.app.scenery.Ground;
 import com.example.app.scenery.Scenery;
 import com.example.app.utils.FileUtils;
 
@@ -19,7 +20,8 @@ import java.util.function.BiConsumer;
  * and where two grounds meet its border over a lower one ({@code edges}, {@code <tile>} over any ground, {@code <tile>+<other>}
  * over that one) and what a ground shows along those that cover it ({@code shores}). A border is one picture of 4 x 4 tiles that
  * holds each way four tiles can meet once, as the tile painter makes it: see-through is the ground beside, three colours are the
- * tile's own picture. Trees and rocks have larger pictures of their own ({@link Scenery}).
+ * tile's own picture. Trees and rocks have larger pictures of their own ({@link Scenery}), and so has what lies about on the grounds
+ * ({@link Ground}).
  */
 public final class TilePictures {
 
@@ -63,6 +65,7 @@ public final class TilePictures {
             return;
         }
         text.append("height ").append(id).append(' ').append(height).append('\n');
+        litter(id, name);
         List<BufferedImage> own = looks.getFirst().frames;
         for (int f = 0; f < own.size(); f++) {
             add.accept("m|" + id + "|" + f, middle(own.get(f)));
@@ -92,6 +95,18 @@ public final class TilePictures {
         }
     }
 
+    /** What lies about on a ground nobody painted: the patches {@link Strewn} lays. A painted one shows as painted. */
+    private void litter(int id, String name) {
+        Ground kind = Ground.of(name);
+        if (kind == null || kind.share == 0 || Painting.of("tiles/painted", name) != null) {
+            return;
+        }
+        text.append("litter ").append(id).append(' ').append(Ground.PATCHES).append(' ').append(kind.share).append('\n');
+        for (int look = 0; look < Ground.PATCHES; look++) {
+            add.accept("l|" + id + "|" + look, Painting.sized(kind.patch(look), (int) Math.round(Strewn.SIDE * size)));
+        }
+    }
+
     private static String key(int id, Groves.Part part, int look) {
         return "g|" + id + "|" + part.ordinal() + "|" + look;
     }
@@ -112,9 +127,9 @@ public final class TilePictures {
                 .append(own).append('\n');
     }
 
-    /** A tile's looks: those painted, else the one drawn by code. */
+    /** A tile's looks: those painted, else those drawn by code. */
     private List<Strip> looks(int id, String name) {
-        Painting p = Painting.of("tiles/painted", name);
+        Painting painted = Painting.of("tiles/painted", name), p = painted != null ? painted : Painting.of("tiles", name);
         if (p == null) {
             return List.of(new Strip(List.of(drawn(id)), 1, 100));
         }
@@ -147,7 +162,7 @@ public final class TilePictures {
         return out;
     }
 
-    /** The picture drawn by code, at the tile's size (a square of its colour when its file is missing). */
+    /** A picture without a text beside it, at the tile's size (a square of its colour when its file is missing). */
     private BufferedImage drawn(int id) {
         TileRegistry.Def def = TileRegistry.ALL[id];
         BufferedImage out = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);

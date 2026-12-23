@@ -4,7 +4,7 @@ import editors.common.EditorConfig;
 import editors.pixel.Sheet;
 import editors.tile.MadeTiles;
 
-import javax.imageio.ImageIO;
+
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -87,7 +87,7 @@ final class TileSet {
             }
         }
         Path p = folder.resolve(file);
-        return Files.isRegularFile(p) ? ImageIO.read(p.toFile()) : null;
+        return Files.isRegularFile(p) ? Sheet.first(p) : null;
     }
 
     /** The size and time of what the tile painter writes. */

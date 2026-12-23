@@ -20,6 +20,9 @@ the tile map editor shows the painted and the new tiles.
 **The species drawn again** (asked the same day: « rework the design if species to match the new resolution : make it more detailed for every
 species »): the 152 species drawn by code at 32 squares a tile, each with more detail. Same sizes on screen, same fights.
 
+**The last old tiles** (2026-12-23: « also improve the other tiles to match the new style (every old tile) »): grounds, liquids, what lies on the ground,
+gates, wall, paths and the camp hut at 32 squares a tile.
+
 Done when: both editors open, paint, save; the game draws what they save (live in the debug game, and in the built jar); gameplay identical
 (`same.sh`); frame rate not lower in a way that can be told from luck.
 
@@ -71,9 +74,15 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - **A wood as one mass** (`Groves`): whole trees only where their foot shows, elsewhere leafy pieces moved about by up to 0.2 tile, one more where
   four meet, no outline but a shade that fades. Pieces never move towards open ground. The decision is in `core`, so tests and a scratch renderer
   use the same one as the game.
+- **Calm tiles, busy patches** (`Soil`, `Strewn`): each look of a ground shares its sides with the others and holds almost nothing; what stands out is a
+  picture two tiles wide, laid off the grid on open ground. Wide grounds show no squares, for 0.015 ms more a frame.
+- **The project's own tiles in the painter's format**: looks and movement reach the game and both editors the same way as a painting.
 - **A tile a map still holds cannot be deleted**: the game refuses a map with an unknown tile, and would not start on the title's.
 
 ## What didn't work
+- Tufts, stones or cracks inside the tile, even with 4 looks: kept off the sides they look like stamps, across the sides (the same in all looks) they
+  draw the grid. Same for a soft shade with much contrast. They went to the patches.
+- Puddles on the swamp's mud, large slabs on the lava: they looked like bog and stepping stones, so like a rule of the game.
 - Corners smoothed as a circle (smoothstep): slanted shores looked like stairs. 30% of it is enough.
 - Waves of 18% of a tile, or with many small ripples: specks and thin arms. 12% looks natural.
 - Borders kept by name in a map: the ground took 3 times as long to draw. Arrays by id: 0.02 ms more a frame than plain squares.
@@ -107,4 +116,5 @@ Done when: both editors open, paint, save; the game draws what they save (live i
 - 5.10.0: 16 pictures a species and for the shaman (12 for what flies), steps that follow the ground.
 - 5.11.0: trees and rocks at 32 squares a tile, a tile and a half large, joined into woods and ridges. Left at 16: the grounds, the gates, what lies on
   the ground (flowers, reeds, bones, pebbles, glowing mushrooms) and the camp hut.
+- 5.13.0: all other tiles and the camp hut at 32 squares a tile, 4 looks each, 8 pictures for the liquids. Nothing is left at 16.
 - Neither editor was tried by the user yet.

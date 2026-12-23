@@ -215,7 +215,7 @@ frames from frame 2, 8 a second; then the options. The sheets of `looks.command`
 |---|---|
 | `title` | Window title |
 | `file` | The tiles' file: heights, new tiles, shares of the zones (below); its comments stay |
-| `drawn` | The folder of the pictures the project draws itself, `<name>.png` |
+| `drawn` | The folder of the pictures the project draws itself: `<name>.png`, one still picture, or a sheet with its `<name>.properties` like a painting |
 | `painted`, `edges`, `shores` | The folders of the paintings: the tiles, their borders, their shores |
 | `squares` | The most squares a side of a tile, and the squares a tile of the borders |
 | `dots` | Dots a side of a tile on the project's screen: the preview shows those |
