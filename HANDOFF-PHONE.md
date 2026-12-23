@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.4.37, 2026-12-23)
+# Handoff: where JeuNerveux stands (after 5.4.38, 2026-12-23)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,12 +11,13 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.4.37 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
-  user asks.
+- **Git:** GitHub has `phone` at 5.4.37 (pushed on 2026-12-23) and `master` at 5.4.32; 5.4.38 is not pushed. Ask before each
+  push. Merge into `master` only when the user asks.
+- **5.4.38:** the guards of zones 5 to 10 are tuned again, the dragon in about 24 hours with 5.4.35's quicker heroes.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
 - **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).
-- **5.4.35:** a hero's last level is 20 (x9 power), an hour of farming at most, one level a kill at most. **It breaks the 24-hour curve**, see
-  Balance. **5.4.34:** the order [R] makes no enemy by itself, and an Honorable's challenge leaves 10 s. **5.4.33:** F12 over the pause menu.
+- **5.4.35:** a hero's last level is 20 (x9 power), an hour of farming at most, one level a kill at most.
+  **5.4.34:** the order [R] makes no enemy by itself, and an Honorable's challenge leaves 10 s. **5.4.33:** F12 over the pause menu.
 - **5.4.32** makes zone 6's rock solid, closes a gap beside the side gate between zones 2 and 6, and tunes zones 8 to 10 again.
 - **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
   (`tools/hooks`, turned on for this PC). The next audit is due at milestone M194.
@@ -26,17 +27,15 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   rivals that start again with each cycle, one menu at a time, rule tests (57 today) and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
-- **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. **Not so since
-  5.4.35's quicker heroes:** on 12 games all 36 rivals beat the dragon at 13.4 to 19.1 h, 15.2 in the middle; minutes a zone, on the first 6
-  games, 24, 47, 77, 95, 94, 119, 108, 132, 129, 99. The guards of zones 5 to 10 must be tuned again if the user wants the 24 hours back. Before, on
-  5.4.32's 12 games all 36 rivals beat it, at 20.3 to 29.4 h, 24.5 in the middle; minutes a zone 32, 55, 76, 99, 106, 136, 205, 205, 261,
-  329. Zones 7 and 8 are about level, and zone 6 is only a little above zone 5 (124 against 116 minutes over 108 rivals).
+- **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
+  5.4.38's 12 games all 36 rivals beat it, at 20.8 to 30 h, 25 in the middle; minutes a zone 28, 40, 84, 102, 131, 161, 160, 182, 286, 312.
+  Zones 6 and 7 are about level; one set of 12 games moves a zone by about 20%.
 
 ## Waiting for the user
 
 | What | Detail |
 |---|---|
-| The curve | 15 hours to the dragon since 5.4.35: tune the guards back to 24 hours, or keep it? |
+| Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a shaman at the end of the zone gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10. Fewer kills for them, or leave it? |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |

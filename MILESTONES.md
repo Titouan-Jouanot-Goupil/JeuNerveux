@@ -70,6 +70,32 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M189 | v5.4.35 | A hero's last level is 20, x9 power, about an hour of farming | Done |
 | M190 | v5.4.36 | The UI editor has a tab per menu and says when each one opens | Done |
 | M191 | v5.4.37 | The debug layer of the maps shows the phoenix and the merchants wherever they are | Done |
+| M192 | v5.4.38 | The guards of zones 5 to 10 tuned again: the dragon in about 24 hours | Done |
+
+## M192 — v5.4.38: the guards of zones 5 to 10 tuned again: the dragon in about 24 hours
+
+## M192 — v5.4.38: the guards of zones 5 to 10 tuned again, the dragon in about 24 hours
+
+The user: "You can do again the full fine tuning to make the pace fit the wanted curve". Since a hero reaches x9 in an hour (M189) the dragon fell after
+15 hours, and the last zones no longer got harder.
+
+- **Elites, mini bosses and bosses of zones 5 to 10 are stronger in the wild**: power x3.5, 5.3, 5.7, 7.6, 10 and 11.7 (2.7, 3, 4.6, 5.1, 5.4 and 5.4
+  before), so 15 to 67% more health and as much more damage. Your copies of them, the heroes and the regular species are unchanged.
+- **Zones 1 to 4 do not change.** Their time hardly answers to their guards.
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Dragon |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Target, minutes | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 | 24 h |
+| Before (5.4.35) | 24 | 47 | 77 | 95 | 94 | 119 | 108 | 132 | 129 | 99 | 15.2 h |
+| Now | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 | 25.0 h |
+
+**What is left.** Zones 6 and 7 are level, and zones 2 and 3 stay under the target. Raising a late boss's own hero to level 20 takes more than the hour the user
+asked for: a shaman at the end of the zone gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10. With the guards of before, zones 7 to 10
+were already over the hour, by less. That is the user's to decide.
+
+**Checks:** `gradlew check` (57 rule tests). 24 whole games with guards spread around a guess to find the values, then 12 on this exact version with new
+seeds: 36 of 36 rivals beat the dragon, at 20.8 to 30 hours, no error. The same boss hunts on the guards of before and of now. Not tested: a real play session;
+the pace is measured on rivals, not on a person.
 
 ## M191 — v5.4.37: the debug layer of the maps shows the phoenix and the merchants wherever they are
 

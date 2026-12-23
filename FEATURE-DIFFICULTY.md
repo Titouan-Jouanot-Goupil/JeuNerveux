@@ -8,11 +8,25 @@
   TUNE-08 (TUNE-05, TUNE-06, BOT-05 replaced).
 - Every old constraint gave way (the user, later the same day), x4 between species included; the steps stay under x4. Play tests are the user's.
 - **Result (5.4.17, done):** Progression.ZONE_STEPS 1.6, 1.9, 2.2, 2.5, 2.8, 3.1, 3.3, 3.5, 3.7, 3.9; AnimalType.GUARD_POWER 0.05, 0.3,
-  0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6 (since 5.4.32 zones 8-10 are 5.1, 5.4, 5.4); zone 2 Boar and Stag packs 3-7. F6 (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216,
+  0.4, 0.95, 2.7, 3.0, 4.6, 4.8, 4.9, 4.6 (since 5.4.38 zones 5-10 are 3.5, 5.3, 5.7, 7.6, 10, 11.7); zone 2 Boar and Stag packs 3-7. F6 (seeds 25-36, 36 rivals): 30, 54, 93, 101, 129, 164, 210, 216,
   254, 288 min, rising every zone; 34 of 36 beat the dragon at 19.3-31.4 h, median 24.6 h. The zone 6 endless fight (below) is fixed in
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-23 (5.4.38, done; the user: « You can do again the full fine tuning to make the pace fit the wanted curve »): guards 0.05, 0.3, 0.4, 0.95,
+  3.5, 5.3, 5.7, 7.6, 10, 11.7 (zones 5-10 were 2.7, 3.0, 4.6, 5.1, 5.4, 5.4). 5.4.35's heroes (x9 in an hour) had cut the game to 15.2 h.
+  The exact version, new seeds 41-52, 36 rivals: 28, 40, 84, 102, 131, 161, 160, 182, 286, 312 min; 36 of 36 beat the dragon at 20.8-30.0 h,
+  median 25.0; deaths 6, 53, 21, 24, 41, 2, 19, 13, 14, 7. Zones 6 and 7 level (redrawing the games: zone 7 longer in 54%, zone 8 longer than 7 in 64%).
+  - Method: two batches of 12 games, each game its own guards spread evenly around a guess (72 rivals, all beat the dragon, the highest guards
+    x4.3, x7.2, x7.9, x10.2, x13.2, x13.8 in zones 5-10), then ln(minutes) fitted on ln(guard). Power of the guard in the minutes, 48 games: zone 5 1.1,
+    zone 6 0.8, zone 7 1.9 (the least sure, +-0.4), zone 8 1.5, zone 9 1.5, zone 10 1.7. The fit gives the shipped guards 26, 43, 80, 93, 120, 148,
+    177, 198, 253, 286 min (23.7 h): every zone longer. Kept as they are, since the gaps left are smaller than the luck of 12 games.
+  - Zones 1-4 do not answer to their guards (up to twice as strong changed nothing that can be told from luck): only ZONE_STEPS would lengthen them. Zones 2
+    and 3 stay under the target (40 and 84 against 55 and 95). Not touched.
+  - The price: a boss's hero takes longer. A shaman at the end of the zone hunting its boss for 75 minutes at most, guards before, then now: zone 5
+    level 20 in 17 then 36 min; zone 6 41 min, then 19 of 60 kills; zone 7 52 then 27 kills; zone 8 72 min, then 27 kills; zone 9 4 then 0; zone 10 none
+    both times. The user decides.
+  - `BalanceSim report` is the same on 5.4.32 and 5.4.37: the species need no new tune.
 - 2026-12-22 (5.4.32, done): zones 8-10 at 5.1, 5.4, 5.4, on the world with zone 6's rock solid. The exact version, seeds 25-36, 36 rivals:
   32, 55, 76, 99, 106, 136, 205, 205, 261, 329 min; 36 of 36 beat the dragon at 20.3-29.4 h, median 24.5. Same seeds on 5.4.30: 30, 55, 88,
   100, 122, 131, 201, 144, 187, 209 (permutation test by game: zone 9 p 0.04, zone 10 p 0.008, zone 8 p 0.15).
