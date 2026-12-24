@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.23.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.23.1.jar
 ```
 
 ### Launch options
@@ -328,10 +328,12 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | Measured when it was tuned (5.4.17, 36 rivals, median) | 30 | 54 | 93 | 101 | 129 | 164 | 210 | 216 | 254 | 288 |
 | 5.4.32, 36 rivals, median | 32 | 55 | 76 | 99 | 106 | 136 | 205 | 205 | 261 | 329 |
 | 5.4.35, heroes at x9 in an hour, 18 rivals, median | 24 | 47 | 77 | 95 | 94 | 119 | 108 | 132 | 129 | 99 |
-| Now (5.4.38, guards tuned again, 36 rivals, median) | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 |
+| 5.4.38, guards tuned again, 36 rivals, median | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 |
+| Now (5.21.0, allies share kills, not tuned again, 12 rivals, median) | 17 | 26 | 29 | 28 | 82 | 109 | 114 | 74 | 207 | 196 |
 
-The dragon falls after 20.8 to 30 hours, 25 in the middle (15.2 with 5.4.35's quicker heroes, before the guards were tuned to them). Zones 6 and 7 are
-level here; over 48 games with several guards, the fit puts them at 148 and 177.
+With 5.4.38's guards the dragon fell after 20.8 to 30 hours, 25 in the middle. Rivals now beat it after 13.7 to 16.8 hours: they go on to the next zone at
+once, call bosses back and share their allies' kills. The user asked not to tune the game to that. Rivals no longer stand for a player who
+plays alone: a player's own curve is not known.
 
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
 - The guards of zones 5 to 10 answer to `GUARD_POWER`; zones 1 to 4 hardly do: they last the climb of their ladder (`ZONE_STEPS`).
@@ -390,7 +392,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -587,7 +589,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.1.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -595,7 +597,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.23.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.23.1.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -653,7 +655,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.23.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.23.1.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -744,7 +746,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

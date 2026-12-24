@@ -75,6 +75,8 @@
 - Target 2 (24 h, easy start, each zone longer): 30, 55, 75, 95, 120, 145, 175, 205, 240, 300 min (pace.sh default, TARGET to change).
 - P1 zone 9 at x19: no rival beat it in 8-9 game hours (stopped).
 - Try P2 (pc1, 6 games, 18 rivals: 0.05, 0.25, 0.15, 0.8, 2.8, 2.9, 3.3, 5, 7, 7): zones 1-5 30, 56, 98, 95, 111 (zone 3 the floor again).
+- 5.21.0, not tuned (rivals go on at once, call bosses back, allies share every kill, heroes at 800 kills), 12 rivals: 17, 26, 29, 28, 82, 109, 114, 74, 207, 196; 12 of 12
+  at 13.7-16.8 h. Without sharing (5.19.0): 27, 37, 39, 58, 125, 110, 132, 204, 317; 1 of 12 within 21 h. Rivals no longer stand for a lone player.
 - Target 3 (around zone 3's floor, still 24 h, each zone longer): 30, 55, 95, 105, 120, 145, 175, 205, 240, 270 (pace.sh default).
 - P2 to the end: 30, 56, 98, 95, 115, 118, 114, 228, 302, 353 (25.2 h); 18 of 18 beat the dragon at 21.6-29.5 h (median about 25.5).
   Zones 8-10 at x5, x7, x7 are finite (zone 9 at x19 was not).

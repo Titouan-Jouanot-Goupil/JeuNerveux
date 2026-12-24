@@ -96,6 +96,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M215 | v5.21.0 | Four difficulties: Easy, Normal, Hard, Abomination | Done |
 | M216 | v5.22.0 | A music for every zone, every boss, the menu, Endless and the phoenix | Done |
 | M217 | v5.23.0 | The game's words: one list, on screen and for the documents | Done |
+| M218 | v5.23.1 | The time to the dragon measured again, after the new heroes, rivals and alliances | Done |
+
+## M218 — v5.23.1: the time to the dragon, measured again
+
+Nothing changes in the game: these are the numbers of 5.18.0 to 5.21.0, on 4 whole games of 3 live rivals each (Kind, Honorable, Vengeful, Normal).
+
+| Minutes in zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | The dragon |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Target | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 | 24 h |
+| 5.4.38 | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 | 20.8 to 30 h |
+| 5.19.0 (slower heroes, quicker rivals) | 27 | 37 | 39 | 58 | 125 | 110 | 132 | 204 | 317 | - | 1 of 12 in 21 h |
+| 5.21.0 (allies share every kill) | 17 | 26 | 29 | 28 | 82 | 109 | 114 | 74 | 207 | 196 | 13.7 to 16.8 h, 12 of 12 |
+
+- Sharing kills takes the rivals to the dragon in about 15 hours: the race a player has to win on Normal, against rivals who ally.
+- It says little of a player alone, whose strength against each zone did not change except for the heroes. The user went through four zones in
+  132 minutes; these rivals in about 100.
+- Zone 8 is shorter than zone 7 for them. Nothing was tuned: "Don't tune the game according to this new rule" (#53).
+
+Checked: no error in the 8 games. 5.19.0's games were stopped after 25 minutes of real time, before most rivals reached the dragon.
+Not measured: Easy, Hard and Abomination to the end; a player.
 
 ## M217 — v5.23.0: the game's words (#57)
 
@@ -189,8 +209,8 @@ Minutes until half of 18 rivals are in zones 2, 3 and 4 (`tools/bench`, 6 games 
 Tried and left out, no gain: walking past weak packs on the way, judging elites with the simulator, going to strong species early,
 taking four copies of a boss along (FEATURE-LIVE-BOTS.md). Rivals are still slower than the user.
 
-Checked: 120 rule tests, 5 of them new (`RivalTest`). **Not measured yet:** the time to the dragon, which was tuned on rivals and will be
-shorter for them; nothing was tuned to make up for it.
+Checked: 120 rule tests, 5 of them new (`RivalTest`). The time to the dragon is in M218; nothing was tuned to
+make up for it.
 
 ## M212 — v5.18.0: heroes grow evenly, and more slowly (#55)
 

@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.23.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.23.1, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,13 +13,15 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.15.2 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.23.1** (not pushed): whole games measured again, nothing changed: on Normal, rivals who share kills beat the dragon after 13.7 to 16.8 hours
+  (20.8 to 30 before). Not tuned, as asked.
 - **5.23.0** (not pushed): #57, the game's words in one list ([words.md](src/main/resources/words.md)), shown on the title screen and in the pause menu.
 - **5.22.0** (not pushed): #58, a music for each zone, each boss, the menu, Endless and the phoenix, written as text (README-LARGE.md, "Writing
   music"). Never heard by anyone yet: the user's ear decides.
 - **5.21.0** (not pushed): #52, four difficulties chosen with a new game (Easy, Normal, Hard, Abomination): how rivals treat you and each other.
 - **5.20.0** (not pushed): #53, allies in the same zone share every kill in full. Rivals reach zone 3 after 46 minutes, zone 4 after 72.
 - **5.19.0** (not pushed): #54 and #56, rivals go to the next zone at once and call bosses back as the player does: zone 3 after 64
-  minutes instead of 114. The time to the dragon, tuned on rivals, is measured next.
+  minutes instead of 114.
 - **5.18.0** (not pushed): #55, a hero gains x0.4 at every level up to x9 at level 20; 800 kills for a regular species, 400 before.
 - **5.17.0** (not pushed): the Dune Sphinx, zone 4's third mini boss: none stands twice on the island any more. The bosses stay as they are
   ("The 10 bosses are fine, no need more"). 22 old pictures out.
@@ -79,8 +81,11 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 | What | Detail |
 |---|---|
-| Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
-| Endless, wave 50 | The Ember Dragon there is 22 times as strong as the strongest creature of its wave, where the bosses of waves 40 and 60 are level with theirs or twice as strong (the audit). Bring it to its wave, or keep the wall? |
+| The curve | Tuned on rivals, who are now much quicker than a player alone. Tune it again, and on what: the user's own times? |
+| Sand Wyrm | A first try beats it in 41% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
+| The music | Nobody has heard the 23 pieces: which ones to change? |
+| Heroes of the late bosses | Level 20 takes more than an hour for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
+| Endless, wave 50 | The Ember Dragon there is 22 times as strong as the strongest creature of its wave, where the bosses of waves 40 and 60 are level with theirs or twice as strong (the audit). "We will see later for the endless run": wait for them. |
 | A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
 | No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
