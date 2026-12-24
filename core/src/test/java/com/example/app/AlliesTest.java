@@ -2,12 +2,15 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
@@ -53,6 +56,68 @@ final class AlliesTest {
             app.steps(1);
         }
         return rival.unit;
+    }
+
+    @Check("far from the player, a rival counts the ally close to it when it judges a boss, not one further away")
+    void alliesFightTogetherFarAway() {
+        b.x = c.x;
+        b.y = c.y - 20 * w.ts;
+        for (BotShaman rival : List.of(b, c)) {
+            rival.zone = 0;
+            rival.level = Progression.entryLevel(1);
+            rival.stored.clear();
+            rival.stored.addAll(Collections.nCopies(10, AnimalType.strongestOf(0)));
+        }
+        double alone = 1;
+        for (w.enemyMul = 1; alone > 0.2; w.enemyMul *= 1.05) {
+            w.time += 60;       // it works them out again
+            alone = b.bossOdds(0);
+        }
+        w.diplomacy.ally(b.team, c.team, 300);
+        w.time += 1;
+        double together = b.bossOdds(0);
+        isTrue("alone " + alone + ", together " + together, together > alone + 0.3);
+        b.y = c.y - 60 * w.ts;
+        w.time += 1;
+        near("alone again", alone, b.bossOdds(0), 0.2);
+    }
+
+    @Check("far from the player, an elite one rival beat is gone for the others too until it comes back")
+    void oneEliteForAll() {
+        double nightElites = World.NIGHT_ELITE_CHANCE;
+        World.NIGHT_ELITE_CHANCE = 0;
+        w.enemyMul = 0.3;
+        int[] farAway = b.adv.entrance(5);
+        w.player.setPosition((farAway[0] + 0.5) * w.ts, (farAway[1] + 0.5) * w.ts);     // both stay on paper
+        b.x = c.x;
+        b.y = c.y - 60 * w.ts;
+        for (BotShaman rival : List.of(b, c)) {
+            rival.zone = 0;
+            rival.level = Progression.entryLevel(1);
+            rival.stored.clear();
+            rival.stored.addAll(Collections.nCopies(10, AnimalType.strongestOf(0)));
+            rival.bossLater(1000);
+            for (AnimalType mini : AnimalType.miniBossesOf(0)) {
+                rival.guardLater(mini, 1000);
+            }
+        }
+        w.diplomacy.breakAlliance(b.team, c.team);      // a kill of one would count for both
+        try {
+            for (int s = 0; s < 280; s++) {
+                w.time += 1;
+                b.update(1);
+                c.update(1);
+            }
+        } finally {
+            World.NIGHT_ELITE_CHANCE = nightElites;
+        }
+        int beaten = 0;
+        for (AnimalType elite : AnimalType.elitesOf(0)) {
+            int kills = b.heroKills[elite.ordinal()] + c.heroKills[elite.ordinal()];
+            isTrue(elite.displayName + " beaten " + kills + " times in less than 5 minutes", kills <= 1);
+            beaten += kills;
+        }
+        isTrue("they beat some", beaten > 0);
     }
 
     @Check("a kill of an ally in the same zone counts for the player in full: essence, gold, experience, its hero, the creature tamed")

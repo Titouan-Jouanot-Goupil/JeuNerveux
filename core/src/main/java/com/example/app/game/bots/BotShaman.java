@@ -65,10 +65,10 @@ public class BotShaman {
     /** A fallen bot is back this long after its death (10 s, was 60). */
     public static final double RESPAWN_SECONDS = 10;
     /**
-     * Packs a rival farms a minute when it is far, walking, resting and losses included: it goes from zone to zone at the pace of
-     * the live ones (zones 2, 3 and 4 after about 26, 64 and 108 minutes).
+     * Packs a rival farms a minute when it is far, walking, resting and losses included: with what its allies share, it gains levels at the
+     * pace of the live ones (levels 5, 10 and 16 after about 25, 70 and 155 minutes).
      */
-    public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "1.5"));
+    public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "0.5"));
     /**
      * Length of a farm fight and of a boss fight on paper, for the share of it War Cry covers (6 s): live bots' real fights
      * last 7 s (median), their Rat King fights 20-35 s.
@@ -338,7 +338,7 @@ public class BotShaman {
             }
         } else {
             hp += shamanMaxHp();
-            dps += shamanDmg() / 0.6;
+            dps += shamanDmg() / SHAMAN_ATK_SECONDS;
             double hm = minionHpMul(), dm = minionDmgMul();
             for (AnimalType t : stored) {
                 hp += t.tamedHp * hm;
@@ -380,8 +380,11 @@ public class BotShaman {
         return 1 + (Abilities.WAR_CRY_DMG * Abilities.WAR_CRY_SPEED - 1) * Math.min(1, Abilities.WAR_CRY_TIME / seconds);
     }
 
+    /** Seconds between two hits of its shaman. */
+    private static final double SHAMAN_ATK_SECONDS = 0.6;
+
     double shamanPower() {
-        return Progression.power(shamanMaxHp(), shamanDmg() / 0.6);
+        return Progression.power(shamanMaxHp(), shamanDmg() / SHAMAN_ATK_SECONDS);
     }
 
     /** Total power: the shaman, the army and the heroes (live units when present, the paper army when far). */
@@ -477,23 +480,23 @@ public class BotShaman {
     }
 
     /**
-     * Win odds against this elite, mini boss or boss: from the win rate BalanceSim measured for it (creatures.csv column win),
-     * or its kind's first target where none is. A guard made stronger by the cycle or by hand (Tune tab) counts too. Elites keep 1/2
-     * though they are easier: going for them sooner left bots weaker (16K power at 60 minutes against 23K).
+     * Win odds against this elite, mini boss or boss by a formula, where the simulator is left out: from the win rate BalanceSim
+     * measured for it (creatures.csv column win), or its kind's first target where none is. Those rates leave out the pace of the
+     * game (AnimalType.GUARD_POWER), so it counts here, like a guard made stronger by the cycle or by hand (Tune tab).
      */
     public double oddsAgainst(AnimalType foe) {
         double win = foe.win > 0 ? foe.win : foe.isElite() ? ELITE_ODDS : foe.isMiniBoss() ? MINI_ODDS : BOSS_ODDS;
         double byHand = Math.sqrt(Tuning.mul(foe, Tuning.WILD_HP)) * Tuning.mul(foe, Tuning.WILD_DMG)
                 * Tuning.mul(foe, Tuning.ATTACK_SPEED);
         double ref = foe.isElite() ? refPower(foe.zone, List.of()) : refPower(foe.zone, refHeroes(foe.zone, !foe.isMiniBoss()));
-        return odds(win, ref * byHand * Progression.power(w.enemyMul, w.enemyMul));
+        return odds(win, ref * byHand * AnimalType.GUARD_POWER[foe.zone] * Progression.power(w.enemyMul, w.enemyMul));
     }
 
     /** Win odds against the hardest of a zone's elites (the reference: a full army of the zone's strongest species). */
     public double eliteOdds(int z) {
         double p = 1;
         for (AnimalType e : AnimalType.elitesOf(z)) {
-            p = Math.min(p, oddsAgainst(e));
+            p = Math.min(p, fightOdds(e));
         }
         return p;
     }
@@ -504,14 +507,14 @@ public class BotShaman {
     }
 
     /**
-     * Live bots judge mini boss and boss fights with the balance sim: the paper formula above gave 45-60% for Elder Stag fights
-     * they won 17% of (AF, 82 fights), and 25-45% for Rat King fights they won 9% of (44). -Djn.simOdds=false goes back to the
-     * formula (to compare).
+     * Bots judge elite, mini boss and boss fights with the balance sim: the formula above gave 45-60% for Elder Stag fights they
+     * won 17% of (AF, 82 fights), and 25-45% for Rat King fights they won 9% of (44). On paper too: by the formula a rival out of
+     * the player's sight beat the Ember Dragon in 6 hours, a live one in 14. -Djn.simOdds=false goes back to it (to compare).
      */
     static final boolean SIM_ODDS = !"false".equals(System.getProperty("jn.simOdds"));
-    /** Sim fights a live estimate runs (about 4 ms). */
+    /** Sim fights an estimate runs (about 4 ms). */
     static final int SIM_ODDS_TRIALS = 32;
-    /** Game seconds a live estimate is kept, unless its level, army or heroes change. */
+    /** Game seconds an estimate is kept, unless its level, army or heroes change. */
     static final double SIM_ODDS_EVERY = 15;
     /**
      * Every estimate starts the sim's draws from this seed: with fresh draws each time, a bot waiting below 45% asked again
@@ -526,13 +529,13 @@ public class BotShaman {
     private final int[] simOddsArmy = new int[AnimalType.count()];     // its creatures then
     private double lastSimAt = -1;      // when it last worked out a fight
 
-    /** True when the odds of this fight come from the sim: a live bot (not the luck test), an elite, a mini boss or a zone boss. */
+    /** True when the odds of this fight come from the sim: an elite, a mini boss or a zone boss (not in the luck test). */
     private boolean usesSim(AnimalType foe) {
-        return SIM_ODDS && unit != null && dare <= 0 && foe != null && (foe.isElite() || foe.isMiniBoss() || foe.isZoneBoss());
+        return SIM_ODDS && dare <= 0 && foe != null && (foe.isElite() || foe.isMiniBoss() || foe.isZoneBoss());
     }
 
-    /** The odds it goes by: {@link #simOdds} for a live bot's mini boss or boss, else the paper formula. */
-    double fightOdds(AnimalType foe) {
+    /** The odds it goes by: {@link #simOdds}, or the formula where the sim is left out. */
+    public double fightOdds(AnimalType foe) {
         return usesSim(foe) ? simOdds(foe) : oddsAgainst(foe);
     }
 
@@ -543,10 +546,28 @@ public class BotShaman {
     private int alliesBeside() {
         int mask = 0;
         for (int o = 0; o < Diplomacy.TEAMS; o++) {
-            Unit s = o == team || !w.diplomacy.allied(team, o) ? null : w.diplomacy.shamanUnit(o);
-            mask |= s != null && s.distanceTo(unit) < w.ts * BESIDE_TILES ? 1 << o : 0;
+            mask |= o != team && w.diplomacy.allied(team, o) && standsBeside(o) ? 1 << o : 0;
         }
         return mask;
+    }
+
+    /** That side's shaman is close to its own, both on the map or both on paper. */
+    private boolean standsBeside(int o) {
+        if (unit != null) {
+            Unit s = w.diplomacy.shamanUnit(o);
+            return s != null && s.distanceTo(unit) < w.ts * BESIDE_TILES;
+        }
+        BotShaman ally = w.botOfTeam(o);
+        return ally != null && ally.unit == null && !ally.dead && Math.hypot(ally.x - x, ally.y - y) < w.ts * BESIDE_TILES;
+    }
+
+    /** Its shaman, creatures and heroes join that side of a fight. */
+    private void joins(List<Brawl.Fighter> side) {
+        if (unit != null) {
+            addSide(side, unit, army);
+        } else {
+            addPaperSide(side);
+        }
     }
 
     /** A side as it stands: its shaman first, then its creatures and heroes alive, with the health they have. */
@@ -564,6 +585,27 @@ public class BotShaman {
         }
     }
 
+    /** Its side on paper: its shaman first, then its creatures and the heroes that are not down, rested. */
+    private void addPaperSide(List<Brawl.Fighter> side) {
+        side.add(new Brawl.Fighter(null, false, shamanMaxHp(), shamanDmg(), SHAMAN_ATK_SECONDS));
+        double hm = minionHpMul(), dm = minionDmgMul();
+        for (AnimalType t : stored) {
+            side.add(new Brawl.Fighter(t, false, t.tamedHp * hm, t.tamedDmg * dm, t.atk));
+        }
+        for (AnimalType t : deployed) {
+            if (heroRespawn[t.ordinal()] <= 0) {
+                double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
+                side.add(new Brawl.Fighter(t, true, t.heroHp * g * hm, t.heroDmg * g * dm, t.atk));
+            }
+        }
+    }
+
+    /** Heroes that would fight now: alive, or on paper not down. */
+    private long heroesUp() {
+        return unit != null ? army.heroes.stream().filter(h -> !h.dead).count()
+                : deployed.stream().filter(t -> heroRespawn[t.ordinal()] <= 0).count();
+    }
+
     /**
      * BalanceSim's win chance (the debug panel's, with the sim's luck) of its side as it is now, its shaman, creatures and
      * heroes alive with the health they have, against the guard and the escort it spawns with (3 for a boss, 2 for a mini
@@ -573,7 +615,7 @@ public class BotShaman {
      */
     private double simOdds(AnimalType foe) {
         int i = foe.ordinal(), allies = alliesBeside();
-        long key = (((long) level * 64 + army.minions.size()) * 16 + army.heroes.stream().filter(h -> !h.dead).count()) * 16
+        long key = (((long) level * 64 + armySize()) * 16 + heroesUp()) * 16
                 + rank(Upgrade.WAR_CRY) * 4L + rank(Upgrade.SPIRIT_BOLT);
         // Who stands beside it, its armor and staff (zone and level of each)
         key = key * 256 + allies;
@@ -582,15 +624,19 @@ public class BotShaman {
         boolean known = simOddsAt[i] > 0, fresh = known && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY;
         // A fight takes milliseconds to work out, and it compares all the guards of its zone: one a step, or the picture would jerk.
         // An older answer serves meanwhile, but never one from before it lost creatures
-        if (fresh || known && lastSimAt == w.time && army.minions.size() >= simOddsArmy[i]) {
+        if (fresh || known && lastSimAt == w.time && armySize() >= simOddsArmy[i]) {
             return simOddsValue[i];
         }
         lastSimAt = w.time;
         List<Brawl.Fighter> side = new ArrayList<>();
-        addSide(side, unit, army);
+        joins(side);
         for (int o = 0; o < Diplomacy.TEAMS; o++) {
             if ((allies & 1 << o) != 0) {
-                addSide(side, w.diplomacy.shamanUnit(o), o == Unit.TEAM_PLAYER ? w.army : w.botOfTeam(o).army);
+                if (o == Unit.TEAM_PLAYER) {
+                    addSide(side, w.diplomacy.shamanUnit(o), w.army);
+                } else {
+                    w.botOfTeam(o).joins(side);
+                }
             }
         }
         int escorts = foe.isZoneBoss() ? 3 : foe.isElite() ? 0 : 2;
@@ -603,7 +649,7 @@ public class BotShaman {
         simOddsValue[i] = p;
         simOddsAt[i] = Math.max(1e-9, w.time);
         simOddsKey[i] = key;
-        simOddsArmy[i] = army.minions.size();
+        simOddsArmy[i] = armySize();
         return p;
     }
 
@@ -1673,7 +1719,7 @@ public class BotShaman {
         s.maxHp = s.baseMaxHp;
         s.hp = s.maxHp;
         s.dmg = shamanDmg();
-        s.atkInterval = 0.6;
+        s.atkInterval = SHAMAN_ATK_SECONDS;
         s.speed = shamanSpeed();
         s.reach = w.ts * 1.0;
         s.bot = this;
@@ -1827,14 +1873,21 @@ public class BotShaman {
         return best != null ? best : AnimalType.weakestOf(z);
     }
 
-    /** Walks toward a random open tile of zone z at hunting pace, a new one every 20 to 40 s. */
+    /** How far from the middle of its hunting grounds it wanders, on paper (tiles). */
+    private static final double WANDER_TILES = 25;
+
+    /**
+     * Walks about the grounds of the species it hunts in zone z, as a live rival does, toward another open tile every 20 to 40 s: that is where
+     * rivals meet and ally. All over the zone they allied 4 times an hour instead of 22, and the last bosses hardly fell.
+     */
     private void wander(int z, double dt) {
         wanderTimer -= dt;
         if (wanderX < 0 || wanderTimer <= 0 || Math.hypot(wanderX - x, wanderY - y) < w.ts) {
             wanderTimer = 20 + Math.random() * 20;
-            for (int i = 0; i < 20; i++) {
-                double a = Math.random() * Math.PI * 2, r = w.ts * (10 + Math.random() * 30);
-                double nx = x + Math.cos(a) * r, ny = y + Math.sin(a) * r;
+            int[] grounds = adv.groundsOf(farmSpecies(z), z);
+            for (int i = 0; i < 20 && grounds != null; i++) {
+                double a = Math.random() * Math.PI * 2, r = w.ts * Math.random() * WANDER_TILES;
+                double nx = (grounds[0] + 0.5) * w.ts + Math.cos(a) * r, ny = (grounds[1] + 0.5) * w.ts + Math.sin(a) * r;
                 int c = (int) (nx / w.ts), row = (int) (ny / w.ts);
                 if (adv.zoneAt(nx, ny) == z && !w.host.tileM.isSolidTile(c, row) && !w.host.tileM.isSolidTile(c, row - 1)) {
                     wanderX = nx;
@@ -1844,7 +1897,8 @@ public class BotShaman {
             }
         }
         if (wanderX >= 0) {
-            double dx = wanderX - x, dy = wanderY - y, d = Math.hypot(dx, dy), s = FAR_SPEED * 0.35 * dt;
+            double dx = wanderX - x, dy = wanderY - y, d = Math.hypot(dx, dy);
+            double s = FAR_SPEED * (d > w.ts * WANDER_TILES * 2 ? 1 : 0.35) * dt;       // at hunting pace once it is there
             if (d > s) {
                 x += dx / d * s;
                 y += dy / d * s;
@@ -1862,7 +1916,7 @@ public class BotShaman {
         if (farBoss(z) || farGoOn(z) || farGuardFight() || farGoBack(z)) {
             return;
         }
-        // It wanders over its zone while it hunts, so it can be met anywhere there
+        // It walks about the grounds of its prey while it hunts, so it can be met there
         wander(z, dt);
         farFarm(z, dt);
         farElites(z, dt);
@@ -1942,6 +1996,11 @@ public class BotShaman {
 
     /** Game time from which it goes for an elite or a mini boss on paper again: when it is done with the last one. */
     private double farGuardAt;
+    /**
+     * An elite or a mini boss takes this many times longer on paper than it counts on ({@link #secondsFor}): the detours and rests of a live
+     * rival. Without them three rivals beat 32 elites an hour, as fast as they come back, against 5 to 20 live.
+     */
+    static final double FAR_GUARD_TIME = Double.parseDouble(System.getProperty("jn.farGuards", "2"));
 
     /** An elite or a mini boss, when one makes it grow faster than hunting: it hunts nothing in the time that takes. */
     private boolean farGuardFight() {
@@ -1952,13 +2011,26 @@ public class BotShaman {
         if (guard == null) {
             return false;
         }
-        farGuardAt = w.time + secondsFor(guard, lairOf(guard));
+        farGuardAt = w.time + secondsFor(guard, lairOf(guard)) * FAR_GUARD_TIME;
         doing(Act.FIGHT, guard.displayName);
-        farSpecialFight(guard, oddsAgainst(guard));
+        farSpecialFight(guard, fightOdds(guard));
         if (guard.isElite()) {
-            guardLater(guard, DebugFlags.bossRespawn);
+            goneOnPaper(guard);
         }
         return true;
+    }
+
+    /**
+     * An elite it fought is gone from its spot until it comes back, for every rival on paper: each with an elite of its own, three of them
+     * beat it three times over and grew that much too fast.
+     */
+    private void goneOnPaper(AnimalType elite) {
+        guardLater(elite, DebugFlags.bossRespawn);
+        for (BotShaman other : w.bots) {
+            if (!dead && other.unit == null) {
+                other.guardLater(elite, DebugFlags.bossRespawn);
+            }
+        }
     }
 
     private boolean farGoOn(int z) {
@@ -2063,11 +2135,11 @@ public class BotShaman {
     void farSpecialFight(AnimalType foe, double p) {
         System.out.printf(Locale.ROOT, "[BOT] %s fights %s (odds %.0f%%, level %d, army %d)%n", name, foe.displayName, p * 100,
                 level, armySize());
-        if (Math.random() >= p) {
+        if (Math.random() >= (usesSim(foe) ? p + Growth.BETTER_THAN_SIMULATED : p)) {
             die(foe.displayName);
             return;
         }
-        wonOnPaper(foe, lostOnPaper(p));
+        wonOnPaper(foe, usesSim(foe) ? 1 - simLeft[foe.ordinal()] : lostOnPaper(p));
         System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
     }
 
@@ -2088,7 +2160,7 @@ public class BotShaman {
         w.allies.onPaperKill(this, foe);
     }
 
-    /** A boss fight on paper: won at bossOdds (most of the army falls), lost = its shaman falls. */
+    /** A boss fight on paper: won at bossOdds, for the creatures it costs; lost = its shaman falls. */
     void farBossFight(int z) {
         double p = bossOdds(z);
         AnimalType boss = AnimalType.bossOfZone(z);
@@ -2096,7 +2168,7 @@ public class BotShaman {
                 level, armySize());
         if (Math.random() < p) {
             bossKills++;
-            wonOnPaper(boss, 0.7);
+            wonOnPaper(boss, usesSim(boss) ? 1 - simLeft[boss.ordinal()] : 0.7);
             onBossDefeated(z);
             w.allies.onBoss(team, z);
         } else {

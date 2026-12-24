@@ -19,8 +19,8 @@
 # weight: how often it spawns in its zones. base: escort of a boss (fallback). summon: escorts / summons.
 # kind: regular (empty), elite, miniboss or boss (see the sections below).
 # wild_hp: wild health only (4.16.0, unused since 4.19.0: regular species and elites are their army copy in the wild).
-# win: mini bosses and bosses, how often the reference army wins the first fight (0-1, 4.20.21; tools/BalanceSim wins writes
-# it). Rival bots judge their odds with it; empty = the kind's first target (mini boss 1/3, boss 1/5).
+# win: mini bosses and bosses, how often the reference army wins the first fight before the guards' pace (0-1, 4.20.21; tools/BalanceSim
+# wins writes it). Shown in MECHANICS.md; rivals ask the simulator itself. Empty = the kind's first target (mini boss 1/3, boss 1/5).
 id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp,win
 mouse,Mouse,0,swarm,melee,quadruped,0.65,C9B9A6,F2E6D8,9C8C7A,E8A0A0,ears_round tail_thin short_legs,false,1-6,8,,,,1.06,1.06
 rat,Rat,0,swarm,melee,quadruped,0.8,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs,true,1-6,3,,,,1.07,1.07
@@ -152,37 +152,37 @@ kobold_warlord,Kobold Warlord,9,brute,melee,biped,1.2,8A4020,C07040,4A1E0A,D0D0D
 # zone has fewer side gates than mini bosses. Army copy x2.5 and x3.5 the zone's strongest elite (MINI_COPY); wild: x8
 # health (MINI_TANK), then fix_wild. Always tamed when killed; hero after 3 kills; back 5 minutes after a kill.
 # base / summon: their escort.
-old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.399,0.597,miniboss,,0.68
-hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.341,0.593,miniboss,,0.63
-elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs,true,1-1,1,stag,,,0.561,0.859,miniboss,,0.57
-goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.514,0.798,miniboss,,0.53
-mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur tusks,true,1-1,1,lizardman,,,0.617,0.507,miniboss,,0.43
-leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.482,0.502,miniboss,,0.48
+old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.399,0.597,miniboss,,0.49
+hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.341,0.593,miniboss,,0.51
+elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs,true,1-1,1,stag,,,0.561,0.859,miniboss,,0.34
+goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.514,0.798,miniboss,,0.35
+mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur tusks,true,1-1,1,lizardman,,,0.617,0.507,miniboss,,0.44
+leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.482,0.502,miniboss,,0.46
 bandit_king,Bandit King,3,boss,summoner,biped,1.6,B89058,F0D8A8,5A4428,D0A020,hood bow,true,1-1,1,sand_bandit,sand_bandit,,0.777,0.655,miniboss,,0.45
-sandstorm_scorpion,Sandstorm Scorpion,3,boss,melee,scorpion,2.0,B08038,E8C880,6A4818,E04040,venom,true,1-1,1,scorpion,,,0.478,0.471,miniboss,,0.45
-dune_sphinx,Dune Sphinx,3,boss,summoner,quadruped,1.9,D8B070,F0D8A8,2A4E9A,E8C050,ears_round tail_thin sphinx,true,1-1,1,jackal,jackal,,0.64,0.655,miniboss,,0.45
-goblin_warlord,Goblin Warlord,4,boss,summoner,biped,1.7,5A7A30,98B860,30441A,9A9AA0,club ears_pointy shield,true,1-1,1,goblin_raider,goblin_raider,,0.755,0.655,miniboss,,0.43
+sandstorm_scorpion,Sandstorm Scorpion,3,boss,melee,scorpion,2.0,B08038,E8C880,6A4818,E04040,venom,true,1-1,1,scorpion,,,0.478,0.471,miniboss,,0.46
+dune_sphinx,Dune Sphinx,3,boss,summoner,quadruped,1.9,D8B070,F0D8A8,2A4E9A,E8C050,ears_round tail_thin sphinx,true,1-1,1,jackal,jackal,,0.64,0.655,miniboss,,0.41
+goblin_warlord,Goblin Warlord,4,boss,summoner,biped,1.7,5A7A30,98B860,30441A,9A9AA0,club ears_pointy shield,true,1-1,1,goblin_raider,goblin_raider,,0.755,0.655,miniboss,,0.47
 stone_ram,Stone Ram,4,boss,charger,quadruped,2.0,8A7A6A,C0B0A0,4A4038,F0A040,horns fur tail_short stone,true,1-1,1,ram,,,0.59,0.69,miniboss,,0.44
-harpy_queen,Harpy Queen,5,boss,ranged,bird,1.8,7A4A7A,D0A0D0,3A1E3A,F0D060,crest crown harpy,true,1-1,1,harpy,harpy,,0.937,0.762,miniboss,,0.47
-avalanche_troll,Avalanche Troll,5,boss,melee,biped,2.2,A8B0B8,E0E8F0,5A6470,6A5A40,club fur,true,1-1,1,mountain_dog,,,0.678,0.507,miniboss,,0.42
-ice_wyrm,Ice Wyrm,6,boss,charger,serpent,2.4,8AC8E8,E0F6FF,4A88A8,FFFFFF,worm ice horns,true,1-1,1,frost_wolf,,,0.921,0.69,miniboss,,0.44
-yeti_chieftain,Yeti Chieftain,6,boss,summoner,biped,2.1,D8E4EC,FFFFFF,8A98A8,4A7AA0,fur crown,true,1-1,1,frost_wolf,frost_wolf,,0.764,0.655,miniboss,,0.44
-myconid_elder,Myconid Elder,7,boss,summoner,biped,1.8,B08858,E8D0A8,6A5030,B0408A,mushroom_cap staff,true,1-1,1,spore_shooter,spore_shooter,,1.05,0.655,miniboss,,0.44
-deep_worm,Deep Worm,7,boss,charger,serpent,2.5,4A3A50,8A7A90,241A2A,7AF0E0,worm glow_eyes,true,1-1,1,deep_mole,,,0.863,0.692,miniboss,,0.44
-hellhound_alpha,Hellhound Alpha,8,boss,charger,quadruped,2.0,301818,7A3A3A,100808,FF5020,ears_pointy tail_thin glow_eyes fire mane,true,1-1,1,hellhound,hellhound,,1.05,0.692,miniboss,,0.44
-fire_giant,Fire Giant,8,boss,melee,biped,2.4,6A2A1A,B05030,3A1008,FFC040,club fire glow_eyes,true,1-1,1,fire_imp,,,0.8,0.51,miniboss,,0.45
+harpy_queen,Harpy Queen,5,boss,ranged,bird,1.8,7A4A7A,D0A0D0,3A1E3A,F0D060,crest crown harpy,true,1-1,1,harpy,harpy,,0.937,0.762,miniboss,,0.44
+avalanche_troll,Avalanche Troll,5,boss,melee,biped,2.2,A8B0B8,E0E8F0,5A6470,6A5A40,club fur,true,1-1,1,mountain_dog,,,0.678,0.507,miniboss,,0.43
+ice_wyrm,Ice Wyrm,6,boss,charger,serpent,2.4,8AC8E8,E0F6FF,4A88A8,FFFFFF,worm ice horns,true,1-1,1,frost_wolf,,,0.921,0.69,miniboss,,0.42
+yeti_chieftain,Yeti Chieftain,6,boss,summoner,biped,2.1,D8E4EC,FFFFFF,8A98A8,4A7AA0,fur crown,true,1-1,1,frost_wolf,frost_wolf,,0.764,0.655,miniboss,,0.48
+myconid_elder,Myconid Elder,7,boss,summoner,biped,1.8,B08858,E8D0A8,6A5030,B0408A,mushroom_cap staff,true,1-1,1,spore_shooter,spore_shooter,,1.05,0.655,miniboss,,0.46
+deep_worm,Deep Worm,7,boss,charger,serpent,2.5,4A3A50,8A7A90,241A2A,7AF0E0,worm glow_eyes,true,1-1,1,deep_mole,,,0.863,0.692,miniboss,,0.42
+hellhound_alpha,Hellhound Alpha,8,boss,charger,quadruped,2.0,301818,7A3A3A,100808,FF5020,ears_pointy tail_thin glow_eyes fire mane,true,1-1,1,hellhound,hellhound,,1.05,0.692,miniboss,,0.43
+fire_giant,Fire Giant,8,boss,melee,biped,2.4,6A2A1A,B05030,3A1008,FFC040,club fire glow_eyes,true,1-1,1,fire_imp,,,0.8,0.51,miniboss,,0.42
 # Zone bosses: guard the gate to the next zone, the strongest creature of their zone. Army copy x3 the zone's strongest
 # mini boss (BOSS_COPY; zone 10: its strongest elite); wild: x10 health (BOSS_TANK), then fix_wild. Always tamed when
 # killed; hero after 3 kills (it starts with the copy's stats); back 5 minutes after a kill.
 rat_king,Rat King,0,boss,summoner,quadruped,1.9,7D7468,B5AC9E,5A5248,E8A0A0,ears_round tail_thin short_legs crown,true,1-1,1,rat,rat,9640C8,0.346,0.485,boss,,0.32
-alpha_fox,Alpha Fox,1,boss,charger,quadruped,2.1,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks crown,true,1-1,1,fox,fox,E63C1E,0.384,0.544,boss,,0.34
+alpha_fox,Alpha Fox,1,boss,charger,quadruped,2.1,E0742A,FFF1E0,A04A18,3A2A20,ears_pointy tail_bushy snout_long socks crown,true,1-1,1,fox,fox,E63C1E,0.384,0.544,boss,,0.24
 bog_hydra,Bog Hydra,2,boss,ranged,serpent,2.6,3E6A3A,8AB070,1E3A1E,E0F040,multi venom,true,1-1,1,viper,toad,,0.362,0.625,boss,,0.24
-sand_wyrm,Sand Wyrm,3,boss,charger,serpent,3.0,C89A4A,F0D08A,7A5A28,E04040,worm horns,true,1-1,1,sandworm,scorpion,,0.43,0.685,boss,,0.26
-canyon_behemoth,Canyon Behemoth,4,boss,charger,quadruped,2.8,7A4A2A,B07A50,3A2010,F4EEDC,horns mane hump tail_short,true,1-1,1,bison,ram,,0.451,0.694,boss,,0.22
-wolf_alpha,Wolf Alpha,5,boss,summoner,quadruped,2.3,3A3A4A,8A8A9A,1A1A24,F0F0F0,ears_pointy tail_bushy snout_long stripe glow_eyes crown,true,1-1,1,wolf,wolf,,0.538,0.66,boss,,0.23
-frost_mammoth,Frost Mammoth,6,boss,charger,quadruped,3.0,A8C8E0,E8F4FF,5A7A98,F4EEDC,tusks trunk fur hump tail_short,true,1-1,1,mammoth,frost_wolf,,0.517,0.692,boss,,0.24
-crystal_queen,Crystal Queen,7,boss,summoner,spider,2.6,6A4ED0,C8B4FF,3A2A8A,FFFFFF,crystals venom glow crown,true,1-1,1,giant_spider,giant_spider,,0.522,0.5,boss,,0.24
-magma_titan,Magma Titan,8,boss,melee,biped,3.2,3A2A2A,6A4A4A,1A1010,FF6020,golem fire glow_eyes,true,1-1,1,magma_golem,magma_golem,,0.545,0.508,boss,,0.20
+sand_wyrm,Sand Wyrm,3,boss,charger,serpent,3.0,C89A4A,F0D08A,7A5A28,E04040,worm horns,true,1-1,1,sandworm,scorpion,,0.43,0.685,boss,,0.39
+canyon_behemoth,Canyon Behemoth,4,boss,charger,quadruped,2.8,7A4A2A,B07A50,3A2010,F4EEDC,horns mane hump tail_short,true,1-1,1,bison,ram,,0.451,0.694,boss,,0.23
+wolf_alpha,Wolf Alpha,5,boss,summoner,quadruped,2.3,3A3A4A,8A8A9A,1A1A24,F0F0F0,ears_pointy tail_bushy snout_long stripe glow_eyes crown,true,1-1,1,wolf,wolf,,0.538,0.66,boss,,0.22
+frost_mammoth,Frost Mammoth,6,boss,charger,quadruped,3.0,A8C8E0,E8F4FF,5A7A98,F4EEDC,tusks trunk fur hump tail_short,true,1-1,1,mammoth,frost_wolf,,0.517,0.692,boss,,0.23
+crystal_queen,Crystal Queen,7,boss,summoner,spider,2.6,6A4ED0,C8B4FF,3A2A8A,FFFFFF,crystals venom glow crown,true,1-1,1,giant_spider,giant_spider,,0.522,0.5,boss,,0.25
+magma_titan,Magma Titan,8,boss,melee,biped,3.2,3A2A2A,6A4A4A,1A1010,FF6020,golem fire glow_eyes,true,1-1,1,magma_golem,magma_golem,,0.545,0.508,boss,,0.23
 ember_dragon,Ember Dragon,9,boss,dragon,dragon,4.6,B02818,F07040,601008,FFD060,horns spikes fire,true,1-1,1,drake,whelp,,1.36,0.765,boss,,0.22
 # Legend: lives outside the zones (see game/Phoenix.java), flies between the islets
 ashborn_phoenix,Ashborn Phoenix,9,boss,phoenix,phoenix,4.2,E04818,FFA030,801808,FFF0A0,fire glow_eyes crest,true,1-1,1,,,,0.75,0.772,legend

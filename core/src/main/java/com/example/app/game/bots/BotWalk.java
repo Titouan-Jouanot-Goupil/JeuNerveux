@@ -44,6 +44,12 @@ final class BotWalk {
     static final int BLOCKED_SPELLS = 6;
     private int blockedSpells;
     private double blockedX = Double.NaN, blockedY, blockedGoalX = Double.NaN, blockedGoalY;
+    /**
+     * HELD_S seconds of walking to far goals without leaving the HELD_TILES around one spot: held there by the berth it gives a guard (the
+     * only way out of a dead end led by its lair, and the player's bot stood there for an hour), it walks past the guard for PASS_S seconds.
+     */
+    static final double HELD_S = 75, HELD_TILES = 12, PASS_S = 60;
+    private double passUntil = -1, heldX, heldY, heldTime, heldSeen;
     private static final int PATH_R = 200, PATH_MARGIN = 80, PATH_STILL = 6;
     /**
      * No way found in that box, it searches again over the box around both plus this many tiles, however far: the Goblin Chief
@@ -101,7 +107,32 @@ final class BotWalk {
             return false;
         }
         blockedSpells = 0;
+        heldTime = 0;
         return true;
+    }
+
+    /** It walks past the guards it otherwise keeps far from, the only way on. */
+    boolean passes(World w) {
+        return w.time < passUntil;
+    }
+
+    /** On its way to a far goal: does a guard hold it at one spot? Pushed away again and again, it is never quite still, and changes its mind. */
+    private void noteHeld(World w, Unit u, double dt) {
+        heldTime += dt;
+        if (u.distanceTo(heldX, heldY) > w.ts * HELD_TILES || w.time - heldSeen > PASS_S) {
+            heldX = u.x;
+            heldY = u.y;
+            heldTime = 0;
+        } else if (heldTime > HELD_S && !stronger.isEmpty()) {
+            heldTime = 0;
+            passUntil = w.time + PASS_S;
+            pathCells = null;
+            if (BotBrain.FIGHT_LOG) {
+                System.out.printf(Locale.ROOT, "[ROAD] %s t=%.0f zone %d held at %d,%d by %s (%s): walks past it%n", b.name, w.time, b.zone + 1,
+                        (int) (u.x / w.ts), (int) (u.y / w.ts), stronger.get(0).type.displayName, b.goal);
+            }
+        }
+        heldSeen = w.time;
     }
 
     /** One step towards its goal, around lakes, cliffs and the packs it keeps away from. */
@@ -115,7 +146,10 @@ final class BotWalk {
             u.stop();
             return;
         }
-        boolean road = d > w.ts * ROAD_TILES && roadNeeded(w, u, d, dt);
+        boolean far = d > w.ts * ROAD_TILES, road = far && roadNeeded(w, u, d, dt);
+        if (far) {
+            noteHeld(w, u, dt);
+        }
         // Path finding around obstacles (recomputed with every thought or when the step is reached)
         if (step == null || Math.hypot(step[0] - u.x, step[1] - u.y) < w.ts * 0.4) {
             // The path search only sees 40 tiles around it: walking straight at grounds or a camp beyond a bend of the zone, a

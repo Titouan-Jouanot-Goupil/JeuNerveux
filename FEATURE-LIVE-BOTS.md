@@ -661,6 +661,19 @@
   7.7%, 20% more camp trips, composite 17.4K (x/1.12) against 19.5K: no gain, the walk costs what the heroes bring.
   Not kept. One species to a full army: bots already do it (a partial army fails the 0.6 ratio of the next species).
 
+## Session 2026-12-24: rivals on paper keep the live pace (5.27.0)
+- Goal: beyond 24 tiles (paper) a rival goes through the island as fast as a live one, so the curve tuned on live ones holds in the shipped game.
+- Compare: `gawk` the minutes at which levels are reached and the elites, mini bosses, bosses beaten an hour, live (`dragon.sh`) against
+  `-Djn.botsMode=paper`. Live, three rivals: elites 5 (first 100 min) to 20-28 an hour, mini bosses 2-25, bosses 10-20; level 5, 10, 16, 20, 26 at 24, 70, 157, 247, 428 min.
+- Works: odds and losses by the simulator (`fightOdds`, `addPaperSide`); allies within 30 tiles; wandering at the grounds of the prey (22 alliances an hour
+  live, 17-22 on paper, 4 when they wandered all over); an elite beaten on paper gone for every paper rival; `FAR_PACKS_PER_MINUTE` 0.5 (1.5 before kills were shared);
+  `FAR_GUARD_TIME` 2. Result, 7 games:
+  25, 52, 93, 52, 117, 194, 103, 83, 168, 81 min against 28, 48, 79, 98, 124, 137, 159, 173, 256, 318 live. Untested: why zones 7 to 10 go faster (live bosses are called
+  back 10-20 times an hour, never on paper; no walk to a boss on paper).
+- Did not work: guard's pace in the formula (stuck in zone 3); an ally anywhere in the zone (the dragon at 7 h); packs 0.65, 0.35, 0.25 without the elite rule (0.35 and 0.25
+  alike: elites, not packs, set the pace).
+- The player's bot: `PASS_S`, `HELD_S` (a dead end by the Hive Mother), `fightFoe` leaves what ignores its side.
+
 ## Session 2026-12-21: rivals to the Ember Dragon, stuck traps (5.4.15)
 - Test setup: `build/bench/i51/dragon2.sh <snap> <HH:MM> 1 2 3` (new Adventures, live rivals KIND, HONORABLE, VENGEFUL from zone 1, the
   god player idle in zone 10, x64, no frame cap; a game ends when its 3 rivals beat the dragon); summary `P=dragon-<snap>-

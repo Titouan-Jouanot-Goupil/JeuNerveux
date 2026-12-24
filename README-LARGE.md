@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.26.1.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.27.0.jar
 ```
 
 ### Launch options
@@ -138,7 +138,8 @@ table are for tests.
 | `-Djn.botsMode=real\|paper\|auto` | Always live units, always on paper, or as the save says |
 | `-Djn.watchBot=<index>`, `-Djn.botTrace=<index>` | The camera follows that rival; a `[TRACE]` line a second for it |
 | `-Djn.difficulty=<EASY, NORMAL, HARD or ABOMINATION>` | Every save plays at that difficulty |
-| `-Djn.farPacks=<n>` | Packs a minute a rival farms on paper (1.5) |
+| `-Djn.farPacks=<n>` | Packs a minute a rival farms on paper (0.5) |
+| `-Djn.farGuards=<n>` | How much longer an elite or a mini boss takes a rival on paper than it counts on (2) |
 | `-Djn.liveRatio=`, `-Djn.passiveRatio=`, `-Djn.retreatAt=<r>` | Fight ratio a live rival takes (0.6), for a calm pack alone (0.65), from which it falls back (1.2) |
 | `-Djn.restBelow=`, `-Djn.restUntil=<h>` | It rests under that share of its army's health (0.6), until that one (0.75) |
 | `-Djn.standTiles=`, `-Djn.standHurtTiles=<t>` | How far behind the fight its shaman stands (0.5; 2 when hurt) |
@@ -291,9 +292,9 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
   over 20 tiles away; a wide search (80, then 300 tiles around both ends) when it stops getting closer. Roads and paths go around the
   lairs of guards that would beat it when there is a way. They never cross a zone it has not earned, and it leaves alone for 2 minutes
   a foe that neither side can hurt.
-- **Odds:** before a boss or mini boss, a live rival asks the simulator (`Brawl`, 32 fights with a fixed seed, kept 15 s), its allies close by
-  counted, and goes at 45% or better, 60% for its zone's boss, where the simulator is too hopeful. One fight worked out a step at most, so that the picture does not jerk. On paper it uses the odds
-  measured for that guard. Both count the cycle's stronger enemies.
+- **Odds:** before an elite, a mini boss or a boss, a rival asks the simulator (`Brawl`, 32 fights with a fixed seed, kept 15 s), its allies close by
+  counted, and goes at 45% or better, 60% for its zone's boss, where the simulator is too hopeful. One fight worked out a step at most, so that the picture does not jerk. On
+  paper the same: its paper side, allies within 30 tiles too, fights at those odds and loses what the simulator says.
 - **Growth** (`Growth`): a rival hunts, or goes for the elite or mini boss of its zone that it beats, whichever is worth the most strength a
   minute. What a kill is worth (the creature tamed, the hero's next level, experience, essence, gold) is worked out there, less the creatures
   the fight costs and the time to catch others. 15 minutes without growing stronger, it hunts for its level.
@@ -336,16 +337,20 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 5.4.38, guards tuned again, 36 rivals, median | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 |
 | 5.21.0, allies share kills, not tuned again, 12 rivals, median | 17 | 26 | 29 | 28 | 82 | 109 | 114 | 74 | 207 | 196 |
 | 5.24.0, rivals farm the best mini boss, not tuned again, 12 rivals, median | 11 | 24 | 26 | 42 | 68 | 133 | 137 | 94 | 233 | 212 |
-| Now (5.24.1, rivals compare hunting, elites and mini bosses, not tuned again, 12 rivals, median) | 10 | 26 | 27 | 29 | 81 | 91 | 121 | 113 | 167 | 255 |
+| 5.24.1, rivals compare hunting, elites and mini bosses, not tuned again, 12 rivals, median | 10 | 26 | 27 | 29 | 81 | 91 | 121 | 113 | 167 | 255 |
+| **Now (5.27.0, guards tuned to rivals at their best, 18 rivals, median)** | 28 | 48 | 79 | 98 | 124 | 137 | 159 | 173 | 256 | 318 |
 
-With 5.4.38's guards the dragon fell after 20.8 to 30 hours, 25 in the middle. Rivals now beat it after 14.3 to 17.5 hours: they go on to the next zone at
-once, call bosses back and share their allies' kills. The user asked not to tune the game to that. Rivals no longer stand for a player who
-plays alone: a player's own curve is not known.
+With these guards all 18 rivals beat the dragon after 19.2 to 32.3 hours, 25 in the middle, every zone longer than the one before. Rivals far from the player, worked out on
+paper, take 15 to 17 hours: about the same pace to zone 6 (zone 4 apart), faster after. F12's bot, alone on the player's shaman, one game each: 13 hours on Easy, 17 on Normal, not done after 26 on Hard
+and 36 on Abomination.
 
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
-- The guards of zones 5 to 10 answer to `GUARD_POWER`; zones 1 to 4 hardly do: they last the climb of their ladder (`ZONE_STEPS`).
-- The last zones' guards are at x7.6, x10 and x11.7. Every rival still beat x10.2, x13.2 and x13.8 there, with today's heroes. Much higher is out of
-  reach: at x19 in zone 9, with the slower heroes of before, a rival at its ceiling (30 creatures, level 38-43) never won.
+- Every zone answers to `GUARD_POWER`: guards 10% stronger make zones 3 to 8 and 10 last 13 to 28% longer, zone 9 8%, zones 1 and 2 only 3%
+  (28 games fitted).
+- The guards are at x0.7 in zone 1 to x17.5 in zone 10, and rivals still beat all of them. Much higher may be out of reach: at x19 in zone 9, with the slower
+  heroes of before, a rival at its ceiling (30 creatures, level 38-43) never won.
+- Rivals far from the player are worked out on paper: `-Djn.botsMode=paper` measures them. Their pace is set by `-Djn.farPacks` and `-Djn.farGuards`; check it
+  after a change of the guards, since the shipped game shows more of them than of live ones.
 - Stronger guards make a boss's own hero slower to raise: the hour to level 20 holds up to zone 5's boss, not for those of zones 6 to 10
   (7 to 10 were already over it).
 - `BalanceSim tune` and `tuneguards` work without the guards' pace, which the game adds on top, so a tune keeps the curve.
@@ -399,7 +404,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.26.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.27.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -596,7 +601,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.26.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.27.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -604,7 +609,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.26.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.27.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -615,7 +620,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `rules` | How often a full army of each species of zones 1-2 beats their elites and bosses |
 | `tune` | Sets the corrections, pack sizes and guards of zones 3-10 (about 25 minutes, writes `creatures.csv`) |
 | `tuneguards`, `sandboxguards tune`, `rules tune`, `steps <from> <to>` | Parts of it: guards only, zones 1-2's guards, zones 1-2's rules, the step between species |
-| `wins <from> <to>` | Measures the `win` column the rivals on paper use; after any change of a guard |
+| `wins <from> <to>` | Measures the `win` column of `creatures.csv` and MECHANICS.md, before the guards' pace; after any change of a guard |
 | `elitewindow` | The strengths of an elite that the zone's weakest army loses to and its best army beats |
 | `luckcal <logs>`, `reach <zone> <logs>` | Replays the rivals' logged fights: how much luck real fights have; the guards their armies beat half the time |
 
@@ -656,13 +661,14 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   | `same.sh <a> <b>` | Plays six seeded games on both and says whether every step is the same (about 40 s) |
   | `samelong.sh <name> <minutes> <logs of dragon.sh>` | The same with whole games: elites, flocks, camps, bosses |
   | `dragon.sh <name> <minutes> <seeds>` | Whole games to the dragon: the minutes a zone, against the 24-hour target |
+  | `player.sh <name> <minutes> <difficulty> <seeds>` | Whole games played by F12's bot: when it beats each boss, how often it dies |
   | `luckrun.sh`, `luck.sh` | The rivals' special fights: won as often as the simulator says? |
 
 - **Autopilot:** plays the real game and logs frames a second, worst frame, units, army, kills, zone and memory. Use another saves
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.26.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.27.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -758,7 +764,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.26.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.27.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

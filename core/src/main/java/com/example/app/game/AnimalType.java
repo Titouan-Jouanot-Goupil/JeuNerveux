@@ -50,11 +50,11 @@ public final class AnimalType {
      * copies and heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its
      * odds are good: a zone lasts the climb of its ladder, the hunt of its heroes (3 kills each), then the growth its guards
      * ask for. Set with dragon runs (FEATURE-DIFFICULTY.md, Goal 3) toward 30, 55, 95, 105, 120, 145, 175, 205, 240, 270
-     * minutes from boss to boss, the Ember Dragon beaten at 24 hours. Every rival still beat x4.3, x7.2, x7.9, x10.2, x13.2 and
-     * x13.8 in zones 5 to 10; far past that one may never grow enough and stay for good. Declared before the static block, which
+     * minutes from boss to boss, the Ember Dragon beaten at 24 hours. Rivals still beat x5, x6.3, x6.9, x12.6, x9.4, x14.7, x14.5 and
+     * x17.5 in zones 3 to 10; far past that one may never grow enough and stay for good. Declared before the static block, which
      * lays the species out.
      */
-    public static final double[] GUARD_POWER = {0.05, 0.3, 0.4, 0.95, 3.5, 5.3, 5.7, 7.6, 10, 11.7};
+    public static final double[] GUARD_POWER = {0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5, 17.5};
     /** False while `tools.BalanceSim` tunes the guards to its odds, which GUARD_POWER then moves: the tune leaves the pace as it is. */
     public static boolean guardPace = true;
     /**
@@ -161,7 +161,7 @@ public final class AnimalType {
     public double wildHp = 1;
     /**
      * Mini bosses and bosses (CSV column win, tools/BalanceSim wins): how often the reference army of its fight (a full army of
-     * its zone's strongest species, the heroes due there) beats it the first time. Rival bots judge their odds with it. 0 = not
+     * its zone's strongest species, the heroes due there) beats it the first time, before GUARD_POWER. 0 = not
      * measured: the first targets of its kind (mini boss 1/3, boss 1/5).
      */
     public double win;

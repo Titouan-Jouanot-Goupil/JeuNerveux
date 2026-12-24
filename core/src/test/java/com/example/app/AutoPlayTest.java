@@ -8,6 +8,7 @@ import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Pickup;
 import com.example.app.game.SaveData;
+import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
@@ -136,6 +137,57 @@ final class AutoPlayTest {
         rival.unit.setPosition(w.player.x + 40 * w.ts, w.player.y);
         bot.play(1 / 60.0);
         isTrue("far away: no order", !w.attackRivals);
+    }
+
+    @Check("the player's bot walks on when his creatures strike what takes no notice of them")
+    void leavesWhatIgnoresHim() {
+        HeadlessApp app = game();
+        World w = app.world();
+        for (WildPack p : List.copyOf(w.packs)) {
+            w.removePack(p);
+        }
+        Unit raider = w.spawnPack(AnimalType.byId("goblin_raider"), w.player.x + 3 * w.ts, w.player.y, 1, 30).leader();
+        Unit mouse = new Unit(AnimalType.MOUSE, w.player.team, w.ts);
+        mouse.setPosition(w.player.x + 2 * w.ts, w.player.y);
+        w.addUnit(mouse);
+        w.army.minions.add(mouse);
+        PlayerBot bot = bot(w);
+        boolean struck = false, near = false;
+        for (int i = 0; i < 20 * 60; i++) {
+            app.steps(1);
+            bot.play(1 / 60.0);
+            struck |= mouse.target == raider;
+            near |= struck && bot.goal.equals("fighting");
+        }
+        isTrue("his mouse strikes it", struck);
+        isTrue("he does not fight it", !near);
+    }
+
+    @Check("the player's bot leaves a dead end whose only way out passes by a guard")
+    void leavesTheDeadEnd() {
+        HeadlessApp app = game();
+        World w = app.world();
+        for (WildPack p : List.copyOf(w.packs)) {
+            w.removePack(p);
+        }
+        for (int i = 0; i < 3; i++) {
+            Unit mouse = new Unit(AnimalType.MOUSE, w.player.team, w.ts);
+            mouse.setPosition(366.5 * w.ts, 1573 * w.ts);
+            w.addUnit(mouse);
+            w.army.minions.add(mouse);
+        }
+        w.player.setPosition(366.5 * w.ts, 1573 * w.ts);
+        Unit guard = w.spawnPack(AnimalType.byId("hive_mother"), 373.5 * w.ts, 1561.5 * w.ts, 1, 0).leader();
+        SaveData.get().essence = 500;       // ranks to buy at his hut, far away
+        app.setAutoPilot(AutoPilot.live(app, "play", null));
+        boolean out = false;
+        for (int s = 0; s < 600 && !out; s++) {
+            app.steps(60);
+            guard.setPosition(373.5 * w.ts, 1561.5 * w.ts);
+            guard.hp = guard.maxHp;
+            out = w.player.x < 358 * w.ts || w.player.y > 1582 * w.ts;      // past the walls around it, west or south
+        }
+        isTrue("out of it within 10 minutes", out);
     }
 
     @Check("the player's bot walks to a potion on the ground when it is hurt")

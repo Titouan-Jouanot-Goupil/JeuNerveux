@@ -114,7 +114,7 @@ public final class MechanicsTables {
     }
 
     private static List<String> guards() {
-        List<String> rows = table("| Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | First win on paper |");
+        List<String> rows = table("| Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | First win before the pace |");
         for (int z = 0; z < Progression.ZONES; z++) {
             double top = tamedPower(AnimalType.strongestOf(z));
             for (AnimalType.Kind k : new AnimalType.Kind[]{AnimalType.Kind.ELITE, AnimalType.Kind.MINIBOSS, AnimalType.Kind.BOSS}) {

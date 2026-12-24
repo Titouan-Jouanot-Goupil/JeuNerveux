@@ -2,6 +2,7 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Progression;
 import com.example.app.game.Behaviors;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
@@ -14,6 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.near;
 
 /** How a live rival stays out of danger: the blows it sees coming, the guards that would beat it. */
 final class RivalDangerTest {
@@ -138,7 +140,7 @@ final class RivalDangerTest {
         foe.dmg = damage;
         b.unit.setPosition(x - 5 * w.ts, y);
         for (int i = 0; i < 4 * 60; i++) {
-            foe.maxHp = foe.hp = 1e6;
+            foe.maxHp = foe.hp = 200;           // weak enough to mind their hits; healed at every step, it never falls
             foe.setPosition(x + 2 * w.ts, y);
             foe.atkTimer = 1;                   // it never strikes: its shaman's health stays the same
             for (Unit m : b.army.minions) {
@@ -169,6 +171,32 @@ final class RivalDangerTest {
             good += odds >= 0.6 ? 1 : 0;
         }
         isTrue(between + " even fights, " + good + " good ones", between > 0 && good > 0);
+    }
+
+    /** Its odds against zone 1's boss, from a boss far too weak for its army to one far too strong. */
+    private double[] oddsByStrength() {
+        double[] odds = new double[12];
+        for (int i = 0; i < odds.length; i++) {
+            w.enemyMul = 0.1 * Math.pow(1.3, i);
+            w.time += 60;       // it works them out again
+            odds[i] = b.bossOdds(0);
+        }
+        w.enemyMul = 1;
+        return odds;
+    }
+
+    @Check("far from the player, a rival has the same odds against a boss as when it stands there")
+    void sameOddsFarAway() {
+        b.level = Progression.entryLevel(1);
+        b.stored.clear();
+        b.stored.addAll(Collections.nCopies(10, AnimalType.strongestOf(0)));
+        double[] far = oddsByStrength();
+        live(AnimalType.strongestOf(0));
+        double[] there = oddsByStrength();
+        isTrue("sure of a weak boss, not of a strong one", there[0] > 0.9 && there[there.length - 1] < 0.1);
+        for (int i = 0; i < far.length; i++) {
+            near("boss " + i, there[i], far[i], 0.2);
+        }
     }
 
     @Check("a rival counts the ally at its side when it judges a guard")

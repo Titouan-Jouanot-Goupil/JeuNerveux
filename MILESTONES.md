@@ -103,6 +103,70 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M222 | v5.25.0 | Rivals play each zone at their best: no pointless boss fight, blows dashed through, allies counted | Done |
 | M223 | v5.26.0 | F12, Autopilot, play: a bot plays your shaman as the rivals play theirs | Done |
 | M224 | v5.26.1 | Fix: rivals held in a dead end by an ally's army, or turning back at zone 8's entrance | Done |
+| M225 | v5.27.0 | The game tuned to the 24-hour curve, for rivals near you and far from you | Done |
+
+## M225 — v5.27.0: the game tuned to the 24-hour curve
+
+The user: "then fine tune the game to fit the curve". Since rivals play each zone at their best (M222), they beat the dragon after 14.5 hours; the aim is 24.
+
+- **The guards** (elites, mini bosses and bosses, `AnimalType.GUARD_POWER`) are x0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5 and 17.5 in zones 1 to 10. They were x0.05,
+  0.3, 0.4, 0.95, 3.5, 5.3, 5.7, 7.6, 10 and 11.7. Found with 28 whole games, each with its own guards, then checked on games of their own.
+- **Zone 1's guards are 14 times as strong as before**, still weaker than anywhere else. The start has to stay easy: see the bot's games below.
+
+| Minutes until each boss, median | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | The dragon at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Aim | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 | 24 h |
+| 5.25.0, 12 rivals | 10 | 27 | 20 | 27 | 92 | 55 | 138 | 179 | 163 | 177 | 14.5 h |
+| A first try, 24 rivals | 30 | 66 | 74 | 79 | 156 | 136 | 169 | 181 | 238 | 228 | 20.7 h |
+| **5.27.0, 18 rivals** | 28 | 48 | 79 | 98 | 124 | 137 | 159 | 173 | 256 | 318 | 25.0 h |
+
+All 18 beat the dragon, after 19.2 to 32.3 hours, and every zone lasts longer than the one before. Deaths in zones 1 to 10: 0, 10, 6, 3, 4, 1, 2, 3, 0, 0.
+(The first try: five games to the end, three stopped shortly before.)
+
+**Rivals far from you.** Farther than 24 tiles a rival is played on paper, and that is most of them, most of the time. The curve was always measured with rivals near a
+player, so nobody had seen that the others beat the dragon after 5 to 6 hours, whatever the guards: their fights used odds measured before the guards'
+strength is added. Now:
+
+- They judge and settle an elite, a mini boss or a boss with the simulator, as rivals near you do, allies within 30 tiles counted.
+- They roam the grounds of the species they hunt, so they meet and ally as often as near you (they wandered all over the zone: 4 alliances an hour instead of 22).
+- They hunt half a pack a minute instead of 1.5: allies share every kill, so three of them grew three times too fast.
+- An elite one of them beat is gone for the others too until it comes back, and an elite or a mini boss takes them twice as long as they count on: three of
+  them beat 32 elites an hour, against 5 to 20 near you.
+
+| Rivals far from you, minutes until each boss, median | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | The dragon at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Until 5.26.1, 9 rivals | not noted | | | | | | | | | | 5.3 h |
+| **5.27.0, 21 rivals** | 25 | 52 | 93 | 52 | 117 | 194 | 103 | 83 | 168 | 81 | 15.2 h |
+
+Up to zone 6 they keep the pace of the near ones, zone 4 apart; zones 7 to 10 still go faster, and they reach the dragon after 15 to 17 hours, not 25. They also fall
+more often: a fight lost on paper is a death, where a live rival pulls back.
+
+**A whole game played by F12's bot**, one game for each difficulty, three rivals:
+
+| Minutes until each boss fell | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Deaths |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Easy | 19 | 56 | 108 | 199 | 260 | 346 | 416 | 454 | 570 | 759 | 2 |
+| Normal | 21 | 60 | 123 | 192 | 270 | 407 | 502 | 618 | 826 | 1016 | 13 |
+| Hard | 65 | 118 | 411 | 610 | 867 | 984 | 1089 | 1296 | - | - | 2 |
+| Abomination | 61 | 117 | 257 | 563 | 794 | 1131 | 1262 | 1356 | 1769 | - | 83 |
+
+The start stays easy where it should: the first boss after about 20 minutes on Easy and Normal, with no death in the first half hour. Abomination killed it 16 times in
+that half hour, always at level 1 or 2, and 62 times in zone 10, where the three rivals, twice as strong and allied, hunt it down every 3 to 8 minutes. The whole island takes it 13 hours on Easy and 17 on Normal; Hard and Abomination were still going after 26 and 36 hours.
+It plays without pause, and never forgets what it has: a person will take longer.
+
+Two bugs of the bot found on the way:
+
+- It stood two hours by hawks and raiders of zone 5: its creatures struck them, they took no notice, and it waited for the end of that fight. Rivals' creatures leave
+  such foes alone, the player's do not. It walks on now.
+- In a dead end of zone 1 whose only way out passes 9 tiles from the Hive Mother, it kept its 14 tiles away for over an hour. Held at one spot for 75 seconds of
+  walking, it now walks past the guard, 6.5 tiles away at the closest. Hard: first boss after 65 minutes instead of 118.
+
+`tools/bench/player.sh` plays such games. The column `win` of `creatures.csv` was measured again, before the guards' strength; MECHANICS.md's tables too.
+
+Checked: `gradlew check` (168 tests); five new rules in RivalDangerTest, AlliesTest and AutoPlayTest, each failing without its rule (four older scenes got foes their
+rivals can fight, now that these are judged by the simulator); rivals near the player play the same with
+and without the last fixes, step for step (`same.sh`, six games). The bot's Easy, Normal and Abomination games were played before its way out of dead ends, Hard with it. The built jar ran a minute in a hidden window on a copy of the user's save, no error, 60 pictures a second.
+Not checked: played by hand; Hard and Abomination to the dragon; how the first zone feels to a person.
 
 ## M224 — v5.26.1: rivals held in a dead end, or turning back at an entrance
 

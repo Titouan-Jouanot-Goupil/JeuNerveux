@@ -912,7 +912,10 @@ public final class BotBrain {
         b.doing(act, of);
     }
 
-    /** The hostile nearest its shaman that one of its creatures fights, or that hit one of them in the last 3 s. */
+    /**
+     * The hostile nearest its shaman that one of its creatures fights, or that hit one of them in the last 3 s. Not one that takes no notice
+     * of its side, which it cannot hurt: the player's creatures strike those too, and his bot stood by them for two hours.
+     */
     private Unit fightFoe(World w, Unit u) {
         Unit best = null;
         double bd = w.ts * 14;
@@ -921,7 +924,7 @@ public final class BotBrain {
             Unit t = m.target != null && !m.target.dead ? m.target
                     : m.combatTimer < 3 && m.lastAttacker != null && !m.lastAttacker.dead && m.lastAttacker.team != b.team
                             ? m.lastAttacker : null;
-            if (t != null && t.distanceTo(u) < bd && !outOfReach(w, t)) {
+            if (t != null && t.distanceTo(u) < bd && !outOfReach(w, t) && !w.ignores(t, u)) {
                 bd = t.distanceTo(u);
                 best = t;
             }
@@ -1184,8 +1187,7 @@ public final class BotBrain {
         boolean eliteOk = b.eliteFair();
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l == null || p == prey || (ownBoss != null && l.type == ownBoss) || l.type == guard
-                    || eliteOk && l.type.isElite() && l.type.zone == b.zone) {
+            if (l == null || p == prey || goesFor(l.type, ownBoss, eliteOk) || walksPast(w, u, p, l)) {
                 continue;
             }
             double d = l.distanceTo(u);
@@ -1210,6 +1212,16 @@ public final class BotBrain {
         return best;
     }
 
+    /** Its zone's boss when it is ready for it, the guard it goes for, and its zone's elites at fair odds. */
+    private boolean goesFor(AnimalType foe, AnimalType ownBoss, boolean eliteOk) {
+        return foe == ownBoss || foe == guard || eliteOk && foe.isElite() && foe.zone == b.zone;
+    }
+
+    /** A guard it goes past, the only way out of where it stands, as long as the guard is not after it. */
+    private boolean walksPast(World w, Unit u, WildPack p, Unit guard) {
+        return guard.boss && walk.passes(w) && guard.distanceTo(u) > w.ts * PASS_TILES && !afterIt(p);
+    }
+
     /**
      * The mini bosses and bosses around that would beat it, by their odds: the fight ratio, which knows nothing of a blow that
      * hits a whole army, let it hunt at the dragon's feet.
@@ -1217,6 +1229,8 @@ public final class BotBrain {
     private final ArrayList<Unit> stronger;
     /** It neither hunts nor stands this close to one of them (tiles): its creatures go up to 8.5 tiles ahead of it. */
     static final double LAIR_TILES = 14;
+    /** As close as it walks past one of them when there is no other way (BotWalk.passes): they notice it from 5 tiles. */
+    static final double PASS_TILES = 6.5;
 
     private boolean besideStronger(World w, Unit prey) {
         for (Unit guard : stronger) {

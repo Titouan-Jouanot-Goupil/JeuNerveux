@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.26.1, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.27.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,9 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.24.1 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.27.0**: the game tuned to the 24-hour curve. Rivals near you beat the dragon after
+  25 hours in the middle (14.5 before), every zone longer than the one before; those far from you after 15 to 17 (5 to 6 before). Zone 1's elites, mini bosses and boss
+  are 14 times as strong. F12's bot no longer gets stuck by foes that ignore it or in a dead end by a guard.
 - **5.26.1**: two rivals allied held each other in a dead end of zone 7, for 5 hours; every rival turned back again and again at zone 8's
   entrance. Neither does any more.
 - **5.26.0**: F12, Autopilot, **play**: a bot plays your shaman with the rivals' brain, by your own rules (README-LARGE.md, "Testing").
@@ -84,14 +87,16 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
-  5.4.38's 12 games all 36 rivals beat it, at 20.8 to 30 h, 25 in the middle; minutes a zone 28, 40, 84, 102, 131, 161, 160, 182, 286, 312.
-  Zones 6 and 7 are about level; one set of 12 games moves a zone by about 20%.
+  5.27.0's 6 games all 18 rivals beat it, at 19 to 32 h, 25 in the middle; minutes a zone 28, 48, 79, 98, 124, 137, 159, 173, 256, 318.
+  One set of 12 games moves a zone by about 20%, so 6 by more. Rivals far from the player (paper) take 15 to 17 h: zones 4, 7, 8 and 10 still go too fast there.
 
 ## Waiting for the user
 
 | What | Detail |
 |---|---|
-| The curve | Tuned on rivals, who are now much quicker than a player alone. Tune it again, and on what: the user's own times? |
+| The curve | Tuned on rivals (5.27.0). Is the start still easy for the user? Zone 1's elites, mini bosses and boss are 14 times as strong as before |
+| A rival at the waystone | On Abomination a stronger rival can stand where every new run starts: F12's bot died 3,400 times in a row. A short truce after a start, or rivals moved away from it? |
+| Rivals in zone 10 on Abomination | The three of them, allied and twice as strong, killed F12's bot 62 times in 6.5 hours there; it never reached the dragon. As hard as wanted? |
 | Sand Wyrm | A first try beats it in 41% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
 | The music | Nobody has heard the 23 pieces: which ones to change? |
 | Heroes of the late bosses | Level 20 takes more than an hour for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |

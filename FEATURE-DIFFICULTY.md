@@ -13,6 +13,20 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-24 (5.27.0, done; the user: « make sure the rivals use the best strategies when they are in a zone. then fine tune the game to fit the curve »):
+  guards 0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5, 17.5 (were 0.05, 0.3, 0.4, 0.95, 3.5, 5.3, 5.7, 7.6, 10, 11.7).
+  - Before (5.25.0, 12 rivals): 10, 27, 20, 27, 92, 55, 138, 179, 163, 177 min, the dragon at 13.6-15.8 h.
+  - Method: 28 whole games, each its own guards spread around a guess, ln(minutes) fitted on ln(guard). Power of the guard in the minutes: 0.34, 0.23,
+    1.55, 1.61, 1.32, 1.40, 2.56, 1.85, 0.85, 1.54. Then 0.7, 1.3, 4.4, 3.7, 5.5, 10.5, 7, 7.5, 14, 16 on seeds 501-508: 30, 66, 74, 79, 156, 136, 169, 181,
+    238, 228 (dragon 19.6-22.7 h), then nudged by 15% at most.
+  - The exact version, new seeds 61-66, 18 rivals: 28, 48, 79, 98, 124, 137, 159, 173, 256, 318 min; 18 of 18 beat the dragon at 19.2-32.3 h, median 25.0;
+    deaths 0, 10, 6, 3, 4, 1, 2, 3, 0, 0. Rising every zone.
+  - Rivals on paper (`jn.botsMode=paper`, what the shipped game shows beyond 24 tiles) had never been measured on whole games: the dragon at 5-6 h, whatever the
+    guards. Tried: the formula times the guard's power (stuck in zone 3 for good: it never thinks itself strong enough); the simulator, as live (right); allies
+    anywhere in the zone (4 alliances an hour: slow; wandering at the prey's grounds: 17 an hour, the dragon at 7 h); allies within 30 tiles, one elite
+    for all, half a pack a minute, elites and mini bosses 2 times as long: 25, 52, 93, 52, 117, 194, 103, 83, 168,
+    81 min, the dragon at 14.9-17.1 h (7 games). Left: zones 4, 7, 8 and 10 too fast on paper; the median of a zone and the levels fit up to zone 6.
+  - `BalanceSim wins` measures the column `win` without the guards' pace (`AnimalType.guardPace`): with it, 0-1% from zone 3 on.
 - 2026-12-23 (5.4.38, done; the user: « You can do again the full fine tuning to make the pace fit the wanted curve »): guards 0.05, 0.3, 0.4, 0.95,
   3.5, 5.3, 5.7, 7.6, 10, 11.7 (zones 5-10 were 2.7, 3.0, 4.6, 5.1, 5.4, 5.4). 5.4.35's heroes (x9 in an hour) had cut the game to 15.2 h.
   The exact version, new seeds 41-52, 36 rivals: 28, 40, 84, 102, 131, 161, 160, 182, 286, 312 min; 36 of 36 beat the dragon at 20.8-30.0 h,

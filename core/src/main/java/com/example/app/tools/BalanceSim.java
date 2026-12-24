@@ -888,7 +888,7 @@ public final class BalanceSim {
             case "elitewindow" -> eliteWindow();
             case "probe" -> probe(rest[0]);
             case "luckcal" -> luckcal(rest);
-            case "wins" -> writeWins(Integer.parseInt(rest[0]), Integer.parseInt(rest[rest.length - 1]));
+            case "wins" -> withoutPace(() -> writeWins(Integer.parseInt(rest[0]), Integer.parseInt(rest[rest.length - 1])));
             case "steps" -> steps(Integer.parseInt(rest[0]) - 1, Integer.parseInt(rest[1]) - 1);
             case "reach" -> reach(Integer.parseInt(rest[0]) - 1, Arrays.copyOfRange(rest, 1, rest.length));
             default -> System.out.println("Unknown tool " + tool
@@ -1388,8 +1388,7 @@ public final class BalanceSim {
         List<AnimalType> all = new ArrayList<>(ladder);
         all.addAll(specials);
         writePacks(all);
-        // The win column of zones 3-10's guards with them: rival bots judge their odds on paper with it, and a stale one makes
-        // them wait in a zone for nothing
+        // The win column of zones 3-10's guards with them: it says how close the tune came
         writeWins(SANDBOX_ZONES + 1, Progression.ZONES);
         handTuning(true);
         System.out.println();
@@ -1439,7 +1438,7 @@ public final class BalanceSim {
 
     /**
      * wins <from> <to> (zones 1-10): measures how often the reference army wins the first fight with each mini boss and boss of
-     * these zones and writes it to creatures.csv (column win): rival bots judge their odds with it.
+     * these zones, before the pace of the game, and writes it to creatures.csv (column win).
      */
     private static void writeWins(int from, int to) throws Exception {
         handTuning(false);    // the bots add the hand tuning of a guard themselves (BotShaman.oddsAgainst)

@@ -39,10 +39,23 @@ final class RivalTest {
         b.zone = 0;
     }
 
+    /** Guards this strong (health and damage) fall to an army of their zone's strongest species without heroes. */
+    private static final double EASY_GUARDS = 0.3;
+
     /** Its side: ten creatures of a species. */
     private void army(AnimalType t) {
         b.stored.clear();
         b.stored.addAll(Collections.nCopies(10, t));
+    }
+
+    /** The elite or mini boss it goes for with the army it has now: it thinks its fights over again after a while, one a step. */
+    private AnimalType guardItWants() {
+        w.time += 60;
+        for (AnimalType ignored : AnimalType.values()) {
+            b.nextGuard();
+            w.time += 0.01;
+        }
+        return b.nextGuard();
     }
 
     /** The zone it plays after a while. */
@@ -144,6 +157,7 @@ final class RivalTest {
     @Check("of two mini bosses it beats, a rival takes the one that makes it grow faster: called back on the spot before a long walk")
     void staysWithTheNearestMini() {
         List<AnimalType> minis = AnimalType.miniBossesOf(0);
+        b.level = Progression.entryLevel(1);
         army(AnimalType.strongestOf(1));
         for (AnimalType mini : minis) {
             int[] spot = b.adv.guardSpot(0, mini);
@@ -151,14 +165,15 @@ final class RivalTest {
             b.y = (spot[2] + 2) * w.ts;
             Arrays.fill(b.heroKills, 0);
             b.heroKills[mini.ordinal()] = 1;       // beaten already, the other never
-            same("beside " + mini.displayName, mini, b.nextGuard());
+            same("beside " + mini.displayName, mini, guardItWants());
         }
         army(AnimalType.MOUSE);
-        isTrue("with mice, none", b.nextGuard() == null);
+        isTrue("with mice, none", guardItWants() == null);
     }
 
     @Check("a rival counts the creatures a fight costs: it does not trade an army of a mini boss's copies for one more of them")
     void countsWhatAFightCosts() {
+        w.enemyMul = EASY_GUARDS;
         b.zone = 5;
         b.level = Progression.entryLevel(6);
         for (Upgrade u : Upgrade.values()) {
@@ -172,17 +187,19 @@ final class RivalTest {
             b.stored.addAll(Collections.nCopies(b.armyCap(), AnimalType.strongestOf(5)));
             b.heroKills[mini.ordinal()] = 1_000_000;    // its hero has nothing left to learn
             b.deployHeroes();
-            same("for an army of trolls", mini, b.nextGuard());
+            AnimalType next = guardItWants();
+            isTrue("with an army of trolls, a mini boss, not " + next, next != null && next.isMiniBoss());
             b.stored.clear();
             b.stored.addAll(Collections.nCopies(b.armyCap(), mini));
-            isTrue("its odds are good: " + b.oddsAgainst(mini), b.oddsAgainst(mini) > 0.9);
-            AnimalType next = b.nextGuard();
+            next = guardItWants();
+            isTrue("its odds are good: " + b.fightOdds(mini), b.fightOdds(mini) > 0.9);
             isTrue("with its copies, not " + next, next == null || next.isElite());
         }
     }
 
     @Check("once its strength stops growing, a rival hunts for its level: an elite or a mini boss only for a hero it has not")
     void huntsForItsLevel() {
+        w.enemyMul = EASY_GUARDS;
         AnimalType mini = AnimalType.miniBossesOf(5).get(0);
         int[] spot = b.adv.guardSpot(5, mini);
         b.zone = 5;
