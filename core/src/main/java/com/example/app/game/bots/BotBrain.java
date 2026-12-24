@@ -536,7 +536,7 @@ public final class BotBrain {
         int foe = dip.huntTarget(b);
         Unit f = dip.shamanUnit(foe);
         if (f == null || f.distanceTo(u) >= w.ts * 40 || b.army.minions.isEmpty()
-                || b.power() < dip.power(foe) * 0.8 && f.distanceTo(u) >= w.ts * 4) {
+                || !dip.dares(b, foe) && f.distanceTo(u) >= w.ts * 4) {
             return false;
         }
         go(f.x, f.y, u.reach * 0.9, Act.ATTACK, dip.name(foe));

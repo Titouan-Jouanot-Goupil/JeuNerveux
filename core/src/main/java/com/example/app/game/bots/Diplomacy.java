@@ -80,6 +80,8 @@ public final class Diplomacy {
     /** A bot's offer of alliance to the player, waiting for an answer in the talk panel (until then). */
     private final double[] offerUntil = new double[TEAMS];
     private double decideTimer;
+    /** How the rivals of this save treat the player and each other. */
+    public Difficulty difficulty = Difficulty.NORMAL;
 
     public Diplomacy(World w) {
         this.w = w;
@@ -154,6 +156,21 @@ public final class Diplomacy {
 
     public boolean hostile(int a, int b) {
         return valid(a, b) && !allied(a, b) && (hostileUntil[a][b] > w.time || grudge[a][b] || grudge[b][a]);
+    }
+
+    /** Side a may start a fight with side b, or go on with one: on Easy no rival with the player, on Hard no rival with another. */
+    private boolean mayAttack(int a, int b) {
+        return a == Unit.TEAM_PLAYER || (b == Unit.TEAM_PLAYER ? difficulty != Difficulty.EASY : !difficulty.rivalsUnited());
+    }
+
+    /** Rival b goes for the shaman of that side: it has creatures, and about its foe's power (on Abomination, whatever the player's). */
+    boolean dares(BotShaman b, int foe) {
+        return b.armySize() > 0 && (sworn(foe) || b.power() >= power(foe) * 0.8);
+    }
+
+    /** That side is the player and every rival is his enemy for good. */
+    private boolean sworn(int side) {
+        return side == Unit.TEAM_PLAYER && difficulty == Difficulty.ABOMINATION;
     }
 
     public boolean grudge(int a, int b) {
@@ -319,7 +336,7 @@ public final class Diplomacy {
 
     /** A unit of side `attacker` hit a unit of side `victim`: both fight on for a while (allies forgive a stray hit). */
     public void onAttack(int attacker, int victim) {
-        if (!valid(attacker, victim) || allied(attacker, victim) || truceUntil[attacker][victim] > w.time) {
+        if (!valid(attacker, victim) || allied(attacker, victim) || truceUntil[attacker][victim] > w.time || !mayAttack(attacker, victim)) {
             return;
         }
         boolean was = hostile(attacker, victim);
@@ -332,6 +349,9 @@ public final class Diplomacy {
 
     /** Side `attacker` starts a fight with `victim` (a decision, or a first hit). */
     private void declareAttack(int attacker, int victim, String line) {
+        if (!mayAttack(attacker, victim)) {
+            return;
+        }
         BotShaman a = w.botOfTeam(attacker);
         if (a != null && line != null) {
             a.say(line);
@@ -350,7 +370,7 @@ public final class Diplomacy {
         refuseUntil[victim][attacker] = w.time + AVOID_SECONDS;
         offerUntil[victim] = 0;
         BotShaman v = w.botOfTeam(victim);
-        if (v == null || v.dead) {
+        if (v == null || v.dead || sworn(attacker)) {
             return;
         }
         switch (v.personality) {
@@ -359,7 +379,7 @@ public final class Diplomacy {
                 v.say("Leave me alone!");
             }
             case VENGEFUL -> {
-                if (!grudge[victim][attacker]) {
+                if (!grudge[victim][attacker] && mayAttack(victim, attacker)) {
                     grudge[victim][attacker] = true;
                     v.say("You will pay for this!");
                     System.out.printf("[BOT] %s holds a grudge against %s%n", v.name, name(attacker));
@@ -562,7 +582,7 @@ public final class Diplomacy {
                 continue;
             }
             for (int x = 0; x < TEAMS; x++) {
-                if (x != t && x != f && ownWar(f, x) && !allied(t, x) && side(x)) {
+                if (x != t && x != f && ownWar(f, x) && !allied(t, x) && side(x) && mayAttack(t, x)) {
                     setHostile(t, x, SHARED_SECONDS);
                 }
             }
@@ -588,9 +608,19 @@ public final class Diplomacy {
     /** What bot b does about each side close to it, by its personality. */
     private void decide(BotShaman b) {
         int t = b.team;
+        if (sworn(Unit.TEAM_PLAYER)) {
+            huntThePlayer(b);
+        }
         double mine = power(t);
         for (int o = 0; o < TEAMS; o++) {
             if (o == t || !side(o) || power(o) <= 0 || tilesBetween(t, o) > ENCOUNTER_TILES) {
+                continue;
+            }
+            if (difficulty.rivalsUnited() && o != Unit.TEAM_PLAYER) {
+                if (!allied(t, o)) {
+                    ally(t, o, ALLIANCE_SECONDS);
+                }
+                allyUntil[t][o] = allyUntil[o][t] = w.time + ALLIANCE_SECONDS;      // together, it goes on without a word
                 continue;
             }
             // Gold talks at any time: a rich bot at war hires a mercenary close by, or outbids its employer
@@ -609,13 +639,24 @@ public final class Diplomacy {
                 }
                 case MERCENARY -> {
                     nextMove[t][o] = w.time + 120;
-                    if (employer(t) < 0 && o == Unit.TEAM_PLAYER) {
+                    if (employer(t) < 0 && o == Unit.TEAM_PLAYER && !difficulty.rivalsUnited()) {
                         b.say("Need a sword? " + hirePrice(b) + " gold.");
                     }
                 }
                 case VENGEFUL -> nextMove[t][o] = w.time + 60;
             }
         }
+    }
+
+    /** Abomination: he is its enemy everywhere, and seen by it, its prey. */
+    private void huntThePlayer(BotShaman b) {
+        int t = b.team, him = Unit.TEAM_PLAYER;
+        boolean seen = armed(b) && tilesBetween(t, him) <= ENCOUNTER_TILES;
+        if (seen && nextMove[t][him] <= w.time) {
+            nextMove[t][him] = w.time + 240;
+            declareAttack(t, him, "There you are!");
+        }
+        setHostile(t, him, seen ? ATTACK_SECONDS : 2 * DECIDE_SECONDS);
     }
 
     /** A shaman with no army starts no fight: a level-1 duel only throws away both starts. */
@@ -648,7 +689,7 @@ public final class Diplomacy {
         int t = b.team;
         BotShaman ob = w.botOfTeam(o);
         boolean neutral = !allied(t, o) && !hostile(t, o);
-        if (armed(b) && neutral && challenged[t] < 0 && level(o) >= b.level && (ob == null || ob.personality != Personality.KIND)
+        if (armed(b) && neutral && mayAttack(t, o) && challenged[t] < 0 && level(o) >= b.level && (ob == null || ob.personality != Personality.KIND)
                 && mine >= theirs * 0.7 && Math.random() < 0.5) {
             nextMove[t][o] = w.time + 180;
             challenged[t] = o;
@@ -697,6 +738,9 @@ public final class Diplomacy {
             return;
         }
         if (o == Unit.TEAM_PLAYER) {
+            if (difficulty.rivalsUnited()) {
+                return;
+            }
             offerUntil[b.team] = w.time + 30;
             b.say(line + " [" + w.host.input.name(Action.TALK) + "]");
             System.out.printf("[BOT] %s offers the player an alliance%n", b.name);
@@ -716,6 +760,9 @@ public final class Diplomacy {
     /** Whether bot b accepts an alliance with side o. */
     public boolean accepts(BotShaman b, int o) {
         int t = b.team;
+        if (o == Unit.TEAM_PLAYER && difficulty != Difficulty.NORMAL) {
+            return difficulty == Difficulty.EASY;
+        }
         if (hostile(t, o) || refuseUntil[t][o] > w.time || avoids(t, o)) {
             return false;
         }
@@ -762,6 +809,9 @@ public final class Diplomacy {
             };
         }
         refuseUntil[t][Unit.TEAM_PLAYER] = Math.max(refuseUntil[t][Unit.TEAM_PLAYER], w.time + 30);
+        if (difficulty.rivalsUnited()) {
+            return "We stand together, against you.";
+        }
         return switch (b.personality) {
             case MERCENARY -> "I don't do favours. Hire me.";
             case KIND -> "Stay away from me!";
@@ -784,6 +834,9 @@ public final class Diplomacy {
         int t = b.team;
         if (b.personality != Personality.MERCENARY) {
             return "I'm not for sale.";
+        }
+        if (difficulty.rivalsUnited()) {
+            return "Not to you. Not for any price.";
         }
         BotShaman tb = target >= 0 ? w.botOfTeam(target) : null;
         if (target >= 0 && (tb == null || tb.dead || target == t)) {
@@ -895,16 +948,13 @@ public final class Diplomacy {
         if (job >= 0 && hostile(t, job) && power(job) > 0) {
             return job;     // a contract: hunted across the whole map
         }
-        if (b.personality == Personality.KIND) {
-            return -1;
-        }
         for (int o = 0; o < TEAMS; o++) {
-            if (o == t || !side(o) || !hostile(t, o) || power(o) <= 0) {
+            if (o == t || !side(o) || !hostile(t, o) || power(o) <= 0 || b.personality == Personality.KIND && !sworn(o)) {
                 continue;
             }
             // Self-defence fights only last while the enemy is close; grudges and declared attacks go further
             boolean chase = grudge[t][o] || hostileUntil[t][o] - w.time > DEFEND_SECONDS;
-            if (b.armySize() == 0 || b.power() < power(o) * 0.8) {
+            if (!dares(b, o)) {
                 // With no army, or much weaker, it does not go after its enemy (it rebuilds first; it still defends itself
                 // close by): a vengeful bot chased its foe alone for 20 minutes, beaten back again and again
                 chase = false;

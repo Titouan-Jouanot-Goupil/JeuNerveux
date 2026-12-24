@@ -5,7 +5,7 @@
 //   gradlew gameJar    JeuNerveux-<version>.jar at the root (Windows, Linux, macOS; Java 21), ignored by git
 
 group = 'com.example.app'
-version = '5.20.0'
+version = '5.21.0'
 
 // Port to every platform: the rules are the core module (core/build.gradle compiles them with Java's base module only,
 // so a rule that uses Swing, AWT or a desktop class fails the build). checkCore compiles them alone; desktop-gdx's gameJar

@@ -708,3 +708,5 @@
   times). They lose 40-60 creatures on Rabbits meanwhile.
 - 5.20.0 (issue #53): allies in the same zone share every kill. 18 live rivals, about 35 alliances and hires a game of 108 minutes: zones 2 / 3 / 4 at
   19 / 46 / 72 minutes (26 / 64 / 108), 12 of 18 in zone 5 by 100.
+- 5.21.0 (issue #52): Difficulty. Hard, Traitor + Honorable + Mercenary, 18 live rivals: zones 2 / 3 at 15 / 34 minutes (Normal: 30 / over 50);
+  Abomination, Kind + Honorable + Vengeful: 18 / 34. The bench's player stands in zone 10: `-Djn.autopilot.zone=1` to have it met.

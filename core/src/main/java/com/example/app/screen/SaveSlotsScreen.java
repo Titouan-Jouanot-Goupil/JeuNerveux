@@ -7,6 +7,7 @@ import com.example.app.core.Ui;
 import com.example.app.game.RunStats;
 import com.example.app.game.SaveData;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Difficulty;
 import com.example.app.game.bots.Personality;
 import com.example.app.world.WorldBuilder;
 import com.example.app.world.WorldInfo;
@@ -41,6 +42,9 @@ public class SaveSlotsScreen implements Screen {
     /** Slot of the new game whose rival personalities are being chosen (0 = none), and the choice. */
     private int picking;
     private final boolean[] chosen = new boolean[Personality.values().length];
+    /** The difficulty of the new game, chosen first; then its rivals. */
+    private Difficulty difficulty = Difficulty.NORMAL;
+    private boolean difficultyChosen;
     /** Furthest zone a rival may first appear in (1 = all start with you, up to 9). */
     private int maxStartZone = BotShaman.DEFAULT_MAX_START_ZONE;
     /** Full reality: rivals are always live units, even far from you (heavier for the PC). */
@@ -86,7 +90,9 @@ public class SaveSlotsScreen implements Screen {
         if (confirmDelete > 0) {
             drawConfirm(g);
         }
-        if (picking > 0) {
+        if (picking > 0 && !difficultyChosen) {
+            drawDifficulties(g);
+        } else if (picking > 0) {
             drawPicker(g);
         }
     }
@@ -111,17 +117,19 @@ public class SaveSlotsScreen implements Screen {
         }
 
         int zones = world != null ? world.zones : WorldBuilder.BIOME_NAMES.length;
-        String title = s.name + (s.cycle > 0 ? "   Cycle " + (s.cycle + 1) : "");
+        int dw = 78, textW = bx - dw - 16 - tx;     // the lines stop before the Delete button
+        String title = s.name + "   " + Difficulty.of(s.bots).displayName + (s.cycle > 0 ? "   Cycle " + (s.cycle + 1) : "");
         Ui.text(g, title, tx, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
         if (s.run != null) {
-            Ui.text(g, "Run in progress: level " + s.run.level, tx + 190, y + 22, TextStyle.SMALL_BOLD, Ui.GOLD);
+            int after = Math.max(190, g.stringWidth(TextStyle.BODY_BOLD, title) + 16);
+            Ui.text(g, Ui.fit(g, "Run in progress: level " + s.run.level, TextStyle.SMALL_BOLD, textW - after), tx + after, y + 22,
+                    TextStyle.SMALL_BOLD, Ui.GOLD);
         }
         int furthest = s.furthestZone(zones);
         String line2 = "Zone " + (furthest + 1) + ": " + zoneName(s, furthest)
                 + "   Bosses " + s.bossesDefeated() + "/" + zones
                 + "   Species " + s.discoveredCount()
                 + "   Essence " + s.essence;
-        int dw = 78, textW = bx - dw - 16 - tx;     // the lines stop before the Delete button
         Ui.text(g, Ui.fit(g, line2, TextStyle.SMALL, textW), tx, y + 40, TextStyle.SMALL, Ui.TEXT);
         String line3 = "Played " + RunStats.formatDuration(s.playTime) + "   Runs " + s.runs
                 + (s.lastPlayed > 0 ? "   Last played " + DATE.format(new Date(s.lastPlayed)) : "");
@@ -148,12 +156,55 @@ public class SaveSlotsScreen implements Screen {
         return z < names.length ? names[z] : "???";
     }
 
-    /** New game: pick the rival shamans (bot shamans) of this save, 0 to 5, one per personality. */
+    private static final int CHOICE_W = 640, CHOICE_H = 62;
+
+    /** New game, first step: the goal, and how its rivals behave. */
+    private void drawDifficulties(Gfx g) {
+        var all = Difficulty.values();
+        int w = app.screenWidth, h = app.screenHeight;
+        Ui.dim(g, w, h, 150);
+        int ph = 112 + all.length * CHOICE_H + 72, px = (w - CHOICE_W) / 2, py = (h - ph) / 2;
+        Ui.panel(g, px, py, CHOICE_W, ph);
+        Ui.textCentered(g, "Difficulty", w / 2, py + 36, TextStyle.H2, Ui.GOLD);
+        Ui.textCenteredFit(g, "The goal: beat the Ember Dragon, at the end of the last zone, before your rivals do.", w / 2, py + 66,
+                CHOICE_W - 24, TextStyle.SMALL, Ui.TEXT);
+        int y = py + 96;
+        for (Difficulty d : all) {
+            drawChoice(g, px, y, d.displayName, d.description, d.color, d == difficulty, () -> difficulty = d);
+            y += CHOICE_H;
+        }
+        int bw = 150, bh = 38, by = py + ph - 52;
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, () -> picking = 0);
+        Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Next", true, () -> difficultyChosen = true);
+    }
+
+    /** A line to choose: its name, what it means on up to two lines, and its button. */
+    private void drawChoice(Gfx g, int px, int y, String name, String description, Rgb color, boolean on, Runnable choose) {
+        g.setColor(on ? Rgb.of(54, 62, 84, 240) : ROW_EMPTY);
+        g.fillRoundRect(px + 16, y, CHOICE_W - 32, CHOICE_H - 6, 8, 8);
+        g.setColor(color);
+        g.fillRoundRect(px + 24, y + 10, 8, CHOICE_H - 26, 4, 4);
+        Ui.text(g, name, px + 42, y + 20, TextStyle.BODY_BOLD, on ? color : Ui.MUTED);
+        g.setFont(TextStyle.SMALL);
+        String line = "", rest = "";
+        for (String word : description.split(" ")) {
+            if (rest.isEmpty() && g.stringWidth(line + " " + word) < CHOICE_W - 190) {
+                line = line.isEmpty() ? word : line + " " + word;
+            } else {
+                rest = rest.isEmpty() ? word : rest + " " + word;
+            }
+        }
+        Ui.text(g, line, px + 42, y + 37, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
+        Ui.text(g, Ui.fit(g, rest, TextStyle.SMALL, CHOICE_W - 190), px + 42, y + 51, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
+        Ui.button(g, app.keyH, px + CHOICE_W - 128, y + 12, 100, CHOICE_H - 30, on ? "Chosen" : "Choose", true, choose);
+    }
+
+    /** New game, second step: pick the rival shamans (bot shamans) of this save, 0 to 5, one per personality. */
     private void drawPicker(Gfx g) {
         var all = Personality.values();
         int w = app.screenWidth, h = app.screenHeight;
         Ui.dim(g, w, h, 150);
-        int rowH = 62, pw = 640, ph = 120 + all.length * rowH + 144, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
+        int pw = CHOICE_W, ph = 120 + all.length * CHOICE_H + 144, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
         Ui.panel(g, px, py, pw, ph);
         Ui.textCentered(g, "Your rivals", w / 2, py + 36, TextStyle.H2, Ui.GOLD);
         Ui.textCenteredFit(g, "Rival shamans share this world: choose as many as you like, one per personality.", w / 2, py + 60,
@@ -166,26 +217,9 @@ public class SaveSlotsScreen implements Screen {
         for (int i = 0; i < all.length; i++) {
             var p = all[i];
             boolean on = chosen[i];
-            g.setColor(on ? Rgb.of(54, 62, 84, 240) : ROW_EMPTY);
-            g.fillRoundRect(px + 16, y, pw - 32, rowH - 6, 8, 8);
-            g.setColor(p.color);
-            g.fillRoundRect(px + 24, y + 10, 8, rowH - 26, 4, 4);
-            Ui.text(g, p.displayName, px + 42, y + 20, TextStyle.BODY_BOLD, on ? p.color : Ui.MUTED);
-            // The description on up to two lines
-            g.setFont(TextStyle.SMALL);
-            String line = "", rest = "";
-            for (String word : p.description.split(" ")) {
-                if (rest.isEmpty() && g.stringWidth(line + " " + word) < pw - 190) {
-                    line = line.isEmpty() ? word : line + " " + word;
-                } else {
-                    rest = rest.isEmpty() ? word : rest + " " + word;
-                }
-            }
-            Ui.text(g, line, px + 42, y + 37, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
-            Ui.text(g, Ui.fit(g, rest, TextStyle.SMALL, pw - 190), px + 42, y + 51, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
             int rival = i;
-            Ui.button(g, app.keyH, px + pw - 128, y + 12, 100, rowH - 30, on ? "Chosen" : "Choose", true, () -> chosen[rival] = !on);
-            y += rowH;
+            drawChoice(g, px, y, p.displayName, p.description, p.color, on, () -> chosen[rival] = !on);
+            y += CHOICE_H;
         }
         Ui.textCentered(g, count == 0 ? "No rivals: you play alone"
                 : count + (count == 1 ? " rival" : " rivals"), w / 2, y + 16, TextStyle.SMALL_BOLD, count > 0 ? Ui.GOLD : Ui.MUTED);
@@ -200,13 +234,15 @@ public class SaveSlotsScreen implements Screen {
         Ui.button(g, app.keyH, w / 2 - 250, ry + 38, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
                 : "Rivals far from you: played on paper (light)", true, () -> alwaysReal = !alwaysReal);
         int bw = 150, bh = 38, by = py + ph - 52;
-        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, () -> picking = 0);
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, () -> difficultyChosen = false);
         Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Start", true, this::startGame);
     }
 
-    /** A new game, first its rival shamans: 3 random personalities preselected (0 to 5 can be chosen). */
+    /** A new game, first its difficulty and its rivals: Normal, 3 random personalities preselected (0 to 5 can be chosen). */
     private void pickRivals(int slot) {
         picking = slot;
+        difficulty = Difficulty.NORMAL;
+        difficultyChosen = false;
         Arrays.fill(chosen, false);
         maxStartZone = BotShaman.DEFAULT_MAX_START_ZONE;
         alwaysReal = false;
@@ -220,7 +256,7 @@ public class SaveSlotsScreen implements Screen {
         }
     }
 
-    /** The new save with the rivals chosen, then its first run. */
+    /** The new save with the difficulty and the rivals chosen, then its first run. */
     private void startGame() {
         Personality[] all = Personality.values();
         StringBuilder names = new StringBuilder();
@@ -236,6 +272,7 @@ public class SaveSlotsScreen implements Screen {
         s.bots.setProperty("bots.count", String.valueOf(count));
         s.bots.setProperty("bots.maxStartZone", String.valueOf(maxStartZone));
         s.bots.setProperty("bots.alwaysReal", String.valueOf(alwaysReal));
+        difficulty.choose(s.bots);
         s.save();
         picking = 0;
         app.startAdventure();

@@ -93,6 +93,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M212 | v5.18.0 | Heroes gain the same strength at every level; twice the kills for a regular species | Done |
 | M213 | v5.19.0 | Rivals go on as soon as they can, and call bosses back as the player does | Done |
 | M214 | v5.20.0 | Allies in the same zone share every kill | Done |
+| M215 | v5.21.0 | Four difficulties: Easy, Normal, Hard, Abomination | Done |
+
+## M215 — v5.21.0: four difficulties (#52)
+
+Chosen first when a new game is made, each with its explanation, under the goal: "beat the Ember Dragon, at the end of the last zone,
+before your rivals do". The save list shows it.
+
+- **Easy:** rivals never attack you and always accept an alliance. Hit, they defend themselves and leave it there.
+- **Normal:** the settings of before; every older save is Normal.
+- **Hard:** no rival allies with you or can be hired. They never fight each other and ally whenever they meet.
+- **Abomination:** as Hard, and every rival is your enemy for good: one that has creatures and sees you comes to kill you, however weak it is.
+
+Minutes until half of 18 live rivals are in zones 2 and 3: Hard 15 and 34 (Traitor, Honorable, Mercenary; the same three on Normal: 30, and
+more than 50); Abomination 18 and 34. The user's game: zone 3 at 34.
+
+Checked: 131 rule tests, 6 of them new (`DifficultyTest`, all six fail with every save forced to Normal). The three screens looked at. Six
+games of about 18 minutes with a player that cannot die standing in zone 1: attacked 502 times on Abomination, never on Easy. Not tried: a
+whole game by hand on any of them.
 
 ## M214 — v5.20.0: allies share every kill (#53)
 

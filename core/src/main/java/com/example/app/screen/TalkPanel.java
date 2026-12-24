@@ -80,11 +80,11 @@ public final class TalkPanel {
             Ui.textCentered(g, "\"" + reply + "\"", sw / 2, py + 161, TextStyle.BODY_BOLD, b.color);
         }
 
-        boolean allied = dip.allied(b.team, Unit.TEAM_PLAYER);
+        boolean allied = dip.allied(b.team, Unit.TEAM_PLAYER), may = !dip.difficulty.rivalsUnited();
         int bw = (pw - 52) / 2, bh = 40, x1 = px + 20, x2 = px + 32 + bw, y = py + 194;
         String ally = dip.offersAlliance(b.team) ? "Accept the alliance" : "Offer an alliance";
-        Ui.button(g, app.keyH, x1, y, bw, bh, ally, !allied, () -> say(b, dip.playerOffersAlliance(b)));
-        boolean merc = b.personality == Personality.MERCENARY;
+        Ui.button(g, app.keyH, x1, y, bw, bh, ally, !allied && may, () -> say(b, dip.playerOffersAlliance(b)));
+        boolean merc = b.personality == Personality.MERCENARY && may;
         String hire = merc ? "Hire (" + Diplomacy.hirePrice(b) + " gold)" : "Hire";
         Ui.button(g, app.keyH, x2, y, bw, bh, hire, merc
                 && dip.employer(b.team) != Unit.TEAM_PLAYER, () -> say(b, dip.playerHires(b, job)));
@@ -110,7 +110,8 @@ public final class TalkPanel {
         }
         y += bh + 10;
         if (Shown.is("show.talk_hint", w)) {
-            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Allies for 5 minutes: in the same zone, every kill counts for both. A challenge starts at once.",
+            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + (may ? "   Allies for 5 minutes: in the same zone, every kill counts for both."
+                            : "   " + dip.difficulty.displayName + ": rivals never ally with you.") + " A challenge starts at once.",
                     sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
         }
         Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);

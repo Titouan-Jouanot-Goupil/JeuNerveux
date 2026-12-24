@@ -398,6 +398,18 @@ everyone.
 - **First place:** zone 1 at level 1, or one time in two (never a Traitor) a later zone, up to the one chosen with the save, with
   the ranks, the heroes and a full army of the zone before.
 
+**Difficulty** (`bots/Difficulty`), chosen with the save; no creature is stronger for it. The goal is the same: the Ember Dragon, before the
+rivals.
+
+| Difficulty | You | Between them |
+|---|---|---|
+| Easy | Never attacked, not even by a Traitor ally; hit, they only defend themselves. Any of them accepts an alliance, always | By personality |
+| Normal | By personality | By personality |
+| Hard | No alliance, no Mercenary to hire; they attack by personality | Never a fight; allied whenever two meet (20 tiles), as long as they stay together and 5 minutes more |
+| Abomination | Hostile everywhere; one with creatures that sees you (20 tiles) comes to kill you, however strong you are | As Hard |
+
+By personality:
+
 | Personality | Attacks | Alliances |
 |---|---|---|
 | Kind | Never; flees and avoids its attacker for 4 minutes | Offers to anyone, accepts unless it avoids you |

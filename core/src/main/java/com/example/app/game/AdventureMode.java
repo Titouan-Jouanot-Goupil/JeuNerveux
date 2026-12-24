@@ -5,6 +5,7 @@ import com.example.app.core.DevSeed;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Difficulty;
 import com.example.app.game.bots.Personality;
 import com.example.app.world.WorldInfo;
 import com.example.app.world.WorldStore;
@@ -498,6 +499,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private void initBots(SaveData save) {
         w.bots.clear();
         botsAlwaysReal = Boolean.parseBoolean(save.bots.getProperty("bots.alwaysReal", "false").trim());
+        w.diplomacy.difficulty = Difficulty.of(save.bots);
         if (!DebugFlags.bots) {
             return;
         }
