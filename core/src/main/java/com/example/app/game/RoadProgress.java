@@ -83,13 +83,16 @@ final class RoadProgress {
         return new int[]{cols[i], rows[i]};
     }
 
-    /** The tile {col, row} at progress p of a zone's road, or the last one before it at least `tiles` away from `from` (null: from nothing). */
+    /**
+     * The tile {col, row} at progress p of a zone's road, or the last one before it at least `tiles` away from `from` (null: from
+     * nothing), never past it: a rival sent to hunt behind a boss walked by its lair again and again.
+     */
     int[] pointAwayFrom(int[] from, double tiles, int zone, double p) {
         int[] at = point(zone, p);
         if (at == null || from == null) {
             return at;
         }
-        int i = index(zone, at[0], at[1]);
+        int i = Math.min(index(zone, at[0], at[1]), index(zone, from[0], from[1]));
         while (i > first[zone] && Math.hypot(cols[i] - from[0], rows[i] - from[1]) < tiles) {
             i--;
         }

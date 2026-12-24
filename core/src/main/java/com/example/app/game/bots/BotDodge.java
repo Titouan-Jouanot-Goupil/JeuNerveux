@@ -1,12 +1,13 @@
 package com.example.app.game.bots;
 
+import com.example.app.game.Behaviors;
 import com.example.app.game.Projectile;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
 import java.util.ArrayList;
 
-/** A live rival's shaman steps out of the way of shots. */
+/** A live rival's shaman steps out of the way of shots, and dashes through the charges it cannot outrun. */
 final class BotDodge {
 
     private final BotShaman b;
@@ -65,6 +66,41 @@ final class BotDodge {
         u.moveX = bestX;
         u.moveY = bestY;
         u.moveSpeedMul = Math.max(1, u.moveSpeedMul);
+    }
+
+    /** It dashes this long before a blow hits (s), and only for a hit that takes this share of its health. */
+    private static final double BLOW_NEAR = 0.1, BLOW_HURTS = 0.1;
+    private final ArrayList<Unit> chargers = new ArrayList<>();
+
+    /** The creature whose charge or blast is about to hit its shaman hard, null when none is: a charge goes on until it hits, only a dash is safe. */
+    Unit blowArriving(World w, Unit u) {
+        w.grid.queryIn(u.x, u.y, w.ts * 4, w.hostileMask(b.team), chargers);
+        for (Unit c : chargers) {
+            double left = c.distanceTo(u) - c.reach - c.radius - u.radius, speed = c.effectiveSpeed() * Behaviors.DASH_SPEED;
+            boolean charge = c.charging && c.target == u && left < speed * BLOW_NEAR;
+            if (!c.dead && (charge || c.fuse >= 0 && c.fuse < BLOW_NEAR && inBlast(w, u, c))
+                    && c.effectiveDamage() * (charge ? Behaviors.DASH_DMG : 1) > u.hp * BLOW_HURTS) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** The blast of c, whose fuse burns, will hit its shaman where it stands. */
+    private static boolean inBlast(World w, Unit u, Unit c) {
+        return c.distanceTo(u) < w.ts * (Behaviors.BLAST_TILES + 0.3) + c.radius + u.radius;
+    }
+
+    /** Beside a creature whose fuse burns (it stands still meanwhile), its shaman walks away from it. */
+    void leaveBlast(World w, Unit u) {
+        w.grid.queryIn(u.x, u.y, w.ts * 4, w.hostileMask(b.team), chargers);
+        for (Unit c : chargers) {
+            if (!c.dead && c.fuse >= 0 && inBlast(w, u, c)) {
+                u.moveToward(u.x * 2 - c.x, u.y * 2 - c.y);
+                u.moveSpeedMul = Math.max(1, u.moveSpeedMul);
+                return;
+            }
+        }
     }
 
     /** Damage of the shots that would hit its shaman moving at (vx, vy) over the next DODGE_HORIZON seconds. */

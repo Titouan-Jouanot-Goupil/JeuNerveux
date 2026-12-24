@@ -100,6 +100,36 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M219 | v5.23.2 | Rivals neither hunt nor walk beside a boss that would beat them | Done |
 | M220 | v5.24.0 | Rivals farm the mini boss that makes them grow the fastest | Done |
 | M221 | v5.24.1 | Fix: rivals compare hunting, elites and mini bosses, what a fight costs counted | Done |
+| M222 | v5.25.0 | Rivals play each zone at their best: no pointless boss fight, blows dashed through, allies counted | Done |
+
+## M222 — v5.25.0: rivals play each zone at their best
+
+The user: "make sure the rivals use the best strategies when they are in a zone".
+
+Measured zone by zone with one rival alone, which hides nothing behind an ally (8 whole games of 5.24.1), then each weak spot in turn.
+
+- **Boss fights nobody chose.** Alone, a rival fought zone 8's boss 227 times for 8 wins, at odds under 10%: the lair stands on the road, and the
+  hunting grounds were behind it. The grounds are now on the near side, roads and long paths go around a lair, and a rival pulls back from a boss
+  that would beat it even in the middle of another fight.
+- **The boss from 60% odds** (45% after 20 minutes without growing): the simulator is too hopeful there. Alone, the bosses of zones 4 and 5 fell
+  after 12 fights instead of 41, zone 5 done after 4.7 hours instead of 5.
+- **Allies beside it count** in its odds (30 tiles).
+- **Hard blows:** it dashes through a charge or a blast about to hit it hard, walks out of a burning fuse, and stands further from a foe that
+  hits hard. Alone, 6 deaths in zone 2 instead of 12 in 4 games; none in 4.4 hours of zone 8, 12 in 6.4 hours before.
+- A path through a lair no longer holds a rival between "going to its camp" and "avoiding" (an hour, once).
+- **What is left is numbers:** in zone 8 half the experience comes from Crystal Golems, a quarter from elites. Three ways of weighing a level earn
+  the same 2.0e23 an hour: a late zone lasts as long as the level its boss asks.
+
+| Minutes in zone, 4 whole games | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|
+| 5.24.1 | 10 | 26 | 27 | 29 | 81 | 91 | 121 |
+| Now | 10 | 27 | 20 | 27 | 92 | 55 | 138 |
+
+- Three rivals who share kills reach zone 7 after 3.9 hours instead of 4.4. Zones 8 to 10 were still being played when this was written: the next
+  milestone, which tunes the balance, starts from those games.
+
+Checked: `gradlew check` (154 tests); seven new rules in RivalDangerTest and one in RivalTest, each failing without its rule; no error in the games.
+Not checked: played by hand; Hard, Easy and Abomination; Traitor and Mercenary rivals.
 
 ## M221 — v5.24.1: not only mini bosses make a rival grow
 

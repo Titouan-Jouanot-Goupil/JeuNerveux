@@ -115,8 +115,9 @@ public final class BotShaman {
     public final double[] abilityCooldown = new double[Abilities.COUNT];
     /** Its dash, the player's rule: a 0.2 s burst at 3.2 times the speed, unhurt while it lasts. */
     public double dashTimer, dashCooldown;
-    /** Creatures tamed and lost while live (test logs of the autopilot). */
+    /** Creatures tamed and lost while live, and all the experience earned (test logs of the autopilot). */
     public int dbgTamed, dbgLost;
+    private double dbgXp;
     public final BotBrain brain;
     /** Seconds in its current zone, and the paper clocks. */
     public double zoneTime;
@@ -517,6 +518,34 @@ public final class BotShaman {
         return usesSim(foe) ? simOdds(foe) : oddsAgainst(foe);
     }
 
+    /** An ally this close (tiles) comes along: it counts in the odds, and the ally counts it in its own. */
+    static final double BESIDE_TILES = 30;
+
+    /** The allied sides whose shaman stands close enough to fight at its side, as a bit mask. */
+    private int alliesBeside() {
+        int mask = 0;
+        for (int o = 0; o < Diplomacy.TEAMS; o++) {
+            Unit s = o == team || !w.diplomacy.allied(team, o) ? null : w.diplomacy.shamanUnit(o);
+            mask |= s != null && s.distanceTo(unit) < w.ts * BESIDE_TILES ? 1 << o : 0;
+        }
+        return mask;
+    }
+
+    /** A side as it stands: its shaman first, then its creatures and heroes alive, with the health they have. */
+    private static void addSide(List<Brawl.Fighter> side, Unit shaman, Army army) {
+        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.hp), shaman.dmg, shaman.atkInterval));
+        for (Unit m : army.minions) {
+            if (!m.dead) {
+                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp), m.dmg, m.atkInterval));
+            }
+        }
+        for (Unit h : army.heroes) {
+            if (!h.dead) {
+                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
+            }
+        }
+    }
+
     /**
      * BalanceSim's win chance (the debug panel's, with the sim's luck) of its side as it is now, its shaman, creatures and
      * heroes alive with the health they have, against the guard and the escort it spawns with (3 for a boss, 2 for a mini
@@ -525,10 +554,11 @@ public final class BotShaman {
      * hurt army fights as one (at full health the same fights predicted 39 / 51% were won 22 / 42%), so it heals first.
      */
     private double simOdds(AnimalType foe) {
-        int i = foe.ordinal();
+        int i = foe.ordinal(), allies = alliesBeside();
         long key = (((long) level * 64 + army.minions.size()) * 16 + army.heroes.stream().filter(h -> !h.dead).count()) * 16
                 + rank(Upgrade.WAR_CRY) * 4L + rank(Upgrade.SPIRIT_BOLT);
-        // Its armor and staff (zone and level of each)
+        // Who stands beside it, its armor and staff (zone and level of each)
+        key = key * 256 + allies;
         key = key * 53361 + ((equipment.armorZone + 1) * 21L + equipment.armorLevel) * 231 + (equipment.staffZone + 1) * 21L
                 + equipment.staffLevel;
         boolean known = simOddsAt[i] > 0, fresh = known && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY;
@@ -539,15 +569,10 @@ public final class BotShaman {
         }
         lastSimAt = w.time;
         List<Brawl.Fighter> side = new ArrayList<>();
-        side.add(new Brawl.Fighter(null, false, Math.max(1, unit.hp), unit.dmg, unit.atkInterval));
-        for (Unit m : army.minions) {
-            if (!m.dead) {
-                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp), m.dmg, m.atkInterval));
-            }
-        }
-        for (Unit h : army.heroes) {
-            if (!h.dead) {
-                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
+        addSide(side, unit, army);
+        for (int o = 0; o < Diplomacy.TEAMS; o++) {
+            if ((allies & 1 << o) != 0) {
+                addSide(side, w.diplomacy.shamanUnit(o), o == Unit.TEAM_PLAYER ? w.army : w.botOfTeam(o).army);
             }
         }
         int escorts = foe.isZoneBoss() ? 3 : foe.isElite() ? 0 : 2;
@@ -644,7 +669,7 @@ public final class BotShaman {
         double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
         luckRatio = power() / ref;
         luckOdds = fightOdds(foe.type);
-        luckChosen = fairOdds(luckOdds, foe.type);
+        luckChosen = foe.type.isZoneBoss() ? fairBossOdds() : fairOdds(luckOdds, foe.type);
         luckSetup = setupOf(foe);
     }
 
@@ -714,7 +739,22 @@ public final class BotShaman {
         }
         // Not while its power still grows (10% in 5 minutes): fair-odds tries fired during the climb after a plateau, and a
         // lost one sends it back to the zone's entry level with no army
-        return fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
+        return fairBossOdds();
+    }
+
+    /**
+     * Odds it calls good for its zone's boss, and for one it waited for: higher than for the other guards, since the sim is too
+     * hopeful there (alone in zones 3 and 4 rivals won 16 of 60 fights it put at 45% or more). From 60% they beat the bosses of
+     * zones 4 and 5 in 12 fights instead of 41.
+     */
+    static final double BOSS_ODDS_GOOD = 0.6, BOSS_ODDS_PATIENT = 0.45;
+
+    private boolean fairBossOdds() {
+        double p = bossOdds(zone);
+        if (!usesSim(AnimalType.bossOfZone(zone))) {
+            return fairOdds(p);
+        }
+        return p >= BOSS_ODDS_GOOD || zoneTime > 20 * 60 && p >= BOSS_ODDS_PATIENT && !powerGrowing();
     }
 
     /** How much stronger each kill makes it, and how fast. */
@@ -883,7 +923,7 @@ public final class BotShaman {
      */
     public boolean bossAgain() {
         return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt && w.time >= bossAt
-                && !wantsNextZone() && fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
+                && !wantsNextZone() && fairBossOdds();
     }
 
     private double powerBefore, powerNow, powerAt = -1e9;
@@ -900,6 +940,7 @@ public final class BotShaman {
 
     public void gainXp(double amount) {
         xp += amount * (1 + 0.10 * rank(Upgrade.WISDOM));
+        dbgXp += amount;
         boolean up = false;
         while (xp >= World.xpToNext(level)) {
             xp -= World.xpToNext(level);
@@ -1493,7 +1534,8 @@ public final class BotShaman {
         save(SaveData.get().bots);
         if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
             statusLog = 30;
-            System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost);
+            System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost
+                    + String.format(Locale.ROOT, " earned=%.4e", dbgXp));
         }
     }
 

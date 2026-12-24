@@ -187,13 +187,15 @@ final class RivalTest {
         isTrue("not " + b.nextGuard(), b.nextGuard() == null);
     }
 
-    @Check("the grounds a rival walks to are clear of the zone's boss")
+    @Check("the grounds a rival walks to are clear of the zone's boss, on the near side of its lair")
     void groundsAwayFromTheBoss() {
         for (AnimalType t : AnimalType.values()) {
             if (t.isRegular() && t.zone < b.adv.info().zones) {
                 int[] grounds = b.adv.groundsOf(t, t.zone), boss = b.adv.info().boss[t.zone];
                 double tiles = Math.hypot(grounds[0] - boss[0], grounds[1] - boss[1]);
                 isTrue(t.displayName + ": " + Math.round(tiles) + " tiles from the boss", tiles >= 25);
+                isTrue(t.displayName + " before the lair", b.adv.roadProgress(t.zone, grounds[0], grounds[1])
+                        < b.adv.roadProgress(t.zone, boss[0], boss[1]));
             }
         }
     }

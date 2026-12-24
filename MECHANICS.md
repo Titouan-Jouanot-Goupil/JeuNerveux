@@ -391,11 +391,14 @@ everyone.
   fight and the hunts that replace the dead. So in zone 1 it farms the Hive Mother; in zone 6, where a mini boss costs most of an army, it
   beats elites and hunts. Once its power has not grown by a tenth in 15 minutes, only its level helps: it hunts, which brings the most
   experience, and goes for an elite or a mini boss only to win a hero it has not.
-- **Near a boss:** it neither hunts nor walks within 14 tiles of a boss or mini boss that would beat it, and the grounds it walks to stop
-  26 tiles before the zone's boss.
+- **Near a boss:** it neither hunts nor stands within 14 tiles of a boss or mini boss that would beat it, not even in the middle of a fight,
+  unless it is after it already; its ways pass 15.5 tiles away. The grounds it walks to stop 26 tiles before the zone's boss, on the near side.
+- **Hard blows:** it dashes through a charge or a blast about to take over 10% of its health, walks out of a burning fuse, and stands 3 tiles
+  beyond its reach from a foe whose hit takes over 20% of its health.
 - **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.65 for a calm pack alone, 0.7 on
-  paper). A boss or mini boss when the simulator
-  gives it at least 45% to win, or a third after 20 minutes in the zone once its power stops growing. An elite, or any of them on
+  paper). A mini boss when the simulator
+  gives it at least 45% to win, or a third after 20 minutes in the zone once its power stops growing; its zone's boss from 60%, or 45% in the
+  same way. Allies within 30 tiles count with it. An elite, or any of them on
   paper: from the odds measured for that guard, 45% or a quarter in the same way.
 - **Camp:** the best weight for the price: War Cry 4, Leadership and Companions 3, Vitality 2, Taming 1.5, Wisdom 1.2, Spirit
   Bolt 1.1, Fortune 1, Swiftness 0.8, Herbalism 0.6.

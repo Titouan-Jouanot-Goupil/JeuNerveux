@@ -729,3 +729,17 @@
 - No gain, taken out: elites by growth without counting losses, essence or gold (18 / 49 / 73 / 103; from zone 9, 30 lost fights with the boss
   and no win); the boss only at 75% while a mini boss is there (13 / 40 / 64 / 92).
 - An odds answer older than a loss sent rivals to fights they lost: one fight worked out a step, but never an answer from before the army shrank.
+- 5.25.0 (the user: "make sure the rivals use the best strategies when they are in a zone"). Measured zone by zone with ONE Honorable rival alone
+  (8 whole games), harder than three who share kills: minutes in zones 1 to 10: 18, 47, 59, 66, 126, 152, 184, 629, 418, 305 (33.4 h).
+- Alone, most boss "fights" of zones 5 to 10 were not chosen: 227 at zone 8's boss for 8 wins, at odds under 10%. The lair stands on the road and
+  the hunting grounds were behind it. Now: grounds on the near side, roads and long paths around lairs, a pull back in the middle of a fight, and
+  an escape that sees guards further than 10 tiles ("avoiding Crystal Queen" walked at her). Such fights in zone 8: 14 in 6 h, then 1 in 4.4 h.
+- The simulator is too hopeful at the bosses of zones 3 and 4 (45 to 70% won 25%). From 60%: zone 5 after 4.7 h instead of 5.0, with 12 boss
+  fights instead of 41. From 75%, or 15 points more after each loss: 5.0 h, no gain.
+- Deaths: charges (a dash through them: zone 2 deaths 12, then 6), Spore Imp blasts (walks out), hits of 20% of its health (stands 3 tiles back):
+  zone 8 deaths 12 in 6.4 h, then 0 in 4.4 h.
+- A long path through the lair held a rival 60 minutes between "going to its camp" and "avoiding": experience an hour in zone 8 1.1e23, then 2.1e23.
+- No gain, taken out: looking further for good packs (preyNear 15 to 30: the same once the paths go around); a level worth 1 or 2.5 times its power
+  instead of 0.3 (2.0e23 an hour each).
+- In zone 8, half the experience comes from Crystal Golems, a quarter from elites, a fifth from Cave Trolls: they hunt the best there is. How long
+  a late zone lasts is the level its boss asks (8 to 9 thousand golems a level at level 34): numbers, not play.

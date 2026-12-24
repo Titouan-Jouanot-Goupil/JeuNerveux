@@ -4,6 +4,7 @@ import com.example.app.game.NearPath;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
 
@@ -19,7 +20,7 @@ final class BotWalk {
      * far goal by road slowed zone 1 by 20 min (open ground: straight is shorter); never by road, bots stood against the walls
      * of zones 3 and 4; straight unless stuck, zone 3 cost a death more a bot.
      */
-    static final double ROAD_TILES = Double.parseDouble(System.getProperty("jn.roadTiles", "20")), ROAD_AHEAD = 12,
+    static final double ROAD_TILES = Double.parseDouble(System.getProperty("jn.roadTiles", "20")), ROAD_AHEAD = 12, ROAD_PAST = 40,
             ROAD_STUCK = Double.parseDouble(System.getProperty("jn.roadStuck", "10")),
             ROAD_RATIO = Double.parseDouble(System.getProperty("jn.roadRatio", "1.3"));
     /** The far goal it is walking to, its best distance to it so far (px) and how long since it got a tile closer. */
@@ -122,7 +123,7 @@ final class BotWalk {
             // No road from a zone it has not earned (one chain through every zone, it led back through the zones between): its
             // path searches, which keep out of them, find the side gate it came by
             if (via == null && road && !astray(u)) {
-                via = b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD);
+                via = roadVia(u);
             }
             step = via != null ? navStep(w, u, via[0], via[1]) : navStep(w, u, goalX, goalY);
         }
@@ -218,17 +219,43 @@ final class BotWalk {
     /**
      * Searches a walkable path (4-way, ignoring the packs it keeps away from) from its tile to its goal's, over the box around
      * both plus PATH_MARGIN tiles, at most PATH_R tiles from it, then (no way there) over the box plus PATH_WIDE tiles, and
-     * keeps it (pathCells); out of reach, the path to the closest point it can reach. Rare (once a stuck spell), so its cost
+     * keeps it (pathCells); clear of the guards that would beat it when there is such a way (in zone 8 the straight one leads
+     * through the boss's lair); out of reach, the path to the closest point it can reach. Rare (once a stuck spell), so its cost
      * does not matter.
      */
     private void longPath(World w, Unit u) {
-        if (!longPath(w, u, PATH_MARGIN, PATH_R)) {
-            longPath(w, u, PATH_WIDE, Integer.MAX_VALUE / 4);
+        double[] clear = new double[stronger.size()];
+        for (int i = 0; i < clear.length; i++) {
+            clear[i] = Math.min(CLEAR_TILES * w.ts, stronger.get(i).distanceTo(u) - w.ts);
+        }
+        if (clear.length > 0 && (longPath(w, u, PATH_MARGIN, PATH_R, clear) || longPath(w, u, PATH_WIDE, Integer.MAX_VALUE / 4, clear))) {
+            return;
+        }
+        double[] through = {};
+        if (!longPath(w, u, PATH_MARGIN, PATH_R, through)) {
+            longPath(w, u, PATH_WIDE, Integer.MAX_VALUE / 4, through);
         }
     }
 
-    /** One search of {@link #longPath(World, Unit)}: the box's margin and reach in tiles. True when it reaches its goal. */
-    private boolean longPath(World w, Unit u, int margin, int reach) {
+    /** The guards around it that would beat it, and how far from them its ways pass (tiles). */
+    final ArrayList<Unit> stronger = new ArrayList<>();
+    static final double CLEAR_TILES = 15.5;
+
+    /** True when this tile is too close to one of the guards that would beat it (`clear`: how far to stay from each, none: anywhere). */
+    private boolean besideGuard(int col, int row, double[] clear, int ts) {
+        for (int i = 0; i < clear.length; i++) {
+            if (stronger.get(i).distanceTo((col + 0.5) * ts, (row + 0.8) * ts) < clear[i]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * One search of {@link #longPath(World, Unit)}: the box's margin and reach in tiles, how far to stay from each guard that would
+     * beat it. True when it reaches its goal.
+     */
+    private boolean longPath(World w, Unit u, int margin, int reach, double[] clear) {
         int ts = w.ts;
         var tm = w.host.tileM;
         int zl = pathZoneLimit(u);
@@ -258,7 +285,8 @@ final class BotWalk {
                     continue;
                 }
                 int idx = nx + ny * wd;
-                if (prev[idx] != -2 || tm.isSolidTile(x0 + nx, y0 + ny) || tm.zoneAt(x0 + nx, y0 + ny) > zl) {
+                if (prev[idx] != -2 || tm.isSolidTile(x0 + nx, y0 + ny) || tm.zoneAt(x0 + nx, y0 + ny) > zl
+                        || besideGuard(x0 + nx, y0 + ny, clear, ts)) {
                     continue;
                 }
                 prev[idx] = cur;
@@ -386,7 +414,8 @@ final class BotWalk {
         }
         pathIdx = near;
         int k = near;
-        while (k < n - 1 && Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD) {
+        while (k < n - 1 && (Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD
+                || k < near + 2 * ROAD_PAST && kept((pathCells[k * 2] + 0.5) * ts, (pathCells[k * 2 + 1] + 0.8) * ts))) {
             k++;
         }
         if (k == n - 1 && Math.hypot(pathCells[k * 2] - c, pathCells[k * 2 + 1] - r) < ROAD_AHEAD) {
@@ -395,6 +424,28 @@ final class BotWalk {
             return null;
         }
         return new double[]{(pathCells[k * 2] + 0.5) * ts, (pathCells[k * 2 + 1] + 0.8) * ts};
+    }
+
+    /**
+     * The point of the road it walks to next: the first one ROAD_AHEAD tiles ahead where no pack it keeps away from stands. The
+     * road runs through the lairs of bosses: aiming at a point in there, it stood at the edge, then walked in.
+     */
+    private double[] roadVia(Unit u) {
+        double[] via = b.adv.roadVia(u.x, u.y, goalX, goalY, ROAD_AHEAD);
+        for (double ahead = ROAD_AHEAD + 4; via != null && kept(via[0], via[1]) && ahead <= ROAD_PAST; ahead += 4) {
+            via = b.adv.roadVia(u.x, u.y, goalX, goalY, ahead);
+        }
+        return via;
+    }
+
+    /** True when a pack it keeps away from stands by (x, y). */
+    private boolean kept(double x, double y) {
+        for (int a = 0; a < avoidCount; a++) {
+            if (Math.hypot(x - avoidZones[a * 3], y - avoidZones[a * 3 + 1]) < avoidZones[a * 3 + 2]) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** True when (x, y) is inside the radius of a pack it keeps away from and closer to it than it is now. */

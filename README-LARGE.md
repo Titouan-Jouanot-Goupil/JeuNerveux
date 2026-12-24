@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.24.1.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.25.0.jar
 ```
 
 ### Launch options
@@ -145,7 +145,7 @@ table are for tests.
 | `-Djn.levelWorth=<k>` | What a level is worth to it when it picks prey (0.3) |
 | `-Djn.roadTiles=`, `-Djn.roadRatio=`, `-Djn.roadStuck=<n>` | When it takes the road: goal over 20 tiles away and road at most 1.3 times the straight way, or 10 s without getting closer |
 | `-Djn.campTiles=`, `-Djn.campEvery=<n>` | It walks to its camp for ranks from within 70 tiles, or 720 s after its last visit |
-| `-Djn.fairOdds=<odds>`, `-Djn.luckDare=<lo>,<hi>` | Lowest odds at which it takes a boss (0.45); the luck test of `tools/bench/luckrun.sh` |
+| `-Djn.fairOdds=<odds>`, `-Djn.luckDare=<lo>,<hi>` | Lowest odds at which it takes a mini boss (0.45); the luck test of `tools/bench/luckrun.sh` |
 | `-Djn.dodge=`, `-Djn.longPath=`, `-Djn.simOdds=false` | Without sidestepping shots, long path searches, or the simulator's odds (to compare) |
 | `-Djn.dieToCamp=1` | Past zone 1, it lets a strong pack kill it to be back at its camp at once (off: no gain) |
 | `-Djn.hpLag=<n>` | A shaman's health is the one of n levels below his own (1) |
@@ -288,10 +288,11 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
   reality" (rivals screen of a new game) every rival is live everywhere: the world runs around each of them (`World.centres`),
   which costs more CPU.
 - **Finding its way** (`BotWalk`): straight ahead when it can; else a path search 40 tiles around; along the zone's road for a goal
-  over 20 tiles away; a wide search (80, then 300 tiles around both ends) when it stops getting closer. Its paths never cross a
-  zone it has not earned, and it leaves alone for 2 minutes a foe that neither side can hurt.
-- **Odds:** before a boss or mini boss, a live rival asks the simulator (`Brawl`, 32 fights with a fixed seed, kept 15 s) and goes at
-  45% or better. One fight worked out a step at most, so that the picture does not jerk. On paper it uses the odds
+  over 20 tiles away; a wide search (80, then 300 tiles around both ends) when it stops getting closer. Roads and paths go around the
+  lairs of guards that would beat it when there is a way. They never cross a zone it has not earned, and it leaves alone for 2 minutes
+  a foe that neither side can hurt.
+- **Odds:** before a boss or mini boss, a live rival asks the simulator (`Brawl`, 32 fights with a fixed seed, kept 15 s), its allies close by
+  counted, and goes at 45% or better, 60% for its zone's boss, where the simulator is too hopeful. One fight worked out a step at most, so that the picture does not jerk. On paper it uses the odds
   measured for that guard. Both count the cycle's stronger enemies.
 - **Growth** (`Growth`): a rival hunts, or goes for the elite or mini boss of its zone that it beats, whichever is worth the most strength a
   minute. What a kill is worth (the creature tamed, the hero's next level, experience, essence, gold) is worked out there, less the creatures
@@ -398,7 +399,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.25.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -595,7 +596,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.25.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -603,7 +604,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.24.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.25.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -661,7 +662,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.24.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.25.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -752,7 +753,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.25.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

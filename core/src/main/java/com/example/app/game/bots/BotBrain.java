@@ -110,6 +110,7 @@ public final class BotBrain {
     BotBrain(BotShaman b) {
         this.b = b;
         walk = new BotWalk(b);
+        stronger = walk.stronger;
         dodge = new BotDodge(b);
     }
 
@@ -148,15 +149,31 @@ public final class BotBrain {
             thinkTimer = THINK;
             think(w, u);
         }
-        if (b.dashTimer > 0) {
+        move(w, u, dt);
+        if (BotDodge.DODGE && !sacrifice) {
+            if (b.dashTimer <= 0) {
+                dodge.leaveBlast(w, u);
+            }
+            dodge.dodge(w, u);
+        }
+    }
+
+    /** Its next step: through the blow about to hit its shaman hard, kiting, or on its way. */
+    private void move(World w, Unit u, double dt) {
+        Unit striker = b.dashCooldown <= 0 && !sacrifice ? dodge.blowArriving(w, u) : null;
+        if (striker != null) {
+            dash(w, u);
+            dashedThrough = striker;
+        }
+        boolean dashes = b.dashTimer > 0;
+        if (dashes) {
             b.dashTimer -= dt;
             u.moveSpeedMul *= 3.2;
-            walk.step(w, u, dt);
-        } else if (!kite(w, u)) {
-            walk.step(w, u, dt);
         }
-        if (BotDodge.DODGE && !sacrifice) {
-            dodge.dodge(w, u);
+        if (dashes && dashedThrough != null) {
+            u.moveToward(dashedThrough.x, dashedThrough.y);     // away from it, the charge would still come after the dash
+        } else if (dashes || !kite(w, u)) {
+            walk.step(w, u, dt);
         }
     }
 
@@ -479,9 +496,14 @@ public final class BotBrain {
         return true;
     }
 
-    /** An aggressive pack it cannot beat is close: it keeps away before the pack notices it (5 tiles). */
+    /**
+     * An aggressive pack it cannot beat is close: it keeps away before the pack notices it (5 tiles). In the middle of a fight
+     * only from a guard that would beat it and is not after it yet: from one creature to the next, its fights led it to the
+     * boss's feet.
+     */
     private boolean keepAway(World w, Unit u, WildPack danger) {
-        if (danger == null || !alone() && (armyEngaged() || fightFoe(w, u) != null)) {
+        if (danger == null || !alone() && (armyEngaged() || fightFoe(w, u) != null)
+                && (!stronger.contains(danger.leader()) || afterIt(danger))) {
             return false;
         }
         if (alone()) {
@@ -518,7 +540,8 @@ public final class BotBrain {
         // With an army its shaman stays just behind it (the way a player plays), alone it fights in reach. Half a tile behind
         // its reach, so its whole army is in reach of the foe: creatures engage hostiles within 5.5 tiles of themselves and its
         // rear ranks stood out of the fight. Hurt, 2 tiles.
-        go(near.x, near.y, alone() ? u.reach : u.reach + ts * (u.hpRatio() > 0.7 ? STAND_TILES : STAND_HURT_TILES), Act.FIGHT, null);
+        double back = near.effectiveDamage() > u.hp * HARD_HIT ? STAND_HARD_TILES : u.hpRatio() > 0.7 ? STAND_TILES : STAND_HURT_TILES;
+        go(near.x, near.y, alone() ? u.reach : u.reach + ts * back, Act.FIGHT, null);
         return true;
     }
 
@@ -1168,7 +1191,8 @@ public final class BotBrain {
             double r = wouldWin ? 1 : dangerRatio(w, u, p, mine, aggressive && !special);
             keepClearOf(w, l, r, special, aggressive);
             // (A passive pack does not come at it: walking around it is enough)
-            if ((aggressive || special) && d < bestD && r > (special ? 0.4 : 1) && comesAtIt(w, u, p, l, d, special)) {
+            if ((aggressive || special) && d < bestD && r > (special ? 0.4 : 1)
+                    && (wouldWin && d < w.ts * LAIR_TILES || comesAtIt(w, u, p, l, d, special))) {
                 best = p;
                 bestD = d;
             }
@@ -1180,8 +1204,8 @@ public final class BotBrain {
      * The mini bosses and bosses around that would beat it, by their odds: the fight ratio, which knows nothing of a blow that
      * hits a whole army, let it hunt at the dragon's feet.
      */
-    private final ArrayList<Unit> stronger = new ArrayList<>();
-    /** It neither hunts nor walks this close to one of them (tiles). */
+    private final ArrayList<Unit> stronger;
+    /** It neither hunts nor stands this close to one of them (tiles): its creatures go up to 8.5 tiles ahead of it. */
     static final double LAIR_TILES = 14;
 
     private boolean besideStronger(World w, Unit prey) {
@@ -1212,7 +1236,7 @@ public final class BotBrain {
      * whole army, 8 frogs fell in 6 s), and from a lower ratio (real fights cost more than the ratio says).
      */
     private void keepClearOf(World w, Unit leader, double ratio, boolean special, boolean aggressive) {
-        double tiles = special ? (ratio > 0.4 ? LAIR_TILES : 0) : ratio > 0.45 ? (aggressive ? 10 : 9.5) : 0;
+        double tiles = special ? (ratio > 0.4 ? BotWalk.CLEAR_TILES : 0) : ratio > 0.45 ? (aggressive ? 10 : 9.5) : 0;
         if (tiles > 0 && walk.avoidCount < BotWalk.MAX_AVOID) {
             walk.avoidZones[walk.avoidCount * 3] = leader.x;
             walk.avoidZones[walk.avoidCount * 3 + 1] = leader.y;
@@ -1258,6 +1282,8 @@ public final class BotBrain {
      */
     static final double STAND_TILES = Double.parseDouble(System.getProperty("jn.standTiles", "0.5")),
             STAND_HURT_TILES = Double.parseDouble(System.getProperty("jn.standHurtTiles", "2"));
+    /** One hit that takes this share of its health: it stands this far beyond its reach, its creatures do the fighting. */
+    static final double HARD_HIT = 0.2, STAND_HARD_TILES = 3;
 
     /** Fight ratio against the hostile units within 6 tiles: those already after its side count fully, the others by half. */
     double threatRatio(World w, Unit u) {
@@ -1330,8 +1356,12 @@ public final class BotBrain {
         go(e[0], e[1], ts * 0.5, act, of);
     }
 
+    /** The creature whose blow it dashes through (null: it dashes on its way). */
+    private Unit dashedThrough;
+
     /** The player's dash: a 0.2 s burst, unhurt. */
     private void dash(World w, Unit u) {
+        dashedThrough = null;
         b.dashTimer = 0.2;
         b.dashCooldown = World.DASH_COOLDOWN * (1 - 0.08 * b.rank(Upgrade.SWIFTNESS));
         w.effects.ring(u.x, u.y, 4, w.ts * 0.9, Rgb.of(200, 230, 255), 0.3);
@@ -1428,20 +1458,7 @@ public final class BotBrain {
                 }
                 free = s;
             }
-            double danger = 0;
-            for (Unit c : scratch) {
-                if (c.dead) {
-                    continue;
-                }
-                double ex = c.x - u.x, ey = c.y - u.y, d = Math.max(ts * 0.3, Math.hypot(ex, ey));
-                double toward = (dx * ex + dy * ey) / d;          // 1 = straight at it, -1 = straight away
-                boolean after = c.target != null && (c.target == u || c.target.bot == b);
-                boolean biter = after || (c.type != null && c.type.aggressive);
-                double weight = (biter ? 1 : 0.25) * ts / d;
-                double t = (toward + 1) / 2;
-                danger += weight * t * t;
-            }
-            double score = Math.min(free, 6) * 0.5 - danger * 4 + campPull * (dx * cx + dy * cy) / cd;
+            double score = Math.min(free, 6) * 0.5 - dangerThatWay(u, dx, dy, ts) * 4 + campPull * (dx * cx + dy * cy) / cd;
             if (free < 1.5) {
                 score -= 6;                                        // a wall right ahead: a dead end
             }
@@ -1457,6 +1474,28 @@ public final class BotBrain {
         escapeAngle = bestA;
         double run = Math.max(1, Math.min(8, bestFree)) * ts;
         return new double[]{u.x + Math.cos(bestA) * run, u.y + Math.sin(bestA) * run};
+    }
+
+    /** What waits for it in this direction: the hostile units around it (scratch), and the guards that would beat it. */
+    private double dangerThatWay(Unit u, double dx, double dy, int ts) {
+        double danger = 0;
+        for (Unit c : scratch) {
+            if (!c.dead) {
+                boolean after = c.target != null && (c.target == u || c.target.bot == b);
+                boolean biter = after || (c.type != null && c.type.aggressive);
+                danger += (biter ? 1 : 0.25) * ts / Math.max(ts * 0.3, c.distanceTo(u)) * facing(u, c, dx, dy);
+            }
+        }
+        for (Unit guard : stronger) {
+            danger += guard.distanceTo(u) < ts * BotWalk.CLEAR_TILES ? facing(u, guard, dx, dy) : 0;
+        }
+        return danger;
+    }
+
+    /** How much this direction leads at c: 1 straight at it, 0 straight away. */
+    private static double facing(Unit u, Unit c, double dx, double dy) {
+        double ex = c.x - u.x, ey = c.y - u.y, t = ((dx * ex + dy * ey) / Math.max(1, Math.hypot(ex, ey)) + 1) / 2;
+        return t * t;
     }
 
     private Unit bossNear(World w, double lx, double ly) {
