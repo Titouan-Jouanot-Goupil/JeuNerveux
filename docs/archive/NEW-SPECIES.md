@@ -1,10 +1,10 @@
-# New boss, mini boss and elite species (approved, not made yet)
+# New boss, mini boss and elite species (dropped)
 
-The user approved this list on 2026-12-11 ("the new species are good"). None is in the game yet. How to add a species: README-LARGE.md,
-"Creatures".
+The user approved this list on 2026-12-11 ("the new species are good"), then chose on 2026-12-24 to keep today's: "The 10 bosses are fine, no need
+more". Only the Dune Sphinx was made, as zone 4's third mini boss (5.17.0).
 
 Every boss and mini boss gets a species of its own instead of a bigger copy of a regular species (decision 11 in
-archive/HANDOFF-DIFFICULTY.md). Zone 10 gets 2 more elites (decision 12). All designs are original.
+HANDOFF-DIFFICULTY.md). Zone 10 gets 2 more elites (decision 12). All designs are original.
 
 Rules used:
 - No boss or mini boss shares the body + features of a regular species or an elite of its zone.

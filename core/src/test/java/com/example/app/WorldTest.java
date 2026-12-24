@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.game.AnimalType;
 import com.example.app.game.Item;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
@@ -62,6 +63,14 @@ final class WorldTest {
         for (int i = 0; i < info.cols * info.rows; i++) {
             int obstacle = at(OBSTACLE, i);
             isTrue("tile " + obstacle + " at " + i % info.cols + "," + i / info.cols + " blocks", obstacle == 0 || TileRegistry.isSolid(obstacle));
+        }
+    }
+
+    @Check("each mini boss has one place on the island, and each place a mini boss of its own")
+    void onePlaceForEachMiniBoss() {
+        for (int z = 0; z < info.zones; z++) {
+            int zone = z;
+            same("places of zone " + (z + 1), (long) AnimalType.miniBossesOf(z).size(), info.sideGates().stream().filter(g -> g.a == zone).count());
         }
     }
 

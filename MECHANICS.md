@@ -70,7 +70,7 @@ On screen a species has a fixed size, from x0.8 (its zone's weakest) to x1.2 (it
 | Kind | Per zone | Where | Hero after |
 |---|---|---|---|
 | **Elite** | 3 | At its elite spot, a clearing 40-60 tiles off the road past the zone's first quarter. Also 1 pack in 50 **at night** (Adventure) | 3 defeats |
-| **Mini boss** | 2 (zones 1-9) | At a side gate, which its first defeat opens for good, or in a lair off the road | 3 defeats |
+| **Mini boss** | 2 (zones 1-9; 3 in zone 4, which has three side gates) | At a side gate, which its first defeat opens for good, or in a lair off the road | 3 defeats |
 | **Zone boss** | 1 | At the gate to the next zone | 3 defeats |
 
 All of them always join the army when beaten, even a full one, and come back **5 minutes** later, **never stronger than
@@ -113,6 +113,7 @@ far from you judge from it.
 | 4 | Dune Stalker | elite | 1.60B | 450M | x1.42 | x1.5 | - |
 | 4 | Bandit King | mini boss | 75.9B | 1.18B | x19 | x5.41 | 45% |
 | 4 | Sandstorm Scorpion | mini boss | 58.4B | 913M | x13 | x4.62 | 45% |
+| 4 | Dune Sphinx | mini boss | 78.2B | 1.22B | x20 | x7.57 | 45% |
 | 4 | Sand Wyrm | **boss** | 136B | 1.70B | x36 | x24 | 26% |
 | 5 | Copperback Lizard | elite | 5.18T | 648B | x4.15 | x1.19 | - |
 | 5 | Thunder Hawk | elite | 4.67T | 752B | x4.58 | x1.31 | - |

@@ -9,9 +9,9 @@ import static com.example.app.Checks.same;
 
 final class SpeciesTest {
 
-    @Check("152 species, each found by its id")
+    @Check("153 species, each found by its id")
     void ids() {
-        same("species", 152, AnimalType.count());
+        same("species", 153, AnimalType.count());
         for (AnimalType t : AnimalType.values()) {
             same("by id", t, AnimalType.byId(t.id));
         }

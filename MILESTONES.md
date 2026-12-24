@@ -89,6 +89,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M208 | v5.15.1 | Tests for the rules nothing watched, none that holds by luck; the build's gaps closed | Done |
 | M209 | v5.15.2 | Wrong documents and scripts put right, dead code out | Done |
 | M210 | v5.16.0 | The map shows every interest point of the zones entered; a beaten zone is revealed; two explorer achievements | Done |
+| M211 | v5.17.0 | The Dune Sphinx, third mini boss of zone 4: no mini boss stands twice on the island; the oldest pictures out | Done |
+
+## M211 — v5.17.0: the Dune Sphinx
+
+The user: "Zone 4 : there is two times spot for the bandit king, i want a new mini bosse : there should not be two spots for the same mini boss."
+
+- **Why it was there twice:** zone 4 is the only one with three side gates, and it had two mini bosses. The gate to zone 9 now has its own.
+- **The Dune Sphinx:** a lion with lapis wings, the striped headcloth and the beard of a king (look word `sphinx`, drawn by `Paws`). It calls jackals, as
+  the Bandit King calls bandits, and joins the army like the others. Its name comes from the list approved on 2026-12-11.
+- **Its strength:** as the Sandstorm Scorpion's, beaten 45% of the time the first time, as the zone's other two.
+- **The Sand Wyrm keeps its strength, so it falls more easily** to who brings the sphinx as a hero too: on paper 41% of first tries, not 26%. Making it
+  13% stronger (`fix_wild` 0.43 to 0.485) would give back the 26%: the user's call. Its `win` column, which rivals judge from, still says 26%. Zone 5's boss
+  did not move; the later ones were not measured.
+- **The list of new bosses is dropped** ("The 10 bosses are fine, no need more"): `docs/archive/NEW-SPECIES.md`.
+- **22 pictures of the first versions are gone** ("You can drop the old pictures if not used"): nothing read them.
+
+Checks: a new rule test (one place for each mini boss, one mini boss for each place), which fails on 5.16.0's species; the simulator, 300 fights a
+number; the sphinx's pictures looked at, its feet planted (`tools.Feet`). Not tested: a real fight against it by hand.
 
 ## M210 — v5.16.0: every interest point on the map
 

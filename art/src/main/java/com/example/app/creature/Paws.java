@@ -10,7 +10,7 @@ import static com.example.app.paint.Shapes.oval;
 import static com.example.app.paint.Shapes.poly;
 import static com.example.app.paint.Shapes.tube;
 
-/** Beasts that walk on paws: dogs, wolves and foxes, cats, bears. */
+/** Beasts that walk on paws: dogs, wolves and foxes, cats, bears; and the sphinx, a lion with wings and the head of a king. */
 final class Paws {
 
     /** Where a body's lines are: its back and belly, rump and chest, how much its waist is drawn in, its head, its legs' half widths. */
@@ -45,6 +45,10 @@ final class Paws {
 
     static void cat(Plate p, Look k) {
         Paws a = new Paws(p, k, CAT);
+        if (k.has("sphinx")) {
+            a.sphinx();
+            return;
+        }
         a.body();
         if (k.has("mane")) {
             a.lionMane();
@@ -243,6 +247,42 @@ final class Paws {
         whiskers(hx + hr * 0.7, hy + hr * 0.45, hr);
         jaws(hx + hr * 0.5, hx + hr * 1.1, hy + hr * 0.62);
         c.headgear(hx, hy, hr);
+    }
+
+    // ---------------------------------------------------------------- the sphinx
+
+    /** Its wings half raised, moving as it breathes and thrown down as it strikes. */
+    private void sphinx() {
+        Wings wings = new Wings(p);
+        Beat held = new Beat(0.62 + k.pose(0, 0.14) - 1.2 * k.bite(), 0.10, 0.92, 0);
+        wings.feathered(0.52, 0.55, held.far(), 0.36, c.dark.far(), c.dark.far());
+        body();
+        kingHead();
+        wings.feathered(0.44, 0.57, held.near(), 0.40, c.dark, c.accent);
+    }
+
+    /** A calm face under a striped headcloth, a gold band on the brow and the narrow beard of a king. */
+    private void kingHead() {
+        double hx = b.hx, hy = b.hy - 0.03, hr = b.hr * 0.95;
+        neck(hr * 0.85);
+        p.fresh();
+        p.part(blob(hx + hr * 0.45, hy - hr * 0.95, hx - hr * 0.35, hy - hr * 1.15, hx - hr * 1.15, hy - hr * 0.45, hx - hr * 1.55, hy + hr * 0.9, hx - hr * 1.35, hy + hr * 2.0,
+                hx - hr * 0.35, hy + hr * 2.1, hx + hr * 0.1, hy + hr * 1.0), c.accent);
+        for (int i = 0; i < 5; i++) {
+            double y = hy - hr * 0.55 + i * hr * 0.58;
+            p.mark(tube(hx - hr * 1.6, y + hr * 0.25, hr * 0.13, hx - hr * 0.7, y + hr * 0.05, hr * 0.13, hx + hr * 0.1, y + hr * 0.2, hr * 0.13), c.dark.tones());
+        }
+        c.jaw(hx + hr * 0.2, hy + hr * 0.62, hx + hr * 0.72, hy + hr * 0.72, hr * 0.24, c.light.lift(-1));
+        p.fresh();
+        p.part(blob(hx - hr * 0.35, hy - hr * 0.6, hx + hr * 0.45, hy - hr * 0.75, hx + hr * 0.82, hy - hr * 0.1, hx + hr * 0.78, hy + hr * 0.55, hx + hr * 0.35, hy + hr * 0.95,
+                hx - hr * 0.25, hy + hr * 0.55), c.light.grain(Grain.NONE));
+        p.part(oval(hx + hr * 0.90, hy + hr * 0.18, hr * 0.14, hr * 0.17), c.light.grain(Grain.NONE));
+        p.part(tube(hx + hr * 0.45, hy + hr * 0.95, hr * 0.16, hx + hr * 0.52, hy + hr * 1.6, hr * 0.12), c.dark);
+        p.part(tube(hx - hr * 0.45, hy - hr * 0.62, hr * 0.15, hx + hr * 0.2, hy - hr * 0.82, hr * 0.15, hx + hr * 0.72, hy - hr * 0.5, hr * 0.13), Skin.of(Tones.GOLD).round(0.03));
+        p.part(tube(hx + hr * 0.68, hy - hr * 0.6, hr * 0.13, hx + hr * 0.92, hy - hr * 1.1, hr * 0.10), Skin.of(Tones.GOLD).round(0.03));
+        mouth(hx + hr * 0.42, hy + hr * 0.60, hx + hr * 0.80, hy + hr * 0.56);
+        p.mark(tube(hx + hr * 0.05, hy + hr * 0.02, 0.6 / p.n, hx + hr * 0.62, hy - hr * 0.02, 0.6 / p.n), c.dark.tones(), -1);
+        c.eye(hx + hr * 0.42, hy - hr * 0.02, Math.min(0.022, hr * 0.2), 0x40C8E8);
     }
 
     private void whiskers(double x, double y, double hr) {

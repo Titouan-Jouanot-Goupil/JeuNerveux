@@ -160,6 +160,7 @@ mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur 
 leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.482,0.502,miniboss,,0.48
 bandit_king,Bandit King,3,boss,summoner,biped,1.6,B89058,F0D8A8,5A4428,D0A020,hood bow,true,1-1,1,sand_bandit,sand_bandit,,0.777,0.655,miniboss,,0.45
 sandstorm_scorpion,Sandstorm Scorpion,3,boss,melee,scorpion,2.0,B08038,E8C880,6A4818,E04040,venom,true,1-1,1,scorpion,,,0.478,0.471,miniboss,,0.45
+dune_sphinx,Dune Sphinx,3,boss,summoner,quadruped,1.9,D8B070,F0D8A8,2A4E9A,E8C050,ears_round tail_thin sphinx,true,1-1,1,jackal,jackal,,0.64,0.655,miniboss,,0.45
 goblin_warlord,Goblin Warlord,4,boss,summoner,biped,1.7,5A7A30,98B860,30441A,9A9AA0,club ears_pointy shield,true,1-1,1,goblin_raider,goblin_raider,,0.755,0.655,miniboss,,0.43
 stone_ram,Stone Ram,4,boss,charger,quadruped,2.0,8A7A6A,C0B0A0,4A4038,F0A040,horns fur tail_short stone,true,1-1,1,ram,,,0.59,0.69,miniboss,,0.44
 harpy_queen,Harpy Queen,5,boss,ranged,bird,1.8,7A4A7A,D0A0D0,3A1E3A,F0D060,crest crown harpy,true,1-1,1,harpy,harpy,,0.937,0.762,miniboss,,0.47

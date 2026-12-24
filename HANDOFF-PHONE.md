@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.16.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.17.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.15.2 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.17.0** (not pushed): the Dune Sphinx, zone 4's third mini boss: none stands twice on the island any more. The bosses stay as they are
+  ("The 10 bosses are fine, no need more"). 22 old pictures out.
 - **5.16.0** (not pushed): the maps mark every interest point of the zones entered (a "?" in the black), beaten ones too; a boss beaten
   reveals its zone through the fog; two explorer achievements (issue #59). The UI editor's "World map" tab sets all of it.
 - **5.15.2**: wrong documents and scripts put right, dead code out; the tile map editor's commands work without a screen.
@@ -71,7 +73,6 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 |---|---|
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
 | Endless, wave 50 | The Ember Dragon there is 22 times as strong as the strongest creature of its wave, where the bosses of waves 40 and 60 are level with theirs or twice as strong (the audit). Bring it to its wave, or keep the wall? |
-| New bosses | [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md): 28 bosses and mini bosses and 2 elites, approved on 2026-12-11, never made. Still wanted? The species were all drawn again since |
 | A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
 | No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
