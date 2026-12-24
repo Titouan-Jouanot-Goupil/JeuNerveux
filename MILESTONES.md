@@ -102,6 +102,21 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M221 | v5.24.1 | Fix: rivals compare hunting, elites and mini bosses, what a fight costs counted | Done |
 | M222 | v5.25.0 | Rivals play each zone at their best: no pointless boss fight, blows dashed through, allies counted | Done |
 | M223 | v5.26.0 | F12, Autopilot, play: a bot plays your shaman as the rivals play theirs | Done |
+| M224 | v5.26.1 | Fix: rivals held in a dead end by an ally's army, or turning back at zone 8's entrance | Done |
+
+## M224 — v5.26.1: rivals held in a dead end, or turning back at an entrance
+
+Both found while measuring how long each zone lasts, for the tuning to come.
+
+- **Two allies in a dead end.** In one game of 20, two rivals stood on tile 1661,346 of zone 7 for almost 5 hours of game, until the end: zone 7 lasted 612
+  minutes there instead of about 150. A shaman was no longer pushed by its own army, for this same dead end, but still by its ally's: two armies in a nook one
+  tile wide push harder than a shaman walks. A shaman, yours too, is no longer pushed by the creatures of its allies.
+- **Zone 8's entrance.** The shortest way from there into the zone cuts a corner of zone 7. On the first tile of that corner a rival took itself
+  for back in zone 7 and turned round to "travel to zone 8", over and over; your bot did it for 27 minutes in one game. The zone before is now only
+  ground a rival crosses when it walks to a place in its own zone or beyond. A rival with an army of slimes, put at that entrance: still there after
+  100 seconds before, 60 tiles further after 30 seconds now.
+
+Checked: two new rules, each fails without its fix; `gradlew check`. Not measured on whole games yet: the next milestone's games are played with it.
 
 ## M223 — v5.26.0: a bot plays your shaman as the rivals play theirs
 

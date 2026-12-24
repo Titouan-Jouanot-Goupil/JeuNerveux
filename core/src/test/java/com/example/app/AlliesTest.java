@@ -133,4 +133,29 @@ final class AlliesTest {
         same("the waystone", 1, save.waystone);
         isTrue("not for the other rival", !c.bossBeaten[0]);
     }
+
+    @Check("a shaman is not pushed by its ally's creatures, only by those of a side that is no ally")
+    void allysCreaturesDoNotPush() {
+        shamanOf(b);
+        w.diplomacy.ally(ME, b.team, 1e6);
+        near("pushed by its ally's creatures", 0, pushOf(b), 0.01);
+        w.diplomacy.breakAlliance(ME, b.team);
+        isTrue("the creatures of a side that is no ally push", pushOf(b) > 1);
+    }
+
+    /** How far 12 creatures of this side, crowding him, push the player's shaman who stands still, in one step (pixels). */
+    private double pushOf(BotShaman side) {
+        Unit me = w.player;
+        for (int i = 0; i < 12; i++) {
+            Unit m = new Unit(AnimalType.MOUSE, side.team, w.ts);
+            m.setPosition(me.x - 6 - i % 3, me.y - 4 + i % 4);
+            m.hp = m.maxHp = 1e9;
+            w.addUnit(m);
+        }
+        app.steps(1);
+        side.unit.setPosition(me.x + 4 * w.ts, me.y);       // its shaman aside: two shamans do push each other
+        double x = me.x, y = me.y;
+        app.steps(1);
+        return Math.hypot(me.x - x, me.y - y);
+    }
 }

@@ -1617,10 +1617,14 @@ public class BotShaman {
         brain.update(dt);
     }
 
-    /** The zone it plays, from where it stands; past an open side gate into one it has not earned, still its own. True: another than before. */
+    /**
+     * The zone it plays, from where it stands; past an open side gate into one it has not earned, still its own. The zone before is
+     * only ground it crosses on the way to a place in its own or beyond: the shortest way in from zone 8's entrance cuts a corner of zone 7,
+     * and a rival turned back to that entrance at each first step out. True: another than before.
+     */
     boolean changedZone() {
         int z = zoneHere();
-        if (z < 0 || z == zone) {
+        if (z < 0 || z == zone || z < zone && brain.walk.goesTo(zone)) {
             return false;
         }
         zone = z;

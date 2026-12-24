@@ -483,7 +483,7 @@ public class World {
             u.sepX = 0;
             u.sepY = 0;
             if (!u.dead && u.active) {
-                grid.separate(u, 0.35);
+                grid.separate(u, 0.35, u.isPlayer ? friendsOf(u.team) : 0);
             }
         }
         for (int i = 0; i < units.size(); i++) {
@@ -492,6 +492,15 @@ public class World {
                 move(u, dt);
             }
         }
+    }
+
+    /** This side and its allies, as a bit mask (bit t = team t). */
+    private int friendsOf(int team) {
+        int friends = 1 << team | (diplomacy.allied(team, Unit.TEAM_PLAYER) ? 1 << Unit.TEAM_PLAYER : 0);
+        for (BotShaman b : bots) {
+            friends |= diplomacy.allied(team, b.team) ? 1 << b.team : 0;
+        }
+        return friends;
     }
 
     private void move(Unit u, double dt) {

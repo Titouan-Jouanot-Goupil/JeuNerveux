@@ -61,6 +61,31 @@ final class RivalTest {
         isTrue("at once", b.wantsNextZone());
     }
 
+    @Check("the zone before is only ground a rival crosses on the way to a place in its own: it leaves zone 8's entrance")
+    void leavesTheEntrance() {
+        for (int z = 0; z < 7; z++) {
+            b.bossBeaten[z] = true;
+            w.host.tileM.openZoneGates(z);
+        }
+        int[] gate = b.adv.entrance(7);
+        b.zone = 7;
+        b.level = 31;
+        b.stored.clear();
+        b.stored.addAll(Collections.nCopies(26, AnimalType.byId("glow_slime")));
+        b.x = (gate[0] + 0.5) * w.ts;
+        b.y = (gate[1] + 0.5) * w.ts;
+        w.player.setPosition(b.x, b.y + 5 * w.ts);
+        double tiles = 0;
+        for (int i = 0; i < 60 * 60 && tiles < 25; i++) {
+            app.steps(1);
+            for (WildPack p : List.copyOf(w.packs)) {
+                w.removePack(p);                    // nobody to fight: it walks to the grounds of its prey
+            }
+            tiles = Math.hypot(b.x / w.ts - gate[0], b.y / w.ts - gate[1]);
+        }
+        isTrue("a minute later it is " + Math.round(tiles) + " tiles from the entrance", tiles >= 25);
+    }
+
     @Check("a rival that cannot beat a boss goes on through a gate opened by another once it beats the species behind it")
     void onWithoutTheBoss() {
         army(AnimalType.strongestOf(1));

@@ -90,6 +90,11 @@ final class BotWalk {
         step = null;
     }
 
+    /** The place it walks to is in zone z or a later one. */
+    boolean goesTo(int z) {
+        return !Double.isNaN(goalX) && b.adv.zoneAt(goalX, goalY) >= z;
+    }
+
     /** Stuck BLOCKED_SPELLS times in a row on the way to about (x, y): true once, then counted again from 0. */
     boolean blockedNear(double x, double y, int ts) {
         if (blockedSpells < BLOCKED_SPELLS || Math.hypot(blockedGoalX - x, blockedGoalY - y) >= ts * 22) {
