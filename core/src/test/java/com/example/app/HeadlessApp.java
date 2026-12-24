@@ -63,7 +63,7 @@ final class HeadlessApp extends App {
 
     /** A left click at (x, y) of a run's menus, drawn nowhere for their buttons to answer, then one more step. */
     void click(int x, int y) {
-        mouseH.injectPosition(x, y);
+        mouseH.moveTo(x, y);
         mouseH.injectClick();
         steps(1);
         ((PlayScreen) shown).drawMenus(NOWHERE);

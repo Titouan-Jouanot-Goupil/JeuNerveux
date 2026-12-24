@@ -8,17 +8,8 @@ prompt below, save the result as **PNG** (JPG also works), then use it in one of
   behind a "Building the world" screen (a few seconds). Delete the file to go back to the default world.
 - **Ship it with the game**: replace `src\main\resources\maps\world.png`.
 
-To check a picture before playing (zone order, road time per zone, warnings) run the builder by hand:
-
-```powershell
-.\gradlew.bat classes
-```
-
-```powershell
-& "$env:JAVA_HOME\bin\java" -cp "build\classes\java\main;build\resources\main" com.example.app.world.WorldBuilder my_world.png build\world-test
-```
-
-It prints a report (zones found, gate order, seconds of running per zone, fixes it applied) and writes
+To check a picture before playing (zone order, road time per zone, warnings) run the builder by hand: the command is in
+[README-LARGE.md](README-LARGE.md), "Check a picture without the game". It prints a report (zones found, gate order, seconds of running per zone, fixes it applied) and writes
 `my_world_world.png` next to the picture: the real world seen from above.
 
 How the picture is read:

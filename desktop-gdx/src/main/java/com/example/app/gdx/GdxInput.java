@@ -40,7 +40,7 @@ final class GdxInput extends Keyboard {
 
         @Override
         public boolean touchDown(int x, int y, int pointer, int button) {
-            move(x, y, true);
+            move(x, y);
             if (button == Buttons.LEFT || button == Buttons.RIGHT) {
                 mouse.press(button == Buttons.LEFT);
             }
@@ -49,7 +49,7 @@ final class GdxInput extends Keyboard {
 
         @Override
         public boolean touchUp(int x, int y, int pointer, int button) {
-            move(x, y, false);
+            move(x, y);
             if (button == Buttons.LEFT || button == Buttons.RIGHT) {
                 mouse.release(button == Buttons.LEFT);
             }
@@ -58,13 +58,13 @@ final class GdxInput extends Keyboard {
 
         @Override
         public boolean touchDragged(int x, int y, int pointer) {
-            move(x, y, true);
+            move(x, y);
             return true;
         }
 
         @Override
         public boolean mouseMoved(int x, int y) {
-            move(x, y, false);
+            move(x, y);
             return true;
         }
 
@@ -201,9 +201,9 @@ final class GdxInput extends Keyboard {
     }
 
     /** The pointer, from the window's pixels to the view's (fullscreen: the frame scaled with black bars). */
-    private void move(int x, int y, boolean dragging) {
+    private void move(int x, int y) {
         int[] v = GdxGame.view(x, y);
-        mouse.moveTo(v[0], v[1], dragging);
+        mouse.moveTo(v[0], v[1]);
     }
 
     /** Called once at the start of every step; `drawn`: the picture is drawn after it. */

@@ -171,7 +171,7 @@ public final class LiveArt {
             if (p.exitValue() != 0) {
                 List<String> lines = new String(Files.readAllBytes(log), nativeCharset()).lines().toList();
                 String why = lines.stream().filter(l -> l.contains("Exception") || l.contains("Error")).findFirst()
-                        .orElse(lines.isEmpty() ? "" : lines.getLast());
+                        .orElse(lines.isEmpty() ? "" : lines.get(lines.size() - 1));
                 throw new IOException("exit " + p.exitValue() + ": " + why);
             }
             double bakeS = (System.nanoTime() - t0) / 1e9;

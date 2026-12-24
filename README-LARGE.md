@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.15.1.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.15.2.jar
 ```
 
 ### Launch options
@@ -172,7 +172,7 @@ new key (Esc cancels, Backspace removes). An action has up to 3 keys, a key belo
 | N | Music on / off |
 | F11 | Fullscreen on / off |
 | F3 | Frames a second |
-| Esc or P | Close the open menu, or pause: resume, save and quit, controls, achievements, abandon the run |
+| Esc or P | Close the open menu, or pause: resume, save and quit, controls, graphics, achievements, abandon the run |
 
 The shaman attacks on his own; the army fights enemies near him and otherwise follows in formation. A shaman is never pushed by
 his own army.
@@ -188,8 +188,9 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 
 - **152 species**, one line each in `creatures.csv` (zones, role, behavior, body plan, size, colors, look features, pack size,
   spawn weight, escort, summons, corrections): 93 regular (7 to 10 a zone), 30 elites (3 a zone), 18 mini bosses (2 a zone but the
-  last), 10 zone bosses and a legend, the Ashborn Phoenix. How to add one: [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md); how it
-  is drawn: "Drawing a species" below.
+  last), 10 zone bosses and a legend, the Ashborn Phoenix. To add one: "New creature" in the creature designer
+  ([editors/README.md](editors/README.md)), or a line in `creatures.csv`, whose first lines explain the columns; how it is drawn:
+  "Drawing a species" below.
 - **Behaviors**, kept when tamed: *ranged* (shoots where the target is heading, steps back), *flyer* (crosses water, bog and
   lava), *charger* (dash for x1.6 damage), *healer* (the most wounded ally), *exploder* (fuse then blast; wild ones die in it,
   tamed ones recharge), *splitter* (two smaller copies on death), *summoner* (calls helpers; tamed summons last 18 s), *venom*
@@ -382,7 +383,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.2.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -485,8 +486,8 @@ deleted and the build fails.
 
 ### Other platforms
 
-The rules and menus draw on interfaces (`core.Gfx`, `core.Art`, `core.Input`, `core.Host`), avoid the list calls Android lacks
-(`getFirst`, `getLast`) and never name a desktop class: `core` compiles alone, which each build checks. An Android or iPhone
+The rules and menus draw on interfaces (`core.Gfx`, `core.Art`, `core.Input`, `core.Host`), make no list call that Android lacks
+(`getFirst`, `getLast`...: `PhoneTest`) and never name a desktop class: `core` compiles alone, which each build checks. An Android or iPhone
 version needs its own module beside `desktop-gdx`. Neither exists yet. State, open decisions and steps:
 [HANDOFF-PHONE.md](HANDOFF-PHONE.md); work log: [FEATURE-PHONE.md](FEATURE-PHONE.md).
 
@@ -579,7 +580,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.2.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -587,7 +588,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.15.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.15.2.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -610,7 +611,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 
 | Tool | Purpose |
 |---|---|
-| `tools.SpriteSheet <out.png> [zoom] [biggest size in tiles]` | Every species drawn by code on one picture, its two frames side by side |
+| `tools.SpriteSheet <out.png> [zoom] [biggest size in tiles]` | Every species drawn by code on one picture, at rest and in mid-step side by side |
 | `tools.CreatureLooks <folder> [ids]` | The creatures as drawn by code, as sheets the creature designer opens |
 | `tools.Feet [ids]` | How each species steps at a walk and at a run: rounds a second, stride, how far a foot's landmark strays from its spot |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws a 10-zone world picture |
@@ -645,7 +646,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.15.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.15.2.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -732,7 +733,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.15.1.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.15.2.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.
@@ -751,9 +752,10 @@ limits file). Then ask the user, and:
 | [AGENTS.md](AGENTS.md) | The rules for any AI working on the project (`CLAUDE.md` points Claude to it) |
 | [MECHANICS.md](MECHANICS.md) | Every number of the rules |
 | [MILESTONES.md](MILESTONES.md) | What each version changed, why, and how it was checked |
-| [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md) | Adding a creature |
+| [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md) | The species that are to replace today's bosses and mini bosses: approved by the user, not made yet |
 | [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md) | Getting a world picture from an AI |
 | [editors/README.md](editors/README.md) | The editors, for this project and others |
 | [HANDOFF-PHONE.md](HANDOFF-PHONE.md) | Where the project stands, for a new session |
 | `FEATURE-*.md` | Work logs of the big features: what was tried, what failed, what is left |
 | [docs/archive](docs/archive/README.md) | Handoffs of finished work, the log of versions 1 to 4 |
+| [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar |

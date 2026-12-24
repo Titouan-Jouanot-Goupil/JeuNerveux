@@ -20,7 +20,6 @@ public class Mouse implements Input.Pointer {
     private volatile boolean leftDownLive, rightDownLive;
     private volatile boolean leftLatch, rightLatch;
     private int screenX, screenY;
-    private boolean isDragging = false;
 
     /** Called at the start of every step; the clicks and the wheel wait for the step before a picture, like the keyboard's keys. */
     public void beginFrame(boolean drawn) {
@@ -73,15 +72,8 @@ public class Mouse implements Input.Pointer {
         wheelAwt.addAndGet(notches);
     }
 
-    /** The pointer moved, in view pixels (a button held: dragging). */
-    public void moveTo(int x, int y, boolean dragging) {
-        isDragging = dragging;
-        screenX = x;
-        screenY = y;
-    }
-
-    /** Debug (autopilot): move the pointer. */
-    public void injectPosition(int x, int y) {
+    /** The pointer moved, in view pixels. */
+    public void moveTo(int x, int y) {
         screenX = x;
         screenY = y;
     }
@@ -92,10 +84,6 @@ public class Mouse implements Input.Pointer {
 
     public int getScreenY() {
         return screenY;
-    }
-
-    public boolean isDragging() {
-        return isDragging;
     }
 
     // The core's pointer (the HUD's buttons)

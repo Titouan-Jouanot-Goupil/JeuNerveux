@@ -40,7 +40,7 @@ wildcat,Wildcat,1,assassin,melee,quadruped,1.0,9A9AA6,E6E6EE,5E5E6A,E8A0A0,ears_
 badger,Badger,1,tank,melee,quadruped,1.0,3A3A3E,E8E8E8,1A1A1E,FFFFFF,ears_round stripe_head short_legs claws,false,4-10,2,,,,0.778,0.778
 boar,Boar,1,brute,charger,quadruped,1.15,5C3E2C,8A6A52,3A2618,F4EEDC,ears_pointy tail_short tusks mane short_legs,true,3-7,2,,,,0.879,0.879
 forest_spider,Forest Spider,1|2,assassin,melee,spider,0.9,3A2A3A,6A5A6A,1A101A,E04040,venom,true,6-10,2,,,,0.929,0.929
-stag,Stag,1,brute,charger,quadruped,1.3,B07846,F0DCC0,7A4E28,8A6440,ears_pointy tail_puff antlers spots long_legs neck_long,false,3-7,5,,,,0.882,0.882
+stag,Stag,1,brute,charger,quadruped,1.3,B07846,F0DCC0,7A4E28,8A6440,ears_pointy tail_puff antlers spots long_legs,false,3-7,5,,,,0.882,0.882
 leech,Leech,2,swarm,melee,serpent,0.6,4A2A2A,8A4A4A,2A1414,C06060,worm venom,true,1-10,2,,,,0.905,0.905
 mosquito,Mosquito Swarm,2,swarm,flyer,insect,0.5,4A4A3A,8A8A70,1A1A10,E04040,stinger wings_bug venom,true,1-10,2,,,,0.905,0.905
 toad,Toad,2,brute,melee,hopper,0.9,6A7A3A,A8B870,3A4A1E,C0A040,spots venom,false,1-10,3,,,,0.765,0.765
@@ -57,7 +57,7 @@ cactling,Cactling,3,ranged,ranged,biped,0.85,4A8A3A,8AC070,2A5A20,F0E0A0,spikes 
 sand_bandit,Sand Bandit,3,ranged,ranged,biped,1.0,C8A878,F0E0C0,6A5A40,B03030,hood bow,true,1-10,2,,,,0.938,0.938
 vulture,Vulture,3|4,flyer,flyer,bird,1.0,4A3A30,D8C8B8,2A2018,E8A0A0,bald,true,1-10,2,,,,1.03,1.03
 scarab,Scarab,3,tank,splitter,insect,0.8,2A6A6A,5AB0B0,103A3A,F0C040,horn shell,false,1-10,2,,,,0.561,0.561
-camel,Camel,3,tank,melee,quadruped,1.5,C8A070,E8D0A8,8A6A40,4A3A2A,hump long_legs neck_long ears_round tail_thin,false,1-10,1,,,,0.778,0.778
+camel,Camel,3,tank,melee,quadruped,1.5,C8A070,E8D0A8,8A6A40,4A3A2A,hump long_legs ears_round tail_thin,false,1-10,1,,,,0.778,0.778
 jackal,Jackal,3|4,skirmisher,melee,quadruped,1.0,B88A50,E8D0A8,7A5A30,2A2018,ears_pointy tail_bushy snout_long,true,1-10,2,,,,1,1
 scorpion,Scorpion,3|4,assassin,melee,scorpion,0.9,C89A4A,F0D08A,7A5A28,3A2A10,venom,true,1-10,3,,,,0.929,0.929
 sandworm,Sandworm,3,brute,charger,serpent,1.4,D8B878,F0D8A0,8A6A3A,E06040,worm,true,1-10,1,,,,0.863,0.863
@@ -137,7 +137,7 @@ wind_spirit,Wind Spirit,5,ranged,ranged,wisp,0.9,D0E8F0,FFFFFF,8AA8B8,7AD0F0,dus
 storm_griffin,Storm Griffin,5,flyer,flyer,bird,1.3,B08A40,F0E0B0,6A5020,F0F0F0,hooked_beak white_head crest griffin,true,1-1,1,,,,2.02,2.02,elite
 rockhide_yak,Rockhide Yak,5,tank,charger,quadruped,1.6,4A3A2E,7A6A5A,2A2018,D8D0C0,horns fur hump tail_short,true,1-1,1,,,,0.853,0.853,elite
 ice_serpent,Ice Serpent,6,assassin,melee,serpent,1.1,A0D8F0,F0FAFF,5A90B0,FFFFFF,ice crystals venom,true,1-1,1,,,,2.08,2.08,elite
-aurora_stag,Aurora Stag,6,brute,charger,quadruped,1.5,E8F0F8,FFFFFF,90A8C0,70F0C0,antlers glow long_legs neck_long,true,1-1,1,,,,1.17,1.17,elite
+aurora_stag,Aurora Stag,6,brute,charger,quadruped,1.5,E8F0F8,FFFFFF,90A8C0,70F0C0,antlers glow long_legs,true,1-1,1,,,,1.17,1.17,elite
 frost_giant,Frost Giant,6,tank,melee,biped,1.8,90B8D8,E0F0FF,4A6A8A,FFFFFF,fur club ice,true,1-1,1,,,,0.603,0.603,elite
 lantern_wisp,Lantern Wisp,7,support,healer,wisp,0.8,F0E070,FFFFD0,A09030,7AF0A0,glow lantern,false,1-1,1,,,,0.656,0.656,elite
 amethyst_spider,Amethyst Spider,7,assassin,melee,spider,1.2,7A4AB0,C8A0F0,3A2060,FFFFFF,crystals venom glow,true,1-1,1,,,,2.36,2.36,elite
@@ -154,7 +154,7 @@ kobold_warlord,Kobold Warlord,9,brute,melee,biped,1.2,8A4020,C07040,4A1E0A,D0D0D
 # base / summon: their escort.
 old_badger,Old Grey Badger,0,boss,melee,quadruped,1.7,6A6A6E,E8E8E8,3A3A3E,FFFFFF,ears_round stripe_head short_legs claws,true,1-1,1,hedgehog,,,0.399,0.597,miniboss,,0.68
 hive_mother,Hive Mother,0,boss,summoner,insect,1.5,E0A818,FFE890,3A2A08,FFFFFF,stinger wings_bug venom stripes,true,1-1,1,bee,bee,,0.341,0.593,miniboss,,0.63
-elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs neck_long,true,1-1,1,stag,,,0.561,0.859,miniboss,,0.57
+elder_stag,Elder Stag,1,boss,charger,quadruped,2.1,8A5A30,E0C8A0,5A3618,F0F0E0,ears_pointy tail_puff antlers long_legs,true,1-1,1,stag,,,0.561,0.859,miniboss,,0.57
 goblin_chief,Goblin Chief,1,boss,summoner,biped,1.6,5A8A30,98C060,30501A,C0A040,club ears_pointy hood,true,1-1,1,goblin_archer,goblin_archer,,0.514,0.798,miniboss,,0.53
 mire_ogre,Mire Ogre,2,boss,melee,biped,2.0,5A6A3A,8A9A6A,2E3A1E,A08050,club fur tusks,true,1-1,1,lizardman,,,0.617,0.507,miniboss,,0.43
 leech_mother,Leech Mother,2,boss,summoner,serpent,1.9,5A2A2A,9A5050,2A1010,E06060,worm venom,true,1-1,1,leech,leech,,0.482,0.502,miniboss,,0.48

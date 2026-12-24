@@ -203,7 +203,7 @@ The tile painter's files are read again when the window comes back to the front.
 | `views` | The names of the sizes on screen, from the project's sheets (`view.<name>`) |
 | `ground.1`, ... | `grass.png Grass`: what the preview stands on |
 | `palette`, `palette.columns` | Colours at hand (RRGGBB), and the columns holding the creature's own |
-| `order` | Optional: `Weaker | Stronger | why`: two buttons that move the row, for a table whose order means something |
+| `order` | Optional: `Weaker \| Stronger \| why`: two buttons that move the row, for a table whose order means something |
 | `new.empty` | The columns a new creature does not copy from the one open |
 
 A painting is two files: `<key>.png`, its square frames side by side, and `<key>.properties`: `walk = 2 4 8` says the walk is 4

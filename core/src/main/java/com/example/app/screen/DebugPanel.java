@@ -874,9 +874,4 @@ public final class DebugPanel {
             Ui.text(g, Ui.fit(g, s, f, r.w), r.x, r.y + 30 + (i - start) * rowH, f, Ui.TEXT);
         }
     }
-
-    /** True while the debug panel types into its search box (game keys are off). */
-    public static boolean typing() {
-        return typing;
-    }
 }

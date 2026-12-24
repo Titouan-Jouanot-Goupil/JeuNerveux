@@ -88,7 +88,8 @@ public final class TileMapEditor {
     private Path file;
     private int layer;
     private int tile = 1;
-    private final JFrame frame = new JFrame();
+    /** The window; none for the commands, which work without a screen */
+    private JFrame frame;
     private final JLabel status = new JLabel(" ");
     private final Canvas canvas = new Canvas();
     private final DefaultListModel<TileSet.Tile> paletteModel = new DefaultListModel<>();
@@ -297,6 +298,7 @@ public final class TileMapEditor {
     // ------------------------------------------------------------------ WINDOW
 
     private void open(String first) throws Exception {
+        frame = new JFrame();
         JToolBar bar = new JToolBar();
         bar.setFloatable(false);
         fileButtons(bar);

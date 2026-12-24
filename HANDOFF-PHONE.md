@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.15.1, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.15.2, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,7 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.15.1** (not pushed): tests for the rules nothing watched (108 rule tests), none that holds by luck, and the build's gaps closed.
+- **5.15.2** (not pushed): wrong documents and scripts put right, dead code out; the tile map editor's commands work without a screen.
+- **5.15.1** (not pushed): tests for the rules nothing watched (109 rule tests today), none that holds by luck, and the build's gaps closed.
 - **5.15.0** (not pushed): the creature designer has a Feet tab: marks on the feet set how far a round of the steps goes, and the ground goes by in the
   preview.
 - **5.14.3** (not pushed): the editors' bugs found by the audit: nothing painted is lost without a word any more.
@@ -44,17 +45,18 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   species, a moving preview. The game draws the painted ones ([FEATURE-DESIGNERS.md](FEATURE-DESIGNERS.md)).
 - **5.4.38:** the guards of zones 5 to 10 are tuned again, the dragon in about 24 hours with 5.4.35's quicker heroes.
 - **5.4.37:** with F10 the maps show the phoenix and the merchants wherever they are.
-- **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (84 rules in `ui.properties`).
+- **5.4.36:** the UI editor has a tab per menu: when it opens, when each of its parts shows (86 rules in `ui.properties` today).
 - **5.4.35:** a hero's last level is 20 (x9 power), an hour of farming at most, one level a kill at most.
   **5.4.34:** the order [R] makes no enemy by itself, and an Honorable's challenge leaves 10 s. **5.4.33:** F12 over the pause menu.
 - **5.4.32** makes zone 6's rock solid, closes a gap beside the side gate between zones 2 and 6, and tunes zones 8 to 10 again.
 - **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
   (`tools/hooks`, turned on for this PC). The last audit is that of 5.13.0 (2026-12-23, `AUDIT.md`, not in git:
-  15.1 on average, five serious bugs in the editors, none in the game); nothing is fixed yet, the user decides what is. The next is due at M212.
+  15.1 on average, five serious bugs in the editors, none in the game). The user: "You can fix all of the bugs you found too":
+  done in 5.14.0 to 5.15.2, but for what waits below. The next is due at M212.
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
   "Stay at step 2 for now".
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
-  rivals that start again with each cycle, one menu at a time, rule tests (81 today) and a check on GitHub, dead code out, the giant methods cut into
+  rivals that start again with each cycle, one menu at a time, rule tests and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
@@ -66,8 +68,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | Heroes of the late bosses | Level 20 takes more than the hour asked for, for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
-
-
+| Endless, wave 50 | The Ember Dragon there is 22 times as strong as the strongest creature of its wave, where the bosses of waves 40 and 60 are level with theirs or twice as strong (the audit). Bring it to its wave, or keep the wall? |
+| New bosses | [docs/NEW-SPECIES.md](docs/NEW-SPECIES.md): 28 bosses and mini bosses and 2 elites, approved on 2026-12-11, never made. Still wanted? The species were all drawn again since |
 | A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
 | No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |
 | Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |

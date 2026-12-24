@@ -57,5 +57,25 @@ public final class TileSetChecks {
             told = e.getMessage().contains("new.red_clover = what");
         }
         check("a wrong line is told, and the tiles stay", told && t.of(41) != null);
+        withoutScreen();
+    }
+
+    /** On a computer without a screen (a server that checks each change), as a program of its own. */
+    private static void withoutScreen() throws IOException {
+        Path dir = EditorChecks.folder("noscreen"), said = dir.resolve("said.txt");
+        ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB), "png", dir.resolve("sand.png").toFile());
+        Files.writeString(dir.resolve("c.properties"), "layers = Ground\nmaps = m\ntile.1 = sand.png Sand\n");
+        Files.writeString(dir.resolve("m"), "1 1\n1 9\n");
+        Process p = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(), "-Djava.awt.headless=true", "-cp",
+                System.getProperty("java.class.path"), TileMapEditor.class.getName(), dir.resolve("c.properties").toString(), "--check")
+                .redirectErrorStream(true).redirectOutput(said.toFile()).start();
+        int exit;
+        try {
+            exit = p.waitFor();
+        } catch (InterruptedException e) {
+            throw new IOException(e);
+        }
+        String text = Files.readString(said);
+        check("without a screen the maps are checked all the same", exit == 1 && text.contains("tile id 9 is no tile of the project"));
     }
 }

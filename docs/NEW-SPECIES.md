@@ -1,4 +1,7 @@
-# New boss, mini boss and elite species (proposal, for the user's approval)
+# New boss, mini boss and elite species (approved, not made yet)
+
+The user approved this list on 2026-12-11 ("the new species are good"). None is in the game yet. How to add a species: README-LARGE.md,
+"Creatures".
 
 Every boss and mini boss gets a species of its own instead of a bigger copy of a regular species (decision 11 in
 archive/HANDOFF-DIFFICULTY.md). Zone 10 gets 2 more elites (decision 12). All designs are original.

@@ -87,6 +87,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M206 | v5.14.3 | Fix: the editors' bugs found by the audit of 5.13.0: nothing painted is lost without a word | Done |
 | M207 | v5.15.0 | Creature designer: marks on the feet set the way of the steps; the ground goes by in the preview | Done |
 | M208 | v5.15.1 | Tests for the rules nothing watched, none that holds by luck; the build's gaps closed | Done |
+| M209 | v5.15.2 | Wrong documents and scripts put right, dead code out | Done |
+
+## M209 — v5.15.2: wrong documents and scripts, dead code
+
+The last of the audit's list. The game is the same.
+
+- **Documents:** the command to check a world picture named a folder that is gone; `docs/NEW-SPECIES.md` passed for a guide, but is a list the user approved
+  and nobody made; the pause menu's Graphics, the licence and its libraries' were missing; the handoff's numbers and its broken table.
+- **The rules call nothing Android lacks:** README-LARGE.md said so, four calls did not. Mended, and a test reads the compiled classes.
+- **The tile map editor's `--check`, `--stats` and `--png`** stopped on a computer without a screen, a checking server for one.
+- **Scripts of `tools/bench`:** the numbers of zones 6 and up (Sp, Oc, Td...) were read as if they had no letters. One file reads and writes them now
+  (`numbers.awk`). `leaks.sh`, which always counted 0, is gone.
+- **Dead code:** a listener of the tiles nobody was, four unused methods, a look word no drawing reads (`neck_long`).
+
+Left as they are: 22 pictures of the first versions (`src/main/resources/entities/animals`, `player`), read by nobody and not in the jar: the user's to keep or drop.
+
+Checks: two new checks, seen failing first; `gradlew check` (109 rule tests, the editors'); the scripts against their old selves on old logs; every
+picture baked again, byte for byte the same; six seeded games step for step as in 5.14.2.
 
 ## M208 — v5.15.1: the gaps in the tests and the build
 

@@ -15,7 +15,7 @@ Press Start 2P (font)                    SIL Open Font License 1.1 (fonts/OFL.tx
 
 Portions of this software are copyright (c) The FreeType Project (https://freetype.org). All rights reserved.
 The LGPL libraries are separate files in this jar (native libraries and the packages javazoom.* and com.jcraft.*): another
-version of them can take their place. JeuNerveux's own source is at the address of its README.
+version of them can take their place in it (a jar is a zip file).
 
 
 LWJGL (BSD 3-Clause)

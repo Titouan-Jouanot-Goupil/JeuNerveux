@@ -47,10 +47,6 @@ public class TileMap {
         return tileMapNum[col][row][layer];
     }
 
-    public void setTileNum(int value, int col, int row, int layer){
-        tileMapNum[col][row][layer] = value;
-    }
-
     /** A map of its own with the same tiles (the game may change the tiles of the map it shows). */
     public TileMap copy() {
         int[][][] t = new int[maxCol][maxRow][];
@@ -80,8 +76,8 @@ public class TileMap {
      */
     private static TileMap parse(String text) {
         List<String> lines = new ArrayList<>(text.lines().toList());
-        while (!lines.isEmpty() && lines.getLast().isBlank()) {
-            lines.removeLast();
+        while (!lines.isEmpty() && lines.get(lines.size() - 1).isBlank()) {
+            lines.remove(lines.size() - 1);
         }
         if (lines.isEmpty()) {
             throw new IllegalArgumentException("the map is empty");

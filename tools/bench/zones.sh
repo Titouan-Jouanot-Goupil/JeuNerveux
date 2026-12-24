@@ -6,9 +6,7 @@
 D="$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))"; P="$(cd "$D/../.." && (pwd -W 2>/dev/null || pwd))"; S="${BENCH:-$P/build/bench}"
 verbose=0; [ "$1" = "-v" ] && { verbose=1; shift; }
 files=(); for n in "$@"; do files+=("$S/logs/$n.log"); done
-gawk -v verbose=$verbose -v tcut=${TCUT:-0} -v D1=${D1:-360} -v D2=${D2:-380} '
-function num(s,  m, u){ gsub(",","",s); m=1; u=s; sub(/^[0-9.]+/,"",u); sub(/[A-Za-z]+$/,"",s); if (u=="K") m=1e3; else if (u=="M") m=1e6; else if (u=="B") m=1e9; else if (u=="T") m=1e12; else if (u=="Qa") m=1e15; else if (u=="Qi") m=1e18; else if (u=="Sx") m=1e21; return s*m }
-function pw(p){ return p>=1e12 ? sprintf("%.1fT",p/1e12) : p>=1e9 ? sprintf("%.1fB",p/1e9) : p>=1e6 ? sprintf("%.1fM",p/1e6) : sprintf("%.0fK",p/1e3) }
+gawk -f "$D/numbers.awk" -v verbose=$verbose -v tcut=${TCUT:-0} -v D1=${D1:-360} -v D2=${D2:-380} -e '
 function key(nm){ k=FILENAME "|" nm; if (!(k in seen)) { seen[k]=1; order[++nb]=k; zone[k]=1 }; return k }
 function cat(g){
   if (g ~ /^going to its camp/) return "camp"; if (g ~ /^going to the boss/) return "toBoss"; if (g ~ /^fighting [A-Z]/) return "bossFight"

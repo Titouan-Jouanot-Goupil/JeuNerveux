@@ -247,8 +247,8 @@ public final class BestiaryPanel {
         String s = strengthShown ? "Strength: power vs the zone's weakest species.  Names: " : "Names: ";
         Ui.text(g, s, x, bottom - 26, TextStyle.SMALL, Ui.MUTED);
         x += g.stringWidth(TextStyle.SMALL, s);
-        x = name(x, bottom - 26, "elite", AnimalType.elites().getFirst());
-        x = name(x, bottom - 26, "mini boss", AnimalType.miniBossesOf(0).getFirst());
+        x = name(x, bottom - 26, "elite", AnimalType.elites().get(0));
+        x = name(x, bottom - 26, "mini boss", AnimalType.miniBossesOf(0).get(0));
         name(x, bottom - 26, "boss", AnimalType.bossOfZone(0));
     }
 

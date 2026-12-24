@@ -108,7 +108,7 @@ final class ClickScript {
             return;
         }
         double k = Math.min(1, (t - dragStart) / DRAG_TIME);
-        app.mouseH.injectPosition((int) (drag.x + (drag.to[0] - drag.x) * k), (int) (drag.y + (drag.to[1] - drag.y) * k));
+        app.mouseH.moveTo((int) (drag.x + (drag.to[0] - drag.x) * k), (int) (drag.y + (drag.to[1] - drag.y) * k));
         if (k >= 1) {
             app.mouseH.injectHold(false);
             drag = null;
@@ -123,7 +123,7 @@ final class ClickScript {
             System.out.printf("[AP] %s at t=%.1f%n", held.length > 1 ? "key combination" : "key " + Keys.text.apply(held[0]), t);
             return;
         }
-        app.mouseH.injectPosition(s.x, s.y);
+        app.mouseH.moveTo(s.x, s.y);
         if (s.to != null) {
             drag = s;
             dragStart = t;

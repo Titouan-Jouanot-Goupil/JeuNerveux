@@ -11,7 +11,7 @@ import java.util.Map;
 
 /**
  * Holds the current map: tiles, collisions, gates, streamed regions. Drawn by the platform (gdx.GdxTiles),
- * which hears of changed tiles through {@link Listener}.
+ * which sees by {@link #getVersion} that tiles changed.
  */
 public class TileManager {
 
@@ -31,18 +31,6 @@ public class TileManager {
 
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
-
-    /** Told when tiles change, so a display drops what it drew of them (gdx.GdxTiles' minimap overview). */
-    public interface Listener {
-        /** One tile changed. */
-        void tileChanged(int col, int row);
-
-        /** Any tile may have changed (a new map, gates opened). */
-        void allChanged();
-    }
-
-    /** The display listening to tile changes, or null. */
-    public Listener listener;
 
     public TileManager(Host host){
         this.host = host;
@@ -158,7 +146,6 @@ public class TileManager {
     /** Recompute everything after many direct edits of tileMap. */
     public void refreshAll() {
         computeLookups();
-        allChanged();
         version++;
     }
 
@@ -180,7 +167,6 @@ public class TileManager {
         maxWorldWidth = maxWorldCol * host.tileSize;
         maxWorldHeight = maxWorldRow * host.tileSize;
         solid = new boolean[0];
-        allChanged();
         version++;
     }
 
@@ -211,7 +197,6 @@ public class TileManager {
     public void openZoneGates(int zone) {
         if (regions != null) {
             regions.openZoneGates(zone);
-            allChanged();
             version++;
         }
     }
@@ -220,7 +205,6 @@ public class TileManager {
     public void openGate(int id) {
         if (regions != null) {
             regions.openGate(id);
-            allChanged();
             version++;
         }
     }
@@ -280,17 +264,5 @@ public class TileManager {
         maxWorldWidth = maxWorldCol * host.tileSize;
         maxWorldHeight = maxWorldRow * host.tileSize;
         refreshAll();
-    }
-
-    private void tileChanged(int col, int row) {
-        if (listener != null) {
-            listener.tileChanged(col, row);
-        }
-    }
-
-    private void allChanged() {
-        if (listener != null) {
-            listener.allChanged();
-        }
     }
 }
