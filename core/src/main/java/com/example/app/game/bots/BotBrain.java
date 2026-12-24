@@ -1038,7 +1038,7 @@ public final class BotBrain {
         // dropped every 0.4 s). What ignores its side heals faster than it can hurt it. Never a hunt across the border of a
         // zone it has not earned. Not a pack it left alone a short while ago (out of reach)
         return l.distanceTo(u) <= w.ts * (p == prey ? PREY_KEEP_TILES : PREY_TILES) && !w.ignores(l, u) && b.adv.zoneAt(l.x, l.y) <= earned
-                && !outOfReach(w, l);
+                && !outOfReach(w, l) && !besideStronger(w, l);
     }
 
     /** Pack p and those close enough to join its fight, their creatures loaded in `foes`; true when p is calm, passive and alone. */
@@ -1184,21 +1184,27 @@ public final class BotBrain {
         WildPack best = null;
         double bestD = Double.MAX_VALUE;
         walk.avoidCount = 0;
+        stronger.clear();
         AnimalType ownBoss = b.bossReady() || b.bossAgain() ? AnimalType.bossOfZone(b.zone) : null;
         // Its zone's elites and mini bosses are prey, not danger, once its odds against them are fair
         boolean eliteOk = b.eliteFair(), miniOk = b.miniReady();
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l == null || p.returning || p == prey || (ownBoss != null && l.type == ownBoss)
+            if (l == null || p == prey || (ownBoss != null && l.type == ownBoss)
                     || l.type.zone == b.zone && (eliteOk && l.type.isElite() || miniOk && l.type.isMiniBoss())) {
                 continue;
             }
             double d = l.distanceTo(u);
-            if (d > w.ts * 20) {
+            boolean wouldWin = l.boss && d <= w.ts * (PREY_KEEP_TILES + LAIR_TILES) && b.wouldLoseTo(l.type);
+            if (wouldWin) {
+                stronger.add(l);
+            }
+            // (A guard at its lair turns back home for a moment again and again: still there)
+            if (p.returning || d > w.ts * 20) {
                 continue;
             }
             boolean special = l.type.isElite() || l.boss, aggressive = l.type.aggressive || (p.aggro && p.angryAtPlayer);
-            double r = dangerRatio(w, u, p, mine, aggressive && !special);
+            double r = wouldWin ? 1 : dangerRatio(w, u, p, mine, aggressive && !special);
             keepClearOf(w, l, r, special, aggressive);
             // (A passive pack does not come at it: walking around it is enough)
             if ((aggressive || special) && d < bestD && r > (special ? 0.4 : 1) && comesAtIt(w, u, p, l, d, special)) {
@@ -1207,6 +1213,23 @@ public final class BotBrain {
             }
         }
         return best;
+    }
+
+    /**
+     * The mini bosses and bosses around that would beat it, by their odds: the fight ratio, which knows nothing of a blow that
+     * hits a whole army, let it hunt at the dragon's feet.
+     */
+    private final ArrayList<Unit> stronger = new ArrayList<>();
+    /** It neither hunts nor walks this close to one of them (tiles). */
+    static final double LAIR_TILES = 14;
+
+    private boolean besideStronger(World w, Unit prey) {
+        for (Unit guard : stronger) {
+            if (guard.distanceTo(prey) < w.ts * LAIR_TILES) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The fight ratio of pack p alone against its side, 0 when its creatures ignore its side. */
@@ -1228,7 +1251,7 @@ public final class BotBrain {
      * whole army, 8 frogs fell in 6 s), and from a lower ratio (real fights cost more than the ratio says).
      */
     private void keepClearOf(World w, Unit leader, double ratio, boolean special, boolean aggressive) {
-        double tiles = special ? (ratio > 0.4 ? 14 : 0) : ratio > 0.45 ? (aggressive ? 10 : 9.5) : 0;
+        double tiles = special ? (ratio > 0.4 ? LAIR_TILES : 0) : ratio > 0.45 ? (aggressive ? 10 : 9.5) : 0;
         if (tiles > 0 && walk.avoidCount < BotWalk.MAX_AVOID) {
             walk.avoidZones[walk.avoidCount * 3] = leader.x;
             walk.avoidZones[walk.avoidCount * 3 + 1] = leader.y;

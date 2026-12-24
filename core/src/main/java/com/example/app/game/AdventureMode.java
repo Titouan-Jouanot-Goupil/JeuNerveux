@@ -871,14 +871,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
      * gaussian weight (times their spawn weight), so neighbouring rungs show up too.
      */
     /**
-     * Where species s lives along the road of zone z: the progress whose spawn target is its rung (for the bots that walk to
-     * their prey's grounds), and the road tile {col, row} there (null without a road).
+     * Where species s lives along the road of zone z, for the bots that walk to their prey's grounds: the road tile {col, row}
+     * whose spawn target is its rung, clear of the zone's boss (null without a road).
      */
     public int[] groundsOf(AnimalType s, int z) {
-        int t = tier(z);
-        double p = Progression.shareOfRung(t, s.rung);
-        return road != null ? road.point(z, p) : null;
+        return road == null ? null : road.pointAwayFrom(info.boss[z], GROUNDS_FROM_BOSS, z, Progression.shareOfRung(tier(z), s.rung));
     }
+
+    /** Grounds stop this far from a zone's boss (tiles): the road ends at its lair, and a rival sent there to hunt woke it. */
+    static final double GROUNDS_FROM_BOSS = 26;
 
     /**
      * Next point (world pixels) on the way from (x, y) to (tx, ty) along the road (bots walking far follow it, since a straight

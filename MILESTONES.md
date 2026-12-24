@@ -97,6 +97,30 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M216 | v5.22.0 | A music for every zone, every boss, the menu, Endless and the phoenix | Done |
 | M217 | v5.23.0 | The game's words: one list, on screen and for the documents | Done |
 | M218 | v5.23.1 | The time to the dragon measured again, after the new heroes, rivals and alliances | Done |
+| M219 | v5.23.2 | Rivals neither hunt nor walk beside a boss that would beat them | Done |
+
+## M219 — v5.23.2: rivals stay away from a boss that would beat them
+
+Found while looking at what rivals fight: in zone 10 they lost 115 of about 130 fights against the Ember Dragon at under 20% odds, and 82 of them
+began as a hunt. The same in zones 6 to 9 (22, 29, 39 and 48 losses).
+
+- The strongest species of a zone lives where the road ends, and the road ends at the boss: the Obsidian Knights' grounds were the dragon's
+  lair itself. Grounds now stop 26 tiles before the zone's boss.
+- The ratio a rival judges a hunt by knows nothing of a blow that hits a whole army. Beside a guard, a rival now goes by its odds: no
+  prey, and no way, within 14 tiles of a boss or mini boss that would beat it. (A guard at its lair turns back home for a moment again and
+  again: it still counts then.)
+- Those odds are a fight worked out 32 times, up to 8 ms: one a step at most now, never one from before the army lost creatures.
+
+| From zone 9, 2 games of 270 minutes | Fights with the Magma Titan lost | Left | Won |
+|---|---|---|---|
+| Before | 23 | 25 | 2 |
+| Now | 9 | 14 | 1 |
+
+They die less, but pass zone 9 later (one after 318 minutes, one not yet, against 230 and 238): before, three rivals who met at the boss by chance
+sometimes beat it together. The next version gains that time back elsewhere.
+
+Checked: `gradlew check`; two new rules in RivalTest, the second fails with the rule off; 1 fight worked out in a step where it was 2, 1.0 ms
+instead of 1.9 in the middle. Not checked: in the window, by a player.
 
 ## M218 — v5.23.1: the time to the dragon, measured again
 

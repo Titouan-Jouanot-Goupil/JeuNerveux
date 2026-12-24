@@ -507,6 +507,8 @@ public final class BotShaman {
     static final long SIM_ODDS_SEED = 42053;
     private final double[] simOddsValue = new double[AnimalType.count()], simOddsAt = new double[AnimalType.count()];
     private final long[] simOddsKey = new long[AnimalType.count()];
+    private final int[] simOddsArmy = new int[AnimalType.count()];     // its creatures then
+    private double lastSimAt = -1;      // when it last worked out a fight
 
     /** True when the odds of this fight come from the sim: a live bot (not the luck test), a mini boss or a zone boss. */
     private boolean usesSim(AnimalType foe) {
@@ -532,9 +534,13 @@ public final class BotShaman {
         // Its armor and staff (zone and level of each)
         key = key * 53361 + ((equipment.armorZone + 1) * 21L + equipment.armorLevel) * 231 + (equipment.staffZone + 1) * 21L
                 + equipment.staffLevel;
-        if (simOddsAt[i] > 0 && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY) {
+        boolean known = simOddsAt[i] > 0, fresh = known && key == simOddsKey[i] && w.time - simOddsAt[i] < SIM_ODDS_EVERY;
+        // A fight takes milliseconds to work out, and it compares all the guards of its zone: one a step, or the picture would jerk.
+        // An older answer serves meanwhile, but never one from before it lost creatures
+        if (fresh || known && lastSimAt == w.time && army.minions.size() >= simOddsArmy[i]) {
             return simOddsValue[i];
         }
+        lastSimAt = w.time;
         List<Brawl.Fighter> side = new ArrayList<>();
         side.add(new Brawl.Fighter(null, false, Math.max(1, unit.hp), unit.dmg, unit.atkInterval));
         for (Unit m : army.minions) {
@@ -555,6 +561,7 @@ public final class BotShaman {
         simOddsValue[i] = p;
         simOddsAt[i] = Math.max(1e-9, w.time);
         simOddsKey[i] = key;
+        simOddsArmy[i] = army.minions.size();
         return p;
     }
 
@@ -570,6 +577,11 @@ public final class BotShaman {
      * above).
      */
     private double dare;
+
+    /** This mini boss or boss would more likely beat it (never said of a legend, which roams the sea). */
+    boolean wouldLoseTo(AnimalType guard) {
+        return !guard.isLegend() && fightOdds(guard) < FAIR_ODDS;
+    }
 
     /** Fair odds for a special fight it chooses: good odds, or fair ones after 20 minutes in the zone once its power stops growing. */
     private boolean fairOdds(double p) {

@@ -385,6 +385,8 @@ everyone.
 - **Next zone:** at once when it beat its boss. Without beating it, when its gate is open already (another shaman opened it) and it
   beats the species behind it. Too weak there, it walks back, and goes on again once it beats them.
 - **A guard beaten before:** it calls it back as you do, 10 s inside its ring (a minute on paper).
+- **Near a boss:** it neither hunts nor walks within 14 tiles of a boss or mini boss that would beat it, and the grounds it walks to stop
+  26 tiles before the zone's boss.
 - **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.65 for a calm pack alone, 0.7 on
   paper). A boss or mini boss when the simulator
   gives it at least 45% to win, or a third after 20 minutes in the zone once its power stops growing. An elite, or any of them on

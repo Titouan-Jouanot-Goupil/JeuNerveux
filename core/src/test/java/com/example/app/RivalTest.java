@@ -3,10 +3,12 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
+import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 import static com.example.app.Checks.isTrue;
@@ -108,6 +110,57 @@ final class RivalTest {
             app.steps(1);
         }
         isTrue("back", b.adv.guardUnit(spot[0]) != null);
+    }
+
+    @Check("the grounds a rival walks to are clear of the zone's boss")
+    void groundsAwayFromTheBoss() {
+        for (AnimalType t : AnimalType.values()) {
+            if (t.isRegular() && t.zone < b.adv.info().zones) {
+                int[] grounds = b.adv.groundsOf(t, t.zone), boss = b.adv.info().boss[t.zone];
+                double tiles = Math.hypot(grounds[0] - boss[0], grounds[1] - boss[1]);
+                isTrue(t.displayName + ": " + Math.round(tiles) + " tiles from the boss", tiles >= 25);
+            }
+        }
+    }
+
+    @Check("a rival does not hunt beside a boss that would beat it")
+    void neverBesideTheBoss() {
+        army(AnimalType.byId("bee"));
+        int[] start = b.adv.groundsOf(AnimalType.MOUSE, 0);
+        double x = (start[0] + 0.5) * w.ts, y = (start[1] + 0.8) * w.ts;
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+        w.player.setPosition(x, y + 6 * w.ts);
+        b.x = x;
+        b.y = y;
+        for (int i = 0; i < 20 * 60 && b.unit == null; i++) {
+            app.steps(1);
+        }
+        b.miniLater(1e6);       // it has other plans than the mini bosses
+        WildPack king = w.spawnPack(AnimalType.bossOfZone(0), x + 28 * w.ts, y, 1, 1);
+        isTrue("it leaves the squirrels at the king's feet", !huntsSquirrels(king, x, y));
+        w.removePack(king);
+        isTrue("and hunts them once he is gone", huntsSquirrels(king, x, y));
+    }
+
+    /** Whether a rival put at that place goes for squirrels 17 tiles east of it in 5 seconds, with no other pack around than the guard. */
+    private boolean huntsSquirrels(WildPack guard, double x, double y) {
+        b.unit.setPosition(x, y);
+        WildPack prey = w.spawnPack(AnimalType.byId("squirrel"), x + 17 * w.ts, y, 3, 1);
+        boolean hunts = false;
+        int alone = 0;      // steps without another pack of that species: it thinks again within 30
+        for (int i = 0; i < 5 * 60; i++) {
+            app.steps(1);
+            alone++;
+            for (WildPack p : List.copyOf(w.packs)) {
+                if (p != prey && p != guard) {
+                    w.removePack(p);
+                    alone = p.type == prey.type ? 0 : alone;
+                }
+            }
+            hunts |= alone > 30 && b.goal.contains(prey.type.displayName) && !b.goal.contains("grounds");
+        }
+        w.removePack(prey);
+        return hunts;
     }
 
     @Check("a rival that went on without the boss keeps the zone it reached, in a saved game too")

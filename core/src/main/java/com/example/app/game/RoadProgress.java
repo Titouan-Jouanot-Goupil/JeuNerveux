@@ -83,6 +83,19 @@ final class RoadProgress {
         return new int[]{cols[i], rows[i]};
     }
 
+    /** The tile {col, row} at progress p of a zone's road, or the last one before it at least `tiles` away from `from` (null: from nothing). */
+    int[] pointAwayFrom(int[] from, double tiles, int zone, double p) {
+        int[] at = point(zone, p);
+        if (at == null || from == null) {
+            return at;
+        }
+        int i = index(zone, at[0], at[1]);
+        while (i > first[zone] && Math.hypot(cols[i] - from[0], rows[i] - from[1]) < tiles) {
+            i--;
+        }
+        return waypoint(i);
+    }
+
     /** Index of the road waypoint of zone z nearest a tile (a zone outside the road: the whole road). */
     int index(int zone, int col, int row) {
         boolean known = zone >= 0 && zone < first.length && last[zone] > first[zone];

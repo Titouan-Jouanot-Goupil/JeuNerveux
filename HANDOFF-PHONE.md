@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.23.1, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.23.2, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,21 +11,22 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.15.2 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.23.1 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.23.1** (not pushed): whole games measured again, nothing changed: on Normal, rivals who share kills beat the dragon after 13.7 to 16.8 hours
+- **5.23.2** (not pushed): rivals neither hunt nor walk beside a boss that would beat them: most of their dragon fights were hunts gone wrong.
+- **5.23.1**: whole games measured again, nothing changed: on Normal, rivals who share kills beat the dragon after 13.7 to 16.8 hours
   (20.8 to 30 before). Not tuned, as asked.
-- **5.23.0** (not pushed): #57, the game's words in one list ([words.md](src/main/resources/words.md)), shown on the title screen and in the pause menu.
-- **5.22.0** (not pushed): #58, a music for each zone, each boss, the menu, Endless and the phoenix, written as text (README-LARGE.md, "Writing
+- **5.23.0**: #57, the game's words in one list ([words.md](src/main/resources/words.md)), shown on the title screen and in the pause menu.
+- **5.22.0**: #58, a music for each zone, each boss, the menu, Endless and the phoenix, written as text (README-LARGE.md, "Writing
   music"). Never heard by anyone yet: the user's ear decides.
-- **5.21.0** (not pushed): #52, four difficulties chosen with a new game (Easy, Normal, Hard, Abomination): how rivals treat you and each other.
-- **5.20.0** (not pushed): #53, allies in the same zone share every kill in full. Rivals reach zone 3 after 46 minutes, zone 4 after 72.
-- **5.19.0** (not pushed): #54 and #56, rivals go to the next zone at once and call bosses back as the player does: zone 3 after 64
+- **5.21.0**: #52, four difficulties chosen with a new game (Easy, Normal, Hard, Abomination): how rivals treat you and each other.
+- **5.20.0**: #53, allies in the same zone share every kill in full. Rivals reach zone 3 after 46 minutes, zone 4 after 72.
+- **5.19.0**: #54 and #56, rivals go to the next zone at once and call bosses back as the player does: zone 3 after 64
   minutes instead of 114.
-- **5.18.0** (not pushed): #55, a hero gains x0.4 at every level up to x9 at level 20; 800 kills for a regular species, 400 before.
-- **5.17.0** (not pushed): the Dune Sphinx, zone 4's third mini boss: none stands twice on the island any more. The bosses stay as they are
+- **5.18.0**: #55, a hero gains x0.4 at every level up to x9 at level 20; 800 kills for a regular species, 400 before.
+- **5.17.0**: the Dune Sphinx, zone 4's third mini boss: none stands twice on the island any more. The bosses stay as they are
   ("The 10 bosses are fine, no need more"). 22 old pictures out.
-- **5.16.0** (not pushed): the maps mark every interest point of the zones entered (a "?" in the black), beaten ones too; a boss beaten
+- **5.16.0**: the maps mark every interest point of the zones entered (a "?" in the black), beaten ones too; a boss beaten
   reveals its zone through the fog; two explorer achievements (issue #59). The UI editor's "World map" tab sets all of it.
 - **5.15.2**: wrong documents and scripts put right, dead code out; the tile map editor's commands work without a screen.
 - **5.15.1**: tests for the rules nothing watched (109 rule tests today), none that holds by luck, and the build's gaps closed.
