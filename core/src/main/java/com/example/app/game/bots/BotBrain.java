@@ -690,7 +690,7 @@ public final class BotBrain {
         return guard != null && Math.hypot(guard.x - x, guard.y - y) < w.ts * (World.HUNT_AWAY_TILES + 2) ? guard : null;
     }
 
-    /** A mini boss: at fair odds, the one it has beaten least, at its side gate or lair. */
+    /** A mini boss: at fair odds, the one that makes it grow the fastest, at its side gate or lair. */
     private boolean goToMiniBoss(World w, Unit u) {
         if (!b.miniReady()) {
             return false;
@@ -809,7 +809,7 @@ public final class BotBrain {
             return false;
         }
         return !afterIt(prey) && preyValue < 0.25 * Math.max(1, Math.round(want.averagePack()))
-                * creatureValue(want, b.army.minions.size() < b.armyCap(), weakestPower())
+                * b.growth.ofCreature(want, b.army.minions.size() < b.armyCap(), b.growth.weakestPower())
                 || prey.type.rung < want.rung - 1.5 * Progression.meanStep(b.zone);
     }
 
@@ -988,7 +988,7 @@ public final class BotBrain {
      */
     private WildPack pickPrey(World w, Unit u) {
         double[] mine = b.side();
-        double ah = armyHealth(), weakest = weakestPower();
+        double ah = armyHealth(), weakest = b.growth.weakestPower();
         boolean room = b.army.minions.size() < b.armyCap();
         preyValue = 0;
         WildPack best = null;
@@ -1014,7 +1014,7 @@ public final class BotBrain {
             for (WildPack q : fighting) {
                 for (Unit m : q.members) {
                     if (!m.dead) {
-                        value += creatureValue(m.type, room, weakest);
+                        value += b.growth.ofCreature(m.type, room, weakest);
                         power += Army.power(m);
                     }
                 }
@@ -1080,30 +1080,9 @@ public final class BotBrain {
         return !sim.won || sim.lost + sim.heroesLost > Math.max(2, n * 0.5);
     }
 
-    /** What the best prey found is worth ({@link #creatureValue} of its creatures). */
+    /** What the best prey found is worth ({@link Growth#ofCreature} of its creatures). */
     private double preyValue;
 
-    /**
-     * What killing one creature of species t brings: its capture chance times the tamed power it adds (into a free slot, or
-     * over its weakest creature), plus its experience as a share of the next level x LEVEL_WORTH x power.
-     */
-    private double creatureValue(AnimalType t, boolean room, double weakest) {
-        if (t == null) {
-            return 0;
-        }
-        double tp = BotShaman.tamedPower(t), c = b.captureChance(t);
-        double xp = b.xpOf(t) / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
-        return c * (room ? tp : Math.max(0, tp - weakest)) + xp;
-    }
-
-    /** Its weakest creature's power (0 with none). */
-    private double weakestPower() {
-        Unit m = b.army.weakest();
-        return m == null ? 0 : Army.power(m);
-    }
-
-    /** What a level is worth when it weighs a fight: this share of its power for a whole level's experience. */
-    static final double LEVEL_WORTH = Double.parseDouble(System.getProperty("jn.levelWorth", "0.3"));
     private final FightSim sim = new FightSim();
 
     /** Loads its side (current health) into the fight estimate: its shaman stays behind its creatures. */
@@ -1169,7 +1148,7 @@ public final class BotBrain {
                 tame += c * Math.max(0, tp - weakest);
             }
         }
-        return tame - lostPower + xp / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
+        return tame - lostPower + xp / World.xpToNext(b.level) * Growth.LEVEL_WORTH * b.power();
     }
 
     /**

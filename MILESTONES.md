@@ -98,6 +98,38 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M217 | v5.23.0 | The game's words: one list, on screen and for the documents | Done |
 | M218 | v5.23.1 | The time to the dragon measured again, after the new heroes, rivals and alliances | Done |
 | M219 | v5.23.2 | Rivals neither hunt nor walk beside a boss that would beat them | Done |
+| M220 | v5.24.0 | Rivals farm the mini boss that makes them grow the fastest | Done |
+
+## M220 — v5.24.0: rivals look for the best growth in the least time
+
+The user: "I managed to reach zone 2 by killing a lot of mini bosses (the insect one) and bringing them to the boss, maybe a new strategy for
+rivals should be to look for the best growing in a minimum time."
+
+- In their game, the Hive Mother fell 8 times in 25 minutes; each rival had beaten a mini boss of zone 1 at most once. A rival went for the one it
+  had beaten least: from the Hive Mother off to the Old Grey Badger, at the other end of the zone.
+- A rival now works out what each mini boss it beats is worth: the creature tamed, the hero's next level and the experience, times the odds, over
+  the walk, the call and the fight (`game/bots/Growth`). It takes the best, and calls it back on the spot as the user does.
+
+| Minutes, median of 18 live rivals, 6 games | Zone 2 | Zone 3 | Zone 4 | Zone 5 |
+|---|---|---|---|---|
+| 5.23.1 | 19 | 46 | 72 | 100 |
+| Now | 12 | 36 | 61 | 90 |
+| On paper, 5.23.1 (6 rivals) | 18 | 38 | 68 | 92 |
+| On paper, now | 14 | 32 | 64 | 86 |
+
+| Minutes in zone, 4 whole games | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | The dragon |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5.21.0 | 17 | 26 | 29 | 28 | 82 | 109 | 114 | 74 | 207 | 196 | 13.7 to 16.8 h, 12 of 12 |
+| Now | 11 | 24 | 26 | 42 | 68 | 133 | 137 | 94 | 233 | 212 | 14.5 to 16.2 h, 12 of 12 |
+
+- They reach zone 6 a little sooner, then spend longer in the late zones: probably because they no longer beat a boss by chance, hunting at its
+  feet with allies near. The dragon falls after as long as before: nothing was tuned.
+- Hard and Abomination, one game each: zone 2 after 9 minutes, zone 3 after 24 (15 and 34 in 5.21.0).
+- Tried and left out: elites chosen by their growth too (zone 3 after 49 minutes instead of 33, and stuck in zone 9); the mini bosses first until
+  the boss is beaten at 75% (no quicker).
+
+Checked: `gradlew check`; a new rule in RivalTest; no error in the games. The built game ran 20 seconds in a hidden window on a copy of the user's save.
+Not checked: played by hand; Easy; the harder difficulties past zone 5.
 
 ## M219 — v5.23.2: rivals stay away from a boss that would beat them
 
@@ -114,7 +146,7 @@ began as a hunt. The same in zones 6 to 9 (22, 29, 39 and 48 losses).
 | From zone 9, 2 games of 270 minutes | Fights with the Magma Titan lost | Left | Won |
 |---|---|---|---|
 | Before | 23 | 25 | 2 |
-| Now | 9 | 14 | 1 |
+| Now (a guard turning home not counted yet) | 9 | 14 | 1 |
 
 They die less, but pass zone 9 later (one after 318 minutes, one not yet, against 230 and 238): before, three rivals who met at the boss by chance
 sometimes beat it together. The next version gains that time back elsewhere.

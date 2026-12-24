@@ -385,6 +385,9 @@ everyone.
 - **Next zone:** at once when it beat its boss. Without beating it, when its gate is open already (another shaman opened it) and it
   beats the species behind it. Too weak there, it walks back, and goes on again once it beats them.
 - **A guard beaten before:** it calls it back as you do, 10 s inside its ring (a minute on paper).
+- **Which mini boss:** of those it beats, the one that makes it grow the fastest (`bots/Growth`): the strength its creature adds to the army,
+  its share of the hero's next level and the experience, times the odds, over the walk, the call and 40 s of fight. So it farms the
+  nearest one, in zone 1 the Hive Mother, instead of walking to the one it has beaten least.
 - **Near a boss:** it neither hunts nor walks within 14 tiles of a boss or mini boss that would beat it, and the grounds it walks to stop
   26 tiles before the zone's boss.
 - **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.65 for a calm pack alone, 0.7 on
@@ -442,7 +445,7 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a 
 
 - **Aim:** the Ember Dragon beaten in about 24 hours of play, an easy start, each zone harder than the one before. Tuned with
   rivals playing whole games (`tools/bench/dragon.sh`): 36 of 36 beat it, at 20.8 to 30 hours, 25 in the middle. Since then rivals go on
-  at once and share their allies' kills, and beat it after about 15 hours; nothing was tuned to that, as the user asked. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
+  at once and share their allies' kills, and beat it after about 15.5 hours; nothing was tuned to that, as the user asked. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
 - **By hand:** the debug panel's Tune tab (F12) multiplies the health, damage, attack speed, speed, reach, size and pack of a
   species, each on its own; kept in `tuning.csv`, on top of everything above.

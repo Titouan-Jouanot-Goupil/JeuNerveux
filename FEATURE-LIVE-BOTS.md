@@ -710,3 +710,11 @@
   19 / 46 / 72 minutes (26 / 64 / 108), 12 of 18 in zone 5 by 100.
 - 5.21.0 (issue #52): Difficulty. Hard, Traitor + Honorable + Mercenary, 18 live rivals: zones 2 / 3 at 15 / 34 minutes (Normal: 30 / over 50);
   Abomination, Kind + Honorable + Vengeful: 18 / 34. The bench's player stands in zone 10: `-Djn.autopilot.zone=1` to have it met.
+- 5.23.2 and 5.24.0 (the user: "look for the best growing in a minimum time"): Growth picks the mini boss worth the most a minute, not the least
+  beaten. 18 live rivals, zones 2 / 3 / 4 / 5: 19 / 46 / 72 / 100 before, 12 / 36 / 61 / 90 now. Whole games: the dragon after 14.5 to 16.2 h, as before.
+- Why they died in late zones: the fight ratio does not see a blow that hits a whole army, and the strongest species' grounds were the boss's
+  lair. 14 tiles kept from a guard whose odds are under 45%. Fewer deaths, but alone it slows zone 9 (boss after 318 minutes, 230 before): three
+  rivals who meet at the boss by chance beat it together at 1-6% each. Not tried: counting the allies near when it judges a boss.
+- No gain, taken out: elites by growth, those under 0.4 of its strength taken as sure (18 / 49 / 73 / 103; from zone 9, 30 lost fights with the boss
+  and no win); the boss only at 75% while a mini boss is there (13 / 40 / 64 / 92).
+- An odds answer older than a loss sent rivals to fights they lost: one fight worked out a step, but never an answer from before the army shrank.

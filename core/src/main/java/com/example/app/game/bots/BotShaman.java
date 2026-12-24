@@ -732,18 +732,35 @@ public final class BotShaman {
         for (AnimalType m : AnimalType.miniBossesOf(zone)) {
             wanted |= !heroUnlocked(m);
         }
-        return wanted && fairOdds(miniOdds(zone), nextMini());
+        return wanted && nextMini() != null;
     }
 
-    /** The mini boss of its zone it goes for: the one it has beaten least (its hero comes after 3 defeats). */
+    /** How much stronger each kill makes it, and how fast. */
+    final Growth growth = new Growth(this);
+
+    /** The mini boss of its zone it goes for: at fair odds, the one that makes it grow the fastest; null when none is. */
     public AnimalType nextMini() {
         AnimalType best = null;
+        double most = -1;
         for (AnimalType m : AnimalType.miniBossesOf(zone)) {
-            if (best == null || heroKills[m.ordinal()] < heroKills[best.ordinal()]) {
+            double grows = growthFrom(m);
+            if (grows > most) {
                 best = m;
+                most = grows;
             }
         }
         return best;
+    }
+
+    /** How fast it grows by going for that mini boss of its zone, a minute; -1 at odds it does not take. */
+    private double growthFrom(AnimalType mini) {
+        int[] spot = adv.guardSpot(zone, mini);
+        double odds = spot == null ? 0 : fightOdds(mini);
+        if (!fairOdds(odds, mini)) {
+            return -1;
+        }
+        double tiles = adv.roadTiles(x, y, (spot[1] + 0.5) * w.ts, (spot[2] + 0.8) * w.ts);
+        return growth.perMinute(mini, odds, tiles, adv.guardRespawnLeft(spot[0]));
     }
 
     /** A mini boss fell to it (live or on paper): it may call it back. */

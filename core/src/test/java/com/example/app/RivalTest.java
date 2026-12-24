@@ -3,10 +3,12 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
+import com.example.app.game.Unit;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Properties;
@@ -112,6 +114,22 @@ final class RivalTest {
         isTrue("back", b.adv.guardUnit(spot[0]) != null);
     }
 
+    @Check("of two mini bosses it beats, a rival takes the one that makes it grow faster: called back on the spot before a long walk")
+    void staysWithTheNearestMini() {
+        List<AnimalType> minis = AnimalType.miniBossesOf(0);
+        army(AnimalType.strongestOf(1));
+        for (AnimalType mini : minis) {
+            int[] spot = b.adv.guardSpot(0, mini);
+            b.x = (spot[1] + 0.5) * w.ts;
+            b.y = (spot[2] + 2) * w.ts;
+            Arrays.fill(b.heroKills, 0);
+            b.heroKills[mini.ordinal()] = 1;       // beaten already, the other never
+            same("beside " + mini.displayName, mini, b.nextMini());
+        }
+        army(AnimalType.MOUSE);
+        isTrue("with mice, none", b.nextMini() == null);
+    }
+
     @Check("the grounds a rival walks to are clear of the zone's boss")
     void groundsAwayFromTheBoss() {
         for (AnimalType t : AnimalType.values()) {
@@ -147,7 +165,7 @@ final class RivalTest {
         b.unit.setPosition(x, y);
         WildPack prey = w.spawnPack(AnimalType.byId("squirrel"), x + 17 * w.ts, y, 3, 1);
         boolean hunts = false;
-        int alone = 0;      // steps without another pack of that species: it thinks again within 30
+        int alone = 0;      // steps with no other pack of that species, and this one still near the guard: it thinks again within 30
         for (int i = 0; i < 5 * 60; i++) {
             app.steps(1);
             alone++;
@@ -156,6 +174,10 @@ final class RivalTest {
                     w.removePack(p);
                     alone = p.type == prey.type ? 0 : alone;
                 }
+            }
+            Unit leader = prey.leader();
+            if (leader != null && w.packs.contains(guard) && guard.leader().distanceTo(leader) > 13 * w.ts) {
+                alone = 0;
             }
             hunts |= alone > 30 && b.goal.contains(prey.type.displayName) && !b.goal.contains("grounds");
         }
