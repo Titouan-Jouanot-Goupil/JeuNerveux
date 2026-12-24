@@ -418,7 +418,7 @@ rivals.
 | Easy | Never attacked, not even by a Traitor ally; hit, they only defend themselves. Any of them accepts an alliance, always | By personality |
 | Normal | By personality | By personality |
 | Hard | No alliance, no Mercenary to hire; they attack by personality | Never a fight; allied whenever two meet (20 tiles), as long as they stay together and 5 minutes more |
-| Abomination | Hostile everywhere; one with creatures that sees you (20 tiles) comes to kill you, however strong you are | As Hard |
+| Abomination | Hostile everywhere; one with creatures that sees you (20 tiles) comes to kill you, however strong you are; no truce, not even where a new run starts | As Hard |
 
 By personality:
 

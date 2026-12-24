@@ -11,7 +11,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.24.1 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.27.0 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
 - **5.27.0**: the game tuned to the 24-hour curve. Rivals near you beat the dragon after
   25 hours in the middle (14.5 before), every zone longer than the one before; those far from you after 15 to 17 (5 to 6 before). Zone 1's elites, mini bosses and boss
@@ -95,8 +95,6 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | The curve | Tuned on rivals (5.27.0). Is the start still easy for the user? Zone 1's elites, mini bosses and boss are 14 times as strong as before |
-| A rival at the waystone | On Abomination a stronger rival can stand where every new run starts: F12's bot died 3,400 times in a row. A short truce after a start, or rivals moved away from it? |
-| Rivals in zone 10 on Abomination | The three of them, allied and twice as strong, killed F12's bot 62 times in 6.5 hours there; it never reached the dragon. As hard as wanted? |
 | Sand Wyrm | A first try beats it in 41% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
 | The music | Nobody has heard the 23 pieces: which ones to change? |
 | Heroes of the late bosses | Level 20 takes more than an hour for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
@@ -118,6 +116,8 @@ be tuned: change it before the next tune they ask for.
 3. **The built game has no Swing**; building it with AWT is fine. The jar is not kept in git ("Jar outside git").
 4. **For players:** "Only a jar for now": no installers.
 5. **Speed:** never slower than the Swing game was (about 1 500 frames a second now against 550).
+6. **Abomination shows no mercy:** no truce after a start ("Abomination is an Abomination to play so dont add the truce"). Rivals may kill the player again and
+   again, at the waystone too: F12's bot died 3,400 times in a row in one game, and 62 times in 6.5 hours in zone 10. That is not a bug.
 
 ## Android (step 3)
 
