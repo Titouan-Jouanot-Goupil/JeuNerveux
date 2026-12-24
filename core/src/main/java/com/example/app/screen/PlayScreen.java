@@ -27,7 +27,7 @@ public class PlayScreen implements Screen {
     private enum Menu {
         NONE(false, null), PAUSE(true, null), HEROES(false, "show.heroes_menu"), BESTIARY(false, "show.bestiary_menu"),
                 SHOP(true, null), TALK(true, null), CAMP(true, null), LEADERBOARD(false, "show.leaderboard"),
-                ACHIEVEMENTS(true, "show.achievements");
+                ACHIEVEMENTS(true, "show.achievements"), WORDS(true, "show.words");
 
         /** The game stops under it; under the others the shaman still moves and fights. */
         final boolean stops;
@@ -215,6 +215,10 @@ public class PlayScreen implements Screen {
         menu = Menu.ACHIEVEMENTS;
     }
 
+    void showWords() {
+        menu = Menu.WORDS;
+    }
+
     void showLeaderboard() {
         menu = Menu.LEADERBOARD;
     }
@@ -226,6 +230,10 @@ public class PlayScreen implements Screen {
 
     boolean hasLeaderboard() {
         return mayShow(Menu.LEADERBOARD);
+    }
+
+    boolean hasWords() {
+        return mayShow(Menu.WORDS);
     }
 
     boolean hasAchievements() {
@@ -279,6 +287,7 @@ public class PlayScreen implements Screen {
             case TALK -> TalkPanel.draw(app, g, world, talkTo, this::closeMenu);
             case LEADERBOARD -> LeaderboardPanel.draw(app, g, world);
             case ACHIEVEMENTS -> AchievementsPanel.draw(app, g, world, this::closeMenu);
+            case WORDS -> WordsPanel.draw(app, g, this::closeMenu);
             default -> {
             }
         }

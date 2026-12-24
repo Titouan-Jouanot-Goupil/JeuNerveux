@@ -45,6 +45,7 @@ public final class Shown {
         put("always", "camp_essence", "camp_gold", "camp_effects", "camp_hint");
         put("always", "talk_level", "talk_personality", "talk_power", "talk_relation", "talk_hint");
         put("always", "achievements", "achievements_locked", "achievements_date", "achievements_how");
+        put("always", "words");
         put("always", "graphics", "graphics_speed");
         put("always", "pause_leaderboard", "pause_time", "pause_keys");
         // The maps: the world map's key, and what both mark; every creature whatever the fog for debugging (UI-06)

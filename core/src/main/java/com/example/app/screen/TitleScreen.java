@@ -18,6 +18,8 @@ import com.example.app.utils.GameVersion;
 
 public class TitleScreen implements Screen {
 
+    private static final String WORDS = "The game's words";
+
     private final App app;
     private final World world;
 
@@ -28,7 +30,7 @@ public class TitleScreen implements Screen {
 
     private final ControlsPanel controls = new ControlsPanel();
     private final GraphicsPanel graphics = new GraphicsPanel();
-    private boolean achievements;
+    private boolean achievements, words;
 
     public TitleScreen(App app) {
         this.app = app;
@@ -41,8 +43,8 @@ public class TitleScreen implements Screen {
         DevKeys.checkSecret(app);
         DevMode.noticeTimer = Math.max(0, DevMode.noticeTimer - dt);
         world.update(dt);
-        if (achievements && app.keyH.backPressed()) {
-            achievements = false;
+        if ((achievements || words) && app.keyH.backPressed()) {
+            achievements = words = false;
         }
     }
 
@@ -60,6 +62,10 @@ public class TitleScreen implements Screen {
         }
         if (achievements) {
             AchievementsPanel.draw(app, g, null, () -> achievements = false);
+            return;
+        }
+        if (words) {
+            WordsPanel.draw(app, g, () -> words = false);
             return;
         }
         Ui.dim(g, app.screenWidth, app.screenHeight, 110);
@@ -91,21 +97,23 @@ public class TitleScreen implements Screen {
         // achievements' label is measured full, so the buttons keep their width as the count grows
         int total = Achievements.Id.values().length, widest = 0;
         for (String label : new String[]{"Adventure", "Endless Survival", "Controls",
-                "Achievements (" + total + "/" + total + ")", "Quit"}) {
+                "Achievements (" + total + "/" + total + ")", WORDS, "Quit"}) {
             widest = Math.max(widest, g.stringWidth(TextStyle.H2, label));
         }
-        int bw = Math.max(280, widest + 24), bh = 46, x = cx - bw / 2, y = 200;
+        int bw = Math.max(280, widest + 24), bh = 42, step = bh + 8, x = cx - bw / 2, y = 200;
         Ui.button(g, app.keyH, x, y, bw, bh, "Adventure", true, () -> app.setScreen(new SaveSlotsScreen(app)));
-        y += bh + 14;
+        y += step;
         Ui.button(g, app.keyH, x, y, bw, bh, "Endless Survival", true, () -> app.startRun(new EndlessMode()));
-        y += bh + 14;
+        y += step;
         int half = (bw - 10) / 2;
         Ui.button(g, app.keyH, x, y, half, bh, "Controls", true, controls::open);
         Ui.button(g, app.keyH, x + bw - half, y, half, bh, "Graphics", true, graphics::open);
-        y += bh + 14;
+        y += step;
         Ui.button(g, app.keyH, x, y, bw, bh, "Achievements (" + Achievements.get().count() + "/" + total + ")", true,
                 () -> achievements = true);
-        y += bh + 14;
+        y += step;
+        Ui.button(g, app.keyH, x, y, bw, bh, WORDS, true, () -> words = true);
+        y += step;
         Ui.button(g, app.keyH, x, y, bw, bh, "Quit", true, app::quit);
     }
 }

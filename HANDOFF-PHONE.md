@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.22.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.23.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.15.2 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.23.0** (not pushed): #57, the game's words in one list ([words.md](src/main/resources/words.md)), shown on the title screen and in the pause menu.
 - **5.22.0** (not pushed): #58, a music for each zone, each boss, the menu, Endless and the phoenix, written as text (README-LARGE.md, "Writing
   music"). Never heard by anyone yet: the user's ear decides.
 - **5.21.0** (not pushed): #52, four difficulties chosen with a new game (Easy, Normal, Hard, Abomination): how rivals treat you and each other.

@@ -1,0 +1,85 @@
+# The game's words
+
+How things are called in JeuNerveux: on screen, in the documents and between us. One thing, one word. The game shows this list too
+("The game's words" on the title screen, "Words" in the pause menu): it reads this very file, all but the last column, which is for whoever
+reads the code.
+
+## Shamans
+
+| Word | What it is | In the code |
+|---|---|---|
+| Shaman | Who leads creatures: the player or a rival. Both live by the same rules. | a `Unit` with no `type` |
+| Player | You: the shaman you move. | `World.player` |
+| Rival | A shaman the game plays. Up to five in a save, each with its own personality. | `BotShaman` |
+| Personality | How a rival treats the others: Kind, Traitor, Honorable, Vengeful or Mercenary. | `Personality` |
+| Party | A shaman, their army and their heroes. | a team |
+| Ally | A shaman at peace with you for a few minutes. In the same zone, each gets all that the other's kills bring. | `Diplomacy`, `Allies` |
+| Enemy | A shaman your party can fight: after a hit, a challenge, a war or a betrayal. | `Diplomacy` |
+| Level | How far a shaman is: it brings health and a larger army. | `World.level` |
+| Difficulty | How the rivals treat you: Easy, Normal, Hard or Abomination. The creatures are the same in all four. | `Difficulty` |
+
+## Creatures
+
+| Word | What it is | In the code |
+|---|---|---|
+| Creature | One animal or monster, wild or tamed. | `Unit` |
+| Species | What a creature is: a Mouse, a Bog Slime, the Rat King. Each has its line in the bestiary. | `AnimalType`, `creatures.csv` |
+| Regular species | A species that roams its zone in packs. | `AnimalType` |
+| Pack | Wild creatures that live and fight together, behind their leader. | `WildPack` |
+| Elite | A stronger species, three in each zone. It waits alone at its altar; some roam at night. | `isElite` |
+| Mini boss | The guard of a side gate or of a lair, with its escort. Each has one place on the island, never two. | a guard, `isMiniBoss` |
+| Boss | The strongest species of a zone, at the gate to the next one. Ten zones, ten bosses. | `isZoneBoss` |
+| Escort | The creatures that come with a boss or a mini boss. | `escort` |
+| Ember Dragon | The boss of the last zone. Beating it before the rivals do is the goal of the adventure. | `ember_dragon` |
+| Ashborn Phoenix | A legend that flies from islet to islet. A secret to find, not the goal. | `Phoenix` |
+
+## Army, heroes
+
+| Word | What it is | In the code |
+|---|---|---|
+| Tame | A creature your party beats may join you. Elites, mini bosses and bosses always do. | `World.joinWhereItFell` |
+| Army | The tamed creatures that follow a shaman. It is lost when the run ends. | `army.minions` |
+| Hero | A copy of a species that you keep for good, with a gold crown. Kills of that species unlock it, then raise its level. | `HeroRoster` |
+| Deployed | A hero that walks with you: five at most, chosen at a camp hut. | `heroes.deployed` |
+| Companions | The creatures a run starts with. A camp upgrade brings more of them. | `Upgrade.COMPANIONS` |
+| Ability | What the shaman calls out: Rally, War Cry, Spirit Bolt. | `Abilities` |
+| Power | Health and damage together, in one number. | `Progression.power` |
+
+## Places
+
+| Word | What it is | In the code |
+|---|---|---|
+| Zone | One of the ten lands of the island, each harder than the one before. | `WorldInfo.names` |
+| Gate | The way from a zone to the next. It opens for good when a shaman first beats the zone's boss. | `WorldInfo.Gate` |
+| Side gate | A short cut between two zones. Its mini boss keeps it. | `sideGates` |
+| Lair | The place of a mini boss that keeps no gate, off the road. | `lairs` |
+| Altar | Where an elite, a mini boss or a boss stands. | an elite spot, a guard's place |
+| Ring | The circle around a boss's or a mini boss's altar. Beaten, it comes back later, or at once if you stay in its ring. | `BossCall` |
+| Camp hut | A house where a shaman heals, buys upgrades and changes heroes. One at the start, one at each waystone. | `atCampHut` |
+| Waystone | The entrance of a zone where a run can start, once the boss before it is beaten. | `waystoneSpot` |
+| Roost | Where merchant birds spend a season. | `Merchants.roostOf` |
+| Islet | A small island at sea, reached with Wind Feathers. | `WorldInfo.islands` |
+
+## Maps
+
+| Word | What it is | In the code |
+|---|---|---|
+| Interest point | What the maps mark: gates and altars. Merchants, birds, are marked only once seen. | `Landmarks` |
+| Explored | Clear land: you have been near. | `Exploration`, `explored` |
+| Glimpsed | Darkened land: seen from afar, or its zone's boss is beaten. | `Exploration`, `glimpsed` |
+| Unknown | Black land. An interest point there is a question mark. | `anywhere` |
+
+## A game
+
+| Word | What it is | In the code |
+|---|---|---|
+| Adventure | The island, from the first zone to the Ember Dragon. | `AdventureMode` |
+| Endless | The arena, wave after wave, as long as you last. | `EndlessMode` |
+| Save | One adventure and all it keeps: camp, heroes, gates, rivals. Six at most. | `SaveData` |
+| Run | From a waystone to your fall, or until you end it. | `SaveData.RunState` |
+| Cycle | From a new island to the fall of the Ember Dragon. The next one is harder, and the rivals start again. | `SaveData.cycle` |
+| Experience | What kills bring to rise in level. | `World.xp` |
+| Essence | What kills bring to buy camp upgrades. | `SaveData.essence` |
+| Gold | What kills bring to buy from the merchants. | `SaveData.gold` |
+| Upgrade | What essence buys at a camp, rank by rank, for good. | `Upgrade` |
+| Season | Two days of the island: its look, and where the merchants roost. | `Weather` |

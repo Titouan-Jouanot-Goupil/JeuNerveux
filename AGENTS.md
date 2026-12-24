@@ -5,7 +5,8 @@ game's window. `editors`: Swing tools that know nothing of the game. `tools`: ch
 
 Read [HANDOFF-PHONE.md](HANDOFF-PHONE.md) first (where the project stands, what waits for the user), then what your task needs:
 [README-LARGE.md](README-LARGE.md) (how it is built and tested), [MECHANICS.md](MECHANICS.md) (every number), `FEATURE-*.md` (what was
-already tried). If `TESTS_METIERS.md` is there (it is not in git), read its rules for the files you change, before and after.
+already tried). Call things by the names of [words.md](src/main/resources/words.md). If `TESTS_METIERS.md` is there (it is not in git), read
+its rules for the files you change, before and after.
 
 Once per clone, turn on the check before each commit: `git config core.hooksPath tools/hooks`
 

@@ -1,5 +1,8 @@
 package com.example.app.core;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Drawing helpers of the world's renderers, the HUD and the menus, on a {@link Gfx}: texts with a shadow one pixel right and
  * two down, panels, bars, buttons.
@@ -154,6 +157,22 @@ public final class Ui {
             }
         }
         return best < 0 ? new String[]{text} : new String[]{text.substring(0, best), text.substring(best + 1).strip()};
+    }
+
+    /** The text in as many lines as it takes, cut at its spaces, none wider than maxWidth. */
+    public static List<String> wrap(Gfx g, String text, TextStyle font, int maxWidth) {
+        List<String> lines = new ArrayList<>();
+        String line = "";
+        for (String word : text.split(" ")) {
+            String longer = line.isEmpty() ? word : line + " " + word;
+            if (!line.isEmpty() && g.stringWidth(font, longer) > maxWidth) {
+                lines.add(line);
+                longer = word;
+            }
+            line = longer;
+        }
+        lines.add(line);
+        return lines;
     }
 
     /** A rounded panel with a gold edge. */

@@ -66,6 +66,17 @@ final class HeadlessApp extends App {
         }
     }
 
+    /** The name of the menu open over the run. */
+    String menu() {
+        try {
+            var menu = PlayScreen.class.getDeclaredField("menu");
+            menu.setAccessible(true);
+            return menu.get(shown).toString();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** That key pressed and let go. */
     void press(int key) {
         keyH.inject(key, true);

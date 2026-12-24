@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.22.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.23.0.jar
 ```
 
 ### Launch options
@@ -312,6 +312,8 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
 - When each menu opens, and when each of its parts, of the HUD and of the maps' marks shows, is a rule of `ui.properties`
   (`game.Shown`), a tab per menu in the UI editor. A new part gets its rule in both: a test compares them.
 - 23 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
+- **The game's words** (species, elite, boss, rival, run, cycle...) are in one list, [words.md](src/main/resources/words.md), that the title screen
+  and the pause menu show (`game/Words`). A new thing gets its word there, and screens, documents and code keep to it.
 
 ### Balance
 
@@ -388,7 +390,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.22.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -585,7 +587,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.22.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -593,7 +595,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.22.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.23.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -651,7 +653,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.22.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.23.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -742,7 +744,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.22.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.23.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality
@@ -798,6 +800,7 @@ limits file). Then ask the user, and:
 | [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md) | Getting a world picture from an AI |
 | [editors/README.md](editors/README.md) | The editors, for this project and others |
 | [HANDOFF-PHONE.md](HANDOFF-PHONE.md) | Where the project stands, for a new session |
+| [words.md](src/main/resources/words.md) | How things are called: on screen, in the documents, in the code |
 | `FEATURE-*.md` | Work logs of the big features: what was tried, what failed, what is left |
 | [docs/archive](docs/archive/README.md) | Handoffs of finished work, the log of versions 1 to 4 |
 | [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar |

@@ -95,6 +95,21 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M214 | v5.20.0 | Allies in the same zone share every kill | Done |
 | M215 | v5.21.0 | Four difficulties: Easy, Normal, Hard, Abomination | Done |
 | M216 | v5.22.0 | A music for every zone, every boss, the menu, Endless and the phoenix | Done |
+| M217 | v5.23.0 | The game's words: one list, on screen and for the documents | Done |
+
+## M217 — v5.23.0: the game's words (#57)
+
+The user: "The game is missing a nomenclature that explicits how we call things in the game : species, bosses, shaman = player or rivals".
+
+- 50 words in one file, `src/main/resources/words.md`: shamans, creatures, army and heroes, places, maps, a game. GitHub shows it as a page, with
+  what each is called in the code.
+- The game shows the same file: "The game's words" on the title screen, "Words" in the pause menu. A "Words" tab in the UI editor says
+  when it opens there.
+- The title screen's buttons are 42 high instead of 46 to make room for the sixth row.
+
+Checked: 141 rule tests, 3 of them new (`WordsTest`): each word once with its sentence, those the user named among them, opens from the pause
+menu and not where its rule says never. The six pages, the title and the pause menu looked at. Every name of the code column exists.
+`same.sh`: play unchanged.
 
 ## M216 — v5.22.0: the soundtrack (#58)
 

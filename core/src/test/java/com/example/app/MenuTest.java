@@ -42,11 +42,9 @@ final class MenuTest {
         }
     }
 
-    private String press(int key) throws ReflectiveOperationException {
+    private String press(int key) {
         app.press(key);
-        var menu = app.getScreen().getClass().getDeclaredField("menu");
-        menu.setAccessible(true);
-        return menu.get(app.getScreen()) + (w.paused ? " stops" : " goes on");
+        return app.menu() + (w.paused ? " stops" : " goes on");
     }
 
     @Check("each key opens its menu in place of the other, again closes it; Escape closes any, then pauses")
