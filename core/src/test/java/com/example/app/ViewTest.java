@@ -21,9 +21,16 @@ final class ViewTest {
 
     private static final int ROOM = 16;
 
-    private final HeadlessApp app = HeadlessApp.adventure(SaveData.create(5));
+    private final HeadlessApp app = HeadlessApp.adventure(alone());
     private final World w = app.world();
     private final Unit beside = new Unit(AnimalType.WOLF, Unit.TEAM_PLAYER, w.ts), standing = new Unit(AnimalType.BEAR, Unit.TEAM_WILD, w.ts);
+
+    /** No rival: standing about, one would be taken for the player's shaman. */
+    private static SaveData alone() {
+        SaveData save = SaveData.create(5);
+        save.bots.setProperty("bots.count", "0");
+        return save;
+    }
 
     @Check("as the shaman walks, who walks beside them does not shake, and who stands moves with the land")
     void steady() {

@@ -89,24 +89,30 @@ final class CycleTest {
     @Check("a boss a rival beats far from the player brings it what any other kill does")
     void bossOnPaper() throws ReflectiveOperationException {
         World w = HeadlessApp.adventure(save()).world();
-        w.enemyMul = 1e-6;       // sure to win
+        w.enemyMul = 1e-6;       // as easy as can be
         BotShaman b = w.bots.get(0);
         AnimalType boss = AnimalType.bossOfZone(0);
         b.ranks[Upgrade.FORTUNE.ordinal()] = 5;
         b.level = 90;       // far above the boss: hardly any experience
-        double essence = b.essence, xp = b.xp;
+        double essence, xp;
         var fight = BotShaman.class.getDeclaredMethod("farBossFight", int.class);
         fight.setAccessible(true);
-        fight.invoke(b, 0);
+        do {        // never quite sure: 95% at most
+            b.dead = false;
+            essence = b.essence;
+            xp = b.xp;
+            fight.invoke(b, 0);
+        } while (b.bossKills == 0);
         same("beaten", 1, b.bossKills);
         near("essence, half more with Fortune 5", boss.essence * 1.5, b.essence - essence, 1e-9);
         isTrue("less experience than at the boss's level, not " + (b.xp - xp), b.xp - xp < boss.xp * 0.5);
     }
 
-    @Check("without the dragon beaten the rivals go on as they were")
+    @Check("without the dragon beaten the player keeps their level and the rivals go on as they were")
     void rivalsGoOn() {
         SaveData save = save();
         World next = played(save, false);
+        same("the player's level, after a death too", 70, next.level);
         same("cycle", 0, save.cycle);
         same("level", 60, next.bots.get(0).level);
         isTrue("bosses", next.bots.get(0).bossBeaten[2]);

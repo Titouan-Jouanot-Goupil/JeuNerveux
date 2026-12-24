@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.15.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.15.1.jar
 ```
 
 ### Launch options
@@ -382,7 +382,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -579,7 +579,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.1.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -587,7 +587,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.15.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.15.1.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -621,10 +621,11 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 
 ## Testing
 
-- **Tests** (`.\gradlew.bat check`, about 10 seconds): `:core:ruleTests` checks the rules in `core/src/test`, in a real adventure
+- **Tests** (`.\gradlew.bat check`, about 20 seconds): `:core:ruleTests` checks the rules in `core/src/test`, in a real adventure
   without a window (`HeadlessApp`), and `:editors:editorTests` the editors. `ReplayTest` plays two minutes twice with one seed:
-  both games must be the same step for step. Their saves stay in `core/build/tests`, never yours. A new test is a method with
-  `@Check("the rule")`, its class added to `Checks.ALL`; there is no test library.
+  both games must be the same step for step. Their saves stay in `core/build/tests`, never yours, and the island is built again each time;
+  your hand tuning (`tuning.csv`) does not count. A new test is a method with `@Check("the rule")` in a class named `...Test`; there is no
+  test library. The dice fall the same way at every run; `.\gradlew.bat check "-Djn.luck=7"` throws others, to see that no test holds by luck.
 - **Quality limits** (part of `check`; alone: `.\gradlew.bat quality`): see "Quality" below.
 - **Before each commit**, `tools/hooks/pre-commit` runs `check` and refuses the commit when it fails; a commit of documents alone is not
   checked. Turn it on once per clone: `git config core.hooksPath tools/hooks`. It checks the files on disk, not only the staged ones.
@@ -644,7 +645,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.15.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.15.1.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -712,7 +713,8 @@ limits that better code allows; it never raises one.
 | `methods-over-30-paths` | One, plus each `if`, loop, `case`, `catch`, `&&`, `\|\|` and `?:` |
 | `methods-nested-5-or-more` | Braces inside braces, the method's own not counted |
 | `package-pairs-both-ways` | Packages that name each other (tests left out) |
-| `copied-code-percent` | Runs of seven lines or more found a second time |
+| `copied-code-percent` | Runs of seven lines or more found a second time, as a share of the project |
+| `longest-copy-lines` | The longest of them: a single long copy would hide in the share |
 
 **The audit.** Numbers cannot judge everything, so `check` prints AUDIT DUE ten milestones after the last one (`audited-milestone` in the
 limits file). Then ask the user, and:
@@ -730,7 +732,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.15.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.15.1.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

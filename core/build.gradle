@@ -14,17 +14,26 @@ tasks.named('compileJava') {
     options.compilerArgs += ['--limit-modules', 'java.base']
 }
 
-// The tests run in folders of their own under build/tests: never the player's saves or world
+// The tests run in folders of their own under build/tests: never the player's saves or world. The hand tuning (tuning.csv) stays
+// out: the rules are the game's own, whatever the player tries.
 def testDir = layout.buildDirectory.dir('tests')
+def testData = tasks.register('testData', Sync) {
+    from rootProject.file('src/main/resources')
+    exclude 'tuning.csv'
+    into testDir.map { it.dir('data') }
+}
 def testRun = { JavaExec t ->
     t.group = 'verification'
-    t.classpath = files(sourceSets.test.runtimeClasspath, rootProject.file('src/main/resources'))
+    t.classpath = files(sourceSets.test.runtimeClasspath, testData)
     t.jvmArgs '--add-opens', 'java.base/java.lang=ALL-UNNAMED', '--add-opens', 'java.base/java.util=ALL-UNNAMED', '-Djava.awt.headless=true'
-    t.systemProperty 'user.home', testDir.get().dir('home').asFile.path
+    def home = testDir.get().dir('home').asFile
+    t.systemProperty 'user.home', home.path
+    t.systemProperty 'jn.luck', System.getProperty('jn.luck', '1')
     def saves = testDir.get().dir('saves').asFile
     t.systemProperty 'jn.saves', saves.path
     t.doFirst {
         saves.deleteDir()       // each run starts without a save, a record or an achievement
+        home.deleteDir()        // nor a world built by the code of another day
         saves.mkdirs()
     }
 }

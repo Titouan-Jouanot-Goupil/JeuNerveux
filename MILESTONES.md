@@ -86,6 +86,23 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M205 | v5.14.2 | Fix: the game's bugs found by the audit of 5.13.0 | Done |
 | M206 | v5.14.3 | Fix: the editors' bugs found by the audit of 5.13.0: nothing painted is lost without a word | Done |
 | M207 | v5.15.0 | Creature designer: marks on the feet set the way of the steps; the ground goes by in the preview | Done |
+| M208 | v5.15.1 | Tests for the rules nothing watched, none that holds by luck; the build's gaps closed | Done |
+
+## M208 — v5.15.1: the gaps in the tests and the build
+
+"You can fix all of the bugs you found too" (the user, 2026-12-24): the audit found rules without a test and holes in the build. The game is the same.
+
+- **14 new tests** (108 in all): bosses back after five minutes, no stronger and no quicker; later cycles; the dragon's victory; Endless bosses; one kill is
+  one count; a hero's levels in play; who joins, how often, how strong, how many; a blow's damage; the order's reach; no number on screen without F10; the
+  level kept after a death.
+- **No test holds by luck.** Two failed about one time in twelve: a rival never wins for sure, and a rival standing by was taken for the player's shaman. The
+  dice now fall the same way at every run, and `-Djn.luck=N` throws others.
+- **The tests' folders:** the island is built again each time (it was kept from one code to the next), the player's `tuning.csv` does not count,
+  nothing is left in the system's temporary folder, and a test class cannot be forgotten: `Checks` finds them.
+- **Copied code:** a new limit on the longest copy (14 lines today); a single long one used to pass, hidden in a share of the project.
+
+Checks: 20 rules broken in turn in a copy of the code, and a test sees each; the suite with six throws of the dice, all at once, 0 failed;
+`gradlew check`. Not tested: the workflow on GitHub (it runs at the push).
 
 ## M207 — v5.15.0: marks on the feet, in the creature designer
 
@@ -100,7 +117,7 @@ by code; this is the tool for those painted by hand.
 - **"Start from today's look" brings the landmarks** of the game's own drawing with it.
 - For another project: `steps = walk:stride run:stride.run` in the config; without it nothing changes.
 
-Checks: `gradlew check` (94 rule tests, 13 new editor checks: the sums, the frames, the files, the window driven by clicks). The editor's own measure of the
+Checks: `gradlew check` (94 rule tests, 15 new editor checks: the sums, the frames, the files, the window driven by clicks). The editor's own measure of the
 162 walks and runs drawn by code: no foot strays by more than 2.5% of the size, as the build says. A wolf saved with its marks, baked and read by the
 game's classes: 24 pictures, both strides. Window drawn into pictures. Not tested: with a real mouse on screen. The game is the same: no rule changed.
 

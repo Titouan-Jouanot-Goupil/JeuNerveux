@@ -1,14 +1,22 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.core.DevMode;
+import com.example.app.core.Text;
 import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Hud;
 import com.example.app.game.Phoenix;
+import com.example.app.game.Pickup;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
+
+import java.util.Arrays;
+import java.util.stream.Collectors;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
@@ -96,6 +104,90 @@ final class FightRulesTest {
         app.steps(20);
         isTrue("the rival still stands", !rival.dead);
         isTrue("the order taken back, it lets go", m.target != rival);
+    }
+
+    @Check("the player's order reaches the rivals twelve tiles around, no further")
+    void orderReach() {
+        BotShaman b = w.bots.get(0);
+        w.attackRivals = true;
+        for (int tiles : new int[]{11, 13}) {
+            for (int i = 0; i < 61; i++) {       // the sides look around once a second
+                b.unit.setPosition(w.player.x + tiles * w.ts, w.player.y);
+                app.steps(1);
+            }
+            same("at " + tiles + " tiles", tiles < 12, w.diplomacy.ordered(b.team));
+        }
+    }
+
+    @Check("a blow takes its damage off, no more and no less, and kills at the last point of health")
+    void blows() {
+        Unit wolf = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 3 * w.ts, w.player.y);
+        double full = wolf.maxHp;
+        w.damage(wolf, full / 4, w.player);
+        near("three quarters left", 0.75, wolf.hp / full, 1e-9);
+        w.damage(wolf, wolf.hp * 0.999, w.player);
+        isTrue("alive by a hair", !wolf.dead);
+        w.damage(wolf, wolf.hp, w.player);
+        isTrue("dead", wolf.dead);
+        w.damage(wolf, 1, w.player);
+        app.steps(1);
+        same("one death", 1, w.stats.kills);
+    }
+
+    @Check("no damage, heal or health number on screen in play, only with the debug overlays")
+    void noNumbers() {
+        Unit wolf = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 2 * w.ts, w.player.y);
+        wolf.baseMaxHp = wolf.maxHp = wolf.hp = 1e18;      // the bear beside it hits hard
+        w.heroes.kills[AnimalType.BEAR.ordinal()] = 100;
+        w.heroes.deploy(AnimalType.BEAR);
+        app.steps(1);
+        Unit hero = w.heroes.unitOf(AnimalType.BEAR);
+        hero.baseMaxHp = hero.maxHp = hero.hp = 3e18;
+        DevMode.unlock();
+        try {
+            for (boolean overlays : new boolean[]{false, true}) {
+                DevMode.overlays = overlays;
+                w.damage(wolf, 1234, w.player);
+                w.damage(w.player, 2345, wolf);
+                w.pickups.add(new Pickup(w.player.x, w.player.y));
+                app.steps(1);
+                Drawn drawn = new Drawn();
+                WorldRenderer.draw(w, drawn.gfx);
+                Hud.draw(drawn.gfx, w);
+                String text = drawn.calls.stream().filter(c -> c.startsWith("drawString")).collect(Collectors.joining("\n"));
+                for (String number : new String[]{Text.num(1234), "-" + Text.num(2345), "+" + Text.num(w.player.maxHp * Pickup.SELF_HEAL),
+                        Text.num(w.player.maxHp), Text.num(hero.maxHp)}) {
+                    same(number + (overlays ? " with" : " without") + " the overlays", overlays, text.contains(number));
+                }
+            }
+        } finally {
+            DevMode.overlays = false;
+        }
+    }
+
+    @Check("a healer heals the wounded of its army, and how much shows only with the debug overlays")
+    void healer() {
+        AnimalType type = Arrays.stream(AnimalType.values()).filter(t -> t.behavior.equals("healer")).findFirst().orElseThrow();
+        minion(type);
+        Unit bear = minion(AnimalType.BEAR);
+        DevMode.unlock();
+        try {
+            for (boolean overlays : new boolean[]{false, true}) {
+                DevMode.overlays = overlays;
+                bear.hp = bear.maxHp * 0.3;
+                boolean said = false;
+                for (int i = 0; i < 40; i++) {
+                    app.steps(6);
+                    Drawn drawn = new Drawn();
+                    WorldRenderer.draw(w, drawn.gfx);
+                    said |= drawn.calls.stream().anyMatch(c -> c.matches("drawString \\+[0-9].*"));
+                }
+                isTrue("healed", bear.hp > bear.maxHp * 0.3);
+                same("said" + (overlays ? " with" : " without") + " the overlays", overlays, said);
+            }
+        } finally {
+            DevMode.overlays = false;
+        }
     }
 
     @Check("a wild creature that is hit fights back, and so does the army against it")

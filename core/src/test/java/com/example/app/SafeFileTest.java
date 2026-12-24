@@ -13,7 +13,7 @@ import static com.example.app.Checks.same;
 
 final class SafeFileTest {
 
-    private final Path dir = Files.createTempDirectory("safefile");
+    private final Path dir = Files.createTempDirectory(Path.of(System.getProperty("jn.saves")), "safefile");
     private final Path file = dir.resolve("a.properties");
 
     SafeFileTest() throws IOException {

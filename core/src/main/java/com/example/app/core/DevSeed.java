@@ -20,21 +20,26 @@ public final class DevSeed {
 
     /** Called first thing in Main. */
     public static void install() {
-        if (SEED == null) {
-            return;
+        if (SEED != null && seed(SEED)) {
+            System.out.println("[SEED] random draws seeded with " + SEED);
         }
+    }
+
+    /** The random draws from now on are those of this seed. False when Java does not let them be chosen. */
+    public static boolean seed(long seed) {
         try {
             Class<?> holder = Class.forName("java.lang.Math$RandomNumberGeneratorHolder");
             Field math = holder.getDeclaredField("randomNumberGenerator");
             math.setAccessible(true);
-            ((Random) math.get(null)).setSeed(SEED);
+            ((Random) math.get(null)).setSeed(seed);
             Field shuffle = Collections.class.getDeclaredField("r");
             shuffle.setAccessible(true);
-            shuffle.set(null, new Random(SEED * 31 + 7));
-            System.out.println("[SEED] random draws seeded with " + SEED);
+            shuffle.set(null, new Random(seed * 31 + 7));
+            return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             System.out.println("[SEED] not seeded (needs --add-opens java.base/java.lang=ALL-UNNAMED"
                     + " --add-opens java.base/java.util=ALL-UNNAMED): " + e);
+            return false;
         }
     }
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuses a commit that breaks a rule of the game, an editor or a limit of the code's quality: gradlew check, about 10 seconds.
+# Refuses a commit that breaks a rule of the game, an editor or a limit of the code's quality: gradlew check, about 20 seconds.
 # Turned on once per clone: git config core.hooksPath tools/hooks
 # It checks the files as they are on disk. A commit of documents alone is not checked.
 

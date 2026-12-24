@@ -11,13 +11,14 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 
 ## Keep the code clean
 
-`gradlew check` (about 10 seconds) runs the tests and holds the code to `tools/quality-limits.properties`.
+`gradlew check` (about 20 seconds) runs the tests and holds the code to `tools/quality-limits.properties`.
 
 - **A check fails: mend the code.** Never raise a limit, remove a test or skip the hook (`--no-verify`). Only the user may allow it.
 - The numbers got better: run `gradlew tightenLimits` and commit the file with your change.
 - The limits are the worst allowed, not the aim. A method does one thing, in about 50 lines; its name says what. Look for an existing
   method before you write one; delete what nobody calls.
-- A fixed bug gets a test that failed before the fix; so does a new rule: a method with `@Check("the rule")`, its class in `Checks.ALL`.
+- A fixed bug gets a test that failed before the fix; so does a new rule: a method with `@Check("the rule")` in a class
+  named `...Test`.
 - Comments say why, in plain words, without version numbers. Rules never name a screen or a debug tool.
 - A failure is never silent: a save that cannot be written is told to the player.
 - "AUDIT DUE" in the check's output: tell the user, and see README-LARGE.md, "Quality".

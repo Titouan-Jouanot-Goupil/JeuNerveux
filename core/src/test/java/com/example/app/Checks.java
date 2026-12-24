@@ -1,7 +1,7 @@
 package com.example.app;
 
+import com.example.app.core.DevSeed;
 import com.example.app.core.Pixels;
-import com.example.app.world.SharesTest;
 
 import java.io.File;
 import java.lang.annotation.ElementType;
@@ -10,13 +10,17 @@ import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * Runs the rules' tests: every method marked {@link Check} of the classes below, in this order (gradlew ruleTests). No test
- * library: nothing to download. Each class gets a new instance a test; the saves and the built world stay in the folders of
- * -Djn.saves and -Duser.home, never the player's.
+ * Runs the rules' tests: every method marked {@link Check} of every class named ...Test (gradlew ruleTests). No test library:
+ * nothing to download. Each class gets a new instance a test; the saves and the built world stay in the folders of -Djn.saves
+ * and -Duser.home, never the player's. The dice fall the same way at every run, so what passed passes again; -Djn.luck=N
+ * throws others, to see that a test does not hold by luck.
  */
 public final class Checks {
 
@@ -27,15 +31,12 @@ public final class Checks {
         String value();
     }
 
-    private static final Class<?>[] ALL = {SafeFileTest.class, SaveDataTest.class, SpeciesTest.class, FightRulesTest.class,
-            CycleTest.class, DiplomacyTest.class, MenuTest.class,
-            ShownTest.class, MotionTest.class, PixelsTest.class, MapTest.class, GrowthTest.class, WorldTest.class,
-            TileTest.class, GrovesTest.class, StrewnTest.class, PaceTest.class, GraphicsTest.class, ViewTest.class, SharesTest.class, GuardsTest.class, ReplayTest.class};
+    private static final long LUCK = Long.getLong("jn.luck", 1);
 
     private Checks() {
     }
 
-    public static void main(String[] args) throws ReflectiveOperationException {
+    public static void main(String[] args) throws Exception {
         String saves = System.getProperty("jn.saves");
         String[] there = saves == null ? null : new File(saves).list();
         if (there == null || there.length > 0) {
@@ -44,7 +45,7 @@ public final class Checks {
         Pixels.png = new TestPng();
         List<String> failed = new ArrayList<>();
         int run = 0;
-        for (Class<?> c : ALL) {
+        for (Class<?> c : testClasses()) {
             for (Method m : c.getDeclaredMethods()) {
                 Check check = m.getAnnotation(Check.class);
                 if (check == null) {
@@ -52,12 +53,14 @@ public final class Checks {
                 }
                 run++;
                 String name = c.getSimpleName() + ": " + check.value();
+                isTrue("the dice can be chosen", DevSeed.seed(LUCK * 1000 + run));
+                long start = System.nanoTime();
                 try {
                     var made = c.getDeclaredConstructor();
                     made.setAccessible(true);
                     m.setAccessible(true);
                     m.invoke(made.newInstance());
-                    System.out.println("  ok    " + name);
+                    System.out.printf("  ok    %s (%d ms)%n", name, (System.nanoTime() - start) / 1_000_000);
                 } catch (InvocationTargetException e) {
                     failed.add(name);
                     System.out.println("  FAIL  " + name);
@@ -68,6 +71,19 @@ public final class Checks {
         System.out.println(run + " tests, " + failed.size() + " failed");
         failed.forEach(f -> System.out.println("  " + f));
         System.exit(failed.isEmpty() ? 0 : 1);
+    }
+
+    /** Every class named ...Test beside this one, so that none is forgotten. */
+    private static List<Class<?>> testClasses() throws Exception {
+        Path tests = Path.of(Checks.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        List<Class<?>> all = new ArrayList<>();
+        try (Stream<Path> files = Files.walk(tests)) {
+            for (Path f : files.filter(f -> f.toString().endsWith("Test.class")).sorted().toList()) {
+                String name = tests.relativize(f).toString().replaceAll("[/\\\\]", ".");
+                all.add(Class.forName(name.substring(0, name.length() - ".class".length())));
+            }
+        }
+        return all;
     }
 
     public static void isTrue(String what, boolean ok) {

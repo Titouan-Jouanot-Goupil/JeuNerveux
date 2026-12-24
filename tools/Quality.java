@@ -89,7 +89,9 @@ public class Quality {
         all.put("methods-over-30-paths", code.methods(m -> m.paths > 30, Comparator.comparing(Method::paths)));
         all.put("methods-nested-5-or-more", code.methods(m -> m.depth >= 5, Comparator.comparing(Method::depth)));
         all.put("package-pairs-both-ways", code.packagePairs());
-        all.put("copied-code-percent", Copies.measure(files));
+        Copies copies = new Copies(files);
+        all.put("copied-code-percent", copies.share());
+        all.put("longest-copy-lines", copies.longest());
         return all;
     }
 
@@ -372,28 +374,55 @@ public class Quality {
         private record Line(Path file, int number, String text) {
         }
 
-        static Measure measure(List<Path> files) throws IOException {
+        /** Lines found again, and how many in a row */
+        private record Copy(Line from, Line original, int lines) {
+            @Override
+            public String toString() {
+                return name(from) + " repeats " + name(original) + " (" + lines + " lines)";
+            }
+        }
+
+        private final List<Copy> copies = new ArrayList<>();
+        private final Set<Line> copied = new HashSet<>();
+        private int total;
+
+        Copies(List<Path> files) throws IOException {
+            List<List<Line>> all = new ArrayList<>();
+            for (Path file : files) all.add(lines(file));
             Map<String, int[]> firstSeen = new HashMap<>();         // a run -> its file and place
-            Set<Line> copied = new HashSet<>();
-            List<String> culprits = new ArrayList<>();
-            int total = 0;
-            for (int f = 0; f < files.size(); f++) {
-                List<Line> lines = lines(files.get(f));
+            for (int f = 0; f < all.size(); f++) {
+                List<Line> lines = all.get(f);
                 total += lines.size();
-                int lastCopied = -1;
+                int start = 0;
+                int[] before = null;         // where the run one line up was first seen, when it was copied
                 for (int i = 0; i + RUN <= lines.size(); i++) {
                     List<Line> run = lines.subList(i, i + RUN);
                     int[] first = firstSeen.putIfAbsent(String.join("\n", run.stream().map(Line::text).toList()), new int[]{f, i});
-                    if (first == null || first[0] == f && first[1] + RUN > i) continue;
-                    if (i > lastCopied) {
-                        Line original = lines(files.get(first[0])).get(first[1]);
-                        culprits.add(name(run.get(0)) + " repeats " + name(original));
+                    if (first == null || first[0] == f && first[1] + RUN > i) {
+                        before = null;
+                        continue;
                     }
                     copied.addAll(run);
-                    lastCopied = i + RUN;
+                    if (before != null && before[0] == first[0] && before[1] + 1 == first[1]) {
+                        copies.removeLast();         // the same copy, a line longer
+                    } else {
+                        start = i;
+                    }
+                    before = first;
+                    copies.add(new Copy(lines.get(start), all.get(first[0]).get(first[1] - (i - start)), i - start + RUN));
                 }
             }
-            return new Measure(Math.round(1000.0 * copied.size() / total) / 10.0, culprits);
+            copies.sort(Comparator.comparing(Copy::lines).reversed());
+        }
+
+        /** A small copy hides in the share of a big project; a long one does not in {@link #longest}. */
+        Measure share() {
+            return new Measure(Math.round(1000.0 * copied.size() / total) / 10.0, copies.stream().map(Copy::toString).toList());
+        }
+
+        Measure longest() {
+            int most = copies.isEmpty() ? 0 : copies.getFirst().lines;
+            return new Measure(most, copies.stream().filter(c -> c.lines == most).map(Copy::toString).toList());
         }
 
         private static List<Line> lines(Path file) throws IOException {
