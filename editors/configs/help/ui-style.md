@@ -20,6 +20,15 @@ setting, type a word of it in **Find** (leaderboard, map, gold...).
 **always**; **at a camp hut** (the shaman stands at one); **with F10** (the debug overlays are on); **with F12** (the debug
 panel is open). Two ticks: either is enough. Nothing ticked: never. F10 and F12 count only in the debug mode.
 
+## What the maps mark, and where
+In **World map**, each kind of interest point (bosses, mini bosses, elites, gates) has two lines. The first says **when** the maps mark it,
+with the ticks above. The second says **on what ground**:
+- **explored** and **light fog** (the darkened ground): drawn as it is;
+- **"?" in zones entered**: in the dark, a question mark in its colour, once you have set foot in its zone;
+- **"?" in every zone**: the same from the start of the game.
+
+"In grey: already beaten" keeps or removes the bosses and mini bosses you have beaten. The merchants' birds have their own line.
+
 ## In the game
 - A missing or wrong line keeps the game's own value; a wrong one is named in the game's console (`[UI] ...`).
 - In the debug game (`.\gradlew.bat run`, or Play), a save shows within a second: change, save, look.

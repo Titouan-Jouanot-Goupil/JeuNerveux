@@ -12,15 +12,18 @@ import com.example.app.game.bots.BotShaman;
 import com.example.app.world.WorldInfo;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Minimap (bottom right) and world map. Key M cycles: minimap, world map, hidden. The terrain picture is the map overview
  * (re-read when tiles change). On huge streamed worlds the minimap shows a window around the shaman; the world map shows the
  * whole island with bosses and gates. With a fog of war (Adventure) the explored parts are shown clear, the glimpsed band
- * around them (3 times the sight) darkened but visible with its gates, lairs, elite spots and bosses, the rest dark; zone names
- * once entered. Drawn through {@code core.Gfx}: the terrain and fog are pixels the platform makes into its own picture, so
+ * around them (3 times the sight) darkened but visible, the rest dark; the interest points ({@link Landmarks}) of the zones
+ * entered are marked everywhere, by a question mark in the dark; zone names once entered. Drawn through {@code core.Gfx}: the terrain and fog are pixels the platform makes into its own picture, so
  * every platform shows the same maps.
  */
 public final class Minimap {
@@ -44,6 +47,8 @@ public final class Minimap {
     private static final Rgb VIEW = Rgb.of(255, 255, 255, 140);
     private static final Rgb SIDE_GATE = Rgb.of(80, 230, 255);
     private static final Rgb MINI_BOSS = Rgb.of(255, 150, 70);
+    private static final Map<Landmarks.Kind, Rgb> KIND_COLOURS = Map.of(Landmarks.Kind.GATE, SIDE_GATE, Landmarks.Kind.MINI_BOSS, MINI_BOSS,
+            Landmarks.Kind.ELITE, ELITE, Landmarks.Kind.BOSS, BOSS);
 
     private Pixels terrain;
     // The platform's pictures of the terrain (no fog of war) and of the fogged terrain, made on first use
@@ -58,12 +63,11 @@ public final class Minimap {
     public boolean visible = true;
 
     /** What the maps mark, by the rules of ui.properties (Shown); read once a picture. */
-    private boolean marksArmy, marksRivals, marksBosses, marksHuts, marksMerchants;
+    private boolean marksArmy, marksRivals, marksHuts, marksMerchants;
 
     private void readRules(World w) {
         marksArmy = Shown.is("show.map_army", w);
         marksRivals = Shown.is("show.map_rivals", w);
-        marksBosses = Shown.is("show.map_bosses", w);
         marksHuts = Shown.is("show.map_huts", w);
         marksMerchants = Shown.is("show.map_merchants", w);
     }
@@ -268,59 +272,60 @@ public final class Minimap {
     }
 
     /**
-     * The special spots once seen or glimpsed (the see-through fog): mini boss skulls until their first defeat, elite shrines
-     * (always: back 5 minutes after a kill) and horned boss skulls, grey once beaten, with the zone's name on the world map.
-     * The corner map has them too. A tile (col, row) is drawn at (ox + col * scale,...).
+     * The island's interest points the player knows of: elite shrines, mini boss skulls and horned boss skulls (grey once
+     * beaten), and the gates on the world map, which has the zones' names too. In the dark each is a question mark in its colour.
+     * A tile (col, row) is drawn at (ox + col * scale,...).
      */
-    private static void drawSpots(Gfx g, World w, double ox, double oy, double scale, boolean names) {
-        var tm = w.host.tileM;
-        WorldInfo info = tm.regions.info;
-        if (names && Shown.is("show.map_zone_names", w)) {
-            drawBosses(g, w, ox, oy, scale, true);      // the zones' names, under every mark
-        }
-        if (!Shown.is("show.map_bosses", w)) {
-            return;
-        }
-        for (List<WorldInfo.Gate> list : List.of(info.gates, info.lairs)) {
-            for (WorldInfo.Gate gate : list) {
-                if (!gate.route && gate.guard != null && !tm.isGateOpen(gate.id)
-                        && (w.fog == null || w.fog.isGlimpsedTile(gate.guard[0], gate.guard[1]))) {
-                    drawMark(g, MINI_MARK, (int) (ox + (gate.guard[0] + 0.5) * scale), (int) (oy + (gate.guard[1] + 0.5) * scale));
+    private static void drawSpots(Gfx g, World w, double ox, double oy, double scale, boolean worldMap) {
+        List<Landmarks.Spot> spots = Landmarks.of(w);
+        if (worldMap && Shown.is("show.map_zone_names", w)) {
+            for (Landmarks.Spot s : spots) {      // under every mark
+                if (s.kind() == Landmarks.Kind.BOSS && (s.beaten() || Landmarks.known(w, s) != Landmarks.Known.NO)) {
+                    drawZoneName(g, w, s, (int) (ox + (s.col() + 0.5) * scale), (int) (oy + (s.row() + 0.5) * scale));
                 }
             }
         }
-        for (int z = 0; z < info.zones; z++) {
-            for (int[] e : info.eliteSpotsOf(z)) {
-                if (w.fog == null || w.fog.isGlimpsedTile(e[0], e[1])) {
-                    drawShrineMark(g, (int) (ox + e[0] * scale), (int) (oy + e[1] * scale), 4, ELITE);
-                }
+        Set<Landmarks.Kind> marked = EnumSet.noneOf(Landmarks.Kind.class);
+        for (Landmarks.Kind k : Landmarks.Kind.values()) {
+            if (Shown.is(k.shown, w) && (worldMap || k != Landmarks.Kind.GATE)) {
+                marked.add(k);
             }
         }
-        drawBosses(g, w, ox, oy, scale, false);
+        boolean beaten = Shown.is("show.map_beaten", w);
+        for (Landmarks.Spot s : spots) {
+            Landmarks.Known known = marked.contains(s.kind()) ? Landmarks.known(w, s) : Landmarks.Known.NO;
+            boolean guard = s.kind() == Landmarks.Kind.MINI_BOSS || s.kind() == Landmarks.Kind.BOSS;
+            if (known != Landmarks.Known.NO && (beaten || !s.beaten() || !guard)) {
+                drawSpot(g, s, known, (int) (ox + (s.col() + 0.5) * scale), (int) (oy + (s.row() + 0.5) * scale));
+            }
+        }
     }
 
-    /** The bosses' skulls (see {@link #drawSpots}), or only their zones' names. */
-    private static void drawBosses(Gfx g, World w, double ox, double oy, double scale, boolean names) {
-        WorldInfo info = w.host.tileM.regions.info;
-        SaveData save = SaveData.get();
-        for (int z = 0; z < info.zones; z++) {
-            int[] b = info.boss[z];
-            if (b == null) {
-                continue;
-            }
-            boolean beaten = z < save.bossDefeated.length && save.bossDefeated[z];
-            if (w.fog != null && !beaten && !w.fog.isGlimpsedTile(b[0], b[1])) {
-                continue;      // fog of war: bosses appear once their lair has been seen or glimpsed
-            }
-            int bx = (int) (ox + (b[0] + 0.5) * scale), by = (int) (oy + (b[1] + 0.5) * scale);
-            if (!names) {
-                drawMark(g, beaten ? BEATEN_MARK : BOSS_MARK, bx, by);
-            } else {
-                boolean known = w.fog == null || (z < save.zoneSeen.length && save.zoneSeen[z]);
-                Ui.text(g, (z + 1) + ". " + (known ? info.names[z] : "???"), bx + 11, by + 4, TextStyle.SMALL_BOLD, beaten
-                        ? Ui.MUTED : Ui.TEXT);
+    private static void drawSpot(Gfx g, Landmarks.Spot s, Landmarks.Known known, int x, int y) {
+        if (known == Landmarks.Known.HINTED) {
+            Ui.text(g, "?", x - g.stringWidth(TextStyle.H2, "?") / 2, y + 7, TextStyle.H2,
+                    s.beaten() ? Ui.GRAY : s.route() ? Ui.GOLD : KIND_COLOURS.get(s.kind()));
+            return;
+        }
+        switch (s.kind()) {
+            case ELITE -> drawShrineMark(g, x, y, 4, ELITE);
+            case MINI_BOSS -> drawMark(g, s.beaten() ? BEATEN_MINI_MARK : MINI_MARK, x, y);
+            case BOSS -> drawMark(g, s.beaten() ? BEATEN_MARK : BOSS_MARK, x, y);
+            case GATE -> {
+                g.setColor(s.beaten() ? Ui.GRAY : s.route() ? Ui.GOLD : SIDE_GATE);
+                g.fillRect(x - 3, y - 3, 7, 7);
+                g.setColor(Ui.BLACK);
+                g.drawRect(x - 3, y - 3, 7, 7);
             }
         }
+    }
+
+    private static void drawZoneName(Gfx g, World w, Landmarks.Spot boss, int x, int y) {
+        int z = boss.zone();
+        SaveData save = SaveData.get();
+        boolean known = w.fog == null || z < save.zoneSeen.length && save.zoneSeen[z];
+        Ui.text(g, (z + 1) + ". " + (known ? w.host.tileM.regions.info.names[z] : "???"), x + 11, y + 4, TextStyle.SMALL_BOLD,
+                boss.beaten() ? Ui.MUTED : Ui.TEXT);
     }
 
     // Bosses and mini bosses are skulls that grow with the danger. # outline, o skull, h horn, y eye
@@ -351,9 +356,10 @@ public final class Minimap {
             ".....#o#o#o#.....",
             ".....#o#o#o#.....",
             ".....#######....."};
-    private static final int MINI_MARK = 0, BOSS_MARK = 1, BEATEN_MARK = 2;
+    private static final int MINI_MARK = 0, BOSS_MARK = 1, BEATEN_MARK = 2, BEATEN_MINI_MARK = 3;
     private static final Pixels[] MARK_PIXELS = {mark(MINI_SKULL, MINI_BOSS, null, null),
-            mark(BOSS_SKULL, BOSS, Rgb.of(250, 235, 195), Rgb.of(255, 235, 90)), mark(BOSS_SKULL, Ui.GRAY, Ui.LIGHT_GRAY, Ui.BLACK)};
+            mark(BOSS_SKULL, BOSS, Rgb.of(250, 235, 195), Rgb.of(255, 235, 90)), mark(BOSS_SKULL, Ui.GRAY, Ui.LIGHT_GRAY, Ui.BLACK),
+            mark(MINI_SKULL, Ui.GRAY, null, null)};
     /** The marks as the platform's pictures, made on first use. */
     private static final Sprite[] MARKS = new Sprite[MARK_PIXELS.length];
 
@@ -550,7 +556,7 @@ public final class Minimap {
         }
         for (Unit u : w.units) {
             if (!u.dead && !u.isPlayer && (u.team == Unit.TEAM_PLAYER || inSight(w, u))) {
-                drawUnit(g, u, v);
+                drawUnit(g, w, u, v);
             }
         }
         if (w.mode instanceof AdventureMode adv) {
@@ -569,10 +575,14 @@ public final class Minimap {
         g.setClip(oldClip);
     }
 
+    private static boolean marksGuard(World w, Unit u) {
+        return Shown.is((u.elite ? Landmarks.Kind.ELITE : u.type != null && u.type.isZoneBoss() ? Landmarks.Kind.BOSS : Landmarks.Kind.MINI_BOSS).shown, w);
+    }
+
     /** A creature on the minimap: the player's side, a rival's in its colour, wild bosses and elites. */
-    private void drawUnit(Gfx g, Unit u, View v) {
+    private void drawUnit(Gfx g, World w, Unit u, View v) {
         int x = v.x(u.x), y = v.y(u.y);
-        if (!(u.team == Unit.TEAM_PLAYER ? marksArmy : u.bot != null ? marksRivals : marksBosses)) {
+        if (u.team == Unit.TEAM_PLAYER ? !marksArmy : u.bot != null ? !marksRivals : !marksGuard(w, u)) {
             return;
         }
         if (u.team == Unit.TEAM_PLAYER || u.bot != null) {
@@ -651,9 +661,6 @@ public final class Minimap {
         mapTitle(g, w);
         g.clipRect(x0, y0, frameW, frameH);
         if (tm.isStreamed()) {
-            if (Shown.is("show.map_gates", w)) {
-                drawGates(g, w, ox, oy, scale);
-            }
             drawSpots(g, w, ox, oy, scale, true);
             if (w.mode instanceof AdventureMode adv) {
                 drawHuts(g, adv, v, 4);
@@ -703,21 +710,6 @@ public final class Minimap {
         Ui.text(g, title, frameX, frameY - 8, Ui.fitting(g, title, hintX - frameX - 8, TextStyle.H2, TextStyle.BODY_BOLD), Ui.GOLD);
         if (Shown.is("show.map_hint", w)) {
             Ui.text(g, hint, hintX, frameY - 8, TextStyle.SMALL, Ui.MUTED);
-        }
-    }
-
-    /** Gates once seen or glimpsed: route gold, side cyan, grey once open; a side gate's mini boss in orange until it opens. */
-    private static void drawGates(Gfx g, World w, int ox, int oy, double scale) {
-        var tm = w.host.tileM;
-        for (WorldInfo.Gate gate : tm.regions.info.gates) {
-            if (gate.center == null || (w.fog != null && !w.fog.isGlimpsedTile(gate.center[0], gate.center[1]))) {
-                continue;
-            }
-            int x = ox + (int) (gate.center[0] * scale), y = oy + (int) (gate.center[1] * scale);
-            g.setColor(tm.isGateOpen(gate.id) ? Ui.GRAY : gate.route ? Ui.GOLD : SIDE_GATE);
-            g.fillRect(x - 3, y - 3, 7, 7);
-            g.setColor(Ui.BLACK);
-            g.drawRect(x - 3, y - 3, 7, 7);
         }
     }
 

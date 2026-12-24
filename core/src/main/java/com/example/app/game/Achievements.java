@@ -32,6 +32,8 @@ public final class Achievements {
         TAMED_100("Beast tamer", "Tame 100 creatures in a save."),
         ALL_SPECIES("Naturalist", "Discover every species."),
         HEROES_10("Hall of heroes", "Unlock 10 heroes in a save."),
+        ALL_GLIMPSED("The lay of the land", "See the whole island, even darkened."),
+        ALL_EXPLORED("No stone unturned", "Explore the whole island."),
         // 4.20.59
         HERO_100("Legend of its kind", "Raise a hero to level " + HeroRoster.MAX_LEVEL + ", its last."),
         PHOENIX("Ashes to ashes", "Defeat the Ashborn Phoenix."),
@@ -105,6 +107,16 @@ public final class Achievements {
         }
     }
 
+    /** How far this run's save is from the explorer's achievements (" 37%"), or nothing. */
+    public static String progress(World w, Id a) {
+        if (w == null || !(w.mode instanceof AdventureMode adv) || a != Id.ALL_GLIMPSED && a != Id.ALL_EXPLORED) {
+            return "";
+        }
+        double share = a == Id.ALL_GLIMPSED ? adv.exploration().glimpsed() / Exploration.ALL_GLIMPSED
+                : adv.exploration().explored() / Exploration.ALL_EXPLORED;
+        return " " + (int) Math.min(100, share * 100) + "% in this save";
+    }
+
     /** The state achievements, once a second (Adventure). */
     public static void check(World w, AdventureMode adv, double dt) {
         Achievements s = get();
@@ -156,6 +168,12 @@ public final class Achievements {
                 unlock(w, Id.HERO_100);
                 break;
             }
+        }
+        if (adv.exploration().glimpsed() >= Exploration.ALL_GLIMPSED) {
+            unlock(w, Id.ALL_GLIMPSED);
+        }
+        if (adv.exploration().explored() >= Exploration.ALL_EXPLORED) {
+            unlock(w, Id.ALL_EXPLORED);
         }
         if (save.gold >= 10_000) {
             unlock(w, Id.RICH);

@@ -60,6 +60,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private int fogCellX = Integer.MIN_VALUE, fogCellY;
     Merchants merchants;
     Phoenix phoenix;
+    private Exploration exploration;
 
     /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
     /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
@@ -147,6 +148,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.discovered = save.discovered;
         w.tamed = save.tamed;
         w.fog = save.fog(info);
+        exploration = new Exploration(w.fog, info);
         save.lastPlayed = System.currentTimeMillis();
     }
 
@@ -369,6 +371,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             w.fog.reveal(tx, ty, FogMap.VISION);
             w.fog.glimpse(tx, ty, FogMap.GLIMPSE);     // the see-through fog
         }
+    }
+
+    /** How much of the island this save has seen. */
+    public Exploration exploration() {
+        return exploration;
     }
 
     // ------------------------------------------------------------------ CAMP HUTS
@@ -1111,6 +1118,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void update(double dt) {
         bannerTimer -= dt;
+        exploration.update(SaveData.get().bossDefeated);
         Achievements.check(w, this, dt);
         if (w.player != null && !w.player.dead) {
             int zone = zoneAt(w.player.x, w.player.y);
@@ -1206,6 +1214,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         // The next run starts at the new waystone (the camp can pick an earlier one)
         save.waystone = Math.min(info.zones - 1, zone + 1);
         refreshHuts();     // a camp hut at the new waystone
+        exploration.bossFell(zone);
         w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
             // The cycle is won; the run goes on and the next cycle starts when it ends

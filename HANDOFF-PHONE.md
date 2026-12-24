@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.15.2, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.16.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,17 +11,19 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.13.0 (pushed on 2026-12-23) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.15.2 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.15.2** (not pushed): wrong documents and scripts put right, dead code out; the tile map editor's commands work without a screen.
-- **5.15.1** (not pushed): tests for the rules nothing watched (109 rule tests today), none that holds by luck, and the build's gaps closed.
-- **5.15.0** (not pushed): the creature designer has a Feet tab: marks on the feet set how far a round of the steps goes, and the ground goes by in the
+- **5.16.0** (not pushed): the maps mark every interest point of the zones entered (a "?" in the black), beaten ones too; a boss beaten
+  reveals its zone through the fog; two explorer achievements (issue #59). The UI editor's "World map" tab sets all of it.
+- **5.15.2**: wrong documents and scripts put right, dead code out; the tile map editor's commands work without a screen.
+- **5.15.1**: tests for the rules nothing watched (109 rule tests today), none that holds by luck, and the build's gaps closed.
+- **5.15.0**: the creature designer has a Feet tab: marks on the feet set how far a round of the steps goes, and the ground goes by in the
   preview.
-- **5.14.3** (not pushed): the editors' bugs found by the audit: nothing painted is lost without a word any more.
-- **5.14.2** (not pushed): the game's bugs found by the audit: runs left in flight, an Honorable that walked away from its own challenge, the world map behind the
+- **5.14.3**: the editors' bugs found by the audit: nothing painted is lost without a word any more.
+- **5.14.2**: the game's bugs found by the audit: runs left in flight, an Honorable that walked away from its own challenge, the world map behind the
   menus, rivals' bosses on paper.
-- **5.14.1** (not pushed): on the slow computer settings nothing shakes any more as the shaman walks: only the land is coarse, laid to the pixel.
-- **5.14.0** (not pushed): every species walks calmly and runs when it hurries, its feet planted, with landmarks on its feet that the build checks
+- **5.14.1**: on the slow computer settings nothing shakes any more as the shaman walks: only the land is coarse, laid to the pixel.
+- **5.14.0**: every species walks calmly and runs when it hurries, its feet planted, with landmarks on its feet that the build checks
   (`tools.Feet`; README-LARGE.md, "Drawing a species"). The pause menu stops every animation.
 - **5.13.0:** every tile that was still old is drawn again at 32 squares, and so is the camp hut: the 18 grounds, water, bog and lava,
   what lies on the ground, gates, the classic maps' wall and paths (README-LARGE.md, "Rendering and performance"). Nothing is left at 16.

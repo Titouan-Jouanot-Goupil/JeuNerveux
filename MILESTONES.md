@@ -88,6 +88,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M207 | v5.15.0 | Creature designer: marks on the feet set the way of the steps; the ground goes by in the preview | Done |
 | M208 | v5.15.1 | Tests for the rules nothing watched, none that holds by luck; the build's gaps closed | Done |
 | M209 | v5.15.2 | Wrong documents and scripts put right, dead code out | Done |
+| M210 | v5.16.0 | The map shows every interest point of the zones entered; a beaten zone is revealed; two explorer achievements | Done |
+
+## M210 — v5.16.0: every interest point on the map
+
+The user: "When we are in a zone we should see every interest points (elites alter, boss / mini-bosses alter : everytime, even when dead) except for
+the birds. We should see these interest points even in the darker fog of war (they are arked with a question mark). Maybe add in one of the editor
+[...] a way to edit what should be shown in the map and when." "I want the whole zone to be semi-discovered [...] when we kill the boss of the zone."
+And issue #59: an achievement for the whole map semi-discovered, another for the whole map discovered.
+
+- **Marks** (`game/Landmarks`): from the moment a zone is entered, its elites, mini bosses, boss and gates are on both maps (the gates on the world map
+  only, as before). In the black, a "?" in the colour of what it is. Read as "a zone entered stays known", not "only while you stand in it".
+- **Beaten** mini bosses stay as a grey skull (they left the map), as beaten bosses did.
+- **The choice is in the UI editor, tab "World map"**: for each kind, when it shows and on what ground; "In grey: already beaten".
+- **A boss beaten by the player glimpses its whole zone** (`game/Exploration`), and 12 tiles beyond for its lakes and shore. A save where bosses were
+  beaten before gets it when it opens. A rival's win reveals nothing.
+- **Achievements:** "The lay of the land" and "No stone unturned" (97% of the land: 2% stands too deep in the mountains to be seen on foot). The
+  menu says how far this save is. The islets, which have no zone, do not count.
+
+Checks: 5 new rule tests (114), each of five faults put in on purpose seen by one; pictures of both maps before and after on a copy of the user's save; the
+editor's tab painted off screen; six seeded games step for step as in 5.15.2. Not tested: the editor with a real mouse.
 
 ## M209 — v5.15.2: wrong documents and scripts, dead code
 

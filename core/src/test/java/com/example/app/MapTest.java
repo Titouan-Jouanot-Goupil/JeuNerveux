@@ -2,16 +2,22 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.core.Gfx;
+import com.example.app.core.UiFile;
+import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
+import com.example.app.game.FogMap;
 import com.example.app.game.Minimap;
 import com.example.app.game.Phoenix;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.world.WorldInfo;
 
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
@@ -30,6 +36,110 @@ final class MapTest {
         Minimap.of(w).draw(drawn.gfx, w);
         same("told", 1L, w.events.stream().filter(e -> e.text().contains("map")).count());
         isTrue("drawn all the same", drawn.calls.stream().anyMatch(c -> c.startsWith("drawImage")));
+    }
+
+    /** The marks the world map draws, zoomed out: how many of each kind of call, whatever the place. */
+    private Drawn worldMap() {
+        Drawn drawn = new Drawn();
+        Minimap map = Minimap.of(w);
+        map.closeWorldMap();
+        map.cycle(true);
+        map.draw(drawn.gfx, w);
+        return drawn;
+    }
+
+    private static long hints(Drawn drawn) {
+        return drawn.calls.stream().filter(c -> c.startsWith("drawString ?")).count() / 2;     // the mark and its shadow
+    }
+
+    private int landmarks(int zone) {
+        WorldInfo info = ((AdventureMode) w.mode).info();
+        int n = 1 + info.eliteSpotsOf(zone).length;
+        for (WorldInfo.Gate g : info.gates) {
+            n += (g.a == zone || g.b == zone ? 1 : 0) + (g.a == zone && !g.route ? 1 : 0);
+        }
+        for (WorldInfo.Gate g : info.lairs) {
+            n += g.a == zone ? 1 : 0;
+        }
+        return n;
+    }
+
+    private void darken(boolean... entered) {
+        WorldInfo info = ((AdventureMode) w.mode).info();
+        w.fog = new FogMap(info.cols, info.rows, info.layoutHash);
+        boolean[] seen = SaveData.get().zoneSeen;
+        Arrays.fill(seen, false);
+        System.arraycopy(entered, 0, seen, 0, entered.length);
+    }
+
+    @Check("each interest point of a zone entered is on the map, a question mark in the dark; none of the others")
+    void hintsOfTheZonesEntered() {
+        darken(true);
+        same("zone 1 entered", (long) landmarks(0), hints(worldMap()));
+        darken();
+        same("no zone entered", 0L, hints(worldMap()));
+    }
+
+    @Check("where the maps mark each kind of point is the UI file's choice: nothing in the dark, or every zone's")
+    void groundsOfTheMarks() {
+        darken(true);
+        UiFile.apply(Map.of("map.elites", "explored|glimpsed", "map.gates", "never", "map.mini_bosses", "never"));
+        same("the boss alone", 1L, hints(worldMap()));
+        UiFile.apply(Map.of("map.elites", "never", "map.gates", "never", "map.mini_bosses", "never", "map.bosses", "anywhere"));
+        same("the boss of every zone", (long) ((AdventureMode) w.mode).info().zones, hints(worldMap()));
+        UiFile.apply(Map.of("show.map_bosses", "never", "show.map_elites", "never", "show.map_mini_bosses", "never", "show.map_gates", "never"));
+        same("no mark at all", 0L, hints(worldMap()));
+        UiFile.apply(Map.of());
+    }
+
+    @Check("a beaten mini boss and a beaten boss stay on the map")
+    void beatenStay() {
+        darken(true);
+        long before = hints(worldMap());
+        SaveData.get().bossDefeated[0] = true;
+        ((AdventureMode) w.mode).debugOpenGates();
+        same("as many marks as before", before, hints(worldMap()));
+    }
+
+    @Check("when the player beats a zone's boss, the whole zone is glimpsed, and only glimpsed")
+    void zoneOfABeatenBoss() throws InterruptedException {
+        AdventureMode mode = (AdventureMode) w.mode;
+        WorldInfo info = mode.info();
+        waitForZones();
+        w.player.setPosition((info.boss[0][0] + 4) * w.ts, info.boss[0][1] * w.ts);
+        app.steps(60);
+        Unit boss = w.units.stream().filter(u -> u.type != null && u.type.isZoneBoss() && !u.dead).findFirst().orElseThrow();
+        int[] far = info.eliteSpotsOf(0)[0], other = info.boss[1];
+        isTrue("dark before", !w.fog.isGlimpsedTile(far[0], far[1]) && !w.fog.isGlimpsedTile(other[0], other[1]));
+        w.damage(boss, 2 * boss.maxHp, w.player);
+        app.steps(1);
+        isTrue("glimpsed", w.fog.isGlimpsedTile(far[0], far[1]));
+        isTrue("not explored", !w.fog.isExploredTile(far[0], far[1]));
+        isTrue("the next zone stays dark", !w.fog.isGlimpsedTile(other[0], other[1]));
+    }
+
+    private void waitForZones() throws InterruptedException {
+        AdventureMode mode = (AdventureMode) w.mode;
+        w.fog.reveal(w.player.x / w.ts, w.player.y / w.ts, FogMap.VISION);
+        for (int i = 0; i < 1000 && mode.exploration().explored() == 0; i++) {
+            Thread.sleep(10);       // the zones are read on their own thread
+        }
+        isTrue("the zones are read", mode.exploration().explored() > 0);
+    }
+
+    @Check("the explorer's achievements: the whole island seen through the fog, then all of it explored")
+    void explorer() throws InterruptedException {
+        AdventureMode mode = (AdventureMode) w.mode;
+        waitForZones();
+        app.steps(70);
+        isTrue("not from the start", !Achievements.get().has(Achievements.Id.ALL_GLIMPSED));
+        w.fog.glimpse(w.fog.cols * 2.0, w.fog.rows * 2.0, w.fog.cols * 4.0);
+        app.steps(70);
+        isTrue("seen", Achievements.get().has(Achievements.Id.ALL_GLIMPSED));
+        isTrue("not explored yet", !Achievements.get().has(Achievements.Id.ALL_EXPLORED) && mode.exploration().explored() < 0.1);
+        w.fog.reveal(w.fog.cols * 2.0, w.fog.rows * 2.0, w.fog.cols * 4.0);
+        app.steps(70);
+        isTrue("explored", Achievements.get().has(Achievements.Id.ALL_EXPLORED));
     }
 
     /** The debug layer of the world map, a pixel a tile: the texts it writes ("text @x,y"), then how many creatures it counts. */

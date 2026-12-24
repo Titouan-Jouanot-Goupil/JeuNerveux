@@ -7,16 +7,23 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeSet;
 
 /**
  * When each panel part, HUD part or number shows: a rule per key in ui.properties ({@link UiFile}, the UI editor), made of the
  * words {@code always}, {@code hut} (the player at a camp hut), {@code f10} (the debug overlays), {@code f12} (the debug panel)
  * joined by {@code |} (any of them), or {@code never}. F10 and F12 count only while the debug mode is available. A key missing
  * from the file keeps the rule in {@link #DEFAULTS}, the game's behaviour before the file.
+ * <p>
+ * The keys in {@code map.} say on what ground the maps mark the interest points of a kind ({@link Landmarks}): {@code explored},
+ * {@code glimpsed} (under the see-through fog), {@code entered} (a question mark in the dark, in the zones entered) and
+ * {@code anywhere} (a question mark in the dark, in every zone).
  */
 public final class Shown {
 
     private static final int ALWAYS = 1, HUT = 2, F10 = 4, F12 = 8;
+    private static final Map<String, Integer> MOMENTS = Map.of("always", ALWAYS, "hut", HUT, "f10", F10, "f12", F12);
+    private static final Map<String, Integer> GROUNDS = Map.of("explored", 1, "glimpsed", 2, "entered", 4, "anywhere", 8);
 
     /** Every rule the game reads, with its default (the same in ui.properties, where the UI editor shows them). */
     public static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
@@ -41,9 +48,12 @@ public final class Shown {
         put("always", "graphics", "graphics_speed");
         put("always", "pause_leaderboard", "pause_time", "pause_keys");
         // The maps: the world map's key, and what both mark; every creature whatever the fog for debugging (UI-06)
-        put("always", "world_map", "map_army", "map_rivals", "map_bosses", "map_gates", "map_huts", "map_merchants", "map_zone_names",
+        put("always", "world_map", "map_army", "map_rivals", "map_bosses", "map_mini_bosses", "map_elites", "map_beaten", "map_gates", "map_huts", "map_merchants", "map_zone_names",
                 "map_hint");
         put("f10", "map_all_creatures");
+        for (String kind : new String[]{"bosses", "mini_bosses", "elites", "gates"}) {
+            DEFAULTS.put("map." + kind, "explored|glimpsed|entered");
+        }
         // Over the creatures and the rival shamans
         put("always", "creature_bars", "rival_names", "rival_bubbles", "rival_relation");
         put("f10", "damage_numbers", "heal_numbers");
@@ -78,6 +88,11 @@ public final class Shown {
         return (m & HUT) != 0 && w != null && w.mode instanceof AdventureMode adv && adv.atCampHut();
     }
 
+    /** Whether a rule of the maps (`map.<kind>`) has this word. */
+    static boolean has(String key, String ground) {
+        return (mask(key) & GROUNDS.get(ground)) != 0;
+    }
+
     private static synchronized int mask(String key) {
         if (readAt != UiFile.version()) {
             masks.clear();
@@ -96,20 +111,16 @@ public final class Shown {
     }
 
     private static int parse(String key, String rule, String def) {
+        Map<String, Integer> words = key.startsWith("map.") ? GROUNDS : MOMENTS;
         int m = 0;
         for (String word : rule.toLowerCase(Locale.ROOT).split("[|, ]+")) {
-            switch (word) {
-                case "always" -> m |= ALWAYS;
-                case "hut" -> m |= HUT;
-                case "f10" -> m |= F10;
-                case "f12" -> m |= F12;
-                case "never", "" -> {
-                }
-                default -> {
-                    System.out.println("[UI] " + key + " = " + rule + ": unknown word " + word
-                            + " (always, hut, f10, f12, never), kept " + def);
-                    return parse(key, def, def);
-                }
+            Integer bit = words.get(word);
+            if (bit != null) {
+                m |= bit;
+            } else if (!word.isEmpty() && !word.equals("never")) {
+                System.out.println("[UI] " + key + " = " + rule + ": unknown word " + word + " (" + String.join(", ", new TreeSet<>(words.keySet()))
+                        + ", never), kept " + def);
+                return parse(key, def, def);
             }
         }
         return m;

@@ -7,6 +7,7 @@ import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.function.IntConsumer;
+import java.util.function.IntPredicate;
 import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
@@ -61,6 +62,10 @@ public final class FogMap {
     public boolean isGlimpsedTile(int col, int row) {
         int cx = Math.floorDiv(col, CELL), cy = Math.floorDiv(row, CELL);
         return isSet(glimpsed, cx, cy) || isSet(bits, cx, cy);
+    }
+
+    public boolean isGlimpsedCell(int cx, int cy) {
+        return isSet(glimpsed, cx, cy);
     }
 
     private boolean isSet(long[] layer, int cx, int cy) {
@@ -136,6 +141,34 @@ public final class FogMap {
         }
         if (changed) {
             version++;
+        }
+        return changed;
+    }
+
+    /** Glimpse every cell `which` picks (index = cx + cy * cols), and those within `beyond` cells of one. */
+    void glimpse(IntPredicate which, int beyond) {
+        boolean changed = false;
+        for (int i = 0; i < cols * rows; i++) {
+            if (which.test(i)) {
+                changed |= glimpseSquare(i % cols, i / cols, beyond);
+            }
+        }
+        if (changed) {
+            version++;
+        }
+    }
+
+    private boolean glimpseSquare(int cx, int cy, int beyond) {
+        boolean changed = false;
+        for (int y = Math.max(0, cy - beyond); y <= Math.min(rows - 1, cy + beyond); y++) {
+            for (int x = Math.max(0, cx - beyond); x <= Math.min(cols - 1, cx + beyond); x++) {
+                if (!isSet(glimpsed, x, y)) {
+                    int i = x + y * cols;
+                    glimpsed[i >>> 6] |= 1L << (i & 63);
+                    changed = true;
+                    addFresh(i);
+                }
+            }
         }
         return changed;
     }

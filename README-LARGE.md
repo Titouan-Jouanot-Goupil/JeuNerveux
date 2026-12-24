@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.15.2.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.16.0.jar
 ```
 
 ### Launch options
@@ -236,9 +236,11 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   rewards +25%, bosses, side gates and waystones reset, rivals start again at level 1.
 - **Endless:** 3 meadow creatures, both abilities, no camp. A wave every 35 s, or 4 s after a clear; score = kills x 10 + waves x 100
   + bosses x 500.
-- **Fog of war** (Adventure, per save): clear within 18 tiles of where the shaman has been; darkened within 54, with the gates,
-  lairs, elite spots and bosses it hides; black beyond. A zone's name stays "???" until entered, a species' until one is beaten.
-  Marks grow with the danger: gold stone gate (elite), orange skull (mini boss), red horned skull (boss, grey once beaten).
+- **Fog of war** (Adventure, per save): clear within 18 tiles of where the shaman has been; darkened within 54, and over a
+  whole zone once its boss is beaten; black beyond. The maps mark the interest points of every zone entered (gates, elites, mini bosses,
+  bosses), a "?" in the black; when and on what ground is in the UI editor ("World map"; `game/Landmarks`, `map.*` in `ui.properties`).
+  A zone's name stays "???" until entered, a species' until one is beaten. Marks grow with the danger: gold stone gate (elite), orange
+  skull (mini boss), red horned skull (boss), grey once beaten.
 
 ### Gold, seasons and merchants (Adventure)
 
@@ -306,7 +308,7 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
   strength show only then.
 - When each menu opens, and when each of its parts, of the HUD and of the maps' marks shows, is a rule of `ui.properties`
   (`game.Shown`), a tab per menu in the UI editor. A new part gets its rule in both: a test compares them.
-- 21 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
+- 23 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
 
 ### Balance
 
@@ -383,7 +385,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.2.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.16.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -580,7 +582,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.15.2.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.16.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -588,7 +590,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.15.2.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.16.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -646,7 +648,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.15.2.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.16.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -733,7 +735,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.15.2.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.16.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

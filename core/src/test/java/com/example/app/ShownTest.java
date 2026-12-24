@@ -25,7 +25,7 @@ final class ShownTest {
             file.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
         var rules = new TreeSet<>(file.stringPropertyNames());
-        rules.removeIf(key -> !key.startsWith("show."));
+        rules.removeIf(key -> !key.startsWith("show.") && !key.startsWith("map."));
         same("rules", new TreeSet<>(Shown.DEFAULTS.keySet()), rules);
     }
 
