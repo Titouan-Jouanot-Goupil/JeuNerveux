@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.17.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.18.0.jar
 ```
 
 ### Launch options
@@ -217,8 +217,7 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 - **Levels** follow your species: a species below your level gives half the experience a level of difference, so you level up by
   taming stronger ones. They raise the shaman's health and the army's size, up to 30 creatures in zone 10.
 - **Heroes:** 8 kills of a regular species, 3 of a special one, unlock its hero: a permanent copy that levels up with the kills of
-  its species (x3 strength at level 2, x9 at level 20, the last: 400 kills, 60 of a boss or mini boss, 23 of an elite; about an hour
-  of farming at most, two for an elite, which comes back every 5 minutes). At most 5 deployed, outside the army's limit; back 30 s after a fall.
+  its species (x0.4 strength more at every level, x9 at level 20, the last: 800 kills, 60 of a boss or mini boss, 23 of an elite). At most 5 deployed, outside the army's limit; back 30 s after a fall.
   Endless heroes start from zero each run.
 - **Bosses:** the first defeat, by you or a rival, opens the zone's gate for good. The boss comes back after 5 minutes, never
   stronger, or at once if you stay 10 s inside its ring.
@@ -385,7 +384,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.17.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.18.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -582,7 +581,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.17.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.18.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -590,7 +589,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.17.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.18.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -648,7 +647,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.17.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.18.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -735,7 +734,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.17.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.18.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

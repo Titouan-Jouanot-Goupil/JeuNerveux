@@ -9,8 +9,8 @@ import java.util.Locale;
 /**
  * Hero animals. Killing UNLOCK_KILLS animals of a regular species (SPECIAL_UNLOCK_KILLS for elites, mini bosses
  * and bosses) unlocks its hero: it starts at level 0 with the tamed stats of its species, does not count in the army
- * cap and levels up with further kills of that species, quickly at first: x3 at level 2, x9 at level 20, its last (see {@link #levelOf}
- * and {@link #strength}).
+ * cap and levels up with further kills of that species, by the same strength each time, to x9 at level 20, its last (see
+ * {@link #levelOf} and {@link #strength}).
  * At most MAX_DEPLOYED heroes fight at the same time; a dead hero comes back after RESPAWN seconds.
  */
 public class HeroRoster {
@@ -24,15 +24,13 @@ public class HeroRoster {
     /** Hero levels: level 0 when unlocked, then each level takes a few more kills than the one before, and never less than one. */
     public static final int MAX_LEVEL = 20;
     /**
-     * Kills of its species for the last level, unlocking included: about an hour at most for a shaman who hunts nothing else.
-     * Measured with an army of that species: 330 to 4 000 kills an hour for a regular one; a mini boss or a boss called back in
-     * its stones falls 80 to 350 times an hour. An elite or the phoenix comes back after 5 minutes: a level at each kill, the
+     * Kills of its species for the last level, unlocking included. Measured with an army of that species: 330 to 4 000 kills an
+     * hour for a regular one, so 12 minutes to 2 hours and a half for a shaman who hunts nothing else; a mini boss or a boss
+     * called back in its stones falls 80 to 350 times an hour, so an hour at most. An elite or the phoenix comes back after 5 minutes: a level at each kill, the
      * least there can be, takes them 2 hours.
      */
-    public static final int MAX_KILLS = 400, BOSS_MAX_KILLS = 60, ELITE_MAX_KILLS = SPECIAL_UNLOCK_KILLS + MAX_LEVEL;
+    public static final int MAX_KILLS = 800, BOSS_MAX_KILLS = 60, ELITE_MAX_KILLS = SPECIAL_UNLOCK_KILLS + MAX_LEVEL;
     public static final double MAX_STRENGTH = 9;
-    /** Strength by level grows like ln(1 + level / STRENGTH_SCALE): 3 puts x3.0 at level 2 and x4.3 at level 4. */
-    public static final double STRENGTH_SCALE = 3;
     /** Kills of its species a hero needs for each level 0..MAX_LEVEL, counted from the first one. */
     private static final int[] LEVEL_KILLS = levelKills(UNLOCK_KILLS, MAX_KILLS),
             BOSS_LEVEL_KILLS = levelKills(SPECIAL_UNLOCK_KILLS, BOSS_MAX_KILLS),
@@ -128,12 +126,12 @@ public class HeroRoster {
     }
 
     /**
-     * Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL), quick at
-     * first: x2.1 at level 1, x3.0 at 2, x4.9 at 5, x6.8 at 10, x9 at 20.
+     * Strength of a hero of this level over a tamed creature of its species: x1 (just unlocked) to x9 (MAX_LEVEL), x0.4 more
+     * at every level.
      */
     public static double strength(int level) {
         int l = Math.max(0, Math.min(MAX_LEVEL, level));
-        return 1 + (MAX_STRENGTH - 1) * Math.log1p(l / STRENGTH_SCALE) / Math.log1p(MAX_LEVEL / STRENGTH_SCALE);
+        return 1 + (MAX_STRENGTH - 1) * l / MAX_LEVEL;
     }
 
     /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: x1 to x4.33. */

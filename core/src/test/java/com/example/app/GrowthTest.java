@@ -51,21 +51,21 @@ final class GrowthTest {
         }
     }
 
-    @Check("a hero grows at every level, to x9 strength at level 20, the last")
+    @Check("a hero gains the same strength at every level, to x9 at level 20, the last")
     void heroes() {
         near("fresh", 1, HeroRoster.strength(0), 1e-9);
         near("level 20", 9, HeroRoster.strength(20), 1e-9);
         for (int l = 1; l <= 20; l++) {
-            isTrue("level " + l + " is stronger", HeroRoster.strength(l) > HeroRoster.strength(l - 1));
+            near("gain of level " + l, 0.4, HeroRoster.strength(l) - HeroRoster.strength(l - 1), 1e-9);
         }
         near("no level 21", 9, HeroRoster.strength(21), 1e-9);
     }
 
-    @Check("a kill never gives a hero two levels; the last takes 400 kills, 60 of a boss or mini boss, 23 of an elite")
+    @Check("a kill never gives a hero two levels; the last takes 800 kills, 60 of a boss or mini boss, 23 of an elite")
     void heroKills() {
         for (AnimalType t : AnimalType.values()) {
             same(t.id + " just unlocked", 0, HeroRoster.levelOf(t, HeroRoster.killsToUnlock(t)));
-            int last = t.isRegular() ? 400 : t.isMiniBoss() || t.isZoneBoss() ? 60 : 23;
+            int last = t.isRegular() ? 800 : t.isMiniBoss() || t.isZoneBoss() ? 60 : 23;
             for (int kills = 1; kills <= last; kills++) {
                 int more = HeroRoster.levelOf(t, kills) - HeroRoster.levelOf(t, kills - 1);
                 isTrue(t.id + " kill " + kills + " gives " + more + " levels", more == 0 || more == 1);

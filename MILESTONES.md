@@ -90,6 +90,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M209 | v5.15.2 | Wrong documents and scripts put right, dead code out | Done |
 | M210 | v5.16.0 | The map shows every interest point of the zones entered; a beaten zone is revealed; two explorer achievements | Done |
 | M211 | v5.17.0 | The Dune Sphinx, third mini boss of zone 4: no mini boss stands twice on the island; the oldest pictures out | Done |
+| M212 | v5.18.0 | Heroes gain the same strength at every level; twice the kills for a regular species | Done |
+
+## M212 — v5.18.0: heroes grow evenly, and more slowly (#55)
+
+The user: "Heroe level 20 = x9 power still but the gain per level should be the same" and "heroe leveling is way too quick : at least double the amount
+of kill required for normal species".
+
+- **Strength:** x0.4 more at every level, from x1 to x9 at level 20. Before, half of it came with the first 5 levels.
+- **Kills:** 800 for the last level of a regular species, 400 before; each level takes twice the kills it took. Bosses, mini bosses (60) and elites (23)
+  did not move. A hero is still unlocked by 8 kills, and a kill never gives two levels.
+- **This replaces the rule of an hour to level 20** for regular species: 12 minutes to 2 hours and a half, by the kills an hour measured in 5.4.35.
+- **Saved games:** a hero keeps its kills, so it comes back with a lower level: 400 kills were level 20 and are level 11 now.
+
+Checks: two rule tests that failed on the old rule. The pace of the game is measured with the next step, which changes the rivals.
 
 ## M211 — v5.17.0: the Dune Sphinx
 

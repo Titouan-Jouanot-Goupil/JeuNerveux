@@ -251,10 +251,10 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 
 - **Unlocked** by 8 kills of a regular species, 3 of an elite, mini boss or boss, in any run. It starts with the army copy's
   strength, x1.3 size, x1.1 speed, a gold crown.
-- **Power** at level L, 20 at most: 1 + 8 x ln(1 + L / 3) / ln(1 + 20 / 3). Each level takes a few more kills than the one before; one
-  kill never gives two levels.
-- **Time to level 20**, hunting nothing else: about an hour at most, often 10 to 30 minutes, once your army beats that species with ease.
-  A boss or mini boss is called back in its ring. An elite is not: 2 hours at its spot.
+- **Power** at level L, 20 at most: 1 + 0.4 x L: the same gain at every level, x9 at the last. Each level takes a few more kills than the one
+  before; one kill never gives two levels.
+- **Time to level 20**, hunting nothing else, once your army beats that species with ease: often 20 to 60 minutes for a regular species, 2 hours and a
+  half for the slowest; an hour at most for a boss or mini boss, called back in its ring. An elite is not: 2 hours at its spot.
 - **5** at most are deployed, outside the army's limit. In Adventure they change only within 4 tiles of a camp hut.
 - A fallen hero comes back after 30 s. War Cry, Rally and gear count for heroes too.
 
@@ -262,14 +262,14 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 | Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss or boss | Kills, elite or phoenix |
 |---|---|---|---|---|---|
 | 0 (unlocked) | x1 | x1 | 8 | 3 | 3 |
-| 1 | x2.13 | x1.66 | 14 | 4 | 4 |
-| 2 | x3.01 | x2.08 | 23 | 5 | 5 |
-| 3 | x3.72 | x2.4 | 35 | 7 | 6 |
-| 5 | x4.85 | x2.87 | 65 | 11 | 8 |
-| 7 | x5.73 | x3.2 | 100 | 16 | 10 |
-| 10 | x6.76 | x3.57 | 159 | 25 | 13 |
-| 15 | x8.04 | x4.01 | 273 | 42 | 18 |
-| 20 | x9 | x4.33 | 400 | 60 | 23 |
+| 1 | x1.4 | x1.25 | 20 | 4 | 4 |
+| 2 | x1.8 | x1.48 | 39 | 5 | 5 |
+| 3 | x2.2 | x1.69 | 63 | 7 | 6 |
+| 5 | x3 | x2.08 | 123 | 11 | 8 |
+| 7 | x3.8 | x2.44 | 193 | 16 | 10 |
+| 10 | x5 | x2.92 | 313 | 25 | 13 |
+| 15 | x7 | x3.66 | 543 | 42 | 18 |
+| 20 | x9 | x4.33 | 800 | 60 | 23 |
 <!-- end -->
 
 ## Levels and rewards
