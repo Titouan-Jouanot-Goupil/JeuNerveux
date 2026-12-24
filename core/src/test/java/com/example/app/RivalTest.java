@@ -1,0 +1,127 @@
+package com.example.app;
+
+import com.example.app.Checks.Check;
+import com.example.app.core.DebugFlags;
+import com.example.app.game.AnimalType;
+import com.example.app.game.SaveData;
+import com.example.app.game.World;
+import com.example.app.game.bots.BotShaman;
+
+import java.util.Collections;
+import java.util.Properties;
+
+import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.same;
+
+/** How a rival crosses the island. */
+final class RivalTest {
+
+    private final HeadlessApp app;
+    private final World w;
+    private final BotShaman b;
+
+    RivalTest() {
+        SaveData save = SaveData.create(4);
+        save.bots.setProperty("bots.personalities", "KIND");
+        save.bots.setProperty("bots.count", "1");
+        save.bots.setProperty("bots.maxStartZone", "1");
+        app = HeadlessApp.adventure(save);
+        w = app.world();
+        b = w.bots.get(0);
+        int[] gate = b.adv.entrance(1);
+        b.x = (gate[0] + 0.5) * w.ts;
+        b.y = (gate[1] - 3) * w.ts;
+        b.zone = 0;
+    }
+
+    /** Its side: ten creatures of a species. */
+    private void army(AnimalType t) {
+        b.stored.clear();
+        b.stored.addAll(Collections.nCopies(10, t));
+    }
+
+    /** The zone it plays after a while. */
+    private int zoneAfter(int seconds) {
+        for (int i = 0; i < seconds * 60 && !b.dead; i++) {
+            app.steps(1);
+        }
+        return b.zone;
+    }
+
+    @Check("a rival that beat its zone's boss goes on at once, whatever its level and army")
+    void onAfterTheBoss() {
+        army(AnimalType.MOUSE);
+        isTrue("not before", !b.wantsNextZone());
+        b.onBossDefeated(0);
+        isTrue("at once", b.wantsNextZone());
+    }
+
+    @Check("a rival that cannot beat a boss goes on through a gate opened by another once it beats the species behind it")
+    void onWithoutTheBoss() {
+        army(AnimalType.strongestOf(1));
+        isTrue("not while the gate is shut", !b.wantsNextZone());
+        w.host.tileM.openZoneGates(0);
+        isTrue("open, and its creatures beat zone 2's", b.wantsNextZone());
+        army(AnimalType.MOUSE);
+        isTrue("not with mice", !b.wantsNextZone());
+    }
+
+    @Check("too weak for the zone it went on to, a rival farms the one before until it beats the species there")
+    void backUntilStrongEnough() {
+        army(AnimalType.MOUSE);
+        b.onBossDefeated(0);
+        b.zone = 1;
+        same("too weak: back to zone 1", 0, b.farmZone());
+        b.turnsBack();
+        b.zone = 0;
+        isTrue("it does not go straight on again", !b.wantsNextZone());
+        army(AnimalType.strongestOf(1));
+        isTrue("strong enough now", b.wantsNextZone());
+    }
+
+    @Check("a rival calls a beaten mini boss back as the player does: 10 s inside its ring")
+    void callsBack() {
+        DebugFlags.bossRespawn = 300;
+        int[] spot = b.adv.guardSpot(0, AnimalType.miniBossesOf(0).get(0));
+        double x = (spot[1] + 0.5) * w.ts, y = (spot[2] + 2) * w.ts;
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+        w.player.setPosition(x, y);
+        for (int i = 0; i < 600 && b.adv.guardUnit(spot[0]) == null; i++) {
+            app.steps(1);
+        }
+        w.damage(b.adv.guardUnit(spot[0]), 1e12, w.player);
+        app.steps(2);
+        isTrue("away for minutes", b.adv.guardRespawnLeft(spot[0]) > 100);
+        w.player.setPosition(x + 12 * w.ts, y);         // out of the ring: only the rival stands in it
+        for (int i = 0; i < 20 * 60 && b.unit == null; i++) {      // it may have fallen on its way meanwhile
+            b.x = x;
+            b.y = y;
+            app.steps(1);
+        }
+        isTrue("the rival is there", b.unit != null);
+        b.unit.baseMaxHp = b.unit.maxHp = b.unit.hp = 1e9;
+        for (int i = 0; i < 9 * 60; i++) {
+            b.unit.setPosition(x, y);
+            app.steps(1);
+        }
+        isTrue("not before 10 s", b.adv.guardUnit(spot[0]) == null);
+        for (int i = 0; i < 3 * 60; i++) {
+            b.unit.setPosition(x, y);
+            app.steps(1);
+        }
+        isTrue("back", b.adv.guardUnit(spot[0]) != null);
+    }
+
+    @Check("a rival that went on without the boss keeps the zone it reached, in a saved game too")
+    void keepsWhatItReached() {
+        army(AnimalType.strongestOf(1));
+        w.host.tileM.openZoneGates(0);
+        b.bossLater(1e6);       // it has other plans than the boss
+        same("zone", 1, zoneAfter(30));
+        same("earned", 1, b.earnedZone());
+        Properties p = new Properties();
+        b.save(p);
+        same("saved", 1, BotShaman.load(w, b.adv, b.index, p).earnedZone());
+        isTrue("the boss it left behind is not beaten", !b.bossBeaten[0]);
+    }
+}

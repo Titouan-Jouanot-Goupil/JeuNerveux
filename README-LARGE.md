@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.18.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.19.0.jar
 ```
 
 ### Launch options
@@ -137,7 +137,7 @@ table are for tests.
 | `-Djn.botPersonalities=<list>`, `-Djn.botStartZones=<list>` | For new rivals: `TRAITOR,KIND`; zones `3,1,1` |
 | `-Djn.botsMode=real\|paper\|auto` | Always live units, always on paper, or as the save says |
 | `-Djn.watchBot=<index>`, `-Djn.botTrace=<index>` | The camera follows that rival; a `[TRACE]` line a second for it |
-| `-Djn.farPacks=<n>` | Packs a minute a rival farms on paper (0.9) |
+| `-Djn.farPacks=<n>` | Packs a minute a rival farms on paper (1.5) |
 | `-Djn.liveRatio=`, `-Djn.passiveRatio=`, `-Djn.retreatAt=<r>` | Fight ratio a live rival takes (0.6), for a calm pack alone (0.65), from which it falls back (1.2) |
 | `-Djn.restBelow=`, `-Djn.restUntil=<h>` | It rests under that share of its army's health (0.6), until that one (0.75) |
 | `-Djn.standTiles=`, `-Djn.standHurtTiles=<t>` | How far behind the fight its shaman stands (0.5; 2 when hurt) |
@@ -384,7 +384,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.18.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.19.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -581,7 +581,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.18.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.19.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -589,7 +589,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.18.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.19.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -647,7 +647,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.18.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.19.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -734,7 +734,7 @@ limits file). Then ask the user, and:
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
 - **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.18.0.jar com.example.app.Chiptune theme.wav`.
+  `java -cp JeuNerveux-5.19.0.jar com.example.app.Chiptune theme.wav`.
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.18.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.19.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.15.2 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.19.0** (not pushed): #54 and #56, rivals go to the next zone at once and call bosses back as the player does: zone 3 after 64
+  minutes instead of 114. The time to the dragon, tuned on rivals, is measured next.
 - **5.18.0** (not pushed): #55, a hero gains x0.4 at every level up to x9 at level 20; 800 kills for a regular species, 400 before.
 - **5.17.0** (not pushed): the Dune Sphinx, zone 4's third mini boss: none stands twice on the island any more. The bosses stay as they are
   ("The 10 bosses are fine, no need more"). 22 old pictures out.

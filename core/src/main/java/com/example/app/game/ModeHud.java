@@ -126,15 +126,15 @@ public final class ModeHud {
 
     /** The timer, where the boss's health bar will be. */
     private static void drawHud(BossCall self, Gfx g) {
-        if (self.at == null) {
+        if (self.at() == null) {
             return;
         }
         double left = self.left();
         int bx = 274, bw = self.w.host.screenWidth - bx - 22, by = 18;
         Ui.panel(g, bx - 10, by - 6, bw + 20, 44);
-        Ui.textCentered(g, self.w.nameOf(self.type(self.at)) + " appears in " + (int) Math.ceil(left) + " s", bx + bw / 2,
-                by + 12, TextStyle.BODY_BOLD, self.at.boss() ? Rgb.of(255, 140, 120) : BossCall.MINI);
-        Ui.bar(g, bx, by + 18, bw, 12, 1 - left / BossCall.SECONDS, self.at.boss() ? BossCall.BOSS
+        Ui.textCentered(g, self.w.nameOf(self.type(self.at())) + " appears in " + (int) Math.ceil(left) + " s", bx + bw / 2,
+                by + 12, TextStyle.BODY_BOLD, self.at().boss() ? Rgb.of(255, 140, 120) : BossCall.MINI);
+        Ui.bar(g, bx, by + 18, bw, 12, 1 - left / BossCall.SECONDS, self.at().boss() ? BossCall.BOSS
                 : BossCall.MINI, Rgb.of(50, 25, 15, 220));
     }
 }

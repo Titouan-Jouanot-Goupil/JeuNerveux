@@ -155,7 +155,7 @@ far from you judge from it.
 - **Attacks:** melee bosses slam (1.3 hits on up to 6 creatures every 7 s), summoners call 2 creatures (3 when enraged)
   every 9 s, chargers charge again every 4 s, many-headed ones shoot two more foes. Under 30% health it is
   enraged (attacks every 0.75 of its time, +15% speed) until it is healed to the full.
-- **Calling one back:** stay 10 s inside the ring of a beaten boss or mini boss and it appears at once (`BossCall`).
+- **Calling one back:** stay 10 s inside the ring of a beaten boss or mini boss and it appears at once (`BossCall`); rivals too.
 - **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies +50%
   health and damage a cycle, rewards +25% (the rivals' too), bosses, waystones and rivals start again.
 - **Ashborn Phoenix**, a legend: flies between the islets of the sea, about as strong as the dragon with a flame nova every
@@ -379,9 +379,12 @@ prices (`bots/BotShaman`, `bots/BotBrain`). No rule of theirs makes any creature
 everyone.
 
 - **Live or on paper.** Within 24 tiles of you a rival is a real shaman (kept until 32), always with "full reality". Farther, its
-  play is worked out: 0.9 packs a minute, at a human's pace.
+  play is worked out: 1.5 packs a minute, the pace of the live ones.
 - **What it does next**, first that applies: flee or drink; step back; stay away from a pack it would lose to; fight; help
-  its ally; walk back to its own zone; camp; merchants; boss, mini boss, elite; next zone; rest; hunt or roam.
+  its ally; walk back to its own zone; camp; merchants; boss; next zone; mini boss, elite; rest; hunt or roam.
+- **Next zone:** at once when it beat its boss. Without beating it, when its gate is open already (another shaman opened it) and it
+  beats the species behind it. Too weak there, it walks back, and goes on again once it beats them.
+- **A guard beaten before:** it calls it back as you do, 10 s inside its ring (a minute on paper).
 - **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.65 for a calm pack alone, 0.7 on
   paper). A boss or mini boss when the simulator
   gives it at least 45% to win, or a third after 20 minutes in the zone once its power stops growing. An elite, or any of them on

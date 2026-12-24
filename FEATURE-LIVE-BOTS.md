@@ -695,3 +695,14 @@
   Dragon runs (the F6 seeds 25-36, 36 rivals): 36 of 36 beat the dragon at 18.1-30.0 h (median 23.6 h; F6 34 of 36), no rival with
   the same status line 1 h or more (F6: 2 frozen); the fight rule fired 77 times, the hunt rule 136 (F6's old rule 38); frame rate
   the same (400 s bench: 1 086 and 1 124 frames a second for 5.4.17, 1 089 and 1 119); no errors.
+- 5.19.0 (issues #54 and #56: "they miss something to be as quick as the players"). Median minutes of 18 live rivals to zones 2 / 3 / 4:
+  before 36 / 114 / 168; next zone at once (or without the boss, gate open and its species beaten) 32 / 65 / 108; + the 10 s call
+  (BossCall for rivals) 26 / 64 / 108. The user's game: zone 3 at 34, zone 4 at 68, four bosses in 132, each beaten 3 to 11 times.
+  Paper: 71 / over 120 before; 1.5 packs a minute (0.9) and a guard again after 60 s: 28 / 55 / 100. At 1.8 packs: 26 / 54 / 86.
+- No gain, taken out: larger packs asked of a hunting ground; strong species' small packs early (zone 2 at 66, or the same at half);
+  fair odds 0.3 or 0.2 for guards (28 / 65); walking past packs under 5% of its strength (30 / 71 / 112) and keeping on to a guard when the odds
+  fall on the way (34 / 74); elites judged by the simulator, not the paper formula (36 / 88, wins them all but later); live fight ratio 0.8
+  (26 / 64 / 112); a kill's worth by the level it gives (26 / 64 / 108); four boss copies taken along (26 / 61 / 102: 6 minutes for 155 more
+  boss fights, too many for so little).
+- Still open: they walk minutes toward the Old Grey Badger, turned around by packs on the way (one call in 18 rivals; the user beat it 11
+  times). They lose 40-60 creatures on Rabbits meanwhile.

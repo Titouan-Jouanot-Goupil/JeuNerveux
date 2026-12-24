@@ -55,11 +55,10 @@ public final class BotShaman {
     /** A fallen bot is back this long after its death (10 s, was 60). */
     public static final double RESPAWN_SECONDS = 10;
     /**
-     * Packs a bot farms per minute when it is far (0.9, was 3.2). Matched to a human player rather than to the raw kill rate:
-     * walking, resting and losses included, about 90K power at 30 minutes and the Rat King around 40 (paper bots: 40-90K at 30
-     * minutes, first Rat King win from 33 minutes).
+     * Packs a rival farms a minute when it is far, walking, resting and losses included: it goes from zone to zone at the pace of
+     * the live ones (zones 2, 3 and 4 after about 26, 64 and 108 minutes).
      */
-    public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "0.9"));
+    public static final double FAR_PACKS_PER_MINUTE = Double.parseDouble(System.getProperty("jn.farPacks", "1.5"));
     /**
      * Length of a farm fight and of a boss fight on paper, for the share of it War Cry covers (6 s): live bots' real fights
      * last 7 s (median), their Rat King fights 20-35 s.
@@ -98,6 +97,10 @@ public final class BotShaman {
     public int zone;
     /** Zone of its first appearance (its first waystone: a bot geared for a later zone comes back there). */
     public int homeZone;
+    /** The furthest zone it went on to without beating the boss before it, through a gate another shaman opened. */
+    private int reachedZone;
+    /** The zone it had to walk back from, too weak for its species (-1: none). */
+    private int tooWeakFor = -1;
     /** Army on paper while far (the minions' species) and the heroes deployed (at most HeroRoster.MAX_DEPLOYED). */
     public final List<AnimalType> stored = new ArrayList<>();
     public final List<AnimalType> deployed = new ArrayList<>();
@@ -581,6 +584,7 @@ public final class BotShaman {
         return fairOdds(p, usesSim(foe) ? PATIENT_SIM_ODDS : 0.25);
     }
 
+
     static final double PATIENT_SIM_ODDS = 1.0 / 3;
 
     private boolean fairOdds(double p, double patient) {
@@ -702,12 +706,11 @@ public final class BotShaman {
         return fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
-    /** Game time when it may fight a mini boss again (a beaten one is back 5 minutes later). */
+    /** Game time when it may fight a mini boss again. */
     private double miniAt;
 
     /**
-     * Ready to fight one of its zone's mini bosses: fair odds, its boss not beaten yet or a mini boss hero still locked, and
-     * none beaten in the last 5 minutes.
+     * Ready to fight one of its zone's mini bosses: fair odds, and its boss not beaten yet or a mini boss hero still locked.
      */
     public boolean miniReady() {
         if (zone >= Progression.ZONES || AnimalType.miniBossesOf(zone).isEmpty() || w.time < miniAt) {
@@ -731,10 +734,20 @@ public final class BotShaman {
         return best;
     }
 
-    /** A mini boss fell to it (live or on paper): the next one in 5 minutes. */
+    /** A mini boss fell to it (live or on paper): it may call it back. */
     public void onMiniDefeated() {
-        miniLater(DebugFlags.bossRespawn);
+        miniLater(callSeconds());
     }
+
+    /**
+     * Seconds before it can fight a guard it beat again: live it goes and calls it back in its ring; on paper, as long as that takes
+     * with the fight.
+     */
+    private double callSeconds() {
+        return unit != null ? 0 : PAPER_CALL_SECONDS;
+    }
+
+    static final double PAPER_CALL_SECONDS = 60;
 
     /** Game time from which it goes to its boss's lair again (live, it found the lair empty). */
     private double bossAt;
@@ -798,15 +811,32 @@ public final class BotShaman {
     }
 
     /**
-     * Ready to go on to the next zone: its boss beaten, about the level of the next zone (a level lower once its army is full
-     * again).
+     * Ready to go on to the next zone: at once when it beat its boss, as a player does; without beating it when the gate is open
+     * already and it beats the species behind it. When it had to walk back from there, too weak, only once it beats them.
      */
     public boolean wantsNextZone() {
-        if (zone >= adv.info().zones - 1 || !bossBeaten[zone]) {
+        int next = zone + 1;
+        if (next >= adv.info().zones || !w.host.tileM.isGateOpen(zone)) {
             return false;
         }
-        int need = Progression.entryLevel(zone + 1) - 1;
-        return canFarm(zone + 1) && (level >= need || (level >= need - 1 && armySize() >= armyCap()));
+        return bossBeaten[zone] && next != tooWeakFor || canFarm(next);
+    }
+
+    /** It sets out for the next zone, which is its own from now on. */
+    void goesOn() {
+        if (!bossBeaten[zone]) {
+            reachedZone = Math.max(reachedZone, zone + 1);
+        }
+    }
+
+    /** It leaves its zone, too weak for the species there, to farm an earlier one. */
+    public void turnsBack() {
+        tooWeakFor = zone;
+    }
+
+    /** It may heal and shop at zone z's waystone: its first zone, one it reached, or one whose boss before it beat. */
+    boolean hasCamp(int z) {
+        return z == homeZone || z == reachedZone || bossBeaten[z - 1];
     }
 
     /**
@@ -857,16 +887,16 @@ public final class BotShaman {
         return z;
     }
 
-    /** Game time when its zone's boss is back after its last defeat (5 minutes). */
+    /** Game time when it may fight its zone's beaten boss again. */
     private double bossAgainAt;
 
     /**
-     * It fights its zone's beaten boss again for one more copy (copies stack): it cannot farm the next zone yet, the boss is
+     * It fights its zone's beaten boss again for one more copy (copies stack): it is too weak for the next zone yet, the boss is
      * back, and its odds are fair.
      */
     public boolean bossAgain() {
         return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt && w.time >= bossAt
-                && !canFarm(zone + 1) && fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
+                && !wantsNextZone() && fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
     private double powerBefore, powerNow, powerAt = -1e9;
@@ -1364,12 +1394,12 @@ public final class BotShaman {
     }
 
     /**
-     * Highest zone it has earned: its start zone, or the zone after the furthest boss it beat. Shared side gates can lead it
-     * further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still plays this zone, so it walks
-     * back to it.
+     * Highest zone it has earned: its start zone, the zone after the furthest boss it beat, or the one it went on to without that.
+     * Shared side gates can lead it further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still
+     * plays this zone, so it walks back to it.
      */
-    int earnedZone() {
-        int z = homeZone;
+    public int earnedZone() {
+        int z = Math.max(homeZone, reachedZone);
         for (int i = 0; i < Math.min(bossBeaten.length, adv.info().zones - 1); i++) {
             if (bossBeaten[i]) {
                 z = Math.max(z, i + 1);
@@ -1404,7 +1434,7 @@ public final class BotShaman {
         }
         boolean first = !bossBeaten[z];
         bossBeaten[z] = true;
-        bossAgainAt = w.time + DebugFlags.bossRespawn;
+        bossAgainAt = w.time + callSeconds();
         AnimalType boss = AnimalType.bossOfZone(z);
         w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
                 + (first ? ": its gates open" : ""), first ? Palette.GOLD : color);
@@ -1720,7 +1750,7 @@ public final class BotShaman {
             return;
         }
         farShopping();
-        if (farGuardFight(z) || farLeaveZone(z)) {
+        if (farBoss(z) || farGoOn(z) || farGuardFight(z) || farGoBack(z)) {
             return;
         }
         // It wanders over its zone while it hunts, so it can be met anywhere there
@@ -1793,12 +1823,16 @@ public final class BotShaman {
         }
     }
 
-    /** The zone's boss, a mini boss or an elite spot, when it is ready for one. */
-    private boolean farGuardFight(int z) {
-        if (bossReady() || bossAgain()) {
-            farBossFight(z);
-            return true;
+    private boolean farBoss(int z) {
+        if (!bossReady() && !bossAgain()) {
+            return false;
         }
+        farBossFight(z);
+        return true;
+    }
+
+    /** A mini boss or an elite spot, when it is ready for one. */
+    private boolean farGuardFight(int z) {
         if (miniReady()) {
             farSpecialFight(nextMini(), miniOdds(z));
             return true;
@@ -1810,13 +1844,22 @@ public final class BotShaman {
         return false;
     }
 
-    private boolean farLeaveZone(int z) {
-        if (wantsNextZone() && setOut(adv.entrance(z + 1))) {
-            return true;
+    private boolean farGoOn(int z) {
+        if (!wantsNextZone() || !setOut(adv.entrance(z + 1))) {
+            return false;
         }
-        // Nothing in its zone it can farm (back at a waystone without the boss copies): back to the zone before
+        goesOn();
+        return true;
+    }
+
+    /** Nothing in its zone it can farm (back at a waystone without the boss copies): back to the zone before. */
+    private boolean farGoBack(int z) {
         int fz = farmZone();
-        return fz < z && setOut(adv.groundsOf(farmSpecies(fz), fz));
+        if (fz >= z || !setOut(adv.groundsOf(farmSpecies(fz), fz))) {
+            return false;
+        }
+        turnsBack();
+        return true;
     }
 
     /** Sets out for a tile, if there is one. */
@@ -1955,6 +1998,7 @@ public final class BotShaman {
         p.setProperty(k + "personality", personality.name());
         p.setProperty(k + "level", String.valueOf(level));
         p.setProperty(k + "home", String.valueOf(homeZone));
+        p.setProperty(k + "reached", String.valueOf(reachedZone));
         p.setProperty(k + "xp", String.valueOf(xp));   // the full number (rounded to a long)
         p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
         p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
@@ -2045,6 +2089,7 @@ public final class BotShaman {
         b.personality = Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE);
         b.level = Math.max(1, num(p, k + "level", 1));
         b.homeZone = num(p, k + "home", 0);
+        b.reachedZone = num(p, k + "reached", 0);
         b.xp = Math.max(0, real(p, k + "xp"));
         b.essence = num(p, k + "essence", 0);
         b.gold = num(p, k + "gold", 0);

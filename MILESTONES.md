@@ -91,6 +91,34 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M210 | v5.16.0 | The map shows every interest point of the zones entered; a beaten zone is revealed; two explorer achievements | Done |
 | M211 | v5.17.0 | The Dune Sphinx, third mini boss of zone 4: no mini boss stands twice on the island; the oldest pictures out | Done |
 | M212 | v5.18.0 | Heroes gain the same strength at every level; twice the kills for a regular species | Done |
+| M213 | v5.19.0 | Rivals go on as soon as they can, and call bosses back as the player does | Done |
+
+## M213 — v5.19.0: rivals nearly twice as quick (#54, #56)
+
+The user: "i think rivals takes too much time in a zone they have finished", "they miss something to be as quick as the players".
+
+- **The next zone at once.** A rival that beat its boss waited for a level before it went on, and spent a third of the next hour on
+  creatures it had outgrown. It goes on at once now; also without beating the boss, when the gate is open and it beats the species
+  behind it. Too weak there, it walks back until it beats them. The zone it reached is saved with it (`bot.N.reached`).
+- **What they missed:** in the user's own game the bosses and mini bosses of zones 1 to 4 were beaten again and again, called back by
+  10 s in their ring. Only the player could. Rivals call them back too (`BossCall`: a count for each shaman).
+- **Far rivals** (worked out on paper) were slower than the live ones: 1.5 packs a minute instead of 0.9, a boss again after a minute.
+
+Minutes until half of 18 rivals are in zones 2, 3 and 4 (`tools/bench`, 6 games of 3 rivals):
+
+| | Zone 2 | Zone 3 | Zone 4 |
+|---|---|---|---|
+| Live, before | 36 | 114 | 168 |
+| Live, now | 26 | 64 | 108 |
+| On paper, before | 71 | over 120 | - |
+| On paper, now | 28 | 55 | 100 |
+| The user's game | - | 34 | 68 |
+
+Tried and left out, no gain: walking past weak packs on the way, judging elites with the simulator, going to strong species early,
+taking four copies of a boss along (FEATURE-LIVE-BOTS.md). Rivals are still slower than the user.
+
+Checked: 120 rule tests, 5 of them new (`RivalTest`). **Not measured yet:** the time to the dragon, which was tuned on rivals and will be
+shorter for them; nothing was tuned to make up for it.
 
 ## M212 — v5.18.0: heroes grow evenly, and more slowly (#55)
 

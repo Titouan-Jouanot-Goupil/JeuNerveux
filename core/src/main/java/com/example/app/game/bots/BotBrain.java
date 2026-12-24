@@ -77,6 +77,8 @@ public final class BotBrain {
      * LAIR_RETRY s later (never a fight on paper while live).
      */
     static final double LAIR_WAIT = 15, LAIR_GIVE_UP = 60, LAIR_RETRY = 120;
+    /** Tiles from the middle of a ring where it stands to call its guard back: well inside the smallest one. */
+    static final double RING_STEP = 1.5;
     /** Within this many tiles of the grounds of the species it wants, it hunts what is around (beyond: only what is worth it). */
     static final double GROUNDS_TILES = 15;
     /** It looks for packs within PREY_TILES, and keeps the one it goes for up to PREY_KEEP_TILES. */
@@ -374,7 +376,7 @@ public final class BotBrain {
         }
         Unit ally = w.diplomacy.shamanUnit(w.diplomacy.following(b));
         if (ally != null && helpAlly(w, u, ally) || walkBack(w, u, ally != null) || visitCamp(w, u) || visitShop(w, u)
-                || goToBoss(w, u) || goToMiniBoss(w, u) || goToElite(w, u) || goToNextZone(w) || rest(w, u) || goBackToFarm(w)) {
+                || goToBoss(w, u) || goToNextZone(w) || goToMiniBoss(w, u) || goToElite(w, u) || rest(w, u) || goBackToFarm(w)) {
             return;
         }
         huntOrRoam(w, u);
@@ -641,11 +643,11 @@ public final class BotBrain {
 
     /**
      * By an empty lair (rivals that are live do everything the player does): waited at, never settled on paper; the guard
-     * appears beside a live shaman once its 5 minutes are over. Beaten by someone else and back later, or not there after
-     * LAIR_GIVE_UP: true, and `later` is told when to try again.
+     * appears beside a live shaman once its 5 minutes are over, a boss or mini boss as soon as it is called back (BossCall). An
+     * elite back later, or a guard not there after LAIR_GIVE_UP: true, and `later` is told when to try again.
      */
     private boolean leavesLair(AnimalType guard, double left, DoubleConsumer later) {
-        if (left > LAIR_WAIT) {
+        if (left > LAIR_WAIT && guard.isElite()) {
             lairWait = 0;
             later.accept(left);
             lairLog(guard, "back in " + Math.round(left) + " s");
@@ -666,7 +668,8 @@ public final class BotBrain {
             lairWait = 0;
             go(guard.x, guard.y, u.reach, Act.FIGHT, guard.type.displayName);
         } else if (Math.hypot(x - u.x, y - u.y) >= ts * 8 || !leavesLair(type, left.getAsDouble(), later)) {
-            go(x, y + ts * 3, ts * 2, Act.GO, name);
+            // Inside the ring of stones, where a guard that fell is called back
+            go(x, y + ts * RING_STEP, ts * 0.6, Act.GO, name);
         }
     }
 
@@ -737,6 +740,7 @@ public final class BotBrain {
         if (e == null) {
             return false;
         }
+        b.goesOn();
         // Onto the entrance tile itself (within 2 tiles, it often stopped on the near side of the border and stood there)
         go((e[0] + 0.5) * w.ts, (e[1] + 0.5) * w.ts, w.ts * 0.35, Act.TRAVEL, b.zone + 2);
         return true;
@@ -766,6 +770,7 @@ public final class BotBrain {
         if (g == null) {
             return false;
         }
+        b.turnsBack();
         go((g[0] + 0.5) * w.ts, (g[1] + 0.8) * w.ts, w.ts * 4, Act.WALK_BACK, z + 1);
         return true;
     }
@@ -1490,7 +1495,7 @@ public final class BotBrain {
         double bestD = b.adv.roadTiles(b.x, b.y, sx, sy);
         double[] best = {sx, sy, bestD};
         for (int z = 1; z < info.zones; z++) {
-            if (b.bossBeaten[z - 1] || z == b.homeZone) {
+            if (b.hasCamp(z)) {
                 int[] e = b.adv.entrance(z);
                 if (e != null) {
                     double cx = (e[0] + 0.5) * w.ts, cy = (e[1] + 0.9) * w.ts, d = b.adv.roadTiles(b.x, b.y, cx, cy);
