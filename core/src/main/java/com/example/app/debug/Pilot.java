@@ -1,24 +1,27 @@
 package com.example.app.debug;
 
-import com.example.app.core.Keys;
+import com.example.app.core.Action;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.Phoenix;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.handler.Keybinds;
 import com.example.app.handler.Keyboard;
 import com.example.app.world.WorldInfo;
 
 /**
- * Drives the player's shaman with the keys, for the test runs and the debug panel. Its mode (-Djn.autopilot.mode): hunt ({@link
- * PilotHunt}), boss (hunt that waits at the zone's boss), travel ({@link PilotTravel}), merchant (walk to the flock
- * -Djn.startRoost=N and stop within trade reach), fly (straight to the islet of -Djn.feathers), phoenix (walk to the Ashborn
- * Phoenix and fight it); idle, camp, slots and title: it stands still.
+ * Drives the player's shaman with the keys, for the test runs and the debug panel. Its mode (-Djn.autopilot.mode): play (the whole
+ * game as a rival plays it, {@link PilotPlay}), hunt ({@link PilotHunt}: a simple hunter, the same from version to version for the
+ * benches), boss (hunt that waits at the zone's boss), travel ({@link PilotTravel}), merchant (walk to the flock -Djn.startRoost=N
+ * and stop within trade reach), fly (straight to the islet of -Djn.feathers), phoenix (walk to the Ashborn Phoenix and fight it);
+ * idle, camp, slots and title: it stands still.
  */
 final class Pilot {
     private final Keyboard keys;
     private String mode;
     private PilotHunt hunt;
     private PilotTravel travel;
+    private PilotPlay play;
     private boolean landed;
     /** True once: a capture of what it sees is wanted. */
     boolean shotWanted;
@@ -35,6 +38,7 @@ final class Pilot {
         mode = m;
         hunt = new PilotHunt(this, m.equals("boss"));
         travel = new PilotTravel(this);
+        play = new PilotPlay(this);
     }
 
     String mode() {
@@ -43,6 +47,7 @@ final class Pilot {
 
     void drive(World w, double t, double dt) {
         switch (mode) {
+            case "play" -> play(w, dt);
             case "travel" -> travel.drive(w, t, dt);
             case "fly" -> fly(w, t);
             case "phoenix" -> huntPhoenix(w);
@@ -51,6 +56,19 @@ final class Pilot {
             }
             default -> hunt.drive(w, dt);
         }
+    }
+
+    /** Endless has no zones to play through: there it hunts. */
+    private void play(World w, double dt) {
+        if (w.mode instanceof AdventureMode adventure) {
+            play.drive(w, adventure, dt);
+        } else {
+            hunt.drive(w, dt);
+        }
+    }
+
+    String doing() {
+        return mode.equals("play") ? play.doing() : "";
     }
 
     /** Where it is on its road (travel mode only). */
@@ -64,10 +82,10 @@ final class Pilot {
 
     /** Holds the keys of this direction, -1 to 1 on each axis. */
     void walk(int dx, int dy) {
-        keys.inject(Keys.VK_D, dx > 0);
-        keys.inject(Keys.VK_Q, dx < 0);
-        keys.inject(Keys.VK_S, dy > 0);
-        keys.inject(Keys.VK_Z, dy < 0);
+        press(Keybinds.firstKey(Action.RIGHT), dx > 0);
+        press(Keybinds.firstKey(Action.LEFT), dx < 0);
+        press(Keybinds.firstKey(Action.DOWN), dy > 0);
+        press(Keybinds.firstKey(Action.UP), dy < 0);
     }
 
     void press(int key, boolean down) {
@@ -77,7 +95,7 @@ final class Pilot {
     /** Releases every key it may hold. */
     void stop() {
         walk(0, 0);
-        keys.inject(Keys.VK_SPACE, false);
+        press(Keybinds.firstKey(Action.DASH), false);
     }
 
     /** Straight toward (x, y), or stand still. */

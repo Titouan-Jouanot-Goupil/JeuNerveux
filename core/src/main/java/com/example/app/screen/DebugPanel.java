@@ -55,7 +55,9 @@ public final class DebugPanel {
     private static boolean teleportArmed;
     /** Tab-specific scroll from the mouse wheel, read in update. */
     private static int wheel;
-    private static final String[] AP_MODES = {"hunt", "travel", "boss", "merchant", "fly", "phoenix", "idle"};
+    private static final String[] AP_MODES = {"play", "hunt", "travel", "boss", "merchant", "fly", "phoenix", "idle"};
+    private static final String[] AP_HELP = {"play: a bot plays you as the rivals play", "hunt: a simple hunter, for the tests",
+            "travel: the whole road (god mode)", "boss: waits at the zone's boss"};
 
     public static final int W = 372;
 
@@ -753,10 +755,14 @@ public final class DebugPanel {
             ap.runClicks(script);
         }
         y += 40;
-        label(g, "hunt: fights packs its army can beat, retreats when hurt, goes to the next zone's boss.", r.x, y);
-        y += 16;
-        label(g, "travel: follows the road through every zone (god mode).  boss: waits at the zone boss.", r.x, y);
-        y += 16;
+        if (ap != null && !ap.doing().isEmpty()) {
+            label(g, "Now: " + ap.doing(), r.x, y);
+            y += 24;
+        }
+        for (String line : AP_HELP) {
+            label(g, line, r.x, y);
+            y += 16;
+        }
         label(g, "Screenshots: " + DevTools.shotsDir().getAbsolutePath(), r.x, y);
         y += 16;
         label(g, "Click script (-Djn.autopilot.clicks): " + (script.isEmpty() ? "none" : script), r.x, y);

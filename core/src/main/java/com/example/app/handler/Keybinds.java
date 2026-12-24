@@ -121,12 +121,18 @@ public final class Keybinds {
 
     /** First key of an action: "H". */
     public static String first(Action a) {
+        int key = firstKey(a);
+        return key == 0 ? "-" : name(key);
+    }
+
+    /** The code of an action's first key, 0 with none. */
+    public static int firstKey(Action a) {
         for (int s = 0; s < SLOTS; s++) {
             if (keys[a.ordinal()][s] != 0) {
-                return name(keys[a.ordinal()][s]);
+                return keys[a.ordinal()][s];
             }
         }
-        return "-";
+        return 0;
     }
 
     /** Short English key name (Java names keys in the system language: "Pavé numérique-1"...). */

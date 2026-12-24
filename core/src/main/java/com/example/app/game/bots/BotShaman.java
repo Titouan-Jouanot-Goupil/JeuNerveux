@@ -23,6 +23,7 @@ import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
+import com.example.app.world.WorldInfo;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +47,15 @@ import java.util.Random;
  *   player: the level of that waystone, no army; it keeps its essence, camp ranks and heroes.</li>
  * </ul>
  */
-public final class BotShaman {
+public class BotShaman {
+
+    /** What a shaman has that its kills and purchases change. */
+    record Belongings(Army army, int[] ranks, Equipment equipment, int[] heroKills, boolean[] bossBeaten) {
+        static Belongings none() {
+            return new Belongings(new Army(), new int[Upgrade.values().length], new Equipment(), new int[AnimalType.count()],
+                    new boolean[Progression.ZONES]);
+        }
+    }
 
     /** At most one bot per personality (5); saves made before 4.7.0 have 3. */
     public static final int MAX = Personality.values().length, DEFAULT_COUNT = 3;
@@ -83,15 +92,15 @@ public final class BotShaman {
 
     /** The shaman unit while present (null when far or fallen). */
     public Unit unit;
-    public final Army army = new Army();
+    public final Army army;
     public int level = 1;
     public double xp, essence, gold;
     public int potions;
-    public final int[] ranks = new int[Upgrade.values().length];
+    public final int[] ranks;
     /** Its armor and staff: bought from the flock roosting in its zone, levels at a camp. */
-    public final Equipment equipment = new Equipment();
-    public final int[] heroKills = new int[AnimalType.count()];
-    public final boolean[] bossBeaten = new boolean[Progression.ZONES];
+    public final Equipment equipment;
+    public final int[] heroKills;
+    public final boolean[] bossBeaten;
     public int kills, deaths, bossKills, shamanKills;
     /** Position (world pixels) and zone; follows the shaman unit while present. */
     public double x, y;
@@ -128,12 +137,21 @@ public final class BotShaman {
     public boolean beatenByYou;
 
     public BotShaman(World w, AdventureMode adv, int index) {
+        this(w, adv, index, Unit.FIRST_BOT_TEAM + index, Belongings.none());
+        this.color = COLORS[index % COLORS.length];
+    }
+
+    BotShaman(World w, AdventureMode adv, int index, int team, Belongings has) {
         this.w = w;
         this.adv = adv;
         this.index = index;
-        this.team = Unit.FIRST_BOT_TEAM + index;
-        this.color = COLORS[index % COLORS.length];
-        this.brain = new BotBrain(this);
+        this.team = team;
+        army = has.army;
+        ranks = has.ranks;
+        equipment = has.equipment;
+        heroKills = has.heroKills;
+        bossBeaten = has.bossBeaten;
+        brain = new BotBrain(this);
     }
 
     /**
@@ -862,8 +880,22 @@ public final class BotShaman {
     }
 
     /** It may heal and shop at zone z's waystone: its first zone, one it reached, or one whose boss before it beat. */
-    boolean hasCamp(int z) {
+    private boolean hasCamp(int z) {
         return z == homeZone || z == reachedZone || bossBeaten[z - 1];
+    }
+
+    /** The camps it may use (world pixels): the start's, and the waystones' it has. */
+    List<double[]> camps() {
+        WorldInfo info = adv.info();
+        List<double[]> camps = new ArrayList<>();
+        camps.add(new double[]{(info.startCol + 0.5) * w.ts, (info.startRow + 0.9) * w.ts});
+        for (int z = 1; z < info.zones; z++) {
+            int[] e = hasCamp(z) ? adv.entrance(z) : null;
+            if (e != null) {
+                camps.add(new double[]{(e[0] + 0.5) * w.ts, (e[1] + 0.9) * w.ts});
+            }
+        }
+        return camps;
     }
 
     /**
@@ -1508,21 +1540,26 @@ public final class BotShaman {
         if (unit == null && live) {
             return;
         }
-        zoneTime += dt;
-        if (w.time - powerAt >= 300) {
-            // Its power every 5 minutes: still growing fast, it waits for better odds before a fair-odds boss fight
-            powerBefore = powerNow;
-            powerNow = power();
-            powerAt = w.time;
-            if (powerNow > peak * 1.1 || zoneTime < peakTime) {     // (or in a zone since less time: a new one, or it died)
-                peak = powerNow;
-                peakTime = zoneTime;
-            }
-        }
+        noteGrowth(dt);
         if (unit != null) {
             liveUpdate(p, dt);
         } else {
             farUpdate(dt);
+        }
+    }
+
+    /** Its power every 5 minutes: still growing fast, it waits for better odds before a fair-odds boss fight. */
+    void noteGrowth(double dt) {
+        zoneTime += dt;
+        if (w.time - powerAt < 300) {
+            return;
+        }
+        powerBefore = powerNow;
+        powerNow = power();
+        powerAt = w.time;
+        if (powerNow > peak * 1.1 || zoneTime < peakTime) {     // (or in a zone since less time: a new one, or it died)
+            peak = powerNow;
+            peakTime = zoneTime;
         }
     }
 
@@ -1566,13 +1603,8 @@ public final class BotShaman {
         if (p != null && !p.dead && unit.distanceTo(p) < FogMap.VISION * w.ts) {
             noteSeen();
         }
-        int here = adv.zoneAt(x, y), earned = earnedZone();
-        noteStray(here, earned);
-        // Past an open side gate into a zone it has not earned, it still plays its own and walks back
-        int z = Math.min(here, earned);
-        if (z >= 0 && z != zone) {
-            zone = z;
-            zoneTime = 0;
+        noteStray(adv.zoneAt(x, y), earnedZone());
+        if (changedZone()) {
             noteZone();
         }
         for (AnimalType t : deployed) {
@@ -1583,6 +1615,35 @@ public final class BotShaman {
             }
         }
         brain.update(dt);
+    }
+
+    /** The zone it plays, from where it stands; past an open side gate into one it has not earned, still its own. True: another than before. */
+    boolean changedZone() {
+        int z = zoneHere();
+        if (z < 0 || z == zone) {
+            return false;
+        }
+        zone = z;
+        zoneTime = 0;
+        return true;
+    }
+
+    /** The player's dash: a 0.2 s burst, unhurt. */
+    void dash() {
+        dashTimer = 0.2;
+        dashCooldown = World.DASH_COOLDOWN * (1 - 0.08 * rank(Upgrade.SWIFTNESS));
+        w.effects.ring(unit.x, unit.y, 4, w.ts * 0.9, Rgb.of(200, 230, 255), 0.3);
+    }
+
+    /** Casts an ability that is ready. */
+    void cast(int ability) {
+        abilityCooldown[ability] = Abilities.COOLDOWN[ability];
+        w.abilities.cast(ability, unit, army);
+    }
+
+    /** A potion on the ground worth walking to now (world pixels), or null: rivals carry theirs. */
+    double[] potionToFetch() {
+        return null;
     }
 
     /**

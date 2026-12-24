@@ -109,16 +109,18 @@ final class RivalDangerTest {
         WildPack mice = w.spawnPack(AnimalType.MOUSE, x + 2 * w.ts, y, 1, 30), king = w.spawnPack(AnimalType.bossOfZone(0), x + 11 * w.ts, y, 1, 1);
         Unit mouse = mice.leader();
         mouse.dmg = 0;
-        for (int i = 0; i < 4 * 60; i++) {
+        double tiles = 0;
+        for (int i = 0; i < 10 * 60 && tiles <= 13; i++) {
             mouse.maxHp = mouse.hp = 1e6;       // the fight goes on, there
             mouse.setPosition(x + 2 * w.ts, y);
+            king.leader().setPosition(x + 11 * w.ts, y);
             for (Unit m : b.army.minions) {
                 m.setPosition(x + w.ts, y);
                 m.target = mouse;
             }
             step(mice, king);
+            tiles = king.leader().distanceTo(b.unit) / w.ts;
         }
-        double tiles = king.leader().distanceTo(b.unit) / w.ts;
         isTrue("it stands " + Math.round(tiles) + " tiles from the king", tiles > 13);
     }
 

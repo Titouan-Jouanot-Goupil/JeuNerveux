@@ -23,6 +23,8 @@ import java.io.File;
  */
 public class AutoPilot {
     private static final double SHOT_EVERY = 6, LOG_EVERY = 2, LIVE_LOG_EVERY = 10;
+    /** Playing the whole game: seconds on the end screen before the shaman comes back, as a rival does. */
+    private static final double BACK_AFTER = 3;
     /** When it opens the world map (M: minimap, world map, hidden), then goes back to the minimap. */
     private static final double[] MAP_KEYS = {64, 65.5, 66.5};
 
@@ -53,7 +55,7 @@ public class AutoPilot {
                 System.getProperty("jn.autopilot.mode", ""));
     }
 
-    /** Debug panel: an autopilot that drives the shaman of the current run in the given mode (hunt, travel, boss, merchant, fly, phoenix, idle). */
+    /** Debug panel: an autopilot that drives the shaman of the current run in the given mode (play, hunt, travel, boss, merchant, fly, phoenix, idle). */
     public static AutoPilot live(App app, String mode, File shots) {
         AutoPilot ap = new AutoPilot(app, Double.MAX_VALUE, shots, true, mode);
         ap.periodicShots = false;
@@ -80,6 +82,11 @@ public class AutoPilot {
         return pilot.mode();
     }
 
+    /** What the bot that plays is up to, empty in the other modes. */
+    public String doing() {
+        return pilot.doing();
+    }
+
     public boolean isLive() {
         return live;
     }
@@ -99,6 +106,7 @@ public class AutoPilot {
     /** Called every frame, before the screen update. */
     public void update(double dt) {
         t += dt;
+        comeBack(dt);
         if (live) {
             liveUpdate(dt);
             return;
@@ -112,7 +120,7 @@ public class AutoPilot {
         playClicks();
         sendAway();
         captures();
-        if (app.getScreen() instanceof RunEndScreen end) {
+        if (app.getScreen() instanceof RunEndScreen end && !playsOn(end)) {
             endScreen(end.world, dt);
         }
         if (campTimer > 0) {
@@ -239,6 +247,23 @@ public class AutoPilot {
         if (t >= nextShot) {
             nextShot += SHOT_EVERY;
             captureRequested = shots != null && periodicShots;
+        }
+    }
+
+    private boolean playsOn(RunEndScreen end) {
+        return mode().equals("play") && end.world.player.dead;
+    }
+
+    /** Playing the whole game, the shaman that fell starts again at his furthest waystone; what he can buy, he buys at its hut. */
+    private void comeBack(double dt) {
+        if (!(app.getScreen() instanceof RunEndScreen end) || !playsOn(end)) {
+            return;
+        }
+        endScreenTimer += dt;
+        if (endScreenTimer > BACK_AFTER) {
+            endScreenTimer = 0;
+            System.out.printf("[AP] Player fell to it: %s (level %d, %.0f s)%n", end.world.endTitle, end.world.level, end.world.stats.time);
+            app.startAdventure();
         }
     }
 

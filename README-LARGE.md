@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.25.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.26.0.jar
 ```
 
 ### Launch options
@@ -119,7 +119,7 @@ table are for tests.
 | Option | Effect |
 |---|---|
 | `-Djn.autopilot=<seconds>` | A scripted player plays alone, logs its state every 2 s, then quits |
-| `-Djn.autopilot.mode=<mode>` | `travel` (the road through every zone), `boss` (stays at its zone's boss), `merchant` (to the flock of `jn.startRoost`), `fly` (to the islet), `phoenix` (fights it), `idle` (stands still), `title`, `slots`, `camp` (one picture of that screen); none: it hunts |
+| `-Djn.autopilot.mode=<mode>` | `play` (the whole game as a rival plays it, see "Autopilot" under "Testing"), `travel` (the road through every zone), `boss` (stays at its zone's boss), `merchant` (to the flock of `jn.startRoost`), `fly` (to the islet), `phoenix` (fights it), `idle` (stands still), `title`, `slots`, `camp` (one picture of that screen); none: a simple hunter, kept the same for the benches |
 | `-Djn.autopilot.clicks=t:x,y;t:key=M;t:drag=x1,y1,x2,y2` | Clicks, keys (`key=ctrl+alt+shift+d`) and drags at given seconds, a picture after each |
 | `-Djn.autopilot.zone=<n>`, `-Djn.autopilot.spot=elite\|mini\|boss[:n]` | Sent to zone n, or next to an elite spot, a mini boss or a boss |
 | `-Djn.autopilot.close=<seconds>` | Closes the window then, as a player would (tests the save on close) |
@@ -399,7 +399,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.25.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.26.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -544,7 +544,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | Spawn | Spawn a pack of any species, the zone's boss or a mini boss next to you; **Win chance**: 400 simulated fights of you, your army and heroes as they are against that pack |
 | World | Clock, season, bosses back now, open gates, fights between species, weak guards or phoenix, Wind Feathers, teleport (click, zone or lair) |
 | Overlays | Each one on or off: stats, simulated window, AI targets, leashes, hit boxes, tile grid, gate ids, unit labels, rivals' goals |
-| Autopilot | Starts, stops and switches the scripted player; screenshots go to `debug-out/shots` |
+| Autopilot | **play**: a bot plays your shaman as the rivals play theirs, until you stop it (`x64` in Cheats to watch it grow). The other modes are for the tests; screenshots go to `debug-out/shots` |
 | Tools | Runs `BalanceSim` and `SampleWorldImage` in a separate process; output in the panel and `debug-out/`. `tune` rewrites `creatures.csv` (about 25 minutes) |
 | Log | The last 400 console lines |
 | Bots | Each rival's personality, level, zone, army, power and goal; go to it, bring it, level it up, fight, ally, kill |
@@ -596,7 +596,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.25.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.26.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -604,7 +604,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.25.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.26.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -662,9 +662,14 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.25.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.26.0.jar
 ```
 
+- **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
+  game can be played to the end on every difficulty. It decides as they do, but acts by the player's rules: it holds his keys (8 directions,
+  the dash), spends his essence at his hut and his gold at the merchants, casts his abilities. Four things differ from a rival: it picks up the potions
+  on the ground (rivals carry theirs), it gives his army the order to fight rivals only while a hostile one is close, it asks for alliances
+  by talking, and it goes on to the next zone only after its own victory over the boss (his hut there opens with it). When the shaman falls, it comes back by itself after 3 seconds. In Endless it is the simple hunter.
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
   speed and logs the time spent in each zone.
 
@@ -753,7 +758,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.25.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.26.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

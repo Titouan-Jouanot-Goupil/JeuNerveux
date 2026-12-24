@@ -162,7 +162,7 @@ public final class BotBrain {
     private void move(World w, Unit u, double dt) {
         Unit striker = b.dashCooldown <= 0 && !sacrifice ? dodge.blowArriving(w, u) : null;
         if (striker != null) {
-            dash(w, u);
+            dash();
             dashedThrough = striker;
         }
         boolean dashes = b.dashTimer > 0;
@@ -378,7 +378,7 @@ public final class BotBrain {
             return;
         }
         trace(w, u);
-        if (flee(w, u) || stepBack(w, u) || avoidShaman(w, u) || fallBack(w, u)) {
+        if (fetchPotion() || flee(w, u) || stepBack(w, u) || avoidShaman(w, u) || fallBack(w, u)) {
             useAbilities(w, u);
             return;
         }
@@ -429,6 +429,16 @@ public final class BotBrain {
                 tn == null ? 0 : tn.distanceTo(u) / ts, b.side()[0], b.side()[1]);
     }
 
+    /** Hurt, with a potion on the ground close by: it walks over it. */
+    private boolean fetchPotion() {
+        double[] potion = b.potionToFetch();
+        if (potion == null) {
+            return false;
+        }
+        go(potion[0], potion[1], 0, Act.GO, "a potion");
+        return true;
+    }
+
     /** Badly hurt: a potion, else away from what is close. */
     private boolean flee(World w, Unit u) {
         if (u.hpRatio() >= 0.35) {
@@ -461,7 +471,7 @@ public final class BotBrain {
             return false;
         }
         if (u.hp / incoming < 1.5 && b.dashCooldown <= 0) {
-            dash(w, u);
+            dash();
         }
         go(p[0], p[1], w.ts * 0.4, Act.STEP_BACK, null);
         return true;
@@ -1345,7 +1355,7 @@ public final class BotBrain {
         Unit threat = w.nearestFoe(u, ts * 9, w.hostileMask(b.team), null, 0);
         // Caught (something hostile within 2.5 tiles): it dashes away, like the player
         if (threat != null && threat.distanceTo(u) < ts * 2.5 && b.dashCooldown <= 0) {
-            dash(w, u);
+            dash();
         }
         if (threat == null) {
             double[] camp = nearestCamp();
@@ -1359,12 +1369,10 @@ public final class BotBrain {
     /** The creature whose blow it dashes through (null: it dashes on its way). */
     private Unit dashedThrough;
 
-    /** The player's dash: a 0.2 s burst, unhurt. */
-    private void dash(World w, Unit u) {
+    /** Dashes on its way. */
+    private void dash() {
         dashedThrough = null;
-        b.dashTimer = 0.2;
-        b.dashCooldown = World.DASH_COOLDOWN * (1 - 0.08 * b.rank(Upgrade.SWIFTNESS));
-        w.effects.ring(u.x, u.y, 4, w.ts * 0.9, Rgb.of(200, 230, 255), 0.3);
+        b.dash();
     }
 
     /** Damage per second of the hostile units hitting its shaman now (in reach of it and after it). */
@@ -1512,21 +1520,11 @@ public final class BotBrain {
      * Its start camp or the waystone camp of a zone whose boss it beat, the nearest one along the road: {x, y, tiles}. By road.
      */
     double[] nearestCamp() {
-        World w = b.w;
-        WorldInfo info = b.adv.info();
-        double sx = (info.startCol + 0.5) * w.ts, sy = (info.startRow + 0.9) * w.ts;
-        double bestD = b.adv.roadTiles(b.x, b.y, sx, sy);
-        double[] best = {sx, sy, bestD};
-        for (int z = 1; z < info.zones; z++) {
-            if (b.hasCamp(z)) {
-                int[] e = b.adv.entrance(z);
-                if (e != null) {
-                    double cx = (e[0] + 0.5) * w.ts, cy = (e[1] + 0.9) * w.ts, d = b.adv.roadTiles(b.x, b.y, cx, cy);
-                    if (d < bestD) {
-                        bestD = d;
-                        best = new double[]{cx, cy, d};
-                    }
-                }
+        double[] best = null;
+        for (double[] camp : b.camps()) {
+            double d = b.adv.roadTiles(b.x, b.y, camp[0], camp[1]);
+            if (best == null || d < best[2]) {
+                best = new double[]{camp[0], camp[1], d};
             }
         }
         return best;
@@ -1541,18 +1539,15 @@ public final class BotBrain {
         }
         // Every real fight
         if (b.rank(Upgrade.WAR_CRY) > 0 && b.abilityCooldown[Abilities.WAR_CRY] <= 0 && (boss || (enemies >= 2 && armyEngaged()))) {
-            b.abilityCooldown[Abilities.WAR_CRY] = Abilities.COOLDOWN[Abilities.WAR_CRY];
-            w.abilities.cast(Abilities.WAR_CRY, u, b.army);
+            b.cast(Abilities.WAR_CRY);
         }
         if (b.abilityCooldown[Abilities.RALLY] <= 0 && (u.hpRatio() < 0.5 || armyHurt())) {
-            b.abilityCooldown[Abilities.RALLY] = Abilities.COOLDOWN[Abilities.RALLY];
-            w.abilities.cast(Abilities.RALLY, u, b.army);
+            b.cast(Abilities.RALLY);
         }
         if (b.rank(Upgrade.SPIRIT_BOLT) > 0 && b.abilityCooldown[Abilities.SPIRIT_BOLT] <= 0) {
             w.grid.queryIn(u.x, u.y, Abilities.BOLT_RADIUS_TILES * w.ts, w.hostileMask(b.team), scratch);
             if (scratch.size() >= 3 || (boss && !scratch.isEmpty())) {
-                b.abilityCooldown[Abilities.SPIRIT_BOLT] = Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
-                w.abilities.cast(Abilities.SPIRIT_BOLT, u, b.army);
+                b.cast(Abilities.SPIRIT_BOLT);
             }
         }
     }

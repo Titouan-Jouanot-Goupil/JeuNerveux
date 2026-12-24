@@ -743,3 +743,8 @@
   instead of 0.3 (2.0e23 an hour each).
 - In zone 8, half the experience comes from Crystal Golems, a quarter from elites, a fifth from Cave Trolls: they hunt the best there is. How long
   a late zone lasts is the level its boss asks (8 to 9 thousand golems a level at level 34): numbers, not play.
+- 5.26.0, no gain, taken out: held up on its way, a rival walks through the packs it would beat (ratio up to 0.8 or 0.65 instead of 0.45). 11 of 12 give up
+  reaching the Saffron Cranes in zone 3 (single Lizardmen wander into the pass at 770,1287, it keeps 10 tiles from each), 9 of 12 the Storm Albatrosses.
+  Everywhere: 4 give up, zone 4 after 65 minutes instead of 55, 34 deaths instead of 26. On trips to a merchant only: 8 give up, 65 to 67 minutes.
+- 5.26.0, the same brain on the player's shaman (PlayerBot, F12 "play"). What a player lacks: a camp in a zone he reached without beating the boss (he
+  stood 38 minutes trying to walk back past it), potions carried, half a pace, more than 8 directions.

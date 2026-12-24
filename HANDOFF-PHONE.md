@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.25.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.26.0, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -13,6 +13,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 - **Git:** GitHub has `phone` at 5.24.1 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
+- **5.26.0**: F12, Autopilot, **play**: a bot plays your shaman with the rivals' brain, by your own rules (README-LARGE.md, "Testing").
 - **5.25.0**: rivals play each zone at their best: out of the lairs of bosses that would beat them, their boss from 60% odds, allies beside them
   counted, charges dashed through, blasts left. One rival alone in zone 8: a pointless boss fight in 4.4 hours instead of 14 in 6, no death instead of 12.
 - **5.24.1**: rivals compare hunting, elites and mini bosses, with what a fight costs, where 5.24.0 only compared mini bosses with each other: zone

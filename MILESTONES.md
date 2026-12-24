@@ -101,6 +101,47 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M220 | v5.24.0 | Rivals farm the mini boss that makes them grow the fastest | Done |
 | M221 | v5.24.1 | Fix: rivals compare hunting, elites and mini bosses, what a fight costs counted | Done |
 | M222 | v5.25.0 | Rivals play each zone at their best: no pointless boss fight, blows dashed through, allies counted | Done |
+| M223 | v5.26.0 | F12, Autopilot, play: a bot plays your shaman as the rivals play theirs | Done |
+
+## M223 — v5.26.0: a bot plays your shaman as the rivals play theirs
+
+The user: "F12 auto mode for players make them have a bot playing for them. Is it working like rivals, there should be some things to adapt though".
+
+It did not: the autopilot was a simple hunter that knew neither heroes, nor ranks, nor camps. The debug panel's Autopilot tab has a new mode,
+**play**, now the first one: the rivals' brain on your own shaman, army, ranks, heroes and gear (`PlayerBot`, a `BotShaman` that owns what you own).
+
+What it does goes through your rules, and that is what had to be adapted:
+
+- **Keys:** it holds yours, whatever you set in the controls. They walk 8 ways, so each step takes the one that brings the shaman back to the
+  line he should follow; he waits, standing, for creatures that trail behind.
+- **Purchases:** ranks and gear levels at your hut with your essence and gold, armor and staff from the merchants.
+- **Potions:** rivals carry theirs, yours lie on the ground: hurt below 60%, he walks to one within 7 tiles.
+- **Rivals:** your army has the order to fight them [R] only while a hostile one is within 16 tiles, and he asks for an alliance by talking.
+- **The next zone** only after your own victory over the boss: through a gate the rivals opened you would have no hut and no waystone there. In a
+  first test on Abomination he stood 38 minutes at a pass, trying to walk back past the boss to buy ranks.
+- **After a death** he comes back by himself after 3 seconds, also with the panel's autopilot.
+
+The panel also says what he is doing ("Now: going to Thornback Hare"), and its help lines are no longer cut off. The simple hunter stays (`hunt`): the
+benches compare versions with it.
+
+Tried for the rivals at the same time, and taken out: walking through the packs that block a pass on the way to the merchants. 11 of 12
+gave up reaching the Saffron Cranes; walking through brought that down to 4 to 8, but zone 4 was reached after 65 to 67 minutes instead of 55.
+
+| Minutes until each boss fell (played by the bot, three rivals) | 1 | 2 | 3 | 4 | 5 | 6 | Deaths |
+|---|---|---|---|---|---|---|---|
+| Easy | 5 | 25 | 43 | 71 | 113 | 174 | 2 |
+| Normal | 5 | 25 | 42 | 73 | 109 | | 3 |
+| Hard, two games | 21, 32 | 66, 78 | 116, 130 | 175 | | | 2, 2 |
+| Abomination | 38 | 72 | 124 | | | | 6 |
+
+- **Found, not changed (the user decides):** in a second game on Abomination a rival stronger than him stood at his waystone, and every new run started
+  beside it: he died within 8 seconds, 3,400 times in a row. A player would be caught the same way.
+- He plays at the rivals' pace: their medians on Normal are 11, 38, 55, 82 and 167 minutes for the first five bosses.
+
+Checked: `gradlew check` (161 tests); seven new rules in AutoPlayTest, each failing without its rule; the rivals play the same, step for step
+(`same.sh`, six games); pictures of the panel and of the bot playing in a hidden window. A test of 5.25.0 that
+held by luck (a rival pulls back from a boss) is steady now.
+Not checked: played by hand; a whole game to the dragon with it.
 
 ## M222 — v5.25.0: rivals play each zone at their best
 
