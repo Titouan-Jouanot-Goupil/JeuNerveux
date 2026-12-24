@@ -110,7 +110,7 @@ public final class TalkPanel {
         }
         y += bh + 10;
         if (Shown.is("show.talk_hint", w)) {
-            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Alliances last 5 minutes; a challenge starts the fight at once.",
+            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + "   Allies for 5 minutes: in the same zone, every kill counts for both. A challenge starts at once.",
                     sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
         }
         Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);

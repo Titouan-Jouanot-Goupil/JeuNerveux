@@ -92,6 +92,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M211 | v5.17.0 | The Dune Sphinx, third mini boss of zone 4: no mini boss stands twice on the island; the oldest pictures out | Done |
 | M212 | v5.18.0 | Heroes gain the same strength at every level; twice the kills for a regular species | Done |
 | M213 | v5.19.0 | Rivals go on as soon as they can, and call bosses back as the player does | Done |
+| M214 | v5.20.0 | Allies in the same zone share every kill | Done |
+
+## M214 — v5.20.0: allies share every kill (#53)
+
+The user: "they share essences, heroe count, ... (everything) so being allied is a real bonus", "Don't tune the game according to this new
+rule".
+
+- While two allies are in the same zone, a kill of one brings the other all it would have brought it: experience, essence, gold, hero
+  kills, a try to tame the creature, a boss's gate and waystone. For you and a rival, for two rivals, live or on paper (`Allies`).
+- **In the same zone only** (my choice, not the user's words): the kills of an ally in zone 5 would take a beginner of zone 1 past every
+  zone between.
+- The talk panel and the news of an alliance say it.
+- A far rival handed a kill now gets its try to tame the creature; it had none.
+
+It makes rivals quicker again, 18 live ones, median minutes to zones 2 / 3 / 4: 19 / 46 / 72 (26 / 64 / 108 without). The user's game: zone 3
+at 34, zone 4 at 68. Nothing was tuned, as asked.
+
+Checked: 125 rule tests, 5 of them new (`AlliesTest`), 4 seen failing before the change. `CycleTest` empties its rival's army before it
+judges a boss: the Bear the test hands it may join now. `same.sh`: each of the six games is the same up to its first alliance.
+The talk panel and the news looked at in the game's window. Not tried: a long game by hand with an ally.
 
 ## M213 — v5.19.0: rivals nearly twice as quick (#54, #56)
 

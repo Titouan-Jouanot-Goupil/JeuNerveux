@@ -616,6 +616,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (zone >= 0) {
             spawner.onBossKilled(zone);
             bot.onBossDefeated(zone);
+            w.allies.onBoss(bot.team, zone);
         }
     }
 
@@ -1198,16 +1199,23 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (zone < 0) {
             return;      // not a guard of this world (should not happen)
         }
-        w.stats.bossesKilled++;
         spawner.onBossKilled(zone);
+        onPlayerBeatBoss(zone, victim.x, victim.y - victim.px);
+        w.allies.onBoss(Unit.TEAM_PLAYER, zone);
+    }
+
+    /** The boss of a zone fell to the player's side, or to an ally's beside him: the way it opens; the news shows at x, y. */
+    public void onPlayerBeatBoss(int zone, double x, double y) {
+        w.stats.bossesKilled++;
+        AnimalType boss = AnimalType.bossOfZone(zone);
         SaveData save = SaveData.get();
         boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
         Achievements.onPlayerBoss(w, this, zone);
-        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, victim.type.id,
-                first ? "first time" : "again", DebugFlags.bossRespawn, w.heroes.kills[victim.type.ordinal()]);
+        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, boss.id,
+                first ? "first time" : "again", DebugFlags.bossRespawn, w.heroes.kills[boss.ordinal()]);
         if (!first) {
             // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
-            w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated again!", Palette.GOLD, Effects.LARGE, 3);
+            w.effects.text(x, y, boss.displayName + " defeated again!", Palette.GOLD, Effects.LARGE, 3);
             return;
         }
         save.bossDefeated[zone] = true;
@@ -1215,7 +1223,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.waystone = Math.min(info.zones - 1, zone + 1);
         refreshHuts();     // a camp hut at the new waystone
         exploration.bossFell(zone);
-        w.effects.text(victim.x, victim.y - victim.px, victim.type.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
+        w.effects.text(x, y, boss.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
             // The cycle is won; the run goes on and the next cycle starts when it ends
             w.addEssence(300);

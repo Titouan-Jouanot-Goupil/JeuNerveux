@@ -706,3 +706,5 @@
   boss fights, too many for so little).
 - Still open: they walk minutes toward the Old Grey Badger, turned around by packs on the way (one call in 18 rivals; the user beat it 11
   times). They lose 40-60 creatures on Rabbits meanwhile.
+- 5.20.0 (issue #53): allies in the same zone share every kill. 18 live rivals, about 35 alliances and hires a game of 108 minutes: zones 2 / 3 / 4 at
+  19 / 46 / 72 minutes (26 / 64 / 108), 12 of 18 in zone 5 by 100.

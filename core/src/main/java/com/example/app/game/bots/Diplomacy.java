@@ -289,7 +289,7 @@ public final class Diplomacy {
         offerUntil[a] = offerUntil[b] = 0;
         System.out.printf("[BOT] %s and %s are allied%n", name(a), name(b));
         if (a == Unit.TEAM_PLAYER || b == Unit.TEAM_PLAYER) {
-            w.event(name(a == Unit.TEAM_PLAYER ? b : a) + " is your ally for 5 minutes", ALLY);
+            w.event(name(a == Unit.TEAM_PLAYER ? b : a) + " is your ally for 5 minutes: you share every kill", ALLY);
             BotShaman ab = w.botOfTeam(a == Unit.TEAM_PLAYER ? b : a);
             if (ab != null && ab.personality == Personality.TRAITOR) {
                 Achievements.unlock(w, Achievements.Id.TRAITOR_ALLY);

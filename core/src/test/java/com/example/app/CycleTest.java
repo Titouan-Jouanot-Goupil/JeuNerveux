@@ -77,6 +77,7 @@ final class CycleTest {
         near("gold", t.gold * 1.25, b.gold - gold, 1e-9);
         near("essence", t.essence * 1.25, b.essence - essence, 1e-9);
         AnimalType boss = AnimalType.bossOfZone(0);
+        b.stored.clear();        // the bear may have joined it
         w.enemyMul = 1;
         for (b.level = 1; b.oddsAgainst(boss) < 0.4; b.level++) {
             isTrue("a level good enough", b.level < 100);

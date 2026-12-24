@@ -1,0 +1,136 @@
+package com.example.app;
+
+import com.example.app.Checks.Check;
+import com.example.app.game.AnimalType;
+import com.example.app.game.SaveData;
+import com.example.app.game.Unit;
+import com.example.app.game.World;
+import com.example.app.game.bots.BotShaman;
+
+import java.util.Arrays;
+
+import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.near;
+import static com.example.app.Checks.same;
+
+/** What two allied shamans share. */
+final class AlliesTest {
+
+    private static final int ME = Unit.TEAM_PLAYER;
+
+    private final HeadlessApp app;
+    private final World w;
+    private final BotShaman b, c;
+    private final SaveData save = SaveData.create(6);
+
+    AlliesTest() {
+        save.bots.setProperty("bots.personalities", "KIND,VENGEFUL");
+        save.bots.setProperty("bots.count", "2");
+        save.bots.setProperty("bots.maxStartZone", "1");
+        app = HeadlessApp.adventure(save);
+        w = app.world();
+        b = w.bots.get(0);
+        c = w.bots.get(1);
+        b.x = w.player.x;
+        b.y = w.player.y;
+        int[] gate = b.adv.entrance(1);
+        c.x = (gate[0] + 0.5) * w.ts;       // in the zone, too far for the two rivals to meet and ally by themselves
+        c.y = (gate[1] - 3) * w.ts;
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+    }
+
+    /** A creature of that species falls to a side's shaman, on that spot. */
+    private void kill(AnimalType t, Unit killer, double x, double y) {
+        Unit v = new Unit(t, Unit.TEAM_WILD, w.ts);
+        v.setPosition(x, y);
+        w.addUnit(v);
+        w.damage(v, 1e12, killer);
+        app.steps(1);
+    }
+
+    private Unit shamanOf(BotShaman rival) {
+        for (int i = 0; i < 600 && rival.unit == null; i++) {
+            app.steps(1);
+        }
+        return rival.unit;
+    }
+
+    @Check("a kill of an ally in the same zone counts for the player in full: essence, gold, experience, its hero, the creature tamed")
+    void allysKillCounts() {
+        Unit ally = shamanOf(b);
+        AnimalType elite = AnimalType.elitesOf(0).get(0);
+        double gold = w.stats.gold;
+        kill(elite, ally, ally.x, ally.y);
+        same("no ally: nothing", 0, w.heroes.kills[elite.ordinal()]);
+        near("no gold", gold, w.stats.gold, 1e-9);
+        w.diplomacy.ally(b.team, ME, 300);
+        int essence = w.stats.essence, level = w.level, theirs = b.heroKills[elite.ordinal()];
+        kill(elite, ally, ally.x, ally.y);
+        same("its hero", 1, w.heroes.kills[elite.ordinal()]);
+        same("the ally loses nothing", theirs + 1, b.heroKills[elite.ordinal()]);
+        isTrue("essence", w.stats.essence > essence);
+        isTrue("gold", w.stats.gold > gold);
+        isTrue("experience", w.level > level);
+        isTrue("an elite joins both", w.army.minions.stream().anyMatch(m -> m.type == elite)
+                && b.army.minions.stream().anyMatch(m -> m.type == elite));
+    }
+
+    @Check("a kill of the player counts for his ally in the same zone, not for the one that is no ally")
+    void playersKillCounts() {
+        w.diplomacy.ally(b.team, ME, 300);
+        AnimalType boss = AnimalType.bossOfZone(0);
+        kill(boss, w.player, w.player.x, w.player.y);
+        same("the ally", 1, b.heroKills[boss.ordinal()]);
+        same("the other rival", 0, c.heroKills[boss.ordinal()]);
+    }
+
+    @Check("allies in two zones share nothing")
+    void notAcrossZones() {
+        w.diplomacy.ally(b.team, ME, 300);
+        int[] zone2 = b.adv.entrance(1);
+        b.x = (zone2[0] + 0.5) * w.ts;
+        b.y = (zone2[1] + 0.5) * w.ts;
+        same("the ally is in zone 2", 1, b.adv.zoneAt(b.x, b.y));
+        AnimalType elite = AnimalType.elitesOf(0).get(0);
+        kill(elite, w.player, w.player.x, w.player.y);
+        same("nothing for it", 0, b.heroKills[elite.ordinal()]);
+    }
+
+    @Check("two rivals allied share the kills worked out on paper, as many for one as for the other")
+    void rivalsOnPaper() {
+        w.player.setPosition(w.player.x + 60 * w.ts, w.player.y);
+        int shared = 0;
+        for (int i = 0; i < 1200 * 60 && shared < 10; i++) {
+            if (!w.diplomacy.allied(b.team, c.team)) {
+                w.diplomacy.ally(b.team, c.team, 300);      // a fall ends an alliance
+            }
+            int before = Arrays.stream(b.heroKills).sum(), others = Arrays.stream(c.heroKills).sum();
+            boolean both = !b.dead && !c.dead;
+            app.steps(1);
+            int more = Arrays.stream(b.heroKills).sum() - before;
+            if (both && !b.dead && !c.dead) {
+                same("the same kills for both", more, Arrays.stream(c.heroKills).sum() - others);
+                shared += more;
+            }
+        }
+        isTrue("they hunt", shared >= 10);
+    }
+
+    @Check("a zone's boss beaten by an ally in the zone is beaten for the player: the next run starts behind its gate")
+    void allysBossCounts() {
+        w.diplomacy.ally(b.team, ME, 300);
+        int[] lair = b.adv.info().boss[0];
+        w.player.setPosition((lair[0] + 4) * w.ts, lair[1] * w.ts);
+        app.steps(60);
+        b.x = w.player.x;
+        b.y = w.player.y;
+        Unit ally = shamanOf(b);
+        Unit boss = w.units.stream().filter(u -> u.type == AnimalType.bossOfZone(0) && u.team == Unit.TEAM_WILD).findFirst().orElseThrow();
+        w.damage(boss, 1e12, ally);
+        app.steps(2);
+        isTrue("for the ally", b.bossBeaten[0]);
+        isTrue("for the player", save.bossDefeated[0]);
+        same("the waystone", 1, save.waystone);
+        isTrue("not for the other rival", !c.bossBeaten[0]);
+    }
+}

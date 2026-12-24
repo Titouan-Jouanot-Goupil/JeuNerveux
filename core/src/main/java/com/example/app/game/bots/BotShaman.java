@@ -1165,16 +1165,13 @@ public final class BotShaman {
 
     /** One of its side killed a wild creature: the player's rewards and taming. */
     public void onWildKilled(Unit v) {
-        kills++;
         AnimalType t = v.type;
         if (t == null) {
             return;
         }
-        gainXp(xpOf(t) * v.rewardMul);
-        essence += t.essence * w.rewardMul * v.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
-        gold += t.gold * w.rewardMul * v.rewardMul;
+        earn(t, v.rewardMul);
         if (HeroRoster.canBeHero(t)) {
-            int n = ++heroKills[t.ordinal()];
+            int n = heroKills[t.ordinal()];
             if (HeroRoster.levelOf(t, n) > HeroRoster.levelOf(t, n - 1)) {
                 for (Unit h : army.heroes) { // A hero's level counts at once, like the player's
                     if (h.type == t && !h.dead) {
@@ -1191,7 +1188,18 @@ public final class BotShaman {
         }
         if (unit != null) {
             tameLive(v);
+        } else if (Math.random() < captureChance(t)) {
+            tamePaper(t);
         }
+    }
+
+    /** What the death of a creature of species t brings, live or on paper. */
+    private void earn(AnimalType t, double mul) {
+        kills++;
+        gainXp(xpOf(t) * mul);
+        essence += t.essence * w.rewardMul * mul * (1 + 0.10 * rank(Upgrade.FORTUNE));
+        gold += t.gold * w.rewardMul * mul;
+        heroKills[t.ordinal()]++;
     }
 
     /** Taming a wild creature it killed (present): elites and bosses always, others at its capture chance; a full army swaps its weakest. */
@@ -1215,7 +1223,7 @@ public final class BotShaman {
             m.atkInterval = victim.atkInterval;
             m.speed = victim.speed;
         }
-        m.setPosition(victim.x, victim.y);
+        w.joinWhereItFell(m, victim, unit);
         if (army.minions.size() >= armyCap()) {
             Unit weakest = army.weakest();
             if (weakest == null || (!always && Army.power(weakest) >= Army.power(m))) {
@@ -1885,14 +1893,11 @@ public final class BotShaman {
             double loss = fightLoss(paperRatio(t, n)) * 0.5;
             stored.removeIf(s -> Math.random() < loss);
             for (int i = 0; i < n; i++) {
-                kills++;
-                heroKills[t.ordinal()]++; // the player's rule: 8 kills of a species unlock its hero
-                gainXp(xpOf(t));
-                essence += t.essence * w.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
-                gold += t.gold * w.rewardMul;
+                earn(t, 1);
                 if (Math.random() < captureChance(t)) {
                     tamePaper(t);
                 }
+                w.allies.onPaperKill(this, t);
             }
         }
     }
@@ -1962,17 +1967,14 @@ public final class BotShaman {
 
     /** What a guard beaten on paper brings, as any kill does, and the share of the army it cost. */
     private void wonOnPaper(AnimalType foe, double lost) {
-        kills++;
-        heroKills[foe.ordinal()]++;
-        gainXp(xpOf(foe));
-        essence += foe.essence * w.rewardMul * (1 + 0.10 * rank(Upgrade.FORTUNE));
-        gold += foe.gold * w.rewardMul;
+        earn(foe, 1);
         int lose = (int) Math.round(stored.size() * lost);
         Collections.shuffle(stored);
         for (int i = 0; i < lose && !stored.isEmpty(); i++) {
             stored.remove(stored.size() - 1);
         }
         tamePaper(foe);
+        w.allies.onPaperKill(this, foe);
     }
 
     /** A boss fight on paper: won at bossOdds (most of the army falls), lost = its shaman falls. */
@@ -1985,6 +1987,7 @@ public final class BotShaman {
             bossKills++;
             wonOnPaper(boss, 0.7);
             onBossDefeated(z);
+            w.allies.onBoss(team, z);
         } else {
             die(boss.displayName);
         }

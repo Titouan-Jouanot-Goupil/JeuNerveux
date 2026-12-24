@@ -6,6 +6,7 @@ import com.example.app.core.Host;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
+import com.example.app.game.bots.Allies;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Diplomacy;
 
@@ -51,6 +52,8 @@ public class World {
     public final ArrayList<BotShaman> bots = new ArrayList<>();
     /** Relations between the shamans (the player and the bots). */
     public final Diplomacy diplomacy = new Diplomacy(this);
+    /** What allied shamans share. */
+    public final Allies allies = new Allies(this);
     /** The player's order: his shaman, army and heroes attack the rival bot shamans near him (off: they ignore every bot). */
     public boolean attackRivals;
     /** Rival bot shamans the player defeated in this run (leaderboard). */
@@ -1455,9 +1458,12 @@ public class World {
                     army.assignSlots();
                 }
             } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
-                onWildKilled(v);
+                reward(v);
+                allies.onKill(Unit.TEAM_PLAYER, v);
+                mode.onWildKilled(v, v.killer);
             } else if (v.killer != null && v.killer.bot != null && v.team == Unit.TEAM_WILD) {
                 v.killer.bot.onWildKilled(v);
+                allies.onKill(v.killer.team, v);
                 mode.onWildKilledByBot(v, v.killer.bot);
             } else if (v.killer != null && v.killer.team == Unit.TEAM_WILD) {
                 rivalKills++;
@@ -1475,8 +1481,8 @@ public class World {
 
     // ------------------------------------------------------------------ PROGRESSION
 
-    /** Rewards common to every mode, then the mode's own rules. */
-    private void onWildKilled(Unit v) {
+    /** What a wild creature that fell to the player's side, or to an ally's, brings him in every mode. */
+    public void reward(Unit v) {
         stats.kills++;
         discover(v.type);
         gainXp(v.type.xp * rewardMul * v.rewardMul * (mode.quickLeveling() ? 1 : xpLevelMul(levelOf(v.type), level)));
@@ -1491,7 +1497,15 @@ public class World {
         for (int i = 0; i < drops; i++) {
             pickups.add(new Pickup(v.x + (i - drops / 2) * ts * 0.6, v.y));
         }
-        mode.onWildKilled(v, v.killer);
+    }
+
+    /** Tiles between a shaman and a creature it tames past which only an ally can have killed it. */
+    private static final double JOIN_TILES = 30;
+
+    /** A tamed creature joins where the wild one fell; far away, killed by an ally, beside its new shaman. */
+    public void joinWhereItFell(Unit tamed, Unit victim, Unit shaman) {
+        Unit at = shaman != null && victim.distanceTo(shaman) > ts * JOIN_TILES ? shaman : victim;
+        tamed.setPosition(at.x, at.y);
     }
 
     public void addEssence(double amount) {
@@ -1973,7 +1987,7 @@ public class World {
             m.atkInterval = victim.atkInterval;
             m.speed = victim.speed;       // (an enraged boss's speed is not kept)
         }
-        m.setPosition(victim.x, victim.y);
+        joinWhereItFell(m, victim, player);
 
         if (army.isFull()) {
             // A full army swaps out its weakest creature for a stronger one; an elite or a boss's army copy always gets in
