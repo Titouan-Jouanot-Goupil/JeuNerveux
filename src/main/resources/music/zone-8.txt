@@ -1,0 +1,29 @@
+// Glimmer Grotto: light on the crystals. E major with a bright F#, three beats.
+tempo 104
+steps 12
+lead pulse50 0.10
+echo 3 0.45
+arp pulse12 0.055 345343345343
+bass triangle 0.22 r-------f---
+hat 0.025 x...x...x...
+
+section A
+E   | G#4:4 B4:4 E5:4
+F#  | C#5:4 A#4:4 F#4:4
+E   | B4:4 E5:4 G#5:4
+B   | F#5:8 D#5:4
+C#m | E5:4 G#5:4 E5:4
+A   | C#5:4 E5:4 A4:4
+F#  | A#4:4 C#5:4 F#5:4
+B   | D#5:8 B4:4
+section B
+A   | C#5:6 E5:2 A5:4
+B   | F#5:6 D#5:2 B4:4
+G#m | D#5:4 B4:4 G#4:4
+C#m | E5:8 G#4:4
+A   | A4:4 C#5:4 E5:4
+E   | G#5:4 E5:4 B4:4
+F#  | C#5:4 F#5:4 A#4:4
+E   | E5:8 R:4
+
+play A A B A B

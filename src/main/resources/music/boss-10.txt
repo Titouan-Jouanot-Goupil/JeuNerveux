@@ -1,0 +1,38 @@
+// The Ember Dragon: the end of the road. D minor, the longest piece.
+tempo 150
+lead pulse25 0.18
+arp pulse12 0.055 0123210101232101
+bass triangle 0.30 r-rrr-rrr-rrr-ff
+kick 0.30 x...x...x...x.x.
+snare 0.12 ....x.......x...
+hat 0.04 x.x.x.x.x.x.x.x.
+
+section A
+Dm | D5:6 C#5:1 D5:1 F5:4 D5:4
+Dm | A4:6 G4:1 A4:1 D5:8
+Bb | D5:6 C5:1 D5:1 F5:4 Bb5:4
+A  | A5:4 E5:4 C#5:8
+Dm | D5:6 C#5:1 D5:1 F5:4 A5:4
+Gm | Bb5:4 G5:4 D5:8
+A  | C#5:4 E5:4 A5:4 E5:4
+Dm | D5:12 R:4
+section B
+Bb | F5:2 D5:2 Bb4:4 F5:4 D5:4
+C  | G5:2 E5:2 C5:4 G5:4 E5:4
+Dm | A5:2 F5:2 D5:4 A5:4 F5:4
+Dm | D5:4 F5:4 A5:8
+Bb | Bb5:2 F5:2 D5:4 Bb4:4 D5:4
+C  | E5:2 G5:2 E5:4 C5:4 E5:4
+A  | C#5:2 E5:2 A5:4 E5:4 C#5:4
+A  | A4:4 C#5:4 E5:8
+section C
+Gm | G5:8 Bb5:4 G5:4
+Dm | F5:8 A5:4 F5:4
+A  | E5:8 C#5:4 E5:4
+Dm | D5:8 A4:8
+Gm | Bb4:4 D5:4 G5:8
+Eb | G5:4 Eb5:4 Bb4:8
+A  | A4:4 C#5:4 E5:4 A5:4
+A  | C#5:8 A4:8
+
+play A B A C

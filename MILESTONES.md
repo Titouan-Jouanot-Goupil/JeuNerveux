@@ -94,6 +94,25 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M213 | v5.19.0 | Rivals go on as soon as they can, and call bosses back as the player does | Done |
 | M214 | v5.20.0 | Allies in the same zone share every kill | Done |
 | M215 | v5.21.0 | Four difficulties: Easy, Normal, Hard, Abomination | Done |
+| M216 | v5.22.0 | A music for every zone, every boss, the menu, Endless and the phoenix | Done |
+
+## M216 — v5.22.0: the soundtrack (#58)
+
+23 pieces: the 10 zones, their 10 bosses, the menu (the theme of before), Endless, and the phoenix when it is within 20 tiles. Each has its own
+key, pace and rhythm: a morning walk in Whisper Meadow, three slow beats in the swamp, a gallop in the canyon, bells over the snow, a quick waltz
+for the Crystal Queen, three heads and three beats for the Bog Hydra.
+
+- Written as text (`src/main/resources/music`; README-LARGE.md, "Writing music") and made into sound a bar at a time while it plays: no
+  sound files, nothing to wait for, 3 to 11 ms a bar on the music's own thread.
+- One at a time: the one playing fades out, then the next starts. A border walked along does not make it flip; a boss's music lasts 6
+  seconds after its fall. Mini bosses keep the zone's music.
+- `Chiptune` is gone: `music.Score`, `Tune`, `Jukebox` and `Soundtrack` do its work, and `debug.MusicFile` writes a WAV file.
+- A test that set "bosses come back at once" left it so for the tests after it: each test now starts from the game's own setting.
+
+Checked: 138 rule tests, 7 of them new (`MusicTest`): every score reads, none is cut at the top, none twice as loud as another, no two the
+same, the right one is heard in the menu, a zone, by a boss, after its fall, near the phoenix, in Endless and after the N key. The notes on the
+strong beats belong to the chord, but for a few meant to pass. In the real window, on a sound device that plays nowhere: zone, boss, N twice,
+menu, closing. `same.sh`: play unchanged. **Not heard:** no AI can listen to it, so the user's ear is the last check.
 
 ## M215 — v5.21.0: four difficulties (#52)
 

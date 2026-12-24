@@ -1,0 +1,29 @@
+// The Sand Wyrm: the ground opens. E, the scale of the desert, quick.
+tempo 144
+lead pulse25 0.18
+arp pulse12 0.05 0.120.210.120.21
+bass triangle 0.29 r-r-r-o-r-r-f-o-
+kick 0.28 x..x..x.x..x..x.
+snare 0.11 ....x.......x...
+hat 0.04 x.x.x.x.x.x.x.x.
+
+section A
+E  | E5:2 F5:2 E5:2 D5:2 B4:4 G#4:4
+E  | E4:2 G#4:2 B4:2 D5:2 E5:4 B4:4
+F  | F5:2 E5:2 C5:2 A4:2 F4:4 A4:4
+E  | B4:2 C5:2 B4:2 A4:2 G#4:8
+Am | A4:2 C5:2 E5:2 C5:2 A5:4 E5:4
+F  | A5:2 F5:2 C5:2 F5:2 A4:4 C5:4
+Dm | D5:2 F5:2 D5:2 A4:2 F4:4 A4:4
+E  | G#4:4 B4:4 E4:8
+section B
+Am | C5:6 D5:2 E5:4 A4:4
+E  | B4:6 C5:2 B4:4 G#4:4
+F  | A4:6 B4:2 C5:4 F5:4
+E  | E5:6 D5:2 B4:8
+Am | E5:2 D5:2 C5:2 B4:2 A4:4 C5:4
+Dm | F5:2 E5:2 D5:2 C5:2 A4:4 D5:4
+F  | C5:2 F5:2 A5:4 F5:4 C5:4
+E  | B4:2 G#4:2 B4:2 D5:2 E5:8
+
+play A A B

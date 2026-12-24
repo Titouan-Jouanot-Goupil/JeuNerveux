@@ -43,10 +43,7 @@ final class MenuTest {
     }
 
     private String press(int key) throws ReflectiveOperationException {
-        app.keyH.inject(key, true);
-        app.steps(1);
-        app.keyH.inject(key, false);
-        app.steps(1);
+        app.press(key);
         var menu = app.getScreen().getClass().getDeclaredField("menu");
         menu.setAccessible(true);
         return menu.get(app.getScreen()) + (w.paused ? " stops" : " goes on");

@@ -2,96 +2,91 @@ package com.example.app.gdx;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.AudioDevice;
-import com.example.app.Chiptune;
+import com.example.app.music.Jukebox;
+import com.example.app.music.Track;
+import com.example.app.music.Tune;
 
 /**
- * The music on libGDX: the game's chiptune (the core renders it) looped through an AudioDevice, fed by a thread of its own: the
- * device takes the samples as fast as it plays them. One track at a time; the music key stops and starts it.
+ * The music on libGDX: what the core's jukebox plays, given to an AudioDevice by a thread of its own: the device takes the samples as
+ * fast as it plays them. The thread and the device are there only while there is something to hear.
  */
 final class GdxMusic {
     /** Samples given to the device at once (about 46 ms). */
     private static final int CHUNK = 1024;
     /** Seconds of music a real device can hold at most, with room to spare. */
     private static final double MAX_AHEAD_S = 2;
-    private static short[] samples;
 
-    private AudioDevice device;
+    private final Jukebox jukebox = new Jukebox();
     private Thread thread;
-    private volatile boolean playing;
-    private volatile long written;
+    private volatile boolean closing;
 
-    /** The chiptune as 16-bit samples (rendered once). */
-    private static synchronized short[] samples() {
-        if (samples == null) {
-            byte[] pcm = Chiptune.pcm();
-            samples = new short[pcm.length / 2];
-            for (int i = 0; i < samples.length; i++) {
-                samples[i] = (short) ((pcm[2 * i] & 255) | pcm[2 * i + 1] << 8);
-            }
-        }
-        return samples;
-    }
-
-    /** Plays the theme looped; nothing if it is already playing. */
-    synchronized void play() {
-        if (playing) {
+    /** The music to hear from now on, once the one playing has faded out; null: silence. */
+    synchronized void play(Track track) {
+        jukebox.play(track);
+        if (track == null || thread != null) {
             return;
         }
-        short[] all = samples();
-        AudioDevice d;
+        AudioDevice device;
         try {
-            d = Gdx.audio.newAudioDevice((int) Chiptune.RATE, true);
+            device = Gdx.audio.newAudioDevice(Tune.RATE, true);
         } catch (RuntimeException e) {
-            System.out.println("[MUSIC] theme not played: " + e);
+            System.err.println("[MUSIC] no music: " + e);
             return;
         }
-        device = d;
-        written = 0;
-        playing = true;
-        thread = new Thread(() -> {
-            int i = 0;
-            long start = System.nanoTime();
-            while (playing) {
-                int n = Math.min(CHUNK, all.length - i);
-                d.writeSamples(all, i, n);
-                written += n;
-                i = (i + n) % all.length;
-                waitForDevice(start);
-            }
-        }, "music");
+        thread = new Thread(() -> feed(device), "music");
         thread.setDaemon(true);
         thread.start();
-        System.out.println("[MUSIC] theme playing (libGDX)");
+    }
+
+    private void feed(AudioDevice device) {
+        short[] chunk = new short[CHUNK];
+        long written = 0, start = System.nanoTime();
+        while (!closing && (jukebox.fill(chunk) || !finished())) {
+            device.writeSamples(chunk, 0, CHUNK);
+            written += CHUNK;
+            waitForDevice(written, start);
+        }
+        device.dispose();
+        System.out.printf("[MUSIC] stopped after %.1f s of music%n", written / (double) Tune.RATE);
+    }
+
+    /** Silence: this thread ends, unless a music was asked for at this very moment. The next one gets a new thread. */
+    private synchronized boolean finished() {
+        if (jukebox.isOff()) {
+            thread = null;
+            return true;
+        }
+        return false;
     }
 
     /**
      * A real device blocks until it has room, so the music never runs far ahead of the clock. Without any sound output
      * libGDX's device returns at once: the thread then waits here instead of keeping a processor core busy.
      */
-    private void waitForDevice(long start) {
-        double ahead = written / (double) Chiptune.RATE - (System.nanoTime() - start) / 1e9;
+    private void waitForDevice(long written, long start) {
+        double ahead = written / (double) Tune.RATE - (System.nanoTime() - start) / 1e9;
         if (ahead > MAX_AHEAD_S) {
             try {
                 Thread.sleep(100);
             } catch (InterruptedException e) {
-                playing = false;
+                closing = true;
             }
         }
     }
 
-    /** Stops the music and lets the device go. */
-    synchronized void stop() {
-        if (!playing) {
-            return;
+    /** The game closes: the music stops at once and lets the device go. */
+    void close() {
+        closing = true;
+        Thread last;
+        synchronized (this) {
+            last = thread;
         }
-        playing = false;
-        try {
-            thread.join(2000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
+        if (last != null) {
+            try {
+                last.join(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
-        device.dispose();
-        device = null;
-        System.out.printf("[MUSIC] stopped after %.1f s of music%n", written / Chiptune.RATE);
     }
 }

@@ -3,6 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.music.Track;
 
 import java.util.List;
 
@@ -19,6 +20,11 @@ public abstract class GameMode {
     public abstract void start();
 
     public void update(double dt) {
+    }
+
+    /** The music that goes with what happens now. */
+    public Track music() {
+        return Track.MENU;
     }
 
     /** A wild unit was killed by the player's team. */

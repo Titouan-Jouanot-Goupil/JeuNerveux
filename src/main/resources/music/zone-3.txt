@@ -1,0 +1,30 @@
+// Mirefen Swamp: bubbles and slow water. G minor, three beats.
+tempo 92
+steps 12
+lead pulse12 0.19
+echo 4 0.3
+arp triangle 0.12 0.21.02.12.0
+bass triangle 0.26 r-----f--o--
+kick 0.18 x...........
+hat 0.03 ...x..x..x..
+
+section A
+Gm | D4:6 Bb3:3 C4:3
+Gm | D4:3 Eb4:3 D4:6
+Cm | C4:6 Eb4:3 G4:3
+D  | F#4:6 D4:6
+Gm | G4:6 F4:3 D4:3
+Eb | Eb4:6 G4:3 Bb4:3
+D  | A4:3 F#4:3 D4:3 C4:3
+Gm | G3:9 R:3
+section B
+Cm | G4:3 Eb4:3 C4:6
+Gm | D4:3 G4:3 Bb4:6
+F  | A4:6 F4:3 C4:3
+Bb | D4:6 F4:6
+Eb | G4:6 Bb4:3 G4:3
+Cm | C5:6 G4:3 Eb4:3
+D7 | D4:3 F#4:3 A4:3 C5:3
+Gm | Bb4:3 A4:3 G4:6
+
+play A A B A B

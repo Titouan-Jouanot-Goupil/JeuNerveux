@@ -1,0 +1,30 @@
+// The Bog Hydra: three heads, three beats. G minor.
+tempo 138
+steps 12
+lead pulse12 0.23
+arp triangle 0.12 0.2.3.0.2.3.
+bass triangle 0.28 r-r-o-r-r-f-
+kick 0.28 x.....x.....
+snare 0.11 ....x.....x.
+hat 0.04 x.x.x.x.x.x.
+
+section A
+Gm | G4:2 D4:2 G4:2 Bb4:3 A4:3
+Gm | D5:2 Bb4:2 G4:2 D4:6
+Eb | Eb5:2 Bb4:2 G4:2 Eb4:3 G4:3
+D7 | F#4:2 A4:2 D5:2 C5:3 A4:3
+Gm | G4:2 D4:2 G4:2 Bb4:3 D5:3
+Cm | C5:2 G4:2 Eb4:2 C5:3 Eb5:3
+D7 | D5:2 C5:2 A4:2 F#4:3 A4:3
+Gm | G4:9 R:3
+section B
+Bb | F5:4 D5:2 Bb4:3 D5:3
+F  | C5:4 A4:2 F4:3 A4:3
+Cm | Eb5:4 C5:2 G4:3 C5:3
+Gm | D5:4 Bb4:2 G4:6
+Bb | D5:2 F5:2 Bb5:2 F5:3 D5:3
+Eb | Eb5:2 G5:2 Eb5:2 Bb4:3 G4:3
+D7 | F#4:2 A4:2 C5:2 D5:3 F#5:3
+D7 | A5:4 F#5:2 D5:6
+
+play A A B

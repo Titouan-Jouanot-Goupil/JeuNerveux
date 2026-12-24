@@ -1,0 +1,29 @@
+// Dragon's Maw: the last road, and what waits at its end. D minor.
+tempo 132
+lead pulse25 0.17
+arp pulse12 0.06 0123210101232101
+bass triangle 0.29 r-rrr-rrr-rrf-ff
+kick 0.28 x...x...x...x...
+snare 0.10 ....x.......x..x
+hat 0.035 ..x...x...x...x.
+
+section A
+Dm | D4:2 F4:2 A4:4 D5:4 C#5:4
+Dm | D5:6 E5:2 F5:4 D5:4
+Bb | D5:4 Bb4:4 F4:4 Bb4:4
+A  | C#5:4 A4:4 E4:8
+Gm | G4:2 Bb4:2 D5:4 G5:4 F5:4
+Dm | F5:4 D5:4 A4:8
+Bb | Bb4:4 D5:4 F5:4 D5:4
+A  | E5:6 C#5:2 A4:8
+section B
+F  | A4:4 C5:4 F5:6 E5:2
+C  | E5:4 C5:4 G4:4 C5:4
+Gm | D5:4 Bb4:4 G4:4 Bb4:4
+A  | C#5:4 E5:4 A5:8
+Bb | F5:4 D5:4 Bb4:4 D5:4
+C  | E5:4 G5:4 E5:4 C5:4
+A  | C#5:4 A4:4 E5:4 C#5:4
+Dm | D5:12 R:4
+
+play A A B A B

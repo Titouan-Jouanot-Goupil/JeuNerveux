@@ -1,0 +1,28 @@
+// The Ashborn Phoenix: something old and bright, close by. A major, wide and slow.
+tempo 84
+lead pulse50 0.12
+echo 6 0.35
+arp triangle 0.12 0123454321012345
+bass triangle 0.24 r-------f-------
+pad pulse50 0.02
+
+section A
+A   | E4:4 A4:4 C#5:4 E5:4
+D   | F#5:12 E5:4
+A   | C#5:4 E5:4 A5:8
+E   | G#5:8 E5:4 B4:4
+F#m | C#5:4 F#5:4 A5:8
+D   | A5:4 F#5:4 D5:8
+Bm  | D5:4 F#5:4 B5:4 F#5:4
+E   | E5:12 R:4
+section B
+D   | A5:8 F#5:4 D5:4
+E   | B5:8 G#5:4 E5:4
+C#m | G#5:8 E5:4 C#5:4
+F#m | A5:12 R:4
+D   | F#5:4 A5:4 F#5:4 D5:4
+A   | E5:4 C#5:4 A4:4 C#5:4
+E   | B4:4 E5:4 G#5:8
+A   | A5:12 R:4
+
+play A B

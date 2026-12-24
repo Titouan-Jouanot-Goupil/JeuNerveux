@@ -1,0 +1,29 @@
+// The Magma Titan: the same low notes, again and again, closer. C minor with a D flat.
+tempo 120
+lead pulse25 0.19
+arp pulse25 0.04 0.0.1.0.0.0.2.1.
+bass pulse25 0.15 r-r-r-r-f-r-r-o-
+kick 0.34 x...x...x...x...
+snare 0.12 ....x..x....x...
+hat 0.035 x.x.x.x.x.x.x.x.
+
+section A
+Cm  | C4:4 C4:2 Db4:2 Eb4:4 C4:4
+Db  | F4:4 Db4:4 Ab4:8
+Cm  | G4:4 Eb4:4 C4:4 Eb4:4
+Bbm | Db4:4 F4:4 Bb4:8
+Ab  | C5:4 Ab4:4 Eb4:8
+Fm  | Ab4:4 F4:4 C5:8
+Db  | Db5:4 Ab4:4 F4:4 Db4:4
+Cm  | C4:12 R:4
+section B
+Ab  | Eb5:4 C5:4 Ab4:4 C5:4
+Eb  | Bb4:4 G4:4 Eb5:8
+Fm  | C5:4 F5:4 Ab5:4 F5:4
+Cm  | Eb5:4 C5:4 G4:8
+Db  | F5:4 Db5:4 Ab4:4 Db5:4
+Ab  | C5:4 Eb5:4 Ab5:8
+Db  | F5:2 Eb5:2 Db5:4 Ab4:4 F4:4
+G   | G4:4 B4:4 D5:8
+
+play A A B

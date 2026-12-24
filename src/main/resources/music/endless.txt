@@ -1,0 +1,29 @@
+// Endless Survival: one more wave. E minor.
+tempo 144
+lead pulse25 0.18
+arp pulse12 0.055 0.1.2.1.0.1.2.1.
+bass triangle 0.28 r-o-r-o-r-o-r-of
+kick 0.28 x...x...x...x...
+snare 0.11 ....x.......x...
+hat 0.045 ..x...x...x...x.
+
+section A
+Em | E5:2 B4:2 G4:2 B4:2 E5:4 G5:4
+D  | F#5:2 D5:2 A4:2 D5:2 F#5:4 D5:4
+C  | E5:2 C5:2 G4:2 C5:2 E5:4 C5:4
+B  | D#5:2 B4:2 F#4:2 B4:2 D#5:4 F#5:4
+Em | G5:4 F#5:2 E5:2 B4:8
+G  | D5:4 B4:4 G4:4 B4:4
+Am | C5:4 E5:4 A5:4 E5:4
+B  | F#5:4 D#5:4 B4:8
+section B
+C  | G5:6 E5:2 C5:4 E5:4
+D  | A5:6 F#5:2 D5:4 F#5:4
+Em | B5:6 G5:2 E5:4 G5:4
+Em | E5:8 B4:8
+C  | E5:4 G5:4 E5:4 C5:4
+Am | A4:4 C5:4 E5:4 A5:4
+B  | F#5:2 D#5:2 B4:4 D#5:4 F#5:4
+B  | B4:12 R:4
+
+play A A B A B

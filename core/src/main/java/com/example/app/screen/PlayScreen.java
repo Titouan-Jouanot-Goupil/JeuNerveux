@@ -18,6 +18,7 @@ import com.example.app.game.Shown;
 import com.example.app.game.World;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.music.Track;
 
 /** A run in progress: the world, its HUD, and the one menu open over it. */
 public class PlayScreen implements Screen {
@@ -63,6 +64,11 @@ public class PlayScreen implements Screen {
     @Override
     public World world() {
         return world;
+    }
+
+    @Override
+    public Track music() {
+        return world.mode.music();
     }
 
     // ------------------------------------------------------------------ THE STEP

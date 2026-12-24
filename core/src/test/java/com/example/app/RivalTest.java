@@ -1,7 +1,6 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
-import com.example.app.core.DebugFlags;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
@@ -81,7 +80,6 @@ final class RivalTest {
 
     @Check("a rival calls a beaten mini boss back as the player does: 10 s inside its ring")
     void callsBack() {
-        DebugFlags.bossRespawn = 300;
         int[] spot = b.adv.guardSpot(0, AnimalType.miniBossesOf(0).get(0));
         double x = (spot[1] + 0.5) * w.ts, y = (spot[2] + 2) * w.ts;
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;

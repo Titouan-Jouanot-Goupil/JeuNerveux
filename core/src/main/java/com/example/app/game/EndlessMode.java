@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Palette;
+import com.example.app.music.Track;
 
 import java.util.List;
 
@@ -81,6 +82,11 @@ public class EndlessMode extends GameMode {
             }
         }
         showBanner("Survive!", 2.5);
+    }
+
+    @Override
+    public Track music() {
+        return Track.ENDLESS;
     }
 
     private void showBanner(String text, double seconds) {

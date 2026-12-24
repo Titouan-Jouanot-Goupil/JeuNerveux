@@ -7,6 +7,7 @@ import com.example.app.core.Rgb;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Difficulty;
 import com.example.app.game.bots.Personality;
+import com.example.app.music.Track;
 import com.example.app.world.WorldInfo;
 import com.example.app.world.WorldStore;
 
@@ -36,6 +37,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public static final double ELITE_MIN_PROGRESS = 0.25;
     /** Roaming packs keep out of this radius around the start and the run's waystone. */
     public static final double SAFE_TILES = 12;
+    private static final double FACED_TILES = 11, PHOENIX_MUSIC_TILES = 20;
     private double runStartX, runStartY;
 
     private WorldInfo info;
@@ -824,6 +826,26 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     public int tier(int zone) {
         return Progression.tierOf(zone, info.zones);
+    }
+
+    /** The phoenix's close by, a boss's while it is close or fights the player, else the zone's. */
+    @Override
+    public Track music() {
+        if (phoenix.nearShaman(PHOENIX_MUSIC_TILES * w.ts)) {
+            return Track.PHOENIX;
+        }
+        for (int z = 0; z < spawner.bosses.length; z++) {
+            if (faces(spawner.bosses[z])) {
+                return Track.boss(tier(z));
+            }
+        }
+        return Track.zone(tier(Math.max(0, playerZone)));
+    }
+
+    /** This boss is close to the player, or its pack fights them. */
+    boolean faces(Unit boss) {
+        return boss != null && !boss.dead && w.player != null
+                && (boss.distanceTo(w.player) < w.ts * FACED_TILES || (boss.pack != null && boss.pack.angryAtPlayer));
     }
 
     /** Boss of a world zone: the Ember Dragon always guards the last zone. */

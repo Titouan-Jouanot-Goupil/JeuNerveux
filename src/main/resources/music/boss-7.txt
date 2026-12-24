@@ -1,0 +1,29 @@
+// The Frost Mammoth: a mountain that walks, and ice that rings. F# minor.
+tempo 100
+lead pulse50 0.14
+echo 4 0.2
+arp triangle 0.10 3.5.4.5.3.5.4.5.
+bass triangle 0.32 r---r---r---f-r-
+kick 0.36 x.......x.x.....
+snare 0.12 ....x.......x...
+
+section A
+F#m | F#4:4 F#4:2 A4:2 C#5:8
+D   | D5:4 A4:4 F#4:8
+A   | E4:4 A4:4 C#5:4 E5:4
+E   | B4:8 G#4:8
+F#m | C#5:4 A4:2 C#5:2 F#5:8
+D   | F#5:4 D5:4 A4:8
+Bm  | B4:4 D5:4 F#5:4 D5:4
+C#  | C#5:4 G#4:4 F4:8
+section B
+D   | A5:6 F#5:2 D5:8
+A   | E5:6 C#5:2 A4:8
+E   | G#5:6 E5:2 B4:8
+F#m | C#5:6 A4:2 F#4:8
+D   | F#4:4 A4:4 D5:4 F#5:4
+Bm  | D5:4 F#5:4 B5:8
+C#  | G#5:4 F5:4 C#5:4 G#4:4
+F#m | F#4:12 R:4
+
+play A A B

@@ -31,7 +31,7 @@ Two independent modes:
 | Language | Java 21 (records, switch expressions) |
 | Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`; pixel font Press Start 2P (FreeType) |
 | Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 25 pages of 1024 x 1024 |
-| Music | A chiptune composed in code (`Chiptune`) |
+| Music | 23 chiptunes written as text (`src/main/resources/music`), played by `com.example.app.music` |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
 | Build | Gradle 9.0.0 (wrapper); modules `core`, `art`, `desktop-gdx`, `editors` |
@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.21.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.22.0.jar
 ```
 
 ### Launch options
@@ -388,7 +388,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.21.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.22.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -405,7 +405,7 @@ The title screen and the Endless arena use a text format: one line a row, tiles 
 
 Gradle modules:
 - `core/`: the rules (world, creatures, rivals, modes, map), the renderers that draw them through `core.Gfx`, the menus, screens
-  and HUD (`screen/App` is the game). Compiled with Java's base module only.
+  and HUD (`screen/App` is the game), the music (`music`). Compiled with Java's base module only.
 - `desktop-gdx/`: the game on libGDX for Windows, Linux and macOS: window, drawing, keys and mouse, music, fullscreen, PNG files.
   Base module only too.
 - `art/`: the sprite code, with Java AWT. Build time only: `desktop-gdx`'s `bakeAtlas` runs `tools.AtlasBake`; nothing of it is in
@@ -585,7 +585,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.21.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.22.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -593,7 +593,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.21.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.22.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -651,7 +651,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.21.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.22.0.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -707,6 +707,44 @@ Look words by body (`features` in `creatures.csv`, separated by spaces):
 
 **`fire`, `venom`, `multi`, `slow` and `fast` also change how the species fights or walks.** The others are looks only.
 
+## Writing music
+
+Each zone, each zone's boss, the menu, Endless and the phoenix have a music: `src/main/resources/music/zone-1.txt` to `zone-10.txt`,
+`boss-1.txt` to `boss-10.txt`, `menu.txt`, `endless.txt`, `phoenix.txt`. The game makes the sound from the text while it plays, a bar at a
+time (`music.Tune`): there are no sound files.
+
+- **What is heard** (`AdventureMode.music`, `music.Soundtrack`): the phoenix's within 20 tiles of it, a zone boss's within 11 tiles or while it
+  fights the player, else the zone's. A new music is wanted for 2 seconds before it starts, 6 when a boss or the phoenix is left behind.
+  Mini bosses keep the zone's.
+- **One at a time** (`music.Jukebox`): the music playing fades out in 0.6 s, then the next starts from its beginning.
+
+A score:
+
+```
+tempo 108                              // beats a minute; a beat is 4 steps
+steps 16                               // steps in a bar (16 if not said; 12 for three beats)
+lead pulse50 0.13                      // the melody: its wave and loudness
+echo 3 0.35                            // the melody again 3 steps later, 0.35 times as loud, and once more
+arp triangle 0.13 0.2.1.2.0.2.1.2.     // the chord note by note: 0 its root, 1, 2, then 3 to 5 higher; - holds, a dot is silent
+bass triangle 0.22 r---f---o---f---    // r the root, f the fifth, o the octave
+pad pulse50 0.02                       // the chord held under all of it
+kick 0.16 x.......x.......             // drums: kick, snare, hat
+
+section A
+C  | E4:4 G4:4 C5:6 B4:2               // a bar: its chord (C, Cm, C7, Cm7), then the melody, each note with its steps; R is a rest
+G  | B4:4 D5:4 B4:4 G4:4
+
+play A A                               // the sections in order, then again from the start
+```
+
+Waves: `triangle`, or `pulse12`, `pulse25`, `pulse50` (thin to full). Nothing stays of a wrong line: the score is refused with the line's number,
+and `MusicTest` says so, as it does when a piece is cut at the top or twice as loud as another. To try one without building, put it in
+`<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
+
+```powershell
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.22.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+```
+
 ## Quality
 
 `tools/Quality.java` reads every Java file of the project (tests and tools included) and fails when a number is worse than its limit in
@@ -737,8 +775,8 @@ limits file). Then ask the user, and:
 - **"Commit refused"**: the lines above it say which test or limit failed. For "no Java found", set `JAVA_HOME`.
 - **`JAVA_HOME is not set` / "Cannot find a Java installation"**: use a JDK 21 or newer as `JAVA_HOME` (terminal) or as Gradle JVM
   (IntelliJ), then reload the Gradle project.
-- **No music**: press N, or the system has no audio output. To hear the theme without the game:
-  `java -cp JeuNerveux-5.21.0.jar com.example.app.Chiptune theme.wav`.
+- **No music**: press N, or the system has no audio output. The log names each music as it starts (`[MUSIC] zone-1`), or why it is not
+  played. To hear one without the game: see "Writing music".
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
 - **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.

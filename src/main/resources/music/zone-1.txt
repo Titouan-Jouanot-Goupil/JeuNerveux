@@ -1,0 +1,28 @@
+// Whisper Meadow: a walk in the morning. C major.
+tempo 108
+lead pulse50 0.13
+arp triangle 0.13 0.2.1.2.0.2.1.2.
+bass triangle 0.22 r---f---o---f---
+kick 0.16 x.......x.......
+hat 0.035 ..x...x...x...x.
+
+section A
+C  | E4:4 G4:4 C5:6 B4:2
+G  | B4:4 D5:4 B4:4 G4:4
+Am | A4:4 C5:4 E5:6 D5:2
+F  | C5:4 A4:4 F4:8
+C  | E4:4 G4:4 C5:4 E5:4
+G  | D5:6 C5:2 B4:4 G4:4
+F  | A4:4 C5:4 A4:2 B4:2 C5:4
+G  | B4:4 A4:2 G4:6 R:4
+section B
+F  | A4:2 C5:2 F5:4 E5:4 C5:4
+C  | G4:2 C5:2 E5:4 D5:4 C5:4
+Dm | F4:2 A4:2 D5:4 C5:4 A4:4
+G  | B4:8 D5:4 G4:4
+Am | C5:2 E5:2 A5:4 G5:4 E5:4
+F  | A4:4 C5:4 A4:4 F4:4
+G  | B4:4 D5:4 F5:4 D5:4
+C  | C5:12 R:4
+
+play A A B A B

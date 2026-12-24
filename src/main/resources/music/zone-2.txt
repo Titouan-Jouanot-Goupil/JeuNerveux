@@ -1,0 +1,29 @@
+// Thornwood Forest: old trees, something watches. D dorian.
+tempo 100
+lead pulse25 0.15
+echo 3 0.35
+arp pulse12 0.055 0.1.2.3.2.1.2.1.
+bass triangle 0.25 r-----r-o---f---
+kick 0.20 x.....x...x.....
+hat 0.03 ....x.......x...
+
+section A
+Dm | D4:4 F4:4 A4:6 G4:2
+G  | B4:4 A4:2 G4:2 D4:8
+Dm | F4:4 A4:4 D5:6 C5:2
+C  | G4:4 E4:4 C4:8
+Dm | D4:4 F4:4 A4:4 C5:4
+G  | B4:6 D5:2 B4:4 G4:4
+Am | C5:4 A4:4 E4:4 G4:4
+Dm | D4:12 R:4
+section B
+F  | A4:6 C5:2 F5:4 E5:4
+C  | E5:6 D5:2 C5:4 G4:4
+G  | D5:4 B4:4 G4:4 A4:4
+Dm | F4:8 A4:8
+F  | C5:4 A4:4 F4:4 G4:4
+C  | E4:4 G4:4 C5:4 B4:4
+Am | A4:6 G4:2 E4:4 C4:4
+Dm | D4:12 R:4
+
+play A A B A

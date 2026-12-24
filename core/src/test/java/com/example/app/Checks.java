@@ -1,5 +1,6 @@
 package com.example.app;
 
+import com.example.app.core.DebugFlags;
 import com.example.app.core.DevSeed;
 import com.example.app.core.Pixels;
 
@@ -32,6 +33,7 @@ public final class Checks {
     }
 
     private static final long LUCK = Long.getLong("jn.luck", 1);
+    private static final double BOSS_RESPAWN = DebugFlags.bossRespawn;
 
     private Checks() {
     }
@@ -54,6 +56,7 @@ public final class Checks {
                 run++;
                 String name = c.getSimpleName() + ": " + check.value();
                 isTrue("the dice can be chosen", DevSeed.seed(LUCK * 1000 + run));
+                DebugFlags.bossRespawn = BOSS_RESPAWN;       // a test may have changed it for itself
                 long start = System.nanoTime();
                 try {
                     var made = c.getDeclaredConstructor();

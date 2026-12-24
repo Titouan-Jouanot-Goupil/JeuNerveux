@@ -4,6 +4,7 @@ import com.example.app.core.Gfx;
 import com.example.app.core.UiFile;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
+import com.example.app.music.Track;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.screen.App;
@@ -12,12 +13,16 @@ import com.example.app.screen.Screen;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /** The game without a window, a picture or a sound: its rules, screens and autopilot, one step at a time. */
 final class HeadlessApp extends App {
 
     private boolean over;
+    /** What the loudspeaker was told to play, in order; null: silence. */
+    final List<Track> played = new ArrayList<>();
     private Screen shown;
 
     HeadlessApp() {
@@ -61,6 +66,14 @@ final class HeadlessApp extends App {
         }
     }
 
+    /** That key pressed and let go. */
+    void press(int key) {
+        keyH.inject(key, true);
+        steps(1);
+        keyH.inject(key, false);
+        steps(1);
+    }
+
     /** A left click at (x, y) of a run's menus, drawn nowhere for their buttons to answer, then one more step. */
     void click(int x, int y) {
         mouseH.moveTo(x, y);
@@ -88,7 +101,8 @@ final class HeadlessApp extends App {
     }
 
     @Override
-    protected void music(boolean on) {
+    protected void music(Track track) {
+        played.add(track);
     }
 
     @Override

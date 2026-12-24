@@ -21,6 +21,7 @@ import com.example.app.game.GraphicsOptions;
 import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
+import com.example.app.music.Track;
 import com.example.app.screen.App;
 
 import java.io.File;
@@ -78,7 +79,6 @@ final class GdxGame extends ApplicationAdapter {
         if (Boolean.getBoolean("jn.fullscreen")) {
             setFullscreen(true);
         }
-        music.play();
         fpsTimer = System.nanoTime();
     }
 
@@ -277,7 +277,7 @@ final class GdxGame extends ApplicationAdapter {
         }
         SaveData.finishWriting();
         input.dispose();
-        music.stop();
+        music.close();
         batch.dispose();
         fonts.dispose();
         art.dispose();
@@ -312,12 +312,8 @@ final class GdxGame extends ApplicationAdapter {
         }
 
         @Override
-        protected void music(boolean on) {
-            if (on) {
-                music.play();
-            } else {
-                music.stop();
-            }
+        protected void music(Track track) {
+            music.play(track);
         }
 
         @Override

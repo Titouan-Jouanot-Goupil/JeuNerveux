@@ -1,0 +1,29 @@
+// Frostveil Tundra: bells over the snow. F# minor, slow.
+tempo 74
+lead triangle 0.24
+echo 4 0.4
+arp triangle 0.09 3.5.4.5.3.5.4.5.
+bass triangle 0.20 r---------------
+pad pulse50 0.02
+hat 0.018 x...x...x...x...
+
+section A
+F#m | C#5:12 R:4
+D   | F#5:8 A5:8
+A   | E5:12 C#5:4
+E   | B4:8 E5:8
+F#m | A5:8 F#5:4 C#5:4
+D   | D5:8 F#5:8
+Bm  | F#5:4 D5:4 B4:8
+C#  | G#4:8 C#5:8
+section B
+D   | A5:8 F#5:8
+E   | G#5:8 B5:8
+C#m | G#5:8 E5:8
+F#m | C#5:12 R:4
+Bm  | D5:4 F#5:4 B5:8
+A   | A5:8 E5:8
+D   | F#5:4 A5:4 F#5:4 D5:4
+F#m | F#5:12 R:4
+
+play A B

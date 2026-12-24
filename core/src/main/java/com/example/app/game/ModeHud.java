@@ -34,8 +34,7 @@ public final class ModeHud {
         big[big.length - 1] = self.phoenix.unit();
         boolean bar = false;
         for (Unit b : big) {
-            if (b != null && !b.dead && self.w.player != null && Shown.is("show.hud_boss_bar", self.w)
-                    && (b.distanceTo(self.w.player) < self.w.ts * 11 || (b.pack != null && b.pack.angryAtPlayer))) {
+            if (self.faces(b) && Shown.is("show.hud_boss_bar", self.w)) {
                 int bx = 274, bw = self.w.host.screenWidth - bx - 22, by = 18;
                 Ui.panel(g, bx - 10, by - 6, bw + 20, 44);
                 Ui.textCentered(g, self.w.nameOf(b.type), bx + bw / 2, by + 12, TextStyle.BODY_BOLD, Rgb.of(255, 140, 120));

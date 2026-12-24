@@ -13,11 +13,14 @@ import com.example.app.game.GameMode;
 import com.example.app.game.World;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
+import com.example.app.music.Soundtrack;
+import com.example.app.music.Track;
 import com.example.app.tile.TileManager;
 import com.example.app.world.WorldStore;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Objects;
 
 /**
  * The game as a platform runs it: the screens (title, saves, camp, a run, its end), the step of 1/60 s and the picture. A
@@ -67,6 +70,9 @@ public abstract class App implements Host.Display {
     private Screen nextScreen;
     private boolean showDebug;
     private boolean musicOn = true;
+    private final Soundtrack soundtrack = new Soundtrack();
+    /** What the platform was last told to play; null: silence. */
+    private Track playing;
 
     // DEBUG
     private AutoPilot autoPilot;
@@ -165,12 +171,20 @@ public abstract class App implements Host.Display {
         // Not while a key or a text is being typed (debug panel, controls), like F11
         if (keyH.isPressed(Action.MUSIC) && !keyH.capturing) {
             musicOn = !musicOn;
-            music(musicOn);
         }
         if (autoPilot != null) {
             autoPilot.update(STEP);
         }
         screen.update(STEP);
+        playMusic();
+    }
+
+    private void playMusic() {
+        Track heard = soundtrack.step(screen.music(), STEP), now = musicOn ? heard : null;
+        if (!Objects.equals(now, playing)) {
+            playing = now;
+            music(now);
+        }
     }
 
     /** The screen's picture (the platform cleared the view to black). */
@@ -209,8 +223,8 @@ public abstract class App implements Host.Display {
     /** Longest frame (update + picture) of the last second, in milliseconds. */
     public abstract double getWorstFrameMs();
 
-    /** The music on or off (the Music key). */
-    protected abstract void music(boolean on);
+    /** The music to hear from now on; null: silence. */
+    protected abstract void music(Track track);
 
     /** Fullscreen on or off (the Fullscreen key); nothing where the platform has no window to switch. */
     protected abstract void toggleFullscreen();

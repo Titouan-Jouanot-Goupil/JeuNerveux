@@ -1,0 +1,29 @@
+// The Alpha Fox: here, there, gone. D minor, off the beat.
+tempo 142
+lead pulse25 0.18
+arp pulse12 0.055 ..2...3...2...1.
+bass triangle 0.28 r--r--f-r--r--o-
+kick 0.27 x..x....x..x....
+snare 0.12 ....x.......x...
+hat 0.045 x.xxx.xxx.xxx.xx
+
+section A
+Dm | R:2 D5:2 A4:2 F4:2 R:2 A4:2 D5:4
+Dm | R:2 F5:2 E5:2 D5:2 A4:4 F4:4
+Gm | R:2 G4:2 Bb4:2 D5:2 R:2 Bb4:2 G4:4
+A  | R:2 A4:2 C#5:2 E5:2 C#5:4 A4:4
+Dm | R:2 D5:2 A4:2 F4:2 R:2 A4:2 D5:4
+Bb | R:2 D5:2 F5:2 D5:2 Bb4:4 F4:4
+A  | E5:3 C#5:3 A4:2 E4:4 A4:4
+Dm | D4:6 F4:2 D4:8
+section B
+F  | C5:3 A4:3 F4:2 A4:4 C5:4
+C  | G4:3 E4:3 C5:2 G4:4 E4:4
+Bb | D5:3 Bb4:3 F4:2 Bb4:4 D5:4
+A  | C#5:3 E5:3 A5:2 E5:4 C#5:4
+F  | F5:3 C5:3 A4:2 F5:4 A5:4
+Gm | G5:3 D5:3 Bb4:2 G4:4 Bb4:4
+A  | A4:3 C#5:3 E5:2 A5:8
+A  | E5:2 C#5:2 A4:2 C#5:2 E4:8
+
+play A A B
