@@ -602,18 +602,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
             return;
         }
-        if (onSpotEliteKilled(victim, bot.name)) {
-            bot.spotEliteLater(victim.type, OpenWorldSpawner.respawnSeconds());
-            return;
-        }
-        if (!victim.boss) {
+        if (onSpotEliteKilled(victim, bot.name) || !victim.boss) {
             return;
         }
         int guard = spawner.guardIndexOf(victim);
         if (guard >= 0) {
             spawner.onGuardKilled(guard);
             openSideGateShared(spawner.sideGates.get(guard));
-            bot.onMiniDefeated();
             return;
         }
         int zone = spawner.zoneOfBoss(victim);

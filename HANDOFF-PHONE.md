@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.24.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.24.1, 2026-12-24)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,11 +11,13 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.23.1 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
+- **Git:** GitHub has `phone` at 5.24.1 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
   user asks.
-- **5.24.0** (not pushed): rivals farm the mini boss that makes them grow the fastest, called back on the spot, as the user does: zone 2 after 12
+- **5.24.1**: rivals compare hunting, elites and mini bosses, with what a fight costs, where 5.24.0 only compared mini bosses with each other: zone
+  6 lasts 91 minutes instead of 133. The dragon after 14.3 to 17.5 hours, about as before.
+- **5.24.0**: rivals farm the mini boss that makes them grow the fastest, called back on the spot, as the user does: zone 2 after 12
   minutes instead of 19, zone 5 after 90 instead of 100. The dragon after 14.5 to 16.2 hours, as before.
-- **5.23.2** (not pushed): rivals neither hunt nor walk beside a boss that would beat them: most of their dragon fights were hunts gone wrong.
+- **5.23.2**: rivals neither hunt nor walk beside a boss that would beat them: most of their dragon fights were hunts gone wrong.
 - **5.23.1**: whole games measured again, nothing changed: on Normal, rivals who share kills beat the dragon after 13.7 to 16.8 hours
   (20.8 to 30 before). Not tuned, as asked.
 - **5.23.0**: #57, the game's words in one list ([words.md](src/main/resources/words.md)), shown on the title screen and in the pause menu.

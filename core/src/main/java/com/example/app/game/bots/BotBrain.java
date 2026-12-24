@@ -64,6 +64,8 @@ public final class BotBrain {
     final BotWalk walk;
     private final BotDodge dodge;
     private WildPack prey;
+    /** The elite or mini boss of its zone it would go for now (null: hunting makes it grow faster, or no odds are fair). */
+    private AnimalType guard;
     /** The prey it stands by with no fight, since when. */
     private WildPack stallPrey;
     private double stallSince;
@@ -351,6 +353,7 @@ public final class BotBrain {
         if (FIGHT_LOG) {
             fightLog(w, u);
         }
+        guard = b.nextGuard();
         WildPack danger = dangerousPack(w, u);
         armyFell(w, u);
         noteSpecialFight(w, u);
@@ -376,7 +379,7 @@ public final class BotBrain {
         }
         Unit ally = w.diplomacy.shamanUnit(w.diplomacy.following(b));
         if (ally != null && helpAlly(w, u, ally) || walkBack(w, u, ally != null) || visitCamp(w, u) || visitShop(w, u)
-                || goToBoss(w, u) || goToNextZone(w) || goToMiniBoss(w, u) || goToElite(w, u) || rest(w, u) || goBackToFarm(w)) {
+                || goToBoss(w, u) || goToNextZone(w) || goToGuard(w, u) || rest(w, u) || goBackToFarm(w)) {
             return;
         }
         huntOrRoam(w, u);
@@ -690,48 +693,27 @@ public final class BotBrain {
         return guard != null && Math.hypot(guard.x - x, guard.y - y) < w.ts * (World.HUNT_AWAY_TILES + 2) ? guard : null;
     }
 
-    /** A mini boss: at fair odds, the one that makes it grow the fastest, at its side gate or lair. */
-    private boolean goToMiniBoss(World w, Unit u) {
-        if (!b.miniReady()) {
-            return false;
-        }
-        AnimalType mini = b.nextMini();
-        int[] spot = b.adv.guardSpot(b.zone, mini);
+    /** The elite or mini boss that makes it grow faster than hunting, at its spot, side gate or lair. */
+    private boolean goToGuard(World w, Unit u) {
+        AnimalType type = guard;
+        int[] spot = type == null ? null : b.lairOf(type);
         if (spot == null) {
             return false;
         }
-        double x = (spot[1] + 0.5) * w.ts, y = (spot[2] + 0.8) * w.ts;
-        goToLair(w, u, near(w, b.adv.guardUnit(spot[0]), x, y), x, y, mini, mini.displayName,
-                () -> b.adv.guardRespawnLeft(spot[0]), b::miniLater);
-        return true;
-    }
-
-    /** An elite at its spot: at fair odds, the one whose hero is locked it has beaten least. */
-    private boolean goToElite(World w, Unit u) {
-        if (!b.spotEliteReady()) {
-            return false;
-        }
-        int ts = w.ts;
-        AnimalType elite = b.nextSpotElite();
-        int[] spot = b.adv.spotOfElite(b.zone, elite);
-        // Packs it keeps away from block every way there (a minute of stuck spells): that elite later
-        if (spot != null && walk.blockedNear((spot[1] + 0.5) * ts, (spot[2] + 0.8) * ts, ts)) {
-            b.spotEliteLater(elite, SPOT_BLOCKED_WAIT);
+        int ts = w.ts, index = spot[0];
+        double x = (spot[1] + 0.5) * ts, y = (spot[2] + 0.8) * ts;
+        // Packs it keeps away from block every way there (a minute of stuck spells): that one later
+        if (walk.blockedNear(x, y, ts)) {
+            b.guardLater(type, SPOT_BLOCKED_WAIT);
             if (FIGHT_LOG) {
                 System.out.printf(Locale.ROOT, "[ROAD] %s t=%.0f zone %d blocked on the way to %s: back to it in %.0f s%n",
-                        b.name, w.time, b.zone + 1, elite.displayName, SPOT_BLOCKED_WAIT);
+                        b.name, w.time, b.zone + 1, type.displayName, SPOT_BLOCKED_WAIT);
             }
-            elite = b.nextSpotElite();
-            spot = elite != null ? b.adv.spotOfElite(b.zone, elite) : null;
-        }
-        if (spot == null) {
             return false;
         }
-        double x = (spot[1] + 0.5) * ts, y = (spot[2] + 0.8) * ts;
-        int index = spot[0];
-        AnimalType type = elite;
-        goToLair(w, u, near(w, b.adv.spotEliteUnit(index), x, y), x, y, type, type.displayName, () -> b.adv.spotEliteRespawnLeft(index),
-                s -> b.spotEliteLater(type, s));
+        Unit there = type.isElite() ? b.adv.spotEliteUnit(index) : b.adv.guardUnit(index);
+        goToLair(w, u, near(w, there, x, y), x, y, type, type.displayName,
+                () -> type.isElite() ? b.adv.spotEliteRespawnLeft(index) : b.adv.guardRespawnLeft(index), s -> b.guardLater(type, s));
         return true;
     }
 
@@ -1165,12 +1147,12 @@ public final class BotBrain {
         walk.avoidCount = 0;
         stronger.clear();
         AnimalType ownBoss = b.bossReady() || b.bossAgain() ? AnimalType.bossOfZone(b.zone) : null;
-        // Its zone's elites and mini bosses are prey, not danger, once its odds against them are fair
-        boolean eliteOk = b.eliteFair(), miniOk = b.miniReady();
+        // Its zone's elites at fair odds and the guard it goes for are prey, not danger
+        boolean eliteOk = b.eliteFair();
         for (WildPack p : w.packs) {
             Unit l = p.leader();
-            if (l == null || p == prey || (ownBoss != null && l.type == ownBoss)
-                    || l.type.zone == b.zone && (eliteOk && l.type.isElite() || miniOk && l.type.isMiniBoss())) {
+            if (l == null || p == prey || (ownBoss != null && l.type == ownBoss) || l.type == guard
+                    || eliteOk && l.type.isElite() && l.type.zone == b.zone) {
                 continue;
             }
             double d = l.distanceTo(u);

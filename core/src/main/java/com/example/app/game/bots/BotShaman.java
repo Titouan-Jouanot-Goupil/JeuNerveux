@@ -9,6 +9,7 @@ import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
+import com.example.app.game.BossCall;
 import com.example.app.game.Brawl;
 import com.example.app.game.Effects;
 import com.example.app.game.Equipment;
@@ -478,12 +479,6 @@ public final class BotShaman {
         return p;
     }
 
-    /** Win odds against the mini boss of its zone it goes for next (the reference adds the zone's elite heroes). */
-    public double miniOdds(int z) {
-        AnimalType mini = nextMini();
-        return mini == null ? 0 : fightOdds(mini);
-    }
-
     /** Win odds of a boss fight in its zone (the reference adds the zone's elite and mini boss heroes). */
     public double bossOdds(int z) {
         return fightOdds(AnimalType.bossOfZone(z));
@@ -507,12 +502,14 @@ public final class BotShaman {
     static final long SIM_ODDS_SEED = 42053;
     private final double[] simOddsValue = new double[AnimalType.count()], simOddsAt = new double[AnimalType.count()];
     private final long[] simOddsKey = new long[AnimalType.count()];
+    /** What a won fight leaves of its creatures: the share of them, and of their power (the strong ones fall last). */
+    private final double[] simLeft = new double[AnimalType.count()], simPowerLeft = new double[AnimalType.count()];
     private final int[] simOddsArmy = new int[AnimalType.count()];     // its creatures then
     private double lastSimAt = -1;      // when it last worked out a fight
 
-    /** True when the odds of this fight come from the sim: a live bot (not the luck test), a mini boss or a zone boss. */
+    /** True when the odds of this fight come from the sim: a live bot (not the luck test), an elite, a mini boss or a zone boss. */
     private boolean usesSim(AnimalType foe) {
-        return SIM_ODDS && unit != null && dare <= 0 && foe != null && (foe.isMiniBoss() || foe.isZoneBoss());
+        return SIM_ODDS && unit != null && dare <= 0 && foe != null && (foe.isElite() || foe.isMiniBoss() || foe.isZoneBoss());
     }
 
     /** The odds it goes by: {@link #simOdds} for a live bot's mini boss or boss, else the paper formula. */
@@ -553,10 +550,12 @@ public final class BotShaman {
                 side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
             }
         }
-        int escorts = foe.isZoneBoss() ? 3 : 2;
-        double p = new Brawl(SIM_ODDS_SEED).winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1,
-                escorts, w.enemyMul,
-                SIM_ODDS_TRIALS)[0];
+        int escorts = foe.isZoneBoss() ? 3 : foe.isElite() ? 0 : 2;
+        double[] fight = new Brawl(SIM_ODDS_SEED).winChance(side, rank(Upgrade.WAR_CRY) > 0, rank(Upgrade.SPIRIT_BOLT) > 0, foe, 1,
+                escorts, w.enemyMul, SIM_ODDS_TRIALS);
+        simLeft[i] = fight[1];
+        simPowerLeft[i] = fight[3];
+        double p = fight[0];
         p = Math.max(0.01, Math.min(0.99, p));
         simOddsValue[i] = p;
         simOddsAt[i] = Math.max(1e-9, w.time);
@@ -718,62 +717,61 @@ public final class BotShaman {
         return fairOdds(bossOdds(zone), AnimalType.bossOfZone(zone));
     }
 
-    /** Game time when it may fight a mini boss again. */
-    private double miniAt;
-
-    /**
-     * Ready to fight one of its zone's mini bosses: fair odds, and its boss not beaten yet or a mini boss hero still locked.
-     */
-    public boolean miniReady() {
-        if (zone >= Progression.ZONES || AnimalType.miniBossesOf(zone).isEmpty() || w.time < miniAt) {
-            return false;
-        }
-        boolean wanted = !bossBeaten[zone];
-        for (AnimalType m : AnimalType.miniBossesOf(zone)) {
-            wanted |= !heroUnlocked(m);
-        }
-        return wanted && nextMini() != null;
-    }
-
     /** How much stronger each kill makes it, and how fast. */
     final Growth growth = new Growth(this);
 
-    /** The mini boss of its zone it goes for: at fair odds, the one that makes it grow the fastest; null when none is. */
-    public AnimalType nextMini() {
+    /**
+     * The elite or mini boss of its zone it goes for: at fair odds, the one that makes it grow the fastest, if that is faster than
+     * hunting; null when none is. Once its power has stopped growing, the creatures it catches are lost as fast as they come and only its
+     * level helps: it hunts, which brings the most experience, and only goes for a guard whose hero it has not.
+     */
+    public AnimalType nextGuard() {
+        if (zone >= Progression.ZONES) {
+            return null;
+        }
         AnimalType best = null;
-        double most = -1;
-        for (AnimalType m : AnimalType.miniBossesOf(zone)) {
-            double grows = growthFrom(m);
-            if (grows > most) {
-                best = m;
-                most = grows;
+        double most = growth.hunting();
+        boolean stalled = zoneTime - peakTime > STALLED;
+        for (List<AnimalType> kind : List.of(AnimalType.elitesOf(zone), AnimalType.miniBossesOf(zone))) {
+            for (AnimalType guard : kind) {
+                double grows = stalled && heroUnlocked(guard) ? -1 : growthFrom(guard);
+                if (grows > most) {
+                    best = guard;
+                    most = grows;
+                }
             }
         }
         return best;
     }
 
-    /** How fast it grows by going for that mini boss of its zone, a minute; -1 at odds it does not take. */
-    private double growthFrom(AnimalType mini) {
-        int[] spot = adv.guardSpot(zone, mini);
-        double odds = spot == null ? 0 : fightOdds(mini);
-        if (!fairOdds(odds, mini)) {
+    /** How fast it grows by going for that elite or mini boss of its zone; -1 when it does not go now. */
+    private double growthFrom(AnimalType guard) {
+        int[] spot = lairOf(guard);
+        double odds = spot == null || w.time < guardAt[guard.ordinal()] ? 0 : fightOdds(guard);
+        if (!fairOdds(odds, guard)) {
             return -1;
         }
-        double tiles = adv.roadTiles(x, y, (spot[1] + 0.5) * w.ts, (spot[2] + 0.8) * w.ts);
-        return growth.perMinute(mini, odds, tiles, adv.guardRespawnLeft(spot[0]));
+        // A won fight leaves some of its creatures, a lost one none
+        boolean sim = usesSim(guard);
+        odds = sim ? Math.min(1, odds + Growth.BETTER_THAN_SIMULATED) : odds;
+        double left = sim ? simLeft[guard.ordinal()] : 1 - lostOnPaper(odds), powerLeft = sim ? simPowerLeft[guard.ordinal()] : left;
+        return growth.perMinute(guard, odds, 1 - odds * left, 1 - odds * powerLeft, secondsFor(guard, spot));
     }
 
-    /** A mini boss fell to it (live or on paper): it may call it back. */
-    public void onMiniDefeated() {
-        miniLater(callSeconds());
+    /** Seconds it takes to go to that guard at its lair, to wait for it or call it back, and to fight it. */
+    private double secondsFor(AnimalType guard, int[] lair) {
+        double walk = adv.roadTiles(x, y, (lair[1] + 0.5) * w.ts, (lair[2] + 0.8) * w.ts) * w.ts / World.SHAMAN_SPEED;
+        double wait = guard.isElite() ? adv.spotEliteRespawnLeft(lair[0]) - walk       // nobody calls an elite back
+                : Math.min(adv.guardRespawnLeft(lair[0]) - walk, BossCall.SECONDS);
+        return walk + Math.max(0, wait) + GUARD_SECONDS;
     }
 
-    /**
-     * Seconds before it can fight a guard it beat again: live it goes and calls it back in its ring; on paper, as long as that takes
-     * with the fight.
-     */
-    private double callSeconds() {
-        return unit != null ? 0 : PAPER_CALL_SECONDS;
+    /** Seconds a fight against an elite or a mini boss takes, with the rest after it. */
+    private static final double GUARD_SECONDS = 40;
+
+    /** Where that elite or mini boss of its zone stands: {its index, col, row}, or null. */
+    int[] lairOf(AnimalType guard) {
+        return guard.isElite() ? adv.spotOfElite(zone, guard) : adv.guardSpot(zone, guard);
     }
 
     static final double PAPER_CALL_SECONDS = 60;
@@ -786,52 +784,12 @@ public final class BotShaman {
         bossAt = Math.max(bossAt, w.time + seconds);
     }
 
-    /** No mini boss fight for that many seconds (live: the one it went for is not back yet). */
-    public void miniLater(double seconds) {
-        miniAt = Math.max(miniAt, w.time + seconds);
-    }
+    /** Game time from which it goes for each elite and mini boss again (index = species ordinal). */
+    private final double[] guardAt = new double[AnimalType.count()];
 
-    /** Game time from which each elite may be fought at its spot again (index = species ordinal). */
-    private final double[] spotEliteAt = new double[AnimalType.count()];
-
-    /**
-     * Ready to fight an elite of its zone at its spot: fair odds, and an elite of its zone whose hero is still locked that it
-     * has not beaten there in the last 5 minutes.
-     */
-    public boolean spotEliteReady() {
-        AnimalType next = nextSpotElite();
-        return next != null && fairOdds(oddsAgainst(next));
-    }
-
-    /** The elite of its zone it goes for at its spot: its hero locked, back at its spot, the one beaten least; or null. */
-    public AnimalType nextSpotElite() {
-        if (zone >= Progression.ZONES) {
-            return null;
-        }
-        AnimalType best = null;
-        for (AnimalType e : AnimalType.elitesOf(zone)) {
-            if (!heroUnlocked(e) && w.time >= spotEliteAt[e.ordinal()] && adv.spotOfElite(zone, e) != null
-                    && (best == null || heroKills[e.ordinal()] < heroKills[best.ordinal()])) {
-                best = e;
-            }
-        }
-        return best;
-    }
-
-    /** No fight with that elite at its spot for that many seconds (beaten there, by it or by someone else). */
-    public void spotEliteLater(AnimalType elite, double seconds) {
-        if (elite != null && elite.ordinal() < spotEliteAt.length) {
-            spotEliteAt[elite.ordinal()] = Math.max(spotEliteAt[elite.ordinal()], w.time + seconds);
-        }
-    }
-
-    /** An elite fight at its spot settled on paper (far, or the elite never appeared live): a win empties the spot. */
-    public void farSpotEliteFight(AnimalType elite) {
-        System.out.printf(Locale.ROOT, "[BOT] %s takes on %s at its spot%n", name, elite.displayName);
-        farSpecialFight(elite, oddsAgainst(elite));
-        if (!dead) {
-            spotEliteLater(elite, DebugFlags.bossRespawn);
-        }
+    /** No fight with that elite or mini boss for that many seconds (it was not at its lair, or no way led there). */
+    public void guardLater(AnimalType guard, double seconds) {
+        guardAt[guard.ordinal()] = Math.max(guardAt[guard.ordinal()], w.time + seconds);
     }
 
     /** It takes on its zone's elites now: fair odds against one. */
@@ -929,6 +887,9 @@ public final class BotShaman {
     }
 
     private double powerBefore, powerNow, powerAt = -1e9;
+    /** Its highest power in this zone, and its time in the zone when it got there; seconds without a higher one: it has stopped growing. */
+    private double peak, peakTime;
+    private static final double STALLED = 15 * 60;
 
     /** Its power grew by a tenth or more over the last 5 to 10 minutes. */
     boolean powerGrowing() {
@@ -1471,7 +1432,7 @@ public final class BotShaman {
         }
         boolean first = !bossBeaten[z];
         bossBeaten[z] = true;
-        bossAgainAt = w.time + callSeconds();
+        bossAgainAt = w.time + (unit != null ? 0 : PAPER_CALL_SECONDS);    // live it goes and calls it back in its ring
         AnimalType boss = AnimalType.bossOfZone(z);
         w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
                 + (first ? ": its gates open" : ""), first ? Palette.GOLD : color);
@@ -1512,6 +1473,10 @@ public final class BotShaman {
             powerBefore = powerNow;
             powerNow = power();
             powerAt = w.time;
+            if (powerNow > peak * 1.1 || zoneTime < peakTime) {     // (or in a zone since less time: a new one, or it died)
+                peak = powerNow;
+                peakTime = zoneTime;
+            }
         }
         if (unit != null) {
             liveUpdate(p, dt);
@@ -1787,7 +1752,7 @@ public final class BotShaman {
             return;
         }
         farShopping();
-        if (farBoss(z) || farGoOn(z) || farGuardFight(z) || farGoBack(z)) {
+        if (farBoss(z) || farGoOn(z) || farGuardFight() || farGoBack(z)) {
             return;
         }
         // It wanders over its zone while it hunts, so it can be met anywhere there
@@ -1868,17 +1833,25 @@ public final class BotShaman {
         return true;
     }
 
-    /** A mini boss or an elite spot, when it is ready for one. */
-    private boolean farGuardFight(int z) {
-        if (miniReady()) {
-            farSpecialFight(nextMini(), miniOdds(z));
+    /** Game time from which it goes for an elite or a mini boss on paper again: when it is done with the last one. */
+    private double farGuardAt;
+
+    /** An elite or a mini boss, when one makes it grow faster than hunting: it hunts nothing in the time that takes. */
+    private boolean farGuardFight() {
+        if (w.time < farGuardAt) {
             return true;
         }
-        if (spotEliteReady()) {
-            farSpotEliteFight(nextSpotElite());
-            return true;
+        AnimalType guard = nextGuard();
+        if (guard == null) {
+            return false;
         }
-        return false;
+        farGuardAt = w.time + secondsFor(guard, lairOf(guard));
+        doing(Act.FIGHT, guard.displayName);
+        farSpecialFight(guard, oddsAgainst(guard));
+        if (guard.isElite()) {
+            guardLater(guard, DebugFlags.bossRespawn);
+        }
+        return true;
     }
 
     private boolean farGoOn(int z) {
@@ -1987,11 +1960,13 @@ public final class BotShaman {
             die(foe.displayName);
             return;
         }
-        wonOnPaper(foe, Math.max(0.1, 0.8 - 0.6 * p));
-        if (foe.isMiniBoss()) {
-            onMiniDefeated();
-        }
+        wonOnPaper(foe, lostOnPaper(p));
         System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
+    }
+
+    /** Share of its army a guard beaten on paper costs, from the odds. */
+    private static double lostOnPaper(double odds) {
+        return Math.max(0.1, 0.8 - 0.6 * odds);
     }
 
     /** What a guard beaten on paper brings, as any kill does, and the share of the army it cost. */

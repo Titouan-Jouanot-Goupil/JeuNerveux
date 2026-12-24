@@ -712,9 +712,20 @@
   Abomination, Kind + Honorable + Vengeful: 18 / 34. The bench's player stands in zone 10: `-Djn.autopilot.zone=1` to have it met.
 - 5.23.2 and 5.24.0 (the user: "look for the best growing in a minimum time"): Growth picks the mini boss worth the most a minute, not the least
   beaten. 18 live rivals, zones 2 / 3 / 4 / 5: 19 / 46 / 72 / 100 before, 12 / 36 / 61 / 90 now. Whole games: the dragon after 14.5 to 16.2 h, as before.
+- 5.24.1 (the user: "there is no only mini bosses that help to grow"): Growth compares hunting, elites and mini bosses. 5.24.0 compared mini
+  bosses with each other only: in zone 6 rivals fought them at odds of 0.34 to 0.59, for 65 to 83% of their army each time, and left the elites
+  alone once their heroes were unlocked (never lost there: 400 won, 1 lost).
+- What the comparison needs, each found by games gone wrong without it: the creatures lost and the time to catch others; essence and gold (else
+  rivals walk to elites all through zone 1: zones 2 to 5 at 16 / 38 / 68 / 108); the losses in power, not in heads (the weak fall first); the real
+  odds (rivals win 78% of what the simulator puts at 40 to 50%; else zone 5's boss at 100 minutes instead of 77); the real hunting pace (3 to 5
+  fights a minute, a third of them with the species looked for: 2.5 packs, not 5); an end: at the top of a zone an army loses 5 creatures a minute,
+  so what it catches no longer adds up, and only the level helps (level 43 after 150 minutes of hunting in zone 10, 355 of walking from elite
+  to elite: the dragon at 16.5 to 19.1 h). Hence: 15 minutes without a new peak, it hunts, but for the heroes it has not.
+- That end by "power up 10% in 5 minutes" (`powerGrowing`) comes too late, it goes up and down; elites whose hero still learns keep it walking for
+  hours (level 43 after 234 minutes).
 - Why they died in late zones: the fight ratio does not see a blow that hits a whole army, and the strongest species' grounds were the boss's
   lair. 14 tiles kept from a guard whose odds are under 45%. Fewer deaths, but alone it slows zone 9 (boss after 318 minutes, 230 before): three
   rivals who meet at the boss by chance beat it together at 1-6% each. Not tried: counting the allies near when it judges a boss.
-- No gain, taken out: elites by growth, those under 0.4 of its strength taken as sure (18 / 49 / 73 / 103; from zone 9, 30 lost fights with the boss
+- No gain, taken out: elites by growth without counting losses, essence or gold (18 / 49 / 73 / 103; from zone 9, 30 lost fights with the boss
   and no win); the boss only at 75% while a mini boss is there (13 / 40 / 64 / 92).
 - An odds answer older than a loss sent rivals to fights they lost: one fight worked out a step, but never an answer from before the army shrank.

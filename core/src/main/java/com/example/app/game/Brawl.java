@@ -171,12 +171,13 @@ public final class Brawl {
 
     /**
      * The debug panel's win chance: this side (the shaman first) against `count` wild foes x foeMul and, for a mini boss or a
-     * boss, its escorts. Returns {win ratio, then over the fights won: share of the creatures and heroes left, seconds}.
+     * boss, its escorts. Returns {win ratio, then over the fights won: share of the creatures and heroes left, seconds,
+     * share of the creatures' power left}.
      */
     public double[] winChance(List<Fighter> army, boolean warCry, boolean bolt, AnimalType foe, int count, int escorts,
             double foeMul, int trials) {
         AnimalType escort = escorts > 0 ? escort(foe) : null;
-        double wins = 0, left = 0, seconds = 0;
+        double wins = 0, left = 0, seconds = 0, power = 0;
         for (int i = 0; i < trials; i++) {
             List<Brawler> side = new ArrayList<>(), foes = new ArrayList<>();
             for (Fighter f : army) {
@@ -194,9 +195,21 @@ public final class Brawl {
                 wins++;
                 left += creatures.isEmpty() ? 1 : creatures.stream().filter(Brawler::alive).count() / (double) creatures.size();
                 seconds += r[0];
+                power += powerLeft(creatures);
             }
         }
-        return new double[]{wins / trials, wins > 0 ? left / wins : 0, wins > 0 ? seconds / wins : 0};
+        return new double[]{wins / trials, wins > 0 ? left / wins : 0, wins > 0 ? seconds / wins : 0, wins > 0 ? power / wins : 0};
+    }
+
+    /** Share of the power of these creatures that still stands (its heroes come back by themselves: not counted). */
+    private static double powerLeft(List<Brawler> creatures) {
+        double all = 0, left = 0;
+        for (Brawler u : creatures) {
+            double p = u.hero ? 0 : Progression.power(u.maxHp, u.dmg / u.atk);
+            all += p;
+            left += u.alive() ? p : 0;
+        }
+        return all > 0 ? left / all : 1;
     }
 
     private Brawler brawler(Fighter f, boolean warCry, boolean bolt) {

@@ -381,13 +381,16 @@ everyone.
 - **Live or on paper.** Within 24 tiles of you a rival is a real shaman (kept until 32), always with "full reality". Farther, its
   play is worked out: 1.5 packs a minute, the pace of the live ones.
 - **What it does next**, first that applies: flee or drink; step back; stay away from a pack it would lose to; fight; help
-  its ally; walk back to its own zone; camp; merchants; boss; next zone; mini boss, elite; rest; hunt or roam.
+  its ally; walk back to its own zone; camp; merchants; boss; next zone; an elite or a mini boss; rest; hunt or roam.
 - **Next zone:** at once when it beat its boss. Without beating it, when its gate is open already (another shaman opened it) and it
   beats the species behind it. Too weak there, it walks back, and goes on again once it beats them.
-- **A guard beaten before:** it calls it back as you do, 10 s inside its ring (a minute on paper).
-- **Which mini boss:** of those it beats, the one that makes it grow the fastest (`bots/Growth`): the strength its creature adds to the army,
-  its share of the hero's next level and the experience, times the odds, over the walk, the call and 40 s of fight. So it farms the
-  nearest one, in zone 1 the Hive Mother, instead of walking to the one it has beaten least.
+- **A guard beaten before:** it calls it back as you do, 10 s inside its ring (a boss: a minute on paper).
+- **Hunt, elite or mini boss:** whatever makes it grow the fastest (`bots/Growth`). For each: the strength its creature adds to the army, its
+  share of the hero's next level, the experience, the essence and the gold. For an elite or a mini boss, times the odds (30 points more
+  than the simulator gives, as measured in real fights), less the creatures the fight costs, over the walk, the wait or the call, 40 s of
+  fight and the hunts that replace the dead. So in zone 1 it farms the Hive Mother; in zone 6, where a mini boss costs most of an army, it
+  beats elites and hunts. Once its power has not grown by a tenth in 15 minutes, only its level helps: it hunts, which brings the most
+  experience, and goes for an elite or a mini boss only to win a hero it has not.
 - **Near a boss:** it neither hunts nor walks within 14 tiles of a boss or mini boss that would beat it, and the grounds it walks to stop
   26 tiles before the zone's boss.
 - **Fights it takes:** a pack whose strength is at most 0.6 of its own (0.65 for a calm pack alone, 0.7 on
@@ -445,7 +448,7 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a 
 
 - **Aim:** the Ember Dragon beaten in about 24 hours of play, an easy start, each zone harder than the one before. Tuned with
   rivals playing whole games (`tools/bench/dragon.sh`): 36 of 36 beat it, at 20.8 to 30 hours, 25 in the middle. Since then rivals go on
-  at once and share their allies' kills, and beat it after about 15.5 hours; nothing was tuned to that, as the user asked. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
+  at once and share their allies' kills, and beat it after about 16 hours; nothing was tuned to that, as the user asked. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
 - **By hand:** the debug panel's Tune tab (F12) multiplies the health, damage, attack speed, speed, reach, size and pack of a
   species, each on its own; kept in `tuning.csv`, on top of everything above.

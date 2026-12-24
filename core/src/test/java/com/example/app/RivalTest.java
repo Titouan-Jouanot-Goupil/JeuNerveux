@@ -2,8 +2,10 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
+import com.example.app.game.Upgrade;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
@@ -124,10 +126,65 @@ final class RivalTest {
             b.y = (spot[2] + 2) * w.ts;
             Arrays.fill(b.heroKills, 0);
             b.heroKills[mini.ordinal()] = 1;       // beaten already, the other never
-            same("beside " + mini.displayName, mini, b.nextMini());
+            same("beside " + mini.displayName, mini, b.nextGuard());
         }
         army(AnimalType.MOUSE);
-        isTrue("with mice, none", b.nextMini() == null);
+        isTrue("with mice, none", b.nextGuard() == null);
+    }
+
+    @Check("a rival counts the creatures a fight costs: it does not trade an army of a mini boss's copies for one more of them")
+    void countsWhatAFightCosts() {
+        b.zone = 5;
+        b.level = Progression.entryLevel(6);
+        for (Upgrade u : Upgrade.values()) {
+            b.ranks[u.ordinal()] = u.maxRank;       // nothing left to buy at a camp
+        }
+        for (AnimalType mini : AnimalType.miniBossesOf(5)) {
+            int[] spot = b.adv.guardSpot(5, mini);
+            b.x = (spot[1] + 0.5) * w.ts;       // even beside it
+            b.y = (spot[2] + 2) * w.ts;
+            b.stored.clear();
+            b.stored.addAll(Collections.nCopies(b.armyCap(), AnimalType.strongestOf(5)));
+            b.heroKills[mini.ordinal()] = 1_000_000;    // its hero has nothing left to learn
+            b.deployHeroes();
+            same("for an army of trolls", mini, b.nextGuard());
+            b.stored.clear();
+            b.stored.addAll(Collections.nCopies(b.armyCap(), mini));
+            isTrue("its odds are good: " + b.oddsAgainst(mini), b.oddsAgainst(mini) > 0.9);
+            AnimalType next = b.nextGuard();
+            isTrue("with its copies, not " + next, next == null || next.isElite());
+        }
+    }
+
+    @Check("once its strength stops growing, a rival hunts for its level: an elite or a mini boss only for a hero it has not")
+    void huntsForItsLevel() {
+        AnimalType mini = AnimalType.miniBossesOf(5).get(0);
+        int[] spot = b.adv.guardSpot(5, mini);
+        b.zone = 5;
+        b.level = Progression.entryLevel(6);
+        b.x = (spot[1] + 0.5) * w.ts;
+        b.y = (spot[2] + 2) * w.ts;
+        b.stored.clear();
+        b.stored.addAll(Collections.nCopies(b.armyCap(), AnimalType.strongestOf(5)));
+        for (List<AnimalType> guards : List.of(AnimalType.elitesOf(5), AnimalType.miniBossesOf(5))) {
+            guards.forEach(t -> b.heroKills[t.ordinal()] = 1_000_000);
+        }
+        b.deployHeroes();
+        same("while it grows", mini, b.nextGuard());
+        b.zoneTime = 21 * 60;
+        isTrue("then not " + b.nextGuard(), b.nextGuard() == null);
+        b.heroKills[mini.ordinal()] = 0;
+        b.deployHeroes();
+        same("but for a hero it has not", mini, b.nextGuard());
+    }
+
+    @Check("a rival hunts when no elite and no mini boss makes it grow faster")
+    void huntsWhenGuardsBringLess() {
+        army(AnimalType.bossOfZone(3));     // no creature of zone 1 is worth a place among them
+        for (AnimalType t : AnimalType.values()) {
+            b.heroKills[t.ordinal()] = 1_000_000;       // and every hero is at its last level
+        }
+        isTrue("not " + b.nextGuard(), b.nextGuard() == null);
     }
 
     @Check("the grounds a rival walks to are clear of the zone's boss")
@@ -153,7 +210,9 @@ final class RivalTest {
         for (int i = 0; i < 20 * 60 && b.unit == null; i++) {
             app.steps(1);
         }
-        b.miniLater(1e6);       // it has other plans than the mini bosses
+        for (AnimalType t : AnimalType.values()) {
+            b.guardLater(t, 1e6);       // it has other plans than the guards
+        }
         WildPack king = w.spawnPack(AnimalType.bossOfZone(0), x + 28 * w.ts, y, 1, 1);
         isTrue("it leaves the squirrels at the king's feet", !huntsSquirrels(king, x, y));
         w.removePack(king);

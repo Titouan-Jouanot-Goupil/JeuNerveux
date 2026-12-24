@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.24.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.24.1.jar
 ```
 
 ### Launch options
@@ -291,10 +291,11 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
   over 20 tiles away; a wide search (80, then 300 tiles around both ends) when it stops getting closer. Its paths never cross a
   zone it has not earned, and it leaves alone for 2 minutes a foe that neither side can hurt.
 - **Odds:** before a boss or mini boss, a live rival asks the simulator (`Brawl`, 32 fights with a fixed seed, kept 15 s) and goes at
-  45% or better. One fight worked out a step at most, so that the picture does not jerk. For an elite, or on paper, it uses the odds
+  45% or better. One fight worked out a step at most, so that the picture does not jerk. On paper it uses the odds
   measured for that guard. Both count the cycle's stronger enemies.
-- **Growth** (`Growth`): between the mini bosses it beats, a rival takes the one worth the most strength a minute; what a kill is worth
-  (the creature tamed, the hero's next level, experience) is worked out there, for its hunts too.
+- **Growth** (`Growth`): a rival hunts, or goes for the elite or mini boss of its zone that it beats, whichever is worth the most strength a
+  minute. What a kill is worth (the creature tamed, the hero's next level, experience, essence, gold) is worked out there, less the creatures
+  the fight costs and the time to catch others. 15 minutes without growing stronger, it hunts for its level.
 - **Sides:** you are team 0, the wild creatures team 1, the rivals teams 2 to 6. `Diplomacy` says who is hostile to whom.
 - **Difficulty** (Easy, Normal, Hard, Abomination) is chosen with the save, kept in `bots.difficulty` through its cycles, and only changes how
   rivals treat you and each other (`Difficulty`, [MECHANICS.md](MECHANICS.md#rival-shamans)). Saves made before are Normal.
@@ -333,9 +334,10 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 5.4.35, heroes at x9 in an hour, 18 rivals, median | 24 | 47 | 77 | 95 | 94 | 119 | 108 | 132 | 129 | 99 |
 | 5.4.38, guards tuned again, 36 rivals, median | 28 | 40 | 84 | 102 | 131 | 161 | 160 | 182 | 286 | 312 |
 | 5.21.0, allies share kills, not tuned again, 12 rivals, median | 17 | 26 | 29 | 28 | 82 | 109 | 114 | 74 | 207 | 196 |
-| Now (5.24.0, rivals farm the best mini boss, not tuned again, 12 rivals, median) | 11 | 24 | 26 | 42 | 68 | 133 | 137 | 94 | 233 | 212 |
+| 5.24.0, rivals farm the best mini boss, not tuned again, 12 rivals, median | 11 | 24 | 26 | 42 | 68 | 133 | 137 | 94 | 233 | 212 |
+| Now (5.24.1, rivals compare hunting, elites and mini bosses, not tuned again, 12 rivals, median) | 10 | 26 | 27 | 29 | 81 | 91 | 121 | 113 | 167 | 255 |
 
-With 5.4.38's guards the dragon fell after 20.8 to 30 hours, 25 in the middle. Rivals now beat it after 14.5 to 16.2 hours: they go on to the next zone at
+With 5.4.38's guards the dragon fell after 20.8 to 30 hours, 25 in the middle. Rivals now beat it after 14.3 to 17.5 hours: they go on to the next zone at
 once, call bosses back and share their allies' kills. The user asked not to tune the game to that. Rivals no longer stand for a player who
 plays alone: a player's own curve is not known.
 
@@ -396,7 +398,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -593,7 +595,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.1.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -601,7 +603,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.24.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.24.1.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -659,7 +661,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.24.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.24.1.jar
 ```
 
 - **Travel test** (`-Djn.autopilot.mode=travel -Djn.openGates=true`): an invulnerable shaman follows the whole road at normal
@@ -750,7 +752,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.24.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

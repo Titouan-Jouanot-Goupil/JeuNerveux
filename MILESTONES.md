@@ -99,6 +99,42 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M218 | v5.23.1 | The time to the dragon measured again, after the new heroes, rivals and alliances | Done |
 | M219 | v5.23.2 | Rivals neither hunt nor walk beside a boss that would beat them | Done |
 | M220 | v5.24.0 | Rivals farm the mini boss that makes them grow the fastest | Done |
+| M221 | v5.24.1 | Fix: rivals compare hunting, elites and mini bosses, what a fight costs counted | Done |
+
+## M221 — v5.24.1: not only mini bosses make a rival grow
+
+The user: "there is no only mini bosses that help to grow : fix this".
+
+- 5.24.0 compared mini bosses with each other only. In zone 6 rivals went for one at odds of 34 to 59%, lost 65 to 83% of their army each time,
+  and left the elites alone once their heroes were unlocked: the zone lasted 133 minutes.
+- A rival now compares hunting, each elite and each mini boss of its zone: what it brings (the creature, the hero's next level, experience,
+  essence, gold), less the creatures the fight costs, over the time it takes, with the time to catch others. When nothing beats hunting, it hunts.
+- The simulator says what a won fight leaves of an army (`Brawl`). Its odds are too low for mini bosses: rivals won 78% of the 307 fights it put at
+  40 to 50%, so the comparison counts 30 points more. Whether a rival dares a fight is decided as before.
+- Once its power has not grown by a tenth in 15 minutes, a rival hunts for its level, and goes for an elite or a mini boss only to win a hero it has
+  not: at the top of zone 10 its army loses creatures as fast as it catches them. Without this, the dragon fell after 16.5 to 19.1 hours.
+- On paper, a rival hunts nothing during the time a fight with a guard takes: it plays at the pace of the live ones.
+
+| Minutes, median of 18 live rivals, 6 games | Zone 2 | Zone 3 | Zone 4 | Zone 5 |
+|---|---|---|---|---|
+| 5.24.0 | 12 | 36 | 61 | 90 |
+| Now | 12 | 32 | 66 | 96 |
+| On paper, 5.24.0 (6 rivals) | 14 | 32 | 64 | 86 |
+| On paper, now | 17 | 35 | 72 | 86 |
+
+| Minutes in zone, 4 whole games | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | The dragon |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 5.24.0 | 11 | 24 | 26 | 42 | 68 | 133 | 137 | 94 | 233 | 212 | 14.5 to 16.2 h, 12 of 12 |
+| Now | 10 | 26 | 27 | 29 | 81 | 91 | 121 | 113 | 167 | 255 | 14.3 to 17.5 h, 12 of 12 |
+
+- Zone 6 lasts 91 minutes instead of 133 and zone 9 167 instead of 233; zones 5, 8 and 10 last longer. The dragon falls after about as long as
+  before: nothing was tuned.
+- Hard and Abomination, one game each: zone 2 after 8 minutes, zone 3 after 30 and 28, zone 5 after 73 and 80.
+- Tried and left out: each part of the comparison missing in turn (FEATURE-LIVE-BOTS.md).
+
+Checked: `gradlew check` (147 tests); three new rules in RivalTest, each failing without its part of the comparison; no error in the games. The
+built game ran 20 seconds in a hidden window on a copy of the user's save.
+Not checked: played by hand; Easy; the harder difficulties past zone 5; Traitor and Mercenary rivals.
 
 ## M220 — v5.24.0: rivals look for the best growth in the least time
 
