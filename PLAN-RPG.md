@@ -452,8 +452,10 @@ burnt cult of the shadow."
 
 - The rest of the end stays: the disturbances cleared, the dark phoenix killed, then the ritual. **Giving the power back is the ritual**, defended against the cult [idea].
 - You carry the power but never use it [idea]: this shaman repairs, where the old one took.
-- What is found tells the story [idea]: your own body, in the armor you wear as a legacy, or the cult's, still around the place of their last ritual.
-- To settle: does the cult of this cycle, which forgot its past power, look for it too? It would give the second race its goal: who reaches the burnt body first.
+- What is found tells the story [idea]: the old shaman's body, with their marks and those of your class, or the cult's, still around the place of their last ritual.
+- **Only you look for it** [user, 2026-12-25]: "only you look for it, and the cult just tries to stop you from waking the dragon". The cult forgot its past power and does not know what the burnt body
+  holds. So the race of this cycle is: you, to wake the dragon; the cult, to kill the dark phoenix, then the dragon in its sleep, before you do.
+- So there is no hurry to find the body, but there is one to use what it holds [idea].
 
 ### The world
 
