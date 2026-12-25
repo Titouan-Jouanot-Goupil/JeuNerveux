@@ -334,7 +334,9 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 
 ## Step 3: the island's people
 
-- **Places with people in a few zones only** [user, 2026-12-25], for example 1, 4, 7 and 10 [idea]: fewer, richer, about 5 quests each, one long story through them all. The files of step 1 take it: mostly writing.
+- **Villages in zones 1, 4, 6 and 9 only** [user, 2026-12-25]: fewer, richer, about 5 quests each [idea], one long story through them all. The one of zone 6 is "in the big empty area" [user]: understood as
+  the great western loop of the Howling Peaks, whose widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much room [idea].
+  The files of step 1 take it: mostly writing.
 - **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; a real bag only if it is missed.
 - **Charms: decided again here** [user, 2026-12-25: "Charms later only"]. Two worn at once, each changing a way of playing all the time, where powers are used by hand. For example [idea]: Rally also calls a wolf
   for 10 seconds; the first creature that would fall gets up again, once a fight; two ranged creatures cost no place in the army.
@@ -410,7 +412,8 @@ the great power of th3 dragon."
   destroyed and a new cycle starts." Each great attack has to recharge [idea].
 - **Broken ground never comes back, and everything can be destroyed** [user, 2026-12-25]: huts, gates and villages too, with their people and their quests. Only the first camp hut and its village hold until the
   final choice. This replaces the ground restored after a little while.
-  - Broken ground stays walkable, but dangerous [idea], or one could lock oneself out of a zone.
+  - **Broken ground is tiles drawn broken, and still walked on** [user, 2026-12-25]: "Broken ground are broken-styled tiles, still walkable". So nobody is ever locked out of a zone. Each ground needs its broken
+    drawing.
   - The marks are kept with the save, and the slow computer setting shows fewer effects.
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
@@ -594,9 +597,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 1 | The quests' rewards, now that charms come later | A level of the staff or armor for quests 3, 4 and 6 |
 | 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
-| 3 | Where the other villages are | Zones 4, 7 and 10 |
 | 3 | Charms, still wanted? | Asked again |
-| 5 | Crossing broken ground | Walkable, but dangerous |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 

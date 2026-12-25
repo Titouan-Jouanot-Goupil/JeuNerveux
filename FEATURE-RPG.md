@@ -319,7 +319,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Zone 3 | New shooters, and a flyer in zone 8 |
 | A species of two families | Counts for both |
 | The first village | Elder, Trainer, Smith, and a child or an animal keeper |
-| Other villages | A few zones only |
+| Other villages | A few zones only: "Zones 4, 6 (in the big empty area) and 9" |
 | Making things from materials | Later, with the Smith |
 | Helping the stranger | A price later |
 | Fighting beside a member | Shared, as allies share today |
@@ -329,7 +329,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | No rivals | No longer: at least one member |
 | Awake phoenix | Its old strength |
 | How long a great power lasts | "The great power is kept even after having killed the cult : you can choose to play freely and destroy the world. Until the world is destroyed and a new cycle starts." |
-| Broken ground | "Never comes back, everything can be destroyed." All but the last hut |
+| Broken ground | "Never comes back, everything can be destroyed." All but the last hut. "Broken ground are broken-styled tiles, still walkable" |
 | After a victory | The corrupted world is also offered in the menu |
 | The great destruction | About 45 minutes a zone; a fallen zone is not won back in the same cycle, but still played |
 | The dragon killed in its sleep | The corrupted cycle starts over, darker |

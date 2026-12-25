@@ -27,7 +27,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **A new cycle keeps powers, gear, gold and the strongest hero, as a pet that follows your level, as a legacy**, resets the level, camp upgrades, essence and other heroes, and has stronger, corrupted versions of everything (the user, 2026-12-25): PLAN-RPG.md, step 7. Today enemies are only
   50% stronger there, so the last staff beats the first eight bosses in one hit (four of them tried).
 - **Next: 6.1.0**, the first powers (Piercing or Homing, Taunt or Thorns) and the Hunter's fixes, chosen by the user on 2026-12-25 before the village. **It waits for their word to start.**
-- **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the eight left are at the end of PLAN-RPG.md).
+- **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.
 - **5.31.0**: the game tuned to the 24-hour curve again, now that allies divide their kills: rivals near you beat the dragon after 20.5 to 26.7 hours, 24.3 in the
