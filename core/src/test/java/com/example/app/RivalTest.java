@@ -40,8 +40,10 @@ final class RivalTest {
         b.zone = 0;
     }
 
-    /** Guards this strong (health and damage) fall to an army of their zone's strongest species without heroes. */
-    private static final double EASY_GUARDS = 0.3;
+    /** The pace that zone's guards would have (AnimalType.GUARD_POWER), so that a scene does not hang on how long zones last today. */
+    private void guards(int zone, double pace) {
+        w.enemyMul = Progression.statMulOfPower(pace / AnimalType.GUARD_POWER[zone]);
+    }
 
     /** Its side: ten creatures of a species. */
     private void army(AnimalType t) {
@@ -218,13 +220,14 @@ final class RivalTest {
             b.heroKills[mini.ordinal()] = 1;       // beaten already, the other never
             same("beside " + mini.displayName, mini, guardItWants());
         }
+        guards(0, 5);
         army(AnimalType.MOUSE);
-        isTrue("with mice, none", guardItWants() == null);
+        isTrue("with mice against strong ones, none", guardItWants() == null);
     }
 
     @Check("a rival counts the creatures a fight costs: it does not trade an army of a mini boss's copies for one more of them")
     void countsWhatAFightCosts() {
-        w.enemyMul = EASY_GUARDS;
+        guards(5, 1.8);      // an army of the zone's strongest species beats them without heroes
         b.zone = 5;
         b.level = Progression.entryLevel(6);
         for (Upgrade u : Upgrade.values()) {
@@ -250,7 +253,7 @@ final class RivalTest {
 
     @Check("once its strength stops growing, a rival hunts for its level: an elite or a mini boss only for a hero it has not")
     void huntsForItsLevel() {
-        w.enemyMul = EASY_GUARDS;
+        guards(5, 1.8);      // an army of the zone's strongest species beats them without heroes
         AnimalType mini = AnimalType.miniBossesOf(5).get(0);
         int[] spot = b.adv.guardSpot(5, mini);
         b.zone = 5;

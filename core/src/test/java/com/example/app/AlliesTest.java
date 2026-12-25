@@ -230,10 +230,10 @@ final class AlliesTest {
                 w.diplomacy.ally(b.team, c.team, 300);      // a fall ends an alliance
             }
             double before = Arrays.stream(b.heroKills).sum(), others = Arrays.stream(c.heroKills).sum();
-            boolean both = !b.dead && !c.dead && sameZone();
+            boolean both = !b.dead && !c.dead && together();
             app.steps(1);
             double more = Arrays.stream(b.heroKills).sum() - before;
-            if (both && !b.dead && !c.dead && sameZone()) {
+            if (both && !b.dead && !c.dead && together()) {
                 near("the same kills for both", more, Arrays.stream(c.heroKills).sum() - others, 1e-6);
                 shared += more;
             }
@@ -241,8 +241,24 @@ final class AlliesTest {
         isTrue("they hunt", shared >= 4);
     }
 
-    private boolean sameZone() {
-        return b.adv.zoneAt(b.x, b.y) == b.adv.zoneAt(c.x, c.y);
+    private boolean together() {
+        return w.allies.group(b.team).contains(c.team);
+    }
+
+    @Check("far from the player, a rival that stands on no zone's ground is in the zone it plays, and divides its kills there")
+    void onNoZone() {
+        c.x = b.x;
+        c.y = b.y;
+        w.player.setPosition(w.player.x + 60 * w.ts, w.player.y);
+        app.steps(1);
+        isTrue("both on paper", b.unit == null && c.unit == null);
+        w.diplomacy.ally(b.team, c.team, 300);
+        b.x = b.y = 2 * w.ts;      // the sea, at the corner of the map
+        same("on no zone", -1, b.adv.zoneAt(b.x, b.y));
+        isTrue("both play zone 1: together", b.zone == 0 && c.zone == 0 && together());
+        c.zone = 1;
+        c.x = c.y = 2 * w.ts;
+        isTrue("in two zones: not", !together());
     }
 
     /** The player and the first rival by the boss of zone 1; the rival beats it. */

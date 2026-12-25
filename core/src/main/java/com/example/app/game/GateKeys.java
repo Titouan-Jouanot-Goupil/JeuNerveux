@@ -116,8 +116,11 @@ public final class GateKeys {
         return false;
     }
 
-    /** That rival (null: the player) opens a gate with its key. */
+    /** That rival (null: the player) opens a gate with its key. Not once the run is over: it is saved, and the gate would stay open in the next cycle. */
     public void open(WorldInfo.Gate gate, BotShaman rival) {
+        if (w.ending) {
+            return;
+        }
         w.host.tileM.openGate(gate.id);
         SaveData save = SaveData.get();
         save.gateOpen[gate.id] = true;

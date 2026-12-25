@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.30.0, 2026-12-25)
+# Handoff: where JeuNerveux stands (after 5.30.1, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -15,6 +15,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   user asks.
 - **Later, an RPG:** the user: "this game will be an rpg in the future, keep this file". The design is in [FEATURE-RPG.md](FEATURE-RPG.md): builds, quests, a
   story over two cycles, several players. Nothing is built: start none of it unasked. The user's rules are marked [user] there, the AI's ideas [idea].
+- **5.30.1**: two bugs: a gate opened while the end of a run shows stayed open in the next cycle; a far rival on no zone's ground shared no kill.
 - **5.30.0**: #63, allies in the same zone keep only a part of their power each, 40% x (1 + average / greatest): 100 and 100 make 160, 100 and
   25 only 81. The user chose this formula, and the same rules for the rivals of Hard and Abomination.
 - **5.29.0**: #62, a boss or a mini boss gives the key of its gate, 1/n of it to each of n allies. Walk up to the gate with the whole key to open it, for

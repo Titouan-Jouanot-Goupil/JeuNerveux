@@ -31,10 +31,15 @@ public final class Allies {
         return w.diplomacy.allied(a, b) && zoneOf(a) >= 0 && zoneOf(a) == zoneOf(b);
     }
 
-    /** The zone a side's shaman stands in (-1: it fell, or it is on no zone). */
+    /** The zone a side's shaman stands in (-1: it fell, or it is on no zone). Far from the player, where its place is a rough one, the zone it plays. */
     private int zoneOf(int team) {
         double[] at = w.diplomacy.position(team);
-        return at == null ? -1 : w.bots.get(0).adv.zoneAt(at[0], at[1]);
+        if (at == null) {
+            return -1;
+        }
+        int zone = w.bots.get(0).adv.zoneAt(at[0], at[1]);
+        BotShaman b = w.botOfTeam(team);
+        return zone < 0 && b != null && b.unit == null ? b.zone : zone;
     }
 
     /** That side, then its allies in its zone. */

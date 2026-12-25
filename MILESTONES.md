@@ -108,6 +108,17 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M227 | v5.28.0 | Allies divide all a kill brings by their number (#60) | Done |
 | M228 | v5.29.0 | The keys of the gates (#62) | Done |
 | M229 | v5.30.0 | Allies keep a part of their power only (#63) | Done |
+| M230 | v5.30.1 | Two bugs of the keys and of the division far from the player | Done |
+
+## M230 — v5.30.1: two bugs of the keys and of the division
+
+Found while the game was tuned again: weaker guards made both show up in the tests.
+
+- A gate that a rival opened in the three seconds the end of a run shows, once the run was saved, stayed open in the next cycle. Nothing opens any more once the run is over.
+- Far from the player, a rival that stood on no zone's ground (some first appear there, and stay while they fight elites only: 1 of 30) shared no kill with its ally.
+  It counts in the zone it plays now.
+- Checked: CycleTest opens a gate during the end (0 of 10 dice before, 10 of 10 now); a new rule in AlliesTest (0 of 5 before, 30 of 30 now); `gradlew check`, 180 tests.
+  Three scenes of RivalTest set the guards' strength themselves, so that they no longer hang on how long a zone lasts.
 
 ## M229 — v5.30.0: allies keep a part of their power (#63)
 

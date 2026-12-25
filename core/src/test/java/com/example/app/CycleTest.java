@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
@@ -40,6 +41,8 @@ final class CycleTest {
         w.level = 70;
         save.cycleWon = dragonBeaten;
         w.endRun(dragonBeaten, "The end");
+        AdventureMode adventure = (AdventureMode) w.mode;
+        adventure.keys().open(adventure.info().gates.get(0), w.bots.get(1));     // a rival at a gate while the end shows
         app.steps(4 * 60);
         return HeadlessApp.adventure(save).world();
     }
@@ -123,6 +126,7 @@ final class CycleTest {
         same("level", 60, next.bots.get(0).level);
         isTrue("bosses", next.bots.get(0).bossBeaten[2]);
         isTrue("gate of zone 3 open", next.host.tileM.isGateOpen(2));
+        isTrue("gate of zone 1, opened once the run was over, shut", !next.host.tileM.isGateOpen(0));
         same("the player's half key", 0.5, save.keys[3]);
         same("the rival's half key", 0.5, next.bots.get(0).keys[3]);
     }
