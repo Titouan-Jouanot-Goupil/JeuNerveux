@@ -135,7 +135,7 @@ Two things must change with it, or the build breaks by itself:
   among those of zone 3.
 - The bot never chooses a class by itself, and rivals have none (step 2).
 
-**The two notes of 6.0.0**, on the user's two criteria (2026-12-25; the bot's games and 380 fights against one guard, 10 dice each; nobody had played it by hand):
+**The two notes of 6.0.0**, on the user's two criteria (2026-12-25; the bot's games and 760 test fights against one guard, 10 for each case; nobody had played it by hand):
 
 | Criterion | Note | Why |
 |---|---|---|
