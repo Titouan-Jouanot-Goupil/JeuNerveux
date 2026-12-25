@@ -42,6 +42,10 @@ Missing, most important first [idea]:
 - [user] A build greatly improves the species of one family: a warrior the melee ones, a ranged build the ranged ones, and so on.
 - [user] Constraint: the player farms those species, and the gear, to make the build.
 - [user] Every build must have a chance to be enjoyable.
+- [user, 2026-12-25] The game is enjoyable if "its challenging but not too hard" and if "different classes gives really different gameplay but same odd of winning as long as we
+  play well our class".
+- [user, 2026-12-25] "The gear defines our class, we dont choose our class with a switch. This may become true later in the plan." So 6.0.0's choice at the camp hut is for now
+  only; it replaces points 4 and 5 of the ideas below. How and when: PLAN-RPG.md, step 2.
 - [user, question] Should the families be evenly spread? Answer [idea]: no, but **each build needs one good species to farm in every
   zone**.
 

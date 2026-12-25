@@ -42,6 +42,8 @@ Each step ends with a game that can be played and kept if the work stops there. 
 - **The saves of the finished game are never touched** [idea]: the RPG keeps its own in another folder, so both games live side by side. This is the very first change.
 - **The rivals stay**, and so does the race to the dragon [user].
 - **Written for "a shaman", never for "the player"**: rivals can then use builds, and several players become possible (step 8).
+- **What makes this game enjoyable** [user, 2026-12-25], and what each version gets a note for: it is "challenging but not too hard", and "different classes gives really different
+  gameplay but same odd of winning as long as we play well our class".
 - **Texts, quests and charms live in files** that can be changed without touching the code, as the creatures do today.
 - Every new rule has its test, every step its milestone, and the pace is measured with whole games before the user is asked to play.
 
@@ -68,6 +70,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 The heart of it, so it comes first. A build is your shaman's **class**; its **family** is the species of that class.
 
 - Chosen at a camp hut (with the Trainer from 6.1.0 on), changed there for essence, kept after a death. Shown on the hero panel and beside the shaman's level.
+  **This switch is for now only:** later the gear defines the class (step 2) [user].
 - The Warrior leads melee species and chargers, the Hunter ranged ones. Heroes count too.
 - **A class changes the way of fighting, and gives a bonus** [user]: one for being of the class, one for having creatures of the same class. The bonuses and
   their numbers below are first guesses [idea], to be measured:
@@ -122,6 +125,8 @@ Two things must change with it, or the build breaks by itself:
 | Warrior | 8 | 42 | 99 | 15% sooner |
 | Hunter | 8 | 40 | 100 | 13% sooner |
 
+- **The Hunter's 100 minutes are not those of a true Hunter.** Looked at again: the bot had 4 shooters or more in only 36% of its great fights, and ended zone 2 with stags and
+  spiders. A trained archer at level 8 is still about 5 times weaker than a stag, so the stags take the archers' places in a full army.
 - **An army of one family is the best for its class, and a mixed one still wins.** Tried against the Rat King and three guards of zone 2, 8 to 12 fights each. Only a
   Warrior's half army of untrained archers loses, to the Goblin Chief, as it does without a class.
 - **A Hunter's full army** lets a shooter go only for a creature 5 times stronger: a mole is 4.2 times a squirrel, and would push them out before they are trained.
@@ -129,6 +134,26 @@ Two things must change with it, or the build breaks by itself:
 - **Zone 3 has no shooter** but its boss, the Bog Hydra, and zone 1 only the squirrel. A Hunter's training stops in zone 3. To settle before step 2: new species, or shooters
   among those of zone 3.
 - The bot never chooses a class by itself, and rivals have none (step 2).
+
+**The two notes of 6.0.0**, on the user's two criteria (2026-12-25; the bot's games and 380 fights against one guard, 10 dice each; nobody had played it by hand):
+
+| Criterion | Note | Why |
+|---|---|---|
+| Challenging, not too hard | 12/20 | Never blocked, and few deaths: one in three games in zone 1, one to three a game in zone 2. But a fight is won or lost before it starts: 3 moles never beat the Rat King, 4 always do; 5 stags beat the Alpha Fox 3 times in 10, 7 always. The winner keeps about 90% of the army |
+| Classes that play differently, with the same odds | 10/20 | The fights look different: a Warrior never falls but is slower, a Hunter is quicker and falls when caught. But the player's hands do the same thing with both, and the odds are only equal at times |
+
+The odds with an army of the class, against zone 2's guards:
+
+| Level | Warrior | Hunter |
+|---|---|---|
+| 6, Thorn Wolf | 0%, with foxes | 30% standing still, 100% walking away |
+| 8, Alpha Fox | 90 to 100%, with stags | 0 to 10% |
+| 9, Alpha Fox, 9 creatures | 100% whatever the shaman does | 20% standing still, 100% walking away |
+
+- **Playing well counts for a Hunter in zone 2, and for a Warrior never.** With 3 or 4 squirrels it is even the reverse: walking away from the Rat King loses a fight won by standing
+  still, since shooters only fire on the way back from 8 of them on.
+- To raise both notes [idea]: training that follows the strongest species of the level, so that archers keep their places; shooting on the way back from 4 shooters on; one thing to
+  do by hand for each class; attacks of the bosses that can be dodged, so that a weaker army played well can win and a stronger one played badly can lose.
 
 ### 6.1.0: a village
 
@@ -194,6 +219,40 @@ Then four questions:
 Go on, change step 1, or stop: `Incremental` is still there.
 
 ## Step 2: the four builds
+
+### Your gear is your class
+
+[user, 2026-12-25] "The gear defines our class, we dont choose our class with a switch", at a later step than 6.0.0. It is put here [idea], since the four builds need their
+own gear in every zone and the prices are tuned again anyway.
+
+**It grows with the zones** [user, 2026-12-25]: "early gear gives little bonuses for specific classes and later gear gives powers that enhance the class even more". For example,
+the zones and the powers being [idea]:
+
+| Gear of | What it gives | A Warrior's | A Hunter's |
+|---|---|---|---|
+| Zones 1 to 3 | A little bonus for one class | Vest: close fighters take a little less damage | Bow staff: shooters attack a little faster |
+| Zones 4 to 6 | A first power | War Cry also makes every foe near turn on your army | Spirit Bolt becomes a rain of arrows where the army aims |
+| Zones 7 to 9 | A second one, made for 8 creatures of the class | A charger's dash throws down all those around, not one | Arrows that go through go on to a third foe |
+| Zone 10 | The one that ends the class's way of fighting | Your line cannot be thrown down or pushed | The army shoots at full speed while you dash |
+
+- So the bonuses that 6.0.0 gives for being of a class, and for 4 and 8 creatures, move little by little onto the gear. A powerful piece is worth going to look for.
+- **A power changes what you do, not only a number**: that is also what makes the classes play differently, one of the user's two criteria.
+- Both sides of a zone's gear are measured against each other: the same odds with either, played well.
+
+How the class follows from it, all [idea]:
+
+- **The staff you hold makes you a Warrior, a Hunter, a Sky caller or a Witch; the armor of the same class makes it stronger.** Heavy armor for the Warrior, a bow
+  staff for the Hunter. With an armor of another class you keep the class of the staff, without that extra.
+- Each zone's merchants sell one staff and one armor for each class, where they sell one of each today. The names and pictures change, the ladder of strength stays.
+- **To change class you change gear**, at a camp hut. The essence price and the choice in the class menu (C) go away; the menu then only says what your gear gives.
+- **No gear, no class:** a new game starts without one. The Trainer lends a first staff of each (quest 2 of step 1), so that both are tried before gold is spent.
+- A Hunter's training is kept when another staff is taken, and counts again with a bow staff.
+- Rivals buy the gear of the class that suits their personality, so their class can be seen on them.
+
+To settle before it is built: is the class in the staff alone, or in the two pieces together? Are the pieces you no longer wear kept, with their levels, so that changing back
+costs nothing? Does each class need armor in all ten zones at once, or zones 1 and 2 first?
+
+### The builds
 
 - **The Sky caller** (flyers: fast, hit and run) and **the Witch** (poison, blasts, healers, splitters, summoners: wins by effects), each with its own bonuses.
 - **One good species to farm per build and per zone.** New species where there is none: ranged in zone 3; flyers in zone 8, where only an old bat lives. The
@@ -288,6 +347,8 @@ having foes of the same class". Understood as creatures of the same class in you
 2. **Do the quests wait for you?** *Yes, a quest never runs out, even when a rival is ahead.* Or some can be lost to a rival, which makes the race felt.
 
 The names of the people, the quests' texts and the eight charms are shown to the user before they are written into the game.
+
+**Before step 2**: how the gear defines the class (see "Your gear is your class").
 
 **Before step 5**, a contradiction to clear up: FEATURE-RPG.md says broken ground comes back after a little while; issue #64 says the whole world can be destroyed. [idea] Both:
 ground hit once heals, ground hit again while broken stays destroyed until the cycle ends.

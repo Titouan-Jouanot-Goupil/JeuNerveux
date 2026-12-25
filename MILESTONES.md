@@ -141,6 +141,7 @@ Checked:
 - **Nothing changes without a class:** six seeded games play step for step as in 5.31.3 (`same.sh`, 675 checksums).
 - **The pace**, 28 whole games of F12's bot up to the Alpha Fox (`player.sh`, with `CLASS` and `LAST`): 116 minutes without a class, 99 as a Warrior, 100 as a Hunter, give or take 3 to 7.
   With 2% less damage for each creature, the Warrior took 92: it is 1.5% now. Every game went past both bosses.
+  The Hunter's time says little of a true Hunter: the bot led 4 shooters or more in 36% of its great fights only (PLAN-RPG.md, "The two notes of 6.0.0").
 - **Armies:** against the Rat King and three guards of zone 2, an army of one family is the best for its class, and a mixed one wins wherever it would without a class.
 - 24 new rule tests, each seen to fail when its rule is broken (44 faults planted). `gradlew check`.
 - Pictures of the class menu, the HUD, the hero panel, the bestiary and thrown-down creatures looked at.
