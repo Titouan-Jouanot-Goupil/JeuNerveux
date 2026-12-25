@@ -368,18 +368,25 @@ shaman died long ago, and you find what they left.
 
 | In a new cycle | |
 |---|---|
-| Kept, as the legacy | Powers and gear [user], so the class too, since the gear makes it. Gold [user]. **One hero, the strongest you have earned** [user] |
+| Kept, as the legacy | Powers and gear [user], so the class too, since the gear makes it. Gold [user]. **One hero, the strongest you have earned, as your pet** [user] |
 | Starts again | The level, at 1 [user]. Camp upgrades, essence and the other heroes [user], all kept today. As today: the army, the keys, the gates, the waystones, the bosses, the rivals |
 | New, and stronger | A corrupted version of each species, power and piece of gear [user] |
 
-**The old shaman's companion** [user, 2026-12-25]: "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes."
+**The pet** [user, 2026-12-25]: "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes." Then: "The pet is a
+real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and phenix is autorized".
 
 - Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss: the Ember Dragon for who beat it three
   times. A reason to fight it again before the cycle ends.
-- Strongest with its level counted [idea]. It keeps that level and takes one of the five places [idea].
-- **It must not be left behind** [idea]: heroes grow with the kills of their species, and the old species are gone. So the kills of its corrupted version count for it, and at the third it becomes
-  the corrupted one itself.
-- To settle: may the phoenix be that companion, when the dark phoenix is the great enemy of this world? And an Ember Dragon, when you come to free the pure dragon?
+- **Always with you**, beside the five heroes and outside the army's limit [user]. When it falls it comes back after 30 seconds, as a hero does [idea].
+- **It grows with your level, not with kills** [user]. So it is never left behind, whatever the species: its strength follows the strongest species met at your level, as a Hunter's training does
+  already [idea]. The species then gives its look and its way of fighting: the dragon's breath, the phoenix's rebirth, a wolf's charge.
+- **It has gear of its own, for strength and for health** [user]: for example claws and a harness [idea], sold by the merchant birds, with levels bought at a camp hut, as your staff and armor. A good
+  use for the gold you kept.
+- **The Ember Dragon and the phoenix are allowed** [user]. The last phoenix that is not dark, or a dragon raised by the old shaman, beside you in this world: the story should say a word about
+  it [idea].
+- The strongest is the one of the highest species, its hero level breaking a tie [idea]: that level no longer counts afterwards, since the pet follows yours.
+- Rivals have none, since they start without a legacy: to be measured with the rest of what puts you ahead.
+- To settle: at a third cycle, does the same pet stay, or does the strongest hero of the second take its place? Is there no pet at all in the first cycle (understood: none, it comes from the legacy)?
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
 

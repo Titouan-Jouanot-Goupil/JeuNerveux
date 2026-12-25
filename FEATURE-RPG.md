@@ -207,6 +207,8 @@ Rivals changing sides could be the heart of the story: personalities and allianc
   corrupted version (power, gear, ... ) that are stronger. The level is reset because your a new player without expérience, you only have a legacy." Worked out in PLAN-RPG.md, step 7,
   "The legacy".
 - [user, 2026-12-25] "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes."
+- [user, 2026-12-25] "The pet is a real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and
+  phenix is autorized".
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.
