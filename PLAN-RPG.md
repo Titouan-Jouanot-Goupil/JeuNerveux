@@ -261,7 +261,7 @@ table is [idea]:
 | Rat King | Your class's first power: **you choose one of the two**, and try it in zone 2 |
 | Alpha Fox | The other one. From here on there is a choice to make at the camp hut |
 | Zones 3 to 9 | A known power gets stronger, or a new one is learnt: to be written with the four builds |
-| Ember Dragon | Its great power (step 5), as already decided |
+| Ember Dragon | The great power, for one shaman only (step 5) |
 
 How it works, all [idea]:
 
@@ -339,14 +339,29 @@ other); for each personality, the better world it hopes for (see "The name, and 
 
 ## Step 5: the great powers
 
-- Who beats the Ember Dragon takes its power: storms, beams of light, meteorites. **The ground truly breaks** [user].
-- The phoenix gives a similar one, with its own look.
+**There are two, and only one of each** [user, 2026-12-25]: "There is two great powers : the dragons one and the phenix one. The phenix one is awaken only when the dragon one is taken. There is only one
+great power from the dragon and one great power from the phenix. You earn the great power by Killing the dragon or the phenix. The phenix one cant destroy the world but is able to kill the shaman that has
+the great power of th3 dragon."
+
+| | The dragon's | The phoenix's |
+|---|---|---|
+| Earned by | Killing the Ember Dragon | Killing the phoenix, **once the dragon's is taken** |
+| Holders | One shaman on the whole island | One shaman on the whole island |
+| Can destroy the world | Yes | **No** |
+| What it is for | Storms, beams of light, meteorites; the ground truly breaks [user] | **It can kill the shaman who holds the dragon's** |
+| Look [idea] | Storm and light | Fire, wings, one rebirth |
+
+- **So each one is the answer to the other.** You take the dragon's: the phoenix wakes, and the cult hunts it to kill you. The cult takes it: the phoenix is your last chance (step 6).
+- Understood: nothing but the phoenix's power can kill who holds the dragon's. A phoenix killed before that moment gives what it gives today, no power, and comes back.
+- The dragon and the phoenix still come back after 5 minutes, for their heroes, but give no second power [idea].
+- Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user]. To settle: when it is you who are killed,
+  do you lose only the power, and can the cult then destroy the world with nothing left to stop it?
 - With the dragon's or the phoenix's power, a member of the cult killed is beaten for good [user]; the class's powers, learnt from the other bosses, do not do that. The screen counts those left, the last one has its scene.
-- The cult answers: a last stand in zone 10, shields to break first [idea]. Otherwise the end is a formality.
+- The cult has a real answer now: the phoenix's power. So the end is no formality: beat its members before one of them kills the phoenix, or kill the phoenix first yourself [idea].
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
-- **The gods punish it** [user, 2026-12-25]: "The great power is sealed if you become evil and destroys the world. Its like a punishment from the gods". So the price comes in the next cycle: see
-  "The legacy", step 7.
+- **It burns who does it** [user, 2026-12-25]: "There is no gods : the great power burnt with you when you became evil and is sealed in the old body of the old shaman." So the price comes in the next
+  cycle: see "The legacy", step 7.
 - It must be a choice, never an accident [idea]: before the last ground falls, the game asks once, and says it cannot be undone.
 - Tried first on a save where the dragon has just fallen: is it beautiful, does it hold 60 pictures a second, on the slow computer setting too?
 
@@ -361,7 +376,7 @@ other); for each personality, the better world it hopes for (see "The name, and 
 ## Step 7: the corrupted world
 
 - Reached when zone 1 falls, **or when the players destroyed the world themselves** (#64), or from the menu after a victory ("What if the shadow had won?").
-- The story, with the twist of #64 [user]: it was centuries ago. The old shaman died of old age; you are someone new, who wants to restore the world the ancient
+- The story, with the twist of #64 [user]: it was centuries ago. The old shaman died of old age, **or burnt with the great power if they destroyed the world** [user, 2026-12-25]; you are someone new, who wants to restore the world the ancient
   players destroyed.
 - The ruins tell who did it [idea]: the Cult of the Shadow, or the Dark Cult. In the second case the new shaman slowly learns what the player already knows: it
   was them.
@@ -403,11 +418,10 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
-- **The great power is sealed if you destroyed the world** [user]: the gods' punishment. The powers of the class, the gear, the gold and the pet stay. How it could show, all [idea]:
-  - The new shaman finds the power among what the old one left, chained and dark, and cannot use it. The ruins say why, little by little: it is one more sign that it was them.
-  - Sealed, not lost: the pure dragon breaks the seal when it wakes, as a pardon, and the power serves in the last fight.
-- To settle: **the great power when the cult destroyed the world, not you.** You are not evil then, so nothing seals it. Kept [idea], but as strong as your level, like the pet, or the new cycle is over
-  before it starts. It would not finish the cult too early: in the next cycles it is beaten only when the pure dragon wakes [user].
+- **No great power is part of the legacy.** If you destroyed the world, the dragon's burnt with you and is sealed in the old shaman's body [user]. If the cult did, it held the dragon's, and the phoenix's
+  went back to the phoenix, which turned dark (understood from the user's rules).
+- To settle: **can the power be taken out of that body?** Proposal [idea]: yes, but not to use it. The ritual gives it back to the pure dragon, and that is what wakes it. The new shaman repairs what the
+  old one did, and the body, found in the ruins, tells who destroyed the world.
 - **You start with what the first cycle ended on**: two powers at once, combined. The first cycle teaches how to play the class, the second begins there.
 - **How much stronger the corrupted species must be** [idea]: enough that the old zone 10 gear is worth good gear of the first corrupted zone, not more. The corrupted zone 1 then comes after
   the old zone 10, as one more step of the same ladder, and a level 1 shaman's health must follow.
