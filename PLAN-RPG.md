@@ -355,7 +355,8 @@ the great power of th3 dragon."
 - Understood: nothing but the phoenix's power can kill who holds the dragon's. A phoenix killed before that moment gives what it gives today, no power, and comes back.
 - The dragon and the phoenix still come back after 5 minutes, for their heroes, but give no second power [idea].
 - Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user]. To settle: when it is you who are killed,
-  do you lose only the power, and can the cult then destroy the world with nothing left to stop it?
+  do you lose only the power, and can the cult then destroy the world with nothing left to stop it? Proposal [idea]: the phoenix's power is spent when it kills the holder; the phoenix is reborn, and you
+  can hunt it in your turn.
 - With the dragon's or the phoenix's power, a member of the cult killed is beaten for good [user]; the class's powers, learnt from the other bosses, do not do that. The screen counts those left, the last one has its scene.
 - The cult has a real answer now: the phoenix's power. So the end is no formality: beat its members before one of them kills the phoenix, or kill the phoenix first yourself [idea].
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
@@ -372,6 +373,7 @@ the great power of th3 dragon."
 - **A cheap test before anything else**: a save where the cult has just killed the dragon, one zone that falls. Tense or stressful? If stressful, it is changed
   before the rest is built.
 - Fallen zones become shadow lands: dangerous, still worth farming.
+- When zone 1 falls, the cult burns with the great power, as you would [user]: the next cycle has to find it (step 7, "Waking the pure dragon").
 
 ## Step 7: the corrupted world
 
@@ -418,10 +420,8 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
-- **No great power is part of the legacy.** If you destroyed the world, the dragon's burnt with you and is sealed in the old shaman's body [user]. If the cult did, it held the dragon's, and the phoenix's
-  went back to the phoenix, which turned dark (understood from the user's rules).
-- To settle: **can the power be taken out of that body?** Proposal [idea]: yes, but not to use it. The ritual gives it back to the pure dragon, and that is what wakes it. The new shaman repairs what the
-  old one did, and the body, found in the ruins, tells who destroyed the world.
+- **No great power is part of the legacy.** Who destroys the world burns with the dragon's, you or the cult, and it stays sealed in what is left of them: see "Waking the pure dragon" below. The
+  phoenix's went back to the phoenix, which turned dark (understood from the user's rules).
 - **You start with what the first cycle ended on**: two powers at once, combined. The first cycle teaches how to play the class, the second begins there.
 - **How much stronger the corrupted species must be** [idea]: enough that the old zone 10 gear is worth good gear of the first corrupted zone, not more. The corrupted zone 1 then comes after
   the old zone 10, as one more step of the same ladder, and a level 1 shaman's health must follow.
@@ -439,6 +439,21 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 
 - **Corrupted gear** [idea] is found in the corrupted zones and holds two powers from the first piece on, so that taking a better one never costs you a power.
 - The rivals start again without a legacy, as decided: the cult forgot its past power. The player is then ahead at the start: to be measured, so that the race stays a race.
+
+### Waking the pure dragon
+
+[user, 2026-12-25] "You give it back to the pure dragon, and that this is what wakes it for a new cycle from evil ending. In a new cycle from a lose ending you have to take the sealed great power from the
+burnt cult of the shadow."
+
+| How the world ended | Where the dragon's power is sealed | What you do |
+|---|---|---|
+| **Evil ending**: you destroyed it | In the old shaman's body | Find it, and give the power back to the pure dragon: it wakes |
+| **Lose ending**: the cult did | In the burnt cult of the shadow | Take it from them, then give it back as well (understood) |
+
+- The rest of the end stays: the disturbances cleared, the dark phoenix killed, then the ritual. **Giving the power back is the ritual**, defended against the cult [idea].
+- You carry the power but never use it [idea]: this shaman repairs, where the old one took.
+- What is found tells the story [idea]: your own body, in the armor you wear as a legacy, or the cult's, still around the place of their last ritual.
+- To settle: does the cult of this cycle, which forgot its past power, look for it too? It would give the second race its goal: who reaches the burnt body first.
 
 ### The world
 

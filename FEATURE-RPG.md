@@ -215,6 +215,8 @@ Rivals changing sides could be the heart of the story: personalities and allianc
   you when you became evil and is sealed in the old body of the old shaman. There is two great powers : the dragons one and the phenix one. The phenix one is awaken only when the dragon one is
   taken. There is only one great power from the dragon and one great power from the phenix. You earn the great power by Killing the dragon or the phenix. The phenix one cant destroy the world but is
   able to kill the shaman that has the great power of th3 dragon." Worked out in PLAN-RPG.md, step 5.
+- [user, 2026-12-25] "You give it back to the pure dragon, and that this is what wakes it for a new cycle from evil ending. In a new cycle from a lose ending you have to take the sealed great
+  power from the burnt cult of the shadow." Worked out in PLAN-RPG.md, step 7, "Waking the pure dragon".
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.
