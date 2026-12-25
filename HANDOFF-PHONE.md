@@ -34,6 +34,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   plays, then says go on, change or stop.
 - **6.5.0**: what the user found while playing 6.4: V follows the next quest, talks told one story at a time with three answers at most, larger letters with the important words in color, a steady rabbit,
   the ally who hurt a creature most tames it, G leaves the wild alone, a fence and guards, and everybody can be brought down (back in the morning; K attacks the village). Walls wait for the first city, step 3.
+- **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.

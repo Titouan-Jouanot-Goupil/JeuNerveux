@@ -79,6 +79,17 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 & "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.5.0.jar
 ```
 
+### Recording the game with Outplayed
+
+Outplayed (Overwolf) starts by itself only for the games on Overwolf's own list. This one is not on it, and Overwolf leaves alone a Java program it cannot name. Its **Screen recorder** records any game:
+
+1. Start the game and press **F11**: fullscreen, so that the desktop is not in the picture.
+2. Press **Ctrl+F4**, Outplayed's key to start and stop a recording (its default; Outplayed, Settings, Hotkeys), or use "Screen recorder" in its window.
+3. Press it again to stop. The video is in Outplayed with the others.
+
+It records the whole screen and its sound, notifications too. Ctrl+F4 does nothing in the game; Outplayed's Ctrl+F11 and Ctrl+L, for games it knows,
+would also do what F11 and L do here. If the picture stays black in fullscreen, record in a window. Not tried yet with a real recording.
+
 ### Launch options
 
 Java system properties, before `-jar`; with Gradle they are forwarded: `.\gradlew.bat run "-Djn.god=true"`. All but the first
