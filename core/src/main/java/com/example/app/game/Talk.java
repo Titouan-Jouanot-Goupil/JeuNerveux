@@ -69,7 +69,7 @@ public final class Talk {
         for (int i = 1; i <= 9 && answers.size() < ANSWERS; i++) {
             Line line = Story.has(key(at + "." + i)) ? Line.read(Story.text(key(at + "." + i))) : null;
             if (line != null && teller.hold(line.conditions)) {
-                answers.add(new Answer(teller.fill(line.text), line.does.stream().allMatch(teller::may), line));
+                answers.add(new Answer(teller.fill(line.text), line.does.stream().allMatch(teller.deeds::may), line));
             }
         }
     }
@@ -89,7 +89,7 @@ public final class Talk {
         }
         Line line = answers.get(i).line;
         System.out.printf("[TALK] %s, %s: %s%n", who.id(), at, answers.get(i).text);
-        line.does.forEach(teller::does);
+        line.does.forEach(teller.deeds::does);
         if (line.next.isEmpty()) {
             return false;
         }
@@ -124,7 +124,7 @@ public final class Talk {
             wrong.add(key + ": nothing is said under " + next);
         }
         line.conditions.stream().filter(c -> !teller.knowsCondition(c)).forEach(c -> wrong.add(key + ": unknown condition " + c));
-        line.does.stream().filter(d -> !teller.knowsDeed(d)).forEach(d -> wrong.add(key + ": unknown deed " + d));
+        line.does.stream().filter(d -> !teller.deeds.knows(d)).forEach(d -> wrong.add(key + ": unknown deed " + d));
         return wrong;
     }
 

@@ -139,7 +139,7 @@ final class VillageTest {
 
     @Check("each line of the talks can be followed: what it leads to, asks and does is there, and everyone has a name, something to do and to say")
     void lines() {
-        same("wrong lines", List.of(), mode.wrongTalks());
+        same("wrong lines", List.of(), mode.wrongLines());
         for (Person p : Person.values()) {
             isTrue(p + " named", Story.has("person." + p.id() + ".name") && Story.has("person." + p.id() + ".role"));
             Talk talk = mode.talkTo(p);

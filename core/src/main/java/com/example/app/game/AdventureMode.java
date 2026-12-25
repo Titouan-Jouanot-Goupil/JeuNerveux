@@ -72,6 +72,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private GateKeys keys;
     private Guards guards;
     private Village village;
+    private Quests quests;
 
     /** Debug: -Djn.class=HUNTER, the class of a shaman who has none yet. */
     private static final ShamanClass DEBUG_CLASS = ShamanClass.named(System.getProperty("jn.class", ""));
@@ -132,12 +133,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         refreshHuts();
         village = new Village(this, info.startCol, info.startRow);
-        List<String> wrong = wrongTalks();
-        wrong.forEach(line -> System.out.println("[STORY] " + line));
-        if (!wrong.isEmpty()) {
-            bannerAfter("A line of " + Story.FILE + " is not right", wrong.get(0), 8);
-        }
         spawner = new OpenWorldSpawner(w, info, this);
+        quests = new Quests(this);
+        tellWrongLines();
         guards = new Guards(w, this, spawner);
         guards.startTimers(save, run);
         bossCall = new BossCall(w, this, info, spawner);
@@ -444,9 +442,24 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return village == null ? null : village.trial();
     }
 
-    /** The lines of the story's file nobody can follow: whoever changed it is told when the island opens. */
-    public List<String> wrongTalks() {
-        return Talk.wrong(new Teller(this));
+    public Quests quests() {
+        return quests;
+    }
+
+    /** The lines of the story's file nobody can follow. */
+    public List<String> wrongLines() {
+        List<String> wrong = new ArrayList<>(Talk.wrong(new Teller(this)));
+        wrong.addAll(Quests.wrong());
+        return wrong;
+    }
+
+    /** Whoever changed the file is told when the island opens. */
+    private void tellWrongLines() {
+        List<String> wrong = wrongLines();
+        wrong.forEach(line -> System.out.println("[STORY] " + line));
+        if (!wrong.isEmpty()) {
+            bannerAfter("A line of " + Story.FILE + " is not right", wrong.get(0), 8);
+        }
     }
 
     /** The shaman speaks to one of the village. */
@@ -619,6 +632,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner(bot.name + " felled the Ashborn Phoenix", PHOENIX_RISES, 4);
             return;
         }
+        quests.riddle.beatenBy(bot, victim.type);
         if (!onSpotEliteKilled(victim, bot.name)) {
             guards.onKilled(victim, bot.team);
         }
@@ -753,7 +767,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /** A walkable tile of zone z at least minR tiles from (col, row), the closest found, or null. */
-    private int[] walkableNear(int col, int row, int z, int minR) {
+    int[] walkableNear(int col, int row, int z, int minR) {
         var tm = w.host.tileM;
         for (int r = minR; r <= minR + 20; r++) {
             for (int dy = -r; dy <= r; dy++) {
@@ -1192,6 +1206,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         village.update(dt);
+        quests.update(dt);
         bossCall.update(dt);
         spawner.update(dt);
         keys.update();
@@ -1230,6 +1245,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner("The Ashborn Phoenix falls", PHOENIX_RISES, 2.5);
             return;
         }
+        quests.riddle.beaten(victim.type);
         if (!onSpotEliteKilled(victim, "the player")) {
             guards.onKilled(victim, Unit.TEAM_PLAYER);
         }

@@ -14,6 +14,7 @@ played on the same computer, each with its own saves.
   Survival (waves in an arena, high score).
 - **Up to five rival shamans** share each Adventure and play by your rules, each with its own personality: ally, hire or fight them.
 - **A village** at the start: an Elder, a Trainer who lends an army to try a class, a Smith, and people who remember you.
+- **Quests and a journal**: friends to bring, a riddle to solve before the rivals, a lost rabbit.
 - **Merchant birds** move with the seasons and sell armor, staffs and the feathers that let you fly over the sea.
 
 ## Technologies
@@ -66,7 +67,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.2.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.3.0.jar
 ```
 
 ### Test
@@ -113,7 +114,7 @@ Keys can be changed in **Controls** (title screen or pause menu).
 | 4, 5, 6 | Healing Draught, Taming Bell, Calming Incense |
 | E or F, T | Trade with merchants, talk to a rival or to the village |
 | H, C, U, L | Heroes, class, camp upgrades, rivals' leaderboard (at a camp hut) |
-| B, M | Bestiary, map (mouse wheel to zoom) |
+| B, J, M | Bestiary, journal of your quests, map (mouse wheel to zoom) |
 | R | Your army attacks rivals or ignores them |
 | Esc or P, N, F11 | Pause, music, fullscreen |
 

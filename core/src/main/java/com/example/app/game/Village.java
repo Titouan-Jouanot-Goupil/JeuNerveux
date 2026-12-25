@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.core.Rgb;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -9,6 +11,8 @@ import java.util.List;
  */
 public final class Village {
 
+    /** The colour of what a friend of the village says. */
+    static final Rgb KIND = Rgb.of(190, 240, 170);
     /** A shaman talks to one of its people within this many tiles. */
     static final double TALK_TILES = 2.8;
     /** How far a place is looked for around the one wanted (tiles). */
@@ -25,11 +29,9 @@ public final class Village {
     private final AdventureMode mode;
     public final List<Villager> people = new ArrayList<>();
     public final List<Place> places = new ArrayList<>();
-    /** One that lives in the pen, at its feet (pixels): seen, and nothing else. */
+    /** One that lives in the village, at its feet (pixels): seen, and nothing else. */
     record Pet(AnimalType type, double x, double y) {
     }
-
-    final List<Pet> pets = new ArrayList<>();
     /** What the Trainer lends, while a fight of theirs lasts; null else. */
     private Trial trial;
 
@@ -39,9 +41,6 @@ public final class Village {
             double[] at = openGround(startCol + b.dx, startRow + b.dy);
             if (at != null) {
                 places.add(new Place(b, at[0], at[1]));
-                if (b == Building.PEN) {
-                    fillPen(at[0], at[1]);
-                }
             }
         }
         for (Person p : Person.values()) {
@@ -71,11 +70,24 @@ public final class Village {
         return best;
     }
 
-    private void fillPen(double x, double y) {
-        AnimalType[] kept = {AnimalType.byId("rabbit"), AnimalType.byId("hedgehog")};
-        for (int i = 0; i < kept.length; i++) {
-            pets.add(new Pet(kept[i], x + (i - 0.6) * 1.1 * mode.w.ts, y - (0.45 + 0.1 * i) * mode.w.ts));
+    Place place(Building b) {
+        return places.stream().filter(p -> p.what == b).findFirst().orElse(null);
+    }
+
+    /** Who lives there now: in the pen, the rabbit but while it is away; beside the straw man, the beast given to the Trainer. */
+    List<Pet> pets() {
+        List<Pet> pets = new ArrayList<>();
+        Place pen = place(Building.PEN), straw = place(Building.DUMMY);
+        if (pen != null && !mode.quests().pet.isAway()) {
+            pets.add(new Pet(LostPet.TYPE, pen.x - 0.7 * mode.w.ts, pen.y - 0.45 * mode.w.ts));
         }
+        if (pen != null) {
+            pets.add(new Pet(AnimalType.byId("hedgehog"), pen.x + 0.45 * mode.w.ts, pen.y - 0.55 * mode.w.ts));
+        }
+        if (straw != null && SaveData.get().remembered.contains("gave_hive")) {
+            pets.add(new Pet(AnimalType.byId("hive_mother"), straw.x + 1.8 * mode.w.ts, straw.y + 0.6 * mode.w.ts));
+        }
+        return pets;
     }
 
     public Villager of(Person p) {

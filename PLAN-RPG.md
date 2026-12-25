@@ -2,7 +2,7 @@
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
 This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, 6.0.1 and 6.0.2, the phoenix
-that is reborn at once and easier to beat, 6.1.0, the first powers, and 6.2.0, the village.
+that is reborn at once and easier to beat, 6.1.0, the first powers, 6.2.0, the village, and 6.3.0, the journal and the first quests.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -65,7 +65,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.0.2, **built** | The wild phoenix is a third as strong | The same, with a late army |
 | 6.1.0, **built** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
 | 6.2.0, **built** | The village and its four people | Talking, trying a class with the Trainer |
-| 6.3.0 | The journal, quests 1 to 4 | Zone 1 as an RPG |
+| 6.3.0, **built** | The journal, quests 1 to 4, and the lost rabbit | Zone 1 as an RPG |
 | 6.4.0 | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
 
 ### 6.0.0: Warrior and Hunter
@@ -229,6 +229,13 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 - The stranger says what the cult hopes: once destroyed, the world would come back peaceful. The player hears the idea here first, long before they could do it [idea].
 - **On Abomination there is no offer**: the stranger attacks, and quest 6 is that fight. No truce there [user].
 - In a game without rivals, the stranger is only a visitor, and does not race.
+
+**As 6.3.0 was built:**
+
+- Quests 1 to 4 as in the table, and a fifth for the Keeper: the rabbit Button ran away [user, "finding a lost creature"]. All names and texts are proposals, in `story.properties` [idea].
+- Quest 2 is the Trainer's two fights of 6.2.0, with a reward: staff, armor or 200 gold.
+- Quest 3 can be lost from 12 minutes of play after it is accepted [idea]: time enough to look at the three altars and beat one elite, not to forget it.
+- A quest in progress goes on in the next cycle, and one that is done stays done: the village has no second set of quests yet.
 
 ### What is not in it
 

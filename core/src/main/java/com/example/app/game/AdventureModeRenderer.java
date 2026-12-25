@@ -25,6 +25,7 @@ public final class AdventureModeRenderer {
             }
         }
         VillageRenderer.drawGround(self.village(), self.w, g2, camX, camY);
+        VillageRenderer.drawLostPet(self.quests().pet, self.w, g2, camX, camY);
         MerchantsRenderer.drawGround(self.merchants, g2, camX, camY);
         PhoenixRenderer.drawGround(self.phoenix, g2, camX, camY);
     }

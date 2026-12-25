@@ -271,6 +271,22 @@ Around the first camp hut, where no pack comes (`Village`, `Person`, `Building`)
 - **The Trainer's fight** (`Trial`): 5 Moles against 5 for a Warrior, 6 Squirrels (trained to level 5) against 6 Moles for a Hunter, with the class's first power, and a zone 1 staff of level 5 for who has none.
   The foes come after 2.5 s. It ends when they are beaten, when the shaman would fall, 14 tiles away from the Trainer, or when anybody else strikes. It brings nothing, and costs nothing.
 
+### Quests
+
+Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall and in the next cycle. J opens the journal.
+
+| Quest | From | Asks | Brings |
+|---|---|---|---|
+| Three friends | Elder | 3 tamed creatures with you | 100 gold, 40 essence |
+| Three nights | Elder, after Three friends | Beat the elite that frightens the village, another in another save | A level of staff or armor, 60 essence |
+| The Trainer's fights | Trainer | Win one fight of each class | Staff, armor (a level more, or zone 1's piece for who has none) or 200 gold |
+| A real beast | Trainer, after his fights | The Hive Mother with you | Give her: a level of the staff. Keep her: 50 essence |
+| Button | Keeper, from the second talk | Find the rabbit, about 24 tiles from the village, and walk it home | A Taming Bell, 30 essence |
+
+- **Only Three nights can be lost:** to a rival, not an ally, who beats that elite more than 12 minutes of play after you accepted it (`quest.riddle.minutes`).
+- What an elite leaves is seen within 9 tiles of its altar. A win from before the quest does not count: the elite comes back after 5 minutes.
+- The rabbit sees you within 3 tiles, stays 1.4 tiles behind, and cannot be hurt.
+
 ## Army
 
 ### Size

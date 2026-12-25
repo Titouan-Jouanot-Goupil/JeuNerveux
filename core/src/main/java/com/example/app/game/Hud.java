@@ -294,7 +294,7 @@ public final class Hud {
     /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font). */
     private static void drawKeys(Gfx g, World w) {
         String panels = keyHint(w, "show.heroes_menu", Action.HEROES, "Heroes") + keyHint(w, "show.bestiary_menu", Action.BESTIARY, "Bestiary");
-        String others = (w.mode.hasEconomy() ? keyHint(w, "show.class_menu", Action.CLASS, "Class") : "") + keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
+        String others = (w.mode.hasEconomy() ? keyHint(w, "show.journal", Action.JOURNAL, "Journal") + keyHint(w, "show.class_menu", Action.CLASS, "Class") : "") + keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
         String keys = panels + others;
         panels = panels.stripTrailing();
         int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + slotsWidth(w)) / 2;

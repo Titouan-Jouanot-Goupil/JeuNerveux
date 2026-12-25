@@ -30,7 +30,8 @@ public enum Action {
     MUSIC("Music on / off"),
     FULLSCREEN("Fullscreen on / off"),
     CLASS("Your class"),
-    POWER("Your power");
+    POWER("Your power"),
+    JOURNAL("Journal (your quests)");
 
     public final String label;
 

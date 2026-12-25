@@ -24,6 +24,16 @@ public enum Person {
         this.color = color;
     }
 
+    /** Who has that name in the story's keys; null, nobody. */
+    static Person of(String id) {
+        for (Person p : values()) {
+            if (p.id().equals(id)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
     /** Its name in the story's keys. */
     public String id() {
         return name().toLowerCase(Locale.ROOT);

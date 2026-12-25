@@ -35,13 +35,25 @@ final class VillageRenderer {
                 g2.drawImage(g2.art().building(b), x - b.wide / 2, y - b.high + 4);
             }
         }
-        for (Village.Pet pet : self.pets) {
-            if (w.isOnScreen(pet.x(), pet.y(), w.ts)) {
-                Motion motion = g2.art().motion(pet.type());
-                double at = w.time + pet.x();
-                Sprite image = g2.art().animal(pet.type(), (int) (at / TURN) % 2 == 0, Art.V_NORMAL, (int) (pet.type().size * w.ts), motion.loop(Motion.State.IDLE, at));
-                g2.drawImage(image, (int) pet.x() - camX - image.getWidth() / 2, (int) pet.y() - camY - (int) (image.getHeight() * 0.95));
-            }
+        for (Village.Pet pet : self.pets()) {
+            double at = w.time + pet.x();
+            drawPet(w, g2, pet.type(), pet.x() - camX, pet.y() - camY, (int) (at / TURN) % 2 == 0, Motion.State.IDLE);
+        }
+    }
+
+    private static void drawPet(World w, Gfx g2, AnimalType type, double x, double y, boolean left, Motion.State does) {
+        if (x < -2 * w.ts || y < -2 * w.ts || x > w.host.screenWidth + 2 * w.ts || y > w.host.screenHeight + 2 * w.ts) {
+            return;
+        }
+        Motion motion = g2.art().motion(type);
+        Sprite image = g2.art().animal(type, left, Art.V_NORMAL, (int) (type.size * w.ts), motion.loop(motion.has(does) ? does : Motion.State.IDLE, w.time + type.ordinal()));
+        g2.drawImage(image, (int) x - image.getWidth() / 2, (int) y - (int) (image.getHeight() * 0.95));
+    }
+
+    /** The one that ran away, wherever it is. */
+    static void drawLostPet(LostPet pet, World w, Gfx g2, int camX, int camY) {
+        if (pet.isOut()) {
+            drawPet(w, g2, LostPet.TYPE, pet.x() - camX, pet.y() - camY, pet.looksLeft(), pet.moves() ? Motion.State.WALK : Motion.State.IDLE);
         }
     }
 
@@ -71,8 +83,8 @@ final class VillageRenderer {
         return near ? shaman.x < v.x() : v.who().looksLeft;
     }
 
-    /** Their names, and the key to talk to the one close enough. */
-    static void drawNames(Village self, World w, Gfx g2, int camX, int camY) {
+    /** Their names, a mark over who has a quest to give or waits for one, and the key to talk to the one close enough. */
+    static void drawNames(Village self, Quests quests, World w, Gfx g2, int camX, int camY) {
         if (w.player == null || !Shown.is("show.people_names", w)) {
             return;
         }
@@ -82,6 +94,12 @@ final class VillageRenderer {
                 int x = (int) v.x() - camX, y = (int) v.y() - camY, top = y - (int) (v.who().size * w.ts) - 6;
                 Ui.textCentered(g2, v.who().displayName(), x + 1, top + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, 160));
                 Ui.textCentered(g2, v.who().displayName(), x, top, TextStyle.SMALL_BOLD, v.who().color);
+                String mark = quests.calls(v.who(), Quests.Stage.READY) ? "?" : quests.calls(v.who(), Quests.Stage.NEW) ? "!" : null;
+                if (mark != null) {
+                    int bob = (int) Math.round(Math.sin(w.time * 3) * 2);
+                    Ui.textCentered(g2, mark, x + 1, top - 17 + bob, TextStyle.H2, Rgb.of(0, 0, 0, 160));
+                    Ui.textCentered(g2, mark, x, top - 18 + bob, TextStyle.H2, Ui.GOLD);
+                }
                 if (v == near && Shown.is("show.hud_prompts", w)) {
                     Ui.textCentered(g2, "[" + w.host.input.name(Action.TALK) + "] Talk", x, y + 18, TextStyle.SMALL_BOLD, Palette.WHITE);
                 }

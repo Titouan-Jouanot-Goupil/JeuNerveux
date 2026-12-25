@@ -66,6 +66,9 @@ public final class ModeHud {
             drawPrompt(self, g, cx);
         }
         int y = Hud.belowPanel(self.w);
+        if (!onMap && Shown.is("show.hud_quest", self.w)) {
+            y += drawQuest(self.quests(), g, y);
+        }
         if (!onMap && Shown.is("show.hud_gate_keys", self.w)) {
             y += drawGateKeys(self, g, y);
         }
@@ -98,6 +101,23 @@ public final class ModeHud {
             prompt = "[" + w.host.input.name(Action.HEROES) + "] Heroes   " + prompt;
         }
         return prompt;
+    }
+
+    /** The quest followed and what to do now; the height it takes. */
+    private static int drawQuest(Quests quests, Gfx g, int y) {
+        String quest = quests.followed();
+        if (quest == null) {
+            return 0;
+        }
+        int x = 10, width = 240, line = 16;
+        List<String> now = Ui.wrap(g, quests.now(quest), TextStyle.SMALL, width - 24);
+        int height = 26 + now.size() * line + 4;
+        Ui.panel(g, x, y, width, height);
+        Ui.text(g, Ui.fit(g, Quests.name(quest), TextStyle.SMALL_BOLD, width - 24), x + 12, y + 19, TextStyle.SMALL_BOLD, Ui.GOLD);
+        for (int i = 0; i < now.size(); i++) {
+            Ui.text(g, now.get(i), x + 12, y + 35 + i * line, TextStyle.SMALL, quests.stage(quest) == Quests.Stage.READY ? Ui.GOLD : Ui.TEXT);
+        }
+        return height + 6;
     }
 
     private static final int KEY_ROW = 22;

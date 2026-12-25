@@ -93,6 +93,7 @@ public final class Guards {
 
     /** The same for the elite of a spot, which brings no key. */
     public void eliteOnPaper(AnimalType elite, BotShaman rival) {
+        adv.quests().riddle.beatenBy(rival, elite);
         int[] spot = adv.spotOfElite(elite.zone, elite);
         if (spot != null && withPlayer(rival.team)) {
             spawner.onSpotEliteKilled(spot[0]);

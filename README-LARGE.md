@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.2.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.3.0.jar
 ```
 
 ### Launch options
@@ -176,6 +176,7 @@ new key (Esc cancels, Backspace removes). An action has up to 3 keys, a key belo
 | U | Camp upgrades, at a camp hut (game paused) |
 | L | Leaderboard of the rivals, at a camp hut |
 | B | Bestiary: species met, their level, kills and tamings; their army strength at a camp hut |
+| J | Journal: your quests, and which one is followed on the screen and the maps (game paused) |
 | M | Minimap / world map / hidden |
 | Mouse wheel, Num + / Num - (or = / -, Page Up / Page Down) | Zoom the world map (x1 to x8); drag to move it |
 | N | Music on / off |
@@ -269,8 +270,15 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   [MECHANICS.md](MECHANICS.md#village).
 - **Everything they say is in `src/main/resources/story.properties`**, with the names, the conditions and what each answer does; the top of its part on talks explains how to write one. A copy beside the game is read instead. A
   line that leads nowhere is told by a banner when the island opens, and by a test.
-- In the code: `Village` (who stands where), `Talk` (a talk that goes on), `Teller` (what the file's words mean in the game: a new condition or deed goes there), `Trial` (the Trainer's fight),
+- In the code: `Village` (who stands where), `Talk` (a talk that goes on), `Teller` (what the file's conditions mean in the game), `Deeds` (what its answers do), `Trial` (the Trainer's fight),
   `SaveData.remembered` (what the village remembers, a word each).
+
+### Quests (Adventure)
+
+- Accepted and handed in by talking; J opens the journal. The list with goals and rewards is in [MECHANICS.md](MECHANICS.md#quests).
+- **A new quest is mostly text:** a name in `quests`, its `quest.<name>.*` lines (who, goal, place, words of the journal), and two talks, one that does `accept:<name>`, one that does `finish:<name>` with the reward. The file says
+  how. Only a new kind of goal or place needs code, in `Quests`.
+- In the code: `Quests` (where each stands, what it counts, where it leads), `QuestLog` (what the save keeps), `Riddle` (the elite to find, and the race with the rivals), `LostPet` (the rabbit), `JournalPanel` (the screen).
 
 ### Gold, seasons and merchants (Adventure)
 
@@ -438,7 +446,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.2.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.3.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -635,7 +643,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.2.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.3.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -643,7 +651,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.2.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.3.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -702,7 +710,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.2.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.3.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -798,7 +806,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.2.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.3.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

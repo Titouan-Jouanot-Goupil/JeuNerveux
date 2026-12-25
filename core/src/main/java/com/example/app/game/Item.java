@@ -62,6 +62,16 @@ public enum Item {
         return slot >= 0 && slot < SLOTS ? BY_SLOT[slot] : null;
     }
 
+    /** Null: no item has that name. */
+    static Item named(String name) {
+        for (Item it : values()) {
+            if (it.name().equalsIgnoreCase(name)) {
+                return it;
+            }
+        }
+        return null;
+    }
+
     /** Gold a minute farming zone z (0-based) of the first cycle. */
     public static double goldPerMinute(int z) {
         return INCOME_PACKS_PER_MINUTE * PACK_GOLD * Math.pow(ZONE_GOLD, z);

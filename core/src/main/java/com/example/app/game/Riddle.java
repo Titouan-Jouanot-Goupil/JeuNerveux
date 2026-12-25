@@ -1,0 +1,121 @@
+package com.example.app.game;
+
+import com.example.app.game.bots.BotShaman;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The Elder's riddle: one of the first zone's elites frightens the village. What it did tells which, once one has seen what each leaves around
+ * its altar. The one quest that can be lost: after a while, a rival who beats it first has the thanks.
+ */
+public final class Riddle {
+
+    static final String QUEST = "riddle";
+    private static final String SOLVED = "riddle_solved", TRACE = "trace_";
+    /** What an elite leaves lies this far around its altar (tiles): seen before it comes at the shaman. */
+    static final double TRACE_TILES = 9;
+
+    private final AdventureMode mode;
+    private final World w;
+    private final Quests quests;
+    private final SaveData save = SaveData.get();
+    private final List<AnimalType> elites = new ArrayList<>();
+    private final List<int[]> altars = new ArrayList<>();
+
+    Riddle(AdventureMode mode, Quests quests) {
+        this.mode = mode;
+        this.quests = quests;
+        w = mode.w;
+        int[][] spots = mode.info().eliteSpotsOf(0);
+        for (int k = 0; k < spots.length; k++) {
+            AnimalType elite = mode.spotEliteOf(0, k);
+            if (elite != null && !elites.contains(elite) && Story.has("riddle." + elite.id + ".did")) {
+                elites.add(elite);
+                altars.add(spots[k]);
+            }
+        }
+    }
+
+    /** The one that did it: another in another save, the same all along one. */
+    AnimalType culprit() {
+        return elites.get((int) Math.floorMod(save.created / 1000, (long) elites.size()));
+    }
+
+    /** What it did in the village, in the Elder's words. */
+    String did() {
+        return Story.text("riddle." + culprit().id + ".did");
+    }
+
+    /** Minutes of play before a rival can be first. */
+    private static double headStart() {
+        return Double.parseDouble(Story.text("quest.riddle.minutes"));
+    }
+
+    private boolean goesOn() {
+        return quests.stage(QUEST) == Quests.Stage.OPEN;
+    }
+
+    /** What lies around an altar is seen when the shaman comes near. */
+    void update() {
+        if (!goesOn() || w.player == null || w.player.dead) {
+            return;
+        }
+        for (int i = 0; i < altars.size(); i++) {
+            int[] at = altars.get(i);
+            boolean near = w.player.distanceTo((at[0] + 0.5) * w.ts, (at[1] + 0.5) * w.ts) < TRACE_TILES * w.ts;
+            if (near && quests.remember(TRACE + elites.get(i).id)) {
+                mode.bannerAfter("A trace", trace(i), 7);
+            }
+        }
+    }
+
+    private String trace(int i) {
+        return Story.text("riddle." + elites.get(i).id + ".trace");
+    }
+
+    /** What the village tells, then what was seen around the altars. */
+    List<String> notes() {
+        List<String> notes = new ArrayList<>(List.of(did()));
+        for (int i = 0; i < elites.size(); i++) {
+            if (save.remembered.contains(TRACE + elites.get(i).id)) {
+                notes.add(elites.get(i).displayName + ": " + trace(i));
+            }
+        }
+        return notes;
+    }
+
+    /** The altars nobody looked at yet; all of them again once each was seen, to choose one. */
+    List<double[]> altarsLeft() {
+        List<double[]> left = new ArrayList<>(), all = new ArrayList<>();
+        for (int i = 0; i < altars.size(); i++) {
+            double[] at = {(altars.get(i)[0] + 0.5) * w.ts, (altars.get(i)[1] + 0.5) * w.ts};
+            all.add(at);
+            if (!save.remembered.contains(TRACE + elites.get(i).id)) {
+                left.add(at);
+            }
+        }
+        return left.isEmpty() ? all : left;
+    }
+
+    /** The player's side beat that one: the village can sleep, or it was not that one. */
+    void beaten(AnimalType elite) {
+        if (!goesOn() || !elites.contains(elite)) {
+            return;
+        }
+        if (elite == culprit()) {
+            quests.remember(SOLVED);
+        } else {
+            mode.bannerAfter("The " + elite.displayName + " falls", Story.text("riddle.wrong"), 5);
+        }
+    }
+
+    /** A rival beat that one: an ally, wherever the player is, did it for both; another may take the quest. */
+    void beatenBy(BotShaman rival, AnimalType elite) {
+        if (w.diplomacy.allied(rival.team, Unit.TEAM_PLAYER)) {
+            beaten(elite);
+        } else if (goesOn() && elite == culprit() && save.calendar - save.quests.since(QUEST) > headStart() * 60) {
+            quests.lose(QUEST, rival.name + " beat the " + elite.displayName + " first");
+        }
+    }
+}

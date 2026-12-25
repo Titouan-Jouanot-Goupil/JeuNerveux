@@ -118,6 +118,23 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M237 | v6.0.2 | The wild phoenix is a third as strong | Done |
 | M238 | v6.1.0 | The first powers, and a fairer Hunter | Done |
 | M239 | v6.2.0 | A village: four people to talk to | Done |
+| M240 | v6.3.0 | A journal and the first five quests | Done |
+
+## M240 — v6.3.0: a journal and the first five quests
+
+The fourth part of the RPG's base (PLAN-RPG.md, step 1), under the same words of the user as 6.1.0.
+
+- **Five quests**, given and handed in by talking: three friends for the Elder, the Trainer's two fights, the riddle of the three nights, the Hive Mother to give or to keep, and the rabbit Button, which ran away.
+  Four are those of the plan; Button is the "finding a lost creature" the user agreed to for the Keeper.
+- **One can be lost**, the riddle, and Old Maren says so first: after 12 minutes of play, a rival who beats that beast has the feast. An ally's win is yours. The beast is another in another save.
+- **The journal** (J): what each quest asks, what was found out, and which one is followed. The one followed shows under your health and as a yellow diamond on both maps. Over the people: "!" for a new quest, "?"
+  to hand one in.
+- **Rewards** are a few minutes of zone 1, or a level of the staff or the armor, and zone 1's piece for who has none.
+- Quests, their goals and their places are written in `story.properties`, like the talks. A mistake in it is told when the island opens.
+
+**Checks:** 301 rule tests with three dice, 9 of them on the quests: every quest done in random orders, with the game closed in between, after a fall, in the next cycle, and when a rival beats the beast; 20 faults
+planted, all seen. One bug found by them: the rabbit stood still after its shaman was thrown a short way. `same.sh`: without a quest, the six seeded games the same as 6.2.0. The journal, the marks and the rabbit
+looked at in pictures. **Not tested:** by hand; how long the quests take a player.
 
 ## M239 — v6.2.0: a village
 

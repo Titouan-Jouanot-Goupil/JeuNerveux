@@ -117,6 +117,7 @@ public final class SaveData {
     public final double[] keys = new double[64];
     public String gatesWorld = "";
     public int victories;
+    public final QuestLog quests = new QuestLog();
     /** What the people of the village remember of this shaman, a word each. */
     public final Set<String> remembered = new TreeSet<>();
     public int cycle;               // adventure victories make the next cycle harder
@@ -600,6 +601,7 @@ public final class SaveData {
             items[it.ordinal()] = Math.max(0, Math.min(it.max, intOf(props, (it.isGear() ? "item." : "inv.") + it.name())));
         }
         equipment.load(props, "gear.");
+        quests.load(props);
         build.load(props, "class.");
         build.teachPast(props, "class.", zone -> cycle > 0 || bossDefeated[zone]);
         // 4.20.62: War Paint, Bark Hide and Shaman's Mantle left the shop; their ranks are paid back once (the keys are not saved again)
@@ -800,6 +802,7 @@ public final class SaveData {
             }
         }
         equipment.save(props, "gear.");
+        quests.save(props);
         build.save(props, "class.");
         put(props, "victories", victories);
         put(props, "story.remembered", String.join(" ", remembered));

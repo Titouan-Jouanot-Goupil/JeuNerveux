@@ -44,6 +44,7 @@ public final class Minimap {
     private static final Rgb HERO = Rgb.of(255, 215, 60);
     private static final Rgb BOSS = Rgb.of(255, 50, 50);
     private static final Rgb ELITE = Rgb.of(255, 190, 40);
+    private static final Rgb QUEST = Rgb.of(255, 235, 110);
     private static final Rgb VIEW = Rgb.of(255, 255, 255, 140);
     private static final Rgb SIDE_GATE = Rgb.of(80, 230, 255);
     private static final Rgb MINI_BOSS = Rgb.of(255, 150, 70);
@@ -571,6 +572,7 @@ public final class Minimap {
         g.setColor(VIEW);
         g.drawRect(v.x(w.camera.getCameraWorldX()), v.y(w.camera.getCameraWorldY()),
                 (int) (w.host.screenWidth * (scale / w.ts)), (int) (w.host.screenHeight * (scale / w.ts)));
+        drawQuest(g, w, v, x0, y0, dw, dh);
         drawPlayer(g, w, v, 3);
         g.setClip(oldClip);
     }
@@ -621,6 +623,24 @@ public final class Minimap {
         if (ph != null && ph.nearShaman(NEAR_FLOCK_TILES * w.ts)) {
             drawFlameMark(g, v.x(ph.x()), v.y(ph.y()));
         }
+    }
+
+    /** Where the quest followed leads, a diamond; at the edge of the map drawn there when it is farther. */
+    private static void drawQuest(Gfx g, World w, View v, int left, int top, int width, int height) {
+        if (!(w.mode instanceof AdventureMode adv) || !Shown.is("show.map_quest", w)) {
+            return;
+        }
+        int r = 6 + (int) Math.round(Math.sin(w.time * 4));
+        for (double[] at : adv.quests().places()) {
+            drawDiamond(g, Math.clamp(v.x(at[0]), left + 9, left + width - 9), Math.clamp(v.y(at[1]), top + 9, top + height - 9), r);
+        }
+    }
+
+    private static void drawDiamond(Gfx g, int x, int y, int r) {
+        g.setColor(Ui.BLACK);
+        g.fillPolygon(new int[]{x - r - 2, x, x + r + 2, x}, new int[]{y, y - r - 2, y, y + r + 2}, 4);
+        g.setColor(QUEST);
+        g.fillPolygon(new int[]{x - r, x, x + r, x}, new int[]{y, y - r, y, y + r}, 4);
     }
 
     /** The phoenix. */
@@ -676,6 +696,7 @@ public final class Minimap {
             int shown = drawAllUnits(g, w, ox, oy, scale, 0, 0, true);
             Ui.text(g, "Debug (F10): all " + shown + " creatures shown", x0 + 8, y0 + 16, TextStyle.SMALL_BOLD, Ui.GOLD);
         }
+        drawQuest(g, w, v, x0, y0, frameW, frameH);
         drawPlayer(g, w, v, 5);
         g.setClip(oldClip);
     }
