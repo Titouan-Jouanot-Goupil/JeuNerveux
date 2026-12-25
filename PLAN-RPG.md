@@ -26,12 +26,12 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
 | Step | What you can play at its end | Size |
 |---|---|---|
 | **1. The base** | Zones 1 and 2 as an RPG: a village, quests, two builds, a few charms. **You say if it is fun** | Medium |
-| 2. The four builds | Every build playable from zone 1 to the dragon; rivals use them too | Large |
-| 3. The island's people | Quests, characters and loot in the ten zones | Large |
+| 2. The four builds | Every build playable from zone 1 to the dragon; **your gear is your class, bosses teach powers**; rivals use them too | Very large |
+| 3. The island's people | Quests, characters and loot in the ten zones, gear earned from quests | Large |
 | 4. The Cult of the Shadow | The rivals become the cult: trade with them or fight them, and the first kill cannot be undone | Medium |
 | 5. The great powers | The powers of the dragon and of the phoenix, the ground that breaks, the cult beaten for good, or the world destroyed by you | Large |
 | 6. The great destruction | Losing the race becomes a second story | Medium |
-| 7. The corrupted world | The second cycle: the cult of the light, the dark phoenix, the pure dragon | Very large |
+| 7. The corrupted world | The second cycle: the cult of the light, the dark phoenix, the pure dragon; **the legacy of the old shaman and its pet** | Very large |
 | 8. Several players | Two on one computer, then 2 to 4 online | Very large |
 
 Each step ends with a game that can be played and kept if the work stops there. After each one the user plays, then decides: go on, change, or stop.
@@ -396,9 +396,13 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 - **Each new cycle's pet replaces the one before** [user, 2026-12-25]: "The third cycle keeps the strongest tamed specie from the 2nd cycle so the pet is replaced", then "I meant heroe". So the same
   rule as for the first pet: the strongest hero earned in the cycle that ends, a corrupted one from the third cycle on.
 - The new pet wears the gear of the one before, since gear is kept [idea]. A cycle that earned no hero keeps its pet [idea].
+
+**The rest of the legacy**
+
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
-
+- To settle: the great powers of the dragon and of the phoenix (step 5). Kept as well, the cult would be beaten for good from the first day of the new cycle, so the proposal is that only
+  the powers of the class are kept [idea].
 - **You start with what the first cycle ended on**: two powers at once, combined. The first cycle teaches how to play the class, the second begins there.
 - **How much stronger the corrupted species must be** [idea]: enough that the old zone 10 gear is worth good gear of the first corrupted zone, not more. The corrupted zone 1 then comes after
   the old zone 10, as one more step of the same ladder, and a level 1 shaman's health must follow.
