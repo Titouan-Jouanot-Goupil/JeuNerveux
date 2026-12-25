@@ -5,6 +5,7 @@ import com.example.app.core.UiFile;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
 import com.example.app.music.Track;
+import com.example.app.game.Achievements;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
 import com.example.app.screen.App;
@@ -66,6 +67,17 @@ final class HeadlessApp extends App {
         }
     }
 
+    /** As if no achievement had been earned: the tests before may have. */
+    static void noAchievements() {
+        try {
+            var earned = Achievements.class.getDeclaredField("earned");
+            earned.setAccessible(true);
+            ((Map<?, ?>) earned.get(Achievements.get())).clear();
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     /** The name of the menu open over the run. */
     String menu() {
         try {
@@ -85,12 +97,41 @@ final class HeadlessApp extends App {
         steps(1);
     }
 
-    /** A left click at (x, y) of a run's menus, drawn nowhere for their buttons to answer, then one more step. */
+    /** What the screen shown writes, line by line. */
+    String texts() {
+        StringBuilder all = new StringBuilder();
+        Drawn drawn = new Drawn();
+        shown.draw(drawn.gfx);
+        drawn.calls.stream().filter(c -> c.startsWith("drawString ")).forEach(c -> all.append(c.substring(11)).append('\n'));
+        return all.toString();
+    }
+
+    /** A click on the button with this text, the first there is. */
+    void clickOn(String button) {
+        int[] at = place(button);
+        click(at[0], at[1] - 4);
+    }
+
+    /** A click on the line of this text, at that x. */
+    void clickOn(String line, int x) {
+        click(x, place(line)[1] + 10);
+    }
+
+    private int[] place(String text) {
+        String[] said = texts().lines().filter(l -> l.startsWith(text + " ")).findFirst().orElseThrow().substring(text.length() + 1).split(" ");
+        return new int[]{Integer.parseInt(said[0]), Integer.parseInt(said[1])};
+    }
+
+    /** A left click at (x, y) of a run's menus or of another screen, drawn nowhere for their buttons to answer, then one more step. */
     void click(int x, int y) {
         mouseH.moveTo(x, y);
         mouseH.injectClick();
         steps(1);
-        ((PlayScreen) shown).drawMenus(NOWHERE);
+        if (shown instanceof PlayScreen run) {
+            run.drawMenus(NOWHERE);
+        } else {
+            shown.draw(NOWHERE);
+        }
         steps(1);
     }
 

@@ -54,11 +54,8 @@ public final class TalkPanel {
         return best;
     }
 
-    public static void open(BotShaman b) {
-        reply = b.personality == Personality.KIND ? "Hello, friend!" : b.personality == Personality.TRAITOR ? "Well, well..."
-                : b.personality == Personality.HONORABLE ? "Greetings, shaman." : b.personality == Personality.VENGEFUL
-                        ? "What do you want?"
-                : "Looking for a sword?";
+    public static void open(World w, BotShaman b) {
+        reply = b.personality.greeting(w.diplomacy.difficulty);
         job = -1;
         replyFrom = b;
     }
@@ -134,7 +131,7 @@ public final class TalkPanel {
         }
         if (Shown.is("show.talk_personality", w)) {
             Ui.text(g, b.personality.displayName, px + 22, py + 72, TextStyle.BODY_BOLD, b.personality.color);
-            Ui.text(g, Ui.fit(g, b.personality.description, TextStyle.SMALL, pw - 44), px + 22, py + 92, TextStyle.SMALL, Ui.MUTED);
+            Ui.text(g, Ui.fit(g, b.personality.described(dip.difficulty), TextStyle.SMALL, pw - 44), px + 22, py + 92, TextStyle.SMALL, Ui.MUTED);
         }
         if (Shown.is("show.talk_power", w)) {
             double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);

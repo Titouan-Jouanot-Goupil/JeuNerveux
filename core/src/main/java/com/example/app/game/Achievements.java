@@ -183,8 +183,8 @@ public final class Achievements {
         }
     }
 
-    /** The player beat the boss of zone z (any time): first to it, no heroes, the dragon. */
-    public static void onPlayerBoss(World w, AdventureMode adv, int z) {
+    /** The player beat the boss of zone z (any time), at the fight or, far from it, through an ally: first to it, no heroes, the dragon. */
+    static void onPlayerBoss(World w, AdventureMode adv, int z, boolean there) {
         boolean botFirst = false;
         for (BotShaman b : w.bots) {
             botFirst |= z < b.bossBeaten.length && b.bossBeaten[z];
@@ -194,7 +194,7 @@ public final class Achievements {
         if (worldFirst && !w.bots.isEmpty()) {
             unlock(w, Id.FIRST_TO_BOSS);
         }
-        if (w.heroes.deployedCount() == 0) {
+        if (there && w.heroes.deployedCount() == 0) {
             unlock(w, Id.NO_HEROES);
         }
         if (z == adv.info().zones - 1) {

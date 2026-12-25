@@ -936,13 +936,14 @@ public final class BalanceSim {
     }
 
     /**
-     * Zones 1-2 are tuned by hand: the tune keeps their creatures.csv values and fights against them with their hand tuning on.
+     * Zones 1-2 are set by whole games measured: the tune keeps their creatures.csv values and fights against them with their hand
+     * tuning on.
      * The hand tuning of later zones (Tuning, the debug panel's Tune tab) is left out while tuning: the ladder is calibrated
      * without it and it applies on top again after (pack sizes written by the tune become the ones of creatures.csv).
      */
     static final int SANDBOX_ZONES = Tuning.SANDBOX_ZONES;
 
-    /** A species of the zones tuned by hand (1-2): the auto tune leaves it as it is. */
+    /** A species of the start (zones 1-2): the auto tune leaves it as it is. */
     static boolean sandbox(AnimalType t) {
         return t.zone < SANDBOX_ZONES;
     }
@@ -1112,7 +1113,7 @@ public final class BalanceSim {
         handTuning(false);
         slope = measureSlope();
         List<AnimalType> minis = new ArrayList<>(), bosses = new ArrayList<>();
-        for (int z = SANDBOX_ZONES; z < Progression.ZONES; z++) {   // zones 1-2: the user's sandbox
+        for (int z = SANDBOX_ZONES; z < Progression.ZONES; z++) {   // zones 1-2 are set by whole games measured
             minis.addAll(AnimalType.miniBossesOf(z));
             bosses.add(AnimalType.bossOfZone(z));
         }

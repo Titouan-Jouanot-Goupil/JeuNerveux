@@ -238,6 +238,7 @@ final class FightRulesTest {
 
     @Check("the player's own win over the phoenix is the achievement, not a rival's")
     void phoenix() throws ReflectiveOperationException {
+        HeadlessApp.noAchievements();
         var unit = Phoenix.class.getDeclaredField("unit");
         var phoenix = AdventureMode.class.getDeclaredField("phoenix");
         unit.setAccessible(true);
@@ -252,6 +253,17 @@ final class FightRulesTest {
             }
             same(byRival ? "after a rival's win" : "after the player's", !byRival, Achievements.get().has(Achievements.Id.PHOENIX));
         }
+    }
+
+    @Check("the phoenix struck down rises once from its ashes with half its health, and dies the next time")
+    void rebirth() {
+        Unit bird = add(AnimalType.byId(Phoenix.ID), Unit.TEAM_WILD, w.player.x + 20 * w.ts, w.player.y);
+        app.steps(1);
+        w.damage(bird, 2 * bird.hp, w.player);
+        isTrue("it lives", !bird.dead && bird.reborn);
+        near("half its health", 0.5, bird.hp / bird.maxHp, 1e-9);
+        w.damage(bird, 2 * bird.hp, w.player);
+        isTrue("dead", bird.dead);
     }
 
     @Check("a boss under 30% of its health is enraged until it is healed to the full")

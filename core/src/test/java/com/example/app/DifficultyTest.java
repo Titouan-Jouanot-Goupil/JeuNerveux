@@ -1,6 +1,8 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.game.Achievements;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
@@ -9,6 +11,7 @@ import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Difficulty;
 import com.example.app.game.bots.Diplomacy;
 import com.example.app.game.bots.Personality;
+import com.example.app.game.bots.RivalSave;
 
 import java.util.Collections;
 import java.util.Properties;
@@ -23,6 +26,17 @@ final class DifficultyTest {
 
     private World w;
     private Diplomacy d;
+
+    @Check("what a rival is said to do, and its first words, promise no help where rivals never ally with the player, nor an attack on Easy")
+    void wordsKept() {
+        for (Personality p : Personality.values()) {
+            for (Difficulty hard : new Difficulty[]{Difficulty.HARD, Difficulty.ABOMINATION}) {
+                String said = p.described(hard) + p.greeting(hard);
+                isTrue(hard + " " + p + ": " + said, !said.matches(".*([Aa]lliance|truce|hire it|Hello|Looking).*"));
+            }
+            isTrue("Easy " + p, !p.described(Difficulty.EASY).matches(".*(any shaman|the attacker).*"));
+        }
+    }
 
     /** The five rivals of a new save, 100 tiles from the player and from each other, each with that many bears. */
     private void play(Difficulty difficulty, int bears) {
@@ -67,6 +81,24 @@ final class DifficultyTest {
             isTrue(b.personality + " leaves it there", !d.hostile(b.team, ME));
             away(b);
         }
+    }
+
+    @Check("easy: a Traitor allied to a weaker player neither betrays him nor earns him the betrayal's achievement")
+    void easyTraitorStays() {
+        play(Difficulty.EASY, 10);
+        HeadlessApp.noAchievements();
+        BotShaman traitor = w.bots.stream().filter(b -> b.personality == Personality.TRAITOR).findFirst().orElseThrow();
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 100;
+        traitor.x = w.player.x + 3 * w.ts;
+        traitor.y = w.player.y;
+        d.ally(traitor.team, ME, 1e6);
+        for (int s = 0; s < 10; s++) {
+            w.time++;
+            d.update(1);
+        }
+        isTrue("far stronger than him", d.power(traitor.team) > 1.5 * d.power(ME));
+        isTrue("allied all the same", d.allied(traitor.team, ME));
+        isTrue("never betrayed", !Achievements.get().has(Achievements.Id.BETRAYED));
     }
 
     @Check("easy: every rival accepts an alliance with the player, in the middle of a fight too")
@@ -135,6 +167,26 @@ final class DifficultyTest {
         }
     }
 
+    @Check("abomination: no truce: enemies from the first second of each run, beside the camp hut too, after a fall like before")
+    void abominationWithoutTruce() {
+        play(Difficulty.ABOMINATION, 1);
+        SaveData save = SaveData.get();
+        for (int run = 1; run <= 3; run++) {
+            BotShaman b = w.bots.get(0);
+            isTrue("he starts at a hut", ((AdventureMode) w.mode).huts().stream()
+                    .anyMatch(h -> Math.hypot(h[0] - w.player.x, h[1] - w.player.y) < 4 * w.ts));
+            b.x = w.player.x + 18 * w.ts;
+            b.y = w.player.y;
+            w.time++;
+            w.diplomacy.update(1);
+            isTrue("an enemy, run " + run, w.diplomacy.hostile(b.team, ME));
+            same("it comes, run " + run, ME, w.diplomacy.huntTarget(b));
+            w.damage(w.player, 1e30, b.unit);
+            w.mode.onPlayerDeath();
+            w = HeadlessApp.adventure(save).world();
+        }
+    }
+
     @Check("a save made before there was a choice plays Normal, and a new cycle keeps the difficulty")
     void kept() {
         Properties p = new Properties();
@@ -142,7 +194,7 @@ final class DifficultyTest {
         Difficulty.HARD.choose(p);
         p.setProperty("bot.0.name", "Kesh");
         p.setProperty("bot.0.personality", Personality.KIND.name());
-        BotShaman.startAgain(p);
+        RivalSave.startAgain(p);
         same("a new cycle", Difficulty.HARD, Difficulty.of(p));
     }
 }

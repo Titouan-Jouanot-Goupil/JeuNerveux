@@ -39,7 +39,7 @@ final class SpeciesTest {
                     weakest = Math.min(weakest, p);
                 }
             }
-            isTrue("zone " + (z + 1) + " weakest " + weakest + " above zone " + z + " strongest " + before, weakest > before * 0.99);
+            isTrue("zone " + (z + 1) + " weakest " + weakest + " above zone " + z + " strongest " + before, weakest > before);
             before = strongest;
         }
     }

@@ -162,6 +162,12 @@ final class MenuTest {
         press(Keys.VK_B);
         press(Keybinds.key(Action.MAP_ZOOM_IN, 0));
         same("alone", 1.5, zoom.get(Minimap.of(w)));
+        press(Keys.VK_H);
+        press(Keys.VK_M);
+        isTrue("its key does nothing behind the heroes", Minimap.of(w).isWorldMap());
+        press(Keys.VK_H);
+        press(Keys.VK_M);
+        isTrue("alone it closes the map", !Minimap.of(w).isWorldMap());
     }
 
     @Check("a talk closes when the rival falls, every menu when the run ends")

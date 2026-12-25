@@ -8,15 +8,19 @@ import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.music.Jukebox;
+import com.example.app.music.Player;
 import com.example.app.music.Score;
 import com.example.app.music.Track;
 import com.example.app.music.Tune;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
@@ -111,6 +115,38 @@ final class MusicTest {
 
     private static Track last(HeadlessApp app) {
         return app.played.get(app.played.size() - 1);
+    }
+
+    /** A loudspeaker that stops working at its first samples, or only counts them. */
+    private record Speaker(boolean broken, CountDownLatch heard, CountDownLatch gone) implements Player.Loudspeaker {
+        @Override
+        public void play(short[] samples) {
+            heard.countDown();
+            if (broken) {
+                throw new IllegalStateException("unplugged");
+            }
+        }
+
+        @Override
+        public void dispose() {
+            gone.countDown();
+        }
+    }
+
+    @Check("a loudspeaker that stops working is let go, and the next music gets another")
+    void loudspeakerFails() throws InterruptedException {
+        List<Speaker> made = new ArrayList<>();
+        Player player = new Player(() -> {
+            made.add(new Speaker(made.isEmpty(), new CountDownLatch(1), new CountDownLatch(1)));
+            return made.getLast();
+        });
+        player.play(Track.all().get(0));
+        isTrue("let go", made.getFirst().gone.await(10, TimeUnit.SECONDS));
+        player.play(Track.all().get(1));
+        same("loudspeakers", 2, made.size());
+        isTrue("heard again", made.getLast().heard.await(10, TimeUnit.SECONDS));
+        player.close();
+        isTrue("let go at the end", made.getLast().gone.await(10, TimeUnit.SECONDS));
     }
 
     @Check("the menu has its music")

@@ -17,15 +17,32 @@ public final class Exploration {
     private final FogMap fog;
     /** Read off the game's thread, null until then. */
     private volatile ZoneCells cells;
+    private volatile boolean unreadable;
     private boolean caughtUp;
     private int countedAt = -1;
     private double explored, glimpsed;
 
     Exploration(FogMap fog, WorldInfo info) {
         this.fog = fog;
-        Thread t = new Thread(() -> cells = ZoneCells.read(info, FogMap.CELL), "zone-cells");
+        Thread t = new Thread(() -> read(info), "zone-cells");
         t.setDaemon(true);
         t.start();
+    }
+
+    private void read(WorldInfo info) {
+        try {
+            cells = ZoneCells.read(info, FogMap.CELL);
+        } catch (RuntimeException e) {
+            System.err.println("Could not read the island's zones: " + e);
+            unreadable = true;
+        }
+    }
+
+    /** Once: the island's files could not be read, so nothing of this is known (the caller tells the player). */
+    boolean failed() {
+        boolean now = unreadable;
+        unreadable = false;
+        return now;
     }
 
     /** Every step: once the zones are known, those beaten before are glimpsed (a save from before this rule, or a new island). */

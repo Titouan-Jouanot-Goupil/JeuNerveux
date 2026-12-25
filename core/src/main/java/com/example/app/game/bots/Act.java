@@ -17,6 +17,7 @@ enum Act {
     TRAVEL("travelling to zone", true, true),
     HEAD("heading to the", true, false),
     HUNT("hunting", true, false),
+    SEEK("going after", true, true),
     GATHER("gathering for", true, false),
     ROAM("roaming", true, false),
     REST("resting", false, false),

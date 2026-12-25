@@ -80,6 +80,11 @@ public final class Landmarks {
         return Shown.has(rule, "anywhere") || Shown.has(rule, "entered") && seen(SaveData.get(), s.zone) ? Known.HINTED : Known.NO;
     }
 
+    /** The player has been to its zone, or has seen that place, whatever the maps mark there. */
+    static boolean found(World w, Spot s) {
+        return s.beaten || seen(SaveData.get(), s.zone) || known(w, s) != Known.NO || w.fog == null || w.fog.isGlimpsedTile(s.col, s.row);
+    }
+
     private static boolean seen(SaveData save, int zone) {
         return zone >= 0 && zone < save.zoneSeen.length && save.zoneSeen[zone];
     }

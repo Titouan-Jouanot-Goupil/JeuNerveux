@@ -366,10 +366,10 @@ final class BotWalk {
     /**
      * The highest zone its path searches cross: the one it earned, or the one it strayed into (it walks out of it,
      * never deeper). A rival hunting zone 1 crossed zones 2 and 3 when that was shorter, through the side gate the player
-     * opened. Any zone while it follows or helps the player it is allied to.
+     * opened. Any zone while it follows or helps the player it is allied to, or goes after the rival it is paid to fight.
      */
     private int pathZoneLimit(Unit u) {
-        if (b.act == Act.FOLLOW || b.act == Act.HELP) {
+        if (b.act == Act.FOLLOW || b.act == Act.HELP || b.w.diplomacy.huntJob(b.team) >= 0) {
             return Integer.MAX_VALUE;
         }
         return Math.max(b.earnedZone(), b.adv.zoneAt(u.x, u.y));
@@ -379,12 +379,12 @@ final class BotWalk {
     static final int BACK_INSIDE = 3;
 
     /**
-     * Its way back from a zone it has not earned: the shortest walkable path (4-way, never deeper into the zones it has not
-     * earned, at most PATH_R tiles from it) to BACK_INSIDE tiles inside one of its own zones, kept as its long path. The point
+     * Its way back when it is astray: the shortest walkable path (4-way, never deeper into the zones it has not
+     * earned, at most PATH_R tiles from it) to BACK_INSIDE tiles inside a zone from `from` to `earned`, kept as its long path. The point
      * to walk to (world pixels), or null when there is none. Rare (astray, every BACK_SEARCH s at most), so its cost does not
      * matter.
      */
-    double[] wayBack(World w, Unit u, int earned) {
+    double[] wayBack(World w, Unit u, int from, int earned) {
         int ts = w.ts;
         var tm = w.host.tileM;
         int zl = Math.max(earned, b.adv.zoneAt(u.x, u.y));
@@ -417,7 +417,7 @@ final class BotWalk {
                     continue;
                 }
                 prev[idx] = cur;
-                inside[idx] = (byte) (z >= 0 && z <= earned ? inside[cur] + 1 : 0);
+                inside[idx] = (byte) (z >= from && z <= earned ? inside[cur] + 1 : 0);
                 queue[tail++] = idx;
             }
         }

@@ -280,7 +280,7 @@ public final class Minimap {
         List<Landmarks.Spot> spots = Landmarks.of(w);
         if (worldMap && Shown.is("show.map_zone_names", w)) {
             for (Landmarks.Spot s : spots) {      // under every mark
-                if (s.kind() == Landmarks.Kind.BOSS && (s.beaten() || Landmarks.known(w, s) != Landmarks.Known.NO)) {
+                if (s.kind() == Landmarks.Kind.BOSS && Landmarks.found(w, s)) {
                     drawZoneName(g, w, s, (int) (ox + (s.col() + 0.5) * scale), (int) (oy + (s.row() + 0.5) * scale));
                 }
             }
@@ -705,11 +705,10 @@ public final class Minimap {
         String title = "World map  [" + w.host.input.name(Action.MAP) + "]";
         String hint = String.format(Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
                 w.host.input.name(Action.MAP_ZOOM_IN), w.host.input.name(Action.MAP_ZOOM_OUT));
-        int hintX = frameX + frameW - g.stringWidth(TextStyle.SMALL, hint);
-        // A wider font (libGDX's pixel font): the title smaller rather than over the hint
-        Ui.text(g, title, frameX, frameY - 8, Ui.fitting(g, title, hintX - frameX - 8, TextStyle.H2, TextStyle.BODY_BOLD), Ui.GOLD);
-        if (Shown.is("show.map_hint", w)) {
-            Ui.text(g, hint, hintX, frameY - 8, TextStyle.SMALL, Ui.MUTED);
+        Ui.text(g, title, frameX, frameY - 8, TextStyle.H2, Ui.GOLD);
+        if (Shown.is("show.map_hint", w)) {       // to the map's right edge, or past it in a small window: never on the title
+            int fromRight = frameX + frameW - g.stringWidth(TextStyle.SMALL, hint), afterTitle = frameX + g.stringWidth(TextStyle.H2, title) + 14;
+            Ui.text(g, hint, Math.max(fromRight, afterTitle), frameY - 8, TextStyle.SMALL, Ui.MUTED);
         }
     }
 

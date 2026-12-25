@@ -5,8 +5,10 @@ import com.example.app.core.Gfx;
 import com.example.app.core.UiFile;
 import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
+import com.example.app.game.Exploration;
 import com.example.app.game.FogMap;
 import com.example.app.game.Minimap;
+import com.example.app.game.ModeHud;
 import com.example.app.game.Phoenix;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
@@ -14,6 +16,8 @@ import com.example.app.game.World;
 import com.example.app.world.WorldInfo;
 
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -36,6 +40,29 @@ final class MapTest {
         Minimap.of(w).draw(drawn.gfx, w);
         same("told", 1L, w.events.stream().filter(e -> e.text().contains("map")).count());
         isTrue("drawn all the same", drawn.calls.stream().anyMatch(c -> c.startsWith("drawImage")));
+    }
+
+    @Check("a damaged file of the island is told to the player: his beaten zones stay in the fog for that reason")
+    void damagedIsland() throws Exception {
+        AdventureMode adv = (AdventureMode) w.mode;
+        Path dir = Files.createTempDirectory("island");
+        WorldInfo damaged = new WorldInfo(dir);
+        damaged.cols = damaged.rows = 256;
+        damaged.zones = 1;
+        Files.write(dir.resolve("r_0_0.bin"), new byte[]{1, 2, 3});
+        var made = Exploration.class.getDeclaredConstructor(FogMap.class, WorldInfo.class);
+        made.setAccessible(true);
+        Exploration unread = made.newInstance(w.fog, damaged);
+        var kept = AdventureMode.class.getDeclaredField("exploration");
+        kept.setAccessible(true);
+        kept.set(adv, unread);
+        boolean told = false;
+        for (int i = 0; i < 400 && !told; i++) {
+            Thread.sleep(5);
+            app.steps(1);
+            told = hud().contains("island is damaged");
+        }
+        isTrue("told", told);
     }
 
     /** The marks the world map draws, zoomed out: how many of each kind of call, whatever the place. */
@@ -90,6 +117,44 @@ final class MapTest {
         UiFile.apply(Map.of("show.map_bosses", "never", "show.map_elites", "never", "show.map_mini_bosses", "never", "show.map_gates", "never"));
         same("no mark at all", 0L, hints(worldMap()));
         UiFile.apply(Map.of());
+    }
+
+    @Check("the zones' names are on the world map wherever the bosses are marked, for the zones the player knows")
+    void namesWithoutTheMarks() {
+        darken(true);
+        String[] names = ((AdventureMode) w.mode).info().names;
+        for (String bosses : List.of("entered", "never")) {
+            UiFile.apply(Map.of("map.bosses", bosses));
+            String map = String.join("\n", worldMap().calls);
+            isTrue("bosses " + bosses, map.contains(names[0]) && !map.contains(names[1]));
+        }
+        UiFile.apply(Map.of());
+    }
+
+    @Check("the panel of the gates' keys leaves the world map alone")
+    void noKeysOverTheMap() {
+        SaveData.get().keys[((AdventureMode) w.mode).info().gates.getFirst().id] = 0.5;
+        isTrue("beside the minimap", hud().contains("1/2 to "));
+        while (!Minimap.of(w).isWorldMap()) {
+            Minimap.of(w).cycle(true);
+        }
+        isTrue("not over the world map", !hud().contains("1/2 to "));
+    }
+
+    @Check("the keys of two side gates to one zone do not read the same")
+    void twoKeysToOneZone() {
+        AdventureMode mode = (AdventureMode) w.mode;
+        List<WorldInfo.Gate> toPeaks = mode.info().gates.stream().filter(g -> !g.route && g.b == 5).toList();
+        same("side gates to zone 6", 2, toPeaks.size());
+        String[] names = mode.info().names;
+        same("places", toPeaks.stream().map(g -> names[5] + " from zone " + (g.a + 1)).toList(), mode.keys().places(toPeaks));
+        same("one alone", List.of(names[5]), mode.keys().places(toPeaks.subList(0, 1)));
+    }
+
+    private String hud() {
+        Drawn drawn = new Drawn();
+        ModeHud.drawHud(w.mode, drawn.gfx);
+        return String.join("\n", drawn.calls);
     }
 
     @Check("a beaten mini boss and a beaten boss stay on the map")

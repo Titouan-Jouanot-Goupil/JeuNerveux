@@ -14,13 +14,14 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
 /**
  * Runs the rules' tests: every method marked {@link Check} of every class named ...Test (gradlew ruleTests). No test library:
  * nothing to download. Each class gets a new instance a test; the saves and the built world stay in the folders of -Djn.saves
- * and -Duser.home, never the player's. The dice fall the same way at every run, so what passed passes again; -Djn.luck=N
+ * and -Duser.home, never the player's. Each test has dice of its own, the same at every run whatever the tests around it; -Djn.luck=N
  * throws others, to see that a test does not hold by luck.
  */
 public final class Checks {
@@ -48,14 +49,10 @@ public final class Checks {
         List<String> failed = new ArrayList<>();
         int run = 0;
         for (Class<?> c : testClasses()) {
-            for (Method m : c.getDeclaredMethods()) {
-                Check check = m.getAnnotation(Check.class);
-                if (check == null) {
-                    continue;
-                }
+            for (Method m : testsOf(c)) {
                 run++;
-                String name = c.getSimpleName() + ": " + check.value();
-                isTrue("the dice can be chosen", DevSeed.seed(LUCK * 1000 + run));
+                String name = c.getSimpleName() + ": " + m.getAnnotation(Check.class).value();
+                isTrue("the dice can be chosen", DevSeed.seed(LUCK * 1_000_003 + (c.getSimpleName() + '.' + m.getName()).hashCode()));
                 DebugFlags.bossRespawn = BOSS_RESPAWN;       // a test may have changed it for itself
                 long start = System.nanoTime();
                 try {
@@ -73,7 +70,12 @@ public final class Checks {
         }
         System.out.println(run + " tests, " + failed.size() + " failed");
         failed.forEach(f -> System.out.println("  " + f));
-        System.exit(failed.isEmpty() ? 0 : 1);
+        System.exit(failed.isEmpty() && run > 0 ? 0 : 1);       // no test found: nothing was checked
+    }
+
+    /** The tests of a class, always in the same order: Java promises none. */
+    private static List<Method> testsOf(Class<?> c) {
+        return Stream.of(c.getDeclaredMethods()).filter(m -> m.isAnnotationPresent(Check.class)).sorted(Comparator.comparing(Method::getName)).toList();
     }
 
     /** Every class named ...Test beside this one, so that none is forgotten. */

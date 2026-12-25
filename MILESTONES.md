@@ -111,6 +111,46 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M230 | v5.30.1 | Two bugs of the keys and of the division far from the player | Done |
 | M231 | v5.31.0 | The game tuned to the 24-hour curve again: the finished incremental game | Done |
 | M232 | v5.31.1 | Six bugs of the editors | Done |
+| M233 | v5.31.2 | The bugs of the rules, the rivals, the screens and the sound; 57 new rules in the tests | Done |
+
+## M233 — v5.31.2: the bugs of the rules, the rivals, the screens and the sound
+
+The rest of the audit's bugs in the game. None changes the balance: a seeded game without these cases plays step for step as in 5.31.0.
+
+**Bosses, mini bosses and the player** (now settled in one place, `game/Guards`)
+
+- A boss or a mini boss that falls while the end of a won cycle shows no longer counts in the next one. After a death it still counts, as no new cycle begins.
+- A lair whose mini boss is beaten again in a later cycle is remembered, and so is one an ally beats.
+- The first to beat a boss is the player's side, whoever struck last. "No heroes needed" is no longer earned for a boss he never saw.
+- A guard that an ally far away beats is gone from the island too; an ally on paper leaves him the one that stands there.
+- A mini boss beaten whose key is still to use is away for its 5 minutes in a new run too.
+- His share of an ally's potions falls beside him when the ally is far. On Easy a Traitor who may not betray no longer earns him "Saw it coming".
+- An island file that cannot be read is told to him.
+
+**Rivals**
+
+- A Mercenary paid to fight a rival far away goes after it. A rival on paper that reaches its enemy near the player stands on the island and fights it.
+- A fallen hero comes back after its rest wherever the player is; a splitter's small copies stay small; back after its fall, a rival no longer waits minutes for the guard that beat it.
+- An elite beaten on paper is gone for the live rivals too, and patience counts for elites as for mini bosses.
+- A rival past an open side gate comes back by that gate instead of walking all the way round.
+- What a rival waits for (its time in the zone, its growth, its guards, its heroes) is kept in the save (`bots/RivalSave`).
+
+**Screens and sound**
+
+- Rivals are described as they are on the difficulty chosen: on Hard and Abomination none promises an alliance or its sword.
+- Escape goes one step back in the saves, the difficulty, the rivals and the question before a save is deleted; M does nothing behind an open menu.
+- The panel of the gates' keys no longer covers the world map, and two keys to one zone say from which zone. The map's title and its hint no longer touch.
+- Zone names stay on the map when the bosses' marks are switched off in the UI editor.
+- A loudspeaker that fails is let go, and the next music tries another; before, no music until the game was started again.
+
+**Tests:** 237 rules, 180 before. Besides these bugs they now watch what nothing did: gold, its prices and the gear, healing and the three abilities, packs that forget, hunger,
+a charge without a time limit, seasons, night elites, the sea wind, the hand tuning, five heroes at once, the waves of Endless, no truce in Abomination. Each test has dice of
+its own, so that a new one no longer changes the others'.
+
+Checked: all pass with four different dice. Every fault was planted again, one at a time: 66 in all; each is seen.
+A reviewer who had not written the fixes then read them and found six mistakes, one of them new (a rival far away beat its boss again at every step while the end of a won
+cycle showed); all are mended, each with its test. The six seeded games of `same.sh` give the same fingerprints as 5.31.0.
+The world map, the keys and the two choices of a new game looked at on pictures. Not checked: played by hand; a real loudspeaker unplugged.
 
 ## M232 — v5.31.1: six bugs of the editors
 

@@ -185,6 +185,7 @@ final class AutoPlayTest {
             app.steps(60);
             guard.setPosition(373.5 * w.ts, 1561.5 * w.ts);
             guard.hp = guard.maxHp;
+            w.player.hp = w.player.maxHp;       // the guard may hit him on the way: this is about the way out
             out = w.player.x < 358 * w.ts || w.player.y > 1582 * w.ts;      // past the walls around it, west or south
         }
         isTrue("out of it within 10 minutes", out);

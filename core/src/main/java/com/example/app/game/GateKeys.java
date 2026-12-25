@@ -1,11 +1,11 @@
 package com.example.app.game;
 
-import com.example.app.core.Palette;
 import com.example.app.core.Text;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.world.WorldInfo;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -73,6 +73,16 @@ public final class GateKeys {
     String behind(WorldInfo.Gate gate) {
         int here = w.player == null ? gate.a : adv.zoneAt(w.player.x, w.player.y);
         return adv.info().names[here == gate.b ? gate.a : gate.b];
+    }
+
+    /** Where each of these gates leads the player; of two that lead to one zone, the number of the one they start from too. */
+    public List<String> places(List<WorldInfo.Gate> gates) {
+        List<String> to = gates.stream().map(this::behind).toList();
+        String[] names = adv.info().names;
+        return gates.stream().map(gate -> {
+            String place = behind(gate);
+            return Collections.frequency(to, place) < 2 ? place : place + " from zone " + (1 + (place.equals(names[gate.a]) ? gate.b : gate.a));
+        }).toList();
     }
 
     /** The shut gate of that zone whose whole key is among these, the one to the next zone first; null when there is none. */

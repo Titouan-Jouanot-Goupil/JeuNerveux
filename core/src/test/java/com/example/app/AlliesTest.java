@@ -3,6 +3,8 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.core.DebugFlags;
 import com.example.app.core.Text;
+import com.example.app.game.Achievements;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.GateKeys;
 import com.example.app.game.Progression;
@@ -225,7 +227,8 @@ final class AlliesTest {
     void rivalsOnPaper() {
         w.player.setPosition(w.player.x + 60 * w.ts, w.player.y);
         double shared = 0;
-        for (int i = 0; i < 1200 * 60 && shared < 4; i++) {
+        boolean half = false;
+        for (int i = 0; i < 1200 * 60 && (shared < 4 || !half); i++) {
             if (!w.diplomacy.allied(b.team, c.team)) {
                 w.diplomacy.ally(b.team, c.team, 300);      // a fall ends an alliance
             }
@@ -236,9 +239,11 @@ final class AlliesTest {
             if (both && !b.dead && !c.dead && together()) {
                 near("the same kills for both", more, Arrays.stream(c.heroKills).sum() - others, 1e-6);
                 shared += more;
+                half |= more % 1 == 0.5;
             }
         }
         isTrue("they hunt", shared >= 4);
+        isTrue("a half of each kill", half);
     }
 
     private boolean together() {
@@ -300,6 +305,121 @@ final class AlliesTest {
         isTrue("open", w.host.tileM.isGateOpen(0));
         same("no key left", 0.0, save.keys[0] + b.keys[0] + c.keys[0]);
         same("the waystone behind it", 1, save.waystone);
+    }
+
+    @Check("the boss an ally strikes last is the player's too: he is first to it, before every rival, and beat it without a hero")
+    void firstWithAnAlly() {
+        HeadlessApp.noAchievements();
+        allyBeatsTheBoss();
+        isTrue("first to it", Achievements.get().has(Achievements.Id.FIRST_TO_BOSS));
+        isTrue("without a hero", Achievements.get().has(Achievements.Id.NO_HEROES));
+    }
+
+    /** The player's ally in his zone, far from him: on paper. */
+    private AdventureMode farAlly() {
+        HeadlessApp.noAchievements();
+        w.diplomacy.ally(b.team, ME, 1e6);
+        b.y = w.player.y - 60 * w.ts;
+        same("in his zone", 0, b.adv.zoneAt(b.x, b.y));
+        return (AdventureMode) w.mode;
+    }
+
+    @Check("the boss an ally beats far from the player is beaten for him too and gone from the island, but not a boss he beat without a hero")
+    void beatenFarFromHim() {
+        AdventureMode mode = farAlly();
+        AnimalType boss = AnimalType.bossOfZone(0);
+        mode.guards().onPaper(boss, b);
+        isTrue("beaten for both", save.bossDefeated[0] && b.bossBeaten[0]);
+        isTrue("away: " + mode.bossRespawnLeft(0), mode.bossRespawnLeft(0) > 0.9 * DebugFlags.bossRespawn && DebugFlags.bossRespawn > 100);
+        isTrue("he was not there", !Achievements.get().has(Achievements.Id.NO_HEROES));
+        same("the other rival did not", false, c.bossBeaten[0]);
+        w.pickups.clear();
+        Unit fallen = new Unit(boss, Unit.TEAM_WILD, w.ts);
+        fallen.setPosition(b.x, b.y);
+        w.allies.onKill(b.team, fallen);
+        isTrue("his share of its potions", !w.pickups.isEmpty());
+        isTrue("beside him", w.pickups.stream().allMatch(p -> w.player.distanceTo(p.x, p.y) < 3 * w.ts));
+        b.y = w.player.y - 27 * w.ts;       // on paper from 24 tiles away
+        save.bossDefeated[0] = false;
+        mode.guards().onPaper(boss, b);
+        isTrue("nor from 27 tiles away", save.bossDefeated[0] && !Achievements.get().has(Achievements.Id.NO_HEROES));
+    }
+
+    @Check("an ally far away who beats a boss or a mini boss again and again does not keep it away from the player for longer")
+    void notAwayForLonger() {
+        AdventureMode mode = farAlly();
+        AnimalType boss = AnimalType.bossOfZone(0), mini = AnimalType.miniBossesOf(0).get(0);
+        int place = mode.guardSpot(0, mini)[0];
+        mode.guards().onPaper(boss, b);
+        mode.guards().onPaper(mini, b);
+        w.stats.time += 100;
+        mode.guards().onPaper(boss, b);
+        mode.guards().onPaper(mini, b);
+        near("the boss", DebugFlags.bossRespawn - 100, mode.bossRespawnLeft(0), 1);
+        near("the mini boss", DebugFlags.bossRespawn - 100, mode.guardRespawnLeft(place), 1);
+    }
+
+    @Check("an ally far from the player leaves him the boss that stands on the island; without him, a rival on paper has its own")
+    void leftToHim() {
+        AdventureMode mode = farAlly();
+        AnimalType boss = AnimalType.bossOfZone(0);
+        isTrue("it stands nowhere yet", !mode.guards().takenFrom(b, boss));
+        int[] lair = mode.info().boss[0];
+        double x = b.x, y = b.y;
+        w.player.setPosition((lair[0] + 6) * w.ts, lair[1] * w.ts);
+        for (int i = 0; i < 600 && w.units.stream().noneMatch(u -> u.type == boss); i++) {
+            b.x = x;
+            b.y = y;
+            app.steps(1);
+        }
+        isTrue("left to him", mode.guards().takenFrom(b, boss));
+        w.diplomacy.breakAlliance(b.team, ME);
+        isTrue("no ally: its own", !mode.guards().takenFrom(b, boss));
+    }
+
+    @Check("an ally far away whose best mini boss stands before the player looks for another one meanwhile")
+    void theNextBest() {
+        AdventureMode mode = farAlly();
+        AnimalType mini = AnimalType.miniBossesOf(0).get(0);
+        for (AnimalType t : AnimalType.values()) {
+            b.guardLater(t, t == mini ? 10 : 1e9);
+        }
+        b.bossLater(1e9);
+        farAway(b, 12);
+        double x = w.player.x, y = w.player.y - 60 * w.ts;
+        int[] lair = mode.guardSpot(0, mini);
+        w.player.setPosition((lair[1] + 6) * w.ts, lair[2] * w.ts);
+        for (int i = 0; i < 11 * 60; i++) {
+            b.x = x;
+            b.y = y;
+            app.steps(1);
+        }
+        isTrue("it stands before the player", mode.guards().takenFrom(b, mini));
+        isTrue("the best one", b.fightOdds(mini) > 0.5);
+        isTrue("it goes for that one no more", b.nextGuard() == null);
+        same("nor did it fight it", 0.0, b.heroKills[mini.ordinal()]);
+    }
+
+    @Check("a lair whose mini boss an ally beats is remembered for the player")
+    void lairWithAnAlly() {
+        AdventureMode mode = farAlly();
+        WorldInfo.Gate lair = mode.info().lairs.get(0);
+        for (AnimalType mini : AnimalType.miniBossesOf(lair.a)) {
+            mode.guards().onPaper(mini, b);
+        }
+        isTrue("remembered", save.gateOpen[lair.id]);
+    }
+
+    @Check("a rival that beats the mini boss of a lair, which keeps no gate, has no key of it")
+    void lairWithoutKey() {
+        AdventureMode mode = farAlly();
+        w.diplomacy.breakAlliance(b.team, ME);
+        WorldInfo.Gate lair = mode.info().lairs.get(0), gate = mode.info().gates.stream().filter(g -> !g.route && g.a == lair.a).findFirst().orElseThrow();
+        for (AnimalType mini : AnimalType.miniBossesOf(lair.a)) {
+            mode.guards().onPaper(mini, b);
+        }
+        same("of a side gate", 1.0, b.keys[gate.id]);
+        same("of the lair", 0.0, b.keys[lair.id]);
     }
 
     /** A rival far from the player, in the zone of the other one, with this many creatures. */
@@ -375,27 +495,28 @@ final class AlliesTest {
         same("two thirds", "2/3", Text.fraction(1.0 / 3 + 1.0 / 3));
     }
 
-    @Check("a shaman is not pushed by its ally's creatures, only by those of a side that is no ally")
+    @Check("a shaman is not pushed by its own creatures nor its ally's, only by those of a side that is no ally")
     void allysCreaturesDoNotPush() {
         shamanOf(b);
         w.diplomacy.ally(ME, b.team, 1e6);
-        near("pushed by its ally's creatures", 0, pushOf(b), 0.01);
+        near("pushed by its own creatures", 0, pushOf(b, ME), 0.01);
+        near("pushed by its ally's creatures", 0, pushOf(b, b.team), 0.01);
         w.diplomacy.breakAlliance(ME, b.team);
-        double push = pushOf(b);
+        double push = pushOf(b, b.team);
         isTrue("the creatures of a side that is no ally push: " + push, push > 0.1);
     }
 
-    /** How far 12 creatures of this side, crowding him, push the player's shaman who stands still, in one step (pixels). */
-    private double pushOf(BotShaman side) {
+    /** How far 12 creatures of this team, crowding him, push the player's shaman who stands still, in one step (pixels); the rival aside. */
+    private double pushOf(BotShaman rival, int team) {
         Unit me = w.player;
         for (int i = 0; i < 12; i++) {
-            Unit m = new Unit(AnimalType.MOUSE, side.team, w.ts);
+            Unit m = new Unit(AnimalType.MOUSE, team, w.ts);
             m.setPosition(me.x - 6 - i % 3, me.y - 4 + i % 4);
             m.hp = m.maxHp = 1e9;
             w.addUnit(m);
         }
         app.steps(1);
-        side.unit.setPosition(me.x + 4 * w.ts, me.y);       // its shaman aside: two shamans do push each other
+        rival.unit.setPosition(me.x + 4 * w.ts, me.y);       // out of the way: two shamans do push each other
         double x = me.x, y = me.y;
         app.steps(1);
         return Math.hypot(me.x - x, me.y - y);

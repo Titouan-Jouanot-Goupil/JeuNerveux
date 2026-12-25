@@ -9,6 +9,7 @@ import com.example.app.game.Upgrade;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.RivalSave;
 import com.example.app.world.WorldInfo;
 
 import java.util.Arrays;
@@ -353,8 +354,8 @@ final class RivalTest {
         same("zone", 1, zoneAfter(30));
         same("earned", 1, b.earnedZone());
         Properties p = new Properties();
-        b.save(p);
-        same("saved", 1, BotShaman.load(w, b.adv, b.index, p).earnedZone());
+        RivalSave.save(b, p);
+        same("saved", 1, RivalSave.load(w, b.adv, b.index, p).earnedZone());
         isTrue("the boss it left behind is not beaten", !b.bossBeaten[0]);
     }
 }

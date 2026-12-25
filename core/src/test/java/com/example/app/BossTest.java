@@ -9,6 +9,8 @@ import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
+import java.util.List;
+
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
 import static com.example.app.Checks.same;
@@ -97,6 +99,37 @@ final class BossTest {
         same("victories", 1, save.victories);
         same("level", 1, save.level);
         isTrue("nothing left of the first cycle", !save.cycleWon && !save.bossDefeated[0] && !save.bossDefeated[Progression.ZONES - 1]);
+    }
+
+    @Check("Endless: the first wave comes after 10 seconds, the next ones every 35, or 4 seconds after the last creature fell")
+    void waveTimes() {
+        HeadlessApp app = new HeadlessApp();
+        app.start();
+        app.startRun(new EndlessMode());
+        app.steps(1);
+        World w = app.world();
+        near("the first", 10, untilNextWave(app, false), 0.1);
+        near("the second, the first still there", 35, untilNextWave(app, false), 0.1);
+        near("the third, all fallen", 4, untilNextWave(app, true), 0.1);
+        same("waves", 3, w.stats.wave);
+    }
+
+    /** The seconds until the next wave, those of the last one all still there or all fallen. */
+    private static double untilNextWave(HeadlessApp app, boolean fallen) {
+        World w = app.world();
+        int wave = w.stats.wave, steps = 0;
+        for (; w.stats.wave == wave && steps < 100 * 60; steps++) {
+            w.player.maxHp = w.player.hp = 1e300;
+            for (Unit u : List.copyOf(w.units)) {
+                if (u.team == Unit.TEAM_WILD && fallen) {
+                    w.damage(u, 1e300, null);
+                } else {
+                    u.maxHp = u.hp = 1e300;
+                }
+            }
+            app.steps(1);
+        }
+        return steps / 60.0;
     }
 
     @Check("Endless: every fifth wave brings a boss, the zone's every tenth, stronger each time, and the Ember Dragon at the 50th")

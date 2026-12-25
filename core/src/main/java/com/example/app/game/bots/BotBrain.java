@@ -181,8 +181,8 @@ public final class BotBrain {
 
     /**
      * Test switch (-Djn.dieToCamp=1): far from its camp with ranks to buy, it lets a strong pack kill its shaman instead of
-     * walking back. A death keeps its level: it costs its army (it comes back with a full one of the zone before's strongest
-     * species) and the respawn wait (10 s), and it comes back at its waystone camp at once to buy. 2 = only when its army is
+     * walking back. A death keeps its level: it costs its army (only its Companions come back
+     * with it) and the respawn wait (10 s), and it comes back at its waystone camp at once to buy. 2 = only when its army is
      * down to half its cap or less (a death costs it little).
      */
     static final int DIE_TO_CAMP = Integer.getInteger("jn.dieToCamp", 0);
@@ -396,6 +396,9 @@ public final class BotBrain {
             stay(Act.AWAIT, w.diplomacy.name(awaited));
             return;
         }
+        if (goHunting(w)) {
+            return;
+        }
         Unit ally = w.diplomacy.shamanUnit(w.diplomacy.following(b));
         if (ally != null && helpAlly(w, u, ally) || walkBack(w, u, ally != null) || visitCamp(w, u) || visitShop(w, u)
                 || goToGate(w) || goToBoss(w, u) || goToNextZone(w) || goToGuard(w, u) || rest(w, u) || goBackToFarm(w)) {
@@ -581,6 +584,17 @@ public final class BotBrain {
         return true;
     }
 
+    /** Hired against a rival that is not here: it leaves its employer's side and goes to where that one is. */
+    private boolean goHunting(World w) {
+        int foe = w.diplomacy.huntJob(b.team);
+        double[] at = foe < 0 ? null : w.diplomacy.position(foe);
+        if (at == null || !w.diplomacy.dares(b, foe)) {
+            return false;
+        }
+        go(at[0], at[1], w.ts * 3, Act.SEEK, w.diplomacy.name(foe));
+        return true;
+    }
+
     /** An ally of the player stays close to him and fights at his side. */
     private boolean helpAlly(World w, Unit u, Unit ally) {
         int ts = w.ts;
@@ -598,20 +612,21 @@ public final class BotBrain {
     }
 
     /**
-     * Astray: in a zone it has not earned (past a side gate the player opened, after a chase) it walks back to its own zone by
+     * Astray: in a zone it has not earned, or far behind its own (past an open side gate, after a chase) it walks back to its own zone by
      * the shortest way before anything else: the road, one chain through every zone, would lead it through others, where it
      * would hunt and lose its army. Not while it follows the player it is allied to.
      */
     private boolean walkBack(World w, Unit u, boolean allied) {
         int earned = b.earnedZone();
-        if (allied || b.adv.zoneAt(u.x, u.y) <= earned) {
+        boolean behind = b.ledBack();
+        if (allied || b.adv.zoneAt(u.x, u.y) <= earned && !behind) {
             backX = Double.NaN;
             backAt = 0;
             return false;
         }
         if (w.time >= backAt) {
             backAt = w.time + BACK_SEARCH;
-            double[] p = walk.wayBack(w, u, earned);
+            double[] p = walk.wayBack(w, u, behind ? b.zone : 0, earned);
             backX = p == null ? Double.NaN : p[0];
             backY = p == null ? 0 : p[1];
         }

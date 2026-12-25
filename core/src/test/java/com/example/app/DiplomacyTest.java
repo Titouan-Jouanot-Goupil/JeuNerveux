@@ -134,6 +134,29 @@ final class DiplomacyTest {
         near("tiles from its foe", 0, b.unit.distanceTo(w.player) / w.ts, 2.5);
     }
 
+    @Check("a rival whose army fell to another keeps away from it for 4 minutes, but not an Honorable; neither starts again for 10")
+    void beatenInTheField() {
+        for (String personality : new String[]{"KIND", "HONORABLE"}) {
+            World w = world(personality + ",VENGEFUL");
+            BotShaman loser = w.bots.get(0), victor = w.bots.get(1);
+            loser.x = 100 * w.ts;
+            victor.x = 400 * w.ts;
+            w.diplomacy.breakAlliance(loser.team, victor.team);      // they may have met as they came
+            w.diplomacy.setHostile(loser.team, victor.team, 600);
+            w.diplomacy.beaten(loser.team, victor.team);
+            isTrue("the war is over", !w.diplomacy.hostile(loser.team, victor.team));
+            for (int s = 0; s < 599; s++) {
+                if (s != 240) {
+                    same(personality + " keeps away after " + s + " s", personality.equals("KIND") && s < 240, w.diplomacy.avoids(loser.team, victor.team));
+                }
+                isTrue("the victor does not", !w.diplomacy.avoids(victor.team, loser.team));
+                w.time++;
+                w.diplomacy.update(1);
+                isTrue("no new fight after " + s + " s", !w.diplomacy.hostile(loser.team, victor.team));
+            }
+        }
+    }
+
     private static World rivalNear(String personality, AnimalType... creatures) {
         return appWithRivalNear(personality, creatures).world();
     }

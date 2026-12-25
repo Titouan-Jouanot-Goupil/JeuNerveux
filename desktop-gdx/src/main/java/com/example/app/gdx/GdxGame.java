@@ -21,6 +21,7 @@ import com.example.app.game.GraphicsOptions;
 import com.example.app.game.Minimap;
 import com.example.app.game.SaveData;
 import com.example.app.game.World;
+import com.example.app.music.Player;
 import com.example.app.music.Track;
 import com.example.app.screen.App;
 
@@ -49,7 +50,7 @@ final class GdxGame extends ApplicationAdapter {
     private long lastPicture;
     private int cap = App.FRAME_CAP;
     final GdxInput input = new GdxInput();
-    private final GdxMusic music = new GdxMusic();
+    private final Player music = new Player(GdxMusic::new);
     private Game app;
     /** quit(): the window closes with no save of the run. */
     private boolean quitting;

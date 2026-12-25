@@ -25,9 +25,9 @@ public final class WorldInfo {
     public String[] biomes = new String[0];
     /** Boss arena center per zone (null = no boss). */
     public int[][] boss = new int[0][];
-    /** Center of the gates a zone's boss opens (null = no gate, e.g. the last zone). */
+    /** Center of the gates whose key a zone's boss holds (null = no gate, e.g. the last zone). */
     public int[][] gate = new int[0][];
-    /** Every gate: route gates have the id of the zone whose boss opens them (0..zones-2), side gates come after. */
+    /** Every gate: route gates have the id of the zone whose boss holds their key (0..zones-2), side gates come after. */
     public final List<Gate> gates = new ArrayList<>();
     /** Islets with no zone: col, row, radius (tiles). */
     public final List<int[]> islands = new ArrayList<>();
@@ -40,8 +40,8 @@ public final class WorldInfo {
     public static final int GATE_BASE = 64;
 
     /**
-     * A gate between zones a &lt; b. Route gates follow the zone order (opened by zone a's boss); side gates join two
-     * zones that touch out of order and open when their mini boss (standing on {@code guard}, in zone a) falls.
+     * A gate between zones a &lt; b. Route gates follow the zone order (zone a's boss holds the key); side gates join two
+     * zones that touch out of order, and their mini boss (standing on {@code guard}, in zone a) holds the key.
      */
     public static final class Gate {
         public final int id, a, b;

@@ -68,6 +68,22 @@ public class SaveSlotsScreen implements Screen {
 
     @Override
     public void update(double dt) {
+        if (app.keyH.backPressed()) {
+            back();
+        }
+    }
+
+    /** One step back: from the question or the choice open, else to the title. */
+    private void back() {
+        if (confirmDelete > 0) {
+            confirmDelete = 0;
+        } else if (picking > 0 && difficultyChosen) {
+            difficultyChosen = false;
+        } else if (picking > 0) {
+            picking = 0;
+        } else {
+            app.showTitle();
+        }
     }
 
     @Override
@@ -86,7 +102,7 @@ public class SaveSlotsScreen implements Screen {
             y += rowH + gap;
         }
 
-        Ui.button(g, app.keyH, w / 2 - 110, h - 54, 220, 42, "Back", !modal, app::showTitle);
+        Ui.button(g, app.keyH, w / 2 - 110, h - 54, 220, 42, "Back", !modal, this::back);
         if (confirmDelete > 0) {
             drawConfirm(g);
         }
@@ -174,7 +190,7 @@ public class SaveSlotsScreen implements Screen {
             y += CHOICE_H;
         }
         int bw = 150, bh = 38, by = py + ph - 52;
-        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, () -> picking = 0);
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, this::back);
         Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Next", true, () -> difficultyChosen = true);
     }
 
@@ -185,16 +201,9 @@ public class SaveSlotsScreen implements Screen {
         g.setColor(color);
         g.fillRoundRect(px + 24, y + 10, 8, CHOICE_H - 26, 4, 4);
         Ui.text(g, name, px + 42, y + 20, TextStyle.BODY_BOLD, on ? color : Ui.MUTED);
-        g.setFont(TextStyle.SMALL);
-        String line = "", rest = "";
-        for (String word : description.split(" ")) {
-            if (rest.isEmpty() && g.stringWidth(line + " " + word) < CHOICE_W - 190) {
-                line = line.isEmpty() ? word : line + " " + word;
-            } else {
-                rest = rest.isEmpty() ? word : rest + " " + word;
-            }
-        }
-        Ui.text(g, line, px + 42, y + 37, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
+        List<String> lines = Ui.wrap(g, description, TextStyle.SMALL, CHOICE_W - 190);
+        String rest = String.join(" ", lines.subList(1, lines.size()));
+        Ui.text(g, lines.get(0), px + 42, y + 37, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
         Ui.text(g, Ui.fit(g, rest, TextStyle.SMALL, CHOICE_W - 190), px + 42, y + 51, TextStyle.SMALL, on ? Ui.TEXT : Ui.MUTED);
         Ui.button(g, app.keyH, px + CHOICE_W - 128, y + 12, 100, CHOICE_H - 30, on ? "Chosen" : "Choose", true, choose);
     }
@@ -218,7 +227,7 @@ public class SaveSlotsScreen implements Screen {
             var p = all[i];
             boolean on = chosen[i];
             int rival = i;
-            drawChoice(g, px, y, p.displayName, p.description, p.color, on, () -> chosen[rival] = !on);
+            drawChoice(g, px, y, p.displayName, p.described(difficulty), p.color, on, () -> chosen[rival] = !on);
             y += CHOICE_H;
         }
         Ui.textCentered(g, count == 0 ? "No rivals: you play alone"
@@ -234,7 +243,7 @@ public class SaveSlotsScreen implements Screen {
         Ui.button(g, app.keyH, w / 2 - 250, ry + 38, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
                 : "Rivals far from you: played on paper (light)", true, () -> alwaysReal = !alwaysReal);
         int bw = 150, bh = 38, by = py + ph - 52;
-        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, () -> difficultyChosen = false);
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, this::back);
         Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Start", true, this::startGame);
     }
 
@@ -290,7 +299,7 @@ public class SaveSlotsScreen implements Screen {
                 TextStyle.SMALL, Ui.TEXT);
         Ui.textCentered(g, "This cannot be undone.", w / 2, py + 96, TextStyle.SMALL_BOLD, Ui.MUTED);
         int bw = 150, bh = 40, by = py + ph - 58;
-        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, () -> confirmDelete = 0);
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Cancel", true, this::back);
         Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Delete", true, () -> {
             SaveData.delete(confirmDelete);
             confirmDelete = 0;

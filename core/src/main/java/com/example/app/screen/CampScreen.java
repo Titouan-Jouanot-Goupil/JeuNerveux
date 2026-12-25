@@ -41,6 +41,13 @@ public class CampScreen implements Screen {
     public void update(double dt) {
         time += dt;
         flashTimer -= dt;
+        if (app.keyH.backPressed()) {
+            back();
+        }
+    }
+
+    private void back() {
+        app.setScreen(new SaveSlotsScreen(app));
     }
 
     @Override
@@ -73,7 +80,7 @@ public class CampScreen implements Screen {
         drawWaystone(g, save, w / 2, h - 88);
 
         int bw = 220, bh = 42, by = h - 54;
-        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, () -> app.setScreen(new SaveSlotsScreen(app)));
+        Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, this::back);
         Ui.button(g, app.keyH, w / 2 + 10, by, bw, bh, "Start Adventure", true, app::startAdventure);
     }
 

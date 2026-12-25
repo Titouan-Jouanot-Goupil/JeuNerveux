@@ -106,6 +106,26 @@ final class GuardsTest {
         same("a second camp hut", 2, mode.huts().size());
     }
 
+    @Check("a beaten mini boss whose key is still to use is away for minutes in the next run too, like one whose gate is open")
+    void awayWithItsKey() {
+        beat(gate.guard);
+        same("the key", 1.0, save.keys[gate.id]);
+        DebugFlags.bossRespawn = 300;
+        w.endRun(false, "The end");
+        app = adventure();
+        mode = (AdventureMode) app.world().mode;
+        isTrue("away", mode.guardRespawnLeft(0) > 100);
+    }
+
+    @Check("a lair is remembered once its mini boss is beaten in this cycle, whatever the cycles before")
+    void lairOfALaterCycle() {
+        WorldInfo.Gate lair = mode.info().lairs.get(0);
+        w.heroes.kills[AnimalType.miniBossesOf(lair.a).get(0).ordinal()] = 7;
+        w.heroes.kills[AnimalType.miniBossesOf(lair.a).get(1).ordinal()] = 7;
+        beat(lair.guard);
+        isTrue("remembered", save.gateOpen[lair.id]);
+    }
+
     @Check("the mini boss of a lair and the last boss keep no gate: no key")
     void noGateNoKey() {
         beat(mode.info().lairs.get(0).guard);

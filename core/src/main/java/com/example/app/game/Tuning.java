@@ -26,8 +26,8 @@ public final class Tuning {
 
     public static final String FILE = "tuning.csv";
     /**
-     * Zones 1-2 are tuned by hand: tools.BalanceSim tune never changes them, and gives zones 3-10 their win rates (the same
-     * difficulty slope).
+     * The start, zones 1-2, is set in creatures.csv by whole games measured: tools.BalanceSim tune leaves it as it is, and gives zones
+     * 3-10 their win rates (the same difficulty slope).
      */
     public static final int SANDBOX_ZONES = 2;
     public static final int WILD_HP = 0, WILD_DMG = 1, ARMY_HP = 2, ARMY_DMG = 3, HERO_HP = 4, HERO_DMG = 5,

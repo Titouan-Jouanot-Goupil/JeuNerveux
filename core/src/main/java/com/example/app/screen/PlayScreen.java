@@ -94,11 +94,11 @@ public class PlayScreen implements Screen {
         playWorld(dt);
     }
 
-    /** Minimap, world map, no map; the world map only while its rule lets it show. */
+    /** Minimap, world map, no map, by its key while no menu is over them; the world map only while its rule lets it show. */
     private void mapKey() {
         Minimap map = Minimap.of(world);
         boolean may = Shown.is("show.world_map", world);
-        if (app.keyH.isPressed(Action.MAP)) {
+        if (menu == Menu.NONE && app.keyH.isPressed(Action.MAP)) {
             map.cycle(may);
         } else if (map.isWorldMap() && !may) {
             map.closeWorldMap();
@@ -127,7 +127,7 @@ public class PlayScreen implements Screen {
             BotShaman near = TalkPanel.nearest(world);
             if (toggle(Action.TALK, Menu.TALK, !busy && menu != Menu.SHOP && near != null)) {
                 talkTo = near;
-                TalkPanel.open(near);
+                TalkPanel.open(world, near);
             }
         }
     }

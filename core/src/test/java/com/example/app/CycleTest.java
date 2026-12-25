@@ -9,6 +9,8 @@ import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
+import java.util.Collections;
+
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
 import static com.example.app.Checks.same;
@@ -70,6 +72,62 @@ final class CycleTest {
             isTrue("gate of zone " + (z + 1), !next.host.tileM.isGateOpen(z));
         }
         same("the player's keys", 0.0, save.keys[3]);
+    }
+
+    @Check("what falls once the run is over is no part of the next cycle: no boss beaten, no lair, no key")
+    void nothingAfterTheEnd() {
+        SaveData save = save();
+        World w = HeadlessApp.adventure(save).world();
+        AdventureMode adventure = (AdventureMode) w.mode;
+        save.cycleWon = true;
+        w.endRun(true, "The end");
+        BotShaman ally = w.bots.get(1);
+        ally.x = w.player.x;
+        ally.y = w.player.y;
+        w.diplomacy.ally(Unit.TEAM_PLAYER, ally.team, 1e6);
+        for (AnimalType foe : AnimalType.values()) {
+            if (foe.isZoneBoss() || foe.isMiniBoss()) {
+                adventure.guards().onPaper(foe, ally);
+            }
+        }
+        for (int z = 0; z < 10; z++) {
+            isTrue("boss of zone " + (z + 1), !save.bossDefeated[z]);
+        }
+        for (int id = 0; id < save.keys.length; id++) {
+            isTrue("gate or lair " + id, !save.gateOpen[id] && save.keys[id] == 0);
+        }
+        isTrue("the next cycle is still to win", !save.cycleWon);
+    }
+
+    @Check("what falls just after the player's death counts as before it: no new cycle begins")
+    void countsAfterADeath() {
+        SaveData save = save();
+        World w = HeadlessApp.adventure(save).world();
+        BotShaman ally = w.bots.get(1);
+        ally.x = w.player.x;
+        ally.y = w.player.y;
+        w.diplomacy.ally(Unit.TEAM_PLAYER, ally.team, 1e6);
+        w.endRun(false, "You died");
+        ((AdventureMode) w.mode).guards().onPaper(AnimalType.bossOfZone(0), ally);
+        isTrue("beaten", save.bossDefeated[0]);
+        same("his half of the key", 0.5, save.keys[0]);
+    }
+
+    @Check("as the end of a won cycle shows, a rival far away beats its boss once, not at every step")
+    void onceAsTheEndShows() {
+        SaveData save = save();
+        HeadlessApp app = HeadlessApp.adventure(save);
+        World w = app.world();
+        BotShaman far = w.bots.get(1);
+        far.y = w.player.y - 60 * w.ts;
+        far.level = 60;
+        far.stored.clear();
+        far.stored.addAll(Collections.nCopies(12, AnimalType.strongestOf(2)));
+        save.cycleWon = true;
+        w.endRun(true, "The end");
+        app.steps(170);
+        isTrue("it beat it", far.bossKills > 0);
+        same("times", 1, far.bossKills);
     }
 
     @Check("in a harder cycle a rival earns what the player earns and knows its foes are stronger")

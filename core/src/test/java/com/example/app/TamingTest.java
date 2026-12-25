@@ -44,10 +44,10 @@ final class TamingTest {
     @Check("one beaten creature in two joins, 5% more with each rank of Taming")
     void chance() {
         SaveData save = SaveData.create(0);
-        near("no rank", 0.5, joined(world(save), AnimalType.MOUSE), 0.07);
+        near("no rank", 0.5, joined(world(save), AnimalType.MOUSE), 0.045);
         save = SaveData.create(0);
         save.upgrades[Upgrade.TAMING.ordinal()] = 4;
-        near("4 ranks", 0.7, joined(world(save), AnimalType.MOUSE), 0.07);
+        near("4 ranks", 0.7, joined(world(save), AnimalType.MOUSE), 0.045);
     }
 
     @Check("elites, mini bosses and bosses always join, without a charge of the Taming Bell, and even a full army makes room")
@@ -68,6 +68,23 @@ final class TamingTest {
         for (AnimalType t : AnimalType.values()) {
             same(t.id + " is sure to join", t.boss || AnimalType.elites().contains(t), t.alwaysTamed);
         }
+    }
+
+    @Check("a full army lets its weakest go for a stronger creature, never for a weaker one")
+    void swap() {
+        World w = world(SaveData.create(0));
+        w.addStartingMinion(AnimalType.MOUSE);
+        while (!w.army.isFull()) {
+            w.addStartingMinion(AnimalType.BEAR);
+        }
+        int full = w.army.minions.size();
+        w.sureTames = 10;
+        isTrue("a mouse finds no room", w.tryCapture(beaten(w, AnimalType.MOUSE)) == null);
+        isTrue("a bear takes the mouse's", w.tryCapture(beaten(w, AnimalType.BEAR)) != null);
+        same("as many", full, w.army.minions.size());
+        isTrue("bears only", w.army.minions.stream().allMatch(u -> u.type == AnimalType.BEAR));
+        isTrue("no better than those there: no room", w.tryCapture(beaten(w, AnimalType.BEAR)) == null);
+        same("one charge of the bell spent", 9, w.sureTames);
     }
 
     @Check("a creature joins in full health, with its species' tamed strength, whatever the cycle")

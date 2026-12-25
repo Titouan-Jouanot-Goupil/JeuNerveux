@@ -44,6 +44,20 @@ final class HeroTest {
         same("no other hero", 2.0, java.util.Arrays.stream(w.heroes.kills).sum());
     }
 
+    @Check("five heroes fight at the same time, not one more, and one taken out makes room")
+    void five() {
+        AnimalType[] known = java.util.Arrays.stream(AnimalType.values()).filter(s -> !s.boss).limit(7).toArray(AnimalType[]::new);
+        for (int i = 0; i < known.length; i++) {
+            w.heroes.kills[known[i].ordinal()] = 1e6;
+            same("hero " + (i + 1), i < 5, w.heroes.deploy(known[i]));
+        }
+        app.steps(1);
+        same("in the field", 5L, w.units.stream().filter(u -> u.hero && !u.dead).count());
+        w.heroes.recall(known[0]);
+        isTrue("room for another", w.heroes.deploy(known[6]));
+        isTrue("for one", !w.heroes.deploy(known[5]));
+    }
+
     @Check("a hero in the field grows at the kill that brings a level, to x9 strength at the last, and keeps its share of health")
     void levels() {
         w.heroes.kills[t.ordinal()] = HeroRoster.killsForLevel(t, 1) - 1;

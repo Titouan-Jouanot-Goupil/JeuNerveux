@@ -685,7 +685,7 @@ public final class Diplomacy {
             if (armed(b) && mine > theirs * 1.5) {
                 nextMove[t][o] = w.time + 60;
                 declareAttack(t, o, "Nothing personal.");
-                if (o == Unit.TEAM_PLAYER) {
+                if (o == Unit.TEAM_PLAYER && !allied(t, o)) {
                     Achievements.unlock(w, Achievements.Id.BETRAYED);
                 }
             }

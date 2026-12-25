@@ -29,10 +29,8 @@ import com.example.app.world.WorldInfo;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Properties;
 import java.util.Random;
 
 /**
@@ -45,7 +43,8 @@ import java.util.Random;
  *   {@link #FAR_PACKS_PER_MINUTE}, the same rewards, captures and camp purchases, boss fights decided by the strength
  *   of its army.</li>
  *   <li>A fallen bot shaman comes back after {@link #RESPAWN_SECONDS} at its furthest waystone, like a new run of the
- *   player: the level of that waystone, no army; it keeps its essence, camp ranks and heroes.</li>
+ *   player: its army is gone but for its Companions; it keeps its level, essence, camp ranks and heroes. One that began in a later
+ *   zone and cannot walk back to the zone before gets its first army again.</li>
  * </ul>
  */
 public class BotShaman {
@@ -77,7 +76,7 @@ public class BotShaman {
     static final double FARM_FIGHT_SECONDS = 7, BOSS_FIGHT_SECONDS = 30;
     /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
     public static final double FAR_SPEED = 150;
-    /** Chance that a bot of a new save (not a Traitor) first appears in zones 2 to 5, geared for its zone. */
+    /** Chance that a bot of a new save (not a Traitor) first appears in a later zone than the first, geared for it. */
     public static final double LATE_START_CHANCE = 0.5;
     public static final Rgb[] COLORS = {Rgb.of(80, 170, 255), Rgb.of(255, 150, 50), Rgb.of(225, 90, 210),
             Rgb.of(70, 215, 200), Rgb.of(160, 130, 255)};
@@ -112,17 +111,16 @@ public class BotShaman {
     /** Zone of its first appearance (its first waystone: a bot geared for a later zone comes back there). */
     public int homeZone;
     /** The furthest zone it went on to without beating the boss before it, through a gate another shaman opened. */
-    private int reachedZone;
+    int reachedZone;
     /** The zone it had to walk back from, too weak for its species (-1: none). */
-    private int tooWeakFor = -1;
+    int tooWeakFor = -1;
     /** Army on paper while far (the minions' species) and the heroes deployed (at most HeroRoster.MAX_DEPLOYED). */
     public final List<AnimalType> stored = new ArrayList<>();
     public final List<AnimalType> deployed = new ArrayList<>();
-    private final double[] heroRespawn = new double[AnimalType.count()];
+    final double[] heroRespawn = new double[AnimalType.count()];
     public double respawnTimer;
     public boolean dead;
-    /** What it is doing (debug panel, leaderboard). */
-    /** What it is doing, and its text for the log and the debug panel: see {@link #doing}. */
+    /** What it is doing, and its text for the log, the leaderboard and the debug panel: see {@link #doing}. */
     Act act = Act.START;
     public String goal = Act.START.words;
     public final double[] abilityCooldown = new double[Abilities.COUNT];
@@ -888,7 +886,7 @@ public class BotShaman {
     static final double PAPER_CALL_SECONDS = 60;
 
     /** Game time from which it goes to its boss's lair again (live, it found the lair empty). */
-    private double bossAt;
+    double bossAt;
 
     /** No boss fight for that many seconds (live: its lair was empty, the boss not back yet). */
     public void bossLater(double seconds) {
@@ -896,16 +894,17 @@ public class BotShaman {
     }
 
     /** Game time from which it goes for each elite and mini boss again (index = species ordinal). */
-    private final double[] guardAt = new double[AnimalType.count()];
+    final double[] guardAt = new double[AnimalType.count()];
 
     /** No fight with that elite or mini boss for that many seconds (it was not at its lair, or no way led there). */
     public void guardLater(AnimalType guard, double seconds) {
         guardAt[guard.ordinal()] = Math.max(guardAt[guard.ordinal()], w.time + seconds);
     }
 
-    /** It takes on its zone's elites now: fair odds against one. */
+    /** It takes on its zone's elites now: fair odds against the hardest of them. */
     public boolean eliteFair() {
-        return zone < Progression.ZONES && !AnimalType.elitesOf(zone).isEmpty() && fairOdds(eliteOdds(zone));
+        List<AnimalType> elites = zone < Progression.ZONES ? AnimalType.elitesOf(zone) : List.of();
+        return !elites.isEmpty() && fairOdds(eliteOdds(zone), elites.get(0));
     }
 
     /**
@@ -1012,7 +1011,7 @@ public class BotShaman {
     }
 
     /** Game time when it may fight its zone's beaten boss again. */
-    private double bossAgainAt;
+    double bossAgainAt;
 
     /**
      * It fights its zone's beaten boss again, for the rest of its key or for one more copy (copies stack): it cannot go on to the next zone
@@ -1023,9 +1022,9 @@ public class BotShaman {
                 && !wantsNextZone() && fairBossOdds();
     }
 
-    private double powerBefore, powerNow, powerAt = -1e9;
+    double powerBefore, powerNow, powerAt = -1e9;
     /** Its highest power in this zone, and its time in the zone when it got there; seconds without a higher one: it has stopped growing. */
-    private double peak, peakTime;
+    double peak, peakTime;
     private static final double STALLED = 15 * 60;
 
     /** Its power grew by a tenth or more over the last 5 to 10 minutes. */
@@ -1434,6 +1433,7 @@ public class BotShaman {
         stored.clear();
         dead = true;
         respawnTimer = RESPAWN_SECONDS;
+        farGuardAt = 0;
         doing(Act.FALLEN, null);
         brain.reset();
     }
@@ -1611,6 +1611,7 @@ public class BotShaman {
             return;
         }
         noteGrowth(dt);
+        heroesComeBack(dt);
         if (unit != null) {
             liveUpdate(p, dt);
         } else {
@@ -1638,7 +1639,7 @@ public class BotShaman {
             return;
         }
         autosave = 10;
-        save(SaveData.get().bots);
+        RivalSave.save(this, SaveData.get().bots);
         if (System.getProperty("jn.autopilot") != null && (statusLog -= 10) <= 0) {
             statusLog = 30;
             System.out.println("[BOT] " + summary() + (unit != null ? " (near)" : "") + " tamed=" + dbgTamed + " lost=" + dbgLost
@@ -1659,9 +1660,13 @@ public class BotShaman {
         System.out.printf("[BOT] %s is back at zone %d, level %d%s%n", name, zone + 1, level, cut ? " (way back shut: start army)" : "");
     }
 
+    private double tilesFrom(Unit p) {
+        return p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
+    }
+
     /** Live near the player, on paper far away; or always live (full reality) or always on paper. */
     private boolean playsLive(Unit p) {
-        double dist = p != null && !p.dead ? Math.hypot(p.x - x, p.y - y) / w.ts : Double.MAX_VALUE;
+        double dist = tilesFrom(p);
         String m = playMode();
         return m.equals("real") || (!m.equals("paper") && (unit == null ? dist < MATERIALIZE_TILES : dist <= DEMATERIALIZE_TILES));
     }
@@ -1677,29 +1682,43 @@ public class BotShaman {
         if (changedZone()) {
             noteZone();
         }
+        brain.update(dt);
+    }
+
+    /** The heroes that fell stand again after a while, near the player or far from him. */
+    private void heroesComeBack(double dt) {
         for (AnimalType t : deployed) {
             int i = t.ordinal();
-            if (heroRespawn[i] > 0 && (heroRespawn[i] -= dt) <= 0 && heroUnit(t) == null) {
+            if (heroRespawn[i] > 0 && (heroRespawn[i] -= dt) <= 0 && unit != null && heroUnit(t) == null) {
                 spawnHero(t);
                 army.assignSlots();
             }
         }
-        brain.update(dt);
     }
 
     /**
      * The zone it plays, from where it stands; past an open side gate into one it has not earned, still its own. The zone before is
      * only ground it crosses on the way to a place in its own or beyond: the shortest way in from zone 8's entrance cuts a corner of zone 7,
-     * and a rival turned back to that entrance at each first step out. True: another than before.
+     * and a rival turned back to that entrance at each first step out. Nor is one a side gate led it back to ({@link #ledBack}). True:
+     * another than before.
      */
     boolean changedZone() {
         int z = zoneHere();
-        if (z < 0 || z == zone || z < zone && brain.walk.goesTo(zone)) {
+        if (z < 0 || z == zone || z < zone && brain.walk.goesTo(zone) || ledBack()) {
             return false;
         }
         zone = z;
         zoneTime = 0;
         return true;
+    }
+
+    /**
+     * It stands two zones or more before its own, which it can farm: only an open side gate leads there at once (after a prey, or on the
+     * run), and it goes back by it. By the road, through every zone between, it was away for an hour.
+     */
+    boolean ledBack() {
+        int z = zoneHere();
+        return z >= 0 && z < zone - 1 && farmZone() == zone;
     }
 
     /** The player's dash: a 0.2 s burst, unhurt. */
@@ -1785,10 +1804,27 @@ public class BotShaman {
                 army.minions.size(), zone + 1);
     }
 
-    private void dematerialize() {
-        stored.clear();
+    /**
+     * Its creatures by species, as it has them on paper and in the save, where each is a whole one: of the small copies a splitter leaves,
+     * two make one.
+     */
+    List<AnimalType> carried() {
+        List<AnimalType> carried = new ArrayList<>(stored), halves = new ArrayList<>();
         for (Unit m : army.minions) {
-            stored.add(m.type);
+            if (m.baseMaxHp > m.type.tamedHp * 0.5 || halves.remove(m.type)) {
+                carried.add(m.type);
+            } else {
+                halves.add(m.type);
+            }
+        }
+        return carried;
+    }
+
+    private void dematerialize() {
+        List<AnimalType> carried = carried();
+        stored.clear();
+        stored.addAll(carried);
+        for (Unit m : army.minions) {
             removeUnit(m);
         }
         for (Unit h : army.heroes) {
@@ -1965,9 +2001,14 @@ public class BotShaman {
         }
         double dx = fp[0] - x, dy = fp[1] - y, d = Math.hypot(dx, dy), s = FAR_SPEED * dt;
         BotShaman fb = w.botOfTeam(foe);
-        if (d < w.ts * 4 && fb != null && fb.unit == null) {
-            paperDuel(fb);
-            return true;
+        if (d < w.ts * 4 && fb != null) {
+            if (fb.unit == null) {
+                paperDuel(fb);
+                return true;
+            } else if (tilesFrom(w.player) <= DEMATERIALIZE_TILES) {
+                materialize();      // its foe stands in the world: so does it, for as long as it would have stayed
+                return true;
+            }
         }
         if (d > s) {
             x += dx / d * s;
@@ -2015,7 +2056,7 @@ public class BotShaman {
     }
 
     private boolean farBoss(int z) {
-        if (!bossReady() && !bossAgain()) {
+        if (!bossReady() && !bossAgain() || adv.guards().takenFrom(this, AnimalType.bossOfZone(z))) {
             return false;
         }
         farBossFight(z);
@@ -2023,12 +2064,15 @@ public class BotShaman {
     }
 
     /** Game time from which it goes for an elite or a mini boss on paper again: when it is done with the last one. */
-    private double farGuardAt;
+    double farGuardAt;
     /**
      * An elite or a mini boss takes this many times longer on paper than it counts on ({@link #secondsFor}): the detours and rests of a live
      * rival. Without them three rivals beat 32 elites an hour, as fast as they come back, against 5 to 20 live.
      */
     static final double FAR_GUARD_TIME = Double.parseDouble(System.getProperty("jn.farGuards", "2"));
+
+    /** How long it leaves one that stands on the island to whoever is there (s), before it looks again. */
+    private static final double LEFT_ALONE = 30;
 
     /** An elite or a mini boss, when one makes it grow faster than hunting: it hunts nothing in the time that takes. */
     private boolean farGuardFight() {
@@ -2037,6 +2081,10 @@ public class BotShaman {
         }
         AnimalType guard = nextGuard();
         if (guard == null) {
+            return false;
+        }
+        if (adv.guards().takenFrom(this, guard)) {
+            guardLater(guard, LEFT_ALONE);          // the next best one meanwhile, or its hunt
             return false;
         }
         farGuardAt = w.time + secondsFor(guard, lairOf(guard)) * FAR_GUARD_TIME;
@@ -2049,15 +2097,17 @@ public class BotShaman {
     }
 
     /**
-     * An elite it fought is gone from its spot until it comes back, for every rival on paper: each with an elite of its own, three of them
+     * An elite it fought is gone from its spot until it comes back, for every rival: each with an elite of its own, three of them
      * beat it three times over and grew that much too fast.
      */
     private void goneOnPaper(AnimalType elite) {
         guardLater(elite, DebugFlags.bossRespawn);
+        if (dead) {
+            return;
+        }
+        adv.guards().eliteOnPaper(elite, this);
         for (BotShaman other : w.bots) {
-            if (!dead && other.unit == null) {
-                other.guardLater(elite, DebugFlags.bossRespawn);
-            }
+            other.guardLater(elite, DebugFlags.bossRespawn);
         }
     }
 
@@ -2117,7 +2167,7 @@ public class BotShaman {
             eliteClock -= 1;
             List<AnimalType> elites = AnimalType.elitesOf(z);
             double p = eliteOdds(z);
-            if (!elites.isEmpty() && fairOdds(p)) {
+            if (!elites.isEmpty() && fairOdds(p, elites.get(0))) {
                 farSpecialFight(elites.get((int) (Math.random() * elites.size())), p);
                 if (dead) {
                     return;
@@ -2169,10 +2219,7 @@ public class BotShaman {
         }
         wonOnPaper(foe, usesSim(foe) ? 1 - simLeft[foe.ordinal()] : lostOnPaper(p));
         System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
-        int[] lair = foe.isMiniBoss() ? lairOf(foe) : null;
-        if (lair != null) {
-            adv.keys().onGuardFell(team, adv.keptBy(lair[0]));
-        }
+        adv.guards().onPaper(foe, this);
     }
 
     /** Share of its army a guard beaten on paper costs, from the odds. */
@@ -2199,202 +2246,9 @@ public class BotShaman {
         if (Math.random() < p) {
             bossKills++;
             wonOnPaper(boss, usesSim(boss) ? 1 - simLeft[boss.ordinal()] : 0.7);
-            onBossDefeated(z);
-            w.allies.onBoss(team, z);
+            adv.guards().onPaper(boss, this);
         } else {
             die(boss.displayName);
-        }
-    }
-
-    // ------------------------------------------------------------------ save
-
-    public void save(Properties p) {
-        String k = "bot." + index + ".";
-        p.setProperty(k + "name", name);
-        p.setProperty(k + "personality", personality.name());
-        p.setProperty(k + "level", String.valueOf(level));
-        p.setProperty(k + "home", String.valueOf(homeZone));
-        p.setProperty(k + "reached", String.valueOf(reachedZone));
-        p.setProperty(k + "xp", String.valueOf(xp));   // the full number (rounded to a long)
-        p.setProperty(k + "essence", String.valueOf(Math.round(essence)));
-        p.setProperty(k + "gold", String.valueOf(Math.round(gold)));
-        equipment.save(p, k + "gear.");
-        p.setProperty(k + "potions", String.valueOf(potions));
-        p.setProperty(k + "x", String.valueOf(Math.round(x)));
-        p.setProperty(k + "y", String.valueOf(Math.round(y)));
-        p.setProperty(k + "zone", String.valueOf(zone));
-        p.setProperty(k + "stats", kills + "," + deaths + "," + bossKills + "," + shamanKills);
-        p.setProperty(k + "byYou", String.valueOf(beatenByYou));
-        p.setProperty(k + "dead", dead ? String.valueOf(Math.round(respawnTimer)) : "-1");
-        StringBuilder r = new StringBuilder();
-        for (Upgrade u : Upgrade.values()) {
-            r.append(u.name()).append(':').append(rank(u)).append(',');
-        }
-        p.setProperty(k + "ranks", r.toString());
-        StringBuilder bosses = new StringBuilder();
-        for (boolean b : bossBeaten) {
-            bosses.append(b ? '1' : '0');
-        }
-        p.setProperty(k + "bosses", bosses.toString());
-        p.setProperty(k + "keys", GateKeys.write(keys));
-        StringBuilder heroes = new StringBuilder();
-        for (AnimalType t : AnimalType.values()) {
-            if (heroKills[t.ordinal()] > 0) {
-                heroes.append(t.id).append(':').append(heroKills[t.ordinal()]).append(',');
-            }
-        }
-        p.setProperty(k + "heroKills", heroes.toString());
-        List<AnimalType> armyNow = new ArrayList<>(stored);
-        if (unit != null) {
-            for (Unit m : army.minions) {
-                armyNow.add(m.type);
-            }
-        }
-        p.setProperty(k + "army", ids(armyNow));
-        p.setProperty(k + "deployed", ids(deployed));
-    }
-
-    private static String ids(List<AnimalType> list) {
-        StringBuilder s = new StringBuilder();
-        for (AnimalType t : list) {
-            s.append(t.id).append(',');
-        }
-        return s.toString();
-    }
-
-    private static void species(String ids, List<AnimalType> into) {
-        for (String id : ids.split(",")) {
-            AnimalType t = AnimalType.find(id);
-            if (t != null) {
-                into.add(t);
-            }
-        }
-    }
-
-    /**
-     * A new cycle: of each rival the save keeps its name, its personality and whether the player beat it once; its level, army,
-     * camp, gear, heroes and bosses are gone, and {@link #load} finds none.
-     */
-    public static void startAgain(Properties p) {
-        for (String key : p.stringPropertyNames()) {
-            if (key.startsWith("bot.") && !key.endsWith(".name") && !key.endsWith(".personality") && !key.endsWith(".byYou")) {
-                p.remove(key);
-            }
-        }
-    }
-
-    /** Rival `index` of the cycle before, created anew: the same name and personality, from its start. Null when the save has none. */
-    public static BotShaman again(World w, AdventureMode adv, int index, Properties p, Random rnd, int maxStartZone) {
-        String k = "bot." + index + ".", name = p.getProperty(k + "name");
-        if (name == null) {
-            return null;
-        }
-        BotShaman b = create(w, adv, index, Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE), rnd, maxStartZone);
-        b.name = name;
-        b.beatenByYou = Boolean.parseBoolean(p.getProperty(k + "byYou", "false"));
-        return b;
-    }
-
-    /** Loads bot `index` from the save (null when it has none, or only what a new cycle keeps). */
-    public static BotShaman load(World w, AdventureMode adv, int index, Properties p) {
-        String k = "bot." + index + ".";
-        if (p.getProperty(k + "name") == null || p.getProperty(k + "level") == null) {
-            return null;
-        }
-        BotShaman b = new BotShaman(w, adv, index);
-        b.name = p.getProperty(k + "name");
-        b.personality = Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE);
-        b.level = Math.max(1, num(p, k + "level", 1));
-        b.homeZone = num(p, k + "home", 0);
-        b.reachedZone = num(p, k + "reached", 0);
-        b.xp = Math.max(0, real(p, k + "xp"));
-        b.essence = num(p, k + "essence", 0);
-        b.gold = num(p, k + "gold", 0);
-        b.equipment.load(p, k + "gear.");
-        b.potions = num(p, k + "potions", 0);
-        b.x = num(p, k + "x", 0);
-        b.y = num(p, k + "y", 0);
-        b.zone = num(p, k + "zone", 0);
-        b.beatenByYou = Boolean.parseBoolean(p.getProperty(k + "byYou", "false"));
-        String[] st = p.getProperty(k + "stats", "0,0,0,0").split(",");
-        if (st.length >= 4) {
-            b.kills = part(st[0]);
-            b.deaths = parse(st[1]);
-            b.bossKills = parse(st[2]);
-            b.shamanKills = parse(st[3]);
-        }
-        for (String e : p.getProperty(k + "ranks", "").split(",")) {
-            String[] kv = e.split(":");
-            if (kv.length == 2) {
-                for (Upgrade u : Upgrade.values()) {
-                    if (u.name().equals(kv[0])) {
-                        b.ranks[u.ordinal()] = Math.min(u.maxRank, parse(kv[1]));
-                    }
-                }
-            }
-        }
-        String bosses = p.getProperty(k + "bosses", "");
-        for (int i = 0; i < Math.min(bosses.length(), b.bossBeaten.length); i++) {
-            b.bossBeaten[i] = bosses.charAt(i) == '1';
-        }
-        // A save from before the side gate fix may hold a bot in a zone it has not earned
-        GateKeys.read(p.getProperty(k + "keys", ""), b.keys);
-        b.zone = Math.min(b.zone, b.earnedZone());
-        for (String e : p.getProperty(k + "heroKills", "").split(",")) {
-            String[] kv = e.split(":");
-            AnimalType t = AnimalType.find(kv[0]);
-            if (kv.length == 2 && t != null) {
-                b.heroKills[t.ordinal()] = part(kv[1]);
-            }
-        }
-        species(p.getProperty(k + "army", ""), b.stored);
-        species(p.getProperty(k + "deployed", ""), b.deployed);
-        int deadLeft = num(p, k + "dead", -1);
-        if (deadLeft >= 0) {
-            b.dead = true;
-            b.respawnTimer = deadLeft;
-        }
-        b.army.cap = b.armyCap();
-        if (b.stored.size() > b.army.cap) { // a save from before the limit of 20 or 12: the strongest stay
-            b.stored.sort(Comparator.comparingDouble(t -> -tamedPower(t)));
-            b.stored.subList(b.army.cap, b.stored.size()).clear();
-        }
-        b.newsZone = b.zone;
-        return b;
-    }
-
-    /** A saved count that may hold a part of a kill. */
-    private static double part(String s) {
-        try {
-            return Math.max(0, Double.parseDouble(s.trim()));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    /** A saved number kept whole (a rival's experience passes 10^9 in zone 3 and 10^38 in zone 10; num cut it at 2.1 billion). */
-    private static double real(Properties p, String key) {
-        try {
-            double v = Double.parseDouble(p.getProperty(key, "0"));
-            return Double.isFinite(v) ? v : 0;
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
-
-    private static int num(Properties p, String key, int def) {
-        try {
-            return (int) Math.round(Double.parseDouble(p.getProperty(key, String.valueOf(def))));
-        } catch (NumberFormatException e) {
-            return def;
-        }
-    }
-
-    private static int parse(String s) {
-        try {
-            return Integer.parseInt(s.trim());
-        } catch (NumberFormatException e) {
-            return 0;
         }
     }
 
@@ -2442,7 +2296,7 @@ public class BotShaman {
     }
 
     /** Furthest zone it has been seen in this session (news when it goes further). */
-    private int newsZone;
+    int newsZone;
 
     private void noteZone() {
         if (zone > newsZone) {

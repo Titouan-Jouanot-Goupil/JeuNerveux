@@ -1510,8 +1510,9 @@ public class World {
             effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
         }
         int drops = byChance((v.boss ? 3 : potionChance) * share);
+        Unit at = whereItFell(v, player);
         for (int i = 0; i < drops; i++) {
-            pickups.add(new Pickup(v.x + (i - drops / 2) * ts * 0.6, v.y));
+            pickups.add(new Pickup(at.x + (i - drops / 2) * ts * 0.6, at.y));
         }
     }
 
@@ -1524,9 +1525,19 @@ public class World {
     /** Tiles between a shaman and a creature it tames past which only an ally can have killed it. */
     private static final double JOIN_TILES = 30;
 
-    /** A tamed creature joins where the wild one fell; far away, killed by an ally, beside its new shaman. */
+    /** That shaman is close enough to (x, y) to take part in a fight there. */
+    boolean near(Unit shaman, double x, double y) {
+        return shaman.distanceTo(x, y) <= ts * JOIN_TILES;
+    }
+
+    /** Where what a creature leaves its new owner is found: where it fell; killed by an ally far away, beside that shaman. */
+    private Unit whereItFell(Unit victim, Unit shaman) {
+        return shaman == null || near(shaman, victim.x, victim.y) ? victim : shaman;
+    }
+
+    /** A tamed creature joins its new shaman. */
     public void joinWhereItFell(Unit tamed, Unit victim, Unit shaman) {
-        Unit at = shaman != null && victim.distanceTo(shaman) > ts * JOIN_TILES ? shaman : victim;
+        Unit at = whereItFell(victim, shaman);
         tamed.setPosition(at.x, at.y);
     }
 
@@ -1885,8 +1896,6 @@ public class World {
         return true;
     }
 
-    /** True while Calming Incense keeps this wild creature from noticing the party (not bosses, not packs hit since). */
-
     /**
      * Camp huts heal: a shaman within {@link #HUT_HEAL_TILES} of a hut (the start or an opened waystone) heals its whole party,
      * itself, its army and its heroes, by {@link #HUT_HEAL_RATE} of max health a second, in a fight or not (packs keep out of
@@ -1951,6 +1960,7 @@ public class World {
         return false;
     }
 
+    /** True while Calming Incense keeps this wild creature from noticing the party (not bosses, not packs hit since). */
     boolean calmed(Unit u) {
         return calmTimer > 0 && !u.boss && (u.pack == null || !u.pack.angryAtPlayer);
     }

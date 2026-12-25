@@ -8,6 +8,7 @@ import com.example.app.core.Text;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Difficulty;
 import com.example.app.game.bots.Personality;
+import com.example.app.game.bots.RivalSave;
 import com.example.app.music.Track;
 import com.example.app.world.WorldInfo;
 import com.example.app.world.WorldStore;
@@ -24,8 +25,8 @@ import java.util.Random;
 /**
  * Adventure: a streamed world of zones. Each zone's boss guards the gates to the next one.
  * Only the area around the shaman is alive (see {@link OpenWorldSpawner}).
- * A boss's first defeat opens its gates for good (and its waystone); the boss itself comes back 5 minutes after each
- * defeat, so it can be fought again for its hero. Beating the Ember Dragon wins the cycle: the run goes on, and the
+ * A boss holds the key of its gate ({@link GateKeys}), which opens it for good, and the waystone behind it; the boss itself comes back 5
+ * minutes after each defeat, so it can be fought again for its hero. Beating the Ember Dragon wins the cycle: the run goes on, and the
  * next (harder) cycle starts when the run ends.
  */
 public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
@@ -66,6 +67,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     Phoenix phoenix;
     private Exploration exploration;
     private GateKeys keys;
+    private Guards guards;
 
     /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
     /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
@@ -124,7 +126,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         refreshHuts();
         spawner = new OpenWorldSpawner(w, info, this);
-        startGuardTimers(save, run);
+        guards = new Guards(w, this, spawner);
+        guards.startTimers(save, run);
         bossCall = new BossCall(w, this, info, spawner);
         initBots(save);
         revealAround();
@@ -195,33 +198,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 }
             }
         }
-    }
-
-    /**
-     * Defeated bosses and side gate guards come back 5 minutes into a new run, or when the saved run's timer ends. Elite spots:
-     * their elites stand there at the start of every run; a saved run keeps the timers.
-     */
-    private void startGuardTimers(SaveData save, SaveData.RunState run) {
-        double now = w.stats.time, wait = DebugFlags.bossRespawn;
-        for (int z = 0; z < info.zones; z++) {
-            spawner.respawnAt[z] = now + (run != null ? timer(run.respawn, z) : has(save.bossDefeated, z) ? wait : 0);
-        }
-        for (int k = 0; k < spawner.sideGates.size(); k++) {
-            int id = spawner.sideGates.get(k).id;
-            spawner.guardRespawnAt[k] = now + (run != null ? timer(run.guardRespawn, id) : has(save.gateOpen, id) ? wait : 0);
-        }
-        for (int s = 0; s < spawner.eliteSpots.size(); s++) {
-            spawner.spotEliteRespawnAt[s] = now + (run != null ? timer(run.eliteRespawn, s) : 0);
-        }
-    }
-
-    /** False past the end: a save of an older version knows fewer zones. */
-    private static boolean has(boolean[] done, int i) {
-        return i < done.length && done[i];
-    }
-
-    private static double timer(double[] left, int i) {
-        return i < left.length ? left[i] : 0;
     }
 
     /** Continue a run kept by "Save and quit" (or by the autosave). */
@@ -490,10 +466,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     // ------------------------------------------------------------------ BOT SHAMANS
 
-    /** Loads the 3 bot shamans of the save, or creates them (level 1 at the start); gates they opened stay open. */
     /** Full reality (chosen at new game): rival shamans are always live units, never played on paper. */
     public boolean botsAlwaysReal;
 
+    /** Loads the rivals of the save, or creates them (level 1 at the start); gates they opened stay open. */
     private void initBots(SaveData save) {
         w.bots.clear();
         botsAlwaysReal = Boolean.parseBoolean(save.bots.getProperty("bots.alwaysReal", "false").trim());
@@ -536,9 +512,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         maxStart = Math.max(1, Math.min(BotShaman.MAX_START_ZONE, maxStart));
         String[] names = BotShaman.pickNames(rnd, count);
         for (int i = 0; i < count; i++) {
-            BotShaman b = BotShaman.load(w, this, i, save.bots);
+            BotShaman b = RivalSave.load(w, this, i, save.bots);
             if (b == null) {
-                b = BotShaman.again(w, this, i, save.bots, rnd, maxStart);
+                b = RivalSave.again(w, this, i, save.bots, rnd, maxStart);
                 if (b == null) {
                     b = BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
                     b.name = names[i];
@@ -546,7 +522,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,
                         b.zone + 1, (int) (b.x / w.ts), (int) (b.y / w.ts), info.startCol, info.startRow, b.level,
                                 b.deployed.size(), b.stored.size());
-                b.save(save.bots);
+                RivalSave.save(b, save.bots);
             }
             w.bots.add(b);
             System.out.println("[BOT] " + b.summary());
@@ -555,8 +531,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     private void saveBots(SaveData save) {
         for (BotShaman b : w.bots) {
-            b.save(save.bots);
+            RivalSave.save(b, save.bots);
         }
+    }
+
+    /** The bosses and mini bosses, and what beating them brings. */
+    public Guards guards() {
+        return guards;
     }
 
     /** The keys of the gates: who holds what of them. */
@@ -593,20 +574,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
             return;
         }
-        if (onSpotEliteKilled(victim, bot.name) || !victim.boss) {
-            return;
-        }
-        int guard = spawner.guardIndexOf(victim);
-        if (guard >= 0) {
-            spawner.onGuardKilled(guard);
-            keys.onGuardFell(bot.team, spawner.sideGates.get(guard));
-            return;
-        }
-        int zone = spawner.zoneOfBoss(victim);
-        if (zone >= 0) {
-            spawner.onBossKilled(zone);
-            bot.onBossDefeated(zone);
-            w.allies.onBoss(bot.team, zone);
+        if (!onSpotEliteKilled(victim, bot.name)) {
+            guards.onKilled(victim, bot.team);
         }
     }
 
@@ -615,13 +584,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void onWildKilledByWild(Unit victim) {
         if (phoenix.isUnit(victim)) {
             phoenix.onKilled(victim);
-        } else if (!onSpotEliteKilled(victim, "another species") && victim.boss) {
-            int guard = spawner.guardIndexOf(victim), zone = spawner.zoneOfBoss(victim);
-            if (guard >= 0) {
-                spawner.onGuardKilled(guard);
-            } else if (zone >= 0) {
-                spawner.onBossKilled(zone);
-            }
+        } else if (!onSpotEliteKilled(victim, "another species")) {
+            guards.onDeath(victim);
         }
     }
 
@@ -1133,6 +1097,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void update(double dt) {
         bannerTimer -= dt;
         exploration.update(SaveData.get().bossDefeated);
+        if (exploration.failed()) {
+            banner("A file of the island is damaged", "The island is built again at the next start", 8);
+        }
         Achievements.check(w, this, dt);
         if (w.player != null && !w.player.dead) {
             int zone = zoneAt(w.player.x, w.player.y);
@@ -1198,43 +1165,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             banner("The Ashborn Phoenix falls", "It will rise again on another islet", 4);
             return;
         }
-        if (onSpotEliteKilled(victim, "the player")) {
-            return;
+        if (!onSpotEliteKilled(victim, "the player")) {
+            guards.onKilled(victim, Unit.TEAM_PLAYER);
         }
-        if (!victim.boss) {
-            return;
-        }
-        int guard = spawner.guardIndexOf(victim);
-        if (guard >= 0) {
-            onGuardKilled(victim, guard);
-            return;
-        }
-        int zone = spawner.zoneOfBoss(victim);
-        if (zone < 0) {
-            return;      // not a guard of this world (should not happen)
-        }
-        spawner.onBossKilled(zone);
-        onPlayerBeatBoss(zone, victim.x, victim.y - victim.px);
-        w.allies.onBoss(Unit.TEAM_PLAYER, zone);
     }
 
-    /** The boss of a zone fell to the player's side, or to an ally's beside him; the news shows at x, y. Its key: {@link GateKeys}. */
-    public void onPlayerBeatBoss(int zone, double x, double y) {
-        w.stats.bossesKilled++;
-        AnimalType boss = AnimalType.bossOfZone(zone);
+    /** The player's side beat the boss of that zone for the first time in this cycle. */
+    void onZoneWon(int zone) {
         SaveData save = SaveData.get();
-        boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
-        Achievements.onPlayerBoss(w, this, zone);
-        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %.1f%n", zone, boss.id,
-                first ? "first time" : "again", DebugFlags.bossRespawn, w.heroes.kills[boss.ordinal()]);
-        if (!first) {
-            // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
-            w.effects.text(x, y, boss.displayName + " defeated again!", Palette.GOLD, Effects.LARGE, 3);
-            return;
-        }
-        save.bossDefeated[zone] = true;
         exploration.bossFell(zone);
-        w.effects.text(x, y, boss.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
             // The cycle is won; the run goes on and the next cycle starts when it ends
             w.addEssence(300);
@@ -1245,31 +1184,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             earnWaystone(zone);
             banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
         }
-        save.saveSoon();
-    }
-
-    /** A mini boss fell to the player's side: the key of its side gate (a lair keeps none); it comes back after 5 minutes. */
-    private void onGuardKilled(Unit victim, int k) {
-        WorldInfo.Gate gate = spawner.sideGates.get(k);
-        spawner.onGuardKilled(k);
-        SaveData save = SaveData.get();
-        boolean again = w.heroes.kills[victim.type.ordinal()] > 1 || save.keys[gate.id] > 0 || gate.lair && save.gateOpen[gate.id];
-        System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
-                again ? "again" : "first time", DebugFlags.bossRespawn);
-        w.effects.text(victim.x, victim.y - victim.px,
-                victim.type.displayName + (again ? " defeated again!" : " defeated!"),
-                Palette.GOLD, Effects.LARGE, 3);
-        if (gate.lair && !again) {       // nothing to open: its first defeat is only kept
-            save.gateOpen[gate.id] = true;
-            w.host.tileM.openGate(gate.id);
-            save.saveSoon();
-        }
-        keys.onGuardFell(Unit.TEAM_PLAYER, gate);
-    }
-
-    /** The side gate or lair that guard keeps ({@link #guardSpot}). */
-    public WorldInfo.Gate keptBy(int guard) {
-        return spawner.sideGates.get(guard);
     }
 
     /** After a victory over the Ember Dragon: end this run now (the next cycle starts). */
@@ -1284,6 +1198,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public void onPlayerDeath() {
         w.endRun(false, "You died");
+    }
+
+    /** The run ended on a won cycle: the save is that of the next one, and what still falls on the island is no part of it. */
+    private boolean nextCycle;
+
+    boolean nextCycleBegun() {
+        return nextCycle;
     }
 
     @Override
@@ -1303,6 +1224,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.xp = w.xp;
         if (save.cycleWon) {
             // The Ember Dragon fell during this run: the next cycle is harder and starts from the meadow
+            nextCycle = true;
             save.cycleWon = false;
             save.victories++;
             save.cycle++;
@@ -1312,7 +1234,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             Arrays.fill(save.gateOpen, false);
             Arrays.fill(save.keys, 0);
             save.waystone = 0;
-            BotShaman.startAgain(save.bots);
+            RivalSave.startAgain(save.bots);
         }
         save.save();
     }

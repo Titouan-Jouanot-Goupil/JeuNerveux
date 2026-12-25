@@ -61,11 +61,12 @@ public final class ModeHud {
             g.setComposite(old);
         }
 
-        if (!self.w.ending && !Minimap.of(self.w).isWorldMap() && Shown.is("show.hud_prompts", self.w)) {
+        boolean onMap = Minimap.of(self.w).isWorldMap();
+        if (!self.w.ending && !onMap && Shown.is("show.hud_prompts", self.w)) {
             drawPrompt(self, g, cx);
         }
         int y = Hud.belowPanel(self.w);
-        if (Shown.is("show.hud_gate_keys", self.w)) {
+        if (!onMap && Shown.is("show.hud_gate_keys", self.w)) {
             y += drawGateKeys(self, g, y);
         }
         if (Shown.is("show.hud_cycle", self.w)) {
@@ -101,15 +102,18 @@ public final class ModeHud {
         if (held.isEmpty()) {
             return 0;
         }
-        int x = 10, width = 240, height = held.size() * KEY_ROW + 8;
+        List<String> places = self.keys().places(held);
+        int longest = places.stream().mapToInt(place -> g.stringWidth(TextStyle.SMALL_BOLD, "Key to " + place)).max().orElse(0);
+        int x = 10, width = Math.clamp(longest + 48L, 240, 340), height = held.size() * KEY_ROW + 8;
         Ui.panel(g, x, y, width, height);
         int row = y + 4;
-        for (WorldInfo.Gate gate : held) {
+        for (int i = 0; i < held.size(); i++) {
+            WorldInfo.Gate gate = held.get(i);
             String part = Text.fraction(keys[gate.id]);
             boolean whole = part.equals("1");
             Rgb color = gate.route ? Ui.GOLD : SIDE_GATE;
             drawKey(g, x + 10, row + 11, color);
-            String text = (whole ? "Key" : part) + " to " + self.keys().behind(gate);
+            String text = (whole ? "Key" : part) + " to " + places.get(i);
             Ui.text(g, Ui.fit(g, text, TextStyle.SMALL_BOLD, width - 48), x + 38, row + 16, TextStyle.SMALL_BOLD,
                     whole ? color : Ui.MUTED);
             row += KEY_ROW;
