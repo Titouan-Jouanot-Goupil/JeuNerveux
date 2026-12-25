@@ -70,8 +70,8 @@ On screen a species has a fixed size, from x0.8 (its zone's weakest) to x1.2 (it
 | Kind | Per zone | Where | Hero after |
 |---|---|---|---|
 | **Elite** | 3 | At its elite spot, a clearing 40-60 tiles off the road past the zone's first quarter. Also 1 pack in 50 **at night** (Adventure) | 3 defeats |
-| **Mini boss** | 2 (zones 1-9; 3 in zone 4, which has three side gates) | At a side gate, which its first defeat opens for good, or in a lair off the road | 3 defeats |
-| **Zone boss** | 1 | At the gate to the next zone | 3 defeats |
+| **Mini boss** | 2 (zones 1-9; 3 in zone 4, which has three side gates) | At a side gate, whose key it gives, or in a lair off the road | 3 defeats |
+| **Zone boss** | 1 | At the gate to the next zone, whose key it gives | 3 defeats |
 
 All of them always join the army when beaten, even a full one, and come back **5 minutes** later, **never stronger than
 before**. Each has three states:
@@ -156,6 +156,9 @@ species with the heroes due there beats it the first time in the simulator, befo
   every 9 s, chargers charge again every 4 s, many-headed ones shoot two more foes. Under 30% health it is
   enraged (attacks every 0.75 of its time, +15% speed) until it is healed to the full.
 - **Calling one back:** stay 10 s inside the ring of a beaten boss or mini boss and it appears at once (`BossCall`); rivals too.
+- **Keys** (`GateKeys`): a boss gives the key of the gate to the next zone, a mini boss that of its side gate (a lair and the dragon keep none).
+  n allies in the same zone get 1/n of it each, so they beat it n times. A shaman within 3 tiles of the shut gate with a whole key opens it, for
+  everyone and for good; every key of that gate, whole or not, is then gone. A death keeps the keys, a new cycle does not.
 - **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies +50%
   health and damage a cycle, rewards +25% (the rivals' too), bosses, waystones and rivals start again.
 - **Ashborn Phoenix**, a legend: flies between the islets of the sea, about as strong as the dragon with a flame nova every
@@ -375,16 +378,17 @@ run). Each rank costs more than the one before (`Upgrade`). Endless does not use
 ## Rival shamans
 
 Up to five (one a personality, chosen with the save) play by the player's rules: same health, army, taming, heroes, gear and camp
-prices (`bots/BotShaman`, `bots/BotBrain`). No rule of theirs makes any creature stronger; a boss they beat opens its gates for
-everyone.
+prices (`bots/BotShaman`, `bots/BotBrain`). No rule of theirs makes any creature stronger; a gate they open with their
+key is open for everyone.
 
 - **Live or on paper.** Within 24 tiles of you a rival is a real shaman (kept until 32), always with "full reality". Farther, its
   play is worked out: half a pack a minute at the grounds of its prey, and its fights against elites, mini bosses and bosses by the
   simulator, as near you. An elite one of them beats is gone for the others too. So it keeps the pace of the live ones to zone 6,
   zone 4 apart, and goes faster after: the dragon after about 15 hours, not 25.
 - **What it does next**, first that applies: flee or drink; step back; stay away from a pack it would lose to; fight; help
-  its ally; walk back to its own zone; camp; merchants; boss; next zone; an elite or a mini boss; rest; hunt or roam.
-- **Next zone:** at once when it beat its boss. Without beating it, when its gate is open already (another shaman opened it) and it
+  its ally; walk back to its own zone; camp; merchants; a gate it has the key of; boss; next zone; an elite or a mini boss; rest; hunt or roam.
+- **Next zone:** at once when it beat its boss and opened the gate (on paper it is there at once). With a part of the key only, it beats the boss
+  again. Without beating it, when its gate is open already (another shaman opened it) and it
   beats the species behind it. Too weak there, it walks back, and goes on again once it beats them.
 - **A guard beaten before:** it calls it back as you do, 10 s inside its ring (a boss: a minute on paper).
 - **Hunt, elite or mini boss:** whatever makes it grow the fastest (`bots/Growth`). For each: the strength its creature adds to the army, its

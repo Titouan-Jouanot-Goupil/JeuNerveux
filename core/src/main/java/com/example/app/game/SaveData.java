@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.game.bots.BotShaman;
 import com.example.app.utils.FileUtils;
 import com.example.app.utils.SafeFile;
 import com.example.app.world.WorldInfo;
@@ -10,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
@@ -102,8 +104,13 @@ public final class SaveData {
 
     // Adventure world progress
     public final boolean[] bossDefeated = new boolean[16];
-    /** Side gates opened for good (index = gate id), on the world {@link #gatesWorld} (cleared when the world changes). */
-    public final boolean[] sideGateOpen = new boolean[64];
+    /**
+     * Gates opened for good, by gate id: the gate to zone z + 1 is z, the side gates and the lairs come after. Those after are of the world
+     * {@link #gatesWorld} only. A lair opens nothing: true once its mini boss fell.
+     */
+    public final boolean[] gateOpen = new boolean[64];
+    /** What the player holds of the key of each gate ({@link GateKeys}), by gate id: 1 a whole key. */
+    public final double[] keys = new double[64];
     public String gatesWorld = "";
     public int victories;
     public int cycle;               // adventure victories make the next cycle harder
@@ -382,10 +389,31 @@ public final class SaveData {
         return true;
     }
 
-    /** Furthest zone reachable: every boss before it is defeated (waystones up to it are open). */
+    /** The player beat the boss of that zone and the gate it kept is open: the waystone behind it is theirs. */
+    public boolean passed(int zone) {
+        return zone < bossDefeated.length && bossDefeated[zone] && gateOpen[zone];
+    }
+
+    /** Another island: its side gates are shut and the keys of the old one open nothing. The gates between the zones stay as they are. */
+    public void onNewIsland(String world) {
+        Arrays.fill(gateOpen, Progression.ZONES - 1, gateOpen.length, false);
+        Arrays.fill(keys, 0);
+        for (String key : bots.stringPropertyNames()) {
+            if (key.endsWith(".keys")) {
+                bots.setProperty(key, "");
+            }
+        }
+        gatesWorld = world;
+        if (run != null) {
+            Arrays.fill(run.guardRespawn, 0);
+            Arrays.fill(run.eliteRespawn, 0);
+        }
+    }
+
+    /** Furthest zone reachable: every zone before it is passed (waystones up to it are open). */
     public int furthestZone(int zones) {
         int z = 0;
-        while (z < zones - 1 && z < bossDefeated.length && bossDefeated[z]) {
+        while (z < zones - 1 && passed(z)) {
             z++;
         }
         return z;
@@ -574,13 +602,30 @@ public final class SaveData {
         for (int i = 0; i < bossDefeated.length; i++) {
             bossDefeated[i] = "true".equals(props.getProperty("boss." + i));
         }
-        for (int i = 0; i < sideGateOpen.length; i++) {
-            sideGateOpen[i] = "true".equals(props.getProperty("gate." + i));
+        for (int i = 0; i < gateOpen.length; i++) {
+            gateOpen[i] = "true".equals(props.getProperty("gate." + i));
+        }
+        String held = props.getProperty("keys");
+        if (held != null) {
+            GateKeys.read(held, keys);
+        } else {
+            openGatesOfBeatenBosses();
         }
         gatesWorld = props.getProperty("gates.world", "");
         calendar = doubleOf(props, "calendar");
         roostSeen = intOf(props, "roosts.seen");
         roostSeason = props.getProperty("roosts.season") == null ? -1 : longOf(props, "roosts.season");
+    }
+
+    /** A save from before the keys: a boss opened its gate as it fell, to the player or to a rival. */
+    private void openGatesOfBeatenBosses() {
+        for (int z = 0; z < Progression.ZONES - 1; z++) {
+            gateOpen[z] |= bossDefeated[z];
+            for (int i = 0; i < BotShaman.MAX; i++) {
+                String beaten = bots.getProperty("bot." + i + ".bosses", "");
+                gateOpen[z] |= z < beaten.length() && beaten.charAt(z) == '1';
+            }
+        }
     }
 
     private void readShop(Properties props) {
@@ -831,7 +876,7 @@ public final class SaveData {
         put(props, "discovered", String.join(",", known));
     }
 
-    /** Zones seen, bosses beaten, side gates open. */
+    /** Zones seen, bosses beaten, gates open, keys held. */
     private void writeWorld(Properties props) {
         List<String> seen = new ArrayList<>();
         for (int z = 0; z < zoneSeen.length; z++) {
@@ -843,11 +888,12 @@ public final class SaveData {
         for (int i = 0; i < bossDefeated.length; i++) {
             put(props, "boss." + i, bossDefeated[i]);
         }
-        for (int i = 0; i < sideGateOpen.length; i++) {
-            if (sideGateOpen[i]) {
+        for (int i = 0; i < gateOpen.length; i++) {
+            if (gateOpen[i]) {
                 put(props, "gate." + i, true);
             }
         }
+        put(props, "keys", GateKeys.write(keys));
         if (!gatesWorld.isEmpty()) {
             put(props, "gates.world", gatesWorld);
         }

@@ -111,7 +111,7 @@ final class AutoPlayTest {
             w.heroes.kills[t.ordinal()] = 1000;
         }
         bot.play(1 / 60.0);
-        w.host.tileM.openZoneGates(0);
+        w.host.tileM.openGate(0);
         isTrue("the rivals opened it: he stays", !bot.wantsNextZone());
         SaveData.get().bossDefeated[0] = true;
         isTrue("he beat it: he goes", bot.wantsNextZone());

@@ -1,13 +1,16 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.core.DebugFlags;
 import com.example.app.core.Text;
 import com.example.app.game.AnimalType;
+import com.example.app.game.GateKeys;
 import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.world.WorldInfo;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -242,22 +245,61 @@ final class AlliesTest {
         return b.adv.zoneAt(b.x, b.y) == b.adv.zoneAt(c.x, c.y);
     }
 
-    @Check("a zone's boss beaten by an ally in the zone is beaten for the player: the next run starts behind its gate")
-    void allysBossCounts() {
+    /** The player and the first rival by the boss of zone 1; the rival beats it. */
+    private void allyBeatsTheBoss() {
         w.diplomacy.ally(b.team, ME, 300);
         int[] lair = b.adv.info().boss[0];
         w.player.setPosition((lair[0] + 4) * w.ts, lair[1] * w.ts);
-        app.steps(60);
         b.x = w.player.x;
         b.y = w.player.y;
-        Unit ally = shamanOf(b);
-        Unit boss = w.units.stream().filter(u -> u.type == AnimalType.bossOfZone(0) && u.team == Unit.TEAM_WILD).findFirst().orElseThrow();
+        Unit ally = shamanOf(b), boss = null;
+        for (int i = 0; i < 600 && boss == null; i++) {
+            app.steps(1);
+            boss = w.units.stream().filter(u -> u.type == AnimalType.bossOfZone(0) && u.team == Unit.TEAM_WILD && !u.dead).findFirst().orElse(null);
+        }
+        isTrue("the boss is there", boss != null);
         w.damage(boss, 1e12, ally);
-        app.steps(2);
-        isTrue("for the ally", b.bossBeaten[0]);
-        isTrue("for the player", save.bossDefeated[0]);
-        same("the waystone", 1, save.waystone);
-        isTrue("not for the other rival", !c.bossBeaten[0]);
+        app.steps(1);
+    }
+
+    @Check("two allies who beat a boss get half its key each, and beat it again for the rest; the gate opened, both keys are gone")
+    void halfAKeyEach() {
+        DebugFlags.bossRespawn = 0;     // back at once
+        allyBeatsTheBoss();
+        isTrue("beaten by both", b.bossBeaten[0] && save.bossDefeated[0]);
+        isTrue("not by the other rival", !c.bossBeaten[0]);
+        same("the ally's part", 0.5, b.keys[0]);
+        same("the player's part", 0.5, save.keys[0]);
+        same("nothing for the other rival", 0.0, c.keys[0]);
+        GateKeys keys = b.adv.keys();
+        WorldInfo.Gate gate = b.adv.info().gateById(0);
+        isTrue("half a key opens nothing", keys.toOpen(save.keys, 0) == null && keys.toOpen(b.keys, 0) == null);
+        allyBeatsTheBoss();
+        same("the ally's key", 1.0, b.keys[0]);
+        same("the player's key", 1.0, save.keys[0]);
+        c.keys[0] = 0.5;
+        int[] at = b.adv.beforeGate(gate);
+        w.player.setPosition((at[0] + 0.5) * w.ts, (at[1] + 0.5) * w.ts);
+        app.steps(1);
+        isTrue("open", w.host.tileM.isGateOpen(0));
+        same("no key left", 0.0, save.keys[0] + b.keys[0] + c.keys[0]);
+        same("the waystone behind it", 1, save.waystone);
+    }
+
+    @Check("thirds of a key add up to a whole one, and show as fractions")
+    void thirdsOfAKey() {
+        for (int n = 1; n <= 6; n++) {
+            double part = 0;
+            for (int k = 1; k <= n; k++) {
+                part += 1.0 / n;
+            }
+            double[] keys = new double[64];
+            keys[0] = part;
+            isTrue(n + " parts are a key", b.adv.keys().toOpen(keys, 0) != null);
+            same("shown", "1", Text.fraction(part));
+        }
+        same("half and a third", "5/6", Text.fraction(0.5 + 1.0 / 3));
+        same("two thirds", "2/3", Text.fraction(1.0 / 3 + 1.0 / 3));
     }
 
     @Check("a shaman is not pushed by its ally's creatures, only by those of a side that is no ally")

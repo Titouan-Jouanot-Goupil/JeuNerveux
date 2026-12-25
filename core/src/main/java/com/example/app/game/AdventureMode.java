@@ -65,6 +65,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     Merchants merchants;
     Phoenix phoenix;
     private Exploration exploration;
+    private GateKeys keys;
 
     /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
     /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
@@ -104,7 +105,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         openWorld(save);
         closeGatesOfAnotherWorld(save);
         // Before the party stands anywhere: a run may have been left in flight over the water, or in an opened gate
-        openBeatenGates(save);
+        openGatesOf(save);
+        keys = new GateKeys(w, this);
         wearGear(save);
         SaveData.RunState run = save.run;        // null: a new run
         if (run != null) {
@@ -156,19 +158,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         save.lastPlayed = System.currentTimeMillis();
     }
 
-    /** Side gates belong to one world: a new world picture closes them (and moves a saved run to its waystone). */
+    /** Side gates and keys belong to one world: a new world picture closes them (and moves a saved run to its waystone). */
     private void closeGatesOfAnotherWorld(SaveData save) {
         if (info.layoutHash.equals(save.gatesWorld)) {
             return;
         }
-        Arrays.fill(save.sideGateOpen, false);
-        save.gatesWorld = info.layoutHash;
+        save.onNewIsland(info.layoutHash);
         if (save.run != null) {
             double[] spot = waystoneSpot(save.startZone(info.zones));
             save.run.x = spot[0];
             save.run.y = spot[1];
-            Arrays.fill(save.run.guardRespawn, 0);
-            Arrays.fill(save.run.eliteRespawn, 0);
             System.out.println("[RESUME] the world changed: the run goes on from its waystone");
         }
         save.save();
@@ -188,16 +187,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
-    private void openBeatenGates(SaveData save) {
-        boolean openAll = DebugFlags.openGates;
-        for (int z = 0; z < info.zones; z++) {
-            if (openAll || has(save.bossDefeated, z)) {
-                w.host.tileM.openZoneGates(z);
-            }
-        }
-        for (WorldInfo.Gate g : info.sideGates()) {
-            if (openAll || has(save.sideGateOpen, g.id)) {
-                w.host.tileM.openGate(g.id);
+    private void openGatesOf(SaveData save) {
+        for (List<WorldInfo.Gate> gates : List.of(info.gates, info.lairs)) {
+            for (WorldInfo.Gate g : gates) {
+                if (DebugFlags.openGates || save.gateOpen[g.id]) {
+                    w.host.tileM.openGate(g.id);
+                }
             }
         }
     }
@@ -213,7 +208,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         for (int k = 0; k < spawner.sideGates.size(); k++) {
             int id = spawner.sideGates.get(k).id;
-            spawner.guardRespawnAt[k] = now + (run != null ? timer(run.guardRespawn, id) : has(save.sideGateOpen, id) ? wait : 0);
+            spawner.guardRespawnAt[k] = now + (run != null ? timer(run.guardRespawn, id) : has(save.gateOpen, id) ? wait : 0);
         }
         for (int s = 0; s < spawner.eliteSpots.size(); s++) {
             spawner.spotEliteRespawnAt[s] = now + (run != null ? timer(run.eliteRespawn, s) : 0);
@@ -391,13 +386,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return huts;
     }
 
-    /** A hut beside the world's start and beside each opened waystone (a zone whose previous boss is defeated). */
+    /** A hut beside the world's start and beside each opened waystone (the zone before is passed). */
     private void refreshHuts() {
         huts.clear();
         SaveData save = SaveData.get();
         addHut(info.startCol, info.startRow, w.host.tileM.zoneAt(info.startCol, info.startRow));
         for (int z = 1; z < info.zones; z++) {
-            if (z - 1 < save.bossDefeated.length && save.bossDefeated[z - 1]) {
+            if (save.passed(z - 1)) {
                 int[] e = entrance(z);
                 if (e != null) {
                     addHut(e[0], e[1], z);
@@ -554,11 +549,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 b.save(save.bots);
             }
             w.bots.add(b);
-            for (int z = 0; z < info.zones - 1; z++) {
-                if (b.bossBeaten[z]) {
-                    w.host.tileM.openZoneGates(z);
-                }
-            }
             System.out.println("[BOT] " + b.summary());
         }
     }
@@ -569,31 +559,31 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
-    /** A bot beat the boss of zone z for the first time: its gates open for everyone (the world is shared). */
-    public void openZoneGatesShared(int z, String who) {
-        if (z >= info.zones - 1) {
-            return;
-        }
-        SaveData save = SaveData.get();
-        if (z < save.bossDefeated.length && save.bossDefeated[z]) {
-            return;
-        }
-        w.host.tileM.openZoneGates(z);
-        banner(who + " opened the way", "The gates to " + info.names[z + 1] + " are open", 4);
+    /** The keys of the gates: who holds what of them. */
+    public GateKeys keys() {
+        return keys;
     }
 
-    /**
-     * A bot beat the mini boss of a side gate: it opens for everyone and stays open (side gates are shared). Kept in the save,
-     * it was open for the run only.
-     */
-    private void openSideGateShared(WorldInfo.Gate gate) {
-        w.host.tileM.openGate(gate.id);
-        SaveData save = SaveData.get();
-        if (!gate.lair && gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id]) {
-            save.sideGateOpen[gate.id] = true;
-            save.saveSoon();
-            System.out.printf("[GUARD] gate %d (zones %d-%d) opened by a rival: it stays open%n", gate.id, gate.a, gate.b);
+    /** That rival (null: the player) opened a gate with its key, for everyone (the world is shared). */
+    void onGateOpened(WorldInfo.Gate gate, BotShaman rival) {
+        String there = keys.behind(gate);
+        if (gate.route && SaveData.get().bossDefeated[gate.a]) {
+            earnWaystone(gate.a);
         }
+        if (rival != null && !gate.route) {
+            w.event(rival.name + " opened the side gate to " + there, rival.color);
+        } else if (rival != null) {
+            banner(rival.name + " opened the way", "The gate to " + info.names[gate.b] + " is open", 4);
+        } else {
+            banner(gate.route ? "The way is open!" : "A side gate opens!", (gate.route ? "Onward to " : "Way to ") + there, 4);
+        }
+        w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, gate.route ? Palette.GOLD : Rgb.of(80, 230, 255), 1.0);
+    }
+
+    /** The player passed a zone: the next run starts at the waystone behind its gate (the camp can pick an earlier one), beside a camp hut. */
+    private void earnWaystone(int zone) {
+        SaveData.get().waystone = Math.min(info.zones - 1, zone + 1);
+        refreshHuts();
     }
 
     @Override
@@ -609,7 +599,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         int guard = spawner.guardIndexOf(victim);
         if (guard >= 0) {
             spawner.onGuardKilled(guard);
-            openSideGateShared(spawner.sideGates.get(guard));
+            keys.onGuardFell(bot.team, spawner.sideGates.get(guard));
             return;
         }
         int zone = spawner.zoneOfBoss(victim);
@@ -647,10 +637,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     /** Opens every zone and side gate for this run (the save is not changed). */
     public void debugOpenGates() {
-        for (int z = 0; z < info.zones; z++) {
-            w.host.tileM.openZoneGates(z);
-        }
-        for (WorldInfo.Gate g : info.sideGates()) {
+        for (WorldInfo.Gate g : info.gates) {
             w.host.tileM.openGate(g.id);
         }
         System.out.println("[DEBUG] every gate open for this run");
@@ -788,6 +775,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         return null;
+    }
+
+    /** Walkable tile just before a shut gate, on its guard's side. */
+    public int[] beforeGate(WorldInfo.Gate gate) {
+        return walkableNear(gate.center[0], gate.center[1], gate.a, 0);
     }
 
     /** Walkable tile of zone z close to the gate it is entered from (the previous zone's gate). */
@@ -1170,6 +1162,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         bossCall.update(dt);
         spawner.update(dt);
+        keys.update();
         phoenix.update(dt);
         merchants.update(dt, SaveData.get().calendar);
         weather.update(dt, season(), w.isNight(), w.camera.getCameraWorldX(), w.camera.getCameraWorldY(), w.host.screenWidth,
@@ -1225,7 +1218,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.allies.onBoss(Unit.TEAM_PLAYER, zone);
     }
 
-    /** The boss of a zone fell to the player's side, or to an ally's beside him: the way it opens; the news shows at x, y. */
+    /** The boss of a zone fell to the player's side, or to an ally's beside him; the news shows at x, y. Its key: {@link GateKeys}. */
     public void onPlayerBeatBoss(int zone, double x, double y) {
         w.stats.bossesKilled++;
         AnimalType boss = AnimalType.bossOfZone(zone);
@@ -1240,9 +1233,6 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             return;
         }
         save.bossDefeated[zone] = true;
-        // The next run starts at the new waystone (the camp can pick an earlier one)
-        save.waystone = Math.min(info.zones - 1, zone + 1);
-        refreshHuts();     // a camp hut at the new waystone
         exploration.bossFell(zone);
         w.effects.text(x, y, boss.displayName + " defeated!", Palette.GOLD, Effects.LARGE, 3);
         if (zone == info.zones - 1) {
@@ -1250,46 +1240,36 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             w.addEssence(300);
             save.cycleWon = true;
             banner("Victory!", "Cycle " + (save.cycle + 2) + " starts when this run ends (pause menu)", 6);
-        } else {
-            w.host.tileM.openZoneGates(zone);
+        } else if (w.host.tileM.isGateOpen(zone)) {      // a rival had opened it
+            save.gateOpen[zone] = true;
+            earnWaystone(zone);
             banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
-            int[] g = info.gate[zone];
-            if (g != null) {
-                w.effects.ring(g[0] * w.ts, g[1] * w.ts, 10, w.ts * 4, Palette.GOLD, 1.0);
-            }
         }
         save.saveSoon();
     }
 
-    /**
-     * A side gate's mini boss fell: the first defeat opens that gate for good (a lair opens nothing); it comes back
-     * after 5 minutes.
-     */
+    /** A mini boss fell to the player's side: the key of its side gate (a lair keeps none); it comes back after 5 minutes. */
     private void onGuardKilled(Unit victim, int k) {
         WorldInfo.Gate gate = spawner.sideGates.get(k);
         spawner.onGuardKilled(k);
         SaveData save = SaveData.get();
-        boolean first = gate.id < save.sideGateOpen.length && !save.sideGateOpen[gate.id];
+        boolean again = w.heroes.kills[victim.type.ordinal()] > 1 || save.keys[gate.id] > 0 || gate.lair && save.gateOpen[gate.id];
         System.out.printf("[GUARD] gate %d (zones %d-%d): %s defeated (%s), back in %.0f s%n", gate.id, gate.a, gate.b, victim.type.id,
-                first ? "first time" : "again", DebugFlags.bossRespawn);
+                again ? "again" : "first time", DebugFlags.bossRespawn);
         w.effects.text(victim.x, victim.y - victim.px,
-                victim.type.displayName + (w.heroes.kills[victim.type.ordinal()] > 1 ? " defeated again!" : " defeated!"),
+                victim.type.displayName + (again ? " defeated again!" : " defeated!"),
                 Palette.GOLD, Effects.LARGE, 3);
-        if (!first) {
-            return;
+        if (gate.lair && !again) {       // nothing to open: its first defeat is only kept
+            save.gateOpen[gate.id] = true;
+            w.host.tileM.openGate(gate.id);
+            save.saveSoon();
         }
-        save.sideGateOpen[gate.id] = true;
-        w.host.tileM.openGate(gate.id);
-        if (gate.lair) {
-            save.saveSoon();        // a lair opens nothing: its first defeat is only kept (the mini boss is back 5 min later)
-            return;
-        }
-        int other = playerZone == gate.b ? gate.a : gate.b;
-        banner("A side gate opens!", "Way to " + info.names[other], 4);
-        if (gate.center != null) {
-            w.effects.ring(gate.center[0] * w.ts, gate.center[1] * w.ts, 10, w.ts * 4, Rgb.of(80, 230, 255), 1.0);
-        }
-        save.saveSoon();
+        keys.onGuardFell(Unit.TEAM_PLAYER, gate);
+    }
+
+    /** The side gate or lair that guard keeps ({@link #guardSpot}). */
+    public WorldInfo.Gate keptBy(int guard) {
+        return spawner.sideGates.get(guard);
     }
 
     /** After a victory over the Ember Dragon: end this run now (the next cycle starts). */
@@ -1329,7 +1309,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             save.level = 1;
             save.xp = 0;
             Arrays.fill(save.bossDefeated, false);
-            Arrays.fill(save.sideGateOpen, false);
+            Arrays.fill(save.gateOpen, false);
+            Arrays.fill(save.keys, 0);
             save.waystone = 0;
             BotShaman.startAgain(save.bots);
         }

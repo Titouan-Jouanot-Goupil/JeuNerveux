@@ -398,7 +398,7 @@ public final class BotBrain {
         }
         Unit ally = w.diplomacy.shamanUnit(w.diplomacy.following(b));
         if (ally != null && helpAlly(w, u, ally) || walkBack(w, u, ally != null) || visitCamp(w, u) || visitShop(w, u)
-                || goToBoss(w, u) || goToNextZone(w) || goToGuard(w, u) || rest(w, u) || goBackToFarm(w)) {
+                || goToGate(w) || goToBoss(w, u) || goToNextZone(w) || goToGuard(w, u) || rest(w, u) || goBackToFarm(w)) {
             return;
         }
         huntOrRoam(w, u);
@@ -749,6 +749,17 @@ public final class BotBrain {
         Unit there = type.isElite() ? b.adv.spotEliteUnit(index) : b.adv.guardUnit(index);
         goToLair(w, u, near(w, there, x, y), x, y, type, type.displayName,
                 () -> type.isElite() ? b.adv.spotEliteRespawnLeft(index) : b.adv.guardRespawnLeft(index), s -> b.guardLater(type, s));
+        return true;
+    }
+
+    /** With the key of a gate of its zone, it walks up to it ({@link GateKeys} opens it). */
+    private boolean goToGate(World w) {
+        WorldInfo.Gate gate = b.gateToOpen();
+        int[] at = gate == null ? null : b.adv.beforeGate(gate);
+        if (at == null) {
+            return false;
+        }
+        go((at[0] + 0.5) * w.ts, (at[1] + 0.5) * w.ts, w.ts * 0.5, Act.GO, "the gate to zone " + (gate.b + 1));
         return true;
     }
 

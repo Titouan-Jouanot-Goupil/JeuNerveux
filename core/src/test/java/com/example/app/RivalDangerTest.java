@@ -217,7 +217,7 @@ final class RivalDangerTest {
     void aroundTheLair() {
         live(AnimalType.byId("bee"));
         b.onBossDefeated(0);        // it goes on to zone 2
-        w.host.tileM.openZoneGates(0);
+        w.host.tileM.openGate(0);
         int[] lair = b.adv.info().boss[0], gate = b.adv.entrance(1);
         double fromX = lair[0] * w.ts, fromY = lair[1] * w.ts, toX = gate[0] * w.ts, toY = gate[1] * w.ts;
         b.x = fromX;

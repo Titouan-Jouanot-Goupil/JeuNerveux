@@ -133,7 +133,7 @@ final class WorldTest {
         SaveData save = SaveData.create(6);
         save.bots.setProperty("bots.count", "0");
         save.items[Item.WIND_FEATHERS.ordinal()] = 1;
-        save.bossDefeated[0] = true;
+        save.gateOpen[0] = true;
         World w = HeadlessApp.adventure(save).world();
         for (int[] tile : new int[][]{openWater(), info.gate[0]}) {
             w.player.setPosition((tile[0] + 0.5) * w.ts, (tile[1] + 0.8) * w.ts);

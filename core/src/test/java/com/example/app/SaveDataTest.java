@@ -33,7 +33,9 @@ final class SaveDataTest {
         s.cycle = 1;
         s.totalKills = 5000;
         s.bossDefeated[0] = s.bossDefeated[1] = true;
-        s.sideGateOpen[3] = true;
+        s.gateOpen[0] = s.gateOpen[12] = true;
+        s.keys[1] = 1;
+        s.keys[13] = 1.0 / 3 + 1.0 / 3;
         s.upgrades[Upgrade.VITALITY.ordinal()] = 4;
         AnimalType mole = AnimalType.byId("mole");
         s.heroKills[mole.ordinal()] = 60 + 1.0 / 3;      // a third of a kill, shared with two allies
@@ -64,7 +66,8 @@ final class SaveDataTest {
         same("cycle", a.cycle, b.cycle);
         same("kills", a.totalKills, b.totalKills);
         isTrue("bosses", Arrays.equals(a.bossDefeated, b.bossDefeated));
-        isTrue("side gates", Arrays.equals(a.sideGateOpen, b.sideGateOpen));
+        isTrue("gates", Arrays.equals(a.gateOpen, b.gateOpen));
+        isTrue("keys", Arrays.equals(a.keys, b.keys));
         isTrue("camp ranks", Arrays.equals(a.upgrades, b.upgrades));
         isTrue("hero kills", Arrays.equals(a.heroKills, b.heroKills));
         isTrue("known species", Arrays.equals(a.discovered, b.discovered));
@@ -72,6 +75,23 @@ final class SaveDataTest {
         same("position", a.run.x + "," + a.run.y, b.run.x + "," + b.run.y);
         same("phoenix islet", 5, b.run.phoenixIslet);
         same("army", a.run.minions, b.run.minions);
+    }
+
+    @Check("in a save from before the keys, the gates of the bosses the player or a rival beat are still open")
+    void beforeTheKeys() throws IOException {
+        SaveData s = SaveData.create(SLOT);
+        s.bossDefeated[0] = true;
+        s.bots.setProperty("bot.1.bosses", "0110000000");
+        isTrue("saved", s.save());
+        String now = Files.readString(file), before = now.replaceAll("(?m)^keys=.*\\R", "");
+        isTrue("a line less", before.length() < now.length());
+        same("none open with the keys", "[false, false, false, false]", gates());
+        damage(before);
+        same("those of the three beaten bosses", "[true, true, true, false]", gates());
+    }
+
+    private String gates() {
+        return Arrays.toString(Arrays.copyOf(SaveData.peek(SLOT).gateOpen, 4));
     }
 
     @Check("a damaged save is read from its backup, never as a new game")

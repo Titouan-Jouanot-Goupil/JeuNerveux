@@ -48,7 +48,7 @@ public final class Landmarks {
                     gates.add(new Spot(Kind.GATE, seen(save, g.b) ? g.b : g.a, g.center[0], g.center[1], open, g.route));
                 }
                 if (!g.route && g.guard != null) {
-                    minis.add(new Spot(Kind.MINI_BOSS, g.a, g.guard[0], g.guard[1], open, false));
+                    minis.add(new Spot(Kind.MINI_BOSS, g.a, g.guard[0], g.guard[1], open || save.keys[g.id] > 0, false));
                 }
             }
         }

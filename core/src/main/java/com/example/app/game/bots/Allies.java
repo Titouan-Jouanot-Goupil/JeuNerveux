@@ -1,5 +1,6 @@
 package com.example.app.game.bots;
 
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -33,7 +34,7 @@ public final class Allies {
     }
 
     /** That side, then its allies in its zone. */
-    private List<Integer> group(int team) {
+    public List<Integer> group(int team) {
         List<Integer> group = new ArrayList<>(List.of(team));
         for (int o = 0; o < Diplomacy.TEAMS; o++) {
             if (together(team, o)) {
@@ -78,7 +79,7 @@ public final class Allies {
         }
     }
 
-    /** That side beat the boss of a zone. */
+    /** That side beat the boss of a zone: so did each of its group, and the key of its gate is divided like the rest. */
     public void onBoss(int killer, int zone) {
         for (BotShaman b : w.bots) {
             if (together(killer, b.team)) {
@@ -88,5 +89,6 @@ public final class Allies {
         if (together(killer, Unit.TEAM_PLAYER)) {
             w.bots.get(0).adv.onPlayerBeatBoss(zone, w.player.x, w.player.y - w.ts * 2);
         }
+        ((AdventureMode) w.mode).keys().onBossFell(killer, zone);
     }
 }

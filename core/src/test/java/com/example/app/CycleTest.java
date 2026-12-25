@@ -32,7 +32,10 @@ final class CycleTest {
             b.level = 60;
             b.gold = 5000;
             b.bossBeaten[0] = b.bossBeaten[1] = b.bossBeaten[2] = true;
+            b.keys[3] = 0.5;
         }
+        save.gateOpen[2] = true;
+        save.keys[3] = 0.5;
         w.bots.get(0).beatenByYou = true;
         w.level = 70;
         save.cycleWon = dragonBeaten;
@@ -57,11 +60,13 @@ final class CycleTest {
             same(b.name + " zone", 0, b.zone);
             isTrue(b.name + " bosses", !b.bossBeaten[0] && !b.bossBeaten[2]);
             isTrue(b.name + " gold", b.gold < 100);
+            same(b.name + " keys", 0.0, b.keys[3]);
         }
         isTrue("the player's win over a rival still counts", next.bots.get(0).beatenByYou && !next.bots.get(1).beatenByYou);
         for (int z = 0; z < 3; z++) {
             isTrue("gate of zone " + (z + 1), !next.host.tileM.isGateOpen(z));
         }
+        same("the player's keys", 0.0, save.keys[3]);
     }
 
     @Check("in a harder cycle a rival earns what the player earns and knows its foes are stronger")
@@ -118,5 +123,7 @@ final class CycleTest {
         same("level", 60, next.bots.get(0).level);
         isTrue("bosses", next.bots.get(0).bossBeaten[2]);
         isTrue("gate of zone 3 open", next.host.tileM.isGateOpen(2));
+        same("the player's half key", 0.5, save.keys[3]);
+        same("the rival's half key", 0.5, next.bots.get(0).keys[3]);
     }
 }

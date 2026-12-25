@@ -3,10 +3,13 @@ package com.example.app.game;
 import com.example.app.core.Action;
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
+import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
+import com.example.app.world.WorldInfo;
 
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * The game modes' HUD: the boss bar or a boss call's timer, the banners, the trade and camp prompts, the cycle lines, the
@@ -61,8 +64,12 @@ public final class ModeHud {
         if (!self.w.ending && !Minimap.of(self.w).isWorldMap() && Shown.is("show.hud_prompts", self.w)) {
             drawPrompt(self, g, cx);
         }
+        int y = Hud.belowPanel(self.w);
+        if (Shown.is("show.hud_gate_keys", self.w)) {
+            y += drawGateKeys(self, g, y);
+        }
         if (Shown.is("show.hud_cycle", self.w)) {
-            drawCycle(self, g);
+            drawCycle(self, g, y);
         }
     }
 
@@ -83,9 +90,45 @@ public final class ModeHud {
         }
     }
 
-    private static void drawCycle(AdventureMode self, Gfx g) {
+    private static final int KEY_ROW = 22;
+    /** The side gates' colour on the maps. */
+    private static final Rgb SIDE_GATE = Rgb.of(80, 230, 255);
+
+    /** What the player holds of the keys of the gates, a line each, blue for a side gate, grey text until whole; the height it takes. */
+    private static int drawGateKeys(AdventureMode self, Gfx g, int y) {
+        double[] keys = SaveData.get().keys;
+        List<WorldInfo.Gate> held = self.info().gates.stream().filter(gate -> keys[gate.id] > 0).toList();
+        if (held.isEmpty()) {
+            return 0;
+        }
+        int x = 10, width = 240, height = held.size() * KEY_ROW + 8;
+        Ui.panel(g, x, y, width, height);
+        int row = y + 4;
+        for (WorldInfo.Gate gate : held) {
+            String part = Text.fraction(keys[gate.id]);
+            boolean whole = part.equals("1");
+            Rgb color = gate.route ? Ui.GOLD : SIDE_GATE;
+            drawKey(g, x + 10, row + 11, color);
+            String text = (whole ? "Key" : part) + " to " + self.keys().behind(gate);
+            Ui.text(g, Ui.fit(g, text, TextStyle.SMALL_BOLD, width - 48), x + 38, row + 16, TextStyle.SMALL_BOLD,
+                    whole ? color : Ui.MUTED);
+            row += KEY_ROW;
+        }
+        return height + 6;
+    }
+
+    /** A key lying down, its ring on the left, 20 pixels wide, its middle on y. */
+    private static void drawKey(Gfx g, int x, int y, Rgb color) {
+        g.setColor(color);
+        g.setStroke(2.5f);
+        g.drawOval(x, y - 4, 8, 8);
+        g.fillRect(x + 9, y - 1, 11, 2);
+        g.fillRect(x + 14, y + 1, 2, 3);
+        g.fillRect(x + 18, y + 1, 2, 4);
+    }
+
+    private static void drawCycle(AdventureMode self, Gfx g, int ly) {
         SaveData save = SaveData.get();
-        int ly = Hud.belowPanel(self.w);
         if (save.cycleWon) {
             Ui.text(g, "Victory! Cycle " + (save.cycle + 2) + " starts when this run ends", 16, ly + 38, TextStyle.SMALL_BOLD, Ui.GOLD);
         }

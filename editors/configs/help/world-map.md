@@ -8,7 +8,7 @@ the legend's colours mean something.
   zone looks (its ground, trees, rocks); the zone's place in the order picks its creatures.
 - The **start** (one yellow dot) is in zone 1. Zone 1 leads to zone 2 through a **route gate** (magenta) in the wall
   between them, zone 2 to zone 3 the same way, and so on: this chain of route gates sets the zones' order. Each route
-  gate opens when the zone before it loses its boss.
+  gate opens with the key that the boss of the zone before it gives.
 - A **boss arena** (red dot) in a zone puts its boss there; without one the boss waits on the road just before the
   zone's exit gate (in the last zone: at its far end). The last zone's boss is the Ember Dragon.
 - A **side gate** (cyan) joins two zones that touch without following each other; a mini boss guards it, a little

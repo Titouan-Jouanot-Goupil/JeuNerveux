@@ -13,7 +13,7 @@ reads the code.
 | Rival | A shaman the game plays. Up to five in a save, each with its own personality. | `BotShaman` |
 | Personality | How a rival treats the others: Kind, Traitor, Honorable, Vengeful or Mercenary. | `Personality` |
 | Party | A shaman, their army and their heroes. | a team |
-| Ally | A shaman at peace with you for a few minutes. In the same zone, each gets all that the other's kills bring. | `Diplomacy`, `Allies` |
+| Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you. | `Diplomacy`, `Allies` |
 | Enemy | A shaman your party can fight: after a hit, a challenge, a war or a betrayal. | `Diplomacy` |
 | Level | How far a shaman is: it brings health and a larger army. | `World.level` |
 | Difficulty | How the rivals treat you: Easy, Normal, Hard or Abomination. The creatures are the same in all four. | `Difficulty` |
@@ -50,13 +50,14 @@ reads the code.
 | Word | What it is | In the code |
 |---|---|---|
 | Zone | One of the ten lands of the island, each harder than the one before. | `WorldInfo.names` |
-| Gate | The way from a zone to the next. It opens for good when a shaman first beats the zone's boss. | `WorldInfo.Gate` |
-| Side gate | A short cut between two zones. Its mini boss keeps it. | `sideGates` |
+| Gate | The way from a zone to the next. A shaman with its key opens it for everyone, for good. | `WorldInfo.Gate` |
+| Side gate | A short cut between two zones, with a key of its own. | `sideGates` |
+| Key | What opens a gate. The zone's boss gives it, or the mini boss of a side gate; allies who beat it together get an equal part each. | `GateKeys` |
 | Lair | The place of a mini boss that keeps no gate, off the road. | `lairs` |
 | Altar | Where an elite, a mini boss or a boss stands. | an elite spot, a guard's place |
 | Ring | The circle around a boss's or a mini boss's altar. Beaten, it comes back later, or at once if you stay in its ring. | `BossCall` |
 | Camp hut | A house where a shaman heals, buys upgrades and changes heroes. One at the start, one at each waystone. | `atCampHut` |
-| Waystone | The entrance of a zone where a run can start, once the boss before it is beaten. | `waystoneSpot` |
+| Waystone | The entrance of a zone where a run can start, once you have beaten the boss before it and the gate is open. | `waystoneSpot` |
 | Roost | Where merchant birds spend a season. | `Merchants.roostOf` |
 | Islet | A small island at sea, reached with Wind Feathers. | `WorldInfo.islands` |
 

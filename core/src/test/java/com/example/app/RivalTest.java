@@ -9,6 +9,7 @@ import com.example.app.game.Upgrade;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.world.WorldInfo;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -66,19 +67,68 @@ final class RivalTest {
         return b.zone;
     }
 
-    @Check("a rival that beat its zone's boss goes on at once, whatever its level and army")
+    @Check("a rival that beat its zone's boss opens the gate with its key and goes on at once, whatever its level and army")
     void onAfterTheBoss() {
         army(AnimalType.MOUSE);
         isTrue("not before", !b.wantsNextZone());
         b.onBossDefeated(0);
+        isTrue("not before the gate is open", !b.wantsNextZone());
+        same("the zone it has earned", 0, b.earnedZone());
+        b.adv.keys().onBossFell(b.team, 0);
+        b.adv.keys().open(b.adv.info().gateById(0), b);
         isTrue("at once", b.wantsNextZone());
+        same("the zone it has earned", 1, b.earnedZone());
+    }
+
+    @Check("far from the player, a rival with the key of a gate is there at once")
+    void opensItsGateFarAway() {
+        WorldInfo.Gate side = b.adv.info().gates.stream().filter(g -> !g.route && g.a == 0).findFirst().orElseThrow();
+        b.keys[side.id] = 1;
+        app.steps(60);
+        isTrue("on paper", b.unit == null);
+        isTrue("open", w.host.tileM.isGateOpen(side.id));
+    }
+
+    @Check("a rival with the key of its zone's gate walks up to it and opens it for everyone")
+    void opensItsGate() {
+        army(AnimalType.strongestOf(1));
+        b.onBossDefeated(0);
+        b.adv.keys().onBossFell(b.team, 0);
+        int[] lair = b.adv.info().boss[0];
+        b.x = (lair[0] + 0.5) * w.ts;
+        b.y = (lair[1] + 0.5) * w.ts;
+        w.player.setPosition(b.x, b.y + 5 * w.ts);
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+        int seconds = 0;
+        for (; seconds < 90 && !w.host.tileM.isGateOpen(0); seconds++) {
+            app.steps(60);
+            if (b.unit != null) {
+                b.unit.hp = b.unit.maxHp;
+            }
+        }
+        isTrue("open after " + seconds + " s", w.host.tileM.isGateOpen(0) && seconds > 2);
+        same("its key", 0.0, b.keys[0]);
+        same("no waystone for a player who did not beat the boss", 0, SaveData.get().startZone(10));
+    }
+
+    @Check("a rival with half a key beats the boss again for the rest")
+    void theOtherHalf() {
+        army(AnimalType.strongestOf(1));
+        b.level = 60;
+        b.onBossDefeated(0);
+        b.keys[0] = 0.5;
+        w.time += 120;
+        isTrue("again", b.bossAgain());
+        b.keys[0] = 1;
+        w.host.tileM.openGate(0);
+        isTrue("not once it can go on", !b.bossAgain());
     }
 
     @Check("the zone before is only ground a rival crosses on the way to a place in its own: it leaves zone 8's entrance")
     void leavesTheEntrance() {
         for (int z = 0; z < 7; z++) {
             b.bossBeaten[z] = true;
-            w.host.tileM.openZoneGates(z);
+            w.host.tileM.openGate(z);
         }
         int[] gate = b.adv.entrance(7);
         b.zone = 7;
@@ -103,7 +153,7 @@ final class RivalTest {
     void onWithoutTheBoss() {
         army(AnimalType.strongestOf(1));
         isTrue("not while the gate is shut", !b.wantsNextZone());
-        w.host.tileM.openZoneGates(0);
+        w.host.tileM.openGate(0);
         isTrue("open, and its creatures beat zone 2's", b.wantsNextZone());
         army(AnimalType.MOUSE);
         isTrue("not with mice", !b.wantsNextZone());
@@ -113,6 +163,7 @@ final class RivalTest {
     void backUntilStrongEnough() {
         army(AnimalType.MOUSE);
         b.onBossDefeated(0);
+        w.host.tileM.openGate(0);
         b.zone = 1;
         same("too weak: back to zone 1", 0, b.farmZone());
         b.turnsBack();
@@ -294,7 +345,7 @@ final class RivalTest {
     @Check("a rival that went on without the boss keeps the zone it reached, in a saved game too")
     void keepsWhatItReached() {
         army(AnimalType.strongestOf(1));
-        w.host.tileM.openZoneGates(0);
+        w.host.tileM.openGate(0);
         b.bossLater(1e6);       // it has other plans than the boss
         same("zone", 1, zoneAfter(30));
         same("earned", 1, b.earnedZone());

@@ -12,6 +12,17 @@ public final class Text {
         return (int) Math.floor(count + 1e-6);
     }
 
+    /** What allies who share a thing hold of it, as a fraction: 1/2, 5/6. Up to six of them, so 60 parts are always enough. */
+    public static String fraction(double part) {
+        for (int n = 1; n <= 60; n++) {
+            long k = Math.round(part * n);
+            if (k > 0 && Math.abs(part * n - k) < 1e-6) {
+                return n == 1 ? String.valueOf(k) : k + "/" + n;
+            }
+        }
+        return Math.round(part * 100) + "%";
+    }
+
     private static final String[] NUM_SUFFIX = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd",
             "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"};
 

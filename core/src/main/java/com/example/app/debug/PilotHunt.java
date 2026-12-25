@@ -1,7 +1,9 @@
 package com.example.app.debug;
 
 import com.example.app.core.Keys;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.NearPath;
+import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.world.WorldInfo;
@@ -88,9 +90,12 @@ final class PilotHunt {
             roamTimer = 1;
         }
         boolean hurt = p.hpRatio() < HURT;
+        int[] key = mapped && w.mode instanceof AdventureMode adv ? beforeGate(adv, zone) : null;
         double[] to;
         if (strong && !atBoss && !hurt && gate != null && !w.host.tileM.isSolidTile(gate[0], gate[1])) {
             to = throughGate(w, gate, lair);
+        } else if (key != null && !hurt) {
+            to = new double[]{(key[0] + 0.5) * w.ts, (key[1] + 0.5) * w.ts};
         } else if (hurt && prey != null) {
             to = new double[]{p.x - (prey.x - p.x), p.y - (prey.y - p.y)};
             pilot.press(Keys.VK_SPACE, true);
@@ -107,6 +112,12 @@ final class PilotHunt {
         if (Math.random() < 0.1) {
             dx = (int) (Math.random() * 3) - 1;
         }
+    }
+
+    /** Before the shut gate of that zone it has the key of, null without one. */
+    private static int[] beforeGate(AdventureMode adv, int zone) {
+        WorldInfo.Gate gate = adv.keys().toOpen(SaveData.get().keys, zone);
+        return gate == null ? null : adv.beforeGate(gate);
     }
 
     private static boolean wildIn(World w, Unit u, int zone) {

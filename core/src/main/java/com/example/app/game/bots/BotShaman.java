@@ -14,6 +14,7 @@ import com.example.app.game.Brawl;
 import com.example.app.game.Effects;
 import com.example.app.game.Equipment;
 import com.example.app.game.FogMap;
+import com.example.app.game.GateKeys;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Item;
 import com.example.app.game.Merchants;
@@ -50,10 +51,10 @@ import java.util.Random;
 public class BotShaman {
 
     /** What a shaman has that its kills and purchases change. */
-    record Belongings(Army army, int[] ranks, Equipment equipment, double[] heroKills, boolean[] bossBeaten) {
+    record Belongings(Army army, int[] ranks, Equipment equipment, double[] heroKills, boolean[] bossBeaten, double[] keys) {
         static Belongings none() {
             return new Belongings(new Army(), new int[Upgrade.values().length], new Equipment(), new double[AnimalType.count()],
-                    new boolean[Progression.ZONES]);
+                    new boolean[Progression.ZONES], new double[64]);
         }
     }
 
@@ -101,6 +102,8 @@ public class BotShaman {
     public final Equipment equipment;
     public final double[] heroKills;
     public final boolean[] bossBeaten;
+    /** What it holds of the key of each gate ({@link GateKeys}), by gate id: 1 a whole key. */
+    public final double[] keys;
     public double kills;
     public int deaths, bossKills, shamanKills;
     /** Position (world pixels) and zone; follows the shaman unit while present. */
@@ -152,6 +155,7 @@ public class BotShaman {
         equipment = has.equipment;
         heroKills = has.heroKills;
         bossBeaten = has.bossBeaten;
+        keys = has.keys;
         brain = new BotBrain(this);
     }
 
@@ -914,6 +918,16 @@ public class BotShaman {
         return bossBeaten[zone] && next != tooWeakFor || canFarm(next);
     }
 
+    /** It beat the boss of that zone and the gate it kept is open. */
+    private boolean passed(int z) {
+        return bossBeaten[z] && w.host.tileM.isGateOpen(z);
+    }
+
+    /** The shut gate of its zone it has the whole key of, null when there is none. */
+    WorldInfo.Gate gateToOpen() {
+        return adv.keys().toOpen(keys, zone);
+    }
+
     /** It sets out for the next zone, which is its own from now on. */
     void goesOn() {
         if (!bossBeaten[zone]) {
@@ -928,7 +942,7 @@ public class BotShaman {
 
     /** It may heal and shop at zone z's waystone: its first zone, one it reached, or one whose boss before it beat. */
     private boolean hasCamp(int z) {
-        return z == homeZone || z == reachedZone || bossBeaten[z - 1];
+        return z == homeZone || z == reachedZone || passed(z - 1);
     }
 
     /** The camps it may use (world pixels): the start's, and the waystones' it has. */
@@ -997,8 +1011,8 @@ public class BotShaman {
     private double bossAgainAt;
 
     /**
-     * It fights its zone's beaten boss again for one more copy (copies stack): it is too weak for the next zone yet, the boss is
-     * back, and its odds are fair.
+     * It fights its zone's beaten boss again, for the rest of its key or for one more copy (copies stack): it cannot go on to the next zone
+     * yet, the boss is back, and its odds are fair.
      */
     public boolean bossAgain() {
         return zone + 1 < adv.info().zones && zone < bossBeaten.length && bossBeaten[zone] && w.time >= bossAgainAt && w.time >= bossAt
@@ -1520,14 +1534,14 @@ public class BotShaman {
     }
 
     /**
-     * Highest zone it has earned: its start zone, the zone after the furthest boss it beat, or the one it went on to without that.
+     * Highest zone it has earned: its start zone, the zone after the furthest it passed, or the one it went on to without that.
      * Shared side gates can lead it further (a bot fleeing the zone 1 mini boss ran into zone 3 and stayed there): it then still
      * plays this zone, so it walks back to it.
      */
     public int earnedZone() {
         int z = Math.max(homeZone, reachedZone);
         for (int i = 0; i < Math.min(bossBeaten.length, adv.info().zones - 1); i++) {
-            if (bossBeaten[i]) {
+            if (passed(i)) {
                 z = Math.max(z, i + 1);
             }
         }
@@ -1553,7 +1567,7 @@ public class BotShaman {
         }
     }
 
-    /** It beat the boss of zone z (live or on paper): its first defeat opens the gates for everyone. */
+    /** It beat the boss of zone z (live or on paper). */
     public void onBossDefeated(int z) {
         if (z < 0 || z >= bossBeaten.length) {
             return;
@@ -1562,13 +1576,10 @@ public class BotShaman {
         bossBeaten[z] = true;
         bossAgainAt = w.time + (unit != null ? 0 : PAPER_CALL_SECONDS);    // live it goes and calls it back in its ring
         AnimalType boss = AnimalType.bossOfZone(z);
-        w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1))
-                + (first ? ": its gates open" : ""), first ? Palette.GOLD : color);
+        w.event(name + " (" + personality.displayName + ") defeated " + (boss != null ? boss.displayName : "the boss of zone " + (z + 1)),
+                first ? Palette.GOLD : color);
         say(first ? "Boss down!" : "Again!");
         System.out.printf("[BOT] %s defeated the boss of zone %d%s%n", name, z + 1, first ? " (first time)" : "");
-        if (first) {
-            adv.openZoneGatesShared(z, name);
-        }
     }
 
     // ------------------------------------------------------------------ update
@@ -1922,6 +1933,10 @@ public class BotShaman {
             return;
         }
         farShopping();
+        WorldInfo.Gate gate = gateToOpen();
+        if (gate != null) {
+            adv.keys().open(gate, this);        // on paper it stands at the gate at once, like at its camp
+        }
         if (farBoss(z) || farGoOn(z) || farGuardFight() || farGoBack(z)) {
             return;
         }
@@ -2150,6 +2165,10 @@ public class BotShaman {
         }
         wonOnPaper(foe, usesSim(foe) ? 1 - simLeft[foe.ordinal()] : lostOnPaper(p));
         System.out.printf(Locale.ROOT, "[BOT] %s defeated %s%n", name, foe.displayName);
+        int[] lair = foe.isMiniBoss() ? lairOf(foe) : null;
+        if (lair != null) {
+            adv.keys().onGuardFell(team, adv.keptBy(lair[0]));
+        }
     }
 
     /** Share of its army a guard beaten on paper costs, from the odds. */
@@ -2213,6 +2232,7 @@ public class BotShaman {
             bosses.append(b ? '1' : '0');
         }
         p.setProperty(k + "bosses", bosses.toString());
+        p.setProperty(k + "keys", GateKeys.write(keys));
         StringBuilder heroes = new StringBuilder();
         for (AnimalType t : AnimalType.values()) {
             if (heroKills[t.ordinal()] > 0) {
@@ -2314,6 +2334,7 @@ public class BotShaman {
             b.bossBeaten[i] = bosses.charAt(i) == '1';
         }
         // A save from before the side gate fix may hold a bot in a zone it has not earned
+        GateKeys.read(p.getProperty(k + "keys", ""), b.keys);
         b.zone = Math.min(b.zone, b.earnedZone());
         for (String e : p.getProperty(k + "heroKills", "").split(",")) {
             String[] kv = e.split(":");

@@ -106,6 +106,25 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M225 | v5.27.0 | The game tuned to the 24-hour curve, for rivals near you and far from you | Done |
 | M226 | v5.27.1 | Fix: an Honorable never runs from the fight of its challenge (#61) | Done |
 | M227 | v5.28.0 | Allies divide all a kill brings by their number (#60) | Done |
+| M228 | v5.29.0 | The keys of the gates (#62) | Done |
+
+## M228 — v5.29.0: the keys of the gates (#62)
+
+The user: "Now when a shaman kill a boss or a mini boss it get a key. If n shaman are in an alliance they get 1/n of a key to open the gate. So they have to beat
+the boss n times to open the gate. There is one key per gate and when a gate is open the corresponding keys disappear (no keys needed anymore). Add a hud display
+of the fact that a have a key / a fraction of a key."
+
+- A zone's boss gives the key of the gate to the next zone, a mini boss the key of its side gate. The mini bosses of the lairs and the Ember Dragon keep no gate: no key.
+- Allies count when they are in the same zone, as for the other gains (#60).
+- The gate opens when a shaman with its whole key walks up to it (3 tiles). It is open for everyone, and every key of it is gone, whole or not.
+- Keys are saved, for the player and the rivals; a death keeps them, a new cycle or a new island does not. In an older save, the gates of the bosses already beaten stay open.
+- The waystone and the camp hut behind a gate come with the boss beaten and the gate open, whoever opened it.
+- Rivals do the same: with a whole key they go and open the gate, with a part they beat the boss again. Far from the player they are at the gate at once.
+- On screen: under the heroes, a line for each key held ("Key to Thornwood Forest", "1/2 to Mirefen Swamp"), a blue key for a side gate, grey words until it is
+  whole; a message when a part is won. UI editor, HUD tab: "Keys of the gates" (`show.hud_gate_keys`).
+- "The game's words" has the word Key; its line on allies, wrong since 5.28.0, is corrected.
+- Checked: new tests (the key and the walk to the gate, half a key each and the second fight, thirds, no key without a gate, a rival near and far, saves old and new, a new
+  cycle), 4 to 10 different dice each; the lines and the messages seen in pictures of the hidden game. Not tested: a person playing it; the rivals' pace (M229).
 
 ## M227 — v5.28.0: allies divide what a kill brings (#60)
 

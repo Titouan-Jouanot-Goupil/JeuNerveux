@@ -193,14 +193,6 @@ public class TileManager {
         }
     }
 
-    /** Open the gates of a zone of a streamed world. */
-    public void openZoneGates(int zone) {
-        if (regions != null) {
-            regions.openZoneGates(zone);
-            version++;
-        }
-    }
-
     /** Open one gate (route gate id = its zone, side gates after) of a streamed world. */
     public void openGate(int id) {
         if (regions != null) {

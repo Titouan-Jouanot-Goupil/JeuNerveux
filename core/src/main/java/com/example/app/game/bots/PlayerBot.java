@@ -45,7 +45,7 @@ public final class PlayerBot extends BotShaman {
 
     private PlayerBot(World w, AdventureMode adv, SaveData save) {
         super(w, adv, INDEX, Unit.TEAM_PLAYER,
-                new Belongings(w.army, save.upgrades, save.equipment, w.heroes.kills, save.bossDefeated));
+                new Belongings(w.army, save.upgrades, save.equipment, w.heroes.kills, save.bossDefeated, save.keys));
         this.save = save;
         name = "Player";
     }

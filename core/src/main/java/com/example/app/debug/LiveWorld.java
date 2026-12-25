@@ -12,7 +12,6 @@ import com.example.app.world.WorldStore;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
@@ -137,12 +136,7 @@ public final class LiveWorld {
         }
         // As a start on a new world picture does (AdventureMode.start), but the run stays where it is (moved to walkable
         // ground at its first step) instead of going back to its waystone
-        Arrays.fill(save.sideGateOpen, false);
-        save.gatesWorld = info.layoutHash;
-        if (save.run != null) {
-            Arrays.fill(save.run.guardRespawn, 0);
-            Arrays.fill(save.run.eliteRespawn, 0);
-        }
+        save.onNewIsland(info.layoutHash);
         save.save();
         return kept;
     }

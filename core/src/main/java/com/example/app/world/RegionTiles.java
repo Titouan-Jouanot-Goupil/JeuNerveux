@@ -239,11 +239,6 @@ public final class RegionTiles {
 
     // ------------------------------------------------------------------ GATES
 
-    /** Open the route gate owned by a zone (its boss is defeated), now and in regions loaded later. */
-    public void openZoneGates(int zone) {
-        openGate(zone);
-    }
-
     public boolean isGateOpen(int id) {
         return openedGates.contains(id);
     }

@@ -49,7 +49,7 @@ final class GuardsTest {
         isTrue("it stands there", guard != null);
         near("its health", guard.type.hp, guard.maxHp, guard.type.hp * 1e-6);
         near("its damage", guard.type.dmg, guard.dmg, guard.type.dmg * 1e-6);
-        w.damage(guard, 1e12, w.player);
+        w.damage(guard, 2 * guard.maxHp, w.player);
         app.steps(2);
         isTrue("it fell", guard.dead);
         return guard.type;
@@ -62,24 +62,56 @@ final class GuardsTest {
         }
     }
 
-    @Check("a beaten side gate is open, also after the run and for the next one; a mini boss always joins the army")
+    /** The player walks up to that gate. */
+    private void walkUpTo(WorldInfo.Gate to) {
+        int[] at = mode.beforeGate(to);
+        w.player.setPosition((at[0] + 0.5) * w.ts, (at[1] + 0.5) * w.ts);
+        app.steps(2);
+    }
+
+    @Check("a mini boss brings the key of its side gate, which opens as the shaman walks up to it and stays open in the next runs")
     void gateStaysOpen() {
-        isTrue("shut at first", !w.host.tileM.isGateOpen(gate.id));
+        walkUpTo(gate);
+        isTrue("shut without its key", !w.host.tileM.isGateOpen(gate.id));
         AnimalType mini = beat(gate.guard);
         isTrue("in the army", w.army.minions.stream().anyMatch(m -> m.type == mini));
+        same("a whole key", 1.0, save.keys[gate.id]);
+        isTrue("shut until the shaman is there", !w.host.tileM.isGateOpen(gate.id));
+        walkUpTo(gate);
         isTrue("open", w.host.tileM.isGateOpen(gate.id));
+        same("the key is gone", 0.0, save.keys[gate.id]);
+        beat(gate.guard);
+        same("no key of an open gate", 0.0, save.keys[gate.id]);
         w.commitRun();
-        isTrue("saved", SaveData.peek(5).sideGateOpen[gate.id]);
+        isTrue("saved", SaveData.peek(5).gateOpen[gate.id]);
         isTrue("open in the next run", adventure().world().host.tileM.isGateOpen(gate.id));
     }
 
-    @Check("a zone's boss beaten: the gates to the next zone open, the next run starts there, the boss keeps its health")
+    @Check("a zone's boss brings the key of the next zone's gate: a death does not lose it, and behind that gate the next run starts")
     void zoneBoss() {
-        for (int i = 0; i < 3; i++) {
-            same("the way is open after the first win", i > 0, w.host.tileM.isGateOpen(0));
-            beat(mode.info().boss[0]);
-        }
-        same("next start", 1, save.waystone);
+        beat(mode.info().boss[0]);
+        beat(mode.info().boss[0]);
+        same("one key, however often the boss falls", 1.0, save.keys[0]);
         isTrue("the zone's boss is beaten", save.bossDefeated[0] && !save.bossDefeated[1]);
+        same("the next run starts in zone 1", 0, save.startZone(10));
+        w.commitRun();
+        app = adventure();
+        w = app.world();
+        mode = (AdventureMode) w.mode;
+        isTrue("still shut", !w.host.tileM.isGateOpen(0));
+        same("still there after the run", 1.0, save.keys[0]);
+        walkUpTo(mode.info().gateById(0));
+        isTrue("open", w.host.tileM.isGateOpen(0));
+        same("the next run starts in zone 2", 1, save.startZone(10));
+        same("a second camp hut", 2, mode.huts().size());
+    }
+
+    @Check("the mini boss of a lair and the last boss keep no gate: no key")
+    void noGateNoKey() {
+        beat(mode.info().lairs.get(0).guard);
+        beat(mode.info().boss[mode.info().zones - 1]);
+        for (double key : save.keys) {
+            same("key", 0.0, key);
+        }
     }
 }

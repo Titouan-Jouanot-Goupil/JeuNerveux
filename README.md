@@ -5,7 +5,7 @@ and crosses a huge island of 10 zones up to the Ember Dragon.
 
 - **153 species** on a ladder: to beat one, bring an army of the one just below it. 30 rare elites, 19 mini bosses, 10 zone bosses
   and a legend, the Ashborn Phoenix. Bosses always join you when beaten and come back 5 minutes later.
-- **Two modes:** Adventure (open world with fog of war, bosses that open the gates, camp huts with permanent upgrades, 6 saves) and Endless
+- **Two modes:** Adventure (open world with fog of war, bosses that keep the keys of the gates, camp huts with permanent upgrades, 6 saves) and Endless
   Survival (waves in an arena, high score).
 - **Up to five rival shamans** share each Adventure and play by your rules, each with its own personality: ally, hire or fight them.
 - **Merchant birds** move with the seasons and sell armor, staffs and the feathers that let you fly over the sea.
@@ -60,7 +60,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 20 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.28.0.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.29.0.jar
 ```
 
 ### Test

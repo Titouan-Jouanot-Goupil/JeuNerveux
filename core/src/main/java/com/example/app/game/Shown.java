@@ -59,8 +59,8 @@ public final class Shown {
         put("always", "creature_bars", "rival_names", "rival_bubbles", "rival_relation");
         put("f10", "damage_numbers", "heal_numbers");
         // The HUD's parts (when no menu is open), the stats panel's lines among them
-        put("always", "hud_stats", "hud_level", "hud_army", "hud_kills", "hud_day", "hud_gold", "hud_heroes", "hud_cycle", "hud_abilities",
-                "hud_items", "hud_dash", "hud_rivals_button", "hud_minimap", "hud_news", "hud_keys", "hud_prompts", "hud_banners",
+        put("always", "hud_stats", "hud_level", "hud_army", "hud_kills", "hud_day", "hud_gold", "hud_heroes", "hud_gate_keys",
+                "hud_cycle", "hud_abilities", "hud_items", "hud_dash", "hud_rivals_button", "hud_minimap", "hud_news", "hud_keys", "hud_prompts", "hud_banners",
                 "hud_boss_bar", "hud_boss_timer", "hud_wave");
         put("f10", "health_numbers");
     }
