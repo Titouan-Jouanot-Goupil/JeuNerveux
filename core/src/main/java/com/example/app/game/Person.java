@@ -1,0 +1,40 @@
+package com.example.app.game;
+
+import com.example.app.core.Rgb;
+
+import java.util.Locale;
+
+/** The people of the village: where they stand (tiles from where the island starts), how tall they are (tiles) and where they look. Their words are in {@link Story}. */
+public enum Person {
+    ELDER(1.4, -2.1, 1.6, false, Rgb.of(200, 180, 240)),
+    TRAINER(5.7, 0, 1.6, false, Rgb.of(255, 175, 145)),
+    SMITH(-2.5, 2.8, 1.6, true, Rgb.of(240, 190, 110)),
+    KEEPER(1.5, 5.7, 1.2, false, Rgb.of(150, 220, 130));
+
+    final double dx, dy;
+    public final double size;
+    public final Rgb color;
+    final boolean looksLeft;
+
+    Person(double dx, double dy, double size, boolean looksLeft, Rgb color) {
+        this.dx = dx;
+        this.dy = dy;
+        this.size = size;
+        this.looksLeft = looksLeft;
+        this.color = color;
+    }
+
+    /** Its name in the story's keys. */
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    public String displayName() {
+        return Story.text("person." + id() + ".name");
+    }
+
+    /** What it does here, in a few words. */
+    public String role() {
+        return Story.text("person." + id() + ".role");
+    }
+}

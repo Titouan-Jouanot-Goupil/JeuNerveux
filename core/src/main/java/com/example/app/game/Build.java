@@ -31,11 +31,22 @@ public final class Build {
     private ShamanClass of;
     /** The level its shooters are trained to; 0 before the first one beaten. */
     private double training;
+    private boolean isLent;
     /** The zones whose boss taught it something: a lesson is worth a power of each class. */
     private final Set<Integer> lessons = new TreeSet<>();
     private final Set<Power> learnt = EnumSet.noneOf(Power.class);
     /** The power each class has with it. */
     private final Map<ShamanClass, Power> chosen = new EnumMap<>(ShamanClass.class);
+
+    /** What the Trainer lends: a class with its first power, its shooters trained to that level whatever the shaman's. */
+    static Build lent(ShamanClass of, double training) {
+        Build b = new Build();
+        b.of = of;
+        b.training = training;
+        b.isLent = true;
+        b.chosen.put(of, Power.of(of).get(0));
+        return b;
+    }
 
     /** Null: none chosen yet. */
     public ShamanClass shamanClass() {
@@ -102,7 +113,7 @@ public final class Build {
 
     /** The level its shooters are trained to, for a shaman of that level: it is their limit. */
     public double training(int level) {
-        return Math.min(training, level);
+        return isLent ? training : Math.min(training, level);
     }
 
     /** That share of a creature of species t was beaten by a shaman of that level: its own shooters learn from it. True when they did. */

@@ -117,6 +117,22 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M236 | v6.0.1 | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills | Done |
 | M237 | v6.0.2 | The wild phoenix is a third as strong | Done |
 | M238 | v6.1.0 | The first powers, and a fairer Hunter | Done |
+| M239 | v6.2.0 | A village: four people to talk to | Done |
+
+## M239 — v6.2.0: a village
+
+The third part of the RPG's base (PLAN-RPG.md, step 1), under the same words of the user as 6.1.0.
+
+- **Four people live around the first camp hut**, with two houses, a forge, a straw man and a pen: the Elder (the story), the Trainer, the Smith and the Keeper, a child. Their names (Old Maren, Brannoc, Hilde,
+  Pip) are proposals. T talks to the nearest, a rival or one of them; the number keys or the mouse answer; the game waits.
+- **Talks are a file**, `story.properties`, which says how to write them: what is said, the answers, their conditions, what they do. A line nobody can follow is told when the island opens.
+- **The village remembers** what you answered and did, after a fall and in the next cycle.
+- **The Smith** makes the staffs and armors of zones 1 and 2 and raises any, at the prices of the merchants and of the camp hut: no change of balance.
+- **The Trainer lends an army for one fight**, with a class, its first power and a staff. Your own creatures and heroes wait. Nothing is earned, nobody falls, all is given back.
+
+**Checks:** 292 rule tests with three dice, 12 of them on the village; 17 faults planted: 16 seen, one makes the test hang (five were not seen at first: rules mended or doubled code taken out). `same.sh`: without a talk, the
+six seeded games the same as 6.1.0. The Trainer's fights played 16 times each by a script: standing still, a Hunter never wins and a Warrior 11 times; played as the Trainer says, both win every time. The village,
+a talk and a fight looked at in pictures. **Not tested:** by hand.
 
 ## M238 — v6.1.0: the first powers, and a fairer Hunter
 

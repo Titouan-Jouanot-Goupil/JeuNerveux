@@ -17,6 +17,20 @@ public final class GameModeRenderer {
         }
     }
 
+    /** Those of the village who stand between these two heights of the land, among the creatures. */
+    static void drawPeople(GameMode self, Gfx g2, int camX, int camY, double from, double to) {
+        if (self instanceof AdventureMode a) {
+            VillageRenderer.drawPeople(a.village(), a.w, g2, camX, camY, from, to);
+        }
+    }
+
+    /** What is read over them. */
+    static void drawNames(GameMode self, Gfx g2, int camX, int camY) {
+        if (self instanceof AdventureMode a) {
+            VillageRenderer.drawNames(a.village(), a.w, g2, camX, camY);
+        }
+    }
+
     /** Drawn over the creatures, under the night (season tint and particles). */
     public static void drawWeather(GameMode self, Gfx g2, int camX, int camY) {
         if (self instanceof AdventureMode a) {

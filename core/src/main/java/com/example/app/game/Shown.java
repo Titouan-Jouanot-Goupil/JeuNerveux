@@ -45,6 +45,7 @@ public final class Shown {
         put("always", "camp_essence", "camp_gold", "camp_effects", "camp_hint");
         put("always", "class_menu", "class_essence", "class_hint", "class_family", "class_training", "class_species", "class_powers");
         put("always", "talk_level", "talk_personality", "talk_power", "talk_relation", "talk_hint");
+        put("always", "people_names", "people_role", "people_hint");
         put("always", "achievements", "achievements_locked", "achievements_date", "achievements_how");
         put("always", "words");
         put("always", "graphics", "graphics_speed");

@@ -146,5 +146,10 @@ public abstract class GameMode {
     }
 
 
+    /** The fight with lent creatures that goes on ({@link Village}), or null. */
+    public Trial trial() {
+        return null;
+    }
+
     public abstract String name();
 }

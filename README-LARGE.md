@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.1.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.2.0.jar
 ```
 
 ### Launch options
@@ -168,7 +168,7 @@ new key (Esc cancels, Backspace removes). An action has up to 3 keys, a key belo
 | 1, 2, 3 (or numpad) | Rally, War Cry, Spirit Bolt |
 | 4, 5, 6 (or numpad) | Healing Draught, Taming Bell, Calming Incense (Adventure) |
 | E or F | Trade with a merchant flock within 3 tiles (game paused) |
-| T | Talk to a rival within 5 tiles (game paused) |
+| T | Talk to the nearest: a rival within 5 tiles, or one of the village (game paused); 1 to 5 answer |
 | R, or the button above the dash bar | Your army ignores rivals (default) or attacks the ones that are not allies, within 12 tiles |
 | H | Heroes; deployed and recalled at a camp hut in Adventure |
 | C | Your class and its powers; chosen and changed at a camp hut |
@@ -262,6 +262,15 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 - **Training:** a Hunter's shooters grow with each wild shooter beaten, since the strongest species of every zone fight close.
 - In the code: `ShamanClass` (the two classes and their families), `Build` (the choice and the training, saved in the slot), `ClassBonus` (what
   they give: `World.bonus` for the player, `World.bonusOf(team)` where a rule asks for a side's; rivals have none yet), `Power` and `PowerUse` (what the powers are, and the one at work).
+
+### The village (Adventure)
+
+- Around the first camp hut: the **Elder** tells the story, the **Trainer** lends an army to try a class, the **Smith** makes and improves staff and armor, the **Keeper** looks after the pen. Numbers in
+  [MECHANICS.md](MECHANICS.md#village).
+- **Everything they say is in `src/main/resources/story.properties`**, with the names, the conditions and what each answer does; the top of its part on talks explains how to write one. A copy beside the game is read instead. A
+  line that leads nowhere is told by a banner when the island opens, and by a test.
+- In the code: `Village` (who stands where), `Talk` (a talk that goes on), `Teller` (what the file's words mean in the game: a new condition or deed goes there), `Trial` (the Trainer's fight),
+  `SaveData.remembered` (what the village remembers, a word each).
 
 ### Gold, seasons and merchants (Adventure)
 
@@ -429,7 +438,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.1.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.2.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -626,7 +635,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.1.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.2.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -634,7 +643,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.1.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.2.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -693,7 +702,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.1.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.2.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -789,7 +798,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.1.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.2.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

@@ -7,13 +7,16 @@ import com.example.app.creature.Moment;
 import com.example.app.creature.Moves;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Behaviors;
+import com.example.app.game.Building;
 import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Merchants;
 import com.example.app.game.PaintedCreature;
+import com.example.app.game.Person;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.scenery.Homestead;
 import com.example.app.scenery.Hut;
 import com.example.app.tile.Painting;
 import com.example.app.tile.TilePictures;
@@ -216,7 +219,13 @@ public final class AtlasBake {
         motion(t.id, p.text());
     }
 
-    /** The shaman (the player and the rivals), the merchant birds, the phoenix and the camp hut: one size each. */
+    /** That building as it shows, its foot on the lowest row. */
+    private static BufferedImage building(Building b) {
+        int side = Math.max(b.wide, b.high);
+        return Painting.sized(Homestead.draw(b.name().toLowerCase(Locale.ROOT), side * 2 / 3), side).getSubimage((side - b.wide) / 2, side - b.high, b.wide, b.high);
+    }
+
+    /** The shaman (the player and the rivals), the merchant birds, the phoenix, the village and the camp hut: one size each. */
     private void others() {
         int px = shamanPx(), c = canvas(px);
         Moves shaman = CreatureArt.shamanMoves(px);
@@ -229,6 +238,13 @@ public final class AtlasBake {
             moving(Merchants.FLAP + 1, i -> "bg|" + flock + "|" + i, i -> CreatureArt.ground(flock, i));
         }
         moving(Art.PHOENIX_GLIDE + 1, i -> "ph|" + i, CreatureArt::phoenix);
+        for (Person who : Person.values()) {
+            int size = 3 * canvas((int) Math.round(who.size * TS));
+            moving(Art.VILLAGER_POSES, i -> "v|" + who + "|" + i, i -> CreatureArt.villager(who, i, size));
+        }
+        for (Building b : Building.values()) {
+            add("b|" + b, building(b), 1);
+        }
         add("hut", Painting.sized(Hut.draw(), HUT_WIDE).getSubimage(0, HUT_WIDE - HUT_HIGH, HUT_WIDE, HUT_HIGH), 0);
     }
 

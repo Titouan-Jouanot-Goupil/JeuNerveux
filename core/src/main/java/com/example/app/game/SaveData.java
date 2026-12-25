@@ -16,6 +16,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -115,6 +117,8 @@ public final class SaveData {
     public final double[] keys = new double[64];
     public String gatesWorld = "";
     public int victories;
+    /** What the people of the village remember of this shaman, a word each. */
+    public final Set<String> remembered = new TreeSet<>();
     public int cycle;               // adventure victories make the next cycle harder
     public int waystone;            // zone the next adventure starts in (entrance of an unlocked zone)
     /** The Ember Dragon fell in the run in progress: the next cycle starts when that run ends. */
@@ -469,6 +473,7 @@ public final class SaveData {
         lastPlayed = longOf(props, "lastPlayed");
         playTime = doubleOf(props, "playTime");
         victories = intOf(props, "victories");
+        Arrays.stream(props.getProperty("story.remembered", "").split(" ")).filter(word -> !word.isEmpty()).forEach(remembered::add);
         cycle = intOf(props, "cycle");
         waystone = intOf(props, "waystone");
         cycleWon = "true".equals(props.getProperty("cycleWon"));
@@ -797,6 +802,7 @@ public final class SaveData {
         equipment.save(props, "gear.");
         build.save(props, "class.");
         put(props, "victories", victories);
+        put(props, "story.remembered", String.join(" ", remembered));
         put(props, "cycle", cycle);
         put(props, "waystone", waystone);
         if (cycleWon) {

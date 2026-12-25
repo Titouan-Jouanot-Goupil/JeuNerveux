@@ -262,6 +262,15 @@ Called out with a key (X), for a few seconds, then it recharges (`Power`, `Power
 - **One at a time**, chosen at a camp hut (key C, "Your powers"). The wait goes on when it is changed, and when the game is left.
 - Powers are kept after a fall and in the next cycle.
 
+## Village
+
+Around the first camp hut, where no pack comes (`Village`, `Person`, `Building`). Talks are in `story.properties` (`Talk`, `Teller`).
+
+- **T** talks to the nearest: a rival within 5 tiles, one of the village within 2.8. The game waits.
+- **The Smith** makes the staff or armor of zone 1, and of zone 2 once it was seen, for the merchants' price, and adds levels to any for the camp hut's price.
+- **The Trainer's fight** (`Trial`): 5 Moles against 5 for a Warrior, 6 Squirrels (trained to level 5) against 6 Moles for a Hunter, with the class's first power, and a zone 1 staff of level 5 for who has none.
+  The foes come after 2.5 s. It ends when they are beaten, when the shaman would fall, 14 tiles away from the Trainer, or when anybody else strikes. It brings nothing, and costs nothing.
+
 ## Army
 
 ### Size

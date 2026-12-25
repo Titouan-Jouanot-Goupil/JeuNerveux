@@ -7,6 +7,7 @@ import com.example.app.creature.Look;
 import com.example.app.creature.Moment;
 import com.example.app.creature.Moves;
 import com.example.app.creature.Shaman;
+import com.example.app.creature.Villager;
 import com.example.app.tile.Painting;
 
 import java.awt.image.BufferedImage;
@@ -82,6 +83,11 @@ public final class CreatureArt {
     /** The shaman's pictures, px on screen, the steps covering the ground its speed does. */
     public static Moves shamanMoves(int px) {
         return Shaman.moves(World.SHAMAN_SPEED / px, px);
+    }
+
+    /** One of the village, px x px on screen, in a pose of Art. */
+    public static BufferedImage villager(Person who, int pose, int px) {
+        return Painting.sized(Villager.draw(who.id(), squares(px), pose), px);
     }
 
     /** A flock's bird in the air: a picture of its wing beat, or its glide (Art.GLIDE). */

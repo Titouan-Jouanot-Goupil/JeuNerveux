@@ -76,6 +76,7 @@ public final class WorldRenderer {
             }
         }
         drawRivals(self, g2);
+        GameModeRenderer.drawNames(self.mode, g2, camX, camY);
         BehaviorsRenderer.draw(self.behaviors, g2, camX, camY);
         EffectsRenderer.drawTop(self.effects, g2, camX, camY);
     }
@@ -103,10 +104,14 @@ public final class WorldRenderer {
     /** All that lives on the land, the weather and the night; what is read (bars, names, numbers) comes over it. */
     private static void drawCreatures(World self, Gfx g2, int camX, int camY) {
         EffectsRenderer.drawFallen(self.effects, g2, camX, camY);
+        double drawn = Double.NEGATIVE_INFINITY;
         for (Unit u : drawList) {
+            GameModeRenderer.drawPeople(self.mode, g2, camX, camY, drawn, u.y);
+            drawn = u.y;
             u.drawScale = World.drawScale(u);
             UnitRenderer.draw(u, g2, self.time);
         }
+        GameModeRenderer.drawPeople(self.mode, g2, camX, camY, drawn, Double.POSITIVE_INFINITY);
         GameModeRenderer.drawWeather(self.mode, g2, camX, camY);
         drawNight(self, g2);
         GameModeRenderer.drawSky(self.mode, g2, camX, camY);

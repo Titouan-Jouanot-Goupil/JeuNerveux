@@ -42,6 +42,8 @@ public class Unit {
     public double baseMaxHp, baseDmg;     // stats before level / hero scaling
     public int px;                    // sprite size in pixels
     public boolean elite, hero, boss;
+    /** Of a fight of the Trainer's, on either side: gone with it. */
+    boolean lent;
 
     // STATE
     public boolean dead;

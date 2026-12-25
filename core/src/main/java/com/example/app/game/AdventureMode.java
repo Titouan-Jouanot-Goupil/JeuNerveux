@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -70,6 +71,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private Exploration exploration;
     private GateKeys keys;
     private Guards guards;
+    private Village village;
 
     /** Debug: -Djn.class=HUNTER, the class of a shaman who has none yet. */
     private static final ShamanClass DEBUG_CLASS = ShamanClass.named(System.getProperty("jn.class", ""));
@@ -129,6 +131,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         refreshHuts();
+        village = new Village(this, info.startCol, info.startRow);
+        List<String> wrong = wrongTalks();
+        wrong.forEach(line -> System.out.println("[STORY] " + line));
+        if (!wrong.isEmpty()) {
+            bannerAfter("A line of " + Story.FILE + " is not right", wrong.get(0), 8);
+        }
         spawner = new OpenWorldSpawner(w, info, this);
         guards = new Guards(w, this, spawner);
         guards.startTimers(save, run);
@@ -406,9 +414,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return best;
     }
 
-    /** The shaman stands at a camp hut: heroes are changed and camp upgrades bought there. */
+    /** The shaman stands at a camp hut: heroes are changed and camp upgrades bought there, but not while it leads what the Trainer lent. */
     public boolean atCampHut() {
-        return nearestHutTiles() <= CampHut.REACH_TILES;
+        return trial() == null && nearestHutTiles() <= CampHut.REACH_TILES;
     }
 
     /** Heroes are deployed and recalled at a camp hut only. */
@@ -423,6 +431,34 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return canChangeHeroes() ? "At the camp hut: click to deploy / recall."
                 : "Heroes are changed at a camp hut (the start or an opened waystone)"
                         + (Double.isInfinite(d) ? "." : ": the nearest is " + (int) Math.round(d) + " tiles away.");
+    }
+
+    // ------------------------------------------------------------------ THE VILLAGE
+
+    public Village village() {
+        return village;
+    }
+
+    @Override
+    public Trial trial() {
+        return village == null ? null : village.trial();
+    }
+
+    /** The lines of the story's file nobody can follow: whoever changed it is told when the island opens. */
+    public List<String> wrongTalks() {
+        return Talk.wrong(new Teller(this));
+    }
+
+    /** The shaman speaks to one of the village. */
+    public Talk talkTo(Person p) {
+        return new Talk(p, new Teller(this));
+    }
+
+    void onTrialOver(Trial t) {
+        String fought = t.of.name().toLowerCase(Locale.ROOT);
+        SaveData.get().remembered.add((t.won() ? "won_" : "tried_") + fought);
+        SaveData.get().saveSoon();
+        banner(t.won() ? "Well fought!" : "The Trainer stops the fight", "Your own army is back", 3);
     }
 
     // ------------------------------------------------------------------ SAVE
@@ -663,7 +699,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData.RunState r = new SaveData.RunState();
         r.x = w.player.x;
         r.y = w.player.y;
-        r.hpRatio = w.player.hp / w.player.maxHp;
+        r.hpRatio = trial() != null ? trial().ownHealth : w.player.hp / w.player.maxHp;
         r.level = w.level;
         r.xp = w.xp;
         r.essence = w.essenceEarned;
@@ -673,8 +709,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         r.maxArmy = w.stats.maxArmy;
         r.bossesKilled = w.stats.bossesKilled;
         r.heroesUnlocked = w.stats.heroesUnlocked;
-        for (Unit m : w.army.minions) {
-            if (!m.dead && m.type != null) {
+        for (Unit m : village.ownCreatures()) {
+            if ((!m.dead || trial() != null) && m.type != null) {
                 r.minions.add(new SaveData.Minion(m.type, false, m.px / (double) w.ts, m.baseMaxHp, m.baseDmg,
                         m.atkInterval, m.speed, m.hp / m.maxHp));
             }
@@ -694,7 +730,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         r.phoenixRespawn = phoenix.respawnLeft();
         r.phoenixIslet = phoenix.islet();
         System.arraycopy(w.abilities.cooldown, 0, r.cooldown, 0, r.cooldown.length);
-        r.powerRecharge = w.bonus.power.recharge();
+        r.powerRecharge = village.ownBonus().power.recharge();
         r.calm = w.calmTimer;
         r.sureTames = w.sureTames;
         w.diplomacy.save(r.pacts);
@@ -1155,6 +1191,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
                 }
             }
         }
+        village.update(dt);
         bossCall.update(dt);
         spawner.update(dt);
         keys.update();

@@ -1,6 +1,8 @@
 package com.example.app.core;
 
 import com.example.app.game.AnimalType;
+import com.example.app.game.Building;
+import com.example.app.game.Person;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -16,6 +18,9 @@ public interface Art {
     int FLAP_FRAMES = 8, GLIDE = 8;
     /** The phoenix in flight: flapping frames, then the gliding frame. */
     int PHOENIX_FRAMES = 12, PHOENIX_GLIDE = 12;
+
+    /** One of the village: at rest, breathing in, a hand up, the hand down. */
+    int VILLAGER_REST = 0, VILLAGER_BREATH = 1, VILLAGER_UP = 2, VILLAGER_DOWN = 3, VILLAGER_POSES = 4;
 
     /** A creature, facing left or right, about px x px, one of the pictures of its {@link #motion}. */
     Sprite animal(AnimalType type, boolean left, int variant, int px, int frame);
@@ -39,6 +44,12 @@ public interface Art {
 
     /** The camp hut, its bottom centre at the hut's spot. */
     Sprite campHut();
+
+    /** One of the village, standing, in one of the poses above. */
+    Sprite villager(Person who, int pose, boolean left);
+
+    /** Something built in the village. */
+    Sprite building(Building what);
 
     /**
      * A picture the rules made of pixels (the minimap's terrain and marks), made into the platform's own once (the caller keeps

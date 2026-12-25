@@ -421,7 +421,9 @@ public class World {
             player.hp = player.maxHp;
         }
         processDeaths();
-        heroes.update(dt);
+        if (mode.trial() == null) {      // the shaman's own wait
+            heroes.update(dt);
+        }
         abilities.update(dt);
         bonus.power.update(dt);
         updatePickups(dt);
@@ -1435,6 +1437,16 @@ public class World {
         refreshArmy();
     }
 
+    /** The player's shaman fights with this class and this gear from now on: its own, or what is lent to it. */
+    void equip(ClassBonus with, Equipment gear) {
+        double walked = bonus.shamanWalk();
+        bonus = with;
+        equipment = gear;
+        player.speed *= bonus.shamanWalk() / walked;
+        refreshPlayerStats();
+        refreshArmy();
+    }
+
     /** The shaman's armor and staff, and its class's training, on every creature and hero of the army. */
     private void refreshArmy() {
         for (Unit m : army.minions) {
@@ -1497,6 +1509,9 @@ public class World {
         // Allies keep a share of their power only: they deal less, and their health holds less
         amount *= (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team) * bonusOf(victim.team).damageTaken();
         victim.hp -= amount;
+        if (mode.trial() != null) {
+            mode.trial().onBlow(victim, attacker);
+        }
         showDamage(victim, amount, attacker);
         victim.flashTimer = 0.1;
         victim.combatTimer = 0;
@@ -1619,6 +1634,9 @@ public class World {
      * there), and a try to tame it when it is his to tame.
      */
     public void reward(Unit v, double share, boolean tames) {
+        if (mode.trial() != null) {      // beaten with what is lent: nothing is earned
+            return;
+        }
         stats.kills += share;
         discover(v.type);
         double worth = rewardMul * v.rewardMul * share;

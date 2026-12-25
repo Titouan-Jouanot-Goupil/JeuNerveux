@@ -58,6 +58,7 @@ reads the code.
 | Word | What it is | In the code |
 |---|---|---|
 | Zone | One of the ten lands of the island, each harder than the one before. | `WorldInfo.names` |
+| Village | Four people around the first camp hut, to talk to: an Elder, a Trainer who lends an army for one fight, a Smith, a Keeper. They remember what you say and do. | `Village`, `Talk` |
 | Gate | The way from a zone to the next. A shaman with its key opens it for everyone, for good. | `WorldInfo.Gate` |
 | Side gate | A short cut between two zones, with a key of its own. | `sideGates` |
 | Key | What opens a gate. The zone's boss gives it, or the mini boss of a side gate; allies who beat it together get an equal part each. | `GateKeys` |

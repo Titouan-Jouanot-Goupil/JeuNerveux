@@ -11,6 +11,8 @@ import com.example.app.core.Motion;
 import com.example.app.core.Pixels;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Building;
+import com.example.app.game.Person;
 import com.example.app.tile.Groves;
 import com.example.app.tile.TileDress;
 
@@ -21,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -54,6 +57,8 @@ final class GdxArt implements Art {
     private final Sprite[][][] flying = new Sprite[4][Art.GLIDE + 1][2], ground = new Sprite[4][4][2];
     private final Sprite[][] phoenix = new Sprite[Art.PHOENIX_GLIDE + 1][2];
     private Sprite hut;
+    private final Sprite[][][] people = new Sprite[Person.values().length][VILLAGER_POSES][];
+    private final Map<Building, Sprite> buildings = new EnumMap<>(Building.class);
     /** How the tiles show and meet, and their pictures by {@link #tileName}. */
     private TileDress dress;
     private final LongMap<TextureRegion> tiles = new LongMap<>();
@@ -348,6 +353,21 @@ final class GdxArt implements Art {
             hut = pair("hut", false)[0];
         }
         return hut;
+    }
+
+    @Override
+    public Sprite villager(Person who, int pose, boolean left) {
+        Sprite[] made = people[who.ordinal()][pose];
+        if (made == null) {
+            made = pair("v|" + who + "|" + pose, false);
+            people[who.ordinal()][pose] = made;
+        }
+        return made[left ? 1 : 0];
+    }
+
+    @Override
+    public Sprite building(Building what) {
+        return buildings.computeIfAbsent(what, b -> pair("b|" + b, false)[0]);
     }
 
     TileDress dress() {

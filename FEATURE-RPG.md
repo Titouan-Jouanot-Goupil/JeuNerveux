@@ -319,7 +319,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Zone 3 | New shooters, and a flyer in zone 8 |
 | A species of two families | Counts for both |
 | The first village | Elder, Trainer, Smith, and a child or an animal keeper |
-| Other villages | A few zones only: "Zones 4, 6 (in the big empty area) and 9" |
+| Other villages | A few zones only: "Zones 4, 6 (in the big empty area) and 9". Zone 6's is in the great western loop: "I was thinking of the The western loop too" |
 | Making things from materials | Later, with the Smith |
 | Helping the stranger | A price later |
 | Fighting beside a member | Shared, as allies share today |
@@ -344,7 +344,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 
 ## Current state
 
-6.0.0 to 6.1.0 are built, the first powers in 6.1.0. Next, asked for by the user in one go: 6.2.0 (the village), 6.3.0 and 6.4.0 (the quests), the version to judge. The questions left are at the end of PLAN-RPG.md.
+6.0.0 to 6.2.0 are built, the first powers in 6.1.0, the village in 6.2.0. Next, asked for by the user in one go: 6.3.0 and 6.4.0 (the quests), the version to judge. The questions left are at the end of PLAN-RPG.md.
 
 # Full conversation (redundant informations)
 

@@ -24,6 +24,7 @@ public final class AdventureModeRenderer {
                 drawHut(g2, (int) h[0] - camX, (int) h[1] - camY, self.w.time);
             }
         }
+        VillageRenderer.drawGround(self.village(), self.w, g2, camX, camY);
         MerchantsRenderer.drawGround(self.merchants, g2, camX, camY);
         PhoenixRenderer.drawGround(self.phoenix, g2, camX, camY);
     }

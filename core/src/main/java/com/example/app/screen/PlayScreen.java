@@ -15,6 +15,8 @@ import com.example.app.game.Hud;
 import com.example.app.game.Minimap;
 import com.example.app.game.ModeHud;
 import com.example.app.game.Shown;
+import com.example.app.game.Talk;
+import com.example.app.game.Village;
 import com.example.app.game.World;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
@@ -27,11 +29,11 @@ public class PlayScreen implements Screen {
     private enum Menu {
         NONE(false, null), PAUSE(true, null), HEROES(false, "show.heroes_menu"), BESTIARY(false, "show.bestiary_menu"),
                 SHOP(true, null), TALK(true, null), CAMP(true, null), LEADERBOARD(false, "show.leaderboard"),
-                ACHIEVEMENTS(true, "show.achievements"), WORDS(true, "show.words"), CLASS(true, "show.class_menu");
+                ACHIEVEMENTS(true, "show.achievements"), WORDS(true, "show.words"), CLASS(true, "show.class_menu"), PEOPLE(true, null);
 
         /** The game stops under it; under the others the shaman still moves and fights. */
         final boolean stops;
-        /** Its rule in ui.properties (Shown); null: the game alone says where it opens (a hut, a merchant, a rival). */
+        /** Its rule in ui.properties (Shown); null: the game alone says where it opens (a hut, a merchant, a rival, one of the village). */
         final String rule;
 
         Menu(boolean stops, String rule) {
@@ -46,9 +48,10 @@ public class PlayScreen implements Screen {
     private final AdventureMode adventure;
     private final PauseMenu pause;
     private Menu menu = Menu.NONE;
-    /** SHOP: the merchant flock; TALK: the rival. */
+    /** SHOP: the merchant flock; TALK: the rival; PEOPLE: what is said. */
     private int shopFlock;
     private BotShaman talkTo;
+    private Talk talk;
     /** World map drag: the pointer at the last step while the left button is held. */
     private boolean dragging;
     private int dragX, dragY;
@@ -113,7 +116,7 @@ public class PlayScreen implements Screen {
         toggle(Action.HEROES, Menu.HEROES, true);
         toggle(Action.BESTIARY, Menu.BESTIARY, true);
         // These do not open over the hero panel and the bestiary, nor the camp and the leaderboard over a shop or a talk
-        boolean busy = menu == Menu.HEROES || menu == Menu.BESTIARY, trading = menu == Menu.SHOP || menu == Menu.TALK;
+        boolean busy = menu == Menu.HEROES || menu == Menu.BESTIARY, trading = menu == Menu.SHOP || menu == Menu.TALK || menu == Menu.PEOPLE;
         int flock = adventure != null ? adventure.merchants().tradeable() : -1;
         if (toggle(Action.INTERACT, Menu.SHOP, !busy && flock >= 0)) {
             shopFlock = flock;
@@ -126,12 +129,26 @@ public class PlayScreen implements Screen {
         if (app.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
             world.attackRivals = !world.attackRivals;
         }
+        if (menu == Menu.PEOPLE) {
+            PeoplePanel.keys(app, talk, this::closeMenu);
+        }
         if (app.keyH.isPressed(Action.TALK)) {
-            BotShaman near = TalkPanel.nearest(world);
-            if (toggle(Action.TALK, Menu.TALK, !busy && menu != Menu.SHOP && near != null)) {
-                talkTo = near;
-                TalkPanel.open(world, near);
+            talkKey(!busy && menu != Menu.SHOP);
+        }
+    }
+
+    /** Talks to the nearest, a rival or one of the village, or leaves the talk. */
+    private void talkKey(boolean may) {
+        BotShaman near = TalkPanel.nearest(world);
+        Village.Villager one = adventure != null ? adventure.village().near(world.player) : null;
+        boolean closest = one != null && (near == null || world.player.distanceTo(one.x(), one.y()) < world.player.distanceTo(near.unit));
+        if (menu == Menu.PEOPLE || menu != Menu.TALK && closest) {
+            if (toggle(Action.TALK, Menu.PEOPLE, may && one != null)) {
+                talk = adventure.talkTo(one.who());
             }
+        } else if (toggle(Action.TALK, Menu.TALK, may && near != null)) {
+            talkTo = near;
+            TalkPanel.open(world, near);
         }
     }
 
@@ -289,6 +306,7 @@ public class PlayScreen implements Screen {
             case CAMP -> CampPanel.draw(app, g, world, this::closeMenu);
             case CLASS -> ClassPanel.draw(app, g, world, this::closeMenu);
             case TALK -> TalkPanel.draw(app, g, world, talkTo, this::closeMenu);
+            case PEOPLE -> PeoplePanel.draw(app, g, world, talk, this::closeMenu);
             case LEADERBOARD -> LeaderboardPanel.draw(app, g, world);
             case ACHIEVEMENTS -> AchievementsPanel.draw(app, g, world, this::closeMenu);
             case WORDS -> WordsPanel.draw(app, g, this::closeMenu);

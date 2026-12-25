@@ -2,7 +2,7 @@
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
 This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, 6.0.1 and 6.0.2, the phoenix
-that is reborn at once and easier to beat, and 6.1.0, the first powers.
+that is reborn at once and easier to beat, 6.1.0, the first powers, and 6.2.0, the village.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -64,7 +64,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.0.1, **built** | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills (asked out of its order, see step 5) | Hunting it again and again |
 | 6.0.2, **built** | The wild phoenix is a third as strong | The same, with a late army |
 | 6.1.0, **built** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
-| 6.2.0 | The village and its four people | Talking, trying a class with the Trainer |
+| 6.2.0, **built** | The village and its four people | Talking, trying a class with the Trainer |
 | 6.3.0 | The journal, quests 1 to 4 | Zone 1 as an RPG |
 | 6.4.0 | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
 
@@ -196,6 +196,14 @@ In the clearing around the first camp hut, where packs already never come.
 - Four people [user, 2026-12-25]: the **Elder**, who tells the story; the **Trainer**, who lets you try the classes with lent creatures and a lent staff; the **Smith**, who improves gear, and later makes it from
   materials (step 3); a **child or an animal keeper**, for small quests about the species, such as finding a lost creature.
 - Talked to with [T], as rivals are. A conversation has choices, and people remember what you answered and did.
+
+**As it was built:**
+
+- Their names are proposals, to change in `story.properties` with all they say [idea]: Old Maren (Elder), Brannoc (Trainer), Hilde (Smith), Pip (Keeper, a child).
+- The Trainer lends five Moles or six Squirrels for one fight, against as many Moles, while your own army waits. Standing still, a Hunter loses every time and a Warrior a third of the time; played as the
+  Trainer says, both win every time (16 fights each, played by a script). Nothing is earned there.
+- The Smith asks what the merchants and the camp hut ask: nearer, not cheaper. For the zones after the second, the merchants stay the only way.
+- The Keeper only talks for now; the lost creature comes with the quests.
 
 ### 6.3.0 and 6.4.0: six quests and a journal
 
@@ -353,8 +361,8 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 
 ## Step 3: the island's people
 
-- **Villages in zones 1, 4, 6 and 9 only** [user, 2026-12-25]: fewer, richer, about 5 quests each [idea], one long story through them all. The one of zone 6 is "in the big empty area" [user]: understood as
-  the great western loop of the Howling Peaks, whose widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much room [idea].
+- **Villages in zones 1, 4, 6 and 9 only** [user, 2026-12-25]: fewer, richer, about 5 quests each [idea], one long story through them all. The one of zone 6 is "in the big empty area", the
+  great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much room [idea].
   The files of step 1 take it: mostly writing.
 - **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; a real bag only if it is missed.
 - **Charms: decided again here** [user, 2026-12-25: "Charms later only"]. Two worn at once, each changing a way of playing all the time, where powers are used by hand. For example [idea]: Rally also calls a wolf

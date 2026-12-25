@@ -4,6 +4,7 @@ import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,6 +31,11 @@ public final class Story {
     /** The text of that key; the key itself when the file has none, so that the hole is seen. */
     public static String text(String key) {
         return TEXTS.getOrDefault(key, key);
+    }
+
+    /** The keys that start like this. */
+    static List<String> keys(String start) {
+        return TEXTS.keySet().stream().filter(k -> k.startsWith(start)).sorted().toList();
     }
 
     public static boolean has(String key) {

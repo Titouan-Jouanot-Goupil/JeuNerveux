@@ -17,7 +17,7 @@ public enum Action {
     ITEM_2("Taming Bell (item 5)"),
     ITEM_3("Calming Incense (item 6)"),
     INTERACT("Trade with merchants"),
-    TALK("Talk to a rival shaman"),
+    TALK("Talk"),
     RIVALS("Army: attack rival shamans or not"),
     LEADERBOARD("Rival shamans (at a camp hut)"),
     HEROES("Hero panel"),
