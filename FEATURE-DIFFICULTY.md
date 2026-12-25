@@ -13,6 +13,17 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-25 (5.31.0, done; the user: « Ok retune so that the game (and rivals) fits the curve »): guards 0.15, 0.4, 2.4, 2, 2.8, 4.8, 4.6, 4.5, 6.3, 7.5
+  (were 0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5, 17.5).
+  - Why: allies divide a kill (#60) instead of each having it in full, and fight at 60-80% (#63). 5.30.0 with the old guards, 15 rivals: 57, 99, 232, 274, 588, 617 min
+    for zones 1-6, zone 7 never within 31 h. On paper 40, 96, 338, 319, 320, 676. One rival alone, on paper: 62, 145, 540, 433, 2376: alone is slower still.
+  - Method: 10 whole games, each its own guards spread x0.6 to x1.6 around a guess (0.4, 0.7, 2.6, 2.3, 2, 4.5, 4, 4.5, 6, 8.5), then 9 at 0.15, 0.35, 2.4, 1.7, 2.7, 4.8, 4.3, 4,
+    6.2, 7.4: 37, 50, 106, 72, 134, 157, 157, 141, 226, 249 min, the dragon at 20.3-24.1 h, median 21.5; then 9 at 0.15, 0.4, 2.4, 2.3, 2.8, 4.8, 4.6, 4.5, 6.5, 8: 38, 60, 99,
+    142, 119, 136, 174, 176, 309, 356 min, 21.3-28.9 h, median 25.7. Zones 4, 9 and 10 set between the two. Fit on the 28 games, power of the guard in the minutes: 0.44, 0.41,
+    1.06, 1.38, 1.35, 1.37, 1.68, 2.18, (-0.53, luck), 1.34.
+  - The exact version, new seeds 1101-1109, 27 rivals: 41, 65, 101, 106, 117, 141, 180, 160, 265, 284 min; the dragon at 20.5 to 26.7 h, median 24.3; deaths 9, 58, 25, 12, 17, 3, 14, 12, 5, 5.
+  - On paper, seeds 1111-1113, 9 rivals: 13, 43, 168, 131, 181, 238, 272, 162, 191, 133 min; the dragon at 23.9 to 28.1 h, median 25.1. `farPacks` and `farGuards` left as they were: paper fits live now.
+  - F12's bot: on Normal nine bosses in 16.2 hours, as fast as its rivals, 14 deaths; on Easy eight in 14.7 hours, 3 deaths.
 - 2026-12-24 (5.27.0, done; the user: « make sure the rivals use the best strategies when they are in a zone. then fine tune the game to fit the curve »):
   guards 0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5, 17.5 (were 0.05, 0.3, 0.4, 0.95, 3.5, 5.3, 5.7, 7.6, 10, 11.7).
   - Before (5.25.0, 12 rivals): 10, 27, 20, 27, 92, 55, 138, 179, 163, 177 min, the dragon at 13.6-15.8 h.

@@ -50,11 +50,11 @@ public final class AnimalType {
      * copies and heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its
      * odds are good: a zone lasts the climb of its ladder, the hunt of its heroes (3 kills each), then the growth its guards
      * ask for. Set with dragon runs (FEATURE-DIFFICULTY.md, Goal 3) toward 30, 55, 95, 105, 120, 145, 175, 205, 240, 270
-     * minutes from boss to boss, the Ember Dragon beaten at 24 hours. Rivals still beat x5, x6.3, x6.9, x12.6, x9.4, x14.7, x14.5 and
-     * x17.5 in zones 3 to 10; far past that one may never grow enough and stay for good. Declared before the static block, which
-     * lays the species out.
+     * minutes from boss to boss, the Ember Dragon beaten at 24 hours, by rivals who divide their kills between allies. They still
+     * beat x4.1, x3.6, x3.1, x7.1, x6.3, x6.4, x9.4 and x12.1 in zones 3 to 10; far past that one may never grow enough and stay for
+     * good. Declared before the static block, which lays the species out.
      */
-    public static final double[] GUARD_POWER = {0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5, 17.5};
+    public static final double[] GUARD_POWER = {0.15, 0.4, 2.4, 2, 2.8, 4.8, 4.6, 4.5, 6.3, 7.5};
     /** False while `tools.BalanceSim` tunes the guards to its odds, which GUARD_POWER then moves: the tune leaves the pace as it is. */
     public static boolean guardPace = true;
     /**

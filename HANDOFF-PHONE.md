@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.30.1, 2026-12-25)
+# Handoff: where JeuNerveux stands (after 5.31.0, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,10 +11,12 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.30.0 (pushed on 2026-12-25) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
-  user asks.
-- **Later, an RPG:** the user: "this game will be an rpg in the future, keep this file". The design is in [FEATURE-RPG.md](FEATURE-RPG.md): builds, quests, a
+- **This game is finished** (the user, 2026-12-25: "It will be the last push for the actual game, later it will become a RPG"). GitHub has 5.31.0 on `phone`, on `master` and on
+  `Incremental`, the branch that keeps the game as it is ("because the main purpose now is farming incrementally"). Ask before each push.
+- **Next, an RPG, on the branch `rpg`**, which starts from 5.31.0: "but don't work on it now". The design is in [FEATURE-RPG.md](FEATURE-RPG.md): builds, quests, a
   story over two cycles, several players. Nothing is built: start none of it unasked. The user's rules are marked [user] there, the AI's ideas [idea].
+- **5.31.0**: the game tuned to the 24-hour curve again, now that allies divide their kills: rivals near you beat the dragon after 20.5 to 26.7 hours, 24.3 in the
+  middle, those far from you after 23.9 to 28.1. Zone 1's elites, mini bosses and boss are 5 times weaker than in 5.27.0, the others about half as strong.
 - **5.30.1**: two bugs: a gate opened while the end of a run shows stayed open in the next cycle; a far rival on no zone's ground shared no kill.
 - **5.30.0**: #63, allies in the same zone keep only a part of their power each, 40% x (1 + average / greatest): 100 and 100 make 160, 100 and
   25 only 81. The user chose this formula, and the same rules for the rivals of Hard and Abomination.
@@ -96,14 +98,14 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
   5.4.28 and 5.4.29 mend what two independent reviews then found; 5.4.29 changes the rules a little (peace, rage, later cycles).
 - **Balance** (rules DIFF-01, TUNE-08): an easy start, every zone harder than the one before, the dragon in about 24 hours. On
-  5.27.0's 6 games all 18 rivals beat it, at 19 to 32 h, 25 in the middle; minutes a zone 28, 48, 79, 98, 124, 137, 159, 173, 256, 318.
-  One set of 12 games moves a zone by about 20%, so 6 by more. Rivals far from the player (paper) take 15 to 17 h: zones 4, 7, 8 and 10 still go too fast there.
+  5.31.0's 9 games rivals beat it at 20.5 to 26.7 h, 24.3 in the middle; minutes a zone 41, 65, 101, 106, 117, 141, 180, 160, 265, 284.
+  One set of 12 games moves a zone by about 20%. Rivals far from the player (paper): 23.9 to 28.1 h, 25.1 in the middle.
 
 ## Waiting for the user
 
 | What | Detail |
 |---|---|
-| The curve | Tuned on rivals (5.27.0). Is the start still easy for the user? Zone 1's elites, mini bosses and boss are 14 times as strong as before |
+| The curve | Tuned on rivals (5.31.0). Is the start easy for the user? Zone 1's elites, mini bosses and boss are 3 times as strong as until 5.26, 5 times weaker than in 5.27 to 5.30 |
 | Sand Wyrm | A first try beats it in 41% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
 | The music | Nobody has heard the 23 pieces: which ones to change? |
 | Heroes of the late bosses | Level 20 takes more than an hour for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |

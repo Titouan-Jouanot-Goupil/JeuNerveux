@@ -73,7 +73,7 @@ natives inside, about 20 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.30.1.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.0.jar
 ```
 
 ### Launch options
@@ -340,17 +340,19 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 5.21.0, allies share kills, not tuned again, 12 rivals, median | 17 | 26 | 29 | 28 | 82 | 109 | 114 | 74 | 207 | 196 |
 | 5.24.0, rivals farm the best mini boss, not tuned again, 12 rivals, median | 11 | 24 | 26 | 42 | 68 | 133 | 137 | 94 | 233 | 212 |
 | 5.24.1, rivals compare hunting, elites and mini bosses, not tuned again, 12 rivals, median | 10 | 26 | 27 | 29 | 81 | 91 | 121 | 113 | 167 | 255 |
-| **Now (5.27.0, guards tuned to rivals at their best, 18 rivals, median)** | 28 | 48 | 79 | 98 | 124 | 137 | 159 | 173 | 256 | 318 |
+| 5.27.0, guards tuned to rivals at their best, 18 rivals, median | 28 | 48 | 79 | 98 | 124 | 137 | 159 | 173 | 256 | 318 |
+| 5.30.0, allies divide their kills, not tuned again, 15 rivals, median | 57 | 99 | 232 | 274 | 588 | 617 | - | - | - | - |
+| **Now (5.31.0, guards tuned to divided kills, 27 rivals, median)** | 41 | 65 | 101 | 106 | 117 | 141 | 180 | 160 | 265 | 284 |
+| The same, rivals far from the player (9 rivals) | 13 | 43 | 168 | 131 | 181 | 238 | 272 | 162 | 191 | 133 |
 
-With these guards all 18 rivals beat the dragon after 19.2 to 32.3 hours, 25 in the middle, every zone longer than the one before. Rivals far from the player, worked out on
-paper, take 15 to 17 hours: about the same pace to zone 6 (zone 4 apart), faster after. F12's bot, alone on the player's shaman, one game each: 13 hours on Easy, 17 on Normal, not done after 26 on Hard
-and 36 on Abomination.
+All of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,
+after 23.9 to 28.1 hours, 25.1 in the middle. F12's bot, on the player's shaman, one game each: on Normal nine bosses in 16.2 hours, as fast as its rivals, 14 deaths; on Easy eight in 14.7 hours, 3 deaths.
 
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
-- Every zone answers to `GUARD_POWER`: guards 10% stronger make zones 3 to 8 and 10 last 13 to 28% longer, zone 9 8%, zones 1 and 2 only 3%
-  (28 games fitted).
-- The guards are at x0.7 in zone 1 to x17.5 in zone 10, and rivals still beat all of them. Much higher may be out of reach: at x19 in zone 9, with the slower
-  heroes of before, a rival at its ceiling (30 creatures, level 38-43) never won.
+- Every zone but the ninth answers to `GUARD_POWER`: guards 10% stronger make zones 3 to 8 and 10 last 11 to 23% longer, zones 1 and 2 only 4%
+  (28 games fitted). Zone 9 lasts about 4 hours whatever its guards, from x3.8 to x9.4.
+- The guards are at x0.15 in zone 1 to x7.5 in zone 10. Rivals who divide their kills still beat x4.1, x3.6, x3.1, x7.1, x6.3, x6.4, x9.4 and x12.1 in zones 3 to 10;
+  at 5.27.0's strengths they needed 31 hours for zones 1 to 6 alone.
 - Rivals far from the player are worked out on paper: `-Djn.botsMode=paper` measures them. Their pace is set by `-Djn.farPacks` and `-Djn.farGuards`; check it
   after a change of the guards, since the shipped game shows more of them than of live ones.
 - Stronger guards make a boss's own hero slower to raise: the hour to level 20 holds up to zone 5's boss, not for those of zones 6 to 10
@@ -406,7 +408,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.30.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -603,7 +605,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.30.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -611,7 +613,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.30.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.31.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -670,7 +672,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.30.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.31.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -766,7 +768,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.30.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

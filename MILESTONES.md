@@ -109,6 +109,30 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M228 | v5.29.0 | The keys of the gates (#62) | Done |
 | M229 | v5.30.0 | Allies keep a part of their power only (#63) | Done |
 | M230 | v5.30.1 | Two bugs of the keys and of the division far from the player | Done |
+| M231 | v5.31.0 | The game tuned to the 24-hour curve again: the finished incremental game | Done |
+
+## M231 — v5.31.0: the game tuned to the 24-hour curve again
+
+The user: "Ok retune so that the game (and rivals) fits the curve. It will be the last push for the actual game, later it will become a RPG". Since allies divide their
+kills (#60) and keep a part of their power only (#63), rivals needed 31 hours for zones 1 to 6 alone.
+
+- **The guards** (elites, mini bosses and bosses, `AnimalType.GUARD_POWER`) are x0.15, 0.4, 2.4, 2, 2.8, 4.8, 4.6, 4.5, 6.3 and 7.5 in zones 1 to 10. They were x0.7, 1.1, 4.8, 4.2,
+  5.4, 11, 7.1, 7.8, 14.5 and 17.5. Ordinary species, army copies, heroes and the alliances' rules are the same.
+
+| Minutes until each boss, median | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | The dragon at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Aim | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 | 24 h |
+| 5.30.0, near the player, 15 rivals | 57 | 99 | 232 | 274 | 588 | 617 | - | - | - | - | not in 31 h |
+| 5.30.0, far from the player, 9 rivals (3 for zones 7 and 8) | 40 | 96 | 338 | 319 | 320 | 676 | 381 | 307 | - | - | not beaten |
+| **5.31.0, near the player, 27 rivals** | 41 | 65 | 101 | 106 | 117 | 141 | 180 | 160 | 265 | 284 | 24.3 h |
+| **5.31.0, far from the player, 9 rivals** | 13 | 43 | 168 | 131 | 181 | 238 | 272 | 162 | 191 | 133 | 25.1 h |
+
+- All of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Near the player the dragon falls after 20.5 to 26.7 hours, far from the player after 23.9 to 28.1. Deaths near the player, zones 1 to 10: 9, 58, 25, 12, 17, 3, 14, 12, 5, 5.
+- **F12's bot** on the player's shaman, one game each, with guards up to 15% off the final ones: on Normal nine bosses in 16.2 hours, as fast as its rivals, 14 deaths; on Easy eight in 14.7 hours, 3 deaths.
+- Method: 10 whole games, each with its own guards, then three rounds of 9 on exact values; the last one, on new seeds, is this version.
+- **The branches**, as the user asked: `master` takes this version; `Incremental` keeps it; `rpg` starts from it and waits (FEATURE-RPG.md). AGENTS.md says so.
+
+Checked: `gradlew check` (180 tests); 9 whole games near the player and 3 far, no error. Not checked: played by hand; Hard and Abomination; the hour to level 20 of the late bosses' heroes.
 
 ## M230 — v5.30.1: two bugs of the keys and of the division
 

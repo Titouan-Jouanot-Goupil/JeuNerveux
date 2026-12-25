@@ -29,16 +29,16 @@ so you climb the ladder one capture at a time.
 <!-- table: zones -->
 | Zone | Species | Step | Shaman's level | Weakest | Strongest | Its health / hit in your army | Guards' pace |
 |---|---|---|---|---|---|---|---|
-| 1 Whisper Meadow | 10 | x1.6 | 1 - 4 | Mouse | Mole | 839 / 92 | x0.7 |
-| 2 Thornwood Forest | 9 | x1.9 | 5 - 8 | Fox | Stag | 36.6K / 4044 | x1.1 |
-| 3 Mirefen Swamp | 10 | x2.2 | 9 - 12 | Leech | Crocodile | 6.91M / 762K | x4.8 |
-| 4 Sunscorch Dunes | 10 | x2.5 | 13 - 16 | Fire Ant Swarm | Sandworm | 3.09B / 341M | x4.2 |
-| 5 Redrock Canyon | 10 | x2.8 | 17 - 20 | Coyote | Rock Golem | 5.46T / 219B | x5.4 |
-| 6 Howling Peaks | 8 | x3.1 | 21 - 24 | Wolf | Troll | 2.31Qa / 92.8T | x11 |
-| 7 Frostveil Tundra | 10 | x3.3 | 25 - 28 | Snow Owl | Mammoth | 6.35Qi / 255Qa | x7.1 |
-| 8 Glimmer Grotto | 9 | x3.5 | 29 - 32 | Spore Shooter | Crystal Golem | 12.1Sx / 488Qi | x7.8 |
-| 9 Ashen Wastes | 10 | x3.7 | 33 - 36 | Fire Imp | Magma Golem | 74.6Sp / 2.99Sp | x15 |
-| 10 Dragon's Maw | 7 | x3.9 | 37 - 40 | Dragon Whelp | Obsidian Knight | 42.5Oc / 1.71Oc | x18 |
+| 1 Whisper Meadow | 10 | x1.6 | 1 - 4 | Mouse | Mole | 839 / 92 | x0.15 |
+| 2 Thornwood Forest | 9 | x1.9 | 5 - 8 | Fox | Stag | 36.6K / 4044 | x0.4 |
+| 3 Mirefen Swamp | 10 | x2.2 | 9 - 12 | Leech | Crocodile | 6.91M / 762K | x2.4 |
+| 4 Sunscorch Dunes | 10 | x2.5 | 13 - 16 | Fire Ant Swarm | Sandworm | 3.09B / 341M | x2 |
+| 5 Redrock Canyon | 10 | x2.8 | 17 - 20 | Coyote | Rock Golem | 5.46T / 219B | x2.8 |
+| 6 Howling Peaks | 8 | x3.1 | 21 - 24 | Wolf | Troll | 2.31Qa / 92.8T | x4.8 |
+| 7 Frostveil Tundra | 10 | x3.3 | 25 - 28 | Snow Owl | Mammoth | 6.35Qi / 255Qa | x4.6 |
+| 8 Glimmer Grotto | 9 | x3.5 | 29 - 32 | Spore Shooter | Crystal Golem | 12.1Sx / 488Qi | x4.5 |
+| 9 Ashen Wastes | 10 | x3.7 | 33 - 36 | Fire Imp | Magma Golem | 74.6Sp / 2.99Sp | x6.3 |
+| 10 Dragon's Maw | 7 | x3.9 | 37 - 40 | Dragon Whelp | Obsidian Knight | 42.5Oc / 1.71Oc | x7.5 |
 <!-- end -->
 
 Big numbers are shortened: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc, then Ud, Dd, Td, Qad, Qid, Sxd, Spd, Ocd, Nod, Vg.
@@ -90,65 +90,65 @@ species with the heroes due there beats it the first time in the simulator, befo
 <!-- table: guards -->
 | Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | First win before the pace |
 |---|---|---|---|---|---|---|---|
-| 1 | Thornback Hare | elite | 360 | 45 | x0.42 | x0.61 | - |
-| 1 | Hornet Queen | elite | 401 | 64 | x0.64 | x0.92 | - |
-| 1 | Meadow Lynx | elite | 270 | 76 | x0.7 | x1 | - |
-| 1 | Old Grey Badger | mini boss | 7839 | 122 | x4.42 | x4.08 | 49% |
-| 1 | Hive Mother | mini boss | 8384 | 131 | x4.88 | x5.66 | 51% |
-| 1 | Rat King | **boss** | 22.1K | 276 | x17 | x13 | 32% |
-| 2 | Thorn Wolf | elite | 25.4K | 3179 | x0.87 | x0.79 | - |
-| 2 | Shadow Owl | elite | 25.0K | 4029 | x1.1 | x1 | - |
-| 2 | Bark Golem | elite | 46.2K | 1859 | x0.48 | x0.43 | - |
-| 2 | Elder Stag | mini boss | 700K | 10.9K | x13 | x7.86 | 34% |
-| 2 | Goblin Chief | mini boss | 803K | 12.5K | x16 | x9.86 | 35% |
-| 2 | Alpha Fox | **boss** | 1.56M | 19.5K | x34 | x17 | 24% |
-| 3 | Venom Eel | elite | 9.46M | 2.66M | x6.13 | x1.28 | - |
-| 3 | Gloom Moth | elite | 12.1M | 1.95M | x4.52 | x0.94 | - |
-| 3 | Snapjaw Turtle | elite | 20.9M | 842K | x1.78 | x0.37 | - |
-| 3 | Mire Ogre | mini boss | 394M | 6.16M | x67 | x3.66 | 44% |
-| 3 | Leech Mother | mini boss | 385M | 6.03M | x64 | x5.05 | 46% |
-| 3 | Bog Hydra | **boss** | 753M | 9.42M | x141 | x21 | 24% |
-| 4 | Mirage Djinn | elite | 6.98B | 1.37B | x4.53 | x1.08 | - |
-| 4 | Sun Scarab | elite | 8.74B | 351M | x1.6 | x0.38 | - |
-| 4 | Dune Stalker | elite | 4.31B | 1.21B | x6.29 | x1.5 | - |
-| 4 | Bandit King | mini boss | 204B | 3.19B | x83 | x5.41 | 45% |
-| 4 | Sandstorm Scorpion | mini boss | 157B | 2.46B | x56 | x4.62 | 46% |
-| 4 | Dune Sphinx | mini boss | 210B | 3.29B | x87 | x7.57 | 41% |
-| 4 | Sand Wyrm | **boss** | 368B | 4.60B | x161 | x24 | 39% |
-| 5 | Copperback Lizard | elite | 6.92T | 865B | x6.41 | x1.19 | - |
-| 5 | Thunder Hawk | elite | 6.24T | 1.00T | x7.06 | x1.31 | - |
-| 5 | Cliff Ogre | elite | 7.72T | 851B | x4.99 | x0.92 | - |
-| 5 | Goblin Warlord | mini boss | 224T | 3.51T | x121 | x6.42 | 47% |
-| 5 | Stone Ram | mini boss | 219T | 3.43T | x117 | x9.72 | 44% |
-| 5 | Canyon Behemoth | **boss** | 437T | 5.46T | x263 | x29 | 23% |
-| 6 | Wind Spirit | elite | 8.43Qa | 1.65Qa | x28 | x2.52 | - |
-| 6 | Storm Griffin | elite | 7.29Qa | 1.17Qa | x32 | x2.95 | - |
-| 6 | Rockhide Yak | elite | 12.5Qa | 502T | x13 | x1.14 | - |
-| 6 | Harpy Queen | mini boss | 187Qa | 2.92Qa | x335 | x7.9 | 44% |
-| 6 | Avalanche Troll | mini boss | 169Qa | 2.64Qa | x289 | x6 | 43% |
-| 6 | Wolf Alpha | **boss** | 349Qa | 4.37Qa | x685 | x27 | 22% |
-| 7 | Ice Serpent | elite | 8.11Qi | 2.28Qi | x16 | x2.31 | - |
-| 7 | Aurora Stag | elite | 14.0Qi | 1.55Qi | x9.8 | x1.38 | - |
-| 7 | Frost Giant | elite | 18.8Qi | 759Qa | x5.13 | x0.72 | - |
-| 7 | Ice Wyrm | mini boss | 393Qi | 6.14Qi | x224 | x7.23 | 42% |
-| 7 | Yeti Chieftain | mini boss | 408Qi | 6.38Qi | x237 | x9.37 | 48% |
-| 7 | Frost Mammoth | **boss** | 718Qi | 8.98Qi | x442 | x31 | 23% |
-| 8 | Lantern Wisp | elite | 15.8Sx | 1.48Sx | x3.01 | x0.39 | - |
-| 8 | Amethyst Spider | elite | 22.7Sx | 6.38Sx | x29 | x3.73 | - |
-| 8 | Cave Basilisk | elite | 37.6Sx | 4.15Sx | x16 | x2.08 | - |
-| 8 | Myconid Elder | mini boss | 878Sx | 13.7Sx | x282 | x6.31 | 46% |
-| 8 | Deep Worm | mini boss | 903Sx | 14.1Sx | x295 | x9.59 | 42% |
-| 8 | Crystal Queen | **boss** | 1.42Sp | 17.7Sx | x465 | x18 | 25% |
-| 9 | Cinder Wraith | elite | 301Sp | 59.2Sp | x32 | x2.22 | - |
-| 9 | Ember Lynx | elite | 216Sp | 60.7Sp | x56 | x3.86 | - |
-| 9 | Slag Brute | elite | 305Sp | 33.6Sp | x25 | x1.7 | - |
-| 9 | Hellhound Alpha | mini boss | 8.14Oc | 127Sp | x524 | x6.84 | 43% |
-| 9 | Fire Giant | mini boss | 7.76Oc | 121Sp | x488 | x6.06 | 42% |
-| 9 | Magma Titan | **boss** | 13.7Oc | 172Sp | x920 | x18 | 23% |
-| 10 | Dragon Priest | elite | 192Oc | 18.0Oc | x19 | x1.11 | - |
-| 10 | Lava Drake | elite | 328Oc | 52.7Oc | x124 | x7.07 | - |
-| 10 | Kobold Warlord | elite | 404Oc | 44.5Oc | x87 | x4.97 | - |
-| 10 | Ember Dragon | **boss** | 9.67No | 120Oc | x1261 | x9.61 | 22% |
+| 1 | Thornback Hare | elite | 129 | 16 | x0.09 | x0.61 | - |
+| 1 | Hornet Queen | elite | 144 | 23 | x0.14 | x0.92 | - |
+| 1 | Meadow Lynx | elite | 97 | 27 | x0.15 | x1 | - |
+| 1 | Old Grey Badger | mini boss | 2807 | 44 | x0.95 | x4.08 | 49% |
+| 1 | Hive Mother | mini boss | 3002 | 47 | x1.05 | x5.66 | 51% |
+| 1 | Rat King | **boss** | 7920 | 99 | x3.59 | x13 | 32% |
+| 2 | Thorn Wolf | elite | 12.9K | 1620 | x0.32 | x0.79 | - |
+| 2 | Shadow Owl | elite | 12.7K | 2052 | x0.4 | x1 | - |
+| 2 | Bark Golem | elite | 23.5K | 947 | x0.17 | x0.43 | - |
+| 2 | Elder Stag | mini boss | 357K | 5579 | x4.7 | x7.86 | 34% |
+| 2 | Goblin Chief | mini boss | 409K | 6397 | x5.77 | x9.86 | 35% |
+| 2 | Alpha Fox | **boss** | 795K | 9941 | x12 | x17 | 24% |
+| 3 | Venom Eel | elite | 5.96M | 1.67M | x3.06 | x1.28 | - |
+| 3 | Gloom Moth | elite | 7.65M | 1.22M | x2.26 | x0.94 | - |
+| 3 | Snapjaw Turtle | elite | 13.2M | 530K | x0.89 | x0.37 | - |
+| 3 | Mire Ogre | mini boss | 248M | 3.88M | x33 | x3.66 | 44% |
+| 3 | Leech Mother | mini boss | 243M | 3.79M | x32 | x5.05 | 46% |
+| 3 | Bog Hydra | **boss** | 474M | 5.93M | x70 | x21 | 24% |
+| 4 | Mirage Djinn | elite | 4.25B | 836M | x2.16 | x1.08 | - |
+| 4 | Sun Scarab | elite | 5.33B | 214M | x0.76 | x0.38 | - |
+| 4 | Dune Stalker | elite | 2.62B | 739M | x3 | x1.5 | - |
+| 4 | Bandit King | mini boss | 124B | 1.94B | x40 | x5.41 | 45% |
+| 4 | Sandstorm Scorpion | mini boss | 96.0B | 1.50B | x27 | x4.62 | 46% |
+| 4 | Dune Sphinx | mini boss | 128B | 2.00B | x41 | x7.57 | 41% |
+| 4 | Sand Wyrm | **boss** | 224B | 2.80B | x76 | x24 | 39% |
+| 5 | Copperback Lizard | elite | 4.46T | 558B | x3.32 | x1.19 | - |
+| 5 | Thunder Hawk | elite | 4.03T | 648B | x3.66 | x1.31 | - |
+| 5 | Cliff Ogre | elite | 4.98T | 549B | x2.59 | x0.92 | - |
+| 5 | Goblin Warlord | mini boss | 145T | 2.26T | x63 | x6.42 | 47% |
+| 5 | Stone Ram | mini boss | 141T | 2.21T | x61 | x9.72 | 44% |
+| 5 | Canyon Behemoth | **boss** | 282T | 3.52T | x136 | x29 | 23% |
+| 6 | Wind Spirit | elite | 4.84Qa | 952T | x12 | x2.52 | - |
+| 6 | Storm Griffin | elite | 4.19Qa | 674T | x14 | x2.95 | - |
+| 6 | Rockhide Yak | elite | 7.19Qa | 288T | x5.49 | x1.14 | - |
+| 6 | Harpy Queen | mini boss | 107Qa | 1.68Qa | x146 | x7.9 | 44% |
+| 6 | Avalanche Troll | mini boss | 97.5Qa | 1.52Qa | x126 | x6 | 43% |
+| 6 | Wolf Alpha | **boss** | 201Qa | 2.51Qa | x299 | x27 | 22% |
+| 7 | Ice Serpent | elite | 6.07Qi | 1.70Qi | x11 | x2.31 | - |
+| 7 | Aurora Stag | elite | 10.5Qi | 1.16Qi | x6.35 | x1.38 | - |
+| 7 | Frost Giant | elite | 14.1Qi | 568Qa | x3.32 | x0.72 | - |
+| 7 | Ice Wyrm | mini boss | 294Qi | 4.60Qi | x145 | x7.23 | 42% |
+| 7 | Yeti Chieftain | mini boss | 305Qi | 4.77Qi | x154 | x9.37 | 48% |
+| 7 | Frost Mammoth | **boss** | 538Qi | 6.72Qi | x287 | x31 | 23% |
+| 8 | Lantern Wisp | elite | 10.9Sx | 1.02Sx | x1.74 | x0.39 | - |
+| 8 | Amethyst Spider | elite | 15.7Sx | 4.42Sx | x17 | x3.73 | - |
+| 8 | Cave Basilisk | elite | 26.1Sx | 2.87Sx | x9.37 | x2.08 | - |
+| 8 | Myconid Elder | mini boss | 608Sx | 9.50Sx | x163 | x6.31 | 46% |
+| 8 | Deep Worm | mini boss | 625Sx | 9.78Sx | x170 | x9.59 | 42% |
+| 8 | Crystal Queen | **boss** | 984Sx | 12.3Sx | x268 | x18 | 25% |
+| 9 | Cinder Wraith | elite | 173Sp | 33.9Sp | x14 | x2.22 | - |
+| 9 | Ember Lynx | elite | 123Sp | 34.8Sp | x24 | x3.86 | - |
+| 9 | Slag Brute | elite | 175Sp | 19.3Sp | x11 | x1.7 | - |
+| 9 | Hellhound Alpha | mini boss | 4.67Oc | 73.0Sp | x228 | x6.84 | 43% |
+| 9 | Fire Giant | mini boss | 4.45Oc | 69.6Sp | x212 | x6.06 | 42% |
+| 9 | Magma Titan | **boss** | 7.89Oc | 98.6Sp | x400 | x18 | 23% |
+| 10 | Dragon Priest | elite | 109Oc | 10.2Oc | x8.32 | x1.11 | - |
+| 10 | Lava Drake | elite | 186Oc | 29.9Oc | x53 | x7.07 | - |
+| 10 | Kobold Warlord | elite | 229Oc | 25.3Oc | x37 | x4.97 | - |
+| 10 | Ember Dragon | **boss** | 5.50No | 68.7Oc | x540 | x9.61 | 22% |
 <!-- end -->
 
 - **Healing:** 1% of their health a second in a fight, 10% out of one (no target and 2 s without a hit).
@@ -383,8 +383,8 @@ key is open for everyone.
 
 - **Live or on paper.** Within 24 tiles of you a rival is a real shaman (kept until 32), always with "full reality". Farther, its
   play is worked out: half a pack a minute at the grounds of its prey, and its fights against elites, mini bosses and bosses by the
-  simulator, as near you. An elite one of them beats is gone for the others too. So it keeps the pace of the live ones to zone 6,
-  zone 4 apart, and goes faster after: the dragon after about 15 hours, not 25.
+  simulator, as near you. An elite one of them beats is gone for the others too. So it keeps about the pace of
+  the live ones: the dragon after about 25.1 hours, against 24.3.
 - **What it does next**, first that applies: flee or drink; step back; stay away from a pack it would lose to; fight; help
   its ally; walk back to its own zone; camp; merchants; a gate it has the key of; boss; next zone; an elite or a mini boss; rest; hunt or roam.
 - **Next zone:** at once when it beat its boss and opened the gate (on paper it is there at once). With a part of the key only, it beats the boss
@@ -469,8 +469,8 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a 
 ## How it is tuned
 
 - **Aim:** the Ember Dragon beaten in about 24 hours of play, an easy start, each zone harder than the one before. Tuned with
-  rivals playing whole games (`tools/bench/dragon.sh`): 18 of 18 beat it, at 19 to 32 hours, 25 in the middle, every zone longer than the one before.
-  Rivals far from you take 15 to 17 hours. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
+  rivals playing whole games (`tools/bench/dragon.sh`): they beat it at 20.5 to 26.7 hours, 24.3 in the middle, and those far from you at
+  23.9 to 28.1, 25.1 in the middle. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
 - **By hand:** the debug panel's Tune tab (F12) multiplies the health, damage, attack speed, speed, reach, size and pack of a
   species, each on its own; kept in `tuning.csv`, on top of everything above.

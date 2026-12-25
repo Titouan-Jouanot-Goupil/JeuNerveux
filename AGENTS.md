@@ -34,7 +34,8 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 
 ## Ask the user first
 
-- Before each push, naming the versions, and before merging into `master`. Work on the `phone` branch.
+- Before each push, naming the versions, and before merging into `master`. The game as it is now is finished (5.31.0, kept on the branch `Incremental`); the RPG it
+  becomes goes on the branch `rpg`, once the user asks for it.
 - Before installing or downloading anything, and before deciding anything new.
 
 Never change, commit or delete the user's own files outside git (`src/main/resources/tuning.csv`, the PDFs in `docs/maps`). Stop only
