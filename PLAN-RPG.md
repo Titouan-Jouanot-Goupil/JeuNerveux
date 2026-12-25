@@ -225,16 +225,27 @@ Go on, change step 1, or stop: `Incremental` is still there.
 [user, 2026-12-25] "The gear defines our class, we dont choose our class with a switch", at a later step than 6.0.0. It is put here [idea], since the four builds need their
 own gear in every zone and the prices are tuned again anyway.
 
-**It grows with the zones** [user, 2026-12-25]: "early gear gives little bonuses for specific classes and later gear gives powers that enhance the class even more". For example,
-the zones and the powers being [idea], but for the Hunter's two, which are the user's (see "The Hunter's two powers"):
+**It grows with the zones** [user, 2026-12-25]: "early gear gives little bonuses for specific classes and later gear gives powers that enhance the class even more".
+In the tables below the zones, the numbers and the powers are [idea], but for the Hunter's two powers, which are the user's.
 
-| Gear of | What it gives | A Warrior's | A Hunter's |
-|---|---|---|---|
-| Zones 1 to 3 | A little bonus for one class | Vest: close fighters take a little less damage | Bow staff: shooters attack a little faster |
-| Zones 4 to 6 | A first power | Taunt: for a few seconds every foe near turns on your army | **Piercing** [user]: for a few seconds arrows go through all they hit |
-| Zones 7 to 9 | A second one, stronger with the first | Thorns: what hits your line is hurt in return | **Homing** [user]: for a few seconds arrows turn toward their foe |
-| Zone 10 | The two powers together, for longer | Taunt and Thorns last longer | Piercing and Homing last longer |
+**Early gear cannot hold many powers at once, late gear can** [user, 2026-12-25]: "Earl gear cant have many powers equiped at once but late ones can (the combinaison of powers comes later so)".
 
+| Gear of | Powers at once | What changes for you |
+|---|---|---|
+| Zones 1 to 3 | One | A little bonus for one class (a vest: close fighters take a little less damage; a bow staff: shooters attack a little faster), and one power to choose |
+| Zones 4 to 6 | One, stronger | The same choice, with a power that lasts longer |
+| Zones 7 to 9 | Two | **The first combination** |
+| Zone 10 | Two, for longer, or three | The full way of fighting of the class |
+
+| Powers | A Warrior's | A Hunter's |
+|---|---|---|
+| One | Taunt: for a few seconds every foe near turns on your army | **Piercing** [user]: for a few seconds arrows go through all they hit |
+| Or the other | Thorns: for a few seconds what hits your line is hurt in return | **Homing** [user]: for a few seconds arrows turn toward their foe |
+| Both, with late gear | The more foes, the more they hurt themselves | One arrow hits the same creature several times |
+
+- **Early, the choice is which power to take**, at a camp hut, for the foes you are about to meet. Late, it is when to use them, alone or together.
+- Each power is learnt well by itself before the two are combined, and late gear is worth waiting for.
+- The other classes (step 2) and later powers follow the same rule: two that are good alone and better together.
 - So the bonuses that 6.0.0 gives for being of a class, and for 4 and 8 creatures, move little by little onto the gear. A powerful piece is worth going to look for.
 - **A power changes what you do, not only a number**: that is also what makes the classes play differently, one of the user's two criteria.
 - Both sides of a zone's gear are measured against each other: the same odds with either, played well.
@@ -248,8 +259,8 @@ very powerful (one projectile may hit several time the same creature."
 | Homing | What is quick or flies, which arrows miss today | Shoot while going back, without aiming |
 | **Both** | One great foe | The arrow goes through, turns round and hits it again: keep both for the moment that counts |
 
-- **A choice every fight** [idea]: one after the other lasts longer, both at once strikes harder. That is something to do by hand and to do well, which 6.0.0 lacks.
-- **Limits, so that it is very powerful but does not end every fight alone** [idea]: an arrow hits the same creature 4 times at most, each time for 60% of the time before. So both together do about
+- **With late gear, a choice every fight** [idea]: one after the other lasts longer, both at once strikes harder. That is something to do by hand and to do well, which 6.0.0 lacks.
+- **Limits for the combination, so that it is very powerful but does not end every fight alone** [idea]: an arrow hits the same creature 4 times at most, each time for 60% of the time before. So both together do about
   twice the damage of a plain arrow (1 + 0.6 + 0.36 + 0.22 = 2.2) to a boss, for 6 seconds out of 40. To be measured.
 - **The Warrior needs a pair as good** [idea], or the odds are no longer the same: Taunt makes all the foes near strike the line, Thorns hurts those who strike it; together, the more foes
   the better.
