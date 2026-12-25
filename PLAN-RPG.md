@@ -345,6 +345,8 @@ other); for each personality, the better world it hopes for (see "The name, and 
 - The cult answers: a last stand in zone 10, shields to break first [idea]. Otherwise the end is a formality.
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
+- **The gods punish it** [user, 2026-12-25]: "The great power is sealed if you become evil and destroys the world. Its like a punishment from the gods". So the price comes in the next cycle: see
+  "The legacy", step 7.
 - It must be a choice, never an accident [idea]: before the last ground falls, the game asks once, and says it cannot be undone.
 - Tried first on a save where the dragon has just fallen: is it beautiful, does it hold 60 pictures a second, on the slow computer setting too?
 
@@ -401,8 +403,11 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
-- To settle: the great powers of the dragon and of the phoenix (step 5). Kept as well, the cult would be beaten for good from the first day of the new cycle, so the proposal is that only
-  the powers of the class are kept [idea].
+- **The great power is sealed if you destroyed the world** [user]: the gods' punishment. The powers of the class, the gear, the gold and the pet stay. How it could show, all [idea]:
+  - The new shaman finds the power among what the old one left, chained and dark, and cannot use it. The ruins say why, little by little: it is one more sign that it was them.
+  - Sealed, not lost: the pure dragon breaks the seal when it wakes, as a pardon, and the power serves in the last fight.
+- To settle: **the great power when the cult destroyed the world, not you.** You are not evil then, so nothing seals it. Kept [idea], but as strong as your level, like the pet, or the new cycle is over
+  before it starts. It would not finish the cult too early: in the next cycles it is beaten only when the pure dragon wakes [user].
 - **You start with what the first cycle ended on**: two powers at once, combined. The first cycle teaches how to play the class, the second begins there.
 - **How much stronger the corrupted species must be** [idea]: enough that the old zone 10 gear is worth good gear of the first corrupted zone, not more. The corrupted zone 1 then comes after
   the old zone 10, as one more step of the same ladder, and a level 1 shaman's health must follow.

@@ -211,6 +211,7 @@ Rivals changing sides could be the heart of the story: personalities and allianc
   phenix is autorized".
 - [user, 2026-12-25] "Only in new cycles, a pet never die it retreats to the camp until its fine again. Gear can be earned from quests with npcs."
 - [user, 2026-12-25] "The third cycle keeps the strongest tamed specie from the 2nd cycle so the pet is replaced." Then: "I meant heroe".
+- [user, 2026-12-25] "The great power is sealed if you become evil and destroys the world. Its like a punishment from the gods".
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.
