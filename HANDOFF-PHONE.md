@@ -26,7 +26,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **Later the gear defines the class**, without a switch; bosses teach powers, one at a time with early gear, several with late gear (the user, 2026-12-25): PLAN-RPG.md, step 2.
 - **A new cycle keeps powers, gear, gold and the strongest hero, as a pet that follows your level, as a legacy**, resets the level, camp upgrades, essence and other heroes, and has stronger, corrupted versions of everything (the user, 2026-12-25): PLAN-RPG.md, step 7. Today enemies are only
   50% stronger there, so the last staff beats the first eight bosses in one hit (four of them tried).
-- **Next: 6.1.0**, a village and its three people, once the user has played 6.0.0 and says so.
+- **Next: 6.1.0**, the first powers (Piercing or Homing, Taunt or Thorns) and the Hunter's fixes, chosen by the user on 2026-12-25 before the village. **It waits for their word to start.**
+- **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the eight left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.
 - **5.31.0**: the game tuned to the 24-hour curve again, now that allies divide their kills: rivals near you beat the dragon after 20.5 to 26.7 hours, 24.3 in the
@@ -119,12 +120,11 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | 6.0.0, to play | Does being a Warrior or a Hunter change the way they fight? Is one of them dull or too weak? |
-| Shooters in zone 3 | It has none but its boss, so a Hunter's training stops there; zone 1 has only the squirrel. New species, or shooters among those of zone 3? Before step 2 of the plan |
+| Shooters in zone 3 | It has none but its boss, so a Hunter's training stops there; zone 1 has only the squirrel. New species, or shooters among those of zone 3? Settled: new species, with step 2 of the plan |
 | The classes' numbers | First guesses, measured in zones 1 and 2 only: [MECHANICS.md](MECHANICS.md#classes) |
 | The curve | Tuned on rivals (5.31.0). Is the start easy for the user? Zone 1's elites, mini bosses and boss are 3 times as strong as until 5.26, 5 times weaker than in 5.27 to 5.30 |
 | Sand Wyrm | A first try beats it in 39% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
 | The music | Nobody has heard the 23 pieces: which ones to change? |
-| Heroes of the late bosses | Level 20 takes more than an hour for the bosses of zones 6 to 10 (7 to 10 before 5.4.38 too, but nearer): a test shaman who cannot die, their army filled again every minute, gets 19 to 27 of the 60 kills in 75 minutes in zones 6 to 8, none in 9 and 10; a player gets fewer. Fewer kills for them, or leave it? |
 | Endless, wave 50 | The Ember Dragon there is 22 times as strong as the strongest creature of its wave, where the bosses of waves 40 and 60 are level with theirs or twice as strong (the audit). "We will see later for the endless run": wait for them. |
 | A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
 | No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |

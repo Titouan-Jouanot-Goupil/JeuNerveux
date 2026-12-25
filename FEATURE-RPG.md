@@ -121,7 +121,7 @@ What is hard:
 - Saves: each player owns their shaman, the world belongs to the host.
 
 Betrayal [idea]: it can ruin a friend's 20 hours. Only one can hold the dragon's power, which gives it a reason. Allowed only if
-everyone agreed at the start.
+everyone agreed at the start. (Not kept: the user chose "Always possible", 2026-12-25.)
 
 Order [idea]: (1) write new features for "a shaman", not "the player", so rivals can use builds too; (2) builds, alone; (3) two players
 on one computer, a gamepad and a shared screen, to see if it is fun without a network; (4) online with friends.
@@ -175,11 +175,12 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 ### The power of the dragon
 
 - [user] Godlike powers for the shaman: storms, lasers, meteorites falling on the world, to kill the cult.
-- [user] Tiles are truly destroyed, then restored after a little while. Important, for beautiful visuals.
+- [user] Tiles are truly destroyed, then restored after a little while. Important, for beautiful visuals. Changed by the user, 2026-12-25: "Never comes back, everything can be destroyed", all but the
+  first camp hut and its village until the final choice.
 - [idea] The cult needs an answer, or the end is a formality: it gathers in zone 10, with shadow shields to break, or its own rituals.
 - [idea] The phoenix's power is similar but looks its own: fire, wings, one rebirth. In that story the cult holds the dragon's power, so
   the last fight is power against power, both destroying the ground.
-- [idea] Destroyed ground: never the gates, camps or quest places; nobody stays stuck in a crater or under ground that comes back;
+- [idea] Destroyed ground: never the gates, camps or quest places (no longer: see above); nobody stays stuck in a crater or under ground that comes back;
   the slow computer mode shows fewer effects.
 
 ### Relations with the cult
@@ -187,7 +188,8 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 - [user] No alliance with them. But as long as the player has not shown they want to stop them, they can interact: sell, buy, fight side by
   side against species to farm.
 - [user] Trying to attack them: they remember, and are hostile for a while.
-- [user] Killing one of them once: they are always hostile, and there are no interactions any more, only fights.
+- [user] Killing one of them once: they are always hostile, and there are no interactions any more, only fights. Made precise by the user, 2026-12-25: until the cycle ends, "but every members of the cult are
+  not aware instantly : they have to warn each other", and only if someone saw it. The one killed forgets.
 - [idea] Three states, always shown: **unsuspecting**, **wary** (hostile for a while), **enemy** (for good).
 - [user] Only a fight the player started counts: killing a member that attacked first, in self-defence, does not make them enemies for good.
 - [user] Chasing a member that attacked first is still self-defence while it is hostile. Once it has calmed down, attacking it again is a
@@ -255,7 +257,7 @@ the dark phoenix, the returning light, the corrupted look of ten zones and their
 
 Risks [idea]:
 
-- Losing opens the second half of the story, so those who win the first cycle would never see it. Offer "What if the shadow had won?" as a new game.
+- Losing opens the second half of the story, so those who win the first cycle would never see it. Offer "What if the shadow had won?" as a new game (accepted by the user, 2026-12-25).
 - The same 24 hours twice could tire. Other species in the zones, light powers for the builds, ruins that tell the lost game, such as
   where the old shaman fell.
 
@@ -299,9 +301,50 @@ Each part is a complete game if the work stops there.
 - A new game without rivals is possible today: who is the cult then?
 - The existing Endless mode: any place in the story?
 
+### The user's answers, 2026-12-25
+
+Asked about every open point, in eleven groups. In the user's words where they wrote their own, else the choice they took. Worked out in PLAN-RPG.md, in the step of each.
+
+| Subject | Answer |
+|---|---|
+| Next version | The first powers and the Hunter's fixes, before the village |
+| Powers | Taunt and Thorns, Gust and Dive, Plague and Last breath: all kept, with their eight corrupted versions |
+| Charms | "Charms later only" |
+| Quests | Some can be lost, and say so |
+| What makes the class | Each piece of gear gives its part; a mixed shaman holds one power of each class |
+| Gear taken off | Kept with its levels, changing back is free |
+| Two powers at once | From zone 7 |
+| Bosses of zones 3 to 9 | They make your two powers stronger |
+| A boss an ally beats far away | Teaches you nothing |
+| Zone 3 | New shooters, and a flyer in zone 8 |
+| A species of two families | Counts for both |
+| The first village | Elder, Trainer, Smith, and a child or an animal keeper |
+| Other villages | A few zones only |
+| Making things from materials | Later, with the Smith |
+| Helping the stranger | A price later |
+| Fighting beside a member | Shared, as allies share today |
+| Killing a member | Enemies until the cycle ends, "but every members of the cult are not aware instantly : they have to warn each other". Only if someone saw. The one killed forgets |
+| Leaving the cult | One or two members can be convinced |
+| Easy | "The cult waits for you and the mode is called history, not easy", then: Story |
+| No rivals | No longer: at least one member |
+| Awake phoenix | Its old strength |
+| How long a great power lasts | "The great power is kept even after having killed the cult : you can choose to play freely and destroy the world. Until the world is destroyed and a new cycle starts." |
+| Broken ground | "Never comes back, everything can be destroyed." All but the last hut |
+| After a victory | The corrupted world is also offered in the menu |
+| The great destruction | About 45 minutes a zone; a fallen zone is not won back in the same cycle, but still played |
+| The dragon killed in its sleep | The corrupted cycle starts over, darker |
+| Third cycle | The restored world, harder: the two worlds take turns |
+| Members in the corrupted cycle | Always come back, until the dragon wakes |
+| The corrupted look | All drawn anew |
+| The cult of the light | The people of the ruins |
+| Who destroyed the world | Learnt little by little, in the ruins |
+| Endless Survival | The Trainer's arena |
+| Several players | Two on one computer first; betrayal always possible; the great power is for the first who takes it; a traitor can join the cult |
+| Heroes of the late bosses | Leave the 60 kills |
+
 ## Current state
 
-Design only. Next step: make it clearer with the user, starting with "To settle" (first answers of the user added the same day).
+6.0.0 to 6.0.2 are built. Next: 6.1.0, the first powers and the Hunter's fixes. The questions left are at the end of PLAN-RPG.md.
 
 # Full conversation (redundant informations)
 

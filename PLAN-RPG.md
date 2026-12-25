@@ -26,7 +26,7 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
 
 | Step | What you can play at its end | Size |
 |---|---|---|
-| **1. The base** | Zones 1 and 2 as an RPG: a village, quests, two builds, a few charms. **You say if it is fun** | Medium |
+| **1. The base** | Zones 1 and 2 as an RPG: two builds, their first powers, a village, quests. **You say if it is fun** | Medium |
 | 2. The four builds | Every build playable from zone 1 to the dragon; **your gear is your class, bosses teach powers**; rivals use them too | Very large |
 | 3. The island's people | Quests, characters and loot in the ten zones, gear earned from quests | Large |
 | 4. The Cult of the Shadow | The rivals become the cult: trade with them or fight them, and the first kill cannot be undone | Medium |
@@ -45,7 +45,7 @@ Each step ends with a game that can be played and kept if the work stops there. 
 - **Written for "a shaman", never for "the player"**: rivals can then use builds, and several players become possible (step 8).
 - **What makes this game enjoyable** [user, 2026-12-25], and what each version gets a note for: it is "challenging but not too hard", and "different classes gives really different
   gameplay but same odd of winning as long as we play well our class".
-- **Texts, quests and charms live in files** that can be changed without touching the code, as the creatures do today.
+- **Texts, quests and powers live in files** that can be changed without touching the code, as the creatures do today.
 - Every new rule has its test, every step its milestone, and the pace is measured with whole games before the user is asked to play.
 
 ## Step 1: the base
@@ -63,16 +63,16 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.0.0, **built** | Its name and saves of its own, then the two builds | Warrior or Hunter, in the game as it is |
 | 6.0.1, **built** | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills (asked out of its order, see step 5) | Hunting it again and again |
 | 6.0.2, **built** | The wild phoenix is a third as strong | The same, with a late army |
-| 6.1.0 | The village and its three people | Talking, choosing a build with the Trainer |
-| 6.2.0 | The journal, quests 1 to 4, the two charms they give | Zone 1 as an RPG |
-| 6.3.0 | Six more charms, on mini bosses and with the Smith | Two charms to choose among eight |
+| 6.1.0, **next** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
+| 6.2.0 | The village and its four people | Talking, trying a class with the Trainer |
+| 6.3.0 | The journal, quests 1 to 4 | Zone 1 as an RPG |
 | 6.4.0 | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
 
 ### 6.0.0: Warrior and Hunter
 
 The heart of it, so it comes first. A build is your shaman's **class**; its **family** is the species of that class.
 
-- Chosen at a camp hut (with the Trainer from 6.1.0 on), changed there for essence, kept after a death. Shown on the hero panel and beside the shaman's level.
+- Chosen at a camp hut (with the Trainer from 6.2.0 on), changed there for essence, kept after a death. Shown on the hero panel and beside the shaman's level.
   **This switch is for now only:** later the gear defines the class (step 2) [user].
 - The Warrior leads melee species and chargers, the Hunter ranged ones. Heroes count too.
 - **A class changes the way of fighting, and gives a bonus** [user]: one for being of the class, one for having creatures of the same class. The bonuses and
@@ -158,14 +158,27 @@ The odds with an army of the class, against zone 2's guards:
 - To raise both notes [idea]: training that follows the strongest species of the level, so that archers keep their places; shooting on the way back from 4 shooters on; one thing to
   do by hand for each class; attacks of the bosses that can be dodged, so that a weaker army played well can win and a stronger one played badly can lose.
 
-### 6.1.0: a village
+### 6.1.0: the first powers, and a fairer Hunter
+
+Chosen by the user as the next version (2026-12-25), before the village. It answers the two weak notes of 6.0.0: fights decided before they start, classes played with the same hands.
+
+- **The Rat King teaches one of your class's two powers, of your choice; the Alpha Fox teaches the other** (step 2, "Powers are learnt from the bosses"). One at a time, chosen at a camp hut.
+  - Hunter: Piercing, Homing. Warrior: Taunt, Thorns.
+  - Used by hand with a key, for a few seconds, then it recharges.
+- **Trained archers keep their place in the army** [idea]: their training follows the strongest species of the level, so that at level 8 a stag no longer pushes them out.
+- **Shooters fire while walking back from 4 of them on**, not 8 [idea]. Arrows no longer go through a foe by themselves: that is the power now.
+- The class is still chosen with C: the gear defines it in step 2.
+- Checked before the user plays: both classes against zone 2's guards at levels 6 to 9, standing still and played well; whole games of F12's bot within 15% of each other; the two notes again.
+
+### 6.2.0: a village
 
 In the clearing around the first camp hut, where packs already never come.
 
-- Three people [idea]: the **Elder**, who tells the story; the **Trainer**, who opens the builds; the **Smith**, who gives charms.
+- Four people [user, 2026-12-25]: the **Elder**, who tells the story; the **Trainer**, who lets you try the classes with lent creatures and a lent staff; the **Smith**, who improves gear, and later makes it from
+  materials (step 3); a **child or an animal keeper**, for small quests about the species, such as finding a lost creature.
 - Talked to with [T], as rivals are. A conversation has choices, and people remember what you answered and did.
 
-### 6.2.0 and 6.4.0: six quests and a journal
+### 6.3.0 and 6.4.0: six quests and a journal
 
 The journal opens with [J], which is free today. The quest you follow shows on the screen and on the map.
 
@@ -174,11 +187,14 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 | 1 | Bring three tamed creatures to the village | Elder | Taming, talking, a reward |
 | 2 | Beat a pack with fighters the Trainer lends you, then one with archers | Trainer | Both builds, before you choose |
 | 3 | One of the zone's three elites frightens the village. Which one is a riddle, answered by looking around their altars | Elder | A quest that is not "kill ten" |
-| 4 | Beat the Hive Mother, who then follows you as today. Keep her, or give her to the Trainer for a charm | Trainer | A choice that costs something |
+| 4 | Beat the Hive Mother, who then follows you as today. Keep her, or give her to the Trainer for a level of your staff | Trainer | A choice that costs something |
 | 5 | Follow the tracks of a stranger into zone 2 | Elder | The first member of the cult |
 | 6 | The stranger's offer: help, refuse, or warn the village | The stranger | A choice whose price comes later |
 
-- A reward is worth a few minutes of play in essence and gold, plus a charm for quests 3, 4 and 6.
+- **Helping the stranger** [user, 2026-12-25]: a good reward now, a price later. The village learns it and trusts you less, and the cult gets ahead in the race.
+- **Some quests can be lost** [user, 2026-12-25]: a few are a race with a rival, and say so before they are accepted. The others wait for you, even when a rival is ahead. In step 1 [idea]: quest 3 is the one
+  that can be lost.
+- A reward is worth a few minutes of play in essence and gold, plus a level of your staff or armor for quests 3, 4 and 6 [idea].
 - **Gear can be earned too** [user, 2026-12-25]: "Gear can be earned from quests with npcs". In step 1 [idea]: the zone's staff or armor, as the reward to choose instead of the gold at the end of
   quest 2. It is worth what the merchants ask, so that quests are another way to it, not a shortcut.
 - Quests never replace beating the boss: they lead to it.
@@ -187,19 +203,9 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 - **On Abomination there is no offer**: the stranger attacks, and quest 6 is that fight. No truce there [user].
 - In a game without rivals, the stranger is only a visitor, and does not race.
 
-### 6.3.0: eight charms
-
-Two worn at once, changed at a camp hut, found through quests, mini bosses and the Smith. Each changes a way of playing instead of adding a few percent. For example [idea]:
-
-- Rally also calls a wolf for 10 seconds.
-- The first creature that would fall gets up again, once a fight.
-- Two ranged creatures cost no place in the army.
-
-No bag and no sorting: that comes in step 3, if charms are liked.
-
 ### What is not in it
 
-New rules for the cult, the other two builds, builds for rivals, new species, a balance past zone 2, the great destruction, several players, music for the
+Charms, new rules for the cult, the other two builds, builds for rivals, new species, a balance past zone 2, the great destruction, several players, music for the
 village. A Hunter who goes on finds nothing to lead in zone 3: that is step 2.
 
 ### Checked before the user plays
@@ -240,9 +246,11 @@ In the tables below the zones, the numbers and the powers are [idea], but for th
 | Zones 1 to 3 | One | A little bonus for one class (a vest: close fighters take a little less damage; a bow staff: shooters attack a little faster), and room for one power |
 | Zones 4 to 6 | One, stronger | The same choice, with a power that lasts longer |
 | Zones 7 to 9 | Two | **The first combination** |
-| Zone 10 | Two, for longer, or three | The full way of fighting of the class |
+| Zone 10 | Two, for longer | The full way of fighting of the class |
 
-**The powers of the four classes**: the Hunter's are the user's, the others [idea]. Each works for a few seconds, then has to recharge.
+Two at once from zone 7 on: decided by the user, 2026-12-25.
+
+**The powers of the four classes**: the Hunter's are the user's, the others [idea], all kept by the user on 2026-12-25. Each works for a few seconds, then has to recharge.
 
 | Class | One power | Or the other | Both, with late gear |
 |---|---|---|---|
@@ -267,13 +275,13 @@ table is [idea]:
 | None yet | No power: zone 1 is played with the little bonus of the gear |
 | Rat King | Your class's first power: **you choose one of the two**, and try it in zone 2 |
 | Alpha Fox | The other one. From here on there is a choice to make at the camp hut |
-| Zones 3 to 9 | A known power gets stronger, or a new one is learnt: to be written with the four builds |
+| Zones 3 to 9 | **Your two powers get stronger** [user]: longer, sooner ready, one more effect. No third power |
 | Ember Dragon | The great power, for one shaman only (step 5) |
 
 How it works, all [idea]:
 
 - Learnt at the first victory only. The boss comes back 5 minutes later as today, so a rival who beats it first takes nothing from you: you learn when you beat it.
-- A boss beaten together teaches all who fought, as they share its key today.
+- **A boss beaten together teaches all who fought. One beaten by an ally while you are far away teaches you nothing** [user, 2026-12-25]: be in the fight.
 - Each boss has a lesson for every class, so that changing gear never means beating the old bosses again.
 - Kept after a death [idea], and in a new cycle [user]: see "The legacy", step 7.
 - Rivals learn the same way: one who has beaten no boss has no power, and what a rival can do says how far they are.
@@ -299,25 +307,26 @@ very powerful (one projectile may hit several time the same creature."
 
 How the class follows from it, all [idea]:
 
-- **The staff you hold makes you a Warrior, a Hunter, a Sky caller or a Witch; the armor of the same class makes it stronger.** Heavy armor for the Warrior, a bow
-  staff for the Hunter. With an armor of another class you keep the class of the staff, without that extra.
+- **Each piece gives its part of a class** [user, 2026-12-25]. A Warrior's staff and a Warrior's armor make a whole Warrior; a Warrior's staff with a Hunter's armor makes half of each, with weaker
+  bonuses of both. Heavy armor for the Warrior, a bow staff for the Hunter.
+- **A mixed shaman holds one power of each class** [user, 2026-12-25], for example Taunt and Piercing. A pure one keeps its own pair, the strongest. So mixing gives other combinations, never the best one.
+- Simple to read [idea]: the staff holds one power of its class, the armor holds the second from zone 7 on. Before that, the power is the staff's.
 - **Bought from the merchants, or earned from quests** [user, 2026-12-25]. The people of a zone (step 3) give what the birds do not sell [idea]: a piece that already has some levels, or one made
   for a pair of powers. A quest says before it is accepted which class its gear is for.
 - Each zone's merchants sell one staff and one armor for each class, where they sell one of each today. The names and pictures change, the ladder of strength stays.
-- **To change class you change gear**, at a camp hut. The essence price and the choice in the class menu (C) go away; the menu then only says what your gear gives.
+- **To change class you change gear**, at a camp hut, for nothing: **the pieces you take off are kept, with their levels** [user, 2026-12-25]. The essence price and the choice in the class menu (C) go away; the menu then only says what your gear gives.
 - **No gear, no class:** a new game starts without one. The Trainer lends a first staff of each (quest 2 of step 1), so that both are tried before gold is spent.
 - A Hunter's training is kept when another staff is taken, and counts again with a bow staff.
 - Rivals buy the gear of the class that suits their personality, so their class can be seen on them.
 
-To settle before it is built: does a boss your ally beats while you are far away teach you too? Is the class in the staff alone, or in the two pieces together? Are the pieces you no longer wear kept, with their levels, so that changing back
-costs nothing? Does each class need armor in all ten zones at once, or zones 1 and 2 first?
+To settle before it is built: how much half a class gives, so that mixing is worth trying and never the best. Does each class need armor in all ten zones at once, or zones 1 and 2 first?
 
 ### The builds
 
 - **The Sky caller** (flyers: fast, hit and run) and **the Witch** (poison, blasts, healers, splitters, summoners: wins by effects), each with its own bonuses.
-- **One good species to farm per build and per zone.** New species where there is none: ranged in zone 3; flyers in zone 8, where only an old bat lives. The
-  creature designer makes them.
-- Settle what a species of two families counts for (a venomous melee one): both [idea].
+- **One good species to farm per build and per zone.** New species where there is none [user, 2026-12-25]: one or two shooters in zone 3; a flyer in
+  zone 8, where only an old bat lives. The creature designer makes them.
+- A species of two families (a venomous melee one) counts for both [user, 2026-12-25].
 - **A new species pushes up all those after it**, since each is stronger than the one before. So all the new ones come together, before the tuning.
 - **Rivals choose a build** by personality and use it, live and on paper.
 - **Tune the 24 hours again**: each build beats the dragon within 15% of the same time, each has easy and hard bosses.
@@ -325,23 +334,35 @@ costs nothing? Does each class need armor in all ten zones at once, or zones 1 a
 
 ## Step 3: the island's people
 
-- One place with people in each zone, 3 to 5 quests each, one long story through the ten zones. The files of step 1 take it: mostly writing.
-- **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; charms of every zone, some rare, a few made for a build; a real bag only if two charms feel too few.
-- Issue #2 (2025) already asked for making things from materials: a smith who does it, if step 1's Smith is liked.
+- **Places with people in a few zones only** [user, 2026-12-25], for example 1, 4, 7 and 10 [idea]: fewer, richer, about 5 quests each, one long story through them all. The files of step 1 take it: mostly writing.
+- **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; a real bag only if it is missed.
+- **Charms: decided again here** [user, 2026-12-25: "Charms later only"]. Two worn at once, each changing a way of playing all the time, where powers are used by hand. For example [idea]: Rally also calls a wolf
+  for 10 seconds; the first creature that would fall gets up again, once a fight; two ranged creatures cost no place in the army.
+- **Making things from materials** [user, issue #2, and 2026-12-25]: creatures drop them, the Smith turns them into gear. Once the first quests have been played.
+- **The Trainer's arena** [user, 2026-12-25]: Endless Survival becomes a place of the village, waves to try your class and win rewards. Until then it stays in the menu as it is [idea].
 - Measured: a player who does the quests is not slower to the dragon than one who does not, or the race punishes the RPG.
 
 ## Step 4: the Cult of the Shadow
 
 Decided by the user, in FEATURE-RPG.md "Relations with the cult":
 
-- No alliance with them. While unsuspecting they sell, buy and fight beside you. Attacked, they are hostile for a while. The first one killed in a
-  fight **you** started makes them all enemies for good, and a warning in red says so during the fight.
+- No alliance with them. While unsuspecting they sell, buy and fight beside you. Attacked, they are hostile for a while.
 - Self-defence never counts, chasing included while they are hostile.
+- **A member killed in a fight you started makes the cult your enemy until the cycle ends, but only as the news travels** [user, 2026-12-25]: "every members of the cult are not aware instantly : they have to
+  warn each other". And only if someone saw: a member who was there goes and tells the others, one after the other. The one killed comes back and has forgotten. **With no witness, a kill has no consequence.**
+  - So you can choose the place and the moment, or stop the witness on its way.
+  - The warning in red then says who sees you, and that it cannot be undone once told [idea]. With nobody around, there is none.
+- **Fighting side by side** [user, 2026-12-25]: the kill, the creature and the key are shared as allies share them today.
+- **One or two members can be convinced to leave the cult** [user, 2026-12-25], by personality, through a long quest: a Kind one, for example, sees what the destruction really does. It then races no more and
+  helps in a village. Never on Abomination.
+- **A new game always has at least one member** [user, 2026-12-25], five at most: they are the story. The game without rivals goes away then.
+- **Easy becomes Story** [user, 2026-12-25]: "the cult waits for you and the mode is called history, not easy", then "Story". It never gets more than about one zone ahead and never attacks first [idea]: time to
+  explore and to do the quests. No alliances there either.
 
 To build with it: where the cult stands, always shown ("The cult has reached zone 7"); ways to slow it (beat members, steal keys, set them against each
 other); for each personality, the better world it hopes for (see "The name, and the two cults").
 
-**What it changes in today's rules**, to settle at that moment: alliances with rivals go away for the player, so Easy needs another meaning. The rules of issues
+**What it changes in today's rules**: alliances with rivals go away for the player. The rules of issues
 #60, #62 and #63 then serve the members among themselves, and players in step 8. Abomination keeps no mercy [user].
 
 ## Step 5: the great powers
@@ -370,8 +391,7 @@ the great power of th3 dragon."
     its deaths does no better.
   - **So the wild phoenix is a third as strong since 6.0.2** [user, 2026-12-25]: "A third as strong". Measured again, 6 times each: 5 to 18 kills in 5 minutes for such parties, 0 to 3 for an army of Obsidian
     Knights with heroes at 10 kills and level 0 gear. Its tamed copy, its hero and what it pays do not change.
-  - To settle in this step: once it wakes, a phoenix this weak gives its great power to anyone with a late army, the cult first, and "your last chance" is an easy one. The awake phoenix could have its old
-    strength back [idea].
+  - **Once awake, it has its old strength back** [user, 2026-12-25]: about the dragon's, three times today's. So its power is worth a real fight, for you and for the cult.
   - Gold is kept in a new cycle: farmed for long, it would buy everything there. To be measured when the corrupted gear gets its prices (step 7).
 - Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user].
 - **Killed by a great power is killed for good, you as well as the cult** [user, 2026-12-25]: "If you are killed by a great power you are killed for good (like the cult if it is killed by a great power) so a
@@ -386,6 +406,12 @@ the great power of th3 dragon."
 - **It must never come as a surprise** [idea], since it can end a cycle of 24 hours: a member who holds a great power is seen from far and on the map, the screen says in red that its blows kill for good, its
   great attacks are shown on the ground before they fall, and one can run away. To be measured: challenging, not too hard.
 - The cult has a real answer now: the phoenix's power. So the end is no formality: beat its members before one of them kills the phoenix, or kill the phoenix first yourself [idea].
+- **A great power is kept until the world is destroyed** [user, 2026-12-25]: "The great power is kept even after having killed the cult : you can choose to play freely and destroy the world. Until the world is
+  destroyed and a new cycle starts." Each great attack has to recharge [idea].
+- **Broken ground never comes back, and everything can be destroyed** [user, 2026-12-25]: huts, gates and villages too, with their people and their quests. Only the first camp hut and its village hold until the
+  final choice. This replaces the ground restored after a little while.
+  - Broken ground stays walkable, but dangerous [idea], or one could lock oneself out of a zone.
+  - The marks are kept with the save, and the slow computer setting shows fewer effects.
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
 - **It burns who does it** [user, 2026-12-25]: "There is no gods : the great power burnt with you when you became evil and is sealed in the old body of the old shaman." So the price comes in the next
@@ -395,21 +421,37 @@ the great power of th3 dragon."
 
 ## Step 6: the great destruction
 
-- The cult takes the dragon's power first: zones fall from 9 to 1, about 45 minutes each [idea], each after a ritual that can be stopped.
+- The cult takes the dragon's power first: zones fall from 9 to 1, about 45 minutes each [user, 2026-12-25], each after a ritual that can be stopped, which wins time. In Story the cult waits for you.
 - The way back: hunt the phoenix, take its power, stop the cult.
 - **While the cult holds the dragon's power, its holder can kill you for good** (step 5): before you have the phoenix's, meet it only to flee.
 - **A cheap test before anything else**: a save where the cult has just killed the dragon, one zone that falls. Tense or stressful? If stressful, it is changed
   before the rest is built.
-- Fallen zones become shadow lands: dangerous, still worth farming.
+- Fallen zones become shadow lands: dangerous, with corrupted species that pay well. **They are not won back in the same cycle** [user, 2026-12-25]: only the pure dragon's light restores the world, in the
+  next one.
 - When zone 1 falls, the cult burns with the great power, as you would [user]: the next cycle has to find it (step 7, "Waking the pure dragon").
 
 ## Step 7: the corrupted world
 
-- Reached when zone 1 falls, **or when the players destroyed the world themselves** (#64), or from the menu after a victory ("What if the shadow had won?").
+- Reached when zone 1 falls, **or when the players destroyed the world themselves** (#64), or from the menu after a victory ("What if the shadow had won?")
+  [user, 2026-12-25]: the corrupted world then starts with your legacy, and the saved world stays as it is.
+- So a victory no longer starts a harder cycle by itself, as today: you go on playing in the saved world [user].
 - The story, with the twist of #64 [user]: it was centuries ago. The old shaman died of old age, **or burnt with the great power if they destroyed the world** [user, 2026-12-25]; you are someone new, who wants to restore the world the ancient
   players destroyed.
 - The ruins tell who did it [idea]: the Cult of the Shadow, or the Dark Cult. In the second case the new shaman slowly learns what the player already knows: it
-  was them.
+  was them. Little by little [user, 2026-12-25]: signs of the class, memories of the old village, then the old shaman's body. The player guesses before the shaman does.
+
+### The cycles
+
+Decided by the user, 2026-12-25:
+
+| How a cycle ends | The next one |
+|---|---|
+| The world is destroyed, by the cult or by you, or you are killed by a great power | The corrupted world |
+| The world is saved | You play freely. The corrupted world waits in the menu, or until you destroy this one |
+| Corrupted world: the cult kills the sleeping dragon | **The long night**: the corrupted world again, a little darker, with your legacy, until someone wakes the dragon |
+| Corrupted world: the pure dragon wakes | You play freely in the light. **Then the first story again, in the restored world, harder**, with your legacy and a new pet: the two worlds take turns |
+
+- After the pure dragon's return, the next cycle starts when you choose it, in the pause menu, as today [idea].
 
 ### The legacy
 
@@ -456,7 +498,7 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 - **Why it matters, measured in 6.0.0** (2026-12-25): a new cycle keeps the gear already, but only makes enemies 50% stronger. A level 1 shaman alone, with the zone 10 staff at level 0,
   beats the Rat King, the Bog Hydra, the Wolf Alpha and the Crystal Queen of the second cycle with one hit each, 5 times out of 5. Of the bosses tried, the Magma Titan is the first to win. JeuNerveux has
   the same rule.
-- **Corrupted powers are learnt from the corrupted bosses** [idea], as the first ones from the first bosses. For example, all [idea]:
+- **Corrupted powers are learnt from the corrupted bosses** [idea], as the first ones from the first bosses. The eight below were kept by the user on 2026-12-25:
 
 | Power | Its corrupted version |
 |---|---|
@@ -509,14 +551,22 @@ burnt cult of the shadow."
 
 ### The world
 
+- **The members of the cult of the shadow always come back in this cycle** [user, 2026-12-25], until the waking dragon strikes them all down.
+- **The cult of the light is the people of the ruins** [user, 2026-12-25]: the few who still live there give the quests and tell the old story. They do not race: you are its only shaman, with your friends in
+  step 8.
 - The cult of the light, the corrupted zones and species, the dark phoenix, the ritual, the pure dragon, the light that comes back zone by zone.
-- The largest part by far is the look of ten corrupted zones. First version [idea]: the same drawings in other colours, a handful of new species.
+- **Everything is drawn anew** [user, 2026-12-25]: each corrupted zone and each corrupted species has a drawing of its own, not today's in other colours. The largest part of the whole plan by far: ten zones and
+  about 150 species.
+- So one corrupted zone is drawn first, with its species, and shown to the user before the nine others [idea].
 
 ## Step 8: several players
 
-1. **Two on one computer**, with a gamepad: finds out whether it is fun together, without any network.
+1. **Two on one computer**, with a gamepad [user, 2026-12-25]: finds out whether it is fun together, without any network.
 2. Online, 2 to 4 friends, one of them hosting.
-3. Betrayal [user], only if everyone agreed at the start [idea].
+3. **Betrayal is always possible** [user, 2026-12-25], with no agreement asked at the start.
+   - **The great power stays on the ground beside the dragon beaten by a team: the first to pick it up has it** [user, 2026-12-25].
+   - **A traitor can join the Cult of the Shadow** [user, 2026-12-25]: play the race for it, destroy the world, and burn with it. The friends must stop them.
+   - Since it can cost a friend 20 hours, the screen where a world is made says it in plain words [idea].
 
 The code that says "the player" is the biggest job. Every step before it that is written for "a shaman" makes it smaller.
 
@@ -531,25 +581,25 @@ All 62 were read. 60 are closed; two are open.
 | #56 | "The first zones are easy its like a tutorial", "we rush the strongest species quick": the base starts there, and a build must give a reason to farm another species |
 | #54, #51 | Rivals that seem lost spoil the race: a member of the cult always shows what it is after |
 | #53, #60, #63 | Alliances were reworked three times: they serve the cult and the players later, nothing is thrown away |
-| #52 | Four difficulties: Easy to be given a new meaning in step 4 |
+| #52 | Four difficulties: Easy becomes Story in step 4 |
 | #43, #47 to #49 | Few numbers on the screen: quests and builds are told in words, numbers stay behind F10 |
-| #2 | Making things from materials: step 3 |
+| #2 | Making things from materials: step 3, with the Smith |
 
 ## To settle
 
-**Decided before step 1** [user, 2026-12-25]: do the Warrior's creatures get stronger? "No, only their way of fighting changes, but there must be bonus to be a class and
-having foes of the same class". Understood as creatures of the same class in your army.
+The user answered every question open on 2026-12-25; the answers are in the steps above. What is left, each asked when its step starts:
 
-**Before step 1**, two choices. The proposed answer is in italics, and is used without another word.
+| Step | Question | Used without another word, unless the user says otherwise |
+|---|---|---|
+| 1 | The quests' rewards, now that charms come later | A level of the staff or armor for quests 3, 4 and 6 |
+| 1 | Which quest can be lost | Quest 3 only |
+| 2 | How much half a class gives | Half of each bonus, measured |
+| 3 | Where the other villages are | Zones 4, 7 and 10 |
+| 3 | Charms, still wanted? | Asked again |
+| 5 | Crossing broken ground | Walkable, but dangerous |
+| 7 | How the third cycle starts | In the pause menu, when you choose |
+| 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 
-1. **Is the first build free to choose?** *Yes, both can be tried with the Trainer's creatures first.* Or it follows from what you tame, with no choice to make.
-2. **Do the quests wait for you?** *Yes, a quest never runs out, even when a rival is ahead.* Or some can be lost to a rival, which makes the race felt.
-
-The names of the people, the quests' texts and the eight charms are shown to the user before they are written into the game.
-
-**Before step 2**: how the gear defines the class (see "Your gear is your class").
-
-**Before step 5**, a contradiction to clear up: FEATURE-RPG.md says broken ground comes back after a little while; issue #64 says the whole world can be destroyed. [idea] Both:
-ground hit once heals, ground hit again while broken stays destroyed until the cycle ends.
-
-The other open questions are in FEATURE-RPG.md, "To settle". Each belongs to one step: it is asked when that step starts, not before.
+- The names of the people and the quests' texts are shown to the user before they are written into the game.
+- Every line marked [idea] can still be changed by the user at any time.
+- Numbers are first guesses until they are measured.
