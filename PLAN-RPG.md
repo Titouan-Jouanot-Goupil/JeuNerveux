@@ -232,7 +232,7 @@ In the tables below the zones, the numbers and the powers are [idea], but for th
 
 | Gear of | Powers at once | What changes for you |
 |---|---|---|
-| Zones 1 to 3 | One | A little bonus for one class (a vest: close fighters take a little less damage; a bow staff: shooters attack a little faster), and one power to choose |
+| Zones 1 to 3 | One | A little bonus for one class (a vest: close fighters take a little less damage; a bow staff: shooters attack a little faster), and room for one power |
 | Zones 4 to 6 | One, stronger | The same choice, with a power that lasts longer |
 | Zones 7 to 9 | Two | **The first combination** |
 | Zone 10 | Two, for longer, or three | The full way of fighting of the class |
@@ -243,12 +243,32 @@ In the tables below the zones, the numbers and the powers are [idea], but for th
 | Or the other | Thorns: for a few seconds what hits your line is hurt in return | **Homing** [user]: for a few seconds arrows turn toward their foe |
 | Both, with late gear | The more foes, the more they hurt themselves | One arrow hits the same creature several times |
 
-- **Early, the choice is which power to take**, at a camp hut, for the foes you are about to meet. Late, it is when to use them, alone or together.
+- **Early, the choice is which of the powers you know to take**, at a camp hut, for the foes you are about to meet. Late, it is when to use them, alone or together.
 - Each power is learnt well by itself before the two are combined, and late gear is worth waiting for.
 - The other classes (step 2) and later powers follow the same rule: two that are good alone and better together.
 - So the bonuses that 6.0.0 gives for being of a class, and for 4 and 8 creatures, move little by little onto the gear. A powerful piece is worth going to look for.
 - **A power changes what you do, not only a number**: that is also what makes the classes play differently, one of the user's two criteria.
 - Both sides of a zone's gear are measured against each other: the same odds with either, played well.
+
+**Powers are learnt from the bosses** [user, 2026-12-25]: "You learn powers through Killing bosses". So the boss teaches the power, and the gear says how many you can use at once. The
+table is [idea]:
+
+| Boss beaten | What it teaches |
+|---|---|
+| None yet | No power: zone 1 is played with the little bonus of the gear |
+| Rat King | Your class's first power: **you choose one of the two**, and try it in zone 2 |
+| Alpha Fox | The other one. From here on there is a choice to make at the camp hut |
+| Zones 3 to 9 | A known power gets stronger, or a new one is learnt: to be written with the four builds |
+| Ember Dragon | Its great power (step 5), as already decided |
+
+How it works, all [idea]:
+
+- Learnt at the first victory only. The boss comes back 5 minutes later as today, so a rival who beats it first takes nothing from you: you learn when you beat it.
+- A boss beaten together teaches all who fought, as they share its key today.
+- Each boss has a lesson for every class, so that changing gear never means beating the old bosses again.
+- Kept after a death.
+- Rivals learn the same way: one who has beaten no boss has no power, and what a rival can do says how far they are.
+- The first boss is always beaten without a power, so the Rat King must stay possible for both classes with their gear and army alone.
 
 **The Hunter's two powers** [user, 2026-12-25]: "Projectiles may have piercing (when activated with a power) and have homing (activated through another power) and combining both may be
 very powerful (one projectile may hit several time the same creature."
@@ -278,7 +298,7 @@ How the class follows from it, all [idea]:
 - A Hunter's training is kept when another staff is taken, and counts again with a bow staff.
 - Rivals buy the gear of the class that suits their personality, so their class can be seen on them.
 
-To settle before it is built: is the class in the staff alone, or in the two pieces together? Are the pieces you no longer wear kept, with their levels, so that changing back
+To settle before it is built: are powers kept when a new cycle starts, or learnt again? Does a boss your ally beats while you are far away teach you too? Is the class in the staff alone, or in the two pieces together? Are the pieces you no longer wear kept, with their levels, so that changing back
 costs nothing? Does each class need armor in all ten zones at once, or zones 1 and 2 first?
 
 ### The builds
@@ -317,7 +337,7 @@ other); for each personality, the better world it hopes for (see "The name, and 
 
 - Who beats the Ember Dragon takes its power: storms, beams of light, meteorites. **The ground truly breaks** [user].
 - The phoenix gives a similar one, with its own look.
-- With a power, a member of the cult killed is beaten for good [user]. The screen counts those left, the last one has its scene.
+- With the dragon's or the phoenix's power, a member of the cult killed is beaten for good [user]; the class's powers, learnt from the other bosses, do not do that. The screen counts those left, the last one has its scene.
 - The cult answers: a last stand in zone 10, shields to break first [idea]. Otherwise the end is a formality.
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.

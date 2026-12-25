@@ -50,6 +50,7 @@ Missing, most important first [idea]:
 - [user, 2026-12-25] "I have an idea for ranged class : Projectiles may have piercing (when activated with a power) and have homing (activated through another power) and combining both
   may be very powerful (one projectile may hit several time the same creature." Worked out in PLAN-RPG.md, step 2, "The Hunter's two powers".
 - [user, 2026-12-25] "Earl gear cant have many powers equiped at once but late ones can (the combinaison of powers comes later so)".
+- [user, 2026-12-25] "You learn powers through Killing bosses". So bosses teach the powers, and the gear says how many work at once.
 - [user, question] Should the families be evenly spread? Answer [idea]: no, but **each build needs one good species to farm in every
   zone**.
 
