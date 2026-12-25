@@ -353,7 +353,13 @@ the great power of th3 dragon."
 
 - **So each one is the answer to the other.** You take the dragon's: the phoenix wakes, and the cult hunts it to kill you. The cult takes it: the phoenix is your last chance (step 6).
 - Understood: nothing but the phoenix's power can kill who holds the dragon's. A phoenix killed before that moment gives what it gives today, no power, and comes back.
-- The dragon and the phoenix still come back after 5 minutes, for their heroes, but give no second power [idea].
+- **The phoenix is reborn where it fell, 3 seconds later** [user, 2026-12-25]: "The phenix reborn in place after 3 seconds so it can be Farmed easily and quickly". Today it comes back 5 minutes later on
+  another islet. It stays there while it is fought, and flies on once left alone, as today.
+  - Reborn or not, it gives its great power once only, to the first who kills it after the dragon's is taken. The same for the dragon, which comes back as today: after 5 minutes, or 10 seconds in its ring.
+  - What it does to the pace, from today's numbers: a kill pays 4,398 essence and 5,498 gold, twice the dragon's, 4 minutes of the usual hunt in zone 10. With fights of one minute, it is 4 times the usual
+    hunt, and a little more than twice the dragon called back in its ring. Each one also joins the army, as every boss does.
+  - Its hero is at level 20 after 23 kills, a number chosen because it came back every 5 minutes (2 hours). To take the 60 of the bosses that can be called back [idea]: about an hour.
+  - Gold is kept in a new cycle: farmed for long, it would buy everything there. To be measured when the corrupted gear gets its prices (step 7).
 - Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user].
 - **Killed by a great power is killed for good, you as well as the cult** [user, 2026-12-25]: "If you are killed by a great power you are killed for good (like the cult if it is killed by a great power) so a
   new cycle starts."
