@@ -80,7 +80,7 @@ final class AlliesTest {
             rival.stored.addAll(Collections.nCopies(10, AnimalType.strongestOf(0)));
         }
         double alone = 1;
-        for (w.enemyMul = 1; alone > 0.2; w.enemyMul *= 1.01) {
+        for (w.enemyMul = 0.4; alone > 0.3; w.enemyMul *= 1.02) {
             w.time += 60;       // it works them out again
             alone = b.bossOdds(0);
         }
@@ -284,6 +284,63 @@ final class AlliesTest {
         isTrue("open", w.host.tileM.isGateOpen(0));
         same("no key left", 0.0, save.keys[0] + b.keys[0] + c.keys[0]);
         same("the waystone behind it", 1, save.waystone);
+    }
+
+    /** A rival far from the player, in the zone of the other one, with this many creatures. */
+    private void farAway(BotShaman rival, int creatures) {
+        rival.x = c.x;
+        rival.y = c.y;
+        rival.level = 10;
+        rival.stored.clear();
+        rival.stored.addAll(Collections.nCopies(creatures, AnimalType.strongestOf(0)));
+    }
+
+    @Check("allies in the same zone keep the same share of their power, 80% among equals: together under the sum, and beside a far weaker one under the strongest alone")
+    void lessThanTheSum() {
+        for (int creatures : new int[]{12, 6, 0}) {
+            farAway(b, 12);
+            farAway(c, creatures);
+            w.diplomacy.breakAlliance(b.team, c.team);
+            w.time += 1;
+            double one = w.diplomacy.power(b.team), other = w.diplomacy.power(c.team);
+            same("alone, all of it", 1.0, w.allies.powerKept(b.team));
+            double foreseen = w.allies.powerKeptWith(b.team, c.team);
+            w.diplomacy.ally(b.team, c.team, 300);
+            w.time += 1;
+            double kept = w.allies.powerKept(b.team), together = w.diplomacy.power(b.team) + w.diplomacy.power(c.team);
+            near("40% and as much again of the average over the greatest", 0.4 * (1 + (one + other) / 2 / one), kept, 1e-9);
+            near("the same for both", kept, w.allies.powerKept(c.team), 1e-9);
+            near("as foreseen", kept, foreseen, 1e-9);
+            near("their total", (one + other) * kept, together, one * 1e-9);
+            isTrue(Text.fraction(other / one) + " of the other's power: together " + together / one, creatures == 0 ? together < one : together > one);
+        }
+        c.x = w.player.x;
+        c.y = w.player.y;
+        w.time += 1;
+        same("in two zones, all of it", 1.0, w.allies.powerKept(b.team));
+    }
+
+    @Check("beside an ally a side deals less and is hurt more, by what makes its power the share it keeps")
+    void weakerInAFight() {
+        shamanOf(b);
+        w.diplomacy.ally(ME, b.team, 1e6);
+        w.time += 1;
+        double kept = w.allies.powerKept(ME), dealt = hurt(Unit.TEAM_WILD, w.player) / 1000, taken = hurt(ME, null) / 1000;
+        isTrue("a share: " + kept, kept > 0.55 && kept <= 0.8);
+        near("power: the root of health times damage", kept, Math.sqrt(1 / taken) * dealt, 1e-6);
+        w.diplomacy.breakAlliance(ME, b.team);
+        w.time += 1;
+        near("alone, all it deals", 1000, hurt(Unit.TEAM_WILD, w.player), 1e-6);
+        near("and no more than it is dealt", 1000, hurt(ME, null), 1e-6);
+    }
+
+    /** What a blow of 1000 takes from a creature of that side. */
+    private double hurt(int team, Unit attacker) {
+        Unit v = new Unit(AnimalType.BEAR, team, w.ts);
+        v.setPosition(w.player.x, w.player.y);
+        v.hp = v.maxHp = 1e6;
+        w.damage(v, 1000, attacker);
+        return 1e6 - v.hp;
     }
 
     @Check("thirds of a key add up to a whole one, and show as fractions")

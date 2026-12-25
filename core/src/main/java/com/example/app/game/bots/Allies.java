@@ -2,6 +2,7 @@ package com.example.app.game.bots;
 
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Progression;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
@@ -13,6 +14,9 @@ import java.util.List;
  * With one ally each gets half of its experience, essence and gold and half a kill for its hero; the creature itself can only join
  * one of them, drawn by lot. Not from one zone to another: the kills of an ally three zones ahead would carry a beginner past all
  * there is between.
+ * <p>
+ * And each keeps only a share of its power while they are together ({@link #powerKept}): their total is always under the sum, and little
+ * over the strongest alone when the others are far weaker.
  */
 public final class Allies {
 
@@ -42,6 +46,57 @@ public final class Allies {
             }
         }
         return group;
+    }
+
+    /** Seconds the shares of power hold before they are worked out again. */
+    private static final double POWER_EVERY = 0.5;
+    private final double[] kept = new double[Diplomacy.TEAMS], strength = new double[Diplomacy.TEAMS];
+    private double workedOutAt = Double.NEGATIVE_INFINITY;
+
+    /**
+     * The share of its power each shaman of a group keeps, the same for all so that the strongest stays the strongest: 80% among equals, less
+     * the more they differ (60% beside an ally of no weight, who is then not worth having).
+     */
+    private double share(List<Integer> group) {
+        double sum = 0, greatest = 0;
+        for (int team : group) {
+            double power = w.diplomacy.fullPower(team);
+            sum += power;
+            greatest = Math.max(greatest, power);
+        }
+        return group.size() < 2 || greatest <= 0 ? 1 : 0.4 * (1 + sum / group.size() / greatest);
+    }
+
+    private void workOutPowers() {
+        if (w.time >= workedOutAt && w.time - workedOutAt < POWER_EVERY) {
+            return;
+        }
+        workedOutAt = w.time;
+        for (int team = 0; team < Diplomacy.TEAMS; team++) {
+            kept[team] = share(group(team));
+            strength[team] = Progression.statMulOfPower(kept[team]);
+        }
+    }
+
+    /** The share of its power that side keeps now: 1 without an ally in its zone. */
+    public double powerKept(int team) {
+        workOutPowers();
+        return kept[team];
+    }
+
+    /** That share as a factor of what its side deals, and of the health it opposes to what it takes. */
+    public double strength(int team) {
+        workOutPowers();
+        return strength[team];
+    }
+
+    /** The share of its power that side would keep beside this other one too. */
+    public double powerKeptWith(int team, int other) {
+        List<Integer> group = group(team);
+        if (!group.contains(other)) {
+            group.add(other);
+        }
+        return share(group);
     }
 
     /** One of them by lot: the creature that fell is its to tame. */

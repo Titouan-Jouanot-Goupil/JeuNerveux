@@ -107,6 +107,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M226 | v5.27.1 | Fix: an Honorable never runs from the fight of its challenge (#61) | Done |
 | M227 | v5.28.0 | Allies divide all a kill brings by their number (#60) | Done |
 | M228 | v5.29.0 | The keys of the gates (#62) | Done |
+| M229 | v5.30.0 | Allies keep a part of their power only (#63) | Done |
+
+## M229 — v5.30.0: allies keep a part of their power (#63)
+
+The user: "When shaman are in an alliance their power is reduced so that the total power is less than the sum of their power. This way an alliance is very effective
+only when the power of the members are roughly equal. A great difference makes an alliance less interesting than staying alone. Propose calculs to make this
+effective". Of the three proposed, the user chose "Same cut for all": every member keeps 40% x (1 + average power / greatest power).
+
+- Two equal allies are worth 160% of one, 100 and 50 are worth 105, 100 and 25 only 81. The same part for all, so nobody passes the strongest (the problem named
+  in the issue).
+- It holds while they are in the same zone, like the division of the gains (#60). Apart, each has all of its power.
+- In a fight their side deals less and is hurt more. Nobody's health or damage changes, so nothing jumps when an alliance starts or ends.
+- Rivals count it when they judge a boss, a pack or a shaman, and in the fights worked out far from the player. Whom they ally with stays their personality's affair.
+- On Hard and Abomination rivals stay allied with each other and pay the same price ("Same rules, allied").
+- The talk panel says what part each would keep with this rival; its power line shows what is left.
+- Checked: new tests, 10 to 20 dice each, that fail without the rule (the part for equal, unequal and tiny allies, blows given and taken in a real fight, none in two
+  zones); the panel seen in a picture of the hidden game.
+- Not tested: a game played by hand. The rivals' pace after #60 to #63 is being measured on whole games; the result goes in HANDOFF-PHONE.md.
 
 ## M228 — v5.29.0: the keys of the gates (#62)
 

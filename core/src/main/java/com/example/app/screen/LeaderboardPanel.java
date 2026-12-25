@@ -119,7 +119,7 @@ public final class LeaderboardPanel {
         List<Row> rows = new ArrayList<>();
         SaveData save = SaveData.get();
         int zone = w.mode instanceof AdventureMode adv && w.player != null ? Math.max(0, adv.zoneAt(w.player.x, w.player.y)) : 0;
-        rows.add(new Row("You", "-", Ui.GOLD, Ui.GOLD, w.level, zone, save.bossesDefeated(), w.diplomacy.power(Unit.TEAM_PLAYER),
+        rows.add(new Row("You", "-", Ui.GOLD, Ui.GOLD, w.level, zone, save.bossesDefeated(), w.diplomacy.fullPower(Unit.TEAM_PLAYER),
                 save.totalKills + Text.whole(w.stats.kills), w.rivalsBeaten, "-", "", true, w.player == null || w.player.dead));
         for (BotShaman b : w.bots) {
             int bosses = 0;

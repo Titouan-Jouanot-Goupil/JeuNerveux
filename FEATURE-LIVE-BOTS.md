@@ -724,6 +724,8 @@
 - 5.28.0 (issue #60): the opposite: allies divide every gain by their number, and a creature joins one of them by lot.
 - 5.29.0 (issue #62): a boss gives a key, 1/n of it to each of n allies. With a whole one a rival walks to the gate before anything else (far: at
   once); with a part, `bossAgain` sends it back to the boss, so nothing new was needed there.
+- 5.30.0 (issue #63): allies in the same zone keep 40% x (1 + average / greatest power) each. As two factors on damage dealt and taken, not on the
+  units' own numbers: nothing to undo when the alliance ends. Not tried: rivals weighing that price before they ally (they ally by personality, as before).
 - 5.21.0 (issue #52): Difficulty. Hard, Traitor + Honorable + Mercenary, 18 live rivals: zones 2 / 3 at 15 / 34 minutes (Normal: 30 / over 50);
   Abomination, Kind + Honorable + Vengeful: 18 / 34. The bench's player stands in zone 10: `-Djn.autopilot.zone=1` to have it met.
 - 5.23.2 and 5.24.0 (the user: "look for the best growing in a minimum time"): Growth picks the mini boss worth the most a minute, not the least

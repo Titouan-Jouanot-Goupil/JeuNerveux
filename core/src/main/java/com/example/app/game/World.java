@@ -854,6 +854,9 @@ public class World {
                 sideDps[u.team] += u.maxHp * Abilities.BOLT_SHAMAN_HP_SHARE / Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
             }
         }
+        for (int team = 0; team < Diplomacy.TEAMS; team++) {
+            sideDps[team] *= allies.strength(team);
+        }
     }
 
     /**
@@ -1370,6 +1373,8 @@ public class World {
                 || victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {   // a bot shaman dashing
             return;
         }
+        // Allies keep a share of their power only: they deal less, and their health holds less
+        amount *= (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team);
         victim.hp -= amount;
         showDamage(victim, amount, attacker);
         victim.flashTimer = 0.1;

@@ -13,7 +13,7 @@ reads the code.
 | Rival | A shaman the game plays. Up to five in a save, each with its own personality. | `BotShaman` |
 | Personality | How a rival treats the others: Kind, Traitor, Honorable, Vengeful or Mercenary. | `Personality` |
 | Party | A shaman, their army and their heroes. | a team |
-| Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you. | `Diplomacy`, `Allies` |
+| Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you, and each keeps a part of its power only. | `Diplomacy`, `Allies` |
 | Enemy | A shaman your party can fight: after a hit, a challenge, a war or a betrayal. | `Diplomacy` |
 | Level | How far a shaman is: it brings health and a larger army. | `World.level` |
 | Difficulty | How the rivals treat you: Easy, Normal, Hard or Abomination. The creatures are the same in all four. | `Difficulty` |

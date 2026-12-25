@@ -436,8 +436,22 @@ By personality:
 
 **Allies divide every kill** (`Allies`): while n allied shamans, you or rivals, are in the same zone, each gets 1/n of what a kill of one of
 them brings: experience, essence, gold, potions, and 1/n of a kill for its hero (kept as a part, shown as a whole number). The creature can
-only join one of them, drawn by lot: elites, mini bosses and bosses for sure, others at that one's chance. The way a boss opens is for
-all of them. A hired Mercenary is an ally too. In two zones they share nothing.
+only join one of them, drawn by lot: elites, mini bosses and bosses for sure, others at that one's chance. A gate's key is divided
+too. A hired Mercenary is an ally too. In two zones they share nothing.
+
+**And each keeps only a part of its power**, as long as they are in the same zone: 40% x (1 + their average power / the greatest), the same part
+for all of them, so the strongest stays the strongest. In a fight their side deals less and is hurt more by the same factor (that part to
+the power 2/3, since power is the root of health times damage: 0.86 for 80%). Rivals count it in their odds, and in whom they dare attack.
+
+| Powers | Each keeps | Together |
+|---|---|---|
+| 100 + 100 | 80% | 160 |
+| 100 + 75 | 75% | 131 |
+| 100 + 50 | 70% | 105 |
+| 100 + 25 | 65% | 81: the strongest is better off alone |
+| 100 + 10 | 62% | 68 |
+| 100 + 100 + 100 | 80% | 240 |
+| 100 + 100 + 20 | 69% | 153 |
 
 Your side fights rivals only on your order (R), within 12 tiles. The order alone makes no enemy: a rival answers the first hit. A hit
 makes both sides hostile for 25 s, a declared attack

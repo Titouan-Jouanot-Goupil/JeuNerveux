@@ -327,7 +327,7 @@ public class BotShaman {
         return r >= 1 ? 1 : 1 - Math.sqrt(1 - r);
     }
 
-    /** {total health, total damage per second} of its side: live units (current health) or the paper army. */
+    /** {total health, total damage per second} of its side beside its allies: live units (current health) or the paper army. */
     public double[] side() {
         double hp = 0, dps = 0;
         if (unit != null) {
@@ -355,7 +355,8 @@ public class BotShaman {
                 dps += t.heroDmg / t.atk * g * dm;
             }
         }
-        return new double[]{hp, dps};
+        double kept = w.allies.strength(team);
+        return new double[]{hp * kept, dps * kept};
     }
 
     /** Fight ratio of this health and damage a second against n wild creatures of species t, as strong as this cycle makes them. */
@@ -450,10 +451,11 @@ public class BotShaman {
      * Phi(z(target) + ln(power / reference) / ODDS_SPREAD). Abilities are in the target, so none are added on paper.
      */
     private double odds(double target, double ref) {
+        double mine = power() * w.allies.powerKept(team);
         if (dare > 0) {
-            return power() / ref >= dare ? 0.95 : 0.01;      // the luck test: fair from its daring up
+            return mine / ref >= dare ? 0.95 : 0.01;      // the luck test: fair from its daring up
         }
-        return Math.max(0.01, Math.min(0.95, phi(probit(target) + Math.log(power() / ref) / ODDS_SPREAD)));
+        return Math.max(0.01, Math.min(0.95, phi(probit(target) + Math.log(mine / ref) / ODDS_SPREAD)));
     }
 
     /**
@@ -569,31 +571,31 @@ public class BotShaman {
     /** Its shaman, creatures and heroes join that side of a fight. */
     private void joins(List<Brawl.Fighter> side) {
         if (unit != null) {
-            addSide(side, unit, army);
+            addSide(side, unit, army, w.allies.strength(team));
         } else {
             addPaperSide(side);
         }
     }
 
-    /** A side as it stands: its shaman first, then its creatures and heroes alive, with the health they have. */
-    private static void addSide(List<Brawl.Fighter> side, Unit shaman, Army army) {
-        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.hp), shaman.dmg, shaman.atkInterval));
+    /** A side as it stands: its shaman first, then its creatures and heroes alive, with the health they have, each times what it keeps. */
+    private static void addSide(List<Brawl.Fighter> side, Unit shaman, Army army, double kept) {
+        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.hp) * kept, shaman.dmg * kept, shaman.atkInterval));
         for (Unit m : army.minions) {
             if (!m.dead) {
-                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp), m.dmg, m.atkInterval));
+                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp) * kept, m.dmg * kept, m.atkInterval));
             }
         }
         for (Unit h : army.heroes) {
             if (!h.dead) {
-                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp), h.dmg, h.atkInterval));
+                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp) * kept, h.dmg * kept, h.atkInterval));
             }
         }
     }
 
     /** Its side on paper: its shaman first, then its creatures and the heroes that are not down, rested. */
     private void addPaperSide(List<Brawl.Fighter> side) {
-        side.add(new Brawl.Fighter(null, false, shamanMaxHp(), shamanDmg(), SHAMAN_ATK_SECONDS));
-        double hm = minionHpMul(), dm = minionDmgMul();
+        double kept = w.allies.strength(team), hm = minionHpMul() * kept, dm = minionDmgMul() * kept;
+        side.add(new Brawl.Fighter(null, false, shamanMaxHp() * kept, shamanDmg() * kept, SHAMAN_ATK_SECONDS));
         for (AnimalType t : stored) {
             side.add(new Brawl.Fighter(t, false, t.tamedHp * hm, t.tamedDmg * dm, t.atk));
         }
@@ -638,7 +640,7 @@ public class BotShaman {
         for (int o = 0; o < Diplomacy.TEAMS; o++) {
             if ((allies & 1 << o) != 0) {
                 if (o == Unit.TEAM_PLAYER) {
-                    addSide(side, w.diplomacy.shamanUnit(o), w.army);
+                    addSide(side, w.diplomacy.shamanUnit(o), w.army, w.allies.strength(o));
                 } else {
                     w.botOfTeam(o).joins(side);
                 }
@@ -736,7 +738,7 @@ public class BotShaman {
         luckLost0 = dbgLost;
         int z = foe.type.zone;
         double ref = foe.type.isElite() ? refPower(z, List.of()) : refPower(z, refHeroes(z, !foe.type.isMiniBoss()));
-        luckRatio = power() / ref;
+        luckRatio = power() * w.allies.powerKept(team) / ref;
         luckOdds = fightOdds(foe.type);
         luckChosen = foe.type.isZoneBoss() ? fairBossOdds() : fairOdds(luckOdds, foe.type);
         luckSetup = setupOf(foe);
@@ -978,6 +980,8 @@ public class BotShaman {
                 hp += h.dead ? 0 : h.maxHp;
                 dps += h.dead ? 0 : h.dmg / h.atkInterval;
             }
+            hp *= w.allies.strength(team);
+            dps *= w.allies.strength(team);
         } else {
             double[] s = side();
             hp = s[0];
@@ -2403,7 +2407,7 @@ public class BotShaman {
             o.paperEscape(this);
             return;
         }
-        double a = power(), b = o.power();
+        double a = w.diplomacy.power(team), b = w.diplomacy.power(o.team);
         boolean win = Math.random() < a * a / Math.max(1e-9, a * a + b * b);
         BotShaman winner = win ? this : o, loser = win ? o : this;
         System.out.printf(Locale.ROOT, "[BOT] %s and %s fight far away (power %.0f vs %.0f): %s wins%n", name, o.name, a, b, winner.name);

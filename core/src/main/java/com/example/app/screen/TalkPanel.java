@@ -110,12 +110,20 @@ public final class TalkPanel {
         }
         y += bh + 10;
         if (Shown.is("show.talk_hint", w)) {
-            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + (may ? "   Allies for 5 minutes: in the same zone, every gain is divided between you."
-                            : "   " + dip.difficulty.displayName + ": rivals never ally with you.") + " A challenge starts at once.",
-                    sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
+            int hint = Math.min(y + 6, py + ph - 70);
+            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + (may ? "   Alliance: 5 minutes." : "") + "   A challenge starts at once.",
+                    sw / 2, hint, pw - 24, TextStyle.SMALL, Ui.MUTED);
+            Ui.textCenteredFit(g, may ? allianceHint(w, b) : dip.difficulty.displayName + ": rivals never ally with you.",
+                    sw / 2, hint + 12, pw - 24, TextStyle.SMALL, Ui.MUTED);
         }
         Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);
         Ui.textCentered(g, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, TextStyle.SMALL, Ui.MUTED);
+    }
+
+    /** What an alliance brings and costs, with this rival as it is now. */
+    private static String allianceHint(World w, BotShaman b) {
+        long kept = Math.round(w.allies.powerKeptWith(Unit.TEAM_PLAYER, b.team) * 100);
+        return "In one zone, allies share gains and keep " + kept + "% of their power.";
     }
 
     /** Who it is: its level and zone, personality, power against yours, relation with you; each by its rule (Shown). */

@@ -1354,8 +1354,8 @@ public final class BotBrain {
         }
 
         void add(Unit c, double k) {
-            double d = c.dmg / c.atkInterval;
-            hp += c.hp * k;
+            double kept = b.w.allies.strength(c.team), d = c.dmg / c.atkInterval * kept;
+            hp += c.hp * k * kept;
             dps += d * k;
             maxDps = Math.max(maxDps, d);
             int kind = c.type == null ? -1 : Behaviors.kindOf(c.type);

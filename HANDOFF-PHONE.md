@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.27.0, 2026-12-24)
+# Handoff: where JeuNerveux stands (after 5.30.0, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,8 +11,14 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **Git:** GitHub has `phone` at 5.27.0 (pushed on 2026-12-24) and `master` at 5.4.32. Ask before each push. Merge into `master` only when the
-  user asks.
+- **Git:** GitHub has `phone` at 5.27.0 (pushed on 2026-12-24), 5.27.1 to 5.30.0 wait for the user's word; `master` is at
+  5.4.32. Ask before each push. Merge into `master` only when the user asks.
+- **5.30.0**: #63, allies in the same zone keep only a part of their power each, 40% x (1 + average / greatest): 100 and 100 make 160, 100 and
+  25 only 81. The user chose this formula, and the same rules for the rivals of Hard and Abomination.
+- **5.29.0**: #62, a boss or a mini boss gives the key of its gate, 1/n of it to each of n allies. Walk up to the gate with the whole key to open it, for
+  everyone. The keys show on the screen (rule `show.hud_gate_keys`). Older saves keep their open gates.
+- **5.28.0**: #60, allies in the same zone divide all a kill brings by their number, parts of a kill kept, whole numbers shown.
+- **5.27.1**: #61, an Honorable never runs from the fight of its own challenge.
 - **5.27.0**: the game tuned to the 24-hour curve. Rivals near you beat the dragon after
   25 hours in the middle (14.5 before), every zone longer than the one before; those far from you after 15 to 17 (5 to 6 before). Zone 1's elites, mini bosses and boss
   are 14 times as strong. F12's bot no longer gets stuck by foes that ignore it or in a dead end by a guard.
@@ -32,7 +38,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **5.22.0**: #58, a music for each zone, each boss, the menu, Endless and the phoenix, written as text (README-LARGE.md, "Writing
   music"). Never heard by anyone yet: the user's ear decides.
 - **5.21.0**: #52, four difficulties chosen with a new game (Easy, Normal, Hard, Abomination): how rivals treat you and each other.
-- **5.20.0**: #53, allies in the same zone share every kill in full. Rivals reach zone 3 after 46 minutes, zone 4 after 72.
+- **5.20.0**: #53, allies in the same zone share every kill in full (divided since 5.28.0). Rivals reach zone 3 after 46 minutes, zone 4 after 72.
 - **5.19.0**: #54 and #56, rivals go to the next zone at once and call bosses back as the player does: zone 3 after 64
   minutes instead of 114.
 - **5.18.0**: #55, a hero gains x0.4 at every level up to x9 at level 20; 800 kills for a regular species, 400 before.
@@ -101,7 +107,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | Endless, wave 50 | The Ember Dragon there is 22 times as strong as the strongest creature of its wave, where the bosses of waves 40 and 60 are level with theirs or twice as strong (the audit). "We will see later for the endless run": wait for them. |
 | A real slow computer | The Graphics menu's "Slow computer" on one, with its pictures a second (F3) |
 | No OpenGL 2.0 | Such a computer gets a message, not the game. Shipping ANGLE would help some of them: a download, **ask** first |
-| Play tests | Rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
+| Play tests | The gates' keys (#62), fights beside an ally (#63), rivals at the side gates (#51), live saves from the editors, the curve, the creature designer and the tile painter |
 | Rivals' potions | They heal 40%, the player's 25%; left as it is, since it touches the balance |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |
 | Android | The decisions below |

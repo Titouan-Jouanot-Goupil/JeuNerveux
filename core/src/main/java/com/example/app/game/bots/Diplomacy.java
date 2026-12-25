@@ -166,7 +166,7 @@ public final class Diplomacy {
 
     /** Rival b goes for the shaman of that side: it has creatures, and about its foe's power (on Abomination, whatever the player's). */
     boolean dares(BotShaman b, int foe) {
-        return duels(b) && challenged[b.team] == foe || b.armySize() > 0 && (sworn(foe) || b.power() >= power(foe) * 0.8);
+        return duels(b) && challenged[b.team] == foe || b.armySize() > 0 && (sworn(foe) || power(b.team) >= power(foe) * 0.8);
     }
 
     /** Bot b (Honorable) is in the fight of its challenge, its foe close by: it sees it through, even when it loses. */
@@ -427,8 +427,13 @@ public final class Diplomacy {
 
     // ------------------------------------------------------------------ power
 
-    /** Total power of a side: its shaman (times its health) plus its army and heroes. */
+    /** What a side is worth in a fight now: its full power, or the share of it that its allies beside it leave. */
     public double power(int team) {
+        return fullPower(team) * w.allies.powerKept(team);
+    }
+
+    /** Total power of a side by itself: its shaman (times its health) plus its army and heroes. */
+    public double fullPower(int team) {
         if (team == Unit.TEAM_PLAYER) {
             Unit p = w.player;
             if (p == null || p.dead) {
