@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.2.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.1.0.jar
 ```
 
 ### Launch options
@@ -171,7 +171,8 @@ new key (Esc cancels, Backspace removes). An action has up to 3 keys, a key belo
 | T | Talk to a rival within 5 tiles (game paused) |
 | R, or the button above the dash bar | Your army ignores rivals (default) or attacks the ones that are not allies, within 12 tiles |
 | H | Heroes; deployed and recalled at a camp hut in Adventure |
-| C | Your class; chosen and changed at a camp hut |
+| C | Your class and its powers; chosen and changed at a camp hut |
+| X (Num 0) | Call out your power |
 | U | Camp upgrades, at a camp hut (game paused) |
 | L | Leaderboard of the rivals, at a camp hut |
 | B | Bestiary: species met, their level, kills and tamings; their army strength at a camp hut |
@@ -256,9 +257,11 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   close fighters or shooters; the bestiary, the hero panel and the class menu say which species belongs to which.
 - Being of a class gives a bonus at once, each creature of the family a little more, and 4 then 8 of them change how the army fights. Every
   number: [MECHANICS.md](MECHANICS.md#classes).
+- **Powers** (X): the Rat King and the Alpha Fox each teach one, to a shaman who is in the fight: Piercing or Homing for the Hunter, Taunt or Thorns for the
+  Warrior. One at a time, chosen at a camp hut; it lasts a few seconds, then recharges.
 - **Training:** a Hunter's shooters grow with each wild shooter beaten, since the strongest species of every zone fight close.
 - In the code: `ShamanClass` (the two classes and their families), `Build` (the choice and the training, saved in the slot), `ClassBonus` (what
-  they give: `World.bonus` for the player, `World.bonusOf(team)` where a rule asks for a side's; rivals have none yet).
+  they give: `World.bonus` for the player, `World.bonusOf(team)` where a rule asks for a side's; rivals have none yet), `Power` and `PowerUse` (what the powers are, and the one at work).
 
 ### Gold, seasons and merchants (Adventure)
 
@@ -426,7 +429,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.2.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.1.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -609,7 +612,7 @@ read leaves the game as it is, and the console says why (`[LIVE] ...`). A player
 | File | What changes at once |
 |---|---|
 | `ui.properties` | Colours, text sizes, what shows when |
-| `balance.properties` | The next pack, elite draw or wave uses the new numbers |
+| `balance.properties` | The next pack, elite draw, wave or power uses the new numbers |
 | `creatures.csv` | A changed species keeps its creatures and heroes, rescaled; the ladder is laid out again. New looks are baked in a separate process and swapped in about half a second later. New or removed species: at the next start. A table with a wrong row is refused whole |
 | `entities/painted/*` | The painted creature shows its new pictures and animations about two seconds later; its painting taken away, it goes back to the look drawn by code |
 | `tiles/painted/*`, `tiles/edges/*`, `tiles/shores/*`, `tiles.properties` | The tiles and their borders show their new pictures about two seconds later. A new tile and the shares of the zones: at the next start |
@@ -623,7 +626,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.2.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.1.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -631,7 +634,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.0.2.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.1.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -690,7 +693,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.0.2.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.1.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -786,7 +789,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.2.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.1.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality
@@ -842,6 +845,7 @@ limits file). Then ask the user, and:
 | [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md) | Getting a world picture from an AI |
 | [editors/README.md](editors/README.md) | The editors, for this project and others |
 | [HANDOFF-PHONE.md](HANDOFF-PHONE.md) | Where the project stands, for a new session |
+| [story.properties](src/main/resources/story.properties) | The words of the story: powers, people, talks, quests. Change any of them without touching the code |
 | [words.md](src/main/resources/words.md) | How things are called: on screen, in the documents, in the code |
 | `FEATURE-*.md` | Work logs of the big features: what was tried, what failed, what is left |
 | [PLAN-RPG.md](PLAN-RPG.md) | What the RPG adds, version by version, and what is built |

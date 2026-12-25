@@ -13,14 +13,13 @@ public enum ShamanClass {
     HUNTER("Hunter", "shooters", "Its army shoots, and falls when caught.",
             "You walk " + percent(ClassBonus.HUNTER_WALK - 1) + " faster.",
             "Your party attacks " + percent(ClassBonus.HUNTER_EACH) + " faster.",
-            "Their shots go through the first foe they hit.",
-            "They keep shooting while they walk back with you.", Rgb.of(140, 225, 130));
+            "They keep shooting while they walk back with you.", null, Rgb.of(140, 225, 130));
 
     public final String displayName;
     /** Its family, in the plural, as the game calls it. */
     public final String family;
     public final String motto;
-    /** What it gives, in words (see ClassBonus): for being it, for each creature of the family, then for the first and the second number of them. */
+    /** What it gives, in words (see ClassBonus): for being it, for each creature of the family, then for the first and the second number of them (null: nothing more). */
     public final String atOnce, each, first, second;
     public final Rgb color;
 

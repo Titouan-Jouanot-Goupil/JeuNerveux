@@ -16,7 +16,7 @@ reads the code.
 | Class | What a shaman chose to be, at a camp hut: a Warrior or a Hunter. It changes the way their army fights, and is kept after a death. | `ShamanClass`, `Build` |
 | Warrior | The class that leads close fighters. The army takes less damage and stands between the shaman and the foes. | `ShamanClass.WARRIOR` |
 | Hunter | The class that leads shooters. The army attacks faster and shoots while it walks back. | `ShamanClass.HUNTER` |
-| Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you, and each keeps a part of its power only. | `Diplomacy`, `Allies` |
+| Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you, and each keeps a part of its strength only. | `Diplomacy`, `Allies` |
 | Enemy | A shaman your party can fight: after a hit, a challenge, a war or a betrayal. | `Diplomacy` |
 | Level | How far a shaman is: it brings health and a larger army. | `World.level` |
 | Difficulty | How the rivals treat you: Easy, Normal, Hard or Abomination. The creatures are the same in all four. | `Difficulty` |
@@ -50,7 +50,8 @@ reads the code.
 | Deployed | A hero that walks with you: five at most, chosen at a camp hut. | `heroes.deployed` |
 | Companions | The creatures a run starts with. A camp upgrade brings more of them. | `Upgrade.COMPANIONS` |
 | Ability | What the shaman calls out: Rally, War Cry, Spirit Bolt. | `Abilities` |
-| Power | Health and damage together, in one number. | `Progression.power` |
+| Power | What a boss teaches a shaman who fights it: called out by hand, it lasts a few seconds. Each class has its own, one at a time, chosen at a camp hut. | `Power`, `PowerUse` |
+| Strength | Health and damage together, in one number. | `Progression.power` |
 
 ## Places
 

@@ -1,8 +1,8 @@
 # The plan of the RPG: The Dark Cult's Hope
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
-This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, and 6.0.1 and 6.0.2, the phoenix
-that is reborn at once and easier to beat. Nothing else.
+This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, 6.0.1 and 6.0.2, the phoenix
+that is reborn at once and easier to beat, and 6.1.0, the first powers.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -63,7 +63,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.0.0, **built** | Its name and saves of its own, then the two builds | Warrior or Hunter, in the game as it is |
 | 6.0.1, **built** | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills (asked out of its order, see step 5) | Hunting it again and again |
 | 6.0.2, **built** | The wild phoenix is a third as strong | The same, with a late army |
-| 6.1.0, **next** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
+| 6.1.0, **built** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
 | 6.2.0 | The village and its four people | Talking, trying a class with the Trainer |
 | 6.3.0 | The journal, quests 1 to 4 | Zone 1 as an RPG |
 | 6.4.0 | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
@@ -169,6 +169,25 @@ Chosen by the user as the next version (2026-12-25), before the village. It answ
 - **Shooters fire while walking back from 4 of them on**, not 8 [idea]. Arrows no longer go through a foe by themselves: that is the power now.
 - The class is still chosen with C: the gear defines it in step 2.
 - Checked before the user plays: both classes against zone 2's guards at levels 6 to 9, standing still and played well; whole games of F12's bot within 15% of each other; the two notes again.
+
+**As it was built** (every number: [MECHANICS.md](MECHANICS.md#powers)). The plan above, but for this:
+
+- **Homing also shoots from half as far again.** Shots already hit 84 to 97 times in 100, so turning after the foe alone brought almost nothing.
+- **Archers are trained as if they were a level ahead**: a zone's best species joins you before its boss, and archers must keep up with it.
+- Taunt also takes 30% off the damage, or a Warrior whose army already holds the line would gain nothing.
+
+The odds again, 12 to 24 fights each, against the Alpha Fox and its foxes, with an army of the class that is only just enough:
+
+| | Without a power | With one |
+|---|---|---|
+| Warrior, level 9, 7 stags, standing still | 0% | Taunt 75%, Thorns 62% |
+| Warrior, the same, walking | 0% | Taunt 50%, Thorns 37% |
+| Hunter, level 8, 10 archers, standing still | falls | falls |
+| Hunter, the same, walking away | 41 to 50% | Piercing 66%, Homing 50 to 58% |
+
+- **So playing well counts for both now**, by another way: a Warrior calls out its power at the right moment, a Hunter keeps its distance.
+- F12's bot, 4 whole games each, minutes until the Rat King and the Alpha Fox: Warrior 44 and 93, Hunter 41 and 87. Like each other, but 20 to 25% sooner than without a class (116), where this plan allows
+  15%. To be measured again with the quests, which take time.
 
 ### 6.2.0: a village
 

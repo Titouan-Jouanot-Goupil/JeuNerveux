@@ -119,7 +119,9 @@ public class PlayScreen implements Screen {
             shopFlock = flock;
         }
         toggle(Action.CAMP, Menu.CAMP, !busy && !trading && atCampHut());
-        toggle(Action.CLASS, Menu.CLASS, !busy && !trading && adventure != null);
+        if (toggle(Action.CLASS, Menu.CLASS, !busy && !trading && adventure != null)) {
+            ClassPanel.open();
+        }
         toggle(Action.LEADERBOARD, Menu.LEADERBOARD, !busy && !trading && menu != Menu.CAMP);
         if (app.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
             world.attackRivals = !world.attackRivals;

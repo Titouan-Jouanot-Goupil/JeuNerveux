@@ -43,7 +43,7 @@ public final class Shown {
         put("always", "shop_gold", "shop_effects", "shop_owned", "shop_hint");
         put("f10", "shop_staff_damage");
         put("always", "camp_essence", "camp_gold", "camp_effects", "camp_hint");
-        put("always", "class_menu", "class_essence", "class_hint", "class_family", "class_training", "class_species");
+        put("always", "class_menu", "class_essence", "class_hint", "class_family", "class_training", "class_species", "class_powers");
         put("always", "talk_level", "talk_personality", "talk_power", "talk_relation", "talk_hint");
         put("always", "achievements", "achievements_locked", "achievements_date", "achievements_how");
         put("always", "words");
@@ -61,7 +61,7 @@ public final class Shown {
         put("f10", "damage_numbers", "heal_numbers");
         // The HUD's parts (when no menu is open), the stats panel's lines among them
         put("always", "hud_stats", "hud_level", "hud_class", "hud_army", "hud_kills", "hud_day", "hud_gold", "hud_heroes", "hud_gate_keys",
-                "hud_cycle", "hud_abilities", "hud_items", "hud_dash", "hud_rivals_button", "hud_minimap", "hud_news", "hud_keys", "hud_prompts", "hud_banners",
+                "hud_cycle", "hud_abilities", "hud_power", "hud_items", "hud_dash", "hud_rivals_button", "hud_minimap", "hud_news", "hud_keys", "hud_prompts", "hud_banners",
                 "hud_boss_bar", "hud_boss_timer", "hud_wave");
         put("f10", "health_numbers");
     }

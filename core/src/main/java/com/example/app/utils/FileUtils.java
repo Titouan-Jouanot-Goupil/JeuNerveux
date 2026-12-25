@@ -3,9 +3,14 @@ package com.example.app.utils;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Properties;
 
 public class FileUtils {
 
@@ -54,6 +59,15 @@ public class FileUtils {
 
     public static InputStream loadFile(String fileName) throws IOException {
         return loadFile("", fileName);
+    }
+
+    /** The lines `key = value` of a file in UTF-8. */
+    public static Map<String, String> properties(InputStream in) throws IOException {
+        Properties p = new Properties();
+        p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        Map<String, String> values = new HashMap<>();
+        p.stringPropertyNames().forEach(key -> values.put(key, p.getProperty(key).trim()));
+        return values;
     }
 
     /**

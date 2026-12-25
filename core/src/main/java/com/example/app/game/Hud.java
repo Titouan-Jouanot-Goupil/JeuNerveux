@@ -103,14 +103,59 @@ public final class Hud {
         }
     }
 
+    private static final int SLOT = 52, SLOT_GAP = 10;
+
+    /** The abilities, then the power once the class has one. */
+    private static int slots(World w) {
+        return Abilities.COUNT + (hasPower(w) ? 1 : 0);
+    }
+
+    private static boolean hasPower(World w) {
+        return w.bonus.build().power() != null && Shown.is("show.hud_power", w);
+    }
+
+    /** The width of all of them, in the middle of the screen. */
+    private static int slotsWidth(World w) {
+        return slots(w) * SLOT + (slots(w) - 1) * SLOT_GAP;
+    }
+
+    /** What stands over the icon of a slot: its shade while it recharges and the seconds left, its edge, its key. */
+    private static void drawSlot(Gfx g, World w, int x, int y, Rgb edge, double wait, double of, Action key) {
+        if (wait > 0) {
+            g.setColor(COOLDOWN);
+            g.fillRect(x, y, SLOT, (int) (SLOT * Math.min(1, wait / Math.max(1e-9, of))));
+            Ui.textCentered(g, String.valueOf((int) Math.ceil(wait)), x + SLOT / 2, y + SLOT / 2 + 6, TextStyle.BODY_BOLD, Ui.WHITE);
+        }
+        g.setStroke(2f);
+        g.setColor(edge);
+        g.drawRoundRect(x, y, SLOT, SLOT, 10, 10);
+        Ui.text(g, Ui.fit(g, w.host.input.name(key), TextStyle.SMALL_BOLD, SLOT - 6), x + 4, y + 14, TextStyle.SMALL_BOLD, Ui.WHITE);
+    }
+
+    /** The class's power: lit up while it works, with the seconds it lasts, then as an ability that recharges. */
+    private static void drawPower(Gfx g, World w, int x, int y) {
+        Power p = w.bonus.build().power();
+        PowerUse use = w.bonus.power;
+        boolean on = use.left() > 0;
+        g.setColor(on ? p.color.darker() : Ui.SLOT);
+        g.fillRoundRect(x, y, SLOT, SLOT, 10, 10);
+        PowerIcon.draw(g, p, x + SLOT / 2, y + SLOT / 2, on ? Ui.WHITE : p.color);
+        drawSlot(g, w, x, y, on || use.recharge() <= 0 ? p.color : IDLE, on ? 0 : use.recharge(), p.recharge() - p.seconds(), Action.POWER);
+        if (on) {
+            Ui.bar(g, x + 5, y + SLOT - 9, SLOT - 10, 5, use.left() / p.seconds(), p.color, Ui.SLOT);
+        }
+    }
+
+    private static final Rgb IDLE = Rgb.of(80, 80, 90);
+
     private static void drawAbilities(Gfx g, World w) {
-        int size = 52, gap = 10;
-        int total = Abilities.COUNT * size + (Abilities.COUNT - 1) * gap;
-        int x0 = (w.host.screenWidth - total) / 2;
-        int y0 = w.host.screenHeight - size - 14;
+        int size = SLOT, x0 = (w.host.screenWidth - slotsWidth(w)) / 2, y0 = w.host.screenHeight - size - 14;
         Abilities a = w.abilities;
+        if (hasPower(w)) {
+            drawPower(g, w, x0 + Abilities.COUNT * (SLOT + SLOT_GAP), y0);
+        }
         for (int i = 0; i < Abilities.COUNT; i++) {
-            int x = x0 + i * (size + gap);
+            int x = x0 + i * (SLOT + SLOT_GAP);
             g.setColor(Ui.SLOT);
             g.fillRoundRect(x, y0, size, size, 10, 10);
             boolean unlocked = a.unlocked[i];
@@ -120,18 +165,8 @@ public final class Hud {
                 g.setColor(0, 0, 0, 120);
                 g.fillRoundRect(x, y0, size, size, 10, 10);
                 Ui.textCentered(g, "Camp", x + size / 2, y0 + size - 6, TextStyle.SMALL, Ui.MUTED);
-            } else if (a.cooldown[i] > 0) {
-                int hCd = (int) (size * a.cooldown[i] / Abilities.COOLDOWN[i]);
-                g.setColor(COOLDOWN);
-                g.fillRect(x, y0, size, hCd);
-                Ui.textCentered(g, String.valueOf((int) Math.ceil(a.cooldown[i])), x + size / 2, y0 + size / 2 + 6,
-                        TextStyle.BODY_BOLD, Ui.WHITE);
             }
-            g.setStroke(2f);
-            g.setColor(unlocked && a.cooldown[i] <= 0 ? c : Rgb.of(80, 80, 90));
-            g.drawRoundRect(x, y0, size, size, 10, 10);
-            Ui.text(g, Ui.fit(g, w.host.input.name(KEYS[i]), TextStyle.SMALL_BOLD, size - 6), x + 4, y0 + 14,
-                    TextStyle.SMALL_BOLD, Ui.WHITE);
+            drawSlot(g, w, x, y0, unlocked && a.cooldown[i] <= 0 ? c : IDLE, unlocked ? a.cooldown[i] : 0, Abilities.COOLDOWN[i], KEYS[i]);
         }
     }
 
@@ -142,7 +177,7 @@ public final class Hud {
     /** Consumable slots (keys 4, 5, 6) left of the abilities: count carried, and what is running. */
     private static void drawItems(Gfx g, World w, SaveData save) {
         int size = 40, gap = 6;
-        int abilitiesLeft = (w.host.screenWidth - (Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10)) / 2;
+        int abilitiesLeft = (w.host.screenWidth - slotsWidth(w)) / 2;
         int x0 = abilitiesLeft - 16 - Item.SLOTS * size - (Item.SLOTS - 1) * gap;
         int y0 = w.host.screenHeight - size - 14;
         Action[] keys = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
@@ -262,7 +297,7 @@ public final class Hud {
         String others = (w.mode.hasEconomy() ? keyHint(w, "show.class_menu", Action.CLASS, "Class") : "") + keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
         String keys = panels + others;
         panels = panels.stripTrailing();
-        int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10) / 2;
+        int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + slotsWidth(w)) / 2;
         if (g.stringWidth(TextStyle.SMALL, keys) <= right - abilitiesRight - 8) {
             Ui.textRight(g, keys, right, w.host.screenHeight - 12, TextStyle.SMALL, Ui.MUTED);
             return;

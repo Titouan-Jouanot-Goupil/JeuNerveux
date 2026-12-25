@@ -338,37 +338,11 @@ final class ClassTest {
         }
     }
 
-    @Check("from four shooters a Hunter's shot goes through the first foe and hits the one behind, no third one; with three it stops at the first")
-    void piercing() {
-        for (int n : new int[]{3, 4}) {
-            List<Unit> archers = army(ShamanClass.HUNTER, ARCHER, n, 0);
-            Unit first = foe(BOAR, 2), second = foe(BOAR, 3.2), third = foe(BOAR, 4.4);
-            app.steps(1);
-            archers.forEach(a -> a.atkTimer = 1e9);
-            Unit archer = archers.get(0);
-            archer.setPosition(w.player.x, first.y);
-            w.behaviors.projectiles.clear();
-            first.hp = second.hp = third.hp = first.maxHp;
-            w.behaviors.onAttack(archer, first);
-            double[] hurt = new double[3];       // the most each lacked: they heal when nothing happens
-            for (int i = 0; i < 60; i++) {
-                app.steps(1);
-                hurt[0] = Math.max(hurt[0], lost(first));
-                hurt[1] = Math.max(hurt[1], lost(second));
-                hurt[2] = Math.max(hurt[2], lost(third));
-            }
-            near("the first of " + n, archer.dmg, hurt[0], archer.dmg * 0.01);
-            near("behind it, " + n, n < 4 ? 0 : archer.dmg, hurt[1], archer.dmg * 0.01);
-            near("the third", 0, hurt[2], 1e-6);
-            List.of(first, second, third).forEach(w::takeOut);
-        }
-    }
-
-    @Check("from eight shooters they go back with a Hunter that walks away, and shoot on; with seven they stop to fight")
+    @Check("from four shooters they go back with a Hunter that walks away, and shoot on; with three they stop to fight")
     void backwards() {
-        double[] seven = new ClassTest().walkAway(7), eight = new ClassTest().walkAway(8);
-        isTrue("beside it: " + eight[0] + " tiles, seven " + seven[0], eight[0] < 0.6 * seven[0]);
-        isTrue("each shot " + eight[1] + " times", eight[1] > 0.4);
+        double[] three = new ClassTest().walkAway(3), four = new ClassTest().walkAway(4);
+        isTrue("beside it: " + four[0] + " tiles, three " + three[0], four[0] < 0.6 * three[0]);
+        isTrue("each shot " + four[1] + " times", four[1] > 0.4);
     }
 
     /** A Hunter with n archers walks away from a boar that comes after them: how far they are from it (tiles), how often each shot. */
@@ -383,9 +357,9 @@ final class ClassTest {
         w.damage(boar, 1, w.player);
         double shots = w.behaviors.shots, far = 0;
         app.keyH.inject(Keys.VK_UP, true);
-        for (int i = 0; i < 150; i++) {
+        for (int i = 0; i < 240; i++) {
             app.steps(1);
-            far += w.army.minions.stream().mapToDouble(m -> m.distanceTo(w.player)).average().orElseThrow() / w.ts / 150;
+            far += w.army.minions.stream().mapToDouble(m -> m.distanceTo(w.player)).average().orElseThrow() / w.ts / 240;
         }
         app.keyH.inject(Keys.VK_UP, false);
         return new double[]{far, (w.behaviors.shots - shots) / n};
@@ -415,21 +389,23 @@ final class ClassTest {
         same("a lower level counts less of it", 2.0, save.build.training(2));
     }
 
-    @Check("fully trained, a shooter has 85% of the power of the strongest species met at that level; training never makes one weaker")
+    @Check("fully trained, a shooter has 85% of the power of the strongest species of its zone one level before its end; training never makes one weaker")
     void trainedStrength() {
         w.become(ShamanClass.HUNTER);
-        w.level = 5;
+        w.level = 4;
         beat(ARCHER, 80);
-        near("level 5: the strongest of zone 1", Progression.topRung(0), Progression.strongestMetRung(5), 1e-9);
-        near("level 9: the strongest of zone 2", Progression.topRung(1), Progression.strongestMetRung(9), 1e-9);
+        for (int[] zone : new int[][]{{4, 0}, {5, 0}, {8, 1}, {9, 1}}) {
+            near("level " + zone[0] + ": the strongest of zone " + (zone[1] + 1), Progression.topRung(zone[1]), Progression.strongestJoinedRung(zone[0]), 1e-9);
+        }
+        isTrue("in between", Progression.strongestJoinedRung(6) > Progression.topRung(0) && Progression.strongestJoinedRung(6) < Progression.strongestJoinedRung(7));
         noArmy();
         double mole = Army.power(w.addStartingMinion(MOLE)), wild = Progression.power(SQUIRREL.tamedHp, SQUIRREL.tamedDmg / SQUIRREL.atk);
         double squirrel = Army.power(w.addStartingMinion(SQUIRREL));
         isTrue("much more than its own", squirrel > 2 * wild);
         near("of a mole's", 0.85, squirrel / mole, 0.12);
         AnimalType wyvern = AnimalType.byId("wyvern");
-        same("a stronger species keeps its own strength", 1.0, save.build.trained(wyvern, 5));
-        same("a mole is not trained", 1.0, save.build.trained(MOLE, 5));
+        same("a stronger species keeps its own strength", 1.0, save.build.trained(wyvern, 4));
+        same("a mole is not trained", 1.0, save.build.trained(MOLE, 4));
         w.become(ShamanClass.WARRIOR);
         near("no longer a Hunter: its own strength again", wild, Army.power(w.army.minions.get(1)), wild * 1e-6);
     }
@@ -536,7 +512,7 @@ final class ClassTest {
             ClassBonus b = w.bonus;
             same("family", 0, b.family());
             isTrue(t.id, b.damageTaken() == 1 && b.attackSpeed() == 1 && b.shamanHealth() == 1 && b.shamanWalk() == 1 && b.taming(t) == 0
-                    && !b.holdsTheLine() && !b.knocksDown() && !b.pierces() && !b.shootsBackwards());
+                    && !b.holdsTheLine() && !b.knocksDown() && !b.shootsBackwards());
         }
     }
 }

@@ -7,6 +7,7 @@ import com.example.app.game.Camp;
 import com.example.app.game.Equipment;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Pickup;
+import com.example.app.game.Power;
 import com.example.app.game.SaveData;
 import com.example.app.game.Shop;
 import com.example.app.game.Unit;
@@ -150,6 +151,11 @@ public final class PlayerBot extends BotShaman {
     }
 
     @Override
+    void usePower() {
+        w.usePower();
+    }
+
+    @Override
     double[] potionToFetch() {
         Pickup best = null;
         double near = w.ts * POTION_TILES;
@@ -176,6 +182,9 @@ public final class PlayerBot extends BotShaman {
 
     @Override
     public void buyUpgrades() {
+        if (save.build.hasToChoose()) {
+            w.choosePower(Power.of(save.build.shamanClass()).get(0));
+        }
         Upgrade u = nextPurchase();
         while (u != null && Camp.buyRank(save, u, w)) {
             System.out.printf("[BOT] The player bought %s rank %d%n", u.name(), rank(u));

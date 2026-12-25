@@ -29,7 +29,8 @@ public enum Action {
     PAUSE("Pause / back (Esc always works)"),
     MUSIC("Music on / off"),
     FULLSCREEN("Fullscreen on / off"),
-    CLASS("Your class");
+    CLASS("Your class"),
+    POWER("Your power");
 
     public final String label;
 

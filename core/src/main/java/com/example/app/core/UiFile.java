@@ -4,13 +4,10 @@ import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Properties;
 
 /**
  * The UI's own file, {@code ui.properties} (the UI editor, editors/configs/ui.properties, writes it): the menus' colours and
@@ -56,7 +53,7 @@ public final class UiFile {
             }
         }
         try (InputStream in = live != null ? Files.newInputStream(live) : FileUtils.loadFile("", FILE)) {
-            values = parse(in);
+            values = FileUtils.properties(in);
         } catch (IOException e) {
             return;
         }
@@ -71,7 +68,7 @@ public final class UiFile {
     /** Debug mode, off the game thread (debug.LiveFiles): the file's values, to {@link #apply} on the game thread. */
     public static Map<String, String> read(Path file) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
-            return parse(in);
+            return FileUtils.properties(in);
         }
     }
 
@@ -82,16 +79,6 @@ public final class UiFile {
         Ui.restyle();
         TextStyle.resize();
         System.out.println("[UI] " + FILE + " read again");
-    }
-
-    private static Map<String, String> parse(InputStream in) throws IOException {
-        Properties p = new Properties();
-        p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-        Map<String, String> m = new HashMap<>();
-        for (String k : p.stringPropertyNames()) {
-            m.put(k, p.getProperty(k).trim());
-        }
-        return m;
     }
 
     public static String get(String key, String def) {

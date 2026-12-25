@@ -423,6 +423,7 @@ public class World {
         processDeaths();
         heroes.update(dt);
         abilities.update(dt);
+        bonus.power.update(dt);
         updatePickups(dt);
         mode.update(dt);
         flushAdds();
@@ -643,6 +644,9 @@ public class World {
         if (host.input.isPressed(Action.SPIRIT_BOLT)) {
             abilities.use(Abilities.SPIRIT_BOLT);
         }
+        if (host.input.isPressed(Action.POWER)) {
+            usePower();
+        }
         if (mode.hasEconomy()) {
             Action[] items = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
             for (int i = 0; i < items.length; i++) {
@@ -684,15 +688,17 @@ public class World {
             u.stop();
             return;
         }
+        u.reachMul = u.kind == Behaviors.RANGED ? bonusOf(u.team).shotReach() : 1;
         if (u.thinkTimer <= 0) {
             u.thinkTimer = 0.25;
+            double engage = MINION_ENGAGE_TILES * ts * u.reachMul;
             Unit t = u.target;
             boolean keep = t != null && !t.dead && t.distanceTo(player) < MINION_LEASH_TILES * ts
-                    && u.distanceTo(t) < MINION_ENGAGE_TILES * ts * 1.5 && (u.bot == null || !ignores(t, u)) && mayFight(u, t)
+                    && u.distanceTo(t) < engage * 1.5 && (u.bot == null || !ignores(t, u)) && mayFight(u, t)
                     && hasLineOfSight(u, t);
             if (!keep) {
-                u.target = u.bot != null ? nearestFoe(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts)
-                        : nearestVisibleIn(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
+                u.target = u.bot != null ? nearestFoe(u, engage, hostileMask(u.team), player, MINION_LEASH_TILES * ts)
+                        : nearestVisibleIn(u, engage, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
             }
             u.target = facing(u, u.target);
             // Way too far: teleport next to the shaman
@@ -1374,9 +1380,9 @@ public class World {
         return team == Unit.TEAM_PLAYER ? bonus : ClassBonus.NONE;
     }
 
-    /** Who u fights when it goes for t: a shaman whose army holds the line is reached only once none of it stands there. */
+    /** Who u fights when it goes for t: a shaman whose army holds the line, or taunts, is reached only once none of it stands there. */
     Unit facing(Unit u, Unit t) {
-        if (t == null || !t.isPlayer || !bonusOf(t.team).holdsTheLine()) {
+        if (t == null || !t.isPlayer || !bonusOf(t.team).holdsTheLine() && !bonusOf(t.team).power.isOn(Power.TAUNT)) {
             return t;
         }
         Unit nearest = null;
@@ -1386,6 +1392,36 @@ public class World {
             }
         }
         return nearest != null ? nearest : t;
+    }
+
+    /** The player's shaman calls out its power. */
+    public void usePower() {
+        if (player == null || player.dead || !bonus.power.use()) {
+            return;
+        }
+        Power p = bonus.build().power();
+        effects.ring(player.x, player.y, 8, ts * (p == Power.TAUNT ? Power.tauntTiles : 4), p.color, 0.6);
+        effects.text(player.x, player.y - player.px - 6, p.displayName() + "!", p.color, Effects.MEDIUM, 1.2);
+        if (p == Power.TAUNT) {
+            taunt();
+        }
+    }
+
+    /** Every wild creature that hears it and sees the shaman comes for its party, the peaceful ones apart. */
+    private void taunt() {
+        grid.query(player.x, player.y, Power.tauntTiles * ts, Unit.TEAM_WILD, scratch);
+        for (Unit u : scratch) {
+            if (u.pack != null && !u.pack.returning && (u.type.aggressive || u.pack.aggro) && hasLineOfSight(u, player)) {
+                u.pack.aggro = true;
+                u.pack.angerAtShaman(time);
+                u.target = player;       // then the nearest of its army, at the creature's next thought
+            }
+        }
+    }
+
+    /** The player's shaman takes that power along; it is told to the save. */
+    public boolean choosePower(Power p) {
+        return mode.canChangeHeroes() && bonus.build().choose(p);
     }
 
     /** The player's shaman is of this class from now on (null: of none). */
@@ -1441,7 +1477,19 @@ public class World {
         }
     }
 
+    /** A blow: what it hits may bite back. */
     public void damage(Unit victim, double amount, Unit attacker) {
+        boolean stood = !victim.dead;
+        hurt(victim, amount, attacker);
+        if (stood && attacker != null && !attacker.dead && attacker.team != victim.team && !victim.isPlayer && bonusOf(victim.team).power.isOn(Power.THORNS)) {
+            // As hard as its own attack, for a whole blow; a part of one brings that part
+            double blow = Math.min(1, amount / Math.max(1e-9, attacker.effectiveDamage()));
+            hurt(attacker, victim.effectiveDamage() * Power.thornsShare * blow, victim);
+        }
+    }
+
+    /** Health lost: a blow, what it brings back, or venom. */
+    void hurt(Unit victim, double amount, Unit attacker) {
         if (victim.dead || victim == player && (dashTimer > 0 || DebugFlags.god)
                 || victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {   // a bot shaman dashing
             return;

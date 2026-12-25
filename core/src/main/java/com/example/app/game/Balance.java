@@ -4,14 +4,10 @@ import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Properties;
 import java.util.TreeSet;
 
 /**
@@ -34,7 +30,7 @@ public final class Balance {
     private static Map<String, String> start() {
         String forced = System.getProperty("jn.balance");
         try (InputStream in = forced != null ? Files.newInputStream(Path.of(forced)) : FileUtils.loadFile("", FILE)) {
-            return parse(in);
+            return FileUtils.properties(in);
         } catch (IOException e) {
             return Map.of();
         }
@@ -43,7 +39,7 @@ public final class Balance {
     /** Debug mode, off the game thread (debug.LiveFiles): the file's values, to {@link #apply} on the game thread. */
     public static Map<String, String> read(Path file) throws IOException {
         try (InputStream in = Files.newInputStream(file)) {
-            return parse(in);
+            return FileUtils.properties(in);
         }
     }
 
@@ -57,6 +53,7 @@ public final class Balance {
         OpenWorldSpawner.balance();
         EndlessMode.balance();
         World.balance();
+        Power.balance();
         StringBuilder changed = new StringBuilder();
         TreeSet<String> keys = new TreeSet<>(old.keySet());
         keys.addAll(read.keySet());
@@ -68,16 +65,6 @@ public final class Balance {
             }
         }
         System.out.println("[BALANCE] " + FILE + " read again: " + (changed.isEmpty() ? "no number changed" : changed));
-    }
-
-    private static Map<String, String> parse(InputStream in) throws IOException {
-        Properties p = new Properties();
-        p.load(new InputStreamReader(in, StandardCharsets.UTF_8));
-        Map<String, String> m = new HashMap<>();
-        for (String k : p.stringPropertyNames()) {
-            m.put(k, p.getProperty(k).trim());
-        }
-        return m;
     }
 
     /** A number between min and max; the default if missing or wrong (a wrong one is reported). */

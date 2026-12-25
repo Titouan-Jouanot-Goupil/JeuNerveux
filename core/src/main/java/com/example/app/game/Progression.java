@@ -223,6 +223,16 @@ public final class Progression {
     }
 
     /**
+     * Rung of the strongest species an army has by this level: a zone's best one joins about a level before the zone is left, so it climbs as
+     * {@link #strongestMetRung} does, but arrives one level sooner and waits there.
+     */
+    public static double strongestJoinedRung(double level) {
+        double last = LEVELS_PER_ZONE * Math.ceil((level - 1) / LEVELS_PER_ZONE), before = last - LEVELS_PER_ZONE;
+        double inZone = Math.max(0, level - 1 - before);
+        return strongestMetRung(1 + before + Math.min(LEVELS_PER_ZONE, inZone * LEVELS_PER_ZONE / (LEVELS_PER_ZONE - 1)));
+    }
+
+    /**
      * Shaman health multiplier of a level: it follows the creatures' damage one level behind (levels 1 and 2 share the base
      * health).
      */

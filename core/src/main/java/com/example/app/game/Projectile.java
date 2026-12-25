@@ -2,10 +2,13 @@ package com.example.app.game;
 
 import com.example.app.core.Rgb;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A shot (arrow, spit, fireball, healing spark...). A damage shot flies straight: it aims where its target will be if it keeps
  * going (lead), then never turns, so a target that changes course can dodge it and it can miss. It hits the first foe on its
- * path, and one more behind it when it pierces. A healing spark still homes on its ally.
+ * path, and every one behind it when it pierces; one that homes turns toward its foe instead. A healing spark homes on its ally.
  */
 public final class Projectile {
 
@@ -13,6 +16,10 @@ public final class Projectile {
     private static final double OVERSHOOT_SECONDS = 0.2;
     /** One that went through a foe flies on this long: 3 tiles. */
     private static final double BEHIND_SECONDS = 0.4;
+    /** One that turns toward its foe flies this long: 11 tiles. */
+    private static final double HOMING_SECONDS = 1.5;
+    /** How sharply a shot turns, a second: a spark in a wide curve, a homing shot at once. */
+    private static final double TURN = 5, HOMING_TURN = 12;
     /** Longest lead (seconds of the target's course) a shot aims ahead. */
     private static final double MAX_LEAD = 1.5;
 
@@ -25,10 +32,10 @@ public final class Projectile {
     public final Rgb color;
     public final double radius;
     public double life = 2.2;
-    /** It still goes through the next foe it hits. */
-    private boolean pierces;
-    /** The foe it went through, which it no longer hits. */
-    private Unit passed;
+    /** It goes through every foe it hits, and turns toward the one it is after. */
+    private boolean pierces, homes;
+    /** The foes it went through, which it no longer hits. */
+    private final List<Unit> passed = new ArrayList<>(0);
 
     public Projectile(Unit source, Unit target, double damage, double speed, Rgb color, double radius, boolean venom, boolean heal) {
         this.source = source;
@@ -75,10 +82,15 @@ public final class Projectile {
         return t > 0 && t <= MAX_LEAD ? t : 0;
     }
 
-    /** This shot will go through the first foe it hits. */
-    Projectile piercing() {
+    /** This shot will go through every foe it hits. */
+    void pierce() {
         pierces = true;
-        return this;
+    }
+
+    /** This shot will turn toward its foe as long as it flies, which is longer than one that flies straight. */
+    void home() {
+        homes = true;
+        life = HOMING_SECONDS;
     }
 
     /** It hit that foe: true when it flies on behind it, for {@link #BEHIND_SECONDS} at least. */
@@ -86,25 +98,29 @@ public final class Projectile {
         if (!pierces) {
             return false;
         }
-        pierces = false;
-        passed = hit;
+        passed.add(hit);
         life = Math.max(life, BEHIND_SECONDS);
         return true;
     }
 
     boolean mayHit(Unit u) {
-        return !u.dead && u != passed;
+        return !u.dead && !passed.contains(u);
     }
 
-    /** Healing sparks steer toward their ally; damage shots fly straight. */
+    /** It turns toward its foe, which is no longer there: it needs another one. */
+    boolean isLost() {
+        return homes && (target == null || !mayHit(target));
+    }
+
+    /** Healing sparks steer toward their ally, homing shots toward their foe; the others fly straight. */
     public void steer(double dt) {
-        if (!heal || target == null || target.dead) {
+        if (!heal && !homes || target == null || target.dead) {
             return;
         }
         double speed = Math.hypot(vx, vy);
         double tx = target.x - x, ty = target.y - target.px * 0.35 - y;
         double len = Math.max(1, Math.hypot(tx, ty));
-        double k = Math.min(1, dt * 5);
+        double k = Math.min(1, dt * (homes ? HOMING_TURN : TURN));
         vx += (tx / len * speed - vx) * k;
         vy += (ty / len * speed - vy) * k;
         double s = Math.max(1, Math.hypot(vx, vy));

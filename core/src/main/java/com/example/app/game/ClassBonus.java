@@ -4,8 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * What a shaman's class gives its party: something for being of the class, something for each creature of its family that follows it, and
- * from 4 and 8 of them another way of fighting. Any shaman may have one; without a class everything here is neutral.
+ * What a shaman's class gives its party: something for being of the class, something for each creature of its family that follows it,
+ * another way of fighting from 4 of them (and from 8 for a Warrior), and the power it calls out. Any shaman may have one; without a class
+ * everything here is neutral.
  */
 public final class ClassBonus {
 
@@ -34,10 +35,13 @@ public final class ClassBonus {
 
     private final Army army;
     private final Build build;
+    /** Its shaman's power, called out by hand. */
+    public final PowerUse power;
 
     public ClassBonus(Army army, Build build) {
         this.army = army;
         this.build = build;
+        power = new PowerUse(build);
     }
 
     public Build build() {
@@ -70,7 +74,7 @@ public final class ClassBonus {
 
     /** The damage its party takes, times this. */
     public double damageTaken() {
-        return 1 - together(ShamanClass.WARRIOR, WARRIOR_EACH);
+        return (1 - together(ShamanClass.WARRIOR, WARRIOR_EACH)) * (power.isOn(Power.TAUNT) ? 1 - Power.tauntShield : 1);
     }
 
     /** The attacks of its party in a given time, times this. */
@@ -110,14 +114,14 @@ public final class ClassBonus {
         return fights(ShamanClass.WARRIOR, SECOND_WAY);
     }
 
-    /** Its shots go through the first foe they hit. */
-    public boolean pierces() {
+    /** Its shooters go back with it without a pause in their shots. */
+    public boolean shootsBackwards() {
         return fights(ShamanClass.HUNTER, FIRST_WAY);
     }
 
-    /** Its shooters go back with it without a pause in their shots. */
-    public boolean shootsBackwards() {
-        return fights(ShamanClass.HUNTER, SECOND_WAY);
+    /** From how far its shooters shoot, times this. */
+    public double shotReach() {
+        return power.isOn(Power.HOMING) ? Power.homingReach : 1;
     }
 
     /** Its creatures and heroes close enough to it to hold the line. */

@@ -19,12 +19,14 @@ import com.example.app.handler.Keybinds;
 import java.util.List;
 
 /**
- * The classes side by side: what each gives, how much of it the army brings now, and the one the shaman is. Read anywhere, chosen and
- * changed at a camp hut. The game is paused while it is open.
+ * The classes side by side: what each gives, how much of it the army brings now, and the one the shaman is; on another page, the powers of
+ * its class. Read anywhere, chosen and changed at a camp hut. The game is paused while it is open.
  */
 public final class ClassPanel {
 
     private static final int GAP = 12, MARGIN = 12, CARD_H = 416, LINE = 17, ICON = 30;
+    /** The page shown, kept from one opening to the next. */
+    private static boolean powers;
     private static final Rgb CARD = Rgb.of(48, 56, 74, 150), MINE = Rgb.of(70, 62, 30, 170);
 
     private final App app;
@@ -39,6 +41,11 @@ public final class ClassPanel {
         this.w = w;
     }
 
+    /** Its key was pressed: on the powers when a boss taught one that waits for a choice. */
+    public static void open() {
+        powers = SaveData.get().build.hasToChoose();
+    }
+
     public static void draw(App app, Gfx g, World w, Runnable close) {
         new ClassPanel(app, g, w).draw(close);
     }
@@ -47,23 +54,45 @@ public final class ClassPanel {
         int pw = Math.min(740, app.screenWidth - 24), ph = 70 + CARD_H + 48;
         int px = (app.screenWidth - pw) / 2, py = Math.max(6, (app.screenHeight - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
-        Ui.text(g, build.shamanClass() == null ? "Choose your class" : "Your class", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
+        Ui.text(g, title(), px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         if (Shown.is("show.class_essence", w)) {
             Ui.textRight(g, "Essence  " + w.essenceAtHut(save), px + pw - 20, py + 38, TextStyle.H2, Ui.ESSENCE);
         }
         if (Shown.is("show.class_hint", w)) {
             Ui.textFit(g, hint(), px + 22, py + 60, pw - 44, TextStyle.SMALL, Ui.MUTED);
         }
-        ShamanClass[] all = ShamanClass.values();
-        int cw = (pw - 2 * MARGIN - (all.length - 1) * GAP) / all.length;
-        for (int i = 0; i < all.length; i++) {
-            card(all[i], px + MARGIN + i * (cw + GAP), py + 70, cw);
+        if (onPowers()) {
+            new PowersPage(app, g, w).draw(px + MARGIN, py + 70, pw - 2 * MARGIN);
+        } else {
+            classes(px, py + 70, pw);
+        }
+        if (Shown.is("show.class_powers", w)) {
+            Ui.button(g, app.keyH, px + MARGIN, py + ph - 41, 200, 34, powers ? "The classes" : "Your powers", true, () -> powers = !powers);
         }
         Ui.button(g, app.keyH, px + pw - 216, py + ph - 41, 200, 34, "Close  [" + Keybinds.first(Action.CLASS) + " / Esc]", true, close);
     }
 
+    private void classes(int px, int y, int pw) {
+        ShamanClass[] all = ShamanClass.values();
+        int cw = (pw - 2 * MARGIN - (all.length - 1) * GAP) / all.length;
+        for (int i = 0; i < all.length; i++) {
+            card(all[i], px + MARGIN + i * (cw + GAP), y, cw);
+        }
+    }
+
+    private boolean onPowers() {
+        return powers && Shown.is("show.class_powers", w);
+    }
+
+    private String title() {
+        return build.shamanClass() == null ? "Choose your class" : onPowers() ? build.shamanClass().displayName + "'s powers" : "Your class";
+    }
+
     private String hint() {
         String where = w.mode.canChangeHeroes() ? "" : "at a camp hut only: ";
+        if (onPowers()) {
+            return capital(where + "one of them at a time.");
+        }
         return capital(where + (build.shamanClass() == null ? "the first choice is free. It stays with you after a death."
                 : "another class costs " + build.price() + " essence. Yours stays with you after a death."));
     }
@@ -85,7 +114,9 @@ public final class ClassPanel {
         line = gift("At once", c.atOnce + " " + capital(c.family) + " join you more often.", mine, c, tx, line + 8, room);
         line = gift("Each of your " + c.family + ", up to " + ClassBonus.MOST, c.each, mine && with > 0, c, tx, line, room);
         line = gift(c.count(ClassBonus.FIRST_WAY), c.first, mine && with >= ClassBonus.FIRST_WAY, c, tx, line, room);
-        line = gift(c.count(ClassBonus.SECOND_WAY), c.second, mine && with >= ClassBonus.SECOND_WAY, c, tx, line, room);
+        if (c.second != null) {
+            line = gift(c.count(ClassBonus.SECOND_WAY), c.second, mine && with >= ClassBonus.SECOND_WAY, c, tx, line, room);
+        }
         if (c == ShamanClass.HUNTER && Shown.is("show.class_training", w)) {
             training(mine, tx, line, room);
         }

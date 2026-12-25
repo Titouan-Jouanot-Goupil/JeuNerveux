@@ -1763,6 +1763,10 @@ public class BotShaman {
         w.effects.ring(unit.x, unit.y, 4, w.ts * 0.9, Rgb.of(200, 230, 255), 0.3);
     }
 
+    /** Calls out the power of its class: a rival has none. */
+    void usePower() {
+    }
+
     /** Casts an ability that is ready. */
     void cast(int ability) {
         abilityCooldown[ability] = Abilities.COOLDOWN[ability];

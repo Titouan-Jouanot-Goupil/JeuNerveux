@@ -101,7 +101,7 @@ public final class TalkPanel {
                 target = null;
             }
             String label = target == null ? "Job: guard you"
-                    : "Job: hunt " + target.name + " (" + target.personality.displayName + ", power " + Text.num(dip.power(job)) + ")";
+                    : "Job: hunt " + target.name + " (" + target.personality.displayName + ", strength " + Text.num(dip.power(job)) + ")";
             Ui.button(g, app.keyH, x1, y, pw - 40, 34, label, dip.employer(b.team) != Unit.TEAM_PLAYER, () -> job = nextJob(w, b, job));
             y += 44;
         }
@@ -120,7 +120,7 @@ public final class TalkPanel {
     /** What an alliance brings and costs, with this rival as it is now. */
     private static String allianceHint(World w, BotShaman b) {
         long kept = Math.round(w.allies.powerKeptWith(Unit.TEAM_PLAYER, b.team) * 100);
-        return "In one zone, allies share gains and keep " + kept + "% of their power.";
+        return "In one zone, allies share gains and keep " + kept + "% of their strength.";
     }
 
     /** Who it is: its level and zone, personality, power against yours, relation with you; each by its rule (Shown). */
@@ -135,7 +135,7 @@ public final class TalkPanel {
         }
         if (Shown.is("show.talk_power", w)) {
             double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);
-            Ui.text(g, "Power " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
+            Ui.text(g, "Strength " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
                     theirs > mine ? Rgb.of(240, 120, 100) : Rgb.of(140, 220, 140));
         }
         if (Shown.is("show.talk_relation", w)) {

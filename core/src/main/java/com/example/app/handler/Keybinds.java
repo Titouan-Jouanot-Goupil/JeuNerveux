@@ -59,6 +59,7 @@ public final class Keybinds {
             case MUSIC -> new int[]{Keys.VK_N};
             case FULLSCREEN -> new int[]{Keys.VK_F11};
             case CLASS -> new int[]{Keys.VK_C};
+            case POWER -> new int[]{Keys.VK_X, Keys.VK_NUMPAD0};
         };
     }
 

@@ -344,7 +344,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 
 ## Current state
 
-6.0.0 to 6.0.2 are built. Next: 6.1.0, the first powers and the Hunter's fixes. The questions left are at the end of PLAN-RPG.md.
+6.0.0 to 6.1.0 are built, the first powers in 6.1.0. Next, asked for by the user in one go: 6.2.0 (the village), 6.3.0 and 6.4.0 (the quests), the version to judge. The questions left are at the end of PLAN-RPG.md.
 
 # Full conversation (redundant informations)
 

@@ -1585,6 +1585,9 @@ public final class BotBrain {
         if (b.rank(Upgrade.WAR_CRY) > 0 && b.abilityCooldown[Abilities.WAR_CRY] <= 0 && (boss || (enemies >= 2 && armyEngaged()))) {
             b.cast(Abilities.WAR_CRY);
         }
+        if (boss || enemies >= 2 && armyEngaged()) {
+            b.usePower();
+        }
         if (b.abilityCooldown[Abilities.RALLY] <= 0 && (u.hpRatio() < 0.5 || armyHurt())) {
             b.cast(Abilities.RALLY);
         }

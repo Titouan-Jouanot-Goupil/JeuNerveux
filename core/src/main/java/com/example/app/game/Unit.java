@@ -178,9 +178,16 @@ public class Unit {
         return Math.sqrt(dx * dx + dy * dy);
     }
 
+    /** Its reach times this now: a power may let it shoot farther. */
+    public double reachMul = 1;
+
+    public double effectiveReach() {
+        return reach * reachMul;
+    }
+
     /** True if the other unit is close enough to be hit. */
     public boolean inReach(Unit other) {
-        return distanceTo(other) <= reach + radius + other.radius;
+        return distanceTo(other) <= effectiveReach() + radius + other.radius;
     }
 
     public void moveToward(double tx, double ty) {

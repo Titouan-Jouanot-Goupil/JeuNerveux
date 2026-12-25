@@ -58,6 +58,8 @@ public final class Behaviors {
     /** Phoenix: a flame nova around it (burns), every NOVA_COOLDOWN s (less when enraged). */
     public static final double NOVA_TILES = 2.6, NOVA_DMG = 0.5, NOVA_COOLDOWN = 8, NOVA_ENRAGED = 6;
     public static final int NOVA_TARGETS = 4;
+    /** A homing shot whose foe fell looks for another this near (tiles). */
+    private static final double SEEK_TILES = 4;
 
     private static final Rgb HEAL_COLOR = Rgb.of(120, 255, 140);
     private static final Rgb VENOM_COLOR = Rgb.of(150, 230, 60);
@@ -366,12 +368,24 @@ public final class Behaviors {
         }
     }
 
-    /** A shot at v, this large (tiles); one of a shaman whose shots pierce goes through the first foe it hits. */
+    /** A shot at v, this large (tiles), with what its shaman's power gives a shooter's. */
     private void shoot(Unit a, Unit v, double dmg, double tiles) {
         shots++;
         Rgb c = a.kind == HEALER ? Rgb.of(200, 230, 255) : colorOf(a);
         Projectile shot = new Projectile(a, v, dmg, ts * PROJECTILE_SPEED, c, ts * tiles, a.type.has("venom"), false);
-        projectiles.add(a.kind == RANGED && w.bonusOf(a.team).pierces() ? shot.piercing() : shot);
+        PowerUse power = w.bonusOf(a.team).power;
+        if (a.kind == RANGED && power.isOn(Power.PIERCING)) {
+            shot.pierce();
+        } else if (a.kind == RANGED && power.isOn(Power.HOMING)) {
+            shot.home();
+        }
+        projectiles.add(shot);
+    }
+
+    /** The foe a homing shot looks for once its own fell: the nearest one it can still hit. */
+    private Unit nextFoe(Projectile p) {
+        w.grid.queryIn(p.x, p.y, ts * SEEK_TILES, w.hostileMask(p.team), scratch);
+        return scratch.stream().filter(p::mayHit).min(Comparator.comparingDouble(u -> u.distanceTo(p.x, p.y))).orElse(null);
     }
 
     /** After a successful hit (plain or projectile): venom. */
@@ -555,7 +569,7 @@ public final class Behaviors {
             u.poisonTick += dt;
             if (u.poisonTick >= 0.5) {
                 u.poisonTick -= 0.5;
-                w.damage(u, u.poisonDps * 0.5, u.poisonSource);
+                w.hurt(u, u.poisonDps * 0.5, u.poisonSource);
             }
         }
         if (u.fuse >= 0) {
@@ -578,6 +592,9 @@ public final class Behaviors {
     /** Moves a projectile and lets it act; true when it is spent (too old, against a wall, landed for good). */
     private boolean flown(Projectile p, double dt) {
         p.life -= dt;
+        if (p.isLost()) {
+            p.target = nextFoe(p);
+        }
         p.steer(dt);
         p.x += p.vx * dt;
         p.y += p.vy * dt;

@@ -252,7 +252,7 @@ public final class BestiaryPanel {
             Ui.text(g, Ui.fit(g, "Wild: the creature you meet and fight.  In your army: the same species once you have tamed it.", TextStyle.SMALL, pw - 32), x, bottom - 62, TextStyle.SMALL, Ui.TEXT);
             Ui.text(g, Ui.fit(g, "Bosses: wild = the gate guard, army = the far weaker copy you get each time you beat it.  Lv: vs yours.", TextStyle.SMALL, pw - 32), x, bottom - 44, TextStyle.SMALL, Ui.MUTED);
         }
-        String s = strengthShown ? "Strength: power vs the zone's weakest species.  Names: " : "Names: ";
+        String s = strengthShown ? "Strength: against the zone's weakest species.  Names: " : "Names: ";
         Ui.text(g, s, x, bottom - 26, TextStyle.SMALL, Ui.MUTED);
         x += g.stringWidth(TextStyle.SMALL, s);
         x = name(x, bottom - 26, "elite", AnimalType.elites().get(0));

@@ -116,6 +116,23 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M235 | v6.0.0 | The Dark Cult's Hope: a name and saves of its own, the Warrior and the Hunter | Done |
 | M236 | v6.0.1 | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills | Done |
 | M237 | v6.0.2 | The wild phoenix is a third as strong | Done |
+| M238 | v6.1.0 | The first powers, and a fairer Hunter | Done |
+
+## M238 — v6.1.0: the first powers, and a fairer Hunter
+
+The user: "You learn powers through Killing bosses", "Projectiles may have piercing (when activated with a power) and have homing", then "Finish completely the test build to check wether an rpg is good to play or not".
+
+- **A power is called out with X**, lasts a few seconds, then recharges: Piercing or Homing for the Hunter, Taunt or Thorns for the Warrior. Numbers in [MECHANICS.md](MECHANICS.md#powers).
+- **The Rat King and the Alpha Fox each teach one**, to a shaman who is in the fight. One at a time, chosen on a second page of the class menu, at a camp hut. Kept after a fall and in the next cycle. An
+  older save learns from the bosses it had beaten.
+- **The Hunter's archers keep up with the stags**: trained as if a level ahead, and they shoot while walking back from 4 of them on, 8 before. Their shots no longer go through a foe by themselves.
+- Words and names of the powers are in a new file, `story.properties`, where those of the village and the quests will be. What was called "power" on screen (health and damage in one number) is now "strength".
+- F12's bot learns, chooses and calls out its power.
+
+**Checks:** 280 rule tests with three dice, 15 of them on the powers; 20 faults planted, all seen (three were not at first: two rules mended). `same.sh`: without a class, the six seeded games the same as 6.0.2.
+Duels against zone 2's guards at levels 6 to 9, 8 to 24 each: both classes gain from their powers when the army is only just enough (table in PLAN-RPG.md). Whole games of the bot, 4 a class: the Alpha Fox after 93
+minutes for a Warrior, 87 for a Hunter, no game blocked, no error. The menu and the slot looked at in pictures. **Not kept to:** both are 20 to 25% sooner than without a class (116), the plan says 15%: measured again
+with the quests. **Not tested:** by hand; powers in zones 3 and later.
 
 ## M237 — v6.0.2: the wild phoenix is a third as strong
 

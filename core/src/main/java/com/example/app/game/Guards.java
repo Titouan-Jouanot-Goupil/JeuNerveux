@@ -166,6 +166,9 @@ public final class Guards {
             adv.onZoneWon(zone);
             save.saveSoon();
         }
+        if (near) {
+            adv.learnFrom(boss);
+        }
     }
 
     /** A mini boss fell to the player's side: a lair keeps no gate, its first defeat is only kept. */

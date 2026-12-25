@@ -149,6 +149,8 @@ public final class SaveData {
         public int phoenixIslet = -1;
         /** Seconds before each ability is ready, seconds of incense left, sure tames left of the Taming Bell. */
         public final double[] cooldown = new double[Abilities.COUNT];
+        /** Seconds before the class's power is ready. */
+        public double powerRecharge;
         public double calm;
         public int sureTames;
         /** Alliances, contracts, wars and grudges ({@link com.example.app.game.bots.Diplomacy#save}). */
@@ -594,6 +596,7 @@ public final class SaveData {
         }
         equipment.load(props, "gear.");
         build.load(props, "class.");
+        build.teachPast(props, "class.", zone -> cycle > 0 || bossDefeated[zone]);
         // 4.20.62: War Paint, Bark Hide and Shaman's Mantle left the shop; their ranks are paid back once (the keys are not saved again)
         for (int i = 0; i < Item.OLD_GEAR.length; i++) {
             int ranks = Math.max(0, Math.min(Item.OLD_GEAR_MAX[i], intOf(props, "item." + Item.OLD_GEAR[i])));
@@ -629,6 +632,7 @@ public final class SaveData {
         r.phoenixRespawn = doubleOf(props, "run.phoenix");
         r.phoenixIslet = props.getProperty("run.phoenixIslet") == null ? -1 : intOf(props, "run.phoenixIslet");
         doublesOf(props, "run.cooldown.", r.cooldown);
+        r.powerRecharge = doubleOf(props, "run.powerRecharge");
         r.calm = doubleOf(props, "run.calm");
         r.sureTames = intOf(props, "run.sureTames");
         for (String key : props.stringPropertyNames()) {
@@ -881,6 +885,7 @@ public final class SaveData {
         }
         put(props, "run.phoenixIslet", r.phoenixIslet);
         writeTimers(props, "run.cooldown.", r.cooldown);
+        put(props, "run.powerRecharge", r.powerRecharge);
         put(props, "run.calm", r.calm);
         put(props, "run.sureTames", r.sureTames);
         for (String key : r.pacts.stringPropertyNames()) {

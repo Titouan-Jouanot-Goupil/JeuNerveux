@@ -1,10 +1,19 @@
 package com.example.app.game;
 
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.IntPredicate;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**
- * What a shaman chose to be, and how far it trained its shooters. The strongest species of every zone fight close, so shooters alone would
+ * What a shaman chose to be, the powers bosses taught it, and how far it trained its shooters. The strongest species of every zone fight close, so shooters alone would
  * never be worth leading: a Hunter trains its own by beating them in the wild, up to nearly the strength of the best species met at its
  * level. Kept after a fall and in the next cycle.
  */
@@ -17,9 +26,16 @@ public final class Build {
     /** Fully trained: this share of the power of the strongest species met at that level. */
     static final double TRAINED_SHARE = 0.85;
 
+    private static final String LESSONS = "lessons";
+
     private ShamanClass of;
     /** The level its shooters are trained to; 0 before the first one beaten. */
     private double training;
+    /** The zones whose boss taught it something: a lesson is worth a power of each class. */
+    private final Set<Integer> lessons = new TreeSet<>();
+    private final Set<Power> learnt = EnumSet.noneOf(Power.class);
+    /** The power each class has with it. */
+    private final Map<ShamanClass, Power> chosen = new EnumMap<>(ShamanClass.class);
 
     /** Null: none chosen yet. */
     public ShamanClass shamanClass() {
@@ -28,6 +44,55 @@ public final class Build {
 
     public void become(ShamanClass c) {
         of = c;
+    }
+
+    // ------------------------------------------------------------------ ITS POWERS
+
+    /** The boss of that zone fell with this shaman in the fight: true when it teaches it something, the first time only. */
+    boolean taught(int zone) {
+        return Power.taughtIn(zone) && lessons.add(zone);
+    }
+
+    /** A save from before the powers: the bosses it beat were its teachers. */
+    void teachPast(Properties p, String prefix, IntPredicate beaten) {
+        if (p.getProperty(prefix + LESSONS) == null) {
+            IntStream.range(0, Power.TEACHERS).filter(beaten).forEach(this::taught);
+        }
+    }
+
+    /** It has that power: chosen in a lesson, or there were as many lessons as its class has powers. */
+    public boolean knows(Power p) {
+        return learnt.contains(p) || lessons.size() >= Power.of(p.of).size();
+    }
+
+    /** It knows that power, or a lesson it did not use yet can be that one. A lesson serves every class: another class has its own choice. */
+    public boolean mayChoose(Power p) {
+        return knows(p) || Power.of(p.of).stream().filter(this::knows).count() < lessons.size();
+    }
+
+    /** Takes that power along instead of the other, and learns it first when it has to; false when no boss taught it one more. */
+    boolean choose(Power p) {
+        if (!mayChoose(p)) {
+            return false;
+        }
+        learnt.add(p);
+        chosen.put(p.of, p);
+        return true;
+    }
+
+    /** The bosses that still have a lesson for it. */
+    public List<AnimalType> teachersLeft() {
+        return IntStream.range(0, Power.TEACHERS).filter(zone -> !lessons.contains(zone)).mapToObj(AnimalType::bossOfZone).toList();
+    }
+
+    /** A boss taught it something, and it has no power with it yet. */
+    public boolean hasToChoose() {
+        return of != null && power() == null && !lessons.isEmpty();
+    }
+
+    /** The power it has with it, one at a time; null while it knows none. */
+    public Power power() {
+        return of == null ? null : chosen.get(of);
     }
 
     /** What it costs to become another class now. */
@@ -70,7 +135,7 @@ public final class Build {
         if (of != ShamanClass.HUNTER || training <= 0 || !of.leads(t)) {
             return 1;
         }
-        double met = Progression.rungMul(Progression.strongestMetRung(training)) * Progression.statMulOfPower(TRAINED_SHARE);
+        double met = Progression.rungMul(Progression.strongestJoinedRung(training)) * Progression.statMulOfPower(TRAINED_SHARE);
         return Math.max(1, met / Progression.rungMul(t.rung));
     }
 
@@ -87,6 +152,18 @@ public final class Build {
         } catch (NumberFormatException e) {
             training = 0;
         }
+        p.getProperty(prefix + LESSONS, "").chars().forEach(zone -> taught(zone - '0'));
+        for (String name : p.getProperty(prefix + "powers", "").split(" ")) {
+            if (Power.named(name) != null) {
+                learnt.add(Power.named(name));
+            }
+        }
+        for (ShamanClass c : ShamanClass.values()) {
+            Power with = Power.named(p.getProperty(prefix + "power." + c.name(), ""));
+            if (with != null && with.of == c && knows(with)) {
+                chosen.put(c, with);
+            }
+        }
     }
 
     public void save(Properties p, String prefix) {
@@ -96,5 +173,8 @@ public final class Build {
         if (training > 0) {
             p.setProperty(prefix + "training", String.format(Locale.ROOT, "%.4f", training));
         }
+        p.setProperty(prefix + LESSONS, lessons.stream().map(String::valueOf).collect(Collectors.joining()));
+        p.setProperty(prefix + "powers", learnt.stream().map(Power::name).collect(Collectors.joining(" ")));
+        chosen.forEach((c, with) -> p.setProperty(prefix + "power." + c.name(), with.name()));
     }
 }

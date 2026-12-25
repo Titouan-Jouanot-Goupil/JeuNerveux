@@ -225,8 +225,9 @@ Endless has none, and neither have the rivals yet.
 | **At once** | The shaman has 20% more health | The shaman walks 10% faster |
 | | Its family joins at 60% instead of 50% | The same |
 | **Each creature of the family**, 12 at most | The whole party takes 1.5% less damage | The whole party attacks 2% faster |
-| **4 of them** | The army holds the line: a foe that goes for the shaman turns on the creature nearest to it instead, among those within 6 tiles of the shaman | Shots go through the first foe they hit, and hit one more |
-| **8 of them** | A charger's dash throws down what it hits | Shooters walk back at their full pace, from farther, and keep shooting |
+| **4 of them** | The army holds the line: a foe that goes for the shaman turns on the creature nearest to it instead, among those within 6 tiles of the shaman | Shooters walk back at their full pace, from farther, and keep shooting |
+| **8 of them** | A charger's dash throws down what it hits | Nothing more |
+| **Its powers** | Taunt, Thorns | Piercing, Homing |
 
 - Heroes count like the creatures of the army. Flyers, healers, exploders, splitters, summoners and the dragon belong to no family.
 - **Thrown down:** 1.5 s without a move or an attack, then 4 s when it cannot be thrown down again. Bosses, mini bosses and shamans stay on their feet.
@@ -240,9 +241,26 @@ Close fighters are the strongest species of every zone, so a Hunter trains the s
 - Wild shooters beaten by the party teach those it leads, heroes too: 10 of them for one level. The first ones beaten give the level of their own
   species. One that is below the training teaches half as much a level of difference, as for experience.
 - The shaman's level is the limit.
-- A shooter then has 85% of the power of the strongest species met at that level (`Progression.strongestMetRung`): the Mole at level 5, the Stag at
-  level 9. One that is stronger by itself keeps its own strength.
+- A shooter then has 85% of the strength of the strongest species an army has at that level (`Progression.strongestJoinedRung`): the Mole from level 4, the
+  Stag from level 8, a level before its zone is left. One that is stronger by itself keeps its own strength.
 - Shooters live in zones 1 (Squirrel), 2 (Squirrel, Goblin Archer) and 4 to 10. **Zone 3 has none** but its boss, the Bog Hydra.
+
+### Powers
+
+Called out with a key (X), for a few seconds, then it recharges (`Power`, `PowerUse`). Its numbers are in `balance.properties`, its words in
+`story.properties`.
+
+| Power | Class | Lasts | Recharge | Effect |
+|---|---|---|---|---|
+| **Piercing** | Hunter | 8 s | 30 s | A shooter's shot goes through every foe on its way, once each, and flies on for 0.4 s after each |
+| **Homing** | Hunter | 10 s | 30 s | Shooters shoot from 1.5 times as far. A shot turns after its foe for 1.5 s, and takes another within 4 tiles when it falls |
+| **Taunt** | Warrior | 8 s | 30 s | Foes within 8 tiles that see the shaman come for the army, however small it is. The party takes 30% less damage. Peaceful creatures stay so |
+| **Thorns** | Warrior | 8 s | 30 s | What strikes a creature of the party takes that creature's own attack back, from afar too. A part of a blow brings that part. The shaman and venom bring nothing |
+
+- **The Rat King and the Alpha Fox each teach one**, to a shaman within 30 tiles when they fall: the first of your choice, then the other. A lesson serves
+  both classes. A save from before the powers has the lessons of the bosses it had beaten.
+- **One at a time**, chosen at a camp hut (key C, "Your powers"). The wait goes on when it is changed, and when the game is left.
+- Powers are kept after a fall and in the next cycle.
 
 ## Army
 

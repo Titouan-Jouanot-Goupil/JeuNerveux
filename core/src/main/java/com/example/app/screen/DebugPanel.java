@@ -514,7 +514,7 @@ public final class DebugPanel {
         int c0 = r.x + 74, cw = 104;
         Ui.text(g, "Health", c0 + 4, y - 4, TextStyle.SMALL, Ui.MUTED);
         Ui.text(g, "Damage", c0 + cw + 8, y - 4, TextStyle.SMALL, Ui.MUTED);
-        Ui.textRight(g, "Power", r.x + r.w - 4, y - 4, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, "Strength", r.x + r.w - 4, y - 4, TextStyle.SMALL, Ui.MUTED);
         for (int v = 0; v < 3; v++) {
             Ui.text(g, VARIANTS[v], r.x, y + 16, TextStyle.SMALL_BOLD, Ui.TEXT);
             statCell(app, g, t, v * 2, hps[v], c0, y, cw);
@@ -542,7 +542,7 @@ public final class DebugPanel {
     private static int tuneButtons(App app, Gfx g, World w, AnimalType t, AnimalType top, Rect r, int y) {
         int half = (r.w - 8) / 2;
         label(g, tuneBody ? "The same for the wild one, the army copy and the hero."
-                : "Power vs the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
+                : "Strength against the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
         y += 14;
         if (!tuneBody) {
             tuneBoth = toggle(app, g, r.x, y, half, "Both together", tuneBoth);
@@ -824,7 +824,7 @@ public final class DebugPanel {
             label(g, "   " + b.name + " (" + b.personality.displayName + ") "
                     + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1)
                     + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);
-            label(g, "   power " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + Text.whole(b.kills) + ", deaths "
+            label(g, "   strength " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + Text.whole(b.kills) + ", deaths "
                     + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);
             y += 36;
             boolean hostile = w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER);

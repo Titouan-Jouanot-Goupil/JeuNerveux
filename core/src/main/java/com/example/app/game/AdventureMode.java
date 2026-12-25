@@ -15,6 +15,7 @@ import com.example.app.world.WorldStore;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -243,6 +244,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
         w.player.hp = Math.max(1, w.player.maxHp * Math.min(1, r.hpRatio));
         System.arraycopy(r.cooldown, 0, w.abilities.cooldown, 0, r.cooldown.length);
+        w.bonus.power.resume(r.powerRecharge);
         w.calmTimer = r.calm;
         w.sureTames = r.sureTames;
         w.diplomacy.load(r.pacts);
@@ -692,6 +694,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         r.phoenixRespawn = phoenix.respawnLeft();
         r.phoenixIslet = phoenix.islet();
         System.arraycopy(w.abilities.cooldown, 0, r.cooldown, 0, r.cooldown.length);
+        r.powerRecharge = w.bonus.power.recharge();
         r.calm = w.calmTimer;
         r.sureTames = w.sureTames;
         w.diplomacy.save(r.pacts);
@@ -1098,11 +1101,29 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         bannerTimer = seconds;
     }
 
+    private record Banner(String title, String sub, double seconds) {
+    }
+
+    /** News that waits for those on the screen to go. */
+    private final ArrayDeque<Banner> nextBanners = new ArrayDeque<>();
+
+    public void bannerAfter(String title, String sub, double seconds) {
+        nextBanners.add(new Banner(title, sub, seconds));
+    }
+
+    private void updateBanner(double dt) {
+        bannerTimer -= dt;
+        if (bannerTimer <= 0 && !nextBanners.isEmpty()) {
+            Banner b = nextBanners.poll();
+            banner(b.title, b.sub, b.seconds);
+        }
+    }
+
     // ------------------------------------------------------------------ UPDATE
 
     @Override
     public void update(double dt) {
-        bannerTimer -= dt;
+        updateBanner(dt);
         exploration.update(SaveData.get().bossDefeated);
         if (exploration.failed()) {
             banner("A file of the island is damaged", "The island is built again at the next start", 8);
@@ -1190,6 +1211,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             save.gateOpen[zone] = true;
             earnWaystone(zone);
             banner("The way is open!", "Onward to " + info.names[zone + 1], 4);
+        }
+    }
+
+    /** The player was at the fight that felled this boss: the first time, it teaches a power. */
+    void learnFrom(AnimalType boss) {
+        SaveData save = SaveData.get();
+        if (save.build.taught(boss.zone)) {
+            bannerAfter(boss.displayName + " taught you a power", "Choose it at a camp hut", 5);
+            System.out.println("[POWER] a lesson of " + boss.id);
+            save.saveSoon();
         }
     }
 

@@ -92,7 +92,7 @@ public final class ModeHud {
     private static String hutPrompt(World w) {
         String prompt = "[" + w.host.input.name(Action.CAMP) + "] Camp upgrades";
         if (Shown.is("show.class_menu", w)) {
-            prompt = "[" + w.host.input.name(Action.CLASS) + "] " + (w.bonus.build().shamanClass() == null ? "Choose your class" : "Class") + "   " + prompt;
+            prompt = "[" + w.host.input.name(Action.CLASS) + "] " + (w.bonus.build().shamanClass() == null ? "Choose your class" : w.bonus.build().hasToChoose() ? "Choose your power" : "Class") + "   " + prompt;
         }
         if (w.heroes.unlockedCount() > 0 && Shown.is("show.heroes_menu", w)) {
             prompt = "[" + w.host.input.name(Action.HEROES) + "] Heroes   " + prompt;

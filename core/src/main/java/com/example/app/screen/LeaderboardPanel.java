@@ -40,7 +40,7 @@ public final class LeaderboardPanel {
     /** The columns after the rank, from left to right: title, rule (Shown; the name always shows) and width, the last one the rest. */
     private enum Column {
         NAME("Shaman", null, 114), PERSONALITY("Personality", "personality", 102), LEVEL("Lv", "level", 34), ZONE("Zone", "zone", 46),
-        BOSSES("Bosses", "bosses", 60), POWER("Power", "power", 68), KILLS("Kills", "kills", 50), RIVALS("Rivals", "rivals", 54),
+        BOSSES("Bosses", "bosses", 60), POWER("Strength", "power", 68), KILLS("Kills", "kills", 50), RIVALS("Rivals", "rivals", 54),
         DEATHS("Deaths", "deaths", 60), RELATION("Relation", "relation", 86);
 
         private final String title, rule;
@@ -68,7 +68,7 @@ public final class LeaderboardPanel {
         Ui.strip(g, px, pw, py + ph - 30, 26);
         Ui.text(g, "Rival shamans", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         // "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as
-        Ui.textRight(g, Column.POWER.shows(w) ? "Ranked by bosses beaten, level, power"
+        Ui.textRight(g, Column.POWER.shows(w) ? "Ranked by bosses beaten, level, strength"
                 : "Ranked by bosses beaten, then level", px + pw - 20, py + 36, TextStyle.SMALL, Ui.MUTED);
         List<Column> columns = Arrays.stream(Column.values()).filter(c -> c.shows(w)).toList();
         int y = py + 70, x = px + 46;
