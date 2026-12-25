@@ -824,5 +824,6 @@ limits file). Then ask the user, and:
 | [HANDOFF-PHONE.md](HANDOFF-PHONE.md) | Where the project stands, for a new session |
 | [words.md](src/main/resources/words.md) | How things are called: on screen, in the documents, in the code |
 | `FEATURE-*.md` | Work logs of the big features: what was tried, what failed, what is left |
+| [FEATURE-RPG.md](FEATURE-RPG.md) | The design of the RPG this game is to become. Nothing of it is built |
 | [docs/archive](docs/archive/README.md) | Handoffs of finished work, the log of versions 1 to 4 |
 | [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar |

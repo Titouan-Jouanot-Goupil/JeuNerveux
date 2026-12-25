@@ -274,3 +274,290 @@ Each part is a complete game if the work stops there.
 ## Current state
 
 Design only. Next step: make it clearer with the user, starting with "To settle" (first answers of the user added the same day).
+
+# Full conversation (redundant informations)
+
+What will it take to make this game a RPG ? Is it far from this type of game ?
+
+It's not far. JeuNerveux is already close to an action RPG with creature taming: the systems are there, but the story side is missing.
+
+What it already has
+
+Levels, experience, and permanent camp upgrades
+Gold, armor and staff, and merchants
+An army you tame, and heroes that level up to 20
+An open world of ten zones, with elites, mini bosses, bosses, and a final dragon
+Rivals with personalities, alliances, grudges, and contracts: many RPGs have nothing this lively
+Achievements, a bestiary, seasons, and day and night
+
+What is missing, most important first
+
+Missing	What it takes	Size
+Quests	Goals, progress, rewards, a journal, and saving them. Kills, bosses, and explored zones are already tracked.	Medium
+Characters and dialogue	People who stay in the world, and conversations with choices. The rivals' talk panel is a small start.	Medium
+A story	Why the shaman hunts the dragon, and what happens in each zone. This is mostly writing, and the choices are yours.	Large
+Character builds	A skill tree or classes, such as beast master, spell caster, or warrior. Today, two shamans of the same level play much alike.	Medium, plus rebalancing
+Real loot	An inventory, and items with different effects. Today, gear is mostly an armor and a staff that improve.	Medium, plus rebalancing
+Places	Villages, caves, and dungeons. The map editor helps with the land, but interiors would be new.	Large
+
+The hard part is less the code than the content and the balance. Builds and loot would change the 24-hour curve, so it would need tuning again. The rivals would also have to learn to use both.
+
+Where I would start: a small version in zone 1 only, with one village, three characters, and about five quests with a journal. It changes little in the balance, and you would quickly feel whether the game is better as an RPG. If you like it, skill trees come next, then loot.
+
+One choice shapes everything else: today the game is a race against the rivals to the dragon, while an RPG invites players to take their time. You could keep the race and make the rivals part of the story, which I prefer because it's what makes your game different. Or you could add a separate RPG mode without the race.
+
+Which would you prefer: the race with a story, or a separate mode?
+
+Tlaking about character builds : a warrior build would improve a lot the stats of melee species, a ranged build would improve a lot the power of ranged species and so one ? Thus melee, warrior and so one should be evenly spread ? How to make sure every build has a chance to be enjoyable ? The constraint is that we will have to farm those types of species to make our build (along with the gear).
+
+I'll check how your species are spread today before answering.
+
+Yes, that's the idea: each build strengthens one family of species. But the families don't need the same number of species. Each build needs one good species to farm in every zone.
+
+Your 93 regular species today
+
+Way of fighting	Species	Missing from
+Melee	43	nowhere
+Flyer	13	nowhere
+Charger	11	zones 1 and 10 (the hellhound also lives in 10)
+Ranged	9	zone 3
+Exploder	6	several zones
+Healer, splitter	5 each	several zones
+
+So I would make four builds, not one per behavior:
+
+Warrior: melee and chargers. The army holds the line.
+Hunter: ranged. It kills from afar but is fragile up close.
+Sky caller: flyers. Fast, hit and run.
+Witch: poison, exploders, healers, splitters and summoners. It wins by effects.
+
+The real problem is your ladder. Within a zone, each species is 1.6 to 3.9 times as strong as the one before it. The harpy is only the second weakest of the eight species introduced in zone 6, so even a hunter with +50% should prefer the troll. A simple bonus would therefore change almost nothing.
+
+My fix is training: species of your build fight close to the level of the zone's strongest one. A hunter's harpy then rivals a troll, but fights differently.
+
+To keep every build enjoyable
+
+Change how you play, not only the numbers. For example, the hunter's arrows pierce, or the witch's dead creatures explode.
+Leave room to mix. Give bonuses at 4 and 8 creatures of the family, so 12 more places stay free in an army of 20.
+Make farming fair. Fill the gaps, such as a ranged species in zone 3, and give your family a better taming chance.
+Let gear support the build without forcing it: a bow staff for the hunter, heavy armor for the warrior.
+Allow changing builds at the camp, for essence. Choose the first one around the end of zone 1, after trying several species.
+Measure it. The simulator and the F12 bot can play each build. I would aim for the dragon within about 15% of the same time, with each build having easy and hard bosses. Whether it's fun, only you can judge by playing.
+
+I would start with only Warrior and Hunter in zones 1 to 3, because they are the most different. If both are fun there, the other two are worth making.
+
+I would love to introduce multiplayer too, will it be compatible with our ideas ? (Keep the rivals, they are part of the game and will never disappear)
+
+Yes, it fits well, and your rivals are the reason: the game already has several shamans in one world, each with an army, camp ranks, gear, alliances and wars. A second player would be one more shaman, beside the rivals, who stay.
+
+How it fits our ideas
+
+Idea	With several players
+Builds	Better: a warrior holds the line while a hunter shoots from behind.
+Alliances	Your new rules (divided gains, reduced power, shares of a key) work between players too, but they make playing together slower. Friends may need gentler rules.
+Rivals and the race	Players can ally against the rivals, or race each other too.
+Quests and story	The hardest part: who gets the reward, and what if one player is ahead? Shared quests are the simplest answer.
+
+What makes it hard
+
+The code assumes one player. The camera, save, camp, rewards and difficulty all refer to "the player". This is the biggest job, before any network.
+The world is fully alive only near the player. Rivals farther than about 24 to 32 tiles away are worked out on paper. Two distant players need two live areas, so a stronger computer.
+Network. One computer should run the game and send the others what they see. Hundreds of creatures make that real work, as do delays and lost connections.
+Pause and menus. The game can't stop for everyone when one player opens the camp.
+Saves. Each player needs their own shaman, but the world belongs to the host.
+
+It's the largest project we've discussed: bigger than the builds, and it touches almost everything.
+
+The order I would follow
+
+Now: write new features, such as builds and quests, for "a shaman" rather than "the player". It costs little and avoids redoing them. The rivals could then use builds too.
+Builds, tested alone.
+Two players on one computer, with a gamepad and a shared screen. This proves the game is fun together, without any network.
+Online with friends, 2 to 4 players, one of them hosting.
+
+I would avoid big public servers: they bring hosting costs, cheating and accounts, for a game that shines with a few friends.
+
+The main choice is whether players should be a team against the rivals, or opponents who may ally, as the rivals do. I would start with the team: it's easier to balance, and your rivals become the common enemy. Which one do you imagine?
+
+A team against the rivals, but players can also betray each other. The goal is to kill the dragon and obtain its power : when you have it you can fight against the rivals and make sure they don't destroy the world (they are from the culte of the shadow and believe destroying the world is the best way to make it better, your goal is to prevent this). If you fail to beat the dragon the first against the rivals (now called the culte of the shadow) you can't have its power thus your only option is to kill the phenix that has a similar power and can wistand the power of the dragon and stop the great destruction. The great destruction is a real part of the game where the culte of the shadow destroys the world zone after another starting with zone 9 (zone 10 is already considered as wasted) and finishing by destroying the zone 1. You have to beat the culte of the shadow and get their great power from the dragon to stop the great destruction. Can this be compatible with a RPG ? (im worrying about the fact that players will have to hurry marbe)
+
+Yes, it's compatible, and it's the story the game was missing. It explains the race, gives the phoenix a real role, and losing the race becomes a second story instead of a defeat.
+
+The structure I see
+
+The race: you and the cult both want the dragon's power.
+You win it: you hold the power, and must defeat the cult before it takes it from you.
+The cult wins it: the great destruction begins. You hunt the phoenix, then use its power to stop the cult.
+
+Your worry about hurrying is justified. RPG players like to explore, and a hidden clock punishes them. But the pressure can be fair:
+
+No hurry before the dragon falls. The race lasts about 24 hours of play, and players can slow the cult by beating its members, breaking its alliances or stealing its gate keys.
+Always show where things stand: "The cult has reached zone 7". Pressure you can see is exciting; pressure you discover too late is unfair.
+Destroy by steps, not by a constant clock. Each zone falls after a ritual that players can interrupt, which wins time. I would try about 45 minutes a zone, so over 6 hours for zones 9 to 1.
+Let the difficulty choose the speed, with a calm mode where the cult waits for your progress.
+
+Problems to solve
+
+Problem	My suggestion
+Destroyed zones take their species, camps and quests with them	They become shadow lands: dangerous, with corrupted species worth farming
+A weak player could be stuck when the destruction starts	The phoenix's trail gives strong rewards, to catch up
+Why would a kind or honorable rival destroy the world?	Each has its own reason: the Kind one wants to end suffering, the Mercenary is paid. Some could be convinced to leave the cult
+Betrayal between players can ruin a friend's 20 hours	Only one can hold the dragon's power, so betrayal has a reason; allow it only if everyone agreed at the start
+What happens if zone 1 falls?	A real bad ending, then a new cycle that keeps something
+
+The rivals who can change sides are my favorite part: your personalities and alliances already exist, and they would become the heart of the story.
+
+To test it cheaply: build only the great destruction first, on a save where the cult has just killed the dragon. If those hours are tense but not stressful, the rest is worth building.
+
+One question decides the tone: if zone 1 is destroyed, is the save lost for good, or does a new cycle begin? I would choose the new cycle.
+
+If zone 1 is lost a new cycle begins but this time you are from the culte of the light that wants to restore the past world (the world now is corrupted) by freeing the pure dragon (in zone 10) that will bring light to the world. The culte of the shadow starts from scratch like you and want to stop you (by killing the guardian of the pure dragon first and then killing the pure dragon) (because they won centuries ago and forgot their past power). Is this possible ?
+
+Yes, it's possible, and it's a strong idea: losing opens the second half of the story, and the cult's amnesia explains why everyone starts from zero again.
+
+It reuses a lot of what exists
+
+The game already restarts everything in a new cycle, rivals included.
+The island, zones, camps and builds stay the same. The corrupted world is mostly new colors, corrupted species and new texts.
+The race stays too, but reversed: before, both sides wanted to kill the dragon. Now you want to free it, and the cult wants to kill it.
+
+What is new to build
+
+The guardian of the pure dragon, and its fight
+The freeing itself: I would make it a ritual to defend against the cult, not one more boss to kill
+The light returning, zone by zone: the great destruction played backwards, so much of the same work serves twice
+The corrupted look of ten zones and their species, the largest part
+
+One point to clear up: the guardian. If the cult must kill it to reach the dragon, what do you do with it? I would let you choose:
+
+Protect it from the cult, and it helps you free the dragon.
+Defeat it yourself if the cult is too close: faster, but you do the ritual without its help.
+
+Two risks
+
+Players who win the first cycle would never see this story. Let them reach it too: after a victory, offer "What if the shadow had won?" as a new game.
+Repeating the same 24 hours could tire. The second cycle needs its own surprises: zones with other species, light powers for your builds, and ruins that tell what happened in your lost game, such as the place where your old shaman fell.
+
+And if the cult wins again? I would let the corrupted cycle start over, a little darker, until someone frees the dragon. That gives three endings:
+
+Ending	How
+The world saved	You stop the shadow in the first cycle
+The world restored	You free the pure dragon in the corrupted one
+The long night	The shadow wins again, and the cycle repeats
+
+The whole story is now big, so I would build it in this order: the race with the cult's story, the great destruction, then the corrupted world. Each part is already a complete game if you stop there.
+
+Do you want me to write all these ideas into a design document, so that nothing gets lost?
+
+One last thing : the guardian may be the phenix that was before an ally to stop the cult of the shadow and is now our biggest enemy : we can't perform the ritual while the dragon is not freed. The ritual is to wake up the pure dragon but we have to kill every disturbances around, like the dark phenix.
+
+Yes, and it's better than my version: the ally who could save the first world becomes the jailer of the second. It replaces my idea of choosing whether to protect the guardian: the dark phoenix must fall.
+
+Why it turned dark: in the lost world, the phoenix was the last power able to stop the cult. When zone 1 fell, the shadow took it and set it to guard the pure dragon. If the player had killed it for its power and still lost, it's even stronger: it rose from its ashes, corrupted, partly because of you.
+
+How the end would play, as I understand it
+
+Clear the disturbances. Corrupted creatures and shadow altars around zone 10 keep the dragon asleep.
+Kill the dark phoenix. The dragon is freed from its guard, but still sleeps.
+Perform the ritual to wake it, while the cult attacks to kill it in its sleep.
+The dragon wakes, and light returns zone by zone.
+
+The cult needs the phoenix dead too, since it stands between them and the dragon. That gives a tense choice: let them weaken it and strike at the right moment, or attack first and face them tired. If they kill it, you must hurry to protect the dragon. This also explains why they fight their own creature: they forgot they made it.
+
+Two things to take care of
+
+The phoenix is reborn. Today it already rises once per fight, at half health. The dark one could come back until its altars are destroyed, which makes step 1 matter.
+Players must know it before they fight it. In the first cycle, show the phoenix early, flying over the zones, even to those who win the race. Otherwise its fall means nothing to them.
+
+It could also end well: once the dragon wakes, its light purifies the phoenix, which flies again over the restored world. That would be a beautiful last image.
+
+So yes, it all holds together: the dragon and the phoenix swap roles between the two cycles. Shall I write the whole design into a document in the project, from the builds to this ending?
+
+Yes, write the whole design into a document, keep every details, we will make it clearer later.
+
+I wrote the whole design in FEATURE-RPG.md, in the project's main folder. Nothing in the game changed, and the file isn't committed or pushed.
+
+It covers:
+
+What makes the game an RPG already, and what is missing
+The four builds, the ladder problem, and how to keep each build enjoyable
+Multiplayer: the team, betrayal, and what makes it hard
+Both cycles of the story, from the cult of the shadow to the dark phoenix and the pure dragon
+The endings, the risks, and an order of work
+
+Your ideas are marked [user] and mine [idea], so you can see what you decided and what is only a suggestion. I counted the species again: the numbers I gave you were right.
+
+I also added a "To settle" list, with questions we haven't answered yet. These three matter most:
+
+How is the cult beaten for good? Today a rival comes back 10 seconds after its death.
+What does the dragon's power do in play? It's the prize of the whole race, so it must feel huge.
+What becomes of alliances with rivals in the first cycle, now that they are the cult?
+
+I would start with the first one, because the end of both cycles depends on it. How do you imagine the cult's final defeat?
+
+FEATURE-RPG.md
+The culte is beaten for good when you manage to kill them while having the power of the dragon or the power of the phenix in the first cycle. In the nextcycles they are beaten when the pure dragon is woke up, because the pure dragon hates what they did to the world and him.
+The dragon power gives god like powers to the shaman : he is able to make storms, lasers, meteorites fall on the world and kill the culte. The tiles are truly destroyed and then restored after a little while. This is important to give beautiful visuals.
+They are not allied with you, but you can interact with them as long as you didn't showed that you want to stop them : you can sell, buy, fight with them against species to farm. But as soon as you tried to attack them they remember and are hostile for a while. If you kill one of them once they are always hostile and now you want to stop them so no interactions anymore (only fight them)
+
+These answers settle the three big questions, and they fit together well. I added them to FEATURE-RPG.md, with your rules marked [user]. The file is still not committed.
+
+The final defeat is clear now: without a great power, the cult always comes back; with it, each death is final. I would show how many members are left, and give the last one its own scene. In the second cycle, the dragon's anger is a fine reward for the ritual.
+
+The dragon's power will be the most beautiful moment of the game, but a god against ordinary shamans wins too easily. The cult needs an answer, such as shadow shields to break or a last stand in zone 10. Destroying tiles and restoring them looks feasible, with one rule: never destroy gates, camps or quest places, and never leave anyone stuck in a crater.
+
+The relations are my favorite part, because they create a real choice: use the cult to grow, or strike early and lose everything it offers. Since the first kill can't be undone, the game should warn you before it.
+
+This changes two things in today's game:
+
+You could no longer ally with rivals. Easy mode is built on that, so it needs a new meaning. Your new alliance rules (#60, #62 and #63) would still serve the rivals among themselves, and players together.
+Rivals can attack you first today, such as the Traitor or the Honorable with its challenge. If you kill one while defending yourself, it would be unfair to lose all relations.
+
+For the second point, I suggest that only a fight you started makes them enemies for good. Do you agree, or should any kill count?
+
+FEATURE-RPG.md
+
+I agree, only a fight I started counts, thus a warning should show in red in the hud to tell the player that killing the member will be impossible to undone
+
+Both rules are now in FEATURE-RPG.md:
+
+Only a fight you started counts. Killing a member in self-defence leaves your relations open.
+A red warning in the HUD appears during a fight you started, for example: "Killing Mira can never be undone: the cult will be your enemy for good."
+
+I added three suggestions of mine:
+
+The warning stays for the whole fight and pulses when the member is nearly dead, because that's when you must decide.
+You must be able to stop in time. Turning off the attack order (R) calls your army back. Otherwise the warning would come too late to be useful.
+An accidental hit doesn't count as starting a fight, such as an arrow that strikes a member while you farm together.
+
+One case is still open: a member attacks you, then runs away, and you chase and kill it. Is that still self-defence? I would say yes while it's hostile to you. Once it has calmed down, attacking it again is a fight you started, and the red warning appears. That way the warning always tells you which case you're in: no red text, no lasting consequence.
+
+FEATURE-RPG.md
+
+Yes, chasing it while it's hostile is still self-defence
+
+It's in FEATURE-RPG.md: chasing a member that attacked you is self-defence for as long as it's hostile. Once it has calmed down, attacking it again is a fight you started, and the red warning appears.
+
+That settles how relations with the cult break. The rest of the "To settle" list can wait until you want to come back to it.
+
+FEATURE-RPG.md
+
+Make sure everything we discussed is in the .md file in a way or another, i want every details. Ten commit
+
+Everything we discussed is now in FEATURE-RPG.md, and it's committed on your phone branch (1b5f7a9). It isn't pushed. The commit holds only this file, and the project's automatic check passed.
+
+I went back through the conversation and added what was missing:
+
+Why a race and an RPG pull against each other, and why the race is worth keeping
+Why the players start as a team, and how big the multiplayer project is
+The phoenix's change from easter egg to real role
+The words of the red warning, and how it pulses near the end
+Why the cult fights the creature it made, and how its lost memory explains the new start
+Your decision that losing zone 1 starts a new cycle instead of losing the save
+The idea we dropped, protecting the guardian, so we remember why
+
+I also corrected one line: players slow the cult by breaking the alliances between its members, since you can't ally with them yourself.
+
+Your rules are marked [user] and my suggestions [idea]. The open questions are under "To settle", for when you want to make it clearer.
+
+The Game version handoff status works on the same branch, so it will find this extra commit there. It touches none of the game's files.
