@@ -165,25 +165,31 @@ final class AlliesTest {
         }
     }
 
-    @Check("a creature that falls to allies joins one of them only, now one, now the other")
-    void oneOfThemTamesIt() {
+    @Check("a creature that falls to allies joins the one whose side hurt it most, whoever struck last; only that one")
+    void whoHurtItMostTamesIt() {
         Unit ally = shamanOf(b);
         w.diplomacy.ally(b.team, ME, 1e6);
         AnimalType elite = AnimalType.elitesOf(0).get(0);
-        int mine = 0, theirs = 0;
-        for (int i = 0; i < 40; i++) {
+        for (int i = 0; i < 12; i++) {
             w.army.minions.clear();
             b.army.minions.clear();
             ally.hp = ally.maxHp;
             ally.setPosition(w.player.x + w.ts, w.player.y);
             placeC(false);
-            kill(elite, i % 2 == 0 ? w.player : ally, ally.x, ally.y);
-            int me = elites(w.army.minions, elite), it = elites(b.army.minions, elite);
-            same("copies of it", 1, me + it);
-            mine += me;
-            theirs += it;
+            boolean mine = i % 2 == 0, last = i % 4 < 2;
+            Unit v = new Unit(elite, Unit.TEAM_WILD, w.ts);
+            v.setPosition(ally.x, ally.y);
+            w.addUnit(v);
+            // Allies deal a share of their blows: far from the last of its health
+            w.damage(v, v.maxHp * 0.3, mine ? w.player : ally);
+            w.damage(v, v.maxHp * 0.1, mine ? ally : w.player);
+            isTrue("still stands", !v.dead);
+            w.damage(v, v.hp * 0.9, mine ? w.player : ally);
+            w.damage(v, 1e12, last ? w.player : ally);
+            app.steps(1);
+            same("the player's, mine " + mine + ", last blow " + last, mine ? 1 : 0, elites(w.army.minions, elite));
+            same("the ally's", mine ? 0 : 1, elites(b.army.minions, elite));
         }
-        isTrue("he tamed " + mine + ", his ally " + theirs, mine >= 4 && theirs >= 4);
     }
 
     private static int elites(List<Unit> creatures, AnimalType elite) {

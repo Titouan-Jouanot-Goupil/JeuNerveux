@@ -2,6 +2,7 @@ package com.example.app.game;
 
 import com.example.app.core.Action;
 import com.example.app.core.Gfx;
+import com.example.app.core.Marked;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
@@ -67,7 +68,7 @@ public final class ModeHud {
         }
         int y = Hud.belowPanel(self.w);
         if (!onMap && Shown.is("show.hud_quest", self.w)) {
-            y += drawQuest(self.quests(), g, y);
+            y += drawQuest(self.quests(), self.w, g, y);
         }
         if (!onMap && Shown.is("show.hud_gate_keys", self.w)) {
             y += drawGateKeys(self, g, y);
@@ -103,22 +104,31 @@ public final class ModeHud {
         return prompt;
     }
 
-    /** The quest followed and what to do now; the height it takes. */
-    private static int drawQuest(Quests quests, Gfx g, int y) {
+    /** The quest followed, what to do now, and which of how many it is; the height it takes. */
+    private static int drawQuest(Quests quests, World w, Gfx g, int y) {
         String quest = quests.followed();
         if (quest == null) {
             return 0;
         }
         int x = 10, width = 240, line = 16;
-        List<String> now = Ui.wrap(g, quests.now(quest), TextStyle.SMALL, width - 24);
-        int height = 26 + now.size() * line + 4;
+        List<String> open = quests.open();
+        List<Marked.Line> now = Marked.wrap(g, quests.now(quest), TextStyle.SMALL, width - 24);
+        int height = 30 + now.size() * line + (open.size() > 1 ? line : 0);
+        Rgb plain = quests.stage(quest) == Quests.Stage.READY ? Ui.GOLD : Ui.TEXT;
         Ui.panel(g, x, y, width, height);
         Ui.text(g, Ui.fit(g, Quests.name(quest), TextStyle.SMALL_BOLD, width - 24), x + 12, y + 19, TextStyle.SMALL_BOLD, Ui.GOLD);
         for (int i = 0; i < now.size(); i++) {
-            Ui.text(g, now.get(i), x + 12, y + 35 + i * line, TextStyle.SMALL, quests.stage(quest) == Quests.Stage.READY ? Ui.GOLD : Ui.TEXT);
+            Marked.draw(g, now.get(i), x + 12, y + 35 + i * line, TextStyle.SMALL, plain, HIGHLIGHT);
+        }
+        if (open.size() > 1) {
+            String which = "Quest " + (open.indexOf(quest) + 1) + "/" + open.size() + "  [" + w.host.input.name(Action.NEXT_QUEST) + "] next";
+            Ui.text(g, which, x + 12, y + 35 + now.size() * line, TextStyle.SMALL, Ui.MUTED);
         }
         return height + 6;
     }
+
+    /** The important words under a quest's name, which is gold itself. */
+    private static final Rgb HIGHLIGHT = Rgb.of(150, 235, 160);
 
     private static final int KEY_ROW = 22;
     /** The side gates' colour on the maps. */

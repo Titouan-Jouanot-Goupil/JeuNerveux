@@ -22,6 +22,8 @@ public class WildPack {
      */
     boolean closedIn, gaveUp;
     double nearTime;
+    /** World time when one of it last hurt the player's side. */
+    double struckAt = Double.NEGATIVE_INFINITY;
     public boolean returning;
     public double leash;
     public int zone = -1;

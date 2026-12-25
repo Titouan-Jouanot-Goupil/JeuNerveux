@@ -12,7 +12,7 @@ import static com.example.app.paint.Shapes.oval;
 import static com.example.app.paint.Shapes.poly;
 import static com.example.app.paint.Shapes.tube;
 
-/** What stands in the village: two houses, the forge and its anvil, a straw fighter to train on, a pen for small creatures. */
+/** What stands in the village: two houses, the forge and its anvil, a straw fighter to train on, a pen for small creatures, the guards' lodge, a well, a garden, and the pieces of the fence. */
 public final class Homestead {
 
     private static final int PLASTER = 0xD8C8A4, BEAM = 0x6A4428, PLANK = 0x9A6A40, STONE = 0x868A92, STRAW = 0xD8B460, LIT = 0xFFC860, ROPE = 0x5A3A22;
@@ -32,6 +32,13 @@ public final class Homestead {
             case "forge" -> h.forge();
             case "dummy" -> h.dummy();
             case "pen" -> h.pen();
+            case "lodge" -> h.house(0x46648C, 0xE8C050);
+            case "well" -> h.well();
+            case "garden" -> h.garden();
+            case "post" -> h.p.part(tube(0.5, 0.12, 0.070, 0.5, 0.95, 0.078), Skin.of(BEAM).grain(Grain.BARK).round(0.03));
+            case "rail" -> h.rails();
+            case "rail_down" -> h.railsDown();
+            case "gatepost" -> h.gatepost();
             default -> throw new IllegalArgumentException("no picture of " + what);
         }
         return h.p.image();
@@ -149,6 +156,79 @@ public final class Homestead {
         for (int i = 0; i < 6; i++) {
             p.square(0.62 + i * 0.028, 0.708, i % 2 == 0 ? 0x7FB04A : 0x9CCB5A);
         }
+    }
+
+    // ---------------------------------------------------------------- the well and the garden
+
+    /** A ring of stones, a bucket on its rope under a small roof. */
+    private void well() {
+        p.fresh();
+        for (double x : new double[]{0.24, 0.76}) {
+            p.part(tube(x, 0.30, 0.026, x, 0.78, 0.028), Skin.of(BEAM).grain(Grain.BARK).round(0.03));
+        }
+        p.flat(oval(0.50, 0.695, 0.300, 0.085), 0x16202E);
+        p.mark(tube(0.50, 0.33, 0.6 / p.n, 0.50, 0.56, 0.6 / p.n), Tones.of(STRAW));
+        p.part(poly(0.425, 0.53, 0.575, 0.53, 0.555, 0.655, 0.445, 0.655), Skin.of(PLANK).grain(Grain.BARK).round(0.03));
+        p.fresh();
+        p.part(blob(0.17, 0.72, 0.26, 0.765, 0.50, 0.785, 0.74, 0.765, 0.83, 0.72, 0.825, 0.90, 0.72, 0.960, 0.50, 0.975, 0.28, 0.960, 0.175, 0.90), Skin.of(STONE).grain(Grain.GRIT).round(0.06));
+        for (int r = 0; r < 3; r++) {
+            for (int i = 0; i < 5; i++) {
+                double x = 0.215 + i * 0.125 + r % 2 * 0.05, y = 0.815 + r * 0.055;
+                if (x < 0.76) {
+                    p.mark(tube(x, y, 0.5 / p.n, x + 0.06, y, 0.5 / p.n), Tones.of(STONE), -1.5);
+                }
+            }
+        }
+        p.fresh();
+        p.part(poly(0.10, 0.345, 0.29, 0.115, 0.71, 0.115, 0.90, 0.345), Skin.of(0xB4503A).round(0.04));
+        for (double x = 0.22; x < 0.80; x += 0.115) {
+            p.mark(tube(0.5 + (x - 0.5) * 0.65, 0.125, 0.5 / p.n, x, 0.335, 0.5 / p.n), Tones.of(0xB4503A), -2);
+        }
+    }
+
+    /** Three beds of dark soil, cabbages in two of them, flowers in the last one. */
+    private void garden() {
+        for (int bed = 0; bed < 3; bed++) {
+            double y = 0.565 + bed * 0.165;
+            p.fresh();
+            p.part(blob(0.05, y, 0.12, y - 0.045, 0.88, y - 0.045, 0.95, y, 0.90, y + 0.055, 0.10, y + 0.055), Skin.of(0x5C3E28).grain(Grain.GRIT).round(0.03));
+            for (int i = 0; i < 7; i++) {
+                double x = 0.14 + i * 0.120, up = y - 0.030;
+                if (bed < 2) {
+                    p.part(oval(x, up, 0.046, 0.040), Skin.of(i % 2 == 0 ? 0x6FA84C : 0x86BC5C).round(0.04));
+                    p.square(x, up - 0.008, 0xCDE6A0);
+                } else {
+                    p.part(tube(x, up + 0.030, 0.010, x, up - 0.020, 0.010), Skin.of(0x4E8A3C).round(0.01));
+                    p.part(oval(x, up - 0.030, 0.030, 0.028), Skin.of(new int[]{0xE86A7C, 0xF4E070, 0xB08CE8}[i % 3]).round(0.03));
+                }
+            }
+        }
+    }
+
+    // ---------------------------------------------------------------- the fence of the village
+
+    /** From one post to the next. */
+    private void rails() {
+        for (double y : new double[]{0.500, 0.760}) {
+            p.part(tube(-0.04, y, 0.044, 0.5, y + 0.010, 0.040, 1.04, y, 0.044), Skin.of(PLANK).grain(Grain.BARK).round(0.02));
+        }
+    }
+
+    /** The same seen from its end: from the post behind to the one before it. */
+    private void railsDown() {
+        p.part(tube(0.5, 0.20, 0.026, 0.5, 0.86, 0.028), Skin.of(PLANK).lift(-1).round(0.02));
+        p.part(tube(0.5, 0.02, 0.030, 0.5, 0.70, 0.032), Skin.of(PLANK).grain(Grain.BARK).round(0.02));
+    }
+
+    /** Taller than the others, a lantern on it. */
+    private void gatepost() {
+        p.part(tube(0.5, 0.30, 0.062, 0.5, 0.96, 0.070), Skin.of(BEAM).grain(Grain.BARK).round(0.03));
+        p.mark(tube(0.43, 0.50, 0.018, 0.57, 0.50, 0.018), Tones.of(ROPE));
+        p.fresh();
+        p.part(poly(0.435, 0.150, 0.565, 0.150, 0.585, 0.300, 0.415, 0.300), Skin.of(LIT).round(0.03).lift(1));
+        p.part(poly(0.400, 0.160, 0.500, 0.060, 0.600, 0.160), Skin.of(0x4A4E58).round(0.02));
+        p.part(tube(0.415, 0.305, 0.018, 0.585, 0.305, 0.018), Skin.of(0x4A4E58).round(0.02));
+        p.glow(0.5, 0.225, 0.13, LIT);
     }
 
     private void rail(double foot, double from, double to, double high) {

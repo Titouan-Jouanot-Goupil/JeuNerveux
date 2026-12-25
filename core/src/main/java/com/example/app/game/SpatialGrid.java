@@ -232,7 +232,7 @@ public final class SpatialGrid {
                 for (int i = wn.head[r * wn.cols + c]; i != -1; i = units[i].gridNext) {
                     Unit o = units[i];
                     // isPlayer: any shaman (type == null), a rival's too
-                    if (o == u || o.dead || (u.isPlayer && !o.isPlayer && (friends & 1 << o.team) != 0)) {
+                    if (o == u || o.dead || o.isVillager() || (u.isPlayer && !o.isPlayer && (friends & 1 << o.team) != 0)) {
                         continue;
                     }
                     double minDist = (u.radius + o.radius) * 0.8;

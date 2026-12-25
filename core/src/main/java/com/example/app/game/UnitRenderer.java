@@ -168,7 +168,7 @@ public final class UnitRenderer {
         int sy = self.viewY - (int) (dpx * 0.95) - 8;
         g2.setColor(BAR_BACK);
         g2.fillRect(sx - 1, sy - 1, w + 2, h + 2);
-        g2.setColor(self.sideColor != null ? self.sideColor : self.team == Unit.TEAM_PLAYER ? (self.hero ? HERO_RING : BAR_ALLY)
+        g2.setColor(self.sideColor != null ? self.sideColor : self.team == Unit.TEAM_PLAYER || self.isVillager() ? (self.hero ? HERO_RING : BAR_ALLY)
                 : (self.elite ? Palette.ELITE : BAR_ENEMY));
         g2.fillRect(sx, sy, (int) (w * self.hpRatio()), h);
     }

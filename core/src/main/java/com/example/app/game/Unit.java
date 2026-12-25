@@ -3,6 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Rgb;
 import com.example.app.core.Steps;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.game.bots.Diplomacy;
 
 /**
  * A creature of the world: the shaman (type == null) or an animal.
@@ -14,6 +15,8 @@ public class Unit {
     public static final int TEAM_WILD = 1;
     /** Bot shamans use teams FIRST_BOT_TEAM, FIRST_BOT_TEAM + 1,... */
     public static final int FIRST_BOT_TEAM = 2;
+    /** Those of the village, and those who stand alone outside it, whom the wild leaves in peace ({@link Resident}). */
+    public static final int TEAM_VILLAGE = Diplomacy.TEAMS, TEAM_APART = TEAM_VILLAGE + 1;
     /** Bot shaman owning this unit (its shaman, army and heroes), or null. */
     public BotShaman bot;
     /** Colour of a bot side (feet ring, health bar), or null. */
@@ -21,7 +24,7 @@ public class Unit {
 
     private static int nextId = 0;
 
-    public final int id = nextId++;
+    public final int id;
     public final AnimalType type;
     public final boolean isPlayer;
     public int team;
@@ -67,6 +70,10 @@ public class Unit {
     public boolean hasGoal;
     public double wanderTimer;
     public Unit killer;
+    /** Of a wild creature: the health each side took from it, by team; null while none did. */
+    private double[] takenBy;
+    /** Of a wild creature without a pack: the last time it hurt the player's side (world time). */
+    private double struckAt = Double.NEGATIVE_INFINITY;
 
     // BUFFS
     public double buffDmgMul = 1, buffSpeedMul = 1, buffTimer;
@@ -99,7 +106,30 @@ public class Unit {
     public boolean active = true;   // inside the simulated window around the player
     double sepX, sepY;
 
+    /** Somebody of the village: neither an animal of the wild nor a shaman, and it stands where it is. */
+    static Unit villager(double sizeTiles, boolean inside, int tileSize) {
+        Unit u = new Unit(inside ? TEAM_VILLAGE : TEAM_APART);
+        u.setSize(sizeTiles, tileSize);
+        return u;
+    }
+
+    private Unit(int team) {
+        id = -1;
+        type = null;
+        isPlayer = false;
+        this.team = team;
+        kind = Behaviors.kindOf(null);
+        flying = false;
+        steps = new Steps(0);
+    }
+
+    /** One of the village, or one who stands alone. */
+    public boolean isVillager() {
+        return team >= TEAM_VILLAGE;
+    }
+
     public Unit(AnimalType type, int team, int tileSize) {
+        id = nextId++;
         this.type = type;
         this.isPlayer = type == null;
         this.team = team;
@@ -125,6 +155,38 @@ public class Unit {
         animTime = Math.random() * 10;
         steps = new Steps(animTime);
         atkTimer = Math.random() * 0.5;
+    }
+
+    /** That side took this much health from it. */
+    void hurtBy(int side, double health) {
+        if (takenBy == null) {
+            takenBy = new double[Diplomacy.TEAMS];
+        }
+        takenBy[side] += health;
+    }
+
+    /** The health that side took from it. */
+    public double takenBy(int side) {
+        return takenBy == null ? 0 : takenBy[side];
+    }
+
+    /** A shaman's side took some of its health. */
+    boolean isFought() {
+        return takenBy != null;
+    }
+
+    /** It hurt the player's side, at that world time: its whole pack is at it. */
+    void strikesPlayer(double now) {
+        if (pack != null) {
+            pack.struckAt = now;
+        } else {
+            struckAt = now;
+        }
+    }
+
+    /** The last time it or one of its pack hurt the player's side. */
+    double struckAt() {
+        return pack != null ? pack.struckAt : struckAt;
     }
 
     /** Drawing scale: species strong for the zone the shaman is in look bigger (set by the world each frame). */

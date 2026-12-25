@@ -30,8 +30,8 @@ final class Teller {
         holes = Map.of(
                 "stranger", () -> mode.quests().stranger.name(), "stranger_says", () -> mode.quests().stranger.says(),
                 "staff", () -> worn(Equipment.Kind.STAFF), "armor", () -> worn(Equipment.Kind.ARMOR),
-                "raise:staff", () -> price(deeds.raisePrice(Equipment.Kind.STAFF)),
-                "raise:armor", () -> price(deeds.raisePrice(Equipment.Kind.ARMOR)),
+                "raise:staff", () -> level(Equipment.Kind.STAFF),
+                "raise:armor", () -> level(Equipment.Kind.ARMOR),
                 "make:staff", () -> made(Equipment.Kind.STAFF), "make:armor", () -> made(Equipment.Kind.ARMOR),
                 "riddle", () -> mode.quests().riddle.did());
     }
@@ -85,6 +85,9 @@ final class Teller {
         if (hole.startsWith("boss:")) {
             return AnimalType.bossOfZone(Integer.parseInt(hole.substring(5)) - 1).displayName;
         }
+        if (hole.startsWith("count:")) {
+            return mode.quests().counted(hole.substring(6));
+        }
         return holes.containsKey(hole) ? holes.get(hole).get() : written;
     }
 
@@ -93,12 +96,14 @@ final class Teller {
         return e.has(k) ? Equipment.name(k, e.zone(k)) + ", level " + e.level(k) : "none";
     }
 
-    private static String price(int gold) {
-        return gold < 0 ? "as good as it gets" : gold + " gold";
+    /** What a level more of it costs. */
+    private String level(Equipment.Kind k) {
+        int gold = deeds.raisePrice(k);
+        return !save.equipment.has(k) ? "once you have one" : gold < 0 ? "as good as it gets" : gold + " gold";
     }
 
     private String made(Equipment.Kind k) {
         int z = deeds.smithZone(k);
-        return z < 0 ? "nothing better from me" : Equipment.name(k, z) + ", " + price(deeds.asked(Equipment.buyPrice(z)));
+        return z < 0 ? "nothing better from me" : Equipment.name(k, z) + ", " + deeds.asked(Equipment.buyPrice(z)) + " gold";
     }
 }

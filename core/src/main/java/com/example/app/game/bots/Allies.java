@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * What allied shamans share: while they are in the same zone, all a kill of one brings is divided by their number, itself counted.
  * With one ally each gets half of its experience, essence and gold and half a kill for its hero; the creature itself can only join
- * one of them, drawn by lot. Not from one zone to another: the kills of an ally three zones ahead would carry a beginner past all
+ * one of them, the one whose side hurt it most. Not from one zone to another: the kills of an ally three zones ahead would carry a beginner past all
  * there is between.
  * <p>
  * And each keeps only a share of its power while they are together ({@link #powerKept}): their total is always under the sum, and little
@@ -91,7 +91,7 @@ public final class Allies {
     /** That share as a factor of what its side deals, and of the health it opposes to what it takes. */
     public double strength(int team) {
         workOutPowers();
-        return strength[team];
+        return team < strength.length ? strength[team] : 1;
     }
 
     /** The share of its power that side would keep beside this other one too. */
@@ -103,15 +103,19 @@ public final class Allies {
         return share(group);
     }
 
-    /** One of them by lot: the creature that fell is its to tame. */
-    private static int tamerOf(List<Integer> group) {
-        return group.get(group.size() == 1 ? 0 : (int) (Math.random() * group.size()));
+    /** The one of them whose side hurt it most, the killer among equals: the creature that fell is its to tame. */
+    private static int tamerOf(List<Integer> group, Unit v) {
+        int tamer = group.get(0);
+        for (int team : group) {
+            tamer = v.takenBy(team) > v.takenBy(tamer) ? team : tamer;
+        }
+        return tamer;
     }
 
     /** The wild creature v fell to that side: each of its group gets its share. */
     public void onKill(int killer, Unit v) {
         List<Integer> group = group(killer);
-        int tamer = tamerOf(group);
+        int tamer = tamerOf(group, v);
         for (int team : group) {
             give(team, v, 1.0 / group.size(), team == tamer);
         }
@@ -125,16 +129,15 @@ public final class Allies {
         }
     }
 
-    /** The same for a creature a far rival killed on paper. */
+    /** The same for a creature a far rival killed on paper: alone, so it is that one's to tame. */
     void onPaperKill(BotShaman killer, AnimalType t) {
         List<Integer> group = group(killer.team);
         double share = 1.0 / group.size();
-        int tamer = tamerOf(group);
-        killer.onPaperKill(t, share, killer.team == tamer);
+        killer.onPaperKill(t, share, true);
         for (int team : group.subList(1, group.size())) {
             Unit v = new Unit(t, Unit.TEAM_WILD, w.ts);
             v.setPosition(killer.x, killer.y);
-            give(team, v, share, team == tamer);
+            give(team, v, share, false);
         }
     }
 }

@@ -2,20 +2,25 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.core.DevMode;
+import com.example.app.core.Keys;
 import com.example.app.core.Text;
 import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Hud;
+import com.example.app.game.Person;
 import com.example.app.game.Phoenix;
 import com.example.app.game.Pickup;
 import com.example.app.game.SaveData;
 import com.example.app.game.ShamanClass;
 import com.example.app.game.Unit;
+import com.example.app.game.Village;
+import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
@@ -133,6 +138,80 @@ final class FightRulesTest {
         app.steps(20);
         isTrue("the rival still stands", !rival.dead);
         isTrue("the order taken back, it lets go", m.target != rival);
+    }
+
+    private Unit wild(AnimalType type, double tilesAway) {
+        WildPack pack = w.spawnPack(type, w.player.x + tilesAway * w.ts, w.player.y, 1, 12);
+        app.steps(1);
+        Unit u = pack.members.get(0);
+        u.setPosition(w.player.x + tilesAway * w.ts, w.player.y);
+        u.baseMaxHp = u.maxHp = u.hp = 1e15;
+        u.speed = 0;
+        return u;
+    }
+
+    @Check("told to, the player's side leaves the wild alone; those that hurt it are fought, with their pack, until they stop")
+    void wildLeftAlone() {
+        app.villageAway();
+        for (WildPack p : new ArrayList<>(w.packs)) {
+            w.removePack(p);
+        }
+        app.press(Keys.VK_G);
+        isTrue("told", w.spareWild);
+        Unit m = minion(AnimalType.BEAR), shooter = minion(AnimalType.byId("squirrel"));
+        m.baseMaxHp = m.maxHp = m.hp = shooter.baseMaxHp = shooter.maxHp = shooter.hp = 1e12;
+        Unit calm = wild(AnimalType.byId("rabbit"), 1.5), other = wild(AnimalType.byId("mole"), -1.5);
+        other.dmg = calm.dmg = 0;
+        double hp = calm.hp, otherHp = other.hp;
+        app.steps(180);
+        near("the one that grazes is not touched", hp, calm.hp, 1);
+        near("nor is the one beside it", otherHp, other.hp, 1);
+        w.damage(m, 1, other);
+        isTrue("the one that hurt us is fought", isHurt(other, 120));
+        near("the other one still not", hp, calm.hp, 1);
+        w.damage(other, 1e18, null);
+        app.press(Keys.VK_G);
+        calm.atkTimer = 1e9;
+        isTrue("told to attack again, it does", !w.spareWild && isHurt(calm, 120));
+        same("the bear too", calm, m.target);
+        app.press(Keys.VK_G);
+        app.steps(600);
+        isTrue("called off in the middle of a fight, it lets go", !calm.dead && !isHurt(calm, 120));
+    }
+
+    /** Something hurts it in that many steps, though it heals in between. */
+    private boolean isHurt(Unit u, int steps) {
+        for (int i = 0; i < steps; i++) {
+            double hp = u.hp;
+            app.steps(1);
+            if (u.hp < hp) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Check("the creatures of a rival leave the village in peace but while he is at war with the player; then its guards shoot at them")
+    void rivalsAndTheVillage() {
+        Village village = ((AdventureMode) w.mode).village();
+        Village.Villager elder = village.of(Person.ELDER);
+        BotShaman b = w.bots.get(0);
+        Unit bear = add(AnimalType.BEAR, b.team, elder.x() + w.ts, elder.y());
+        bear.bot = b;
+        bear.dmg = 1e6;
+        b.unit.maxHp = b.unit.hp = bear.maxHp = bear.hp = 1e12;
+        double[] hp = new double[2];
+        for (int war = 0; war < 2; war++) {
+            for (int i = 0; i < 180; i++) {
+                b.unit.setPosition(elder.x() + 2 * w.ts, elder.y() + w.ts);
+                w.player.hp = w.player.maxHp;
+                app.steps(1);
+            }
+            hp[war] = elder.body.hp / elder.body.maxHp;
+            w.diplomacy.onAttack(b.team, Unit.TEAM_PLAYER);
+        }
+        near("in peace", 1, hp[0], 1e-9);
+        isTrue("at war", hp[1] < 0.99);
     }
 
     @Check("the player's order reaches the rivals twelve tiles around, no further")

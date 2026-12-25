@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Marked;
 import com.example.app.core.Palette;
 
 import java.util.ArrayList;
@@ -90,13 +91,20 @@ public final class Quests {
     public Stage stage(String quest) {
         QuestLog.State s = log.state(quest);
         if (s == null) {
-            return teller.hold(conditions(text(quest, "after"))) ? Stage.NEW : Stage.HIDDEN;
+            return quest.equals(nextOf(from(quest))) ? Stage.NEW : Stage.HIDDEN;
         }
         if (s != QuestLog.State.OPEN) {
             return s == QuestLog.State.DONE ? Stage.DONE : Stage.LOST;
         }
         Count c = count(quest);
         return c.done >= c.wanted ? Stage.READY : Stage.OPEN;
+    }
+
+    /** One quest at a time from each: the first of theirs that can be had, none while another one goes on (null). */
+    private String nextOf(Person giver) {
+        List<String> theirs = all().stream().filter(q -> from(q) == giver && log.state(q) != QuestLog.State.DONE && log.state(q) != QuestLog.State.LOST).toList();
+        boolean busy = theirs.stream().anyMatch(q -> log.state(q) == QuestLog.State.OPEN);
+        return busy ? null : theirs.stream().filter(q -> teller.hold(conditions(text(q, "after")))).findFirst().orElse(null);
     }
 
     private static List<String> conditions(String after) {
@@ -121,7 +129,7 @@ public final class Quests {
 
     /** The accepted ones: those that go on first, then those that are over. */
     public List<String> known() {
-        List<String> known = new ArrayList<>(log.accepted().stream().filter(q -> log.state(q) == QuestLog.State.OPEN).toList());
+        List<String> known = new ArrayList<>(open());
         log.accepted().stream().filter(q -> log.state(q) != QuestLog.State.OPEN).forEach(known::add);
         return known;
     }
@@ -133,9 +141,20 @@ public final class Quests {
     /** What to do now, or how it ended. */
     public String now(String quest) {
         Stage s = stage(quest);
-        Count c = count(quest);
-        String told = s == Stage.OPEN ? "now" : s == Stage.READY ? "ready" : s == Stage.LOST ? "lost" : "done";
-        return teller.fill(text(quest, told).replace("{done}", String.valueOf(Math.min(c.done, c.wanted))).replace("{wanted}", String.valueOf(c.wanted)));
+        return filled(quest, s == Stage.OPEN ? "now" : s == Stage.READY ? "ready" : s == Stage.LOST ? "lost" : "done");
+    }
+
+    private String filled(String quest, String what) {
+        return teller.fill(filled(text(quest, what), count(quest)));
+    }
+
+    private static String filled(String text, Count c) {
+        return text.replace("{done}", String.valueOf(Math.min(c.done, c.wanted))).replace("{wanted}", String.valueOf(c.wanted));
+    }
+
+    /** How far it is: "2 of 3". */
+    String counted(String quest) {
+        return filled("{done} of {wanted}", count(quest));
     }
 
     /** What was found out on the way. */
@@ -178,7 +197,7 @@ public final class Quests {
     /** The one followed is over: another that goes on is followed, if there is one. */
     private void next(String over) {
         if (log.followed().equals(over)) {
-            log.follow(log.accepted().stream().filter(q -> log.state(q) == QuestLog.State.OPEN).findFirst().orElse(""));
+            log.follow(open().stream().findFirst().orElse(""));
         }
     }
 
@@ -191,6 +210,20 @@ public final class Quests {
     public void follow(String quest) {
         log.follow(quest.equals(log.followed()) ? "" : quest);
         save.saveSoon();
+    }
+
+    /** Those that go on, in the order they were accepted. */
+    public List<String> open() {
+        return log.accepted().stream().filter(q -> log.state(q) == QuestLog.State.OPEN).toList();
+    }
+
+    /** Follows the next one that goes on, the first again after the last. */
+    public void followNext() {
+        List<String> open = open();
+        if (!open.isEmpty()) {
+            log.follow(open.get((open.indexOf(log.followed()) + 1) % open.size()));
+            save.saveSoon();
+        }
     }
 
     /** That one is remembered from now on; true the first time. */
@@ -210,7 +243,7 @@ public final class Quests {
             boolean ready = stage(q) == Stage.READY;
             if (ready && !toldReady.contains(q)) {
                 toldReady.add(q);
-                mode.bannerAfter(name(q), now(q), 4);
+                mode.bannerAfter(name(q), Marked.plain(now(q)), 4);
                 w.effects.ring(w.player.x, w.player.y, 6, w.ts * 2, Palette.GOLD, 0.6);
             } else if (!ready) {
                 toldReady.remove(q);

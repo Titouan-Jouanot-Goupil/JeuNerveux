@@ -267,30 +267,46 @@ Called out with a key (X), for a few seconds, then it recharges (`Power`, `Power
 Around the first camp hut, where no pack comes (`Village`, `Person`, `Building`). Talks are in `story.properties` (`Talk`, `Teller`).
 
 - **T** talks to the nearest: a rival within 5 tiles, one of the village within 2.8. The game waits.
+- **One story at a time**: a talk is told page by page, with three answers at most. Who has given you a quest speaks of what is left of it, and gives the next one once it is over.
 - **The Smith** makes the staff or armor of zone 1, and of zone 2 once it was seen, for the merchants' price, and adds levels to any for the camp hut's price.
 - **The Trainer's fight** (`Trial`): 5 Moles against 5 for a Warrior, 6 Squirrels (trained to level 5) against 6 Moles for a Hunter, with the class's first power, and a zone 1 staff of level 5 for who has none.
   The foes come after 2.5 s. It ends when they are beaten, when the shaman would fall, 14 tiles away from the Trainer, or when anybody else strikes. It brings nothing, and costs nothing.
 
+### Fence, guards and people
+
+- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Barrier`). Shamans and the wild on the ground go round it, through the gates; what a shaman tamed leaps over it, and one sees, shoots and flies over it.
+- **Four guards** (`Watch`), two at each gate, shoot any wild one inside the fence or within 1.5 tiles of it, 8.5 tiles far. What they kill brings nothing to anybody, and they never strike the last blow on a creature a shaman fights.
+- **Everybody can be brought down** (`Resident`), measured by the strongest ordinary species of the zone, the Mole in zone 1:
+
+  | Who | Health | Blows | Brought down by |
+  |---|---|---|---|
+  | Guard | 25 Moles' | As hard and as often as a Mole | 15 to 20 Moles at once; 12 are not enough |
+  | The four people | 600 Moles' | None | No crowd of the zone (80 Moles take 6%); a boss or a strong army |
+
+- Whoever falls is back in the morning, at 7:00. Quests wait meanwhile. After the game was closed everybody stands again.
+- **Your army leaves the village in peace** unless you order otherwise with **K**, within 12 tiles. The guards then shoot at your side, up to 20 s after its last blow, and nobody talks. The order ends 25 tiles away, or when you fall.
+- The wild may attack the village, and so may a rival at war with you.
+
 ### Quests
 
-Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall and in the next cycle. J opens the journal.
+Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall and in the next cycle. J opens the journal, V follows the next quest.
 
 | Quest | From | Asks | Brings |
 |---|---|---|---|
 | Three friends | Elder | 3 tamed creatures with you | 100 gold, 40 essence |
 | Three nights | Elder, after Three friends | Beat the elite that frightens the village, another in another save | A level of staff or armor, 60 essence |
-| The Trainer's fights | Trainer | Win one fight of each class | Staff, armor (a level more, or zone 1's piece for who has none) or 200 gold |
+| Brannoc's fights | Trainer | Win one fight of each class | Staff, armor (a level more, or zone 1's piece for who has none) or 200 gold |
 | A real beast | Trainer, after his fights | The Hive Mother with you | Give her: a level of the staff. Keep her: 50 essence |
 | Button | Keeper, from the second talk | Find the rabbit, about 24 tiles from the village, and walk it home | A Taming Bell, 30 essence |
 | Boots in the mud | Elder, after Three friends and the Rat King | Follow the prints from the first gate, 80 to 105 tiles, to a fire off the road | Say nothing: 40 essence. Warn her: a level of staff or armor, 60 essence |
-| What the cult hopes | The stranger, by the fire; not on Abomination | An answer | Help: a level of the staff and of the armor, 250 gold. Refuse: 40 essence |
+| The cult's hopes | The stranger, by the fire; not on Abomination | An answer | Help: a level of the staff and of the armor, 250 gold. Refuse: 40 essence |
 | An ambush | Abomination only, instead of the offer | Beat the rival who waited for you, there or anywhere | A level of staff or armor, 250 gold, 60 essence |
 
 - **Only Three nights can be lost:** to a rival, not an ally, who beats that elite more than 12 minutes of play after you accepted it (`quest.riddle.minutes`).
 - What an elite leaves is seen within 9 tiles of its altar. A win from before the quest does not count: the elite comes back after 5 minutes.
 - **The price of helping the stranger**, 10 minutes of play later (`quest.offer.minutes`): every rival who is no ally gains a level, and the Smith asks 25% more, unless you told the Elder before.
 - The stranger is the rival farthest from the fire who is no ally, settled when you come within 18 tiles; on Abomination, the one whose level is nearest to yours.
-- The rabbit sees you within 3 tiles, stays 1.4 tiles behind, and cannot be hurt.
+- The rabbit sees you within 3 tiles, stays 1.4 tiles behind. The wild leaves it in peace; brought down by your army, on order, it waits again where it hid the next morning.
 
 ## Army
 
@@ -518,7 +534,7 @@ By personality:
 
 **Allies divide every kill** (`Allies`): while n allied shamans, you or rivals, are in the same zone, each gets 1/n of what a kill of one of
 them brings: experience, essence, gold, potions, and 1/n of a kill for its hero (kept as a part, shown as a whole number). The creature can
-only join one of them, drawn by lot: elites, mini bosses and bosses for sure, others at that one's chance. A gate's key is divided
+only join one of them, the one whose side hurt it most: elites, mini bosses and bosses for sure, others at that one's chance. A gate's key is divided
 too. A boss or mini boss your ally beats is beaten for you as well, wherever you are in the zone, before any rival; it is then gone from the island,
 and an ally far from you leaves you the one that stands there. A hired Mercenary is an ally too. In two zones they share nothing.
 

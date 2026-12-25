@@ -5,8 +5,10 @@ import com.example.app.core.UiFile;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
 import com.example.app.music.Track;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.Achievements;
 import com.example.app.game.SaveData;
+import com.example.app.game.Village;
 import com.example.app.game.World;
 import com.example.app.screen.App;
 import com.example.app.screen.PlayScreen;
@@ -94,6 +96,15 @@ final class HeadlessApp extends App {
         keyH.inject(key, true);
         steps(1);
         keyH.inject(key, false);
+        steps(1);
+    }
+
+    /** Nobody of the village takes part in a fight that a test sets up there, where no pack comes to disturb it. */
+    void villageAway() {
+        Village village = ((AdventureMode) world().mode).village();
+        village.people.clear();
+        village.places.clear();
+        tileM.setBarrier(null);
         steps(1);
     }
 

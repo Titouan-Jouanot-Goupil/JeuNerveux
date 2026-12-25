@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.core.Marked;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -12,8 +14,8 @@ import java.util.regex.Pattern;
  */
 public final class Talk {
 
-    /** No more answers than that to one thing said. */
-    public static final int ANSWERS = 5;
+    /** No more answers than that to one thing said: one story at a time, few choices. */
+    public static final int ANSWERS = 3;
     /** [conditions] the answer > what is said next {what it does}: only the answer and the > are needed. */
     private static final Pattern LINE = Pattern.compile("(?:\\[([^\\]]*)\\]\\s*)?([^>]*?)\\s*>\\s*(\\w*)\\s*(?:\\{([^}]*)\\})?");
 
@@ -39,6 +41,8 @@ public final class Talk {
     private final Teller teller;
     private String at;
     private String says;
+    /** Which page of it is read, from 0. */
+    private int page;
     private List<Answer> answers;
 
     Talk(Person who, Teller teller) {
@@ -64,18 +68,28 @@ public final class Talk {
 
     private void say(String said) {
         at = said;
+        page = 0;
         says = teller.fill(Story.text(key(at)));
         answers = new ArrayList<>();
-        for (int i = 1; i <= 9 && answers.size() < ANSWERS; i++) {
+        for (int i = 1; i <= 9; i++) {
             Line line = Story.has(key(at + "." + i)) ? Line.read(Story.text(key(at + "." + i))) : null;
             if (line != null && teller.hold(line.conditions)) {
-                answers.add(new Answer(teller.fill(line.text), line.does.stream().allMatch(teller.deeds::may), line));
+                answers.add(new Answer(Marked.plain(teller.fill(line.text)), line.does.stream().allMatch(teller.deeds::may), line));
             }
         }
     }
 
+    /** What is said, its important words between stars ({@link Marked}). */
     public String says() {
         return says;
+    }
+
+    public int page() {
+        return page;
+    }
+
+    public void turnPage() {
+        page++;
     }
 
     public List<Answer> answers() {

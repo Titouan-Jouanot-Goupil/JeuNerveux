@@ -85,7 +85,7 @@ public final class WorldRenderer {
      * Where who walks shows, `at` being its place in the view to the fraction of a pixel: where it showed before until it is a whole
      * pixel away. The view goes along with the shaman: rounded at each picture, the army around them would shake between two pixels.
      */
-    private static int beside(double at, int before) {
+    static int beside(double at, int before) {
         return Math.abs(at - before) < 1 ? before : (int) Math.round(at);
     }
 
@@ -109,7 +109,9 @@ public final class WorldRenderer {
             GameModeRenderer.drawPeople(self.mode, g2, camX, camY, drawn, u.y);
             drawn = u.y;
             u.drawScale = World.drawScale(u);
-            UnitRenderer.draw(u, g2, self.time);
+            if (!u.isVillager()) {
+                UnitRenderer.draw(u, g2, self.time);
+            }
         }
         GameModeRenderer.drawPeople(self.mode, g2, camX, camY, drawn, Double.POSITIVE_INFINITY);
         GameModeRenderer.drawWeather(self.mode, g2, camX, camY);

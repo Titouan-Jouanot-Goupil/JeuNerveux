@@ -123,6 +123,10 @@ public final class PlayerBot extends BotShaman {
             foe |= b.unit != null && !b.dead && w.diplomacy.hostile(b.team, team) && b.unit.distanceTo(unit) < w.ts * FIGHT_BACK_TILES;
         }
         w.attackRivals = foe;
+        w.spareWild = false;     // it plays to grow
+        if (adv.village().isAttacked()) {
+            adv.village().order();
+        }
         talkTimer -= dt;
         if (talkTimer > 0) {
             return;

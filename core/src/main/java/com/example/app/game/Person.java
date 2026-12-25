@@ -10,6 +10,8 @@ public enum Person {
     TRAINER(5.7, 0, 1.6, false, Rgb.of(255, 175, 145)),
     SMITH(-2.5, 2.8, 1.6, true, Rgb.of(240, 190, 110)),
     KEEPER(1.5, 5.7, 1.2, false, Rgb.of(150, 220, 130)),
+    /** One of those at the gates: they stand wherever a gate is ({@link Watch}). */
+    GUARD(0, 0, 1.6, false, Rgb.of(170, 200, 235)),
     /** Not of the village: it waits by a fire, somewhere else ({@link Stranger}). */
     STRANGER(0, 0, 1.6, false, Rgb.of(190, 150, 235));
 

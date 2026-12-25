@@ -99,9 +99,9 @@ public final class Behaviors {
         };
     }
 
-    /** Teams this unit fights (bit mask, see World.hostileMask). */
+    /** Teams this unit fights (bit mask, see World.strikeMask). */
     private int enemies(Unit u) {
-        return w.hostileMask(u.team);
+        return w.strikeMask(u.team);
     }
 
     private static Rgb colorOf(Unit u) {
@@ -312,7 +312,7 @@ public final class Behaviors {
         for (Unit v : new ArrayList<>(scratch)) {
             double a = Math.atan2(v.y - hy, v.x - hx);
             double diff = Math.abs(Math.atan2(Math.sin(a - u.breathAngle), Math.cos(a - u.breathAngle)));
-            if (diff <= BREATH_HALF_ANGLE && !v.dead) {
+            if (diff <= BREATH_HALF_ANGLE && !v.dead && !w.spares(u.team, v)) {
                 w.damage(v, dmg, u);
                 poison(v, u, u.effectiveDamage() * BURN_SHARE, BURN_TIME);
             }
@@ -342,7 +342,7 @@ public final class Behaviors {
                     w.grid.query(v.x, v.y, ts * 4, v.team, scratch);
                     int extra = 0;
                     for (Unit o : scratch) {
-                        if (o != v && !o.dead && extra < 2) {
+                        if (o != v && !o.dead && extra < 2 && !w.spares(a.team, o)) {
                             shoot(a, o, dmg * 0.7, 0.16);
                             extra++;
                         }
@@ -384,8 +384,8 @@ public final class Behaviors {
 
     /** The foe a homing shot looks for once its own fell: the nearest one it can still hit. */
     private Unit nextFoe(Projectile p) {
-        w.grid.queryIn(p.x, p.y, ts * SEEK_TILES, w.hostileMask(p.team), scratch);
-        return scratch.stream().filter(p::mayHit).min(Comparator.comparingDouble(u -> u.distanceTo(p.x, p.y))).orElse(null);
+        w.grid.queryIn(p.x, p.y, ts * SEEK_TILES, w.strikeMask(p.team), scratch);
+        return scratch.stream().filter(u -> p.mayHit(u) && !w.spares(p.team, u)).min(Comparator.comparingDouble(u -> u.distanceTo(p.x, p.y))).orElse(null);
     }
 
     /** After a successful hit (plain or projectile): venom. */
@@ -427,7 +427,7 @@ public final class Behaviors {
                 }
             }
         }
-        hit.removeIf(v -> v == skip || v.dead);
+        hit.removeIf(v -> v == skip || v.dead || w.spares(src.team, v));
         if (hit.size() > max) {
             hit.sort(Comparator.comparingDouble(v -> (v.x - x) * (v.x - x) + (v.y - y) * (v.y - y)));
             hit.subList(max, hit.size()).clear();
@@ -641,9 +641,9 @@ public final class Behaviors {
         if (t != null && p.mayHit(t) && reached(p, t)) {
             return t;
         }
-        w.grid.queryIn(p.x, p.y + ts * 0.3, ts * 0.45, w.hostileMask(p.team), scratch);
+        w.grid.queryIn(p.x, p.y + ts * 0.3, ts * 0.45, w.strikeMask(p.team), scratch);
         for (Unit o : scratch) {
-            if (p.mayHit(o)) {
+            if (p.mayHit(o) && !w.spares(p.team, o)) {
                 return o;
             }
         }

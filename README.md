@@ -13,7 +13,7 @@ played on the same computer, each with its own saves.
 - **Two modes:** Adventure (open world with fog of war, bosses that keep the keys of the gates, camp huts with permanent upgrades, 6 saves) and Endless
   Survival (waves in an arena, high score).
 - **Up to five rival shamans** share each Adventure and play by your rules, each with its own personality: ally, hire or fight them.
-- **A village** at the start: an Elder, a Trainer who lends an army to try a class, a Smith, and people who remember you.
+- **A village** at the start, with its fence and its guards: an Elder, a Trainer who lends an army to try a class, a Smith, and people who remember you.
 - **Quests and a journal**: friends to bring, a riddle to solve before the rivals, a lost rabbit, and a stranger whose offer has a price.
 - **Merchant birds** move with the seasons and sell armor, staffs and the feathers that let you fly over the sea.
 
@@ -67,7 +67,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.4.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.5.0.jar
 ```
 
 ### Test
@@ -115,7 +115,8 @@ Keys can be changed in **Controls** (title screen or pause menu).
 | E or F, T | Trade with merchants, talk to a rival or to the village |
 | H, C, U, L | Heroes, class, camp upgrades, rivals' leaderboard (at a camp hut) |
 | B, J, M | Bestiary, journal of your quests, map (mouse wheel to zoom) |
-| R | Your army attacks rivals or ignores them |
+| V | Follow the next of your quests |
+| R, G, K | Your army attacks or ignores: the rivals, the wild, the village |
 | Esc or P, N, F11 | Pause, music, fullscreen |
 
 ## Documentation

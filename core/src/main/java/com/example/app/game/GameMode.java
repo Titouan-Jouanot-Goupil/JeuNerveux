@@ -35,8 +35,20 @@ public abstract class GameMode {
     public void onWildKilledByBot(Unit victim, BotShaman bot) {
     }
 
-    /** A wild unit was killed by another species (Adventure, 4.20.31: a guard can die while it hunts). */
+    /** A wild unit was killed by another species, or by the guards of the village: nobody earned it. */
     public void onWildKilledByWild(Unit victim) {
+    }
+
+    /** The teams of the village that this one attacks, as a bit mask. */
+    int villageMask(int team) {
+        return 0;
+    }
+
+    /** Somebody of the village is hurt; by whom is null for a fire or a poison that nobody owns. */
+    void onVillagerHurt(Unit attacker) {
+    }
+
+    void onVillagerDeath(Unit victim) {
     }
 
     public void onPlayerDeath() {

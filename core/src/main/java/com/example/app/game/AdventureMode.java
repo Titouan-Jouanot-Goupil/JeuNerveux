@@ -1296,6 +1296,21 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     @Override
+    int villageMask(int team) {
+        return village == null ? 0 : village.foesMask(team);
+    }
+
+    @Override
+    void onVillagerHurt(Unit attacker) {
+        village.onHurt(attacker);
+    }
+
+    @Override
+    void onVillagerDeath(Unit victim) {
+        village.onFall(victim);
+    }
+
+    @Override
     public void onPlayerDeath() {
         w.endRun(false, "You died");
     }

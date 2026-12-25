@@ -43,7 +43,7 @@ final class ClassTest {
         }
         w.packs.clear();
         w.army.cap = 30;
-        app.steps(1);
+        app.villageAway();
     }
 
     /** One that is weak enough for a party to be noticed, and hurts nobody. */
@@ -295,6 +295,9 @@ final class ClassTest {
             List<Double> lay = new ArrayList<>(), stood = new ArrayList<>();
             double since = w.time, walked = 0, shots = 0;
             for (int i = 0; i < 40 * 60; i++) {
+                if (lay.size() == 1 && !archer.isDown() && i % 360 == 0) {
+                    archer.setPosition(w.player.x + 4 * w.ts, w.player.y);      // in reach again
+                }
                 double x = archer.x, y = archer.y, next = archer.atkTimer;
                 boolean down = archer.isDown();
                 archer.hp = archer.maxHp;

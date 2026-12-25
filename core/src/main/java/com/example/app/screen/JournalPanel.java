@@ -2,6 +2,7 @@ package com.example.app.screen;
 
 import com.example.app.core.Action;
 import com.example.app.core.Gfx;
+import com.example.app.core.Marked;
 import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
@@ -16,23 +17,26 @@ import java.util.List;
 /** The journal (J): the quests accepted on the left, on the right what the chosen one asks, what was found out, and whether it is followed. */
 final class JournalPanel {
 
-    private static final int WIDE = 720, HIGH = 440, LIST = 250, ROW = 34, GAP = 6, LINE = 20;
+    private static final int WIDE = 748, HIGH = 548, LIST = 290, ROW = 40, GAP = 6, LINE = 22;
     private static final Rgb DONE = Rgb.of(140, 220, 140), LOST = Rgb.of(235, 120, 105);
 
     /** The quest shown on the right; null: the one followed, else the first. */
     private static String chosen;
+    /** What was found out is read instead of the quest: both in large letters do not fit under each other. */
+    private static boolean notes;
 
     private JournalPanel() {
     }
 
     static void open() {
         chosen = null;
+        notes = false;
     }
 
     static void draw(App app, Gfx g, World w, Runnable close) {
         Quests quests = ((AdventureMode) w.mode).quests();
         List<String> known = quests.known();
-        int pw = Math.min(WIDE, app.screenWidth - 24), px = (app.screenWidth - pw) / 2, py = Math.max(10, (app.screenHeight - HIGH) / 2);
+        int pw = Math.min(WIDE, app.screenWidth - 24), px = (app.screenWidth - pw) / 2, py = Math.max(8, (app.screenHeight - HIGH) / 2);
         Ui.panel(g, px, py, pw, HIGH);
         Ui.text(g, "Journal", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         Ui.button(g, app.keyH, px + pw - 104, py + 14, 90, 28, "Close", true, close);
@@ -46,14 +50,17 @@ final class JournalPanel {
             row(app, g, quests, q, q.equals(shown), px + 14, y);
             y += ROW + GAP;
         }
-        details(app, g, w, quests, shown, px + LIST + 34, py + 80, pw - LIST - 54, py + HIGH);
+        details(app, g, w, quests, shown, px + LIST + 30, py + 82, pw - LIST - 44, py + HIGH);
         if (Shown.is("show.journal_hint", w)) {
             Ui.text(g, "Esc or " + Keybinds.first(Action.JOURNAL) + " closes", px + 20, py + HIGH - 14, TextStyle.SMALL, Ui.MUTED);
         }
     }
 
     private static void row(App app, Gfx g, Quests quests, String q, boolean shown, int x, int y) {
-        Ui.button(g, app.keyH, x, y, LIST, ROW, Quests.name(q), !shown, () -> chosen = q);
+        Ui.button(g, app.keyH, x, y, LIST, ROW, Quests.name(q), !shown, () -> {
+            chosen = q;
+            notes = false;
+        });
         g.setColor(color(quests.stage(q)));
         g.fillRoundRect(x + 4, y + 6, 5, ROW - 12, 3, 3);
         if (q.equals(quests.followed())) {
@@ -77,28 +84,30 @@ final class JournalPanel {
 
     private static void details(App app, Gfx g, World w, Quests quests, String q, int x, int y, int width, int bottom) {
         Quests.Stage stage = quests.stage(q);
-        Ui.text(g, Quests.name(q), x, y, TextStyle.H2, Ui.WHITE);
+        Ui.text(g, Quests.name(q), x, y, TextStyle.STORY, Ui.WHITE);
         String of = Quests.from(q).displayName();
         Ui.text(g, stage == Quests.Stage.DONE ? of + ", done" : stage == Quests.Stage.LOST ? of + ", lost" : of, x, y + 20, TextStyle.SMALL_BOLD, Quests.from(q).color);
-        int line = paragraph(g, quests.why(q), x, y + 48, width, Ui.TEXT);
-        line = paragraph(g, quests.now(q), x, line + 8, width, color(stage) == Ui.MUTED ? Ui.WHITE : color(stage));
-        if (Shown.is("show.journal_notes", w)) {
-            for (String note : quests.notes(q)) {
-                line = paragraph(g, "- " + note, x, line + 6, width, Ui.TEXT);
+        List<String> found = Shown.is("show.journal_notes", w) ? quests.notes(q) : List.of();
+        int line = y + 48;
+        if (notes && !found.isEmpty()) {
+            for (String note : found) {
+                line = Marked.paragraph(g, "- " + note, x, line, width, 20, TextStyle.STORY, Ui.TEXT, Ui.GOLD) + 6;
             }
+        } else {
+            line = paragraph(g, quests.why(q), x, line, width, Ui.TEXT);
+            paragraph(g, quests.now(q), x, line + 8, width, color(stage) == Ui.MUTED ? Ui.WHITE : color(stage));
         }
+        int half = (width - 10) / 2;
         if (stage == Quests.Stage.OPEN || stage == Quests.Stage.READY) {
-            boolean followed = q.equals(quests.followed());
-            Ui.button(g, app.keyH, x, bottom - 46, 260, 30, followed ? "Do not follow it any more" : "Follow it on the map", true, () -> quests.follow(q));
+            Ui.button(g, app.keyH, x, bottom - 46, half, 30, q.equals(quests.followed()) ? "Stop following" : "Follow it", true, () -> quests.follow(q));
+        }
+        if (!found.isEmpty()) {
+            Ui.button(g, app.keyH, x + half + 10, bottom - 46, half, 30, notes ? "The quest" : "What you know", true, () -> notes = !notes);
         }
     }
 
-    /** That text on as many lines as it takes; the height of the next one. */
+    /** That text on as many lines as it takes, its important words in gold; the height of the next one. */
     private static int paragraph(Gfx g, String text, int x, int y, int width, Rgb color) {
-        for (String line : text.isEmpty() ? List.<String>of() : Ui.wrap(g, text, TextStyle.BODY, width)) {
-            Ui.text(g, line, x, y, TextStyle.BODY, color);
-            y += LINE;
-        }
-        return y;
+        return Marked.paragraph(g, text, x, y, width, LINE, TextStyle.STORY, color, Ui.GOLD);
     }
 }

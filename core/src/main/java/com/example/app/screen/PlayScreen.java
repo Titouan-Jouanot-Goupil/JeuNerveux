@@ -130,14 +130,33 @@ public class PlayScreen implements Screen {
             JournalPanel.open();
         }
         toggle(Action.LEADERBOARD, Menu.LEADERBOARD, !busy && !trading && menu != Menu.CAMP);
-        if (app.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
-            world.attackRivals = !world.attackRivals;
+        if (canOpen()) {
+            orderKeys();
         }
         if (menu == Menu.PEOPLE) {
             PeoplePanel.keys(app, talk, this::closeMenu);
         }
         if (app.keyH.isPressed(Action.TALK)) {
             talkKey(!busy && menu != Menu.SHOP);
+        }
+    }
+
+    /** What the player's side does, and the quest that is followed: no menu opens. */
+    private void orderKeys() {
+        if (app.keyH.isPressed(Action.RIVALS) && !world.bots.isEmpty()) {
+            world.attackRivals = !world.attackRivals;
+        }
+        if (adventure == null) {
+            return;
+        }
+        if (app.keyH.isPressed(Action.WILD)) {
+            world.spareWild = !world.spareWild;
+        }
+        if (app.keyH.isPressed(Action.VILLAGE)) {
+            adventure.village().order();
+        }
+        if (app.keyH.isPressed(Action.NEXT_QUEST)) {
+            adventure.quests().followNext();
         }
     }
 

@@ -6,8 +6,8 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 /**
- * The Keeper's rabbit that ran away: it waits somewhere in the first zone, follows whoever comes near, and goes back to its pen. Nobody can
- * hurt it: it is no creature of the fights.
+ * The Keeper's rabbit that ran away: it waits somewhere in the first zone, follows whoever comes near, and goes back to its pen. The wild
+ * leaves it in peace; brought down by a shaman, it is out there again the next morning.
  */
 public final class LostPet {
 
@@ -16,20 +16,37 @@ public final class LostPet {
     static final AnimalType TYPE = AnimalType.byId("rabbit");
     /** It hides this far from the village (tiles), sees a shaman from this near, and is home this near to its pen. */
     static final double AWAY_TILES = 24, SEES_TILES = 3, HOME_TILES = 4;
-    /** It stays this far behind (tiles), a step of its way each tenth of a tile; farther than that, it is brought along. */
+    /** It stays this far behind on the way (tiles), a step of that way each tenth of a tile; farther than that, it is brought along. */
     private static final double BEHIND_TILES = 1.4, STEP_TILES = 0.1, FAR_TILES = 20;
+    /** Behind for good, it catches up this many times as fast as the shaman walks. */
+    private static final double CATCH_UP = 1.3;
+    /** It turns its head once it went this far the other way (tiles), and stands once it did not move for this long (seconds). */
+    private static final double TURN_TILES = 0.15, STANDS_SECONDS = 0.15;
 
     private final AdventureMode mode;
     private final World w;
     private final SaveData save = SaveData.get();
     private double x, y;
-    private boolean placed, left, moves;
+    private boolean placed, left;
+    /** Seconds since it last moved; how far it went the way it does not look, in pixels. */
+    private double still = 99, turned;
+    /** Where its feet show in the view, as for the creatures ({@link WorldRenderer#beside}). */
+    int viewX, viewY;
     /** Where the shaman walked, the oldest first: it takes the same way, around the same rocks. */
     private final Deque<double[]> trail = new ArrayDeque<>();
+
+    /** Its body in the world. */
+    final Resident rabbit;
 
     LostPet(AdventureMode mode) {
         this.mode = mode;
         w = mode.w;
+        rabbit = new Resident(0, 0, TYPE.size, false, false, w.ts) {
+            @Override
+            String name() {
+                return Quests.name(QUEST);
+            }
+        };
         if (save.quests.state(QUEST) == QuestLog.State.OPEN) {
             runAway();
         }
@@ -45,6 +62,7 @@ public final class LostPet {
                 x = (at[0] + 0.5) * w.ts;
                 y = (at[1] + 0.8) * w.ts;
                 placed = true;
+                rabbit.body.setPosition(x, y);
             }
         }
     }
@@ -63,9 +81,18 @@ public final class LostPet {
         return placed && isAway() && !isFound();
     }
 
-    /** It is on the island, to be drawn: lost, or behind the shaman. */
+    /** It is on the island: lost, or behind the shaman. */
     public boolean isOut() {
         return placed && isAway();
+    }
+
+    /** It rests from its wounds: it ran off again, and waits where it hid. */
+    private void startOver() {
+        save.remembered.remove(FOUND);
+        save.saveSoon();
+        trail.clear();
+        placed = false;
+        runAway();
     }
 
     public double x() {
@@ -81,12 +108,19 @@ public final class LostPet {
     }
 
     boolean moves() {
-        return moves;
+        return still < STANDS_SECONDS;
     }
 
     void update(double dt) {
-        moves = false;
+        still += dt;
         if (!isOut() || w.player == null || w.player.dead) {
+            return;
+        }
+        rabbit.body.setPosition(x, y);
+        if (!rabbit.isUp()) {
+            if (isFound()) {
+                startOver();
+            }
             return;
         }
         double away = w.player.distanceTo(x, y);
@@ -107,13 +141,11 @@ public final class LostPet {
         }
     }
 
-    /** Along the way the shaman took, until it is near again; beside it at once when it is far, after a rest or a flight. */
+    /** Along the way the shaman took, always as far behind on it: at its pace, not running and stopping. Beside it at once when it is far, after a rest or a flight. */
     private void follow(double dt, double away) {
         if (away > FAR_TILES * w.ts) {
             x = w.player.x;
             y = w.player.y;
-        }
-        if (away > FAR_TILES * w.ts || away < BEHIND_TILES * w.ts) {
             trail.clear();
             return;
         }
@@ -121,19 +153,43 @@ public final class LostPet {
         if (last == null || w.player.distanceTo(last[0], last[1]) > STEP_TILES * w.ts) {
             trail.add(new double[]{w.player.x, w.player.y});
         }
-        double go = 1.3 * w.player.speed * dt;
-        while (go > 0 && !trail.isEmpty()) {
+        walk(Math.min(wayLeft() - BEHIND_TILES * w.ts, CATCH_UP * w.player.speed * dt));
+    }
+
+    /** From it to the shaman along the way, in pixels. */
+    private double wayLeft() {
+        double way = 0, atX = x, atY = y;
+        for (double[] p : trail) {
+            way += Math.hypot(p[0] - atX, p[1] - atY);
+            atX = p[0];
+            atY = p[1];
+        }
+        return way + w.player.distanceTo(atX, atY);
+    }
+
+    /** That many pixels along the way. */
+    private void walk(double go) {
+        while (go > 0.01 && !trail.isEmpty()) {
             double[] to = trail.peekFirst();
             double d = Math.hypot(to[0] - x, to[1] - y);
             if (d <= go) {
                 trail.pollFirst();
             }
             double part = d <= go || d == 0 ? 1 : go / d;
-            left = Math.abs(to[0] - x) > 0.5 ? to[0] < x : left;
+            look((to[0] - x) * part);
             x += (to[0] - x) * part;
             y += (to[1] - y) * part;
-            moves = true;
+            still = 0;
             go -= Math.max(d, 0.01);
+        }
+    }
+
+    /** It went that far to the right (below 0, to the left). */
+    private void look(double dx) {
+        turned = Math.max(0, turned + (left ? dx : -dx));
+        if (turned > TURN_TILES * w.ts) {
+            left = !left;
+            turned = 0;
         }
     }
 }

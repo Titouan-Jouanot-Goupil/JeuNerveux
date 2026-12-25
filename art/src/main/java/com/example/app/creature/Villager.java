@@ -36,6 +36,7 @@ public final class Villager {
             case "trainer" -> v.trainer();
             case "smith" -> v.smith();
             case "keeper" -> v.keeper();
+            case "guard" -> v.guard();
             case "stranger" -> v.stranger();
             default -> throw new IllegalArgumentException("no picture of " + who);
         }
@@ -187,6 +188,38 @@ public final class Villager {
         }
         arm(0.395, h, 0.058, skin, Skin.of(0x5A3A24));
         p.part(oval(0.390, 0.470 - rise, 0.066, 0.056), shirt.lift(1));
+    }
+
+    /** A blue coat over a mail shirt, an iron cap, a quiver on the back and a bow, drawn when it is up. */
+    private void guard() {
+        Skin coat = Skin.of(0x3E6A9C).grain(Grain.CLOTH), mail = Skin.of(0x7C848E).grain(Grain.GRIT), skin = Skin.of(0xC48E66), iron = Skin.of(0xA8B0BA).round(0.05);
+        // The quiver, behind
+        p.part(tube(0.335, 0.400 - rise, 0.045, 0.400, 0.610 - rise, 0.042), Skin.of(LEATHER).grain(Grain.HIDE).round(0.04));
+        for (int i = 0; i < 3; i++) {
+            p.square(0.300 + i * 0.030, 0.355 - rise - i % 2 * 0.020, 0xF0E8D4);
+        }
+        legs(Skin.of(0x4C4A52).grain(Grain.CLOTH), 0.056);
+        double[] far = pose == Art.VILLAGER_UP ? new double[]{0.560, 0.470} : new double[]{0.665, 0.640 - rise};
+        torso(mail, 0.160, 0.700);
+        p.part(blob(0.375, 0.455 - rise, 0.440, 0.410 - rise, 0.550, 0.410 - rise, 0.615, 0.455 - rise, 0.600, 0.600, 0.635, 0.760, 0.490, 0.785, 0.350, 0.760, 0.385, 0.600), coat.fringe(1));
+        p.mark(oval(0.500, 0.540 - rise, 0.040, 0.044), Tones.of(Tones.GOLD));
+        belt(0.655, 0.140);
+        double y = 0.290 - rise;
+        face(0.530, y, 0.100, skin, 0x2A3444);
+        p.fresh();
+        p.part(blob(0.415, 0.275 - rise, 0.430, 0.190 - rise, 0.520, 0.140 - rise, 0.615, 0.180 - rise, 0.640, 0.255 - rise, 0.530, 0.245 - rise, 0.490, 0.260 - rise, 0.480, 0.350 - rise, 0.425, 0.345 - rise), iron);
+        p.mark(tube(0.420, 0.262 - rise, 0.012, 0.530, 0.236 - rise, 0.012, 0.640, 0.246 - rise, 0.012), Tones.of(Tones.GOLD));
+        double[] h = hand(0.720, 0.600, 0.765, 0.450, 0.740, 0.560);
+        double lean = pose == Art.VILLAGER_UP ? 0 : 0.05, string = pose == Art.VILLAGER_UP ? h[0] - 0.170 : h[0] - 0.050;
+        p.fresh();
+        p.mark(tube(h[0] - 0.060 + lean, h[1] - 0.235, 0.6 / p.n, string + lean / 2, h[1], 0.6 / p.n, h[0] - 0.060 - lean, h[1] + 0.235, 0.6 / p.n), Tones.of(0xF0E8D4));
+        p.part(tube(h[0] - 0.060 + lean, h[1] - 0.240, 0.012, h[0] + 0.035, h[1] - 0.110, 0.018, h[0], h[1], 0.018, h[0] + 0.035, h[1] + 0.110, 0.018, h[0] - 0.060 - lean, h[1] + 0.240, 0.012), Skin.of(Tones.WOOD).round(0.03));
+        if (pose == Art.VILLAGER_UP) {
+            p.part(tube(string, h[1], 0.009, h[0] + 0.090, h[1], 0.009), Skin.of(0xF0E8D4).round(0.01));
+        }
+        arm(0.590, far, 0.044, coat.far(), skin.far());
+        arm(0.400, h, 0.052, coat.lift(1), skin);
+        p.part(oval(0.395, 0.460 - rise, 0.064, 0.050), iron);
     }
 
     /** A long dark cloak, its hood over a face one hardly sees, a lamp whose light is not a fire's. */

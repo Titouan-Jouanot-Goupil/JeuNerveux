@@ -19,6 +19,7 @@ final class VillageRenderer {
     private static final double TURN = 5;
     /** Names show from this near (tiles), and they turn to the shaman. */
     private static final double SEEN_TILES = 6;
+    private static final Rgb ARROW = Rgb.of(235, 225, 200);
 
     private VillageRenderer() {
     }
@@ -36,8 +37,11 @@ final class VillageRenderer {
             }
         }
         for (Village.Pet pet : self.pets()) {
+            if (!pet.isUp()) {
+                continue;
+            }
             double at = w.time + pet.x();
-            drawPet(w, g2, pet.type(), pet.x() - camX, pet.y() - camY, (int) (at / TURN) % 2 == 0, Motion.State.IDLE);
+            drawPet(w, g2, pet.type, pet.x() - camX, pet.y() - camY, (int) (at / TURN) % 2 == 0, Motion.State.IDLE);
         }
     }
 
@@ -52,16 +56,43 @@ final class VillageRenderer {
 
     /** The one that ran away, wherever it is. */
     static void drawLostPet(LostPet pet, World w, Gfx g2, int camX, int camY) {
-        if (pet.isOut()) {
-            drawPet(w, g2, LostPet.TYPE, pet.x() - camX, pet.y() - camY, pet.looksLeft(), pet.moves() ? Motion.State.WALK : Motion.State.IDLE);
+        if (!pet.isOut() || !pet.rabbit.isUp()) {
+            return;
+        }
+        boolean walks = pet.moves();
+        pet.viewX = walks ? WorldRenderer.beside(pet.x() - w.camera.viewX(), pet.viewX) : (int) pet.x() - camX;
+        pet.viewY = walks ? WorldRenderer.beside(pet.y() - w.camera.viewY(), pet.viewY) : (int) pet.y() - camY;
+        drawPet(w, g2, LostPet.TYPE, pet.viewX, pet.viewY, pet.looksLeft(), walks ? Motion.State.WALK : Motion.State.IDLE);
+    }
+
+    private static void drawFence(Fence self, World w, Gfx g2, int camX, int camY, double from, double to) {
+        for (Village.Place p : self.pieces) {
+            if (p.y() > to) {
+                return;
+            }
+            if (p.y() > from && w.isOnScreen(p.x(), p.y(), w.ts * 2)) {
+                g2.drawImage(g2.art().building(p.what()), (int) p.x() - camX - p.what().wide / 2, (int) p.y() - camY - p.what().high + 4);
+            }
         }
     }
 
-    /** Those who stand between these two heights of the land, so that who walks before them hides them. */
+    /** The guards' arrows, over the creatures. */
+    static void drawArrows(Village self, World w, Gfx g2, int camX, int camY) {
+        g2.setStroke(3f);
+        g2.setColor(ARROW);
+        for (Watch.Arrow a : self.watch.arrows) {
+            double toX = a.at.x - a.x, toY = a.at.y - a.at.px * 0.35 - a.y, far = Math.max(1, Math.hypot(toX, toY)), way = a.way();
+            int x = (int) (a.x + toX * way) - camX, y = (int) (a.y + toY * way) - camY;
+            g2.drawLine(x, y, x - (int) (toX / far * w.ts * 0.5), y - (int) (toY / far * w.ts * 0.5));
+        }
+    }
+
+    /** The fence and those who stand between these two heights of the land, so that who walks before them hides them. */
     static void drawPeople(Village self, World w, Gfx g2, int camX, int camY, double from, double to) {
+        drawFence(self.fence, w, g2, camX, camY, from, to);
         for (Village.Villager v : self.people) {
-            if (v.y() > from && v.y() <= to && w.isOnScreen(v.x(), v.y(), w.ts * 2)) {
-                Sprite image = g2.art().villager(v.who(), pose(v.who(), w.time), looksLeft(v, w.player, w.ts));
+            if (v.isUp() && v.y() > from && v.y() <= to && w.isOnScreen(v.x(), v.y(), w.ts * 2)) {
+                Sprite image = g2.art().villager(v.who(), pose(self, v, w.time), looksLeft(v, w.player, w.ts));
                 int x = (int) v.x() - camX, y = (int) v.y() - camY, wide = image.getWidth();
                 g2.setColor(0, 0, 0, 70);
                 g2.fillOval(x - wide / 4, y - 6, wide / 2, 12);
@@ -70,8 +101,13 @@ final class VillageRenderer {
         }
     }
 
-    private static int pose(Person who, double time) {
-        double at = (time + who.ordinal() * 1.3) % GESTURE;
+    private static int pose(Village self, Village.Villager v, double time) {
+        int bow = self.watch.bow(v);
+        if (bow != 0) {
+            return bow > 0 ? Art.VILLAGER_UP : Art.VILLAGER_DOWN;
+        }
+        // Not all at once, nor two guards
+        double at = (time + v.who().ordinal() * 1.3 + (v.who() == Person.GUARD ? (v.x() + v.y()) % GESTURE : 0)) % GESTURE;
         if (at < HAND) {
             return Art.VILLAGER_UP;
         }
@@ -90,7 +126,7 @@ final class VillageRenderer {
         }
         Village.Villager near = self.near(w.player);
         for (Village.Villager v : self.people) {
-            if (w.player.distanceTo(v.x(), v.y()) < SEEN_TILES * w.ts && w.isOnScreen(v.x(), v.y(), w.ts)) {
+            if (v.isUp() && w.player.distanceTo(v.x(), v.y()) < SEEN_TILES * w.ts && w.isOnScreen(v.x(), v.y(), w.ts)) {
                 int x = (int) v.x() - camX, y = (int) v.y() - camY, top = y - (int) (v.who().size * w.ts) - 6;
                 Ui.textCentered(g2, v.who().displayName(), x + 1, top + 1, TextStyle.SMALL_BOLD, Rgb.of(0, 0, 0, 160));
                 Ui.textCentered(g2, v.who().displayName(), x, top, TextStyle.SMALL_BOLD, v.who().color);

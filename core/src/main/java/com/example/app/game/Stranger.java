@@ -120,7 +120,7 @@ public final class Stranger {
         }
         boolean isHere = tiles < SETTLED_TILES && (rival() == null || rival().dead || tilesFromFire(rival()) > ELSEWHERE_TILES);
         if (isHere && here == null) {
-            mode.village().people.add(new Village.Villager(Person.STRANGER, to.end().x() - 1.2 * w.ts, to.end().y() + 0.1 * w.ts));
+            mode.village().people.add(new Village.Villager(Person.STRANGER, to.end().x() - 1.2 * w.ts, to.end().y() + 0.1 * w.ts, w.ts));
         } else if (!isHere) {
             mode.village().people.remove(here);
         }

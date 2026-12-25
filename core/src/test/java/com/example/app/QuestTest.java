@@ -12,8 +12,10 @@ import com.example.app.game.Quests;
 import com.example.app.game.Quests.Stage;
 import com.example.app.game.SaveData;
 import com.example.app.game.Story;
+import com.example.app.game.Talk;
 import com.example.app.game.Unit;
 import com.example.app.game.Village;
+import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
@@ -176,6 +178,72 @@ final class QuestTest {
         }
     }
 
+    @Check("one story at a time: who gave a quest speaks of what is left of it and has no other one meanwhile; nobody ever leaves more than three answers")
+    void oneStoryAtATime() {
+        for (int turn = 0; turn < 3; turn++) {
+            begin(SaveData.create(3), turn);
+            if (turn > 0) {
+                save.bossDefeated[0] = true;
+                isTrue("the news first, once", ask(Person.ELDER, "+told_first"));
+            }
+            for (int given = 0; given < 6; given++) {
+                fewAnswers();
+                List<String> next = new ArrayList<>(all().stream().filter(one -> quests.stage(one) == Stage.NEW).toList());
+                if (next.isEmpty()) {
+                    break;
+                }
+                Collections.shuffle(next);
+                String q = next.get(0);
+                accept(q);
+                fewAnswers();
+                if (quests.stage(q) == Stage.OPEN) {
+                    onlyThat(q);
+                    doIt(q);
+                }
+                fewAnswers();
+                handIn(q);
+            }
+        }
+    }
+
+    @Check("a quest that could be had waits until the one of the same person that goes on is over")
+    void nextOneWaits() {
+        accept("friends");
+        lead(MOLE, 3);
+        handIn("friends");
+        accept("riddle");
+        save.bossDefeated[0] = true;
+        same("the other one waits", Stage.HIDDEN, quests.stage("tracks"));
+        beat(culprit());
+        handIn("riddle");
+        same("now it can be had", Stage.NEW, quests.stage("tracks"));
+    }
+
+    /** What that quest's giver says while it goes on: a text of its own that ends in "_left". */
+    private void onlyThat(String quest) {
+        Person giver = Quests.from(quest);
+        isTrue(quest + ": what is left of it, " + mode.talkTo(giver), mode.talkTo(giver).toString().contains("_left "));
+        isTrue("no other one of theirs is to be had", all().stream().noneMatch(q -> Quests.from(q) == giver && quests.stage(q) == Stage.NEW));
+        for (String other : all()) {
+            isTrue(other + " is not offered", Quests.from(other) != giver || Talking.leadTo(mode, giver, "accept:" + other) == null);
+        }
+    }
+
+    /** Whatever one says to them: walks through every talk, by words alone. */
+    private void fewAnswers() {
+        for (Person p : Person.values()) {
+            for (int walk = 0; walk < 40; walk++) {
+                Talk talk = mode.talkTo(p);
+                boolean goesOn = true;
+                for (int said = 0; goesOn && said < 6; said++) {
+                    int answers = talk.answers().size(), i = (int) (Math.random() * answers);
+                    isTrue(answers + " answers: " + talk, answers > 0 && answers <= Talk.ANSWERS);
+                    goesOn = talk.answers().get(i).line().does().isEmpty() && talk.answer(i);
+                }
+            }
+        }
+    }
+
     /** Every quest of the village; what the stranger wants has its own tests. */
     private static List<String> all() {
         List<String> all = new ArrayList<>(List.of(Story.text("quests").split(" ")));
@@ -317,6 +385,88 @@ final class QuestTest {
         isTrue("a pen", mode.village().places.stream().anyMatch(p -> p.what() == Building.PEN));
     }
 
+    @Check("the wild leaves the lost rabbit in peace; brought down on the player's order, it waits again where it hid the next morning")
+    void rabbitFalls() {
+        accept("button");
+        double x = quests.pet.x(), y = quests.pet.y();
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
+        w.player.dmg = 0;
+        w.player.setPosition(x + w.ts, y);
+        app.steps(2);
+        double full = rabbit().hp;
+        WildPack wolves = w.spawnPack(AnimalType.WOLF, x, y, 5, 12);
+        isTrue("they go for whoever they see", AnimalType.WOLF.aggressive);
+        for (int i = 0; i < 300; i++) {
+            app.steps(1);
+            near("in peace", full, rabbit().hp, 1e-6);
+        }
+        w.removePack(wolves);
+        w.player.dmg = 1e9;
+        app.press(Keys.VK_K);
+        for (int i = 0; i < 1200 && rabbit() != null; i++) {
+            app.steps(1);
+        }
+        isTrue("brought down", rabbit() == null);
+        app.press(Keys.VK_K);
+        save.calendar += World.DAY_SECONDS;
+        w.player.setPosition(x + 10 * w.ts, y);
+        app.steps(2);
+        isTrue("up again, and lost again", rabbit() != null && quests.pet.isOut() && quests.pet.x() == x && quests.pet.y() == y);
+    }
+
+    /** Its body in the world, or null. */
+    private Unit rabbit() {
+        return w.units.stream().filter(u -> u.isVillager() && u.distanceTo(quests.pet.x(), quests.pet.y()) < 1).findFirst().orElse(null);
+    }
+
+    @Check("behind a shaman who walks, the rabbit walks as fast and the same way, step after step: it does not shake")
+    void steady() {
+        accept("button");
+        w.player.setPosition(quests.pet.x() + 2 * w.ts, quests.pet.y());
+        app.keyH.inject(Keys.VK_LEFT, true);
+        app.steps(20);
+        app.keyH.inject(Keys.VK_LEFT, false);
+        // Along the road home, where nothing stops the shaman
+        w.player.setPosition((mode.info().startCol + 0.5) * w.ts, (mode.info().startRow + 0.8) * w.ts);
+        for (int i = 0; i < 1200 && w.player.distanceTo(quests.pet.x(), quests.pet.y()) > 2 * w.ts; i++) {
+            app.steps(1);
+        }
+        for (int key : List.of(Keys.VK_RIGHT, Keys.VK_LEFT)) {
+            app.keyH.inject(key, true);
+            app.steps(70);
+            double x = quests.pet.x(), y = quests.pet.y(), me = w.player.x, meY = w.player.y;
+            for (int i = 0; i < 40; i++) {
+                app.steps(1);
+                double mine = Math.hypot(w.player.x - me, w.player.y - meY), its = Math.hypot(quests.pet.x() - x, quests.pet.y() - y);
+                isTrue("the shaman walks", mine > 1);
+                near("as fast, step " + i, mine, its, 0.35 * mine);
+                x = quests.pet.x();
+                y = quests.pet.y();
+                me = w.player.x;
+                meY = w.player.y;
+            }
+            app.keyH.inject(key, false);
+            app.steps(30);
+            near("it stands when the shaman does", 0, Math.hypot(quests.pet.x() - x, quests.pet.y() - y), w.ts);
+        }
+    }
+
+    @Check("a key follows the quests that go on one after the other, and the screen tells which of how many")
+    void rotate() {
+        accept("friends");
+        accept("trials");
+        accept("button");
+        for (String next : List.of("friends", "trials", "button", "friends")) {
+            app.press(Keys.VK_V);
+            same("followed", next, quests.followed());
+            isTrue("on the screen", app.texts().contains(Quests.name(next)) && app.texts().contains((List.of("friends", "trials", "button").indexOf(next) + 1) + "/3"));
+        }
+        quests.follow("friends");
+        isTrue("none", quests.followed() == null);
+        app.press(Keys.VK_V);
+        same("the first again", "friends", quests.followed());
+    }
+
     @Check("quests are kept when the game is closed, after a fall and in the next cycle, and so is the one followed")
     void kept() {
         accept("friends");
@@ -351,7 +501,7 @@ final class QuestTest {
         isTrue("on the screen, with its count", app.texts().contains(Quests.name("friends")) && app.texts().contains("2 of 3"));
         app.press(Keys.VK_J);
         isTrue("its name and who gave it", app.texts().contains(Quests.name("friends")) && app.texts().contains(Person.ELDER.displayName()));
-        app.clickOn("Do not follow it any more");
+        app.clickOn("Stop following");
         app.press(Keys.VK_J);
         isTrue("not on the screen any more", !app.texts().contains(Quests.name("friends")));
     }

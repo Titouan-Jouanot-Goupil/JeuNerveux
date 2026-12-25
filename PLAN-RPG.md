@@ -2,7 +2,7 @@
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
 This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, 6.0.1 and 6.0.2, the phoenix
-that is reborn at once and easier to beat, 6.1.0, the first powers, 6.2.0, the village, 6.3.0, the journal and the first quests, and 6.4.0, the stranger: **step 1 is whole, and waits for the user's judgement**.
+that is reborn at once and easier to beat, 6.1.0, the first powers, 6.2.0, the village, 6.3.0, the journal and the first quests, 6.4.0, the stranger, and 6.5.0, the user's first remarks: **step 1 is whole, and waits for the user's judgement**.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -66,7 +66,8 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.1.0, **built** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
 | 6.2.0, **built** | The village and its four people | Talking, trying a class with the Trainer |
 | 6.3.0, **built** | The journal, quests 1 to 4, and the lost rabbit | Zone 1 as an RPG |
-| 6.4.0, **built** | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
+| 6.4.0, **built** | Quests 5 and 6, the stranger | The whole base |
+| 6.5.0, **built** | What the user found while playing 6.4 | **The version to judge** |
 
 ### 6.0.0: Warrior and Hunter
 
@@ -265,6 +266,25 @@ Alpha Fox and its foxes at level 9, 11 creatures, 20 fights each:
 | Challenging, not too hard | 14/20 | No game blocked, 1 to 3 falls until the Alpha Fox. A power called out in time, or walking away as a Hunter, now decides close fights. Two stags more still turn 5% into 95% for a Warrior |
 | Classes that play differently, with the same odds | 13/20 | A Hunter who stands still falls, a Warrior does not care where it stands; each has its own powers; both reach the Alpha Fox within 9% of the same time. But a Hunter's best army is not the archers' |
 
+### 6.5.0: what the user found while playing
+
+All of it asked by the user, 2026-12-25, after playing. The parts marked [idea] are how it was done.
+
+| Asked [user] | As it was built |
+|---|---|
+| "we should be able to rotate between all our quests" | V follows the next one; the small panel says "Quest 1/3" |
+| "the rabbit is shaky" | It walks at the shaman's pace instead of stopping and starting |
+| "one story at a time, they give us a quest then they speak about what its left. (Make this a general rule for npcs talk)", then "people can talk as mush as now but this must be clearer and we must have less choices" | No text cut. Told page by page, three answers at most, one new quest at a time for each person. **A rule for every village to come**, held by a test over the whole file |
+| "The writing is a little hard to read", "highlight the important words" | Letters twice as large in talks and journal, important words in color. The followed quest stays small, as asked afterwards |
+| "the one that dealt the most damage should tame the killed wild" | Allies share the gains as before; no more lot |
+| "guards to protect the villagers", "fences for villages and walls for cities" | A fence with two gates, four guards with bows, a garden and a well. No city yet: walls come in step 3 |
+| "tell our army not to attack the wild as long as the wild don't attack us" | G |
+| "Every living creature should be killable" | The people have 600 times the health of the zone's strongest ordinary species, a guard 25 times and its blows: about 15 to 20 of that species at once bring one down |
+| Whoever falls comes "Back the next day"; "A separate order" to attack a village | At 7:00, its quests wait. K; the guards then shoot back |
+
+- The wild, bosses and rivals at war with you can attack the village too. The great destruction (step 6) can then burn it for good without new rules [idea].
+- Not kept when the game is closed: who fell stands again [idea].
+
 ### What is not in it
 
 Charms, new rules for the cult, the other two builds, builds for rivals, new species, a balance past zone 2, the great destruction, several players, music for the
@@ -399,6 +419,9 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 - **Villages in zones 1, 4, 6 and 9 only** [user, 2026-12-25]: fewer, richer, about 5 quests each [idea], one long story through them all. The one of zone 6 is "in the big empty area", the
   great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much room [idea].
   The files of step 1 take it: mostly writing.
+- **Fences for villages, walls for cities** [user, 2026-12-25]. Zone 1 has its fence (6.5.0). Which ones are cities is open; the one of zone 6, the largest place, could be the first [idea], with stone walls,
+  gates that shut at night and more guards. Everywhere guards hit as hard as the strongest ordinary species of their zone, and only a crowd of it brings one down [user].
+- **Talks follow the general rule of 6.5.0** [user]: one story at a time, then what is left of the quest, few answers.
 - **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; a real bag only if it is missed.
 - **Charms: decided again here** [user, 2026-12-25: "Charms later only"]. Two worn at once, each changing a way of playing all the time, where powers are used by hand. For example [idea]: Rally also calls a wolf
   for 10 seconds; the first creature that would fall gets up again, once a fight; two ranged creatures cost no place in the army.
@@ -660,6 +683,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | 3 | Charms, still wanted? | Asked again |
+| 3 | Which places are cities, with walls? | Zone 6's, the three others stay villages with a fence |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 

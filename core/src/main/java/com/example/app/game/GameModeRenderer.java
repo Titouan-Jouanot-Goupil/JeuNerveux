@@ -27,6 +27,7 @@ public final class GameModeRenderer {
     /** What is read over them. */
     static void drawNames(GameMode self, Gfx g2, int camX, int camY) {
         if (self instanceof AdventureMode a) {
+            VillageRenderer.drawArrows(a.village(), a.w, g2, camX, camY);
             VillageRenderer.drawNames(a.village(), a.quests(), a.w, g2, camX, camY);
         }
     }

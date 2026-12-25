@@ -31,6 +31,8 @@ public class TileManager {
 
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
+    /** What was built on this map after it was made; null: nothing. */
+    private Barrier barrier;
 
     public TileManager(Host host){
         this.host = host;
@@ -72,7 +74,17 @@ public class TileManager {
 
     // ---------------------------------------------------------------- LOOKUPS
 
+    /** Nobody walks there: the ground, or what was built on it. */
     public boolean isSolidTile(int col, int row) {
+        return barrier != null && barrier.stands(col, row) || isSolidGround(col, row);
+    }
+
+    public void setBarrier(Barrier b) {
+        barrier = b;
+    }
+
+    /** The ground alone: one sees and leaps over what was built on it. */
+    public boolean isSolidGround(int col, int row) {
         if (regions != null) {
             return regions.isSolid(col, row);
         }
@@ -90,9 +102,14 @@ public class TileManager {
         return isSolidTile((int) (x / host.tileSize), (int) (y / host.tileSize));
     }
 
+    /** The same for who leaps over what was built. */
+    public boolean isSolidGroundAt(double x, double y) {
+        return x < 0 || y < 0 || isSolidGround((int) (x / host.tileSize), (int) (y / host.tileSize));
+    }
+
     /** Water, bog or lava a flyer can cross (not a bridge, not a wall over the water). */
     public boolean isWaterTile(int col, int row) {
-        if (col < 0 || row < 0 || col >= maxWorldCol || row >= maxWorldRow || !isSolidTile(col, row)) {
+        if (col < 0 || row < 0 || col >= maxWorldCol || row >= maxWorldRow || !isSolidGround(col, row)) {
             return false;
         }
         return TileRegistry.isLiquid(layerTile(col, row, 0)) && !TileRegistry.isSolid(layerTile(col, row, 1))
@@ -113,7 +130,7 @@ public class TileManager {
         if (col >= maxWorldCol || row >= maxWorldRow) {
             return true;
         }
-        if (!isSolidTile(col, row)) {
+        if (!isSolidGround(col, row)) {
             return false;
         }
         return !(TileRegistry.isLiquid(layerTile(col, row, 0)) && !TileRegistry.isSolid(layerTile(col, row, 1))
@@ -154,6 +171,7 @@ public class TileManager {
     /** Switch to a streamed world (huge adventure map). */
     public void loadWorld(WorldInfo info) {
         closeRegions();
+        barrier = null;
         boolean[] solidById = new boolean[256];
         for (int id = 0; id < TileRegistry.ALL.length; id++) {
             solidById[id] = TileRegistry.isSolid(id);

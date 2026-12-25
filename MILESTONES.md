@@ -121,6 +121,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M240 | v6.3.0 | A journal and the first five quests | Done |
 | M241 | v6.4.0 | The stranger: tracks, an offer, a price | Done |
 | M242 | v6.4.1 | The whole base measured | Done |
+| M243 | v6.5.0 | What the user found while playing: quests, talks, a fence and guards, people who can fall | Done |
+
+## M243 — v6.5.0: what the user found while playing
+
+The user played 6.4 and wrote seven remarks, then three more on the way. One version for all, since they change the same files.
+
+- **Quests rotate**: V follows the next one, on the screen and on the maps ("Quest 1/3"). The panel keeps its old small size.
+- **The rabbit Button no longer shakes**: it follows at the shaman's own pace instead of stopping and starting.
+- **Talks**: as long as before, but one story at a time, page by page, with three answers at most. Who gave you a quest speaks of what is left of it. A general rule, which tests hold the whole file to.
+- **Larger letters** in the talks and the journal, the important words in color.
+- **Allies**: gains are shared as before; the creature joins the one whose side hurt it most, no longer one drawn by lot.
+- **G**: your army leaves the wild alone as long as the wild does not attack.
+- **A fence with two gates, four guards, a garden, a well** around the village. Walls are for cities, and there is none yet: step 3 of the plan.
+- **Every living creature can be brought down**: the four people have far too much health for their zone's species; a guard hits as hard as the strongest ordinary one, and only a crowd of those brings
+  one down. Whoever falls is back in the morning. Your army attacks the village on a separate order, **K**; the guards then shoot back.
+
+**Checks:** 321 rule tests with three dice; 35 faults planted, all seen (three only after a rule was mended). Measured: a guard holds against 12 Moles and falls to 15 to 20; 80 Moles take 6% of the Elder's health.
+`same.sh`: without the village's fence and people, and with the old lot for allies, the six seeded games are the same as 6.4.1. F12's bot leaves the village and beats the Rat King (3 games: after 35, 41 and 50 minutes, 23, 42
+and 50 in 6.4.1: too few to tell a difference). The Trainer's fights, 16 each with the fence: played as the Trainer says, all won; standing still, a Hunter none, a Warrior half, as without it. One older test held by luck (dash of eight close fighters): mended.
+The village, a fight at the fence, an attack on Brannoc, talks and journal looked at in pictures. **Not tested:** by hand; who fell is not kept when the game is closed.
 
 ## M242 — v6.4.1: the whole base measured
 

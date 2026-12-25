@@ -32,37 +32,37 @@ public final class Keybinds {
             entry(Keys.VK_MULTIPLY, "Num *"), entry(Keys.VK_DIVIDE, "Num /"), entry(Keys.VK_EQUALS, "="), entry(Keys.VK_MINUS, "-"));
 
     /** Default keys of each action (the actions themselves are core.Action). */
-    private static int[] defaults(Action a) {
-        return switch (a) {
-            case UP -> new int[]{Keys.VK_Z, Keys.VK_W, Keys.VK_UP};
-            case DOWN -> new int[]{Keys.VK_S, Keys.VK_DOWN};
-            case LEFT -> new int[]{Keys.VK_Q, Keys.VK_A, Keys.VK_LEFT};
-            case RIGHT -> new int[]{Keys.VK_D, Keys.VK_RIGHT};
-            case DASH -> new int[]{Keys.VK_SPACE};
-            case RALLY -> new int[]{Keys.VK_1, Keys.VK_NUMPAD1};
-            case WAR_CRY -> new int[]{Keys.VK_2, Keys.VK_NUMPAD2};
-            case SPIRIT_BOLT -> new int[]{Keys.VK_3, Keys.VK_NUMPAD3};
-            case ITEM_1 -> new int[]{Keys.VK_4, Keys.VK_NUMPAD4};
-            case ITEM_2 -> new int[]{Keys.VK_5, Keys.VK_NUMPAD5};
-            case ITEM_3 -> new int[]{Keys.VK_6, Keys.VK_NUMPAD6};
-            case INTERACT -> new int[]{Keys.VK_E, Keys.VK_F};
-            case TALK -> new int[]{Keys.VK_T};
-            case RIVALS -> new int[]{Keys.VK_R};
-            case LEADERBOARD -> new int[]{Keys.VK_L};
-            case HEROES -> new int[]{Keys.VK_H};
-            case CAMP -> new int[]{Keys.VK_U};
-            case BESTIARY -> new int[]{Keys.VK_B};
-            case MAP -> new int[]{Keys.VK_M};
-            case MAP_ZOOM_IN -> new int[]{Keys.VK_ADD, Keys.VK_EQUALS, Keys.VK_PAGE_UP};
-            case MAP_ZOOM_OUT -> new int[]{Keys.VK_SUBTRACT, Keys.VK_MINUS, Keys.VK_PAGE_DOWN};
-            case PAUSE -> new int[]{Keys.VK_P};
-            case MUSIC -> new int[]{Keys.VK_N};
-            case FULLSCREEN -> new int[]{Keys.VK_F11};
-            case CLASS -> new int[]{Keys.VK_C};
-            case POWER -> new int[]{Keys.VK_X, Keys.VK_NUMPAD0};
-            case JOURNAL -> new int[]{Keys.VK_J};
-        };
-    }
+    private static final Map<Action, int[]> DEFAULTS = Map.ofEntries(
+            entry(Action.UP, new int[]{Keys.VK_Z, Keys.VK_W, Keys.VK_UP}),
+            entry(Action.DOWN, new int[]{Keys.VK_S, Keys.VK_DOWN}),
+            entry(Action.LEFT, new int[]{Keys.VK_Q, Keys.VK_A, Keys.VK_LEFT}),
+            entry(Action.RIGHT, new int[]{Keys.VK_D, Keys.VK_RIGHT}),
+            entry(Action.DASH, new int[]{Keys.VK_SPACE}),
+            entry(Action.RALLY, new int[]{Keys.VK_1, Keys.VK_NUMPAD1}),
+            entry(Action.WAR_CRY, new int[]{Keys.VK_2, Keys.VK_NUMPAD2}),
+            entry(Action.SPIRIT_BOLT, new int[]{Keys.VK_3, Keys.VK_NUMPAD3}),
+            entry(Action.ITEM_1, new int[]{Keys.VK_4, Keys.VK_NUMPAD4}),
+            entry(Action.ITEM_2, new int[]{Keys.VK_5, Keys.VK_NUMPAD5}),
+            entry(Action.ITEM_3, new int[]{Keys.VK_6, Keys.VK_NUMPAD6}),
+            entry(Action.INTERACT, new int[]{Keys.VK_E, Keys.VK_F}),
+            entry(Action.TALK, new int[]{Keys.VK_T}),
+            entry(Action.RIVALS, new int[]{Keys.VK_R}),
+            entry(Action.LEADERBOARD, new int[]{Keys.VK_L}),
+            entry(Action.HEROES, new int[]{Keys.VK_H}),
+            entry(Action.CAMP, new int[]{Keys.VK_U}),
+            entry(Action.BESTIARY, new int[]{Keys.VK_B}),
+            entry(Action.MAP, new int[]{Keys.VK_M}),
+            entry(Action.MAP_ZOOM_IN, new int[]{Keys.VK_ADD, Keys.VK_EQUALS, Keys.VK_PAGE_UP}),
+            entry(Action.MAP_ZOOM_OUT, new int[]{Keys.VK_SUBTRACT, Keys.VK_MINUS, Keys.VK_PAGE_DOWN}),
+            entry(Action.PAUSE, new int[]{Keys.VK_P}),
+            entry(Action.MUSIC, new int[]{Keys.VK_N}),
+            entry(Action.FULLSCREEN, new int[]{Keys.VK_F11}),
+            entry(Action.CLASS, new int[]{Keys.VK_C}),
+            entry(Action.POWER, new int[]{Keys.VK_X, Keys.VK_NUMPAD0}),
+            entry(Action.JOURNAL, new int[]{Keys.VK_J}),
+            entry(Action.NEXT_QUEST, new int[]{Keys.VK_V}),
+            entry(Action.WILD, new int[]{Keys.VK_G}),
+            entry(Action.VILLAGE, new int[]{Keys.VK_K}));
 
     private static final int[][] keys = new int[Action.values().length][SLOTS];
 
@@ -77,7 +77,7 @@ public final class Keybinds {
     /** Back to the default keys (not saved). */
     public static void reset() {
         for (Action a : Action.values()) {
-            int[] d = defaults(a);
+            int[] d = DEFAULTS.get(a);
             for (int s = 0; s < SLOTS; s++) {
                 keys[a.ordinal()][s] = s < d.length ? d[s] : 0;
             }

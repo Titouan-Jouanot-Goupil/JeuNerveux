@@ -33,6 +33,7 @@ final class RivalDangerTest {
         save.bots.setProperty("bots.maxStartZone", "1");
         app = HeadlessApp.adventure(save);
         w = app.world();
+        app.villageAway();
         b = w.bots.get(0);
         int[] start = b.adv.groundsOf(AnimalType.MOUSE, 0);
         x = (start[0] + 0.5) * w.ts;

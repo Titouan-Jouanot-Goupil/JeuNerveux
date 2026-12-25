@@ -38,7 +38,7 @@ public final class TextStyle {
     }
 
     /** The menus' fonts. Their sizes come from ui.properties ({@link UiFile}, the UI editor) when it gives them. */
-    public static TextStyle TITLE = bold(46), H1 = bold(30), H2 = bold(20), BODY = plain(16), BODY_BOLD = bold(16),
+    public static TextStyle TITLE = bold(46), H1 = bold(30), H2 = bold(20), STORY = bold(20), BODY = plain(16), BODY_BOLD = bold(16),
             SMALL = plain(13), SMALL_BOLD = bold(13);
 
     static {
@@ -50,6 +50,7 @@ public final class TextStyle {
         TITLE = sized(TITLE, UiFile.number("size.title", 46, 6, 120));
         H1 = sized(H1, UiFile.number("size.h1", 30, 6, 120));
         H2 = sized(H2, UiFile.number("size.h2", 20, 6, 120));
+        STORY = sized(STORY, UiFile.number("size.story", 20, 6, 120));
         BODY = sized(BODY, UiFile.number("size.body", 16, 6, 120));
         BODY_BOLD = sized(BODY_BOLD, UiFile.number("size.body", 16, 6, 120));
         SMALL = sized(SMALL, UiFile.number("size.small", 13, 6, 120));

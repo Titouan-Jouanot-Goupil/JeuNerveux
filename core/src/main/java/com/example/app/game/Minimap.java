@@ -584,7 +584,7 @@ public final class Minimap {
     /** A creature on the minimap: the player's side, a rival's in its colour, wild bosses and elites. */
     private void drawUnit(Gfx g, World w, Unit u, View v) {
         int x = v.x(u.x), y = v.y(u.y);
-        if (u.team == Unit.TEAM_PLAYER ? !marksArmy : u.bot != null ? !marksRivals : !marksGuard(w, u)) {
+        if (u.isVillager() || u.team == Unit.TEAM_PLAYER ? !marksArmy : u.bot != null ? !marksRivals : !marksGuard(w, u)) {
             return;
         }
         if (u.team == Unit.TEAM_PLAYER || u.bot != null) {

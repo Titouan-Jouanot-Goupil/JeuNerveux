@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
 /**
@@ -58,6 +59,10 @@ public class World {
     public boolean attackRivals;
     /** Rival bot shamans the player defeated in this run (leaderboard). */
     public int rivalsBeaten;
+    /** The player's order [G]: his side leaves the wild alone, but for those that hurt it (see {@link #spares}). */
+    public boolean spareWild;
+    /** A pack that hurt the player's side is fought for this long after its last blow. */
+    private static final double STRUCK_SECONDS = 8;
 
     /** Recent news of the world (rival shamans), shown above the minimap for a few seconds. */
     public record Event(String text, Rgb color, double time) {
@@ -464,7 +469,7 @@ public class World {
         countSideDamage();
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
-            if (u.dead || u.isPlayer || !u.active) {
+            if (u.dead || u.isPlayer || u.isVillager() || !u.active) {
                 continue;
             }
             u.thinkTimer -= dt;
@@ -491,7 +496,7 @@ public class World {
             Unit u = units.get(i);
             u.sepX = 0;
             u.sepY = 0;
-            if (!u.dead && u.active) {
+            if (!u.dead && u.active && !u.isVillager()) {
                 grid.separate(u, 0.35, u.isPlayer ? friendsOf(u.team) : 0);
             }
         }
@@ -563,11 +568,11 @@ public class World {
     }
 
     /**
-     * The shaman heals out of combat, wild creatures always (elites, mini bosses and bosses more out of combat); the army heals
+     * The shaman heals out of combat, wild creatures and the people of the village always (elites, mini bosses and bosses more out of combat); the army heals
      * with Rally, tamed healers and at a camp hut.
      */
     private static void heal(Unit u, double dt, boolean atHut) {
-        if (u.isPlayer || u.team == Unit.TEAM_WILD) {
+        if (u.isPlayer || u.team == Unit.TEAM_WILD || u.isVillager()) {
             double rate = u.isPlayer ? (u.combatTimer > REGEN_DELAY ? REGEN_RATE : 0)
                     : (u.elite || u.boss) && u.target == null && u.combatTimer > CALM_SECONDS ? CALM_REGEN : FIGHT_REGEN;
             u.hp = Math.min(u.maxHp, u.hp + u.maxHp * rate * dt);
@@ -675,7 +680,7 @@ public class World {
 
         // Auto attack the nearest enemy in reach
         if (p.atkTimer <= 0) {
-            Unit t = nearestVisibleIn(p, p.reach + ts * 1.2, hostileMask(p.team), null, 0);
+            Unit t = nearestVisibleIn(p, p.reach + ts * 1.2, strikeMask(p.team), null, 0);
             if (t != null && p.inReach(t)) {
                 p.facingLeft = t.x < p.x;
                 attack(p, t);
@@ -699,8 +704,8 @@ public class World {
                     && u.distanceTo(t) < engage * 1.5 && (u.bot == null || !ignores(t, u)) && mayFight(u, t)
                     && hasLineOfSight(u, t);
             if (!keep) {
-                u.target = u.bot != null ? nearestFoe(u, engage, hostileMask(u.team), player, MINION_LEASH_TILES * ts)
-                        : nearestVisibleIn(u, engage, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
+                u.target = u.bot != null ? nearestFoe(u, engage, strikeMask(u.team), player, MINION_LEASH_TILES * ts)
+                        : nearestVisibleIn(u, engage, strikeMask(u.team), player, MINION_LEASH_TILES * ts);
             }
             u.target = facing(u, u.target);
             // Way too far: teleport next to the shaman
@@ -895,10 +900,10 @@ public class World {
     /**
      * Too strong to care: true when everything foe's side (or its wild pack) deals a second, added up, is less than the wild
      * creature u heals in a second (FIGHT_REGEN). It then does not notice them, attack them, nor react to their hits. Endless
-     * waves and hungry packs hunt whoever is there.
+     * waves and hungry packs hunt whoever is there; nobody is too strong for a village.
      */
     public boolean ignores(Unit u, Unit foe) {
-        if (u.team != Unit.TEAM_WILD || (u.pack != null && u.pack.hunting) || isHungry(u.pack)) {
+        if (u.team != Unit.TEAM_WILD || foe.isVillager() || (u.pack != null && u.pack.hunting) || isHungry(u.pack)) {
             return false;
         }
         double dps = 0;
@@ -914,13 +919,13 @@ public class World {
         return dps < u.maxHp * FIGHT_REGEN;
     }
 
-    /** The sides the wild creature u notices: every shaman's side but those it ignores. */
+    /** The sides the wild creature u notices: the village, and every shaman's side but those it ignores. */
     int noticedMask(Unit u) {
-        int mask = hostileMask(Unit.TEAM_WILD);
+        int mask = strikeMask(Unit.TEAM_WILD);
         if (u.pack != null && u.pack.hunting || isHungry(u.pack)) {
             return mask;
         }
-        for (int t = 0; t < sideDps.length; t++) {
+        for (int t = 0; t < Diplomacy.TEAMS; t++) {
             if ((mask >> t & 1) != 0 && sideDps[t] < u.maxHp * FIGHT_REGEN) {
                 mask ^= 1 << t;
             }
@@ -1053,6 +1058,13 @@ public class World {
         return 1 + (int) (clockSeconds() / DAY_SECONDS);
     }
 
+    /** The mornings there have been on the clock, a day begins for people when it is light. */
+    int mornings() {
+        return (int) Math.floor((clockSeconds() - MORNING_HOUR / 24 * DAY_SECONDS) / DAY_SECONDS);
+    }
+
+    private static final double MORNING_HOUR = 7;
+
     /** 0 by day, 1 at night: dusk from 19:00 to 20:00, dawn from 6:00 to 7:00 (always day without the cycle). */
     public double darkness() {
         if (mode == null || !mode.hasDayNight()) {
@@ -1137,7 +1149,7 @@ public class World {
             }
             lastCol = col;
             lastRow = row;
-            if (host.tileM.isSolidTile(col, row) && !(overWater && host.tileM.isWaterTile(col, row))) {
+            if (host.tileM.isSolidGround(col, row) && !(overWater && host.tileM.isWaterTile(col, row))) {
                 return false;
             }
         }
@@ -1178,7 +1190,12 @@ public class World {
      * alone, even one that attacks them; a rival's no longer once peace is made.
      */
     private boolean mayFight(Unit u, Unit foe) {
-        return u.team == Unit.TEAM_WILD || (hostileMask(u.team) & 1 << foe.team) != 0;
+        return u.team == Unit.TEAM_WILD || !u.isVillager() && (strikeMask(u.team) & 1 << foe.team) != 0 && !spares(u.team, foe);
+    }
+
+    /** That side leaves this wild creature alone, on the player's order: none of its pack hurt it lately. Not in a fight of the Trainer's. */
+    boolean spares(int team, Unit foe) {
+        return spareWild && team == Unit.TEAM_PLAYER && foe.team == Unit.TEAM_WILD && time - foe.struckAt() > STRUCK_SECONDS && mode.trial() == null;
     }
 
     /**
@@ -1208,6 +1225,11 @@ public class World {
             }
         }
         return m;
+    }
+
+    /** Those that the creatures of this team strike: whom it fights, and the village when it is at it. A rival's own plans leave the village out. */
+    int strikeMask(int team) {
+        return hostileMask(team) | mode.villageMask(team);
     }
 
     /** Bot shaman of a team, or null (the player, the wild). */
@@ -1254,36 +1276,30 @@ public class World {
     /** {@link #nearestVisibleIn} for a rival bot's side: not the wild creatures that ignore it, it cannot hurt them. */
     public Unit nearestFoe(Unit from, double range, int teamMask, Unit anchor, double leash) {
         Unit best = nearestVisibleIn(from, range, teamMask, anchor, leash);
-        if (best == null || !ignores(best, from)) {
-            return best;
-        }
-        grid.queryIn(from.x, from.y, range, teamMask, scratch);
-        losRefUnit = from;
-        scratch.sort(byDistance);
-        for (Unit u : scratch) {
-            if (!u.dead && (anchor == null || u.distanceTo(anchor) <= leash) && !ignores(u, from) && hasLineOfSight(from, u)) {
-                return u;
-            }
-        }
-        return null;
+        return best == null || !ignores(best, from) ? best : nearestSeen(from, range, teamMask, anchor, leash, u -> !ignores(u, from));
     }
 
     /** Nearest unit whose team is in the mask within range that can be seen (optionally within leash of an anchor unit). */
     public Unit nearestVisibleIn(Unit from, double range, int teamMask, Unit anchor, double leash) {
+        if (spareWild && from.team == Unit.TEAM_PLAYER) {
+            return nearestSeen(from, range, teamMask, anchor, leash, u -> !spares(from.team, u));
+        }
         Unit best = grid.nearestIn(from.x, from.y, range, teamMask,
                 anchor != null ? anchor.x : 0, anchor != null ? anchor.y : 0, anchor != null ? leash : -1);
         if (best == null || hasLineOfSight(from, best)) {
             return best;
         }
-        // The nearest one is hidden: check the others from the closest to the farthest
+        // The nearest one is hidden
+        return nearestSeen(from, range, teamMask, anchor, leash, u -> true);
+    }
+
+    /** The nearest of those that can be seen, from the closest to the farthest. */
+    private Unit nearestSeen(Unit from, double range, int teamMask, Unit anchor, double leash, Predicate<Unit> which) {
         grid.queryIn(from.x, from.y, range, teamMask, scratch);
         losRefUnit = from;
         scratch.sort(byDistance);
         for (Unit u : scratch) {
-            if (anchor != null && u.distanceTo(anchor) > leash) {
-                continue;
-            }
-            if (hasLineOfSight(from, u)) {
+            if (!u.dead && (anchor == null || u.distanceTo(anchor) <= leash) && which.test(u) && hasLineOfSight(from, u)) {
                 return u;
             }
         }
@@ -1364,15 +1380,17 @@ public class World {
             return tm.isBlockedForFlyer(x - hw, top) || tm.isBlockedForFlyer(x + hw, top)
                     || tm.isBlockedForFlyer(x - hw, y) || tm.isBlockedForFlyer(x + hw, y);
         }
-        if (tm.isSolidAt(x - hw, top) || tm.isSolidAt(x + hw, top)
-                || tm.isSolidAt(x - hw, y) || tm.isSolidAt(x + hw, y)) {
+        // Tamed creatures leap over a fence, with their shaman already on the other side of it
+        boolean leaps = u.type != null && (u.team != Unit.TEAM_WILD || u.lent);
+        if (isSolid(x - hw, top, leaps) || isSolid(x + hw, top, leaps) || isSolid(x - hw, y, leaps) || isSolid(x + hw, y, leaps)) {
             return true;
         }
-        if (hw * 2 > ts * 0.9) {
-            // Big creatures: also test the middle of the edges
-            return tm.isSolidAt(x, top) || tm.isSolidAt(x, y);
-        }
-        return false;
+        // Big creatures: also test the middle of the edges
+        return hw * 2 > ts * 0.9 && (isSolid(x, top, leaps) || isSolid(x, y, leaps));
+    }
+
+    private boolean isSolid(double x, double y, boolean leaps) {
+        return leaps ? host.tileM.isSolidGroundAt(x, y) : host.tileM.isSolidAt(x, y);
     }
 
     // ------------------------------------------------------------------ THE SHAMAN'S CLASS
@@ -1481,7 +1499,7 @@ public class World {
                 if (attacker.team == victim.team && !isRival(attacker, o)) {
                     continue;       // a guard hunting another species spares its escort and itself
                 }
-                if (o != victim && extra < 2) {
+                if (o != victim && extra < 2 && !spares(attacker.team, o)) {
                     damage(o, attacker.effectiveDamage() * 0.6, attacker);
                     extra++;
                 }
@@ -1508,6 +1526,13 @@ public class World {
         }
         // Allies keep a share of their power only: they deal less, and their health holds less
         amount *= (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team) * bonusOf(victim.team).damageTaken();
+        if (victim.isVillager()) {
+            mode.onVillagerHurt(attacker);
+        } else if (victim.team == Unit.TEAM_WILD && attacker != null && attacker.team != Unit.TEAM_WILD && !attacker.isVillager()) {
+            victim.hurtBy(attacker.team, Math.min(amount, victim.hp));
+        } else if (victim.team == Unit.TEAM_PLAYER && attacker != null && attacker.team == Unit.TEAM_WILD) {
+            attacker.strikesPlayer(time);
+        }
         victim.hp -= amount;
         if (mode.trial() != null) {
             mode.trial().onBlow(victim, attacker);
@@ -1594,7 +1619,9 @@ public class World {
                     packs.remove(v.pack);
                 }
             }
-            if (v.bot != null) {
+            if (v.isVillager()) {
+                mode.onVillagerDeath(v);
+            } else if (v.bot != null) {
                 v.bot.onUnitDeath(v);
             } else if (v.team == Unit.TEAM_PLAYER) {
                 if (v == player) {
@@ -1615,6 +1642,8 @@ public class World {
                 mode.onWildKilledByBot(v, v.killer.bot);
             } else if (v.killer != null && v.killer.team == Unit.TEAM_WILD) {
                 rivalKills++;
+                mode.onWildKilledByWild(v);
+            } else if (v.killer != null && v.killer.isVillager()) {
                 mode.onWildKilledByWild(v);
             }
         }

@@ -31,7 +31,10 @@ public enum Action {
     FULLSCREEN("Fullscreen on / off"),
     CLASS("Your class"),
     POWER("Your power"),
-    JOURNAL("Journal (your quests)");
+    JOURNAL("Journal (your quests)"),
+    NEXT_QUEST("Follow your next quest"),
+    WILD("Army: attack the wild or not"),
+    VILLAGE("Army: attack the village or not");
 
     public final String label;
 

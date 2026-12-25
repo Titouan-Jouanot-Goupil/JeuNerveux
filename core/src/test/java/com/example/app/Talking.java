@@ -4,8 +4,6 @@ import com.example.app.game.AdventureMode;
 import com.example.app.game.Person;
 import com.example.app.game.Talk;
 
-import java.util.List;
-
 /** Talks led for the tests by what an answer does, whatever the texts say. */
 final class Talking {
 
@@ -49,13 +47,4 @@ final class Talking {
         return true;
     }
 
-    /** Everything that one says and answers now, following the words alone. */
-    static String everything(AdventureMode mode, Person p) {
-        StringBuilder all = new StringBuilder();
-        Talk talk = mode.talkTo(p);
-        all.append(talk.says());
-        List<Talk.Answer> answers = talk.answers();
-        answers.forEach(a -> all.append(' ').append(a.text()));
-        return all.toString();
-    }
 }

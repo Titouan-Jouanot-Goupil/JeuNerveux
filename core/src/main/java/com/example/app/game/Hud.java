@@ -337,6 +337,12 @@ public final class Hud {
         if (!w.bots.isEmpty() && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_rivals_button", w)) {
             drawOrder(g, w, dx, dy - 52);
         }
+        if (w.mode instanceof AdventureMode && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_wild_button", w)) {
+            drawWildOrder(g, w, dx, dy - (w.bots.isEmpty() ? 52 : 86));
+        }
+        if (w.mode instanceof AdventureMode a && !map.isWorldMap() && Shown.is("show.hud_village_button", w)) {
+            drawVillageOrder(g, w, a.village(), dx, dy - (w.bots.isEmpty() ? 86 : 120));
+        }
         if (Shown.is("show.hud_abilities", w)) {
             drawAbilities(g, w);
         }
@@ -348,6 +354,29 @@ public final class Hud {
         }
         if (Shown.is("show.hud_keys", w)) {
             drawKeys(g, w);
+        }
+    }
+
+    /** The order about the wild: a green frame while they are left alone. */
+    private static void drawWildOrder(Gfx g, World w, int x, int y) {
+        String label = (w.spareWild ? "Ignore the wild [" : "Attack the wild [") + w.host.input.name(Action.WILD) + "]";
+        Ui.button(g, w.host.input, x, y, 170, 28, label, true, () -> w.spareWild = !w.spareWild);
+        if (w.spareWild) {
+            g.setColor(120, 220, 130);
+            g.drawRoundRect(x - 1, y - 1, 171, 29, 8, 8);
+        }
+    }
+
+    /** The order about the village, while somebody of it is near: a red frame while they are attacked. */
+    private static void drawVillageOrder(Gfx g, World w, Village village, int x, int y) {
+        if (!village.isAttacked() && !village.mayBeAttacked()) {
+            return;
+        }
+        String label = (village.isAttacked() ? "Attack the village [" : "Ignore the village [") + w.host.input.name(Action.VILLAGE) + "]";
+        Ui.button(g, w.host.input, x, y, 190, 28, label, true, village::order);
+        if (village.isAttacked()) {
+            g.setColor(235, 90, 80);
+            g.drawRoundRect(x - 1, y - 1, 191, 29, 8, 8);
         }
     }
 

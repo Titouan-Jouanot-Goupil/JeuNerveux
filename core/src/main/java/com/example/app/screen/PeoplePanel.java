@@ -4,6 +4,7 @@ import com.example.app.core.Action;
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
 import com.example.app.core.Keys;
+import com.example.app.core.Marked;
 import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
@@ -14,18 +15,30 @@ import com.example.app.handler.Keybinds;
 
 import java.util.List;
 
-/** A talk with one of the village, at the foot of the screen: who speaks, what they say, the answers with their numbers. The game is paused meanwhile. */
+/**
+ * A talk with one of the village, at the foot of the screen: who speaks, what they say page by page, and with the last page the answers with
+ * their numbers. The game is paused meanwhile.
+ */
 final class PeoplePanel {
 
-    private static final int WIDE = 720, FACE = 116, LINE = 20, ANSWER = 30, GAP = 6;
+    private static final int WIDE = 748, FACE = 116, LINE = 24, LINES = 5, ANSWER = 40, GAP = 6;
+
+    /** The talk shown and how many pages what is said now takes, as last drawn. */
+    private static int pages = 1;
 
     private PeoplePanel() {
     }
 
-    /** The number keys answer as the buttons do. */
+    /** The number keys answer as the buttons do; the first one, Enter and the dash key turn the page. */
     static void keys(App app, Talk talk, Runnable close) {
+        if (talk.page() < pages - 1) {
+            if (app.keyH.isPressed(Keys.VK_1) || app.keyH.isPressed(Keys.VK_NUMPAD1) || app.keyH.isPressed(Keys.VK_ENTER) || app.keyH.isPressed(Action.DASH)) {
+                talk.turnPage();
+            }
+            return;
+        }
         for (int i = 0; i < talk.answers().size(); i++) {
-            if (app.keyH.isPressed(Keys.VK_1 + i)) {
+            if (app.keyH.isPressed(Keys.VK_1 + i) || app.keyH.isPressed(Keys.VK_NUMPAD1 + i)) {
                 answer(talk, i, close);
                 return;
             }
@@ -39,37 +52,49 @@ final class PeoplePanel {
     }
 
     static void draw(App app, Gfx g, World w, Talk talk, Runnable close) {
-        int pw = Math.min(WIDE, app.screenWidth - 24), inner = pw - FACE - 40;
-        List<String> lines = Ui.wrap(g, talk.says(), TextStyle.BODY, inner);
-        int said = Math.max(FACE, 48 + lines.size() * LINE), ph = said + 24 + talk.answers().size() * (ANSWER + GAP) + 18;
-        int px = (app.screenWidth - pw) / 2, py = app.screenHeight - ph - 12;
+        int pw = Math.min(WIDE, app.screenWidth - 20), inner = pw - FACE - 44;
+        List<List<Marked.Line>> told = Marked.pages(g, talk.says(), TextStyle.STORY, inner, LINES);
+        pages = told.size();
+        int page = Math.min(talk.page(), pages - 1);
+        boolean last = page == pages - 1;
+        int most = told.stream().mapToInt(List::size).max().orElse(1), said = Math.max(FACE + 14, 50 + most * LINE);
+        int rows = last ? talk.answers().size() : 1, ph = said + 14 + rows * (ANSWER + GAP) + 18;
+        int px = (app.screenWidth - pw) / 2, py = app.screenHeight - ph - 10;
         Ui.panel(g, px, py, pw, ph);
-        Sprite face = g.art().villager(talk.who, Art.VILLAGER_REST, false);
-        g.setColor(Ui.ROW_SEE);
-        g.fillRoundRect(px + 14, py + 14, FACE, FACE, 10, 10);
-        // Twice as large: the head and the shoulders
-        int half = FACE / 2, middle = face.getWidth() / 2, from = Math.max(0, middle - half / 2 - 4);
-        g.drawImage(face, px + 14, py + 14, px + 14 + FACE, py + 14 + FACE, from, 0, from + half, half);
+        drawFace(g, talk, px + 14, py + 14);
 
-        int x = px + FACE + 28;
-        Ui.text(g, talk.who.displayName(), x, py + 32, TextStyle.H2, talk.who.color);
+        int x = px + FACE + 30;
+        Ui.text(g, talk.who.displayName(), x, py + 34, TextStyle.STORY, talk.who.color);
         if (Shown.is("show.people_role", w)) {
             Ui.textRight(g, talk.who.role(), px + pw - 16, py + 30, TextStyle.SMALL, Ui.MUTED);
         }
-        int y = py + 58;
-        for (String line : lines) {
-            Ui.text(g, line, x, y, TextStyle.BODY, Ui.WHITE);
+        int y = py + 64;
+        for (Marked.Line line : told.get(page)) {
+            Marked.draw(g, line, x, y, TextStyle.STORY, Ui.WHITE, Ui.GOLD);
             y += LINE;
         }
-        y = py + said + 24;
-        for (int i = 0; i < talk.answers().size(); i++) {
+        y = py + said + 14;
+        if (!last) {
+            Ui.button(g, app.keyH, px + 14, y, pw - 28, ANSWER, "Go on  (" + (page + 1) + "/" + pages + ")", true, talk::turnPage);
+        }
+        for (int i = 0; last && i < talk.answers().size(); i++) {
             Talk.Answer a = talk.answers().get(i);
             int number = i;
-            Ui.button(g, app.keyH, px + 14, y, pw - 28, ANSWER, (i + 1) + ".  " + a.text(), a.may(), () -> answer(talk, number, close));
+            Ui.button(g, app.keyH, px + 14, y, pw - 28, ANSWER, (i + 1) + ". " + a.text(), a.may(), () -> answer(talk, number, close));
             y += ANSWER + GAP;
         }
         if (Shown.is("show.people_hint", w)) {
-            Ui.textCentered(g, "The numbers answer, Esc or " + Keybinds.first(Action.TALK) + " leaves", px + pw / 2, py + ph - 6, TextStyle.SMALL, Ui.MUTED);
+            String does = last ? "The numbers answer" : "1, Enter or " + Keybinds.first(Action.DASH) + " goes on";
+            Ui.textCentered(g, does + ", Esc or " + Keybinds.first(Action.TALK) + " leaves", px + pw / 2, py + ph - 5, TextStyle.SMALL, Ui.MUTED);
         }
+    }
+
+    /** Twice as large: the head and the shoulders. */
+    private static void drawFace(Gfx g, Talk talk, int x, int y) {
+        Sprite face = g.art().villager(talk.who, Art.VILLAGER_REST, false);
+        g.setColor(Ui.ROW_SEE);
+        g.fillRoundRect(x, y, FACE, FACE, 10, 10);
+        int half = FACE / 2, middle = face.getWidth() / 2, from = Math.max(0, middle - half / 2 - 4);
+        g.drawImage(face, x, y, x + FACE, y + FACE, from, 0, from + half, half);
     }
 }

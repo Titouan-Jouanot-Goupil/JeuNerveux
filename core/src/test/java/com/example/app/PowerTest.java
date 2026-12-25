@@ -39,6 +39,7 @@ final class PowerTest {
             p.members.forEach(w::takeOut);
         }
         w.packs.clear();
+        app.villageAway();
         w.army.cap = 30;
         lasting(w.player);
     }
