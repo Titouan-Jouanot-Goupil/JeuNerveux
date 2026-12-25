@@ -1186,7 +1186,7 @@ public final class BalanceSim {
     /**
      * The Ashborn Phoenix against the Ember Dragon: the dragon's fight setup (a full army of zone 10's strongest species
      * and its elite heroes) against the phoenix (no escort, its nova and its rebirth), then with the dragon's 3 copies
-     * and its hero after LATE_KILLS kills. The phoenix should stay at most about PHOENIX_MAX for the first.
+     * and its hero after LATE_KILLS kills. It is a third as strong as the dragon, to be hunted again and again.
      */
     private static void phoenix() {
         AnimalType dragon = AnimalType.bossOfZone(Progression.ZONES - 1), phx = AnimalType.byId(Phoenix.ID);
@@ -1209,17 +1209,14 @@ public final class BalanceSim {
         System.out.println("| Wild power vs the dragon | Army (level, " + top.displayName
                 + ") | vs Ember Dragon | vs Ashborn Phoenix | With the dragon's 3 copies and heroes after " + LATE_KILLS + " kills |");
         System.out.println("|---|---|---|---|---|");
-        System.out.printf(Locale.ROOT, "| x%.2f (x%.2f with its rebirth) | %d, %d | %s | %s (target at most %s) | %s |%n",
+        System.out.printf(Locale.ROOT, "| x%.2f (x%.2f with its rebirth) | %d, %d | %s | %s | %s |%n",
                 power(phx, "wild", 0) / power(dragon, "wild", 0),
                         power(phx, "wild", 0) * Math.sqrt(1 + Phoenix.REBIRTH_HP) / power(dragon, "wild", 0),
-                e[0], e[1], pct(vsDragon), pct(vsPhoenix), pct(PHOENIX_MAX), pct(late));
+                e[0], e[1], pct(vsDragon), pct(vsPhoenix), pct(late));
     }
 
     /** Kills of each hero in the late-game setup of the phoenix check. */
     private static final int LATE_KILLS = 30;
-
-    /** Most the army that beats the Ember Dragon at its first defeat may win against the Ashborn Phoenix. */
-    private static final double PHOENIX_MAX = 0.35;
 
     /** Win ratio of the shaman and the hero of `boss` after `kills` kills, alone, against the wild boss (x bossMul). */
     private static double soloWin(AnimalType boss, int kills, double bossMul, int trials) {

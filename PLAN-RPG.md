@@ -1,8 +1,8 @@
 # The plan of the RPG: The Dark Cult's Hope
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
-This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, and 6.0.1, the phoenix
-that is reborn at once. Nothing else.
+This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, and 6.0.1 and 6.0.2, the phoenix
+that is reborn at once and easier to beat. Nothing else.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -62,6 +62,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 |---|---|---|
 | 6.0.0, **built** | Its name and saves of its own, then the two builds | Warrior or Hunter, in the game as it is |
 | 6.0.1, **built** | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills (asked out of its order, see step 5) | Hunting it again and again |
+| 6.0.2, **built** | The wild phoenix is a third as strong | The same, with a late army |
 | 6.1.0 | The village and its three people | Talking, choosing a build with the Trainer |
 | 6.2.0 | The journal, quests 1 to 4, the two charms they give | Zone 1 as an RPG |
 | 6.3.0 | Six more charms, on mini bosses and with the Smith | Two charms to choose among eight |
@@ -366,7 +367,11 @@ the great power of th3 dragon."
   - Its hero is at level 20 after 60 kills, as those of the bosses that can be called back (23 before, when it came back every 5 minutes).
   - **The 3 seconds are not enough for "easily and quickly": its strength is what limits the farming.** Measured in 6.0.1 with the best parties there are (zone 10 gear at level 20, five heroes at level 20,
     30 dragons, or 27 Obsidian Knights and 3 dragons), 3 times each, kills in 5 minutes: 1 to 3 as strong as it is, 2 to 6 at 70% of its health and hit, 2 to 8 at 50%, 6 to 16 at 35%. A party healed at each of
-    its deaths does no better. To settle by the user: how strong it should be.
+    its deaths does no better.
+  - **So the wild phoenix is a third as strong since 6.0.2** [user, 2026-12-25]: "A third as strong". Measured again, 6 times each: 5 to 18 kills in 5 minutes for such parties, 0 to 3 for an army of Obsidian
+    Knights with heroes at 10 kills and level 0 gear. Its tamed copy, its hero and what it pays do not change.
+  - To settle in this step: once it wakes, a phoenix this weak gives its great power to anyone with a late army, the cult first, and "your last chance" is an easy one. The awake phoenix could have its old
+    strength back [idea].
   - Gold is kept in a new cycle: farmed for long, it would buy everything there. To be measured when the corrupted gear gets its prices (step 7).
 - Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user].
 - **Killed by a great power is killed for good, you as well as the cult** [user, 2026-12-25]: "If you are killed by a great power you are killed for good (like the cult if it is killed by a great power) so a

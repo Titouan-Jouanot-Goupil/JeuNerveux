@@ -161,8 +161,8 @@ species with the heroes due there beats it the first time in the simulator, befo
   everyone and for good; every key of that gate, whole or not, is then gone. A death keeps the keys, a new cycle does not.
 - **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies +50%
   health and damage a cycle, rewards +25% (the rivals' too), bosses, waystones and rivals start again.
-- **Ashborn Phoenix**, a legend: flies between the islets of the sea, about as strong as the dragon with a flame nova every
-  8 s and one rebirth at half health. Twice the dragon's rewards. Reborn where it fell 3 seconds
+- **Ashborn Phoenix**, a legend: flies between the islets of the sea, with a third of the dragon's health and hits, a flame nova every
+  8 s and one rebirth at half health; tamed, it is about as strong as the dragon. Twice the dragon's rewards. Reborn where it fell 3 seconds
   after its death, so that it can be hunted again and again; left alone, it flies on to another islet.
 
 ## Shaman

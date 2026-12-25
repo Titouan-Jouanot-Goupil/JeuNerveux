@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.0.1, 2026-12-25)
+# Handoff: where The Dark Cult's Hope stands (after 6.0.2, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -19,8 +19,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **6.0.0**: two classes, the **Warrior** (close fighters) and the **Hunter** (shooters, which it trains), chosen at a camp hut with C. Without a class the game plays step for step
   as 5.31.3. With one, F12's bot reaches the end of zone 2 about 15% sooner (99 and 100 minutes instead of 116). Numbers in [MECHANICS.md](MECHANICS.md#classes). Nobody has played
   it by hand yet. Rivals have no class.
-- **6.0.1**: the phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills to level 20. **Waits for the user:** it is still too strong to be farmed "easily and quickly" (1 to 3 kills in
-  5 minutes with the best parties): how strong should it be? Numbers in PLAN-RPG.md, step 5.
+- **6.0.1 and 6.0.2**: the phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills to level 20, and the wild one is a third as strong as it was, to be farmed: 5 to 18 kills in
+  5 minutes with late parties. Numbers in PLAN-RPG.md, step 5.
 - **The user's two criteria** for an enjoyable game, 2026-12-25: "challenging but not too hard", and classes with "really different gameplay but same odd of winning as long as we
   play well our class". 6.0.0 got 12 and 10 out of 20, with the reasons in PLAN-RPG.md: the Hunter is behind around level 8, and fights are decided before they start.
 - **Later the gear defines the class**, without a switch; bosses teach powers, one at a time with early gear, several with late gear (the user, 2026-12-25): PLAN-RPG.md, step 2.

@@ -115,6 +115,15 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M234 | v5.31.3 | The documents corrected, the audit of 5.31.0 | Done |
 | M235 | v6.0.0 | The Dark Cult's Hope: a name and saves of its own, the Warrior and the Hunter | Done |
 | M236 | v6.0.1 | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills | Done |
+| M237 | v6.0.2 | The wild phoenix is a third as strong | Done |
+
+## M237 — v6.0.2: the wild phoenix is a third as strong
+
+The user, after 6.0.1's measures: "A third as strong". `fix_wild` in `creatures.csv` goes from 0.75 to 0.262: a third of the Ember Dragon's health and hits. Its tamed copy, its hero and what it pays (twice
+the dragon) do not change. `BalanceSim phoenix` no longer expects it to be hard to beat.
+
+**Checks:** 266 rule tests with three dice, one of them new (it failed before the change); three faults planted, all seen. `same.sh`: the six seeded games the same as 6.0.1. In the real rules, without a
+window, 5 minutes, 6 times each: 5 to 18 kills with late parties (1 to 3 before), 0 to 3 with an army only just of zone 10. **Not tested:** by hand; how much its gold and essence speed up the end of the game.
 
 ## M236 — v6.0.1: the phoenix is reborn where it fell
 
