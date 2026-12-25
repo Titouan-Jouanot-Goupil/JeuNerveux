@@ -470,7 +470,25 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 | Last breath | The creature that exploded rises again for a few seconds |
 
 - **Corrupted gear** [idea] is found in the corrupted zones and holds two powers from the first piece on, so that taking a better one never costs you a power.
-- The rivals start again without a legacy, as decided: the cult forgot its past power. The player is then ahead at the start: to be measured, so that the race stays a race.
+- The rivals start again without a legacy, as decided: the cult forgot its past power. The player is then ahead at the start: see "How the cult catches up" below.
+
+### How the cult catches up
+
+The user, 2026-12-25: "How can the cult of the shadow catch up with the player in a new cycle ?", then "Write all four into the plan". The four are [idea], accepted by the user. **The cult does not have to
+become as strong as you: it has to reach the dragon before you wake it.**
+
+1. **Your lead is short.** The old zone 10 gear is worth good gear of the first corrupted zone, no more. You rush through that zone, then need corrupted gear like everyone else: about 40 minutes ahead in a
+   race of 24 hours, at today's pace (41 minutes for zone 1).
+2. **The corrupted world helps the cult**, since it is the world they wanted: corrupted creatures do not attack them first and join them more easily. They grow faster than you, for a reason that is seen.
+   Where you bring the light back, they lose this help: so you can slow them down.
+3. **You have more to do.** Find the sealed power, clear the disturbances, bring the light back, kill the dark phoenix, hold the ritual. They have to kill the dark phoenix, then the sleeping dragon.
+4. **They unite at the end.** Alone, a member loses to you. The closer you are to waking the dragon, the more of them travel together, and all of them come to the ritual.
+
+- They learn powers from the bosses as you do, corrupted ones too. After a zone or two, what you have more than they is mostly the pet and the gold.
+- **Never** a hidden help when they are behind, nor a higher level at the start: rivals start again with each cycle [user] and play by your rules. The help of the second point is the one exception, seen by
+  all, and you can take it away.
+- **Why it is needed**: with today's rules they cannot catch up, since you keep the zone 10 gear (measured above).
+- To measure once corrupted zones exist: the real lead after the first one, how much easier taming must be for them, and that a member reaches the dragon at about the time you do.
 
 ### Waking the pure dragon
 

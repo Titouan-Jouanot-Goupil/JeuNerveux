@@ -222,6 +222,8 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 - [user, 2026-12-25] "The phenix reborn in place after 3 seconds so it can be Farmed easily and quickly". Then: "Now, with 60 kills" (built in 6.0.1), and "A third as strong" (built in 6.0.2).
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
+- [user, 2026-12-25] "How can the cult of the shadow catch up with the player in a new cycle ?" Four answers [idea], accepted ("Write all four into the plan"): your lead is short, the corrupted world helps
+  them, you have more to do, they unite at the end. Worked out in PLAN-RPG.md, step 7, "How the cult catches up".
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.
 - [user] A ritual wakes the pure dragon. It cannot be performed while the dragon is not freed, and every disturbance around must be
   killed first, such as the dark phoenix.
