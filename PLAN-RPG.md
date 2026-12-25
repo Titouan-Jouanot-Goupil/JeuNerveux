@@ -354,10 +354,18 @@ the great power of th3 dragon."
 - **So each one is the answer to the other.** You take the dragon's: the phoenix wakes, and the cult hunts it to kill you. The cult takes it: the phoenix is your last chance (step 6).
 - Understood: nothing but the phoenix's power can kill who holds the dragon's. A phoenix killed before that moment gives what it gives today, no power, and comes back.
 - The dragon and the phoenix still come back after 5 minutes, for their heroes, but give no second power [idea].
-- Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user]. To settle: when it is you who are killed,
-  do you lose only the power, and can the cult then destroy the world with nothing left to stop it? Proposal [idea]: the phoenix's power is spent when it kills the holder; the phoenix is reborn, and you
-  can hunt it in your turn.
-- With the dragon's or the phoenix's power, a member of the cult killed is beaten for good [user]; the class's powers, learnt from the other bosses, do not do that. The screen counts those left, the last one has its scene.
+- Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user].
+- **Killed by a great power is killed for good, you as well as the cult** [user, 2026-12-25]: "If you are killed by a great power you are killed for good (like the cult if it is killed by a great power) so a
+  new cycle starts."
+
+| Killed by | A member of the cult | You |
+|---|---|---|
+| Anything else, the class's powers included | Comes back, as today | You come back, as today |
+| **The dragon's or the phoenix's power** | Beaten for good. The screen counts those left, the last one has its scene | **A new cycle starts**, with your legacy: powers, gear, gold, pet |
+
+- Understood: with you gone nobody stops the cult, so it is the lose ending, and the dragon's power is then in the burnt cult (step 7).
+- **It must never come as a surprise** [idea], since it can end a cycle of 24 hours: a member who holds a great power is seen from far and on the map, the screen says in red that its blows kill for good, its
+  great attacks are shown on the ground before they fall, and one can run away. To be measured: challenging, not too hard.
 - The cult has a real answer now: the phoenix's power. So the end is no formality: beat its members before one of them kills the phoenix, or kill the phoenix first yourself [idea].
 - **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
@@ -370,6 +378,7 @@ the great power of th3 dragon."
 
 - The cult takes the dragon's power first: zones fall from 9 to 1, about 45 minutes each [idea], each after a ritual that can be stopped.
 - The way back: hunt the phoenix, take its power, stop the cult.
+- **While the cult holds the dragon's power, its holder can kill you for good** (step 5): before you have the phoenix's, meet it only to flee.
 - **A cheap test before anything else**: a save where the cult has just killed the dragon, one zone that falls. Tense or stressful? If stressful, it is changed
   before the rest is built.
 - Fallen zones become shadow lands: dangerous, still worth farming.

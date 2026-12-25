@@ -218,6 +218,7 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 - [user, 2026-12-25] "You give it back to the pure dragon, and that this is what wakes it for a new cycle from evil ending. In a new cycle from a lose ending you have to take the sealed great
   power from the burnt cult of the shadow." Worked out in PLAN-RPG.md, step 7, "Waking the pure dragon". Does the
   cult look for it too? "No: only you look for it, and the cult just tries to stop you from waking the dragon."
+- [user, 2026-12-25] "If you are killed by a great power you are killed for good (like the cult if it is killed by a great power) so a new cycle starts."
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.
