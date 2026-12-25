@@ -134,6 +134,8 @@ Step 1 of PLAN-RPG.md, whole, played by F12's bot up to the Alpha Fox (`player.s
 
 - **The two classes are within 9% of each other**, no game blocked, no error. The Hunter is over the 15% the plan allows against no class. Left as it is: nobody is asked to play without a class, and a player also spends
   time on quests, which the bot does not. For the user to judge.
+- **An army of the class against a mixed one**, the Alpha Fox at level 9, 11 creatures, 20 fights each: a Warrior wins 100% with stags, 20% mixed; a Hunter 75 to 80% with archers, 95% mixed, 100% with stags. So the
+  plan's rule holds for the Warrior, not for the Hunter: written in PLAN-RPG.md, to settle once the user has played.
 - The quest of Abomination was called "Not a word", while the rival who attacks may greet you: now "An ambush".
 
 **Checks:** 307 rule tests; the ambush looked at in pictures. **Not tested:** by hand.

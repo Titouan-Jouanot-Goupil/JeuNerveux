@@ -246,6 +246,25 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 - **Measured with F12's bot**, 8 games a class, up to the Alpha Fox: Warrior 100 minutes, Hunter 91, no class 116. Within 9% of each other; the Hunter is 21% sooner than without a class, over the 15% wanted. Left so until
   the user has played.
 
+**The checks below, once built.** Every quest can be finished in any order, after a reload and after a fall, by the tests. A class's army against a mixed one: right for the Warrior, not yet for the Hunter. Against the
+Alpha Fox and its foxes at level 9, 11 creatures, 20 fights each:
+
+| Army | Warrior, with Taunt | Hunter, with Piercing, walking away |
+|---|---|---|
+| All of its class | Stags: 100% | Archers: 75% (80% with Homing), 10% standing still |
+| Mixed, 5 of the other | 20% | 95% |
+| All of the other class | Archers: 0% | Stags, with two trained shooters as heroes: 100% |
+
+- **A Hunter does best against that boss without archers in its army**, since nobody holds the line for them. Against a pack of stags and boars archers are the quickest, 3 seconds against 6 to 12.
+- Not mended: stronger archers would take the Hunter further from the 15% above. To settle once the user has played; step 2 gives the bonus piece by piece, which may be the place for it.
+
+**The two notes again** (6.0.0 had 12 and 10):
+
+| | Note | Why |
+|---|---|---|
+| Challenging, not too hard | 14/20 | No game blocked, 1 to 3 falls until the Alpha Fox. A power called out in time, or walking away as a Hunter, now decides close fights. Two stags more still turn 5% into 95% for a Warrior |
+| Classes that play differently, with the same odds | 13/20 | A Hunter who stands still falls, a Warrior does not care where it stands; each has its own powers; both reach the Alpha Fox within 9% of the same time. But a Hunter's best army is not the archers' |
+
 ### What is not in it
 
 Charms, new rules for the cult, the other two builds, builds for rivals, new species, a balance past zone 2, the great destruction, several players, music for the
