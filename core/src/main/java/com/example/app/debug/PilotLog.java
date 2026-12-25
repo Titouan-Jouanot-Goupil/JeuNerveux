@@ -1,6 +1,7 @@
 package com.example.app.debug;
 
 import com.example.app.core.DevSeed;
+import com.example.app.core.Text;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
@@ -47,7 +48,7 @@ final class PilotLog {
         Runtime vm = Runtime.getRuntime();
         System.out.printf("[AP] t=%.0f fps=%d worst=%.1fms units=%d regions=%d lv=%d army=%d/%d heroes=%d hp=%.0f/%.0f kills=%d rivalKills=%d zone=%d bosses=%d heapMB=%d wall=%d%n", t, app.getFps(),
                 app.getWorstFrameMs(), w.units.size(), w.host.tileM.isStreamed() ? w.host.tileM.regions.loadedRegions() : 0,
-                w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, w.stats.kills,
+                w.level, w.army.size(), w.army.cap, w.heroes.deployedCount(), w.player.hp, w.player.maxHp, Text.whole(w.stats.kills),
                 w.rivalKills, Pilot.zoneOf(w, w.player.x, w.player.y), w.stats.bossesKilled,
                 (vm.totalMemory() - vm.freeMemory()) / (1024 * 1024),
                 (System.nanoTime() - wallStart) / 1_000_000);   // wall: ms since the start (frame rate benches)

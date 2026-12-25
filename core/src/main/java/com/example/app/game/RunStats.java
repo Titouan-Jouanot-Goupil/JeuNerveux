@@ -3,7 +3,8 @@ package com.example.app.game;
 /** What happened during one run (shown on the end screen). */
 public class RunStats {
     public double time;
-    public int kills;
+    /** A part of one for each kill shared with allies. */
+    public double kills;
     public int captures;
     public int maxArmy;
     public int level = 1;

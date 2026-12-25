@@ -228,7 +228,7 @@ public final class BestiaryPanel {
             Ui.text(g, Text.num(t.tamedDmg), col[DAMAGE], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
         }
         if (killedShown) {
-            Ui.text(g, String.valueOf(w.heroes.kills[t.ordinal()]), col[KILLED], ty, TextStyle.SMALL, w.heroes.isUnlocked(t)
+            Ui.text(g, String.valueOf(Text.whole(w.heroes.kills[t.ordinal()])), col[KILLED], ty, TextStyle.SMALL, w.heroes.isUnlocked(t)
                     ? Ui.GOLD : Ui.TEXT);
         }
         if (tamedShown) {

@@ -110,7 +110,7 @@ public final class TalkPanel {
         }
         y += bh + 10;
         if (Shown.is("show.talk_hint", w)) {
-            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + (may ? "   Allies for 5 minutes: in the same zone, every kill counts for both."
+            Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + (may ? "   Allies for 5 minutes: in the same zone, every gain is divided between you."
                             : "   " + dip.difficulty.displayName + ": rivals never ally with you.") + " A challenge starts at once.",
                     sw / 2, Math.min(y + 14, py + ph - 66), pw - 24, TextStyle.SMALL, Ui.MUTED);
         }

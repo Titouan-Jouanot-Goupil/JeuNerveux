@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Palette;
+import com.example.app.core.Text;
 import com.example.app.music.Track;
 
 import java.util.List;
@@ -95,7 +96,7 @@ public class EndlessMode extends GameMode {
     }
 
     public int score() {
-        return w.stats.kills * 10 + Math.max(0, wave - 1) * 100 + w.stats.bossesKilled * 500;
+        return Text.whole(w.stats.kills) * 10 + Math.max(0, wave - 1) * 100 + w.stats.bossesKilled * 500;
     }
 
     // ------------------------------------------------------------------ WAVES

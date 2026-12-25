@@ -2,6 +2,7 @@ package com.example.app.screen;
 
 import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
+import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.WorldRenderer;
@@ -38,7 +39,7 @@ public class RunEndScreen implements Screen {
         List<String[]> lines = new ArrayList<>();
         lines.add(new String[]{"Time", RunStats.formatTime(s.time)});
         lines.add(new String[]{"Level reached", String.valueOf(s.level)});
-        lines.add(new String[]{"Animals defeated", String.valueOf(s.kills)});
+        lines.add(new String[]{"Animals defeated", String.valueOf(Text.whole(s.kills))});
         lines.add(new String[]{"Animals tamed", String.valueOf(s.captures)});
         lines.add(new String[]{"Biggest army", String.valueOf(s.maxArmy)});
         if (s.heroesUnlocked > 0) {

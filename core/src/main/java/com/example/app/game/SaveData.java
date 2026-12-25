@@ -86,7 +86,7 @@ public final class SaveData {
     public final Properties bots = new Properties();
 
     // Heroes (permanent in Adventure)
-    public final int[] heroKills = new int[AnimalType.count()];
+    public final double[] heroKills = new double[AnimalType.count()];
     /** Creatures of each species tamed in this save (bestiary). */
     public final int[] tamed = new int[AnimalType.count()];
     public final boolean[] heroDeployed = new boolean[AnimalType.count()];
@@ -127,7 +127,8 @@ public final class SaveData {
         public int level = 1;
         public double xp, essence;
         public double time;
-        public int kills, captures, maxArmy, bossesKilled, heroesUnlocked;
+        public double kills;
+        public int captures, maxArmy, bossesKilled, heroesUnlocked;
         /** Seconds before each zone's defeated boss comes back (0 = there). */
         public final double[] respawn = new double[16];
         /** Seconds before each side gate's mini boss comes back (index = gate id). */
@@ -537,7 +538,7 @@ public final class SaveData {
 
     private void readSpecies(Properties props) {
         for (AnimalType t : AnimalType.values()) {
-            heroKills[t.ordinal()] = intOf(props, "hero.kills." + t.name());
+            heroKills[t.ordinal()] = doubleOf(props, "hero.kills." + t.name());
             tamed[t.ordinal()] = intOf(props, "tamed." + t.name());
             heroDeployed[t.ordinal()] = "true".equals(props.getProperty("hero.deployed." + t.name()));
         }
@@ -613,7 +614,7 @@ public final class SaveData {
         r.xp = doubleOf(props, "run.xp");
         r.essence = doubleOf(props, "run.essence");
         r.time = doubleOf(props, "run.time");
-        r.kills = intOf(props, "run.kills");
+        r.kills = doubleOf(props, "run.kills");
         r.captures = intOf(props, "run.captures");
         r.maxArmy = intOf(props, "run.maxArmy");
         r.bossesKilled = intOf(props, "run.bossesKilled");

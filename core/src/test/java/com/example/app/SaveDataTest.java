@@ -36,7 +36,7 @@ final class SaveDataTest {
         s.sideGateOpen[3] = true;
         s.upgrades[Upgrade.VITALITY.ordinal()] = 4;
         AnimalType mole = AnimalType.byId("mole");
-        s.heroKills[mole.ordinal()] = 60;
+        s.heroKills[mole.ordinal()] = 60 + 1.0 / 3;      // a third of a kill, shared with two allies
         s.discovered[mole.ordinal()] = true;
         s.bots.setProperty("bot.0.name", "Tamsin");
         s.run = new SaveData.RunState();

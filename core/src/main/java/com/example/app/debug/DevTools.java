@@ -108,7 +108,7 @@ public final class DevTools {
     public static void heroLevel(World w, AnimalType t, int level) {
         w.heroes.setLevel(t, level);
         armyNote = "Hero " + t.displayName + ": level " + w.heroes.level(t);
-        System.out.printf(Locale.ROOT, "[DEBUG] hero %s: level %d, %d kills, x%.2f%n", t.id, w.heroes.level(t),
+        System.out.printf(Locale.ROOT, "[DEBUG] hero %s: level %d, %.0f kills, x%.2f%n", t.id, w.heroes.level(t),
                 w.heroes.kills[t.ordinal()], HeroRoster.strength(w.heroes.level(t)));
     }
 

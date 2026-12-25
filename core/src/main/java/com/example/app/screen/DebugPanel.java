@@ -824,7 +824,7 @@ public final class DebugPanel {
             label(g, "   " + b.name + " (" + b.personality.displayName + ") "
                     + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1)
                     + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);
-            label(g, "   power " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + b.kills + ", deaths "
+            label(g, "   power " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + Text.whole(b.kills) + ", deaths "
                     + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);
             y += 36;
             boolean hostile = w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER);

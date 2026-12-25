@@ -73,7 +73,7 @@ final class CycleTest {
         AnimalType t = AnimalType.BEAR;
         b.level = 60;       // no level gained, which brings essence too
         double gold = b.gold, essence = b.essence;
-        b.onWildKilled(new Unit(t, Unit.TEAM_WILD, w.ts));
+        b.onWildKilled(new Unit(t, Unit.TEAM_WILD, w.ts), 1, true);
         near("gold", t.gold * 1.25, b.gold - gold, 1e-9);
         near("essence", t.essence * 1.25, b.essence - essence, 1e-9);
         AnimalType boss = AnimalType.bossOfZone(0);

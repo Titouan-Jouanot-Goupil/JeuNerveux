@@ -105,6 +105,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M224 | v5.26.1 | Fix: rivals held in a dead end by an ally's army, or turning back at zone 8's entrance | Done |
 | M225 | v5.27.0 | The game tuned to the 24-hour curve, for rivals near you and far from you | Done |
 | M226 | v5.27.1 | Fix: an Honorable never runs from the fight of its challenge (#61) | Done |
+| M227 | v5.28.0 | Allies divide all a kill brings by their number (#60) | Done |
+
+## M227 — v5.28.0: allies divide what a kill brings (#60)
+
+The user: "Ally divide the gains per members in the alliance : killing a specie in a group of two give 1/2 of a kill. Being 3 in the alliance divide by 3 and so
+one. This is true for everything. (Allow having a fraction of a kill for species but display a whole number)". It replaces #53 (5.20.0), where each ally got it all.
+
+- With n allied shamans in the same zone, each gets 1/n of the experience, essence, gold and potions, and 1/n of a kill for its hero, its kills and the leaderboard.
+- The creature itself cannot be cut in two: it joins one of them, drawn by lot (elites, mini bosses and bosses for sure, others at that one's own chance).
+- The game counts the parts (a save keeps them) and shows the whole ones: three thirds are one kill.
+- As before, allies in two different zones share nothing: each keeps all of its own.
+- The talk panel and the Hard difficulty's text say it.
+- Checked: new tests (every gain at 1/2 and 1/3, one copy and never two, thirds that add up, on paper and live), each with 100 to 150 different dice; saves
+  with a part of a kill come back the same. Not tested: a person playing it. The rivals' pace is measured with M229.
 
 ## M226 — v5.27.1: an Honorable never runs from its challenge (#61)
 

@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Rgb;
+import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
 
 import java.util.Arrays;
@@ -67,7 +68,8 @@ public class HeroRoster {
     private static final TextStyle HERO_UNLOCKED = TextStyle.bold(20), HERO_LEVEL = TextStyle.bold(16);
 
     private final World w;
-    public final int[] kills = new int[AnimalType.values().length];
+    /** Kills of each species, a part of one for a kill shared with allies. */
+    public final double[] kills = new double[AnimalType.values().length];
     public final boolean[] deployed = new boolean[AnimalType.values().length];
     private final Unit[] units = new Unit[AnimalType.values().length];
     private final double[] respawn = new double[AnimalType.values().length];
@@ -87,7 +89,12 @@ public class HeroRoster {
     }
 
     public boolean isUnlocked(AnimalType t) {
-        return canBeHero(t) && kills[t.ordinal()] >= killsToUnlock(t);
+        return canBeHero(t) && unlockedAfter(t, kills[t.ordinal()]);
+    }
+
+    /** This many kills of a species give its hero. */
+    public static boolean unlockedAfter(AnimalType t, double kills) {
+        return Text.whole(kills) >= killsToUnlock(t);
     }
 
     /** Level of this hero: 0 (just unlocked, or still locked) to MAX_LEVEL. */
@@ -116,8 +123,9 @@ public class HeroRoster {
     }
 
     /** Level of a hero of t after this many kills of its species (0 while it is locked): the highest level it has the kills for. */
-    public static int levelOf(AnimalType t, int kills) {
+    public static int levelOf(AnimalType t, double count) {
         int[] k = levelKills(t);
+        int kills = Text.whole(count);
         if (kills >= k[MAX_LEVEL]) {
             return MAX_LEVEL;
         }
@@ -135,7 +143,7 @@ public class HeroRoster {
     }
 
     /** Health and damage (each) of a hero of t over the tamed stats of its species after this many kills: x1 to x4.33. */
-    public static double growth(AnimalType t, int kills) {
+    public static double growth(AnimalType t, double kills) {
         return Progression.statMulOfPower(strength(levelOf(t, kills)));
     }
 
@@ -176,14 +184,16 @@ public class HeroRoster {
         return respawn[t.ordinal()];
     }
 
-    /** A wild animal of this species was killed by the player's team. */
-    public void onKill(AnimalType t) {
+    /** A wild animal of this species fell to the player's team, and this share of it is his (1: no ally there). */
+    public void onKill(AnimalType t, double share) {
         if (!canBeHero(t)) {
             return;
         }
         int i = t.ordinal();
-        kills[i]++;
-        if (kills[i] == killsToUnlock(t)) {
+        int before = level(t);
+        boolean locked = !isUnlocked(t);
+        kills[i] += share;
+        if (locked && isUnlocked(t)) {
             w.stats.heroesUnlocked++;
             // Adventure: a new hero joins only at a camp hut (it waits in the hero panel until then)
             boolean here = w.mode.canChangeHeroes();
@@ -195,9 +205,9 @@ public class HeroRoster {
             if (here && deployedCount() < MAX_DEPLOYED) {
                 deploy(t);
             }
-        } else if (levelOf(t, kills[i]) > levelOf(t, kills[i] - 1)) {
+        } else if (level(t) > before) {
             Unit h = units[i];
-            System.out.printf(Locale.ROOT, "[HERO] %s reaches level %d (%d kills): strength x%.1f, health and damage x%.2f%n",
+            System.out.printf(Locale.ROOT, "[HERO] %s reaches level %d (%.1f kills): strength x%.1f, health and damage x%.2f%n",
                     t.id, level(t), kills[i], strength(level(t)), statMul(t));
             if (h != null && !h.dead) {
                 applyStats(h, t);
@@ -255,7 +265,7 @@ public class HeroRoster {
         h.hp = 1;
         applyStats(h, t);
         h.hp = h.maxHp;
-        System.out.printf(Locale.ROOT, "[HERO] %s level %d, x%.2f (%d kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
+        System.out.printf(Locale.ROOT, "[HERO] %s level %d, x%.2f (%.1f kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
                 level(t), statMul(t), kills[t.ordinal()], h.maxHp, h.dmg, t.heroHp, t.heroDmg);
         double angle = Math.random() * Math.PI * 2;
         h.setPosition(w.player.x + Math.cos(angle) * w.ts, w.player.y + Math.sin(angle) * w.ts * 0.6);

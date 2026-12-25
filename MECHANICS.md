@@ -430,10 +430,10 @@ By personality:
 | Vengeful | Whoever hit it, until one of them falls | Accepts 60% of the time, never with its enemy |
 | Mercenary | Its employer's enemies | For gold: 5 minutes; an enemy can pay 1.5 times to turn it |
 
-**Allies share every kill** (`Allies`): while two allied shamans, you or rivals, are in the same zone, each gets all a kill of the
-other brings, as if it had made it: experience, essence, gold, hero kills, its own try to tame the creature (elites, mini bosses and
-bosses always join both), and the way a boss opens. Nothing is halved. A hired Mercenary is an ally too. In two zones they share
-nothing.
+**Allies divide every kill** (`Allies`): while n allied shamans, you or rivals, are in the same zone, each gets 1/n of what a kill of one of
+them brings: experience, essence, gold, potions, and 1/n of a kill for its hero (kept as a part, shown as a whole number). The creature can
+only join one of them, drawn by lot: elites, mini bosses and bosses for sure, others at that one's chance. The way a boss opens is for
+all of them. A hired Mercenary is an ally too. In two zones they share nothing.
 
 Your side fights rivals only on your order (R), within 12 tiles. The order alone makes no enemy: a rival answers the first hit. A hit
 makes both sides hostile for 25 s, a declared attack

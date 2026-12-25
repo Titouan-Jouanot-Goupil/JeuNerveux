@@ -131,7 +131,7 @@ final class FightRulesTest {
         isTrue("dead", wolf.dead);
         w.damage(wolf, 1, w.player);
         app.steps(1);
-        same("one death", 1, w.stats.kills);
+        same("one death", 1.0, w.stats.kills);
     }
 
     @Check("no damage, heal or health number on screen in play, only with the debug overlays")

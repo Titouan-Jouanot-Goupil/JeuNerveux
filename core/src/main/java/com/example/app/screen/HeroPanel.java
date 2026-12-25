@@ -160,7 +160,7 @@ public final class HeroPanel {
             levelLines(g, r, t, cx + 54, cy, CARD_W - 60, show);
             healthLines(g, r, t, cx + 54, cy, CARD_W - 60, show);
         } else if (show.kills) {
-            Ui.text(g, "Kills " + r.kills[t.ordinal()] + "/" + HeroRoster.killsToUnlock(t), cx + 54, cy + 41, TextStyle.SMALL, Ui.MUTED);
+            Ui.text(g, "Kills " + Text.whole(r.kills[t.ordinal()]) + "/" + HeroRoster.killsToUnlock(t), cx + 54, cy + 41, TextStyle.SMALL, Ui.MUTED);
         }
         // Locked, in reserve or on the field (fallen: the seconds before it comes back are on the health line)
         if (show.state) {
@@ -187,7 +187,7 @@ public final class HeroPanel {
         if (!show.kills) {
             return;
         }
-        String next = r.kills[t.ordinal()] + "/" + HeroRoster.killsForLevel(t, Math.min(HeroRoster.MAX_LEVEL, lv + 1));
+        String next = Text.whole(r.kills[t.ordinal()]) + "/" + HeroRoster.killsForLevel(t, Math.min(HeroRoster.MAX_LEVEL, lv + 1));
         boolean room = g.stringWidth(TextStyle.SMALL, "Kills " + next) <= width;      // thousands of kills: the numbers alone
         Ui.text(g, lv >= HeroRoster.MAX_LEVEL ? "Max level" : room ? "Kills " + next : next, x, cy + 48, TextStyle.SMALL, Ui.TEXT);
     }

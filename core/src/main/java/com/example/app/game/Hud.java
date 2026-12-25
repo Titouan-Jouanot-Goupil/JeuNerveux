@@ -360,7 +360,7 @@ public final class Hud {
                 Ui.text(g, "Heroes " + w.heroes.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED, x + 120, y, TextStyle.BODY_BOLD, Ui.GOLD);
             }
             case KILLS -> {
-                Ui.text(g, "Kills " + w.stats.kills, x + 10, y, TextStyle.SMALL, Ui.MUTED);
+                Ui.text(g, "Kills " + Text.whole(w.stats.kills), x + 10, y, TextStyle.SMALL, Ui.MUTED);
                 Ui.textRight(g, RunStats.formatTime(w.stats.time), right, y, TextStyle.SMALL_BOLD, Ui.TEXT);
             }
             case DAY -> drawDay(g, w, x, y, right);

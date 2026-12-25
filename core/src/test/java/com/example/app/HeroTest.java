@@ -35,13 +35,13 @@ final class HeroTest {
     @Check("one creature the player's side kills is one kill for its hero, whoever strikes and however many blows")
     void oneKill() {
         kill(w.player);
-        same("by the shaman", 1, w.heroes.kills[t.ordinal()]);
+        same("by the shaman", 1.0, w.heroes.kills[t.ordinal()]);
         kill(w.addStartingMinion(AnimalType.WOLF));
-        same("by the army", 2, w.heroes.kills[t.ordinal()]);
-        same("kills of the run", 2, w.stats.kills);
+        same("by the army", 2.0, w.heroes.kills[t.ordinal()]);
+        same("kills of the run", 2.0, w.stats.kills);
         kill(null);
-        same("by nobody", 2, w.heroes.kills[t.ordinal()]);
-        same("no other hero", 2, java.util.Arrays.stream(w.heroes.kills).sum());
+        same("by nobody", 2.0, w.heroes.kills[t.ordinal()]);
+        same("no other hero", 2.0, java.util.Arrays.stream(w.heroes.kills).sum());
     }
 
     @Check("a hero in the field grows at the kill that brings a level, to x9 strength at the last, and keeps its share of health")
@@ -52,14 +52,14 @@ final class HeroTest {
         Unit h = w.heroes.unitOf(t);
         near("fresh", t.heroHp * w.minionHpMul(), h.maxHp, 1e-6);
         h.hp = h.maxHp / 2;
-        w.heroes.onKill(t);
+        w.heroes.onKill(t, 1);
         same("level", 1, w.heroes.level(t));
         double mul = Math.pow(HeroRoster.strength(1), 2 / 3.0);
         near("health", t.heroHp * w.minionHpMul() * mul, h.maxHp, 1e-6);
         near("damage", t.heroDmg * w.minionDmgMul() * mul, h.dmg, 1e-6);
         near("half healthy still", 0.5, h.hp / h.maxHp, 1e-9);
         while (w.heroes.level(t) < 20) {
-            w.heroes.onKill(t);
+            w.heroes.onKill(t, 1);
         }
         near("x9 strength", 9, Math.pow(h.maxHp / (t.heroHp * w.minionHpMul()), 1.5), 1e-6);
     }

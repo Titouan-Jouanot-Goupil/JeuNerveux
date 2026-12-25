@@ -1,6 +1,7 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
+import com.example.app.core.Text;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
@@ -36,9 +37,7 @@ final class AlliesTest {
         c = w.bots.get(1);
         b.x = w.player.x;
         b.y = w.player.y;
-        int[] gate = b.adv.entrance(1);
-        c.x = (gate[0] + 0.5) * w.ts;       // in the zone, too far for the two rivals to meet and ally by themselves
-        c.y = (gate[1] - 3) * w.ts;
+        placeC(false);
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
     }
 
@@ -55,7 +54,16 @@ final class AlliesTest {
         for (int i = 0; i < 600 && rival.unit == null; i++) {
             app.steps(1);
         }
+        rival.unit.baseMaxHp = rival.unit.maxHp = rival.unit.hp = 1e9;
         return rival.unit;
+    }
+
+    /** The second rival stands in the player's zone, or just behind its gate: too far to meet the others and ally by itself. */
+    private void placeC(boolean sameZone) {
+        int[] at = sameZone ? b.adv.groundsOf(AnimalType.byId("beetle"), 0) : b.adv.entrance(1);
+        c.x = (at[0] + 0.5) * w.ts;
+        c.y = (at[1] - (sameZone ? 0 : 3)) * w.ts;
+        same("its zone", sameZone ? 0 : 1, b.adv.zoneAt(c.x, c.y));
     }
 
     @Check("far from the player, a rival counts the ally close to it when it judges a boss, not one further away")
@@ -111,42 +119,90 @@ final class AlliesTest {
         } finally {
             World.NIGHT_ELITE_CHANCE = nightElites;
         }
-        int beaten = 0;
+        double beaten = 0;
         for (AnimalType elite : AnimalType.elitesOf(0)) {
-            int kills = b.heroKills[elite.ordinal()] + c.heroKills[elite.ordinal()];
+            double kills = b.heroKills[elite.ordinal()] + c.heroKills[elite.ordinal()];
             isTrue(elite.displayName + " beaten " + kills + " times in less than 5 minutes", kills <= 1);
             beaten += kills;
         }
         isTrue("they beat some", beaten > 0);
     }
 
-    @Check("a kill of an ally in the same zone counts for the player in full: essence, gold, experience, its hero, the creature tamed")
-    void allysKillCounts() {
+    /** What a kill of that species by that shaman brings the player: essence, gold, experience and kills for its hero. */
+    private double[] broughtBy(AnimalType t, Unit killer) {
+        w.level = 40;                       // far from the next level: the experience can be read
+        w.xp = 0;
+        double essence = w.essenceEarned, gold = w.stats.gold, hero = w.heroes.kills[t.ordinal()];
+        kill(t, killer, killer.x, killer.y);
+        return new double[]{w.essenceEarned - essence, w.stats.gold - gold, w.xp, w.heroes.kills[t.ordinal()] - hero};
+    }
+
+    @Check("allies in the same zone divide all a kill brings by their number: a half each for two, a third for three")
+    void gainsAreDivided() {
         Unit ally = shamanOf(b);
         AnimalType elite = AnimalType.elitesOf(0).get(0);
-        double gold = w.stats.gold;
-        kill(elite, ally, ally.x, ally.y);
-        same("no ally: nothing", 0, w.heroes.kills[elite.ordinal()]);
-        near("no gold", gold, w.stats.gold, 1e-9);
-        w.diplomacy.ally(b.team, ME, 300);
-        int essence = w.stats.essence, level = w.level, theirs = b.heroKills[elite.ordinal()];
-        kill(elite, ally, ally.x, ally.y);
-        same("its hero", 1, w.heroes.kills[elite.ordinal()]);
-        same("the ally loses nothing", theirs + 1, b.heroKills[elite.ordinal()]);
-        isTrue("essence", w.stats.essence > essence);
-        isTrue("gold", w.stats.gold > gold);
-        isTrue("experience", w.level > level);
-        isTrue("an elite joins both", w.army.minions.stream().anyMatch(m -> m.type == elite)
-                && b.army.minions.stream().anyMatch(m -> m.type == elite));
+        for (double nothing : broughtBy(elite, ally)) {
+            same("no ally", 0.0, nothing);
+        }
+        double[] alone = broughtBy(elite, w.player);
+        for (int others = 1; others <= 2; others++) {
+            placeC(others == 2);
+            w.diplomacy.ally((others == 1 ? b : c).team, ME, 300);
+            for (Unit killer : others == 1 ? List.of(w.player, ally) : List.of(w.player)) {
+                double theirs = b.heroKills[elite.ordinal()];
+                double[] shared = broughtBy(elite, killer);
+                for (int k = 0; k < alone.length; k++) {
+                    isTrue("alone he gets some of " + k, alone[k] > 0);
+                    near("his share of " + k, alone[k] / (others + 1), shared[k], alone[k] * 1e-9);
+                }
+                near("his ally's", 1.0 / (others + 1), b.heroKills[elite.ordinal()] - theirs, 1e-9);
+            }
+        }
+    }
+
+    @Check("a creature that falls to allies joins one of them only, now one, now the other")
+    void oneOfThemTamesIt() {
+        Unit ally = shamanOf(b);
+        w.diplomacy.ally(b.team, ME, 1e6);
+        AnimalType elite = AnimalType.elitesOf(0).get(0);
+        int mine = 0, theirs = 0;
+        for (int i = 0; i < 40; i++) {
+            w.army.minions.clear();
+            b.army.minions.clear();
+            ally.hp = ally.maxHp;
+            ally.setPosition(w.player.x + w.ts, w.player.y);
+            placeC(false);
+            kill(elite, i % 2 == 0 ? w.player : ally, ally.x, ally.y);
+            int me = elites(w.army.minions, elite), it = elites(b.army.minions, elite);
+            same("copies of it", 1, me + it);
+            mine += me;
+            theirs += it;
+        }
+        isTrue("he tamed " + mine + ", his ally " + theirs, mine >= 4 && theirs >= 4);
+    }
+
+    private static int elites(List<Unit> creatures, AnimalType elite) {
+        return (int) creatures.stream().filter(m -> m.type == elite).count();
+    }
+
+    @Check("parts of a kill add up: three thirds are a whole kill, and nine give the hero of an elite")
+    void partsAddUp() {
+        AnimalType elite = AnimalType.elitesOf(0).get(0);
+        for (int thirds = 1; thirds <= 9; thirds++) {
+            w.heroes.onKill(elite, 1.0 / 3);
+            same("shown after " + thirds, thirds / 3, Text.whole(w.heroes.kills[elite.ordinal()]));
+            same("its hero after " + thirds, thirds == 9, w.heroes.isUnlocked(elite));
+        }
     }
 
     @Check("a kill of the player counts for his ally in the same zone, not for the one that is no ally")
     void playersKillCounts() {
         w.diplomacy.ally(b.team, ME, 300);
         AnimalType boss = AnimalType.bossOfZone(0);
+        placeC(true);
         kill(boss, w.player, w.player.x, w.player.y);
-        same("the ally", 1, b.heroKills[boss.ordinal()]);
-        same("the other rival", 0, c.heroKills[boss.ordinal()]);
+        same("the ally", 0.5, b.heroKills[boss.ordinal()]);
+        same("the other rival", 0.0, c.heroKills[boss.ordinal()]);
     }
 
     @Check("allies in two zones share nothing")
@@ -158,27 +214,28 @@ final class AlliesTest {
         same("the ally is in zone 2", 1, b.adv.zoneAt(b.x, b.y));
         AnimalType elite = AnimalType.elitesOf(0).get(0);
         kill(elite, w.player, w.player.x, w.player.y);
-        same("nothing for it", 0, b.heroKills[elite.ordinal()]);
+        same("nothing for it", 0.0, b.heroKills[elite.ordinal()]);
+        same("all of it for him", 1.0, w.heroes.kills[elite.ordinal()]);
     }
 
     @Check("two rivals allied share the kills worked out on paper, as many for one as for the other")
     void rivalsOnPaper() {
         w.player.setPosition(w.player.x + 60 * w.ts, w.player.y);
-        int shared = 0;
-        for (int i = 0; i < 1200 * 60 && shared < 10; i++) {
+        double shared = 0;
+        for (int i = 0; i < 1200 * 60 && shared < 4; i++) {
             if (!w.diplomacy.allied(b.team, c.team)) {
                 w.diplomacy.ally(b.team, c.team, 300);      // a fall ends an alliance
             }
-            int before = Arrays.stream(b.heroKills).sum(), others = Arrays.stream(c.heroKills).sum();
+            double before = Arrays.stream(b.heroKills).sum(), others = Arrays.stream(c.heroKills).sum();
             boolean both = !b.dead && !c.dead && sameZone();
             app.steps(1);
-            int more = Arrays.stream(b.heroKills).sum() - before;
+            double more = Arrays.stream(b.heroKills).sum() - before;
             if (both && !b.dead && !c.dead && sameZone()) {
-                same("the same kills for both", more, Arrays.stream(c.heroKills).sum() - others);
+                near("the same kills for both", more, Arrays.stream(c.heroKills).sum() - others, 1e-6);
                 shared += more;
             }
         }
-        isTrue("they hunt", shared >= 10);
+        isTrue("they hunt", shared >= 4);
     }
 
     private boolean sameZone() {

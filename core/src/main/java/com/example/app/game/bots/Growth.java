@@ -84,7 +84,7 @@ final class Growth {
 
     /** One kill's share of what the hero of species t gains at its next step: its unlocking, then each of its levels. */
     private double heroStep(AnimalType t) {
-        int kills = b.heroKills[t.ordinal()], level = HeroRoster.levelOf(t, kills);
+        int level = HeroRoster.levelOf(t, b.heroKills[t.ordinal()]);
         if (level >= HeroRoster.MAX_LEVEL) {
             return 0;
         }

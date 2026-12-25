@@ -4,10 +4,14 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * What allied shamans share: while both are in the same zone, a kill of one is a kill of the other too. Each gets all of it, as if
- * its own side had made it: experience, essence, gold, hero kills, a try to tame the creature, the way a boss opens.
- * Not from one zone to another: the kills of an ally three zones ahead would carry a beginner past all there is between.
+ * What allied shamans share: while they are in the same zone, all a kill of one brings is divided by their number, itself counted.
+ * With one ally each gets half of its experience, essence and gold and half a kill for its hero; the creature itself can only join
+ * one of them, drawn by lot. Not from one zone to another: the kills of an ally three zones ahead would carry a beginner past all
+ * there is between.
  */
 public final class Allies {
 
@@ -17,8 +21,8 @@ public final class Allies {
         this.w = w;
     }
 
-    /** A kill of side a counts for side b too. */
-    private boolean share(int a, int b) {
+    /** Sides a and b are allied, their shamans in the same zone. */
+    private boolean together(int a, int b) {
         return w.diplomacy.allied(a, b) && zoneOf(a) >= 0 && zoneOf(a) == zoneOf(b);
     }
 
@@ -28,38 +32,60 @@ public final class Allies {
         return at == null ? -1 : w.bots.get(0).adv.zoneAt(at[0], at[1]);
     }
 
-    /** The wild creature v fell to that side, which has its own share already. */
-    public void onKill(int killer, Unit v) {
-        if (share(killer, Unit.TEAM_PLAYER)) {
-            w.reward(v);
-        }
-        for (BotShaman b : w.bots) {
-            if (share(killer, b.team)) {
-                b.onWildKilled(v);
+    /** That side, then its allies in its zone. */
+    private List<Integer> group(int team) {
+        List<Integer> group = new ArrayList<>(List.of(team));
+        for (int o = 0; o < Diplomacy.TEAMS; o++) {
+            if (together(team, o)) {
+                group.add(o);
             }
+        }
+        return group;
+    }
+
+    /** One of them by lot: the creature that fell is its to tame. */
+    private static int tamerOf(List<Integer> group) {
+        return group.get(group.size() == 1 ? 0 : (int) (Math.random() * group.size()));
+    }
+
+    /** The wild creature v fell to that side: each of its group gets its share. */
+    public void onKill(int killer, Unit v) {
+        List<Integer> group = group(killer);
+        int tamer = tamerOf(group);
+        for (int team : group) {
+            give(team, v, 1.0 / group.size(), team == tamer);
+        }
+    }
+
+    private void give(int team, Unit v, double share, boolean tames) {
+        if (team == Unit.TEAM_PLAYER) {
+            w.reward(v, share, tames);
+        } else {
+            w.botOfTeam(team).onWildKilled(v, share, tames);
         }
     }
 
     /** The same for a creature a far rival killed on paper. */
     void onPaperKill(BotShaman killer, AnimalType t) {
-        for (int team = 0; team < Diplomacy.TEAMS; team++) {
-            if (share(killer.team, team)) {
-                Unit v = new Unit(t, Unit.TEAM_WILD, w.ts);
-                v.setPosition(killer.x, killer.y);
-                onKill(killer.team, v);
-                return;
-            }
+        List<Integer> group = group(killer.team);
+        double share = 1.0 / group.size();
+        int tamer = tamerOf(group);
+        killer.onPaperKill(t, share, killer.team == tamer);
+        for (int team : group.subList(1, group.size())) {
+            Unit v = new Unit(t, Unit.TEAM_WILD, w.ts);
+            v.setPosition(killer.x, killer.y);
+            give(team, v, share, team == tamer);
         }
     }
 
     /** That side beat the boss of a zone. */
     public void onBoss(int killer, int zone) {
         for (BotShaman b : w.bots) {
-            if (share(killer, b.team)) {
+            if (together(killer, b.team)) {
                 b.onBossDefeated(zone);
             }
         }
-        if (share(killer, Unit.TEAM_PLAYER)) {
+        if (together(killer, Unit.TEAM_PLAYER)) {
             w.bots.get(0).adv.onPlayerBeatBoss(zone, w.player.x, w.player.y - w.ts * 2);
         }
     }

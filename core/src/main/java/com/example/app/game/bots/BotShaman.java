@@ -50,9 +50,9 @@ import java.util.Random;
 public class BotShaman {
 
     /** What a shaman has that its kills and purchases change. */
-    record Belongings(Army army, int[] ranks, Equipment equipment, int[] heroKills, boolean[] bossBeaten) {
+    record Belongings(Army army, int[] ranks, Equipment equipment, double[] heroKills, boolean[] bossBeaten) {
         static Belongings none() {
-            return new Belongings(new Army(), new int[Upgrade.values().length], new Equipment(), new int[AnimalType.count()],
+            return new Belongings(new Army(), new int[Upgrade.values().length], new Equipment(), new double[AnimalType.count()],
                     new boolean[Progression.ZONES]);
         }
     }
@@ -99,9 +99,10 @@ public class BotShaman {
     public final int[] ranks;
     /** Its armor and staff: bought from the flock roosting in its zone, levels at a camp. */
     public final Equipment equipment;
-    public final int[] heroKills;
+    public final double[] heroKills;
     public final boolean[] bossBeaten;
-    public int kills, deaths, bossKills, shamanKills;
+    public double kills;
+    public int deaths, bossKills, shamanKills;
     /** Position (world pixels) and zone; follows the shaman unit while present. */
     public double x, y;
     public int zone;
@@ -295,7 +296,7 @@ public class BotShaman {
     }
 
     public boolean heroUnlocked(AnimalType t) {
-        return HeroRoster.canBeHero(t) && heroKills[t.ordinal()] >= HeroRoster.killsToUnlock(t);
+        return HeroRoster.canBeHero(t) && HeroRoster.unlockedAfter(t, heroKills[t.ordinal()]);
     }
 
     static double tamedPower(AnimalType t) {
@@ -1272,16 +1273,16 @@ public class BotShaman {
         return t.xp * w.rewardMul * World.xpLevelMul(w.levelOf(t), level);
     }
 
-    /** One of its side killed a wild creature: the player's rewards and taming. */
-    public void onWildKilled(Unit v) {
+    /** A wild creature fell to its side, or to an ally's: the player's rewards, its share of them, and taming when it is its to tame. */
+    public void onWildKilled(Unit v, double share, boolean tames) {
         AnimalType t = v.type;
         if (t == null) {
             return;
         }
-        earn(t, v.rewardMul);
+        double before = heroKills[t.ordinal()];
+        earn(t, v.rewardMul, share);
         if (HeroRoster.canBeHero(t)) {
-            int n = heroKills[t.ordinal()];
-            if (HeroRoster.levelOf(t, n) > HeroRoster.levelOf(t, n - 1)) {
+            if (HeroRoster.levelOf(t, heroKills[t.ordinal()]) > HeroRoster.levelOf(t, before)) {
                 for (Unit h : army.heroes) { // A hero's level counts at once, like the player's
                     if (h.type == t && !h.dead) {
                         applyHeroStats(h, t);
@@ -1289,26 +1290,34 @@ public class BotShaman {
                 }
             }
         }
-        if (Math.random() < 0.035 + 0.02 * rank(Upgrade.HERBALISM)) {
+        if (Math.random() < (0.035 + 0.02 * rank(Upgrade.HERBALISM)) * share) {
             potions++;
         }
         if (v.boss) {
             bossKills++;
         }
-        if (unit != null) {
+        if (tames && unit != null) {
             tameLive(v);
-        } else if (Math.random() < captureChance(t)) {
+        } else if (tames) {
             tamePaper(t);
         }
     }
 
-    /** What the death of a creature of species t brings, live or on paper. */
-    private void earn(AnimalType t, double mul) {
-        kills++;
-        gainXp(xpOf(t) * mul);
-        essence += t.essence * w.rewardMul * mul * (1 + 0.10 * rank(Upgrade.FORTUNE));
-        gold += t.gold * w.rewardMul * mul;
-        heroKills[t.ordinal()]++;
+    /** The same for a kill of its own worked out on paper. */
+    void onPaperKill(AnimalType t, double share, boolean tames) {
+        earn(t, 1, share);
+        if (tames) {
+            tamePaper(t);
+        }
+    }
+
+    /** What its share of the death of a creature of species t brings, live or on paper. */
+    private void earn(AnimalType t, double mul, double share) {
+        kills += share;
+        heroKills[t.ordinal()] += share;
+        gainXp(xpOf(t) * mul * share);
+        essence += t.essence * w.rewardMul * mul * share * (1 + 0.10 * rank(Upgrade.FORTUNE));
+        gold += t.gold * w.rewardMul * mul * share;
     }
 
     /** Taming a wild creature it killed (present): elites and bosses always, others at its capture chance; a full army swaps its weakest. */
@@ -2074,10 +2083,6 @@ public class BotShaman {
             double loss = fightLoss(paperRatio(t, n)) * 0.5;
             stored.removeIf(s -> Math.random() < loss);
             for (int i = 0; i < n; i++) {
-                earn(t, 1);
-                if (Math.random() < captureChance(t)) {
-                    tamePaper(t);
-                }
                 w.allies.onPaperKill(this, t);
             }
         }
@@ -2102,7 +2107,11 @@ public class BotShaman {
         }
     }
 
+    /** On paper: a creature it killed joins at its capture chance; a full army swaps its weakest. */
     private void tamePaper(AnimalType t) {
+        if (Math.random() >= captureChance(t)) {
+            return;
+        }
         if (stored.size() < armyCap()) {
             stored.add(t);
             return;
@@ -2150,13 +2159,11 @@ public class BotShaman {
 
     /** What a guard beaten on paper brings, as any kill does, and the share of the army it cost. */
     private void wonOnPaper(AnimalType foe, double lost) {
-        earn(foe, 1);
         int lose = (int) Math.round(stored.size() * lost);
         Collections.shuffle(stored);
         for (int i = 0; i < lose && !stored.isEmpty(); i++) {
             stored.remove(stored.size() - 1);
         }
-        tamePaper(foe);
         w.allies.onPaperKill(this, foe);
     }
 
@@ -2287,7 +2294,7 @@ public class BotShaman {
         b.beatenByYou = Boolean.parseBoolean(p.getProperty(k + "byYou", "false"));
         String[] st = p.getProperty(k + "stats", "0,0,0,0").split(",");
         if (st.length >= 4) {
-            b.kills = parse(st[0]);
+            b.kills = part(st[0]);
             b.deaths = parse(st[1]);
             b.bossKills = parse(st[2]);
             b.shamanKills = parse(st[3]);
@@ -2312,7 +2319,7 @@ public class BotShaman {
             String[] kv = e.split(":");
             AnimalType t = AnimalType.find(kv[0]);
             if (kv.length == 2 && t != null) {
-                b.heroKills[t.ordinal()] = parse(kv[1]);
+                b.heroKills[t.ordinal()] = part(kv[1]);
             }
         }
         species(p.getProperty(k + "army", ""), b.stored);
@@ -2329,6 +2336,15 @@ public class BotShaman {
         }
         b.newsZone = b.zone;
         return b;
+    }
+
+    /** A saved count that may hold a part of a kill. */
+    private static double part(String s) {
+        try {
+            return Math.max(0, Double.parseDouble(s.trim()));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     /** A saved number kept whole (a rival's experience passes 10^9 in zone 3 and 10^38 in zone 10; num cut it at 2.1 billion). */

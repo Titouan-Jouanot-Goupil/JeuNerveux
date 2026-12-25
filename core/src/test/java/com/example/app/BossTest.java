@@ -60,7 +60,7 @@ final class BossTest {
             isTrue("not back before five minutes", boss(w) == null);
             w.stats.time += 3;
         }
-        same("kills of its hero", 4, w.heroes.kills[t.ordinal()]);
+        same("kills of its hero", 4.0, w.heroes.kills[t.ordinal()]);
     }
 
     @Check("each cycle's creatures and bosses are half as strong again as the first's, and bring a quarter more")

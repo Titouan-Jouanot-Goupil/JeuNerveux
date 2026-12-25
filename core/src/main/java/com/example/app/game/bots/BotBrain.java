@@ -296,7 +296,8 @@ public final class BotBrain {
     // Test log (autopilot only): one [FIGHT] line per fight with what it predicted and what it cost
     static final boolean FIGHT_LOG = System.getProperty("jn.autopilot") != null;
     private boolean fightOn;
-    private int fightQuiet, fK, fT, fL, fA;
+    private int fightQuiet, fT, fL, fA;
+    private double fK;
     private double fT0, fHp, fRatio;
     private String fWhat;
 
@@ -338,7 +339,7 @@ public final class BotBrain {
             if (fightQuiet >= 3 || u.dead) {
                 fightOn = false;
                 System.out.printf(Locale.ROOT,
-                        "[FIGHT] %s t=%.0f lv=%d %s r=%.2f army %d->%d kills=%d tamed=%d lost=%d hp %.0f->%.0f/%.0f %.0fs %s%n",
+                        "[FIGHT] %s t=%.0f lv=%d %s r=%.2f army %d->%d kills=%.1f tamed=%d lost=%d hp %.0f->%.0f/%.0f %.0fs %s%n",
                         b.name, w.time, b.level, fWhat, fRatio, fA, b.army.minions.size(), b.kills - fK, b.dbgTamed - fT,
                         b.dbgLost - fL, fHp, u.hp, u.maxHp, w.time - fT0, b.goal);
             }

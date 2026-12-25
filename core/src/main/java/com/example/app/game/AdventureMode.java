@@ -4,6 +4,7 @@ import com.example.app.core.DebugFlags;
 import com.example.app.core.DevSeed;
 import com.example.app.core.Palette;
 import com.example.app.core.Rgb;
+import com.example.app.core.Text;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Difficulty;
 import com.example.app.game.bots.Personality;
@@ -1231,7 +1232,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         boolean first = zone < save.bossDefeated.length && !save.bossDefeated[zone];
         Achievements.onPlayerBoss(w, this, zone);
-        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %d%n", zone, boss.id,
+        System.out.printf("[BOSS] zone %d: %s defeated (%s), back in %.0f s, hero kills %.1f%n", zone, boss.id,
                 first ? "first time" : "again", DebugFlags.bossRespawn, w.heroes.kills[boss.ordinal()]);
         if (!first) {
             // Fought again for its hero: rewards, hero kill and tamed copy, nothing else changes
@@ -1316,7 +1317,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         System.arraycopy(w.heroes.kills, 0, save.heroKills, 0, save.heroKills.length);
         System.arraycopy(w.heroes.deployed, 0, save.heroDeployed, 0, save.heroDeployed.length);
         save.runs++;
-        save.totalKills += w.stats.kills;
+        save.totalKills += Text.whole(w.stats.kills);
         // A death keeps the shaman's level (the next run starts at it, or at the waystone's level if higher)
         save.level = Math.max(1, w.level);
         save.xp = w.xp;

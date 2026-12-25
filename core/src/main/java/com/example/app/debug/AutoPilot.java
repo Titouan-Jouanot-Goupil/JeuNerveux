@@ -1,6 +1,7 @@
 package com.example.app.debug;
 
 import com.example.app.core.Keys;
+import com.example.app.core.Text;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.EndlessMode;
 import com.example.app.game.GameMode;
@@ -168,7 +169,7 @@ public class AutoPilot {
             nextLog = t + LIVE_LOG_EVERY;
             System.out.printf("[AP] live %s: lv=%d army=%d/%d hp=%.0f/%.0f kills=%d bosses=%d%n", mode(), w.level, w.army.size(),
                     w.army.cap,
-                    w.player.hp, w.player.maxHp, w.stats.kills, w.stats.bossesKilled);
+                    w.player.hp, w.player.maxHp, Text.whole(w.stats.kills), w.stats.bossesKilled);
         }
         drive(w, dt);
     }
@@ -273,7 +274,7 @@ public class AutoPilot {
         if (endScreenTimer > 0.5 && endScreenTimer - dt <= 0.5) {
             requestShot();
             System.out.printf("[AP] run ended: %s (%.0f s, level %d, %d kills)%n", ended.endTitle, ended.stats.time, ended.level,
-                    ended.stats.kills);
+                    Text.whole(ended.stats.kills));
         }
         if (endScreenTimer > 1.5) {
             app.setScreen(new CampScreen(app));

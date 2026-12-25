@@ -120,13 +120,13 @@ public final class LeaderboardPanel {
         SaveData save = SaveData.get();
         int zone = w.mode instanceof AdventureMode adv && w.player != null ? Math.max(0, adv.zoneAt(w.player.x, w.player.y)) : 0;
         rows.add(new Row("You", "-", Ui.GOLD, Ui.GOLD, w.level, zone, save.bossesDefeated(), w.diplomacy.power(Unit.TEAM_PLAYER),
-                save.totalKills + w.stats.kills, w.rivalsBeaten, "-", "", true, w.player == null || w.player.dead));
+                save.totalKills + Text.whole(w.stats.kills), w.rivalsBeaten, "-", "", true, w.player == null || w.player.dead));
         for (BotShaman b : w.bots) {
             int bosses = 0;
             for (boolean x : b.bossBeaten) {
                 bosses += x ? 1 : 0;
             }
-            rows.add(new Row(b.name, b.personality.displayName, b.color, b.personality.color, b.level, b.zone, bosses, b.power(), b.kills,
+            rows.add(new Row(b.name, b.personality.displayName, b.color, b.personality.color, b.level, b.zone, bosses, b.power(), Text.whole(b.kills),
                     b.shamanKills, String.valueOf(b.deaths), w.diplomacy.relationWithPlayer(b.team), false, b.dead));
         }
         rows.sort((a, b) -> a.bosses != b.bosses ? b.bosses - a.bosses : a.level != b.level ? b.level - a.level

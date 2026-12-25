@@ -1467,11 +1467,9 @@ public class World {
                     army.assignSlots();
                 }
             } else if (v.killer != null && v.killer.team == Unit.TEAM_PLAYER) {
-                reward(v);
                 allies.onKill(Unit.TEAM_PLAYER, v);
                 mode.onWildKilled(v, v.killer);
             } else if (v.killer != null && v.killer.bot != null && v.team == Unit.TEAM_WILD) {
-                v.killer.bot.onWildKilled(v);
                 allies.onKill(v.killer.team, v);
                 mode.onWildKilledByBot(v, v.killer.bot);
             } else if (v.killer != null && v.killer.team == Unit.TEAM_WILD) {
@@ -1490,22 +1488,32 @@ public class World {
 
     // ------------------------------------------------------------------ PROGRESSION
 
-    /** What a wild creature that fell to the player's side, or to an ally's, brings him in every mode. */
-    public void reward(Unit v) {
-        stats.kills++;
+    /**
+     * What a wild creature that fell to the player's side, or to an ally's, brings him in every mode: his share of it (1 with no ally
+     * there), and a try to tame it when it is his to tame.
+     */
+    public void reward(Unit v, double share, boolean tames) {
+        stats.kills += share;
         discover(v.type);
-        gainXp(v.type.xp * rewardMul * v.rewardMul * (mode.quickLeveling() ? 1 : xpLevelMul(levelOf(v.type), level)));
-        addEssence(v.type.essence * rewardMul * v.rewardMul);
-        addGold(v.type.gold * rewardMul * v.rewardMul);
-        heroes.onKill(v.type);
-        Unit m = tryCapture(v);
+        double worth = rewardMul * v.rewardMul * share;
+        gainXp(v.type.xp * worth * (mode.quickLeveling() ? 1 : xpLevelMul(levelOf(v.type), level)));
+        addEssence(v.type.essence * worth);
+        addGold(v.type.gold * worth);
+        heroes.onKill(v.type, share);
+        Unit m = tames ? tryCapture(v) : null;
         if (m != null) {
             effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
         }
-        int drops = v.boss ? 3 : (Math.random() < potionChance ? 1 : 0);
+        int drops = byChance((v.boss ? 3 : potionChance) * share);
         for (int i = 0; i < drops; i++) {
             pickups.add(new Pickup(v.x + (i - drops / 2) * ts * 0.6, v.y));
         }
+    }
+
+    /** That many on average: the whole ones for sure, one more by chance. */
+    private static int byChance(double average) {
+        int sure = (int) average;
+        return average > sure && Math.random() < average - sure ? sure + 1 : sure;
     }
 
     /** Tiles between a shaman and a creature it tames past which only an ally can have killed it. */

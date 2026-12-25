@@ -7,6 +7,11 @@ public final class Text {
     private Text() {
     }
 
+    /** A count that allies share, as shown and compared: the whole ones. Three thirds are one, whatever a computer adds them up to. */
+    public static int whole(double count) {
+        return (int) Math.floor(count + 1e-6);
+    }
+
     private static final String[] NUM_SUFFIX = {"", "K", "M", "B", "T", "Qa", "Qi", "Sx", "Sp", "Oc", "No", "Dc", "Ud", "Dd",
             "Td", "Qad", "Qid", "Sxd", "Spd", "Ocd", "Nod", "Vg"};
 

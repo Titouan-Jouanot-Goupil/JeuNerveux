@@ -9,7 +9,7 @@ public enum Difficulty {
     EASY("Easy", "Rivals never attack you, and always accept an alliance with you.", Rgb.of(120, 220, 140)),
     NORMAL("Normal", "Each rival follows its personality: some become your allies, some attack you, and they fight each other.",
             Rgb.of(90, 160, 255)),
-    HARD("Hard", "Rivals never ally with you. They never fight each other: they ally whenever they meet, and grow faster together.",
+    HARD("Hard", "Rivals never ally with you. They never fight each other: they ally whenever they meet.",
             Rgb.of(250, 190, 60)),
     ABOMINATION("Abomination", "As Hard, and every rival is your enemy for good: as soon as one sees you, it comes to kill you.",
             Rgb.of(240, 80, 70));
