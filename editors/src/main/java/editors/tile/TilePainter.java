@@ -35,6 +35,7 @@ import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.io.IOException;
 import java.util.EnumMap;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -616,8 +617,7 @@ public final class TilePainter {
             status.setText("Cannot read the tiles' file again: " + e.getMessage());
             return false;
         }
-        desks.values().forEach(Painter::saved);
-        sharesChanged = false;
+        again();
         return true;
     }
 
@@ -630,12 +630,15 @@ public final class TilePainter {
             return false;
         }
         try {
-            if (!tiles.mayWrite(frame) || (picture.dirty() || sharesChanged) && !write(Ground.Part.PICTURE, tile.name(), shares)
-                    || !write(Ground.Part.EDGE, pair() == null ? tile.name() : pair(), Map.of()) || !write(Ground.Part.SHORE, tile.name(), Map.of())) {
-                return false;
-            }
             if (tile.id() > 0) {
                 tiles.colour(tile.name(), tile.id(), tile.kind(), first().mean());
+            }
+            if (tiles.changed() && !tiles.mayWrite(frame)) {
+                return kept(tiles.file.getFileName());
+            }
+            if ((picture.dirty() || sharesChanged) && !write(Ground.Part.PICTURE, tile.name(), shares)
+                    || !write(Ground.Part.EDGE, pair() == null ? tile.name() : pair(), Map.of()) || !write(Ground.Part.SHORE, tile.name(), Map.of())) {
+                return false;
             }
             if (tiles.changed()) {
                 tiles.save();
@@ -655,6 +658,12 @@ public final class TilePainter {
         return true;
     }
 
+    /** The user keeps a file as another program left it. */
+    private boolean kept(Path file) {
+        status.setText("Not saved: " + file + " stays as it is on disk");
+        return false;
+    }
+
     /** Writes one of the paintings if it changed; an emptied one is taken away. False when the user keeps the file as it is. */
     private boolean write(Ground.Part p, String name, Map<String, Integer> looks) throws IOException {
         Painter desk = desks.get(p);
@@ -662,7 +671,7 @@ public final class TilePainter {
             return true;
         }
         if (!Sheet.mayWrite(frame, tiles.folder(p), name)) {
-            return false;
+            return kept(tiles.folder(p).getFileName().resolve(name));
         }
         if (desk.drawing().blank()) {
             Sheet.delete(tiles.folder(p), name);

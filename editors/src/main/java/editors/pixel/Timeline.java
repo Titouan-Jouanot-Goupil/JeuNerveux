@@ -1,5 +1,7 @@
 package editors.pixel;
 
+import editors.common.Fields;
+
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
@@ -48,7 +50,7 @@ public final class Timeline extends JPanel {
     private final Owner owner;
     private final Map<String, JToggleButton> strips = new LinkedHashMap<>();
     private final Map<String, String> titles;
-    private final JSpinner speed = new JSpinner(new SpinnerNumberModel(8.0, 0.5, 30, 0.5));
+    private final JSpinner speed = Fields.decimals(new SpinnerNumberModel(8.0, 0.5, 30, 0.5));
     private final Frames frames = new Frames();
     private boolean telling;
 

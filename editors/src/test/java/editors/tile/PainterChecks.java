@@ -5,6 +5,7 @@ import editors.common.Ask;
 import editors.common.EditorConfig;
 import editors.pixel.CanvasChecks;
 import editors.pixel.Painter;
+import editors.pixel.PictureList;
 import editors.pixel.Pixels;
 import editors.pixel.Pixels.Brush;
 import editors.pixel.Sheet;
@@ -12,6 +13,8 @@ import editors.pixel.Sheet;
 import javax.swing.JComboBox;
 import javax.swing.JFormattedTextField;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JSpinner;
 import java.io.IOException;
@@ -63,6 +66,8 @@ public final class PainterChecks {
         new PainterChecks(3).unreadable();
         new PainterChecks(3).numbers();
         new PainterChecks(3).madeAndDeleted();
+        new PainterChecks(3).madeAndDropped();
+        new PainterChecks(3).onlyWhatItWrites();
         new PainterChecks(1);
         check("a project with one ground opens", true);
         Ask.answeredBy(null);
@@ -151,6 +156,28 @@ public final class PainterChecks {
         JFormattedTextField typed = ((JSpinner.DefaultEditor) zones.get(1).getEditor()).getTextField();
         typed.setText("12");
         check("a number typed and not confirmed is saved too", painter.save() && tiles().share(2, tiles().of("grass")) == 12);
+    }
+
+    private void madeAndDropped() {
+        painter.create("Clover", Tiles.Kind.GROUND);
+        answer = JOptionPane.NO_OPTION;
+        PictureList list = field(painter, "list");
+        JList<PictureList.Item> shown = field(list, "list");
+        shown.setSelectedIndex(1);
+        List<PictureList.Item> items = field(list, "all");
+        check("a new tile dropped is no longer in the list", asked.size() == 1 && items.size() == 3);
+    }
+
+    private void onlyWhatItWrites() throws IOException {
+        Files.writeString(tiles().file, Files.readString(tiles().file) + "# a line from outside\n");
+        stroke(desk(Ground.Part.PICTURE));
+        answer = JOptionPane.NO_OPTION;
+        check("a painting saved asks nothing about the tiles' file, which it does not change", painter.save() && asked.isEmpty()
+                && Sheet.exists(dir.resolve("painted"), "grass"));
+        painter.create("Clover", Tiles.Kind.GROUND);
+        boolean saved = painter.save();
+        JLabel status = field(painter, "status");
+        check("a file kept as another program left it is said", !saved && asked.size() == 1 && status.getText().startsWith("Not saved"));
     }
 
     private void madeAndDeleted() throws IOException {

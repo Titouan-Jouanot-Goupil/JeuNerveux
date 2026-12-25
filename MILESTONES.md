@@ -110,6 +110,22 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M229 | v5.30.0 | Allies keep a part of their power only (#63) | Done |
 | M230 | v5.30.1 | Two bugs of the keys and of the division far from the player | Done |
 | M231 | v5.31.0 | The game tuned to the 24-hour curve again: the finished incremental game | Done |
+| M232 | v5.31.1 | Six bugs of the editors | Done |
+
+## M232 — v5.31.1: six bugs of the editors
+
+The user, after the audit of 5.31.0 (`AUDIT.md`, not in git): "Fix all the bugs, note that the audit is only for the incremental game". This step: the two painters and
+the creature designer. No species, tile or file of the game changes.
+
+- **Pasting tore a hole:** a part pasted, then dragged away, took with it what lay under it. It now floats until it is put down, as a part that is moved.
+- **One creature's painting could be saved over another's:** when a painting's numbers could not be read (`stride = 0,8`), the desk kept the creature before under the new name.
+  The bad number is now told, the usual one is taken, and the right painting opens.
+- **"0.85" typed with a dot became 0** on a French Windows; a dot and a comma both work, in the tile painter too.
+- Taking back the marks of a foot also takes back the stride they had set.
+- Tile painter: a new tile dropped before it was saved leaves the list; Save asks about `tiles.properties` changed elsewhere only when it has something to write there,
+  and says so when the answer stops it.
+
+Checked: six new checks in the editors' tests, each failed before its fix; `gradlew check`. Not checked: played with by hand in the real windows.
 
 ## M231 — v5.31.0: the game tuned to the 24-hour curve again
 

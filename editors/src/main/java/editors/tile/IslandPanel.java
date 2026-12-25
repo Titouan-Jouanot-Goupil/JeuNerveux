@@ -1,5 +1,7 @@
 package editors.tile;
 
+import editors.common.Fields;
+
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -54,7 +56,7 @@ final class IslandPanel extends JPanel {
         JPanel rows = new JPanel(new GridLayout(0, 2, 6, 2));
         for (int z = 1; z <= zones.size(); z++) {
             int zone = z;
-            JSpinner s = new JSpinner(new SpinnerNumberModel(0.0, 0, 100, 1));
+            JSpinner s = Fields.decimals(new SpinnerNumberModel(0.0, 0, 100, 1));
             s.addChangeListener(e -> {
                 if (!telling) {
                     tiles.share(zone, open, ((Number) s.getValue()).doubleValue());

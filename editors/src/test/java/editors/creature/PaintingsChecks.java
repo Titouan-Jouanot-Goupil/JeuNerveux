@@ -63,7 +63,7 @@ public final class PaintingsChecks {
 
     private static void options() {
         int[] told = {0};
-        Options o = new Options(List.of("hop true A hop", "stride 0 How far a walk goes"), () -> told[0]++);
+        Options o = new Options(List.of("hop true A hop", "stride 0 How far a walk goes"), () -> told[0]++, s -> { });
         check("a painting without options has the usual ones", o.values().equals(Map.of("hop", "true", "stride", "0.0")));
         Map<String, String> own = Map.of("hop", "false", "stride", "0.822");
         o.show(own);

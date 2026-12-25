@@ -184,13 +184,17 @@ public final class PixelCanvas extends ZoomView {
             drop();
         }
         tool = t;
-        place(null);
+        clicksGoTo(null);
         repaint();
     }
 
     /** The clicks go there from now on (null: to the tool in hand). */
     public void place(Placing what) {
         drop();
+        clicksGoTo(what);
+    }
+
+    private void clicksGoTo(Placing what) {
         Placing was = placing;
         placing = what;
         if (was != null && was != what) {

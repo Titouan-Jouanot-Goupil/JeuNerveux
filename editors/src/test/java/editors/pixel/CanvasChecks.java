@@ -30,6 +30,7 @@ public final class CanvasChecks {
         new CanvasChecks().outside();
         new CanvasChecks().keyDuringStroke();
         copyWhileHeld();
+        pasteMoved();
         parts();
     }
 
@@ -107,6 +108,16 @@ public final class CanvasChecks {
             }
         }
         return null;
+    }
+
+    private static void pasteMoved() {
+        Painter p = painter();
+        p.canvas().select(new Rectangle(4, 4, 4, 4));
+        button(p, "Copy").doClick();
+        button(p, "Paste").doClick();
+        drag(p.canvas(), new Point(5, 5), new Point(5, 10));
+        p.canvas().drop();
+        check("a part pasted, then dragged away, leaves what was under it", count(p.canvas().picture()) == 16 + 16 + 0 && p.canvas().picture().get(5, 5) == RED);
     }
 
     private static void copyWhileHeld() {

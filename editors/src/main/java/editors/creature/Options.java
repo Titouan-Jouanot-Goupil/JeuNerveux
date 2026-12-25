@@ -1,5 +1,7 @@
 package editors.creature;
 
+import editors.common.Fields;
+
 import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
 import javax.swing.JLabel;
@@ -26,11 +28,13 @@ final class Options extends JPanel {
     private final Map<String, Field> fields = new LinkedHashMap<>();
     /** The values the painting has on disk. */
     private Map<String, String> saved = Map.of();
+    private final Consumer<String> say;
     private boolean showing;
 
     /** @param lines "hop true A small hop at each step": a name, its usual value (true, false or a number from 0), its words */
-    Options(List<String> lines, Runnable onChange) {
+    Options(List<String> lines, Runnable onChange, Consumer<String> say) {
         super(new GridLayout(0, 1));
+        this.say = say;
         setBorder(BorderFactory.createTitledBorder("In the game"));
         Runnable touched = () -> {
             if (!showing) {
@@ -52,10 +56,8 @@ final class Options extends JPanel {
     }
 
     private Field number(String usual, String words, Runnable touched) {
-        JSpinner spinner = new JSpinner(new SpinnerNumberModel(0, 0, MOST, STEP));
-        JSpinner.NumberEditor text = new JSpinner.NumberEditor(spinner, "0.###");
-        text.getTextField().setColumns(DIGITS);
-        spinner.setEditor(text);
+        JSpinner spinner = Fields.decimals(new SpinnerNumberModel(0.0, 0, MOST, STEP));
+        ((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(DIGITS);
         spinner.addChangeListener(e -> touched.run());
         JPanel line = new JPanel(new BorderLayout(6, 0));
         line.add(spinner, BorderLayout.WEST);
@@ -70,15 +72,27 @@ final class Options extends JPanel {
         saved();
     }
 
-    /** The values of another drawing, taken over: to save when they are not those on disk. */
+    /** The values of another drawing, taken over: to save when they are not those on disk. A number written wrong is told, and is the usual one. */
     void take(Map<String, String> other) {
         showing = true;
-        fields.forEach((name, f) -> f.show.accept(other.getOrDefault(name, f.usual)));
+        fields.forEach((name, f) -> {
+            String value = other.getOrDefault(name, f.usual);
+            try {
+                f.show.accept(value);
+            } catch (NumberFormatException e) {
+                f.show.accept(f.usual);
+                say.accept(name + " = " + value + " is not a number: " + f.usual + " instead");
+            }
+        });
         showing = false;
     }
 
     boolean has(String name) {
         return fields.containsKey(name);
+    }
+
+    double number(String name) {
+        return Double.parseDouble(fields.get(name).read.get());
     }
 
     /** One value set for the user, to save. */

@@ -88,7 +88,7 @@ final class PaintingPage extends JPanel {
         looks = new Looks(config, strips);
         lookSoon.setRepeats(false);
         painter = new Painter(titles, this::drawn, owner::say);
-        options = new Options(config.list("option"), owner::changed);
+        options = new Options(config.list("option"), owner::changed, owner::say);
         for (String s : config.get("steps", "").isBlank() ? new String[0] : config.get("steps", "").trim().split("\\s+")) {
             String[] f = s.split(":", 2);
             if (f.length < 2 || !strips.containsKey(f[0]) || !options.has(f[1])) {
@@ -96,7 +96,7 @@ final class PaintingPage extends JPanel {
             }
             steps.put(f[0], f[1]);
         }
-        feet = new FeetPage(painter, steps, titles, options::put, owner::say);
+        feet = new FeetPage(painter, steps, titles, options, owner::say);
         painter.turned = feet::tell;
         painter.canvas().guide = Double.parseDouble(config.get("feet", "-1"));
         list = new PictureList("Shows the creatures with this text in their name or zone", this::picture, k -> choose(table.row(k)));
@@ -275,7 +275,7 @@ final class PaintingPage extends JPanel {
         painter.open(d);
         seen = painter.drawing();
         today = null;
-        feet.tell();
+        feet.opened();
         numbers.show(table, r);
         said();
         palette();

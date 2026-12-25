@@ -16,6 +16,7 @@ import editors.table.TableCommands;
 
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JSpinner;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Point;
@@ -68,6 +69,9 @@ public final class DesignerChecks {
         new DesignerChecks(three).lateFollower();
         new DesignerChecks(three).commandLine();
         new DesignerChecks(three).feet();
+        new DesignerChecks(three).marksUndone();
+        new DesignerChecks(three).wrongNumber();
+        new DesignerChecks(three).pointOrComma();
         DesignerChecks none = new DesignerChecks("");
         check("a table without a row opens with one to fill in", none.table().rows.size() == 1 && !none.window.save());
         Ask.answeredBy(null);
@@ -159,6 +163,59 @@ public final class DesignerChecks {
                 layOut(more);
             }
         }
+    }
+
+    private void marksUndone() {
+        paint("fox", RED);
+        CanvasChecks.button(desk(), "Copy frame").doClick();
+        Options options = field(page(), "options");
+        options.put("stride", 0.8);
+        desk().open("walk", 0);
+        FeetPage feet = field(page(), "feet");
+        feet.take(1);
+        CanvasChecks.press(desk().canvas(), new Point(10, 14), true);
+        CanvasChecks.press(desk().canvas(), new Point(8, 14), true);
+        boolean set = !options.values().get("stride").equals("0.8");
+        desk().undo();
+        desk().undo();
+        check("marks undone, the way of a round is the one it had before them", set && options.values().get("stride").equals("0.8"));
+    }
+
+    /** Written by hand: the drawing on the desk must be that of the creature named above it. */
+    private void wrongNumber() throws IOException {
+        paint("wolf", RED);
+        window.save();
+        paint("fox", BLUE);
+        window.save();
+        Path text = painted.resolve("wolf.properties");
+        Files.writeString(text, Files.readString(text).replaceAll("stride = .*", "stride = much"));
+        page().choose(table().row("wolf"));
+        Options options = field(page(), "options");
+        check("a number that is none is said, and the creature opened is the one shown", desk().drawing().colours().contains(RED)
+                && options.values().get("stride").equals("0.0") && status().contains("much"));
+    }
+
+    private void pointOrComma() {
+        paint("fox", RED);
+        Options options = field(page(), "options");
+        List<String> read = new ArrayList<>();
+        for (String typed : List.of("0.85", "0,65")) {
+            JSpinner stride = spinner(options);
+            ((JSpinner.DefaultEditor) stride.getEditor()).getTextField().setText(typed);
+            page().putDown();
+            read.add(options.values().get("stride"));
+        }
+        check("a number is typed with a point or a comma, whatever the computer's language", read.equals(List.of("0.85", "0.65")));
+    }
+
+    private static JSpinner spinner(Container in) {
+        for (Component c : in.getComponents()) {
+            JSpinner found = c instanceof JSpinner s ? s : c instanceof Container inside ? spinner(inside) : null;
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     private void today() throws IOException {

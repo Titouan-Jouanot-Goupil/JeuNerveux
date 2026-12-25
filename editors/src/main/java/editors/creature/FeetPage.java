@@ -24,10 +24,11 @@ import java.awt.Insets;
 import java.awt.Point;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Line2D;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 /**
@@ -49,11 +50,16 @@ final class FeetPage extends JPanel implements PixelCanvas.Placing {
             The way a round of steps covers is set from the marks, at once. The Preview shows the ground go by.
             """;
 
+    /** A way of a round set by the marks, with the one the user had chosen and the marks there were then: undone, they give it back. */
+    private record Way(double set, double chosen, List<Map<Integer, Spot>> then) {
+    }
+
     private final Painter painter;
     /** The animations of steps, each with the option that holds the way of a round. */
     private final Map<String, String> steps;
     private final Map<String, String> titles;
-    private final BiConsumer<String, Double> ways;
+    private final Options options;
+    private final Map<String, Way> ways = new HashMap<>();
     private final Consumer<String> say;
     private final ButtonGroup group = new ButtonGroup();
     private final JCheckBox next = new JCheckBox("Then the next frame", true), show = new JCheckBox("Show the marks", true);
@@ -63,14 +69,13 @@ final class FeetPage extends JPanel implements PixelCanvas.Placing {
     /**
      * @param steps  the animations of steps, each with the name of the option for the way of a round
      * @param titles the animations' names on screen
-     * @param ways   sets such an option
      */
-    FeetPage(Painter painter, Map<String, String> steps, Map<String, String> titles, BiConsumer<String, Double> ways, Consumer<String> say) {
+    FeetPage(Painter painter, Map<String, String> steps, Map<String, String> titles, Options options, Consumer<String> say) {
         super(new BorderLayout(0, 8));
         this.painter = painter;
         this.steps = steps;
         this.titles = titles;
-        this.ways = ways;
+        this.options = options;
         this.say = say;
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         JPanel feet = new JPanel(new GridLayout(0, 4, 2, 2));
@@ -164,12 +169,28 @@ final class FeetPage extends JPanel implements PixelCanvas.Placing {
 
     /** The drawing went from one to another: where the marks moved, the way of a round is set again from them. */
     void drawn(Drawing before, Drawing now) {
-        for (Map.Entry<String, String> s : steps.entrySet()) {
-            Strides found = Strides.of(now.strip(s.getKey()));
-            if (found != null && found.way() > 0 && !now.strip(s.getKey()).marks().equals(before.strip(s.getKey()).marks())) {
-                ways.accept(s.getValue(), Math.round(found.way() * 1000) / 1000.0);
+        steps.forEach((strip, option) -> {
+            if (!now.strip(strip).marks().equals(before.strip(strip).marks())) {
+                marked(option, before.strip(strip), now.strip(strip));
             }
-        }
+        });
+    }
+
+    private void marked(String option, Drawing.Strip before, Drawing.Strip now) {
+        double shown = options.number(option);
+        Way last = ways.get(option);
+        Way first = last != null && last.set == shown ? last : new Way(shown, shown, before.marks());
+        Strides found = Strides.of(now);
+        boolean told = found != null && found.way() > 0 && !now.marks().equals(first.then);
+        double set = told ? Math.round(found.way() * 1000) / 1000.0 : first.chosen;
+        ways.put(option, new Way(set, first.chosen, first.then));
+        options.put(option, set);
+    }
+
+    /** Another creature is open. */
+    void opened() {
+        ways.clear();
+        tell();
     }
 
     /** Says what the marks of the drawing open tell. */
