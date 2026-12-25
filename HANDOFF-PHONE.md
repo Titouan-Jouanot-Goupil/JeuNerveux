@@ -22,7 +22,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The user's two criteria** for an enjoyable game, 2026-12-25: "challenging but not too hard", and classes with "really different gameplay but same odd of winning as long as we
   play well our class". 6.0.0 got 12 and 10 out of 20, with the reasons in PLAN-RPG.md: the Hunter is behind around level 8, and fights are decided before they start.
 - **Later the gear defines the class**, without a switch; bosses teach powers, one at a time with early gear, several with late gear (the user, 2026-12-25): PLAN-RPG.md, step 2.
-- **A new cycle keeps powers and gear as a legacy**, resets the level, and has stronger, corrupted versions of everything (the user, 2026-12-25): PLAN-RPG.md, step 7. Today enemies are only
+- **A new cycle keeps powers, gear, gold and the strongest hero as a legacy**, resets the level, camp upgrades, essence and other heroes, and has stronger, corrupted versions of everything (the user, 2026-12-25): PLAN-RPG.md, step 7. Today enemies are only
   50% stronger there, so the last staff beats the first eight bosses in one hit (four of them tried).
 - **Next: 6.1.0**, a village and its three people, once the user has played 6.0.0 and says so.
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":

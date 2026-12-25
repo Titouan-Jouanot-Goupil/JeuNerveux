@@ -368,10 +368,20 @@ shaman died long ago, and you find what they left.
 
 | In a new cycle | |
 |---|---|
-| Kept, as the legacy | Powers and gear [user]. So the class too, since the gear makes it |
-| Starts again | The level, at 1 [user]. As today: the army, the keys, the gates, the waystones, the bosses, the rivals |
+| Kept, as the legacy | Powers and gear [user], so the class too, since the gear makes it. Gold [user]. **One hero, the strongest you have earned** [user] |
+| Starts again | The level, at 1 [user]. Camp upgrades, essence and the other heroes [user], all kept today. As today: the army, the keys, the gates, the waystones, the bosses, the rivals |
 | New, and stronger | A corrupted version of each species, power and piece of gear [user] |
-| To settle | Camp upgrades, heroes, essence and gold: all kept today. Are they part of the legacy? |
+
+**The old shaman's companion** [user, 2026-12-25]: "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes."
+
+- Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss: the Ember Dragon for who beat it three
+  times. A reason to fight it again before the cycle ends.
+- Strongest with its level counted [idea]. It keeps that level and takes one of the five places [idea].
+- **It must not be left behind** [idea]: heroes grow with the kills of their species, and the old species are gone. So the kills of its corrupted version count for it, and at the third it becomes
+  the corrupted one itself.
+- To settle: may the phoenix be that companion, when the dark phoenix is the great enemy of this world? And an Ember Dragon, when you come to free the pure dragon?
+- War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
+- Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
 
 - **You start with what the first cycle ended on**: two powers at once, combined. The first cycle teaches how to play the class, the second begins there.
 - **How much stronger the corrupted species must be** [idea]: enough that the old zone 10 gear is worth good gear of the first corrupted zone, not more. The corrupted zone 1 then comes after

@@ -206,6 +206,7 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 - [user, 2026-12-25] "In a new cycle you have still your powers because every corrupted specie is srronger. Its like a legacy from the old player. You keep the gear too and every thing has a
   corrupted version (power, gear, ... ) that are stronger. The level is reset because your a new player without expérience, you only have a legacy." Worked out in PLAN-RPG.md, step 7,
   "The legacy".
+- [user, 2026-12-25] "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes."
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.
@@ -279,7 +280,7 @@ Each part is a complete game if the work stops there.
 - What if the player kills the phoenix before the dragon falls?
 - With several players: who takes the dragon's power, and can a traitor join the cult?
 - Can a zone destroyed in the first cycle be won back?
-- What does the second cycle keep from the first? (Settled by the user, 2026-12-25: powers and gear, as a legacy; the level starts again. Left: camp upgrades, heroes, essence, gold.)
+- What does the second cycle keep from the first? (Settled by the user, 2026-12-25: powers, gear, gold and the strongest hero, as a legacy; the level, camp upgrades, essence and other heroes start again.)
 - A new game without rivals is possible today: who is the cult then?
 - The existing Endless mode: any place in the story?
 
