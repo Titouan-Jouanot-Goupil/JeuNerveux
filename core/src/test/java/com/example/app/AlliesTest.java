@@ -69,7 +69,7 @@ final class AlliesTest {
             rival.stored.addAll(Collections.nCopies(10, AnimalType.strongestOf(0)));
         }
         double alone = 1;
-        for (w.enemyMul = 1; alone > 0.2; w.enemyMul *= 1.05) {
+        for (w.enemyMul = 1; alone > 0.2; w.enemyMul *= 1.01) {
             w.time += 60;       // it works them out again
             alone = b.bossOdds(0);
         }
@@ -170,15 +170,19 @@ final class AlliesTest {
                 w.diplomacy.ally(b.team, c.team, 300);      // a fall ends an alliance
             }
             int before = Arrays.stream(b.heroKills).sum(), others = Arrays.stream(c.heroKills).sum();
-            boolean both = !b.dead && !c.dead;
+            boolean both = !b.dead && !c.dead && sameZone();
             app.steps(1);
             int more = Arrays.stream(b.heroKills).sum() - before;
-            if (both && !b.dead && !c.dead) {
+            if (both && !b.dead && !c.dead && sameZone()) {
                 same("the same kills for both", more, Arrays.stream(c.heroKills).sum() - others);
                 shared += more;
             }
         }
         isTrue("they hunt", shared >= 10);
+    }
+
+    private boolean sameZone() {
+        return b.adv.zoneAt(b.x, b.y) == b.adv.zoneAt(c.x, c.y);
     }
 
     @Check("a zone's boss beaten by an ally in the zone is beaten for the player: the next run starts behind its gate")
@@ -205,7 +209,8 @@ final class AlliesTest {
         w.diplomacy.ally(ME, b.team, 1e6);
         near("pushed by its ally's creatures", 0, pushOf(b), 0.01);
         w.diplomacy.breakAlliance(ME, b.team);
-        isTrue("the creatures of a side that is no ally push", pushOf(b) > 1);
+        double push = pushOf(b);
+        isTrue("the creatures of a side that is no ally push: " + push, push > 0.1);
     }
 
     /** How far 12 creatures of this side, crowding him, push the player's shaman who stands still, in one step (pixels). */

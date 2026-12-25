@@ -7,6 +7,8 @@ import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 
+import java.util.List;
+
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
 import static com.example.app.Checks.same;
@@ -108,6 +110,28 @@ final class DiplomacyTest {
         isTrue("refused", !w.diplomacy.hostile(b.team, ME));
         same("over", -1, w.diplomacy.challengeOf(b.team));
         isTrue("told", w.events.stream().anyMatch(e -> e.text().contains("challenge")));
+    }
+
+    @Check("an Honorable that loses the fight of its challenge fights on to the end: it does not run")
+    void neverRunsFromItsDuel() {
+        HeadlessApp app = appWithRivalNear("HONORABLE", AnimalType.BEAR);
+        World w = app.world();
+        BotShaman b = w.bots.get(0);
+        challenged(w, b);
+        w.time += 10;
+        w.diplomacy.update(1);
+        isTrue("the fight", w.diplomacy.hostile(b.team, ME));
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
+        b.army.minions.clear();
+        b.potions = 0;
+        for (int i = 0; i < 10 * 60; i++) {
+            b.unit.hp = b.unit.maxHp * 0.1;     // its creatures fallen, badly hurt
+            app.steps(1);
+            List.copyOf(w.packs).forEach(w::removePack);
+            isTrue("it runs: " + b.goal, !b.goal.contains("flee") && !b.goal.contains("retreat"));
+        }
+        isTrue("still at war", !b.unit.dead && w.diplomacy.hostile(b.team, ME));
+        near("tiles from its foe", 0, b.unit.distanceTo(w.player) / w.ts, 2.5);
     }
 
     private static World rivalNear(String personality, AnimalType... creatures) {

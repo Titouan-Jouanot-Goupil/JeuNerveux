@@ -22,7 +22,8 @@ import java.util.Properties;
  *   <li>Traitor: attacks a shaman whose total power is under 90% of its own, or whose shaman is under 40% health;
  *       offers an alliance when under half the other's power, and breaks it once 1.5 times stronger;</li>
  *   <li>Honorable: never attacks a lower level shaman; challenges equal or higher level ones it can face (a
- *       warning first: 3 s, 10 s for the player); never breaks a truce; refuses traitors and whoever attacked it;</li>
+ *       warning first: 3 s, 10 s for the player) and never runs from that fight; never breaks a truce; refuses traitors
+ *       and whoever attacked it;</li>
  *   <li>Vengeful: ignores everyone until hit, then holds a grudge until one of them falls (it hunts its enemy across
  *       the map);</li>
  *   <li>Mercenary: works for gold (hired 5 minutes); a bot that offers half again what it was paid turns it.</li>
@@ -165,7 +166,13 @@ public final class Diplomacy {
 
     /** Rival b goes for the shaman of that side: it has creatures, and about its foe's power (on Abomination, whatever the player's). */
     boolean dares(BotShaman b, int foe) {
-        return b.armySize() > 0 && (sworn(foe) || b.power() >= power(foe) * 0.8);
+        return duels(b) && challenged[b.team] == foe || b.armySize() > 0 && (sworn(foe) || b.power() >= power(foe) * 0.8);
+    }
+
+    /** Bot b (Honorable) is in the fight of its challenge, its foe close by: it sees it through, even when it loses. */
+    boolean duels(BotShaman b) {
+        int foe = challenged[b.team];
+        return foe >= 0 && hostile(b.team, foe) && tilesBetween(b.team, foe) < ENCOUNTER_TILES;
     }
 
     /** That side is the player and every rival is his enemy for good. */
@@ -257,8 +264,8 @@ public final class Diplomacy {
 
     /**
      * Bot l's army fell in its fight with rival bot v close by: like the loser of a duel far away, it is beaten and the fight
-     * is over. Their war ends (a grudge too: revenge taken, or given up), l keeps away from v for 4 minutes and neither picks a
-     * fight with the other as long. Live shamans run once their creatures fall, so two rivals of the same strength fought on
+     * is over. Their war ends (a grudge too: revenge taken, or given up), l keeps away from v for 4 minutes (an Honorable does not:
+     * it lost fairly) and neither picks a fight with the other as long. Live shamans run once their creatures fall, so two rivals of the same strength fought on
      * for 30 minutes and neither grew; far away the first duel settles it. Fights with the player are not settled this way.
      */
     public void beaten(int l, int v) {
@@ -276,11 +283,14 @@ public final class Diplomacy {
         if (challenged[v] == l) {
             challenged[v] = -1;
         }
-        avoidUntil[l][v] = w.time + AVOID_SECONDS;
+        boolean honorable = lb.personality == Personality.HONORABLE;
+        if (!honorable) {
+            avoidUntil[l][v] = w.time + AVOID_SECONDS;
+        }
         refuseUntil[l][v] = w.time + AVOID_SECONDS;
         nextMove[l][v] = w.time + 600;     // the loser does not challenge its victor again for 10 minutes
         nextMove[v][l] = w.time + 600;     // nor the victor its loser (an Honorable challenged again 4 minutes later)
-        lb.say("Enough...");
+        lb.say(honorable ? "Well fought." : "Enough...");
         System.out.printf("[BOT] %s beats %s (its army fell): the fight is over%n", vb.name, lb.name);
         w.event(vb.name + " (" + vb.personality.displayName + ") beat " + lb.name + " (" + lb.personality.displayName + ")", vb.color);
     }

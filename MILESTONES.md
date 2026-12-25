@@ -104,6 +104,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M223 | v5.26.0 | F12, Autopilot, play: a bot plays your shaman as the rivals play theirs | Done |
 | M224 | v5.26.1 | Fix: rivals held in a dead end by an ally's army, or turning back at zone 8's entrance | Done |
 | M225 | v5.27.0 | The game tuned to the 24-hour curve, for rivals near you and far from you | Done |
+| M226 | v5.27.1 | Fix: an Honorable never runs from the fight of its challenge (#61) | Done |
+
+## M226 — v5.27.1: an Honorable never runs from its challenge (#61)
+
+The user: "When the honorable will lose he flee : not very honorable..."
+
+- In the fight of its challenge (its own, or one you made it), with its foe within 20 tiles, an Honorable no longer flees, falls back or turns away, whatever its
+  health and even with no creature left: it goes on striking. It still drinks its potions and steps behind its creatures.
+- Beaten by another rival, it says "Well fought." and goes on with its day; the others keep away from their victor for 4 minutes.
+- Checked: a new test (badly hurt and alone, it stays on its foe for 10 s) passes with 30 different dice and fails with all 10 tried without the fix.
+- Four older tests held by luck, one of them 5 times in 8 (a rival that hunts because no guard is worth the walk; three about allies): mended, they pass with 20 to 100 different
+  dice each.
+- Not tested: a duel against a person.
 
 ## M225 — v5.27.0: the game tuned to the 24-hour curve
 

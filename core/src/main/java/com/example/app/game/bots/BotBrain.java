@@ -378,11 +378,12 @@ public final class BotBrain {
             return;
         }
         trace(w, u);
-        if (fetchPotion() || flee(w, u) || stepBack(w, u) || avoidShaman(w, u) || fallBack(w, u)) {
+        boolean duel = w.diplomacy.duels(b);        // the fight of its challenge: it never runs from it
+        if (fetchPotion() || flee(w, u, duel) || stepBack(w, u) || avoidShaman(w, u) || !duel && fallBack(w, u)) {
             useAbilities(w, u);
             return;
         }
-        if (keepAway(w, u, danger)) {
+        if (!duel && keepAway(w, u, danger)) {
             return;
         }
         useAbilities(w, u);
@@ -439,8 +440,8 @@ public final class BotBrain {
         return true;
     }
 
-    /** Badly hurt: a potion, else away from what is close. */
-    private boolean flee(World w, Unit u) {
+    /** Badly hurt: a potion, else away from what is close, but never out of its duel. */
+    private boolean flee(World w, Unit u, boolean duel) {
         if (u.hpRatio() >= 0.35) {
             return false;
         }
@@ -450,7 +451,7 @@ public final class BotBrain {
             w.effects.ring(u.x, u.y, 4, w.ts * 1.2, Rgb.of(120, 255, 150), 0.4);
             return false;
         }
-        if (w.nearestFoe(u, w.ts * 8, w.hostileMask(b.team), null, 0) == null) {
+        if (duel || w.nearestFoe(u, w.ts * 8, w.hostileMask(b.team), null, 0) == null) {
             return false;
         }
         retreat(w, u, Act.FLEE, null);
@@ -565,13 +566,13 @@ public final class BotBrain {
 
     /**
      * A rival shaman it attacks, challenged, holds a grudge against, or its employer's enemy: after its shaman. Only with
-     * creatures and about its foe's power (it rebuilds first; close by it still defends itself).
+     * creatures and about its foe's power (it rebuilds first; close by it still defends itself), but its own duel, to the end.
      */
     private boolean attackShaman(World w, Unit u) {
         Diplomacy dip = w.diplomacy;
         int foe = dip.huntTarget(b);
         Unit f = dip.shamanUnit(foe);
-        if (f == null || f.distanceTo(u) >= w.ts * 40 || b.army.minions.isEmpty()
+        if (f == null || f.distanceTo(u) >= w.ts * 40 || b.army.minions.isEmpty() && !dip.duels(b)
                 || !dip.dares(b, foe) && f.distanceTo(u) >= w.ts * 4) {
             return false;
         }

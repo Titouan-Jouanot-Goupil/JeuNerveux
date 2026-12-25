@@ -226,6 +226,9 @@ final class RivalTest {
         for (AnimalType t : AnimalType.values()) {
             b.heroKills[t.ordinal()] = 1_000_000;       // and every hero is at its last level
         }
+        int[] farAway = b.adv.entrance(5);              // what it hunts meanwhile brings more than a guard so far away
+        b.x = (farAway[0] + 0.5) * w.ts;
+        b.y = (farAway[1] + 0.5) * w.ts;
         isTrue("not " + b.nextGuard(), b.nextGuard() == null);
     }
 
