@@ -76,13 +76,13 @@ application {
 }
 
 // The game's jar (5.2.6, the user: "Only a jar for now"; 5.4.0: the release, "Jar outside git"): the game, its libraries
-// and their natives for Windows, Linux and macOS, at the root as JeuNerveux-<version>.jar; java -jar it (Java 21).
+// and their natives for Windows, Linux and macOS, at the root as TheDarkCultsHope-<version>.jar; java -jar it (Java 21).
 // gradlew gameJar. A jar whose classes of ours name Swing, AWT, ImageIO or Java Sound is deleted and the build fails.
 def forbidden = ['java/awt/', 'javax/swing/', 'javax/imageio/', 'javax/sound/']
 tasks.register('gameJar', Jar) {
     description = 'Builds the game as one runnable jar for Windows, Linux and macOS, at the root; checks it holds no Swing.'
     group = 'build'
-    archiveFileName = "JeuNerveux-${rootProject.version}.jar"
+    archiveFileName = "TheDarkCultsHope-${rootProject.version}.jar"
     destinationDirectory = rootProject.layout.projectDirectory
     manifest {
         // Multi-Release: LWJGL's classes for newer Java (memory copies on Java 16 and later), as from its own jar

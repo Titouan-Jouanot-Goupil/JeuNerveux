@@ -852,7 +852,7 @@ public final class BotBrain {
             return false;
         }
         return !afterIt(prey) && preyValue < 0.25 * Math.max(1, Math.round(want.averagePack()))
-                * b.growth.ofCreature(want, b.army.minions.size() < b.armyCap(), b.growth.weakestPower())
+                * b.growth.ofCreature(want, b.army.minions.size() < b.armyCap(), b.growth.weakest())
                 || prey.type.rung < want.rung - 1.5 * Progression.meanStep(b.zone);
     }
 
@@ -1034,7 +1034,8 @@ public final class BotBrain {
      */
     private WildPack pickPrey(World w, Unit u) {
         double[] mine = b.side();
-        double ah = armyHealth(), weakest = b.growth.weakestPower();
+        double ah = armyHealth();
+        Growth.Weakest weakest = b.growth.weakest();
         boolean room = b.army.minions.size() < b.armyCap();
         preyValue = 0;
         WildPack best = null;
@@ -1133,19 +1134,20 @@ public final class BotBrain {
 
     /** Loads its side (current health) into the fight estimate: its shaman stays behind its creatures. */
     private void simMine(Unit u) {
+        double lasts = 1 / b.bonus().damageTaken(), speed = b.bonus().attackSpeed();
         sim.clear();
         for (Unit m : b.army.minions) {
             if (!m.dead) {
-                sim.addMine(m.hp, m.dmg / m.atkInterval, Army.power(m), false);
+                sim.addMine(m.hp * lasts, m.dmg / m.atkInterval * speed, Army.power(m), false);
             }
         }
         for (Unit h : b.army.heroes) {
             if (!h.dead) {
-                sim.addMine(h.hp, h.dmg / h.atkInterval, Army.power(h), true);
+                sim.addMine(h.hp * lasts, h.dmg / h.atkInterval * speed, Army.power(h), true);
             }
         }
-        sim.shamanHp = u.hp;
-        sim.shamanDps = sim.mine == 0 ? u.dmg / u.atkInterval : 0;
+        sim.shamanHp = u.hp * lasts;
+        sim.shamanDps = sim.mine == 0 ? u.dmg / u.atkInterval * speed : 0;
     }
 
     /**

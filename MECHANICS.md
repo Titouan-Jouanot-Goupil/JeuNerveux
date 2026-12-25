@@ -1,14 +1,14 @@
-# JeuNerveux - Strength and health mechanics
+# The Dark Cult's Hope - Strength and health mechanics
 
 What makes the **shaman**, the **army**, the **heroes** and their enemies stronger, with the numbers the game uses today.
 
 - The tables between `<!-- table -->` marks are written by the game itself. After a change of balance, write them again:
-  `java -cp JeuNerveux-<version>.jar tools/MechanicsTables.java` (in the project's folder).
+  `java -cp TheDarkCultsHope-<version>.jar tools/MechanicsTables.java` (in the project's folder).
 - Why a number is what it is, and what it was before: [MILESTONES.md](MILESTONES.md).
 - Rules live in the package `com.example.app.game` unless noted.
 
 **Contents:** [Species ladder](#the-species-ladder) - [Elites, mini bosses and bosses](#elites-mini-bosses-and-bosses) -
-[Shaman](#shaman) - [Army](#army) - [Heroes](#heroes) - [Levels and rewards](#levels-and-rewards) -
+[Shaman](#shaman) - [Classes](#classes) - [Army](#army) - [Heroes](#heroes) - [Levels and rewards](#levels-and-rewards) -
 [Gear and items](#gear-and-items) - [Camp upgrades](#camp-upgrades) - [Wild creatures](#wild-creatures) -
 [Rival shamans](#rival-shamans) - [Achievements](#achievements) - [How it is tuned](#how-it-is-tuned)
 
@@ -209,7 +209,39 @@ species with the heroes due there beats it the first time in the simulator, befo
 - **Spirit Bolt** (ability 3, every 16 s): every enemy within 3 tiles takes 10% of the shaman's own maximum health.
 - **Dash:** 0.2 s at 3.2 times his speed, unhurt, every 4 s. **Swiftness:** +5% speed, -8% dash wait a rank.
 - Shots fly straight to where he is heading: a change of course makes them miss.
+- His class may give him more health or a quicker walk: see [Classes](#classes).
 - **Death** ends the run. The next one starts at the level he had, or the waystone's if higher; a new cycle starts at level 1.
+
+## Classes
+
+A shaman is a **Warrior** or a **Hunter** (`ShamanClass`, `ClassBonus`, `Build`), chosen at a camp hut (key C): the first choice is free, another
+one costs 30 essence. The class is kept after a fall and in the next cycle. None until it is chosen: the game then plays as without classes.
+Endless has none, and neither have the rivals yet.
+
+| | Warrior | Hunter |
+|---|---|---|
+| **Family** | Close fighters: *melee* and *charger* species | Shooters: *ranged* species |
+| **At once** | The shaman has 20% more health | The shaman walks 10% faster |
+| | Its family joins at 60% instead of 50% | The same |
+| **Each creature of the family**, 12 at most | The whole party takes 1.5% less damage | The whole party attacks 2% faster |
+| **4 of them** | The army holds the line: a foe that goes for the shaman turns on the creature nearest to it instead, among those within 6 tiles of the shaman | Shots go through the first foe they hit, and hit one more |
+| **8 of them** | A charger's dash throws down what it hits | Shooters walk back at their full pace, from farther, and keep shooting |
+
+- Heroes count like the creatures of the army. Flyers, healers, exploders, splitters, summoners and the dragon belong to no family.
+- **Thrown down:** 1.5 s without a move or an attack, then 4 s when it cannot be thrown down again. Bosses, mini bosses and shamans stay on their feet.
+- **A full army** lets a creature of the family go only for one that is 5 times stronger, others as always for any stronger one. Trained strength counts.
+- A Warrior's creatures keep their own health and damage.
+
+### The Hunter's training
+
+Close fighters are the strongest species of every zone, so a Hunter trains the shooters.
+
+- Wild shooters beaten by the party teach those it leads, heroes too: 10 of them for one level. The first ones beaten give the level of their own
+  species. One that is below the training teaches half as much a level of difference, as for experience.
+- The shaman's level is the limit.
+- A shooter then has 85% of the power of the strongest species met at that level (`Progression.strongestMetRung`): the Mole at level 5, the Stag at
+  level 9. One that is stronger by itself keeps its own strength.
+- Shooters live in zones 1 (Squirrel), 2 (Squirrel, Goblin Archer) and 4 to 10. **Zone 3 has none** but its boss, the Bog Hydra.
 
 ## Army
 
@@ -237,13 +269,13 @@ Heroes do not count. Rivals follow the same rules (`World.armyCap`).
 
 | Rule | Effect |
 |---|---|
-| **Chance** | 50% a creature killed by your side, +5% a rank of Taming. Elites, mini bosses, bosses: always |
+| **Chance** | 50% a creature killed by your side, 60% one of your class's family, +5% a rank of Taming. Elites, mini bosses, bosses: always |
 | **Full army** | The new creature takes the place of the weakest one, only if it is stronger (an elite or a boss always does) |
 | **Splitters** | Their small copies keep 35% health and 60% damage, also after you walk away and back |
 | **Start of a run** | One creature a rank of Companions: the strongest zone 1 species of your level, or at a waystone the strongest of the zone before |
 | **Endless** | Starts with 3 creatures of the weakest species |
 
-Nothing but gear changes a tamed creature's strength. The army does not heal on its own: a camp hut, Rally, a Healing Draught
+Nothing but gear, and a Hunter's training, changes a tamed creature's strength. The army does not heal on its own: a camp hut, Rally, a Healing Draught
 or a tamed healer (every 2.4 s, 5% of the wounded one's health + half the healer's hit, 12% at most) do it.
 
 **War Cry** (ability 2, every 40 s): army and heroes +50% damage and +20% speed for 6 s.

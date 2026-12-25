@@ -1,5 +1,6 @@
 package com.example.app.world;
 
+import com.example.app.utils.GameVersion;
 import com.example.app.utils.SafeFile;
 
 import java.io.IOException;
@@ -263,6 +264,6 @@ public final class WorldInfo {
             }
         }
         Files.createDirectories(dir);
-        SafeFile.write(dir.resolve("world.properties"), false, out -> p.store(out, "JeuNerveux world"));
+        SafeFile.write(dir.resolve("world.properties"), false, out -> p.store(out, GameVersion.NAME + " world"));
     }
 }

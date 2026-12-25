@@ -43,7 +43,7 @@ final class SlotsTest {
         app.press(Keys.VK_ESCAPE);
         isTrue("back to the saves", shows("Adventure saves") && !shows("Difficulty"));
         app.press(Keys.VK_ESCAPE);
-        isTrue("the title", shows("JeuNerveux") && !shows("Adventure saves"));
+        isTrue("the title", shows("The Dark Cult's Hope") && !shows("Adventure saves"));
         app.setScreen(new CampScreen(app));
         app.press(Keys.VK_ESCAPE);
         isTrue("from the camp to the saves", shows("Adventure saves"));

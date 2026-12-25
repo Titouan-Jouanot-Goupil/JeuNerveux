@@ -57,7 +57,7 @@ final class WildBehaviour {
         } else if (t.team != Unit.TEAM_WILD && !u.inReach(t)) {
             t = closerThan(u, t);
         }
-        u.target = t;
+        u.target = w.facing(u, t);
         if (pack != null && pack.angryAtPlayer && !pack.hunting && (!pack.type.boss || pack.away)) {
             w.forgetShaman(u, pack);
         }

@@ -10,7 +10,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-/** An error that stopped the game, kept in a text file: <user home>/.myapp/jeuNerveux/crashes/crash-<date>.txt. */
+/** An error that stopped the game, kept in a text file: <user home>/.myapp/theDarkCultsHope/crashes/crash-<date>.txt. */
 public final class CrashFile {
 
     private static final int LOG_LINES = 60;
@@ -25,7 +25,7 @@ public final class CrashFile {
             LocalDateTime now = LocalDateTime.now();
             StringWriter text = new StringWriter();
             PrintWriter out = new PrintWriter(text);
-            out.println("JeuNerveux " + GameVersion.get() + ", " + now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            out.println(GameVersion.NAME + " " + GameVersion.get() + ", " + now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
             out.println(System.getProperty("os.name") + " " + System.getProperty("os.version") + ", Java "
                     + System.getProperty("java.version"));
             out.println();

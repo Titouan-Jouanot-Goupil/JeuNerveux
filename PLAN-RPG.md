@@ -1,0 +1,295 @@
+# The plan of the RPG: The Dark Cult's Hope
+
+Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
+This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter. Nothing else.
+
+Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
+
+## The name, and the two cults
+
+The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that the name is free]. The finished game on `Incremental` stays JeuNerveux [idea].
+
+| Who | Their hope [user] |
+|---|---|
+| **The Cult of the Shadow**: the rivals | Destroying the world will cure it: it will come back as they believe it should be, peaceful for example |
+| **The Dark Cult**: the player, if they destroy the world themselves | It will not have bad consequences |
+
+- So the title speaks of the player, who does not know it at first. The game does not explain it before the world is destroyed [idea]: apart from
+  the title, the name "Dark Cult" appears for the first time at that moment.
+- It gives the player a reason to destroy the world (issue #64), where a hero would have none.
+- The rivals are not evil: they do a terrible thing for a good reason. Each can hope for its own better world, by personality [idea]: without suffering for a Kind
+  one, without lies for an Honorable one, without those who hurt it for a Vengeful one.
+- In this plan, "the cult" alone is always the Cult of the Shadow.
+
+## In short
+
+| Step | What you can play at its end | Size |
+|---|---|---|
+| **1. The base** | Zones 1 and 2 as an RPG: a village, quests, two builds, a few charms. **You say if it is fun** | Medium |
+| 2. The four builds | Every build playable from zone 1 to the dragon; rivals use them too | Large |
+| 3. The island's people | Quests, characters and loot in the ten zones | Large |
+| 4. The Cult of the Shadow | The rivals become the cult: trade with them or fight them, and the first kill cannot be undone | Medium |
+| 5. The great powers | The powers of the dragon and of the phoenix, the ground that breaks, the cult beaten for good, or the world destroyed by you | Large |
+| 6. The great destruction | Losing the race becomes a second story | Medium |
+| 7. The corrupted world | The second cycle: the cult of the light, the dark phoenix, the pure dragon | Very large |
+| 8. Several players | Two on one computer, then 2 to 4 online | Very large |
+
+Each step ends with a game that can be played and kept if the work stops there. After each one the user plays, then decides: go on, change, or stop.
+
+## Rules for every step
+
+- **Branch `rpg`**, versions 6.x. `Incremental` keeps the finished game (5.31.3).
+- **The saves of the finished game are never touched** [idea]: the RPG keeps its own in another folder, so both games live side by side. This is the very first change.
+- **The rivals stay**, and so does the race to the dragon [user].
+- **Written for "a shaman", never for "the player"**: rivals can then use builds, and several players become possible (step 8).
+- **Texts, quests and charms live in files** that can be changed without touching the code, as the creatures do today.
+- Every new rule has its test, every step its milestone, and the pace is measured with whole games before the user is asked to play.
+
+## Step 1: the base
+
+**The question it answers: is this game more fun as an RPG?** Only the user can say, by playing. So it is small, and everything in it can be thrown
+away.
+
+It covers **zones 1 and 2**, up to the Alpha Fox: about 1 hour 45 at today's pace (41 and 65 minutes for a rival). The rest of the island stays open
+and plays as it does now.
+
+Five parts, five versions. The game can be played after each one, so a bad idea is seen early.
+
+| Version | What it adds | What you can try |
+|---|---|---|
+| 6.0.0, **built** | Its name and saves of its own, then the two builds | Warrior or Hunter, in the game as it is |
+| 6.1.0 | The village and its three people | Talking, choosing a build with the Trainer |
+| 6.2.0 | The journal, quests 1 to 4, the two charms they give | Zone 1 as an RPG |
+| 6.3.0 | Six more charms, on mini bosses and with the Smith | Two charms to choose among eight |
+| 6.4.0 | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
+
+### 6.0.0: Warrior and Hunter
+
+The heart of it, so it comes first. A build is your shaman's **class**; its **family** is the species of that class.
+
+- Chosen at a camp hut (with the Trainer from 6.1.0 on), changed there for essence, kept after a death. Shown on the hero panel and beside the shaman's level.
+- The Warrior leads melee species and chargers, the Hunter ranged ones. Heroes count too.
+- **A class changes the way of fighting, and gives a bonus** [user]: one for being of the class, one for having creatures of the same class. The bonuses and
+  their numbers below are first guesses [idea], to be measured:
+
+| | Warrior | Hunter |
+|---|---|---|
+| **Being of the class**, at once | The shaman has 20% more health | The shaman walks 10% faster |
+| | Melee and chargers are tamed more often: 60% instead of 50% | The same for ranged ones |
+| **Each creature of the class** with you, 12 at most count | The whole party takes 2% less damage | The whole party attacks 2% faster |
+| **4 of them** | The army holds the line: foes turn on it, not on the shaman | Arrows go through the first foe |
+| **8 of them** | A charger's dash knocks down what it hits | The army shoots while it walks backwards |
+| Weak point | Slow to kill what flies or shoots | Falls fast when caught |
+
+So with 12 creatures of the class, a Warrior's party takes about a quarter less damage and a Hunter's attacks about a quarter faster. That can be felt, but it
+is worth much less than a stronger species (x1.6 from one to the next in zone 1): climbing the ladder stays the way to grow, and the foes of zones 1 and 2 can
+stay as they are. No more than 12 count, because an army grows to 30 later: 60% less damage would make a Warrior nearly impossible to beat.
+
+An army holds 4 creatures at level 1, 8 at level 5 and 12 at most until zone 3 (before Leadership). So the bonus of 4 comes at once, that of 8 around the end of
+zone 1, and there is room to mix.
+
+**Without training, nobody would play the Hunter.** In every zone the strongest regular species is already one of the Warrior's:
+
+| Zone | Strongest species | Best ranged species | Times weaker |
+|---|---|---|---|
+| 1 | Mole | Squirrel | 4 |
+| 2 | Stag | Goblin Archer | 25 |
+| 4 | Sandworm | Sand Bandit | 240 |
+| 6 | Troll | Harpy | 890 |
+| 8 | Crystal Golem | Spore Shooter | 22,500 |
+
+A bonus in percent changes nothing there. So the Hunter **trains** the family [idea]:
+
+- Training rises by beating ranged creatures: you farm what you want to lead, as the user asked.
+- Your level is its limit. Fully trained, a ranged creature fights a little under the strongest species met at that level: the Mole at the end of zone 1,
+  the Stag at the end of zone 2.
+- Without that limit, the first archer would be 25 times stronger at once and zone 2 would be over.
+- The Warrior needs no training: it leads the strongest species already. Its creatures keep their own health and damage [user]; its bonuses are those above.
+
+Two things must change with it, or the build breaks by itself:
+
+- A full army gives the place of its weakest creature to a stronger one: moles would push the archers out. Trained strength must count there.
+- The bestiary and the army list say which build a species belongs to, in words, without numbers.
+
+**As it was built** (every number: [MECHANICS.md](MECHANICS.md#classes)). The plan above, but for this:
+
+- **Each creature of a Warrior takes 1.5% off the damage, not 2%.** With 2%, F12's bot beat the Alpha Fox 18% sooner than without a class, more than the 15% allowed.
+- Measured on 28 whole games of that bot (Normal, three rivals), minutes until each boss falls. No game was blocked by a boss:
+
+| | Games | Rat King | Alpha Fox | Compared with no class |
+|---|---|---|---|---|
+| No class | 12 | 44 | 116 | |
+| Warrior | 8 | 42 | 99 | 15% sooner |
+| Hunter | 8 | 40 | 100 | 13% sooner |
+
+- **An army of one family is the best for its class, and a mixed one still wins.** Tried against the Rat King and three guards of zone 2, 8 to 12 fights each. Only a
+  Warrior's half army of untrained archers loses, to the Goblin Chief, as it does without a class.
+- **A Hunter's full army** lets a shooter go only for a creature 5 times stronger: a mole is 4.2 times a squirrel, and would push them out before they are trained.
+- A species that flies, heals, explodes, splits or summons belongs to no class yet.
+- **Zone 3 has no shooter** but its boss, the Bog Hydra, and zone 1 only the squirrel. A Hunter's training stops in zone 3. To settle before step 2: new species, or shooters
+  among those of zone 3.
+- The bot never chooses a class by itself, and rivals have none (step 2).
+
+### 6.1.0: a village
+
+In the clearing around the first camp hut, where packs already never come.
+
+- Three people [idea]: the **Elder**, who tells the story; the **Trainer**, who opens the builds; the **Smith**, who gives charms.
+- Talked to with [T], as rivals are. A conversation has choices, and people remember what you answered and did.
+
+### 6.2.0 and 6.4.0: six quests and a journal
+
+The journal opens with [J], which is free today. The quest you follow shows on the screen and on the map.
+
+| # | Quest [idea] | From | What it lets you try |
+|---|---|---|---|
+| 1 | Bring three tamed creatures to the village | Elder | Taming, talking, a reward |
+| 2 | Beat a pack with fighters the Trainer lends you, then one with archers | Trainer | Both builds, before you choose |
+| 3 | One of the zone's three elites frightens the village. Which one is a riddle, answered by looking around their altars | Elder | A quest that is not "kill ten" |
+| 4 | Beat the Hive Mother, who then follows you as today. Keep her, or give her to the Trainer for a charm | Trainer | A choice that costs something |
+| 5 | Follow the tracks of a stranger into zone 2 | Elder | The first member of the cult |
+| 6 | The stranger's offer: help, refuse, or warn the village | The stranger | A choice whose price comes later |
+
+- A reward is worth a few minutes of play in essence and gold, plus a charm for quests 3, 4 and 6.
+- Quests never replace beating the boss: they lead to it.
+- The stranger is one of the rivals of the save, with its own personality. Nothing else changes in how rivals behave.
+- The stranger says what the cult hopes: once destroyed, the world would come back peaceful. The player hears the idea here first, long before they could do it [idea].
+- **On Abomination there is no offer**: the stranger attacks, and quest 6 is that fight. No truce there [user].
+- In a game without rivals, the stranger is only a visitor, and does not race.
+
+### 6.3.0: eight charms
+
+Two worn at once, changed at a camp hut, found through quests, mini bosses and the Smith. Each changes a way of playing instead of adding a few percent. For example [idea]:
+
+- Rally also calls a wolf for 10 seconds.
+- The first creature that would fall gets up again, once a fight.
+- Two ranged creatures cost no place in the army.
+
+No bag and no sorting: that comes in step 3, if charms are liked.
+
+### What is not in it
+
+New rules for the cult, the other two builds, builds for rivals, new species, a balance past zone 2, the great destruction, several players, music for the
+village. A Hunter who goes on finds nothing to lead in zone 3: that is step 2.
+
+### Checked before the user plays
+
+- Each build with F12's bot, zones 1 and 2, several games: both within 15% of today's time, neither blocked by a boss.
+- An army of one class and a mixed one: the first must be better for its class, the second still able to win.
+- Every quest can be finished: in any order the game allows, after a death, after a reload, and when a rival has just beaten its target.
+- The finished game's saves are the same before and after.
+
+### How to judge it
+
+- **In a quarter of an hour:** two games ready to load [idea], one as a Warrior and one as a Hunter, both at the start of zone 2. Fight the same packs with each.
+- **In an evening:** a new game, from the village to the Alpha Fox.
+
+Then four questions:
+
+1. Did you want to do one more quest before stopping?
+2. Did your build change how you fight, or only your numbers? Would you start again with the other one?
+3. Did the race against the rivals spoil the quests, or make them better?
+4. Which part would you miss the least?
+
+Go on, change step 1, or stop: `Incremental` is still there.
+
+## Step 2: the four builds
+
+- **The Sky caller** (flyers: fast, hit and run) and **the Witch** (poison, blasts, healers, splitters, summoners: wins by effects), each with its own bonuses.
+- **One good species to farm per build and per zone.** New species where there is none: ranged in zone 3; flyers in zone 8, where only an old bat lives. The
+  creature designer makes them.
+- Settle what a species of two families counts for (a venomous melee one): both [idea].
+- **A new species pushes up all those after it**, since each is stronger than the one before. So all the new ones come together, before the tuning.
+- **Rivals choose a build** by personality and use it, live and on paper.
+- **Tune the 24 hours again**: each build beats the dragon within 15% of the same time, each has easy and hard bosses.
+- Ends with a question: which build is boring?
+
+## Step 3: the island's people
+
+- One place with people in each zone, 3 to 5 quests each, one long story through the ten zones. The files of step 1 take it: mostly writing.
+- **Loot**: charms of every zone, some rare, a few made for a build; a real bag only if two charms feel too few.
+- Issue #2 (2025) already asked for making things from materials: a smith who does it, if step 1's Smith is liked.
+- Measured: a player who does the quests is not slower to the dragon than one who does not, or the race punishes the RPG.
+
+## Step 4: the Cult of the Shadow
+
+Decided by the user, in FEATURE-RPG.md "Relations with the cult":
+
+- No alliance with them. While unsuspecting they sell, buy and fight beside you. Attacked, they are hostile for a while. The first one killed in a
+  fight **you** started makes them all enemies for good, and a warning in red says so during the fight.
+- Self-defence never counts, chasing included while they are hostile.
+
+To build with it: where the cult stands, always shown ("The cult has reached zone 7"); ways to slow it (beat members, steal keys, set them against each
+other); for each personality, the better world it hopes for (see "The name, and the two cults").
+
+**What it changes in today's rules**, to settle at that moment: alliances with rivals go away for the player, so Easy needs another meaning. The rules of issues
+#60, #62 and #63 then serve the members among themselves, and players in step 8. Abomination keeps no mercy [user].
+
+## Step 5: the great powers
+
+- Who beats the Ember Dragon takes its power: storms, beams of light, meteorites. **The ground truly breaks** [user].
+- The phoenix gives a similar one, with its own look.
+- With a power, a member of the cult killed is beaten for good [user]. The screen counts those left, the last one has its scene.
+- The cult answers: a last stand in zone 10, shields to break first [idea]. Otherwise the end is a formality.
+- **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
+  **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
+- It must be a choice, never an accident [idea]: before the last ground falls, the game asks once, and says it cannot be undone.
+- Tried first on a save where the dragon has just fallen: is it beautiful, does it hold 60 pictures a second, on the slow computer setting too?
+
+## Step 6: the great destruction
+
+- The cult takes the dragon's power first: zones fall from 9 to 1, about 45 minutes each [idea], each after a ritual that can be stopped.
+- The way back: hunt the phoenix, take its power, stop the cult.
+- **A cheap test before anything else**: a save where the cult has just killed the dragon, one zone that falls. Tense or stressful? If stressful, it is changed
+  before the rest is built.
+- Fallen zones become shadow lands: dangerous, still worth farming.
+
+## Step 7: the corrupted world
+
+- Reached when zone 1 falls, **or when the players destroyed the world themselves** (#64), or from the menu after a victory ("What if the shadow had won?").
+- The story, with the twist of #64 [user]: it was centuries ago. The old shaman died of old age; you are someone new, who wants to restore the world the ancient
+  players destroyed.
+- The ruins tell who did it [idea]: the Cult of the Shadow, or the Dark Cult. In the second case the new shaman slowly learns what the player already knows: it
+  was them.
+- The cult of the light, the corrupted zones and species, the dark phoenix, the ritual, the pure dragon, the light that comes back zone by zone.
+- The largest part by far is the look of ten corrupted zones. First version [idea]: the same drawings in other colours, a handful of new species.
+
+## Step 8: several players
+
+1. **Two on one computer**, with a gamepad: finds out whether it is fun together, without any network.
+2. Online, 2 to 4 friends, one of them hosting.
+3. Betrayal [user], only if everyone agreed at the start [idea].
+
+The code that says "the player" is the biggest job. Every step before it that is written for "a shaman" makes it smaller.
+
+## What the issues say about the RPG
+
+All 62 were read. 60 are closed; two are open.
+
+| Issue | For the plan |
+|---|---|
+| #64, open | The players can destroy the world: steps 5 and 7 |
+| #62, open | The keys of gates: built in 5.29.0, only waits to be closed |
+| #56 | "The first zones are easy its like a tutorial", "we rush the strongest species quick": the base starts there, and a build must give a reason to farm another species |
+| #54, #51 | Rivals that seem lost spoil the race: a member of the cult always shows what it is after |
+| #53, #60, #63 | Alliances were reworked three times: they serve the cult and the players later, nothing is thrown away |
+| #52 | Four difficulties: Easy to be given a new meaning in step 4 |
+| #43, #47 to #49 | Few numbers on the screen: quests and builds are told in words, numbers stay behind F10 |
+| #2 | Making things from materials: step 3 |
+
+## To settle
+
+**Decided before step 1** [user, 2026-12-25]: do the Warrior's creatures get stronger? "No, only their way of fighting changes, but there must be bonus to be a class and
+having foes of the same class". Understood as creatures of the same class in your army.
+
+**Before step 1**, two choices. The proposed answer is in italics, and is used without another word.
+
+1. **Is the first build free to choose?** *Yes, both can be tried with the Trainer's creatures first.* Or it follows from what you tame, with no choice to make.
+2. **Do the quests wait for you?** *Yes, a quest never runs out, even when a rival is ahead.* Or some can be lost to a rival, which makes the race felt.
+
+The names of the people, the quests' texts and the eight charms are shown to the user before they are written into the game.
+
+**Before step 5**, a contradiction to clear up: FEATURE-RPG.md says broken ground comes back after a little while; issue #64 says the whole world can be destroyed. [idea] Both:
+ground hit once heals, ground hit again while broken stays destroyed until the cycle ends.
+
+The other open questions are in FEATURE-RPG.md, "To settle". Each belongs to one step: it is asked when that step starts, not before.

@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.utils.GameVersion;
 import com.example.app.utils.SafeFile;
 
 import java.io.IOException;
@@ -94,7 +95,7 @@ public final class GraphicsOptions {
             p.setProperty(key(o), light(o) ? LIGHT : FULL);
         }
         try {
-            SafeFile.write(file(), false, out -> p.store(out, "JeuNerveux graphics (" + FULL + " or " + LIGHT + ")"));
+            SafeFile.write(file(), false, out -> p.store(out, GameVersion.NAME + " graphics (" + FULL + " or " + LIGHT + ")"));
             return true;
         } catch (IOException e) {
             System.err.println("Could not write the graphics options: " + e);

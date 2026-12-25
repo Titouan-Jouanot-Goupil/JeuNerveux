@@ -8,6 +8,7 @@ import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Pickup;
 import com.example.app.game.SaveData;
+import com.example.app.game.ShamanClass;
 import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
 import com.example.app.game.WildPack;
@@ -20,6 +21,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.same;
 
 /** The player's shaman played by a rival's brain ("play" in the debug panel), by the player's own rules. */
 final class AutoPlayTest {
@@ -32,7 +34,16 @@ final class AutoPlayTest {
         return HeadlessApp.adventure(save);
     }
 
+    /** The species of zone 1 it farms, as its shaman is now. */
+    private static AnimalType hunts(PlayerBot bot) throws ReflectiveOperationException {
+        var farm = BotShaman.class.getDeclaredMethod("farmSpecies", int.class);
+        farm.setAccessible(true);
+        bot.play(1 / 60.0);
+        return (AnimalType) farm.invoke(bot, 0);
+    }
+
     private static PlayerBot bot(World w) {
+
         return new PlayerBot(w, (AdventureMode) w.mode);
     }
 
@@ -47,6 +58,34 @@ final class AutoPlayTest {
         }
         isTrue("level 2 within 10 minutes, not " + w.level, w.level >= 2);
         isTrue("creatures of his own", w.stats.captures > 0);
+    }
+
+    @Check("played by the autopilot, a Hunter goes for the shooters its own learn from, as long as they do; others for the strongest species they beat")
+    void trainsItsShooters() throws ReflectiveOperationException {
+        HeadlessApp app = game();
+        World w = app.world();
+        w.level = 5;
+        w.army.cap = World.armyCap(5, 0);
+        while (!w.army.isFull()) {
+            w.addStartingMinion(AnimalType.byId(w.army.minions.size() < 3 ? "mole" : "squirrel"));
+        }
+        PlayerBot bot = bot(w);
+        isTrue("a mole or a beetle, not " + hunts(bot), hunts(bot).rung > AnimalType.byId("squirrel").rung);
+        w.become(ShamanClass.HUNTER);
+        same("the only shooter of zone 1", AnimalType.byId("squirrel"), hunts(bot));
+        w.level = 1;
+        for (int i = 0; i < 3; i++) {
+            Unit u = new Unit(AnimalType.byId("squirrel"), Unit.TEAM_WILD, w.ts);
+            u.setPosition(w.player.x + 2 * w.ts, w.player.y);
+            w.addUnit(u);
+            app.steps(1);
+            w.level = 1;
+            w.xp = 0;
+            w.damage(u, 2 * u.hp, w.player);
+            app.steps(1);
+        }
+        w.level = 1;
+        isTrue("trained up to its level, it hunts " + hunts(bot), hunts(bot) != AnimalType.byId("squirrel"));
     }
 
     @Check("the autopilot holds the keys the player chose")

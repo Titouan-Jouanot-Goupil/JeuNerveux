@@ -35,20 +35,30 @@ final class Growth {
 
     private final BotShaman b;
 
+    /** Its creature that makes room for a better one: its power, and what it is worth to a shaman of its class (0 with none). */
+    record Weakest(double power, double worth) {
+    }
+
     Growth(BotShaman b) {
         this.b = b;
     }
 
     /**
      * What killing one creature of species t brings its army and its level, in power: its capture chance times what it adds (into
-     * a free slot, or over the weakest creature), plus its experience.
+     * a free slot, or over the weakest creature), plus its experience and what its shooters learn from it.
      */
-    double ofCreature(AnimalType t, boolean room, double weakest) {
+    double ofCreature(AnimalType t, boolean room, Weakest weakest) {
         if (t == null) {
             return 0;
         }
         double xp = b.xpOf(t) / World.xpToNext(b.level) * LEVEL_WORTH * b.power();
-        return b.captureChance(t) * (room ? tamed(t) : Math.max(0, tamed(t) - weakest)) + xp;
+        double joins = room ? b.tamed(t) : b.worth(t) > weakest.worth ? Math.max(0, b.tamed(t) - weakest.power) : 0;
+        return b.captureChance(t) * joins + xp + b.learnt(t);
+    }
+
+    /** The same for an average pack of it. */
+    double ofPack(AnimalType t) {
+        return ofCreature(t, b.armySize() < b.armyCap(), weakest()) * Math.max(1, t.averagePack());
     }
 
     /** What the essence and gold of a kill are worth, in power: their share of the next camp rank and of the next level of its gear. */
@@ -63,23 +73,18 @@ final class Growth {
         return (ranks + t.gold / level) * RANK_WORTH * b.power();
     }
 
-    /** Power of a creature of that species in its army, with its armor and staff. */
-    private double tamed(AnimalType t) {
-        return BotShaman.tamedPower(t) * b.gearPowerMul();
-    }
-
     /** The power of each of its creatures. */
     private DoubleStream creatures() {
-        return b.unit != null ? b.army.minions.stream().mapToDouble(Army::power) : b.stored.stream().mapToDouble(this::tamed);
+        return b.unit != null ? b.army.minions.stream().mapToDouble(Army::power) : b.stored.stream().mapToDouble(b::tamed);
     }
 
-    /** Its weakest creature's power (0 with none). */
-    double weakestPower() {
+    Weakest weakest() {
         if (b.unit != null) {
-            Unit weakest = b.army.weakest();
-            return weakest == null ? 0 : Army.power(weakest);
+            Unit weakest = b.army.least(b.bonus()::worth);
+            return weakest == null ? new Weakest(0, 0) : new Weakest(Army.power(weakest), b.bonus().worth(weakest));
         }
-        return creatures().min().orElse(0);
+        double power = creatures().min().orElse(0);
+        return new Weakest(power, power);
     }
 
     /** One kill's share of what the hero of species t gains at its next step: its unlocking, then each of its levels. */
@@ -108,9 +113,10 @@ final class Growth {
     /** How fast it grows by hunting in its zone, as a share of its power a minute: its free slots first, then better creatures. */
     double hunting() {
         AnimalType prey = b.farmSpecies(b.zone);
-        double weakest = weakestPower(), kills = killsPerMinute(prey);
+        Weakest weakest = weakest();
+        double kills = killsPerMinute(prey);
         double filled = Math.min(kills * b.captureChance(prey), b.armyCap() - b.armySize());
-        return (kills * (ofCreature(prey, false, weakest) + heroStep(prey) + spoils(prey)) + Math.max(0, filled) * Math.min(weakest, tamed(prey)))
+        return (kills * (ofCreature(prey, false, weakest) + heroStep(prey) + spoils(prey)) + Math.max(0, filled) * Math.min(weakest.power, b.tamed(prey)))
                 / Math.max(1, b.power());
     }
 
@@ -122,8 +128,8 @@ final class Growth {
     double perMinute(AnimalType guard, double odds, double lost, double lostPower, double seconds) {
         AnimalType prey = b.farmSpecies(b.zone);
         double fallen = lost * b.armySize(), hunts = fallen / (killsPerMinute(prey) * b.captureChance(prey));
-        double gain = odds * (ofCreature(guard, b.armySize() < b.armyCap(), weakestPower()) + heroStep(guard) + spoils(guard));
-        double cost = Math.max(0, lostPower * creatures().sum() - fallen * tamed(prey));
+        double gain = odds * (ofCreature(guard, b.armySize() < b.armyCap(), weakest()) + heroStep(guard) + spoils(guard));
+        double cost = Math.max(0, lostPower * creatures().sum() - fallen * b.tamed(prey));
         return (gain - cost) / Math.max(1, b.power()) / (seconds / 60 + hunts);
     }
 }

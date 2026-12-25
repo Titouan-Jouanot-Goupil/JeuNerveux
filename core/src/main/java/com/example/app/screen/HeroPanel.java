@@ -10,6 +10,7 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.ShamanClass;
 import com.example.app.game.Shown;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -71,7 +72,8 @@ public final class HeroPanel {
         Ui.frame(g, px, py, pw, ph);
         Ui.strip(g, px, pw, py + 4, 116 + (cards(w, show).size() + 3) / 4 * (show.numbers ? 102 : 90));
         Ui.strip(g, px, pw, py + ph - 30, 26);
-        Ui.textCentered(g, "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
+        ShamanClass mine = w.bonus.build().shamanClass();
+        Ui.textCentered(g, (mine == null ? "" : mine.displayName + "  -  ") + "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
                 app.screenWidth / 2, py + 36, TextStyle.H2, Ui.GOLD);
         if (Shown.is("show.hero_hint", w)) {
             hint(g, w, app.screenWidth / 2, py + 58, pw - 20);
@@ -95,10 +97,11 @@ public final class HeroPanel {
     }
 
     /** What the cards show, by the rules of ui.properties (Shown); locked: the species found that are no hero yet. */
-    private record CardRules(boolean level, boolean kills, boolean numbers, boolean state, boolean kind, boolean locked) {
+    private record CardRules(boolean level, boolean kills, boolean numbers, boolean state, boolean kind, boolean locked, boolean ofClass) {
         static CardRules of(World w) {
             return new CardRules(Shown.is("show.hero_level", w), Shown.is("show.hero_kills", w), Shown.is("show.hero_stats", w),
-                    Shown.is("show.hero_state", w), Shown.is("show.hero_kind", w), Shown.is("show.hero_locked", w));
+                    Shown.is("show.hero_state", w), Shown.is("show.hero_kind", w), Shown.is("show.hero_locked", w),
+                    w.mode.hasEconomy() && Shown.is("show.hero_class", w));
         }
     }
 
@@ -193,7 +196,7 @@ public final class HeroPanel {
     }
 
     /**
-     * A fallen hero: the seconds before it comes back. With F10 only (show.hero_stats) its health and attack: on the field as
+     * A fallen hero: the seconds before it comes back; the others: the class they follow best. With F10 only (show.hero_stats) its health and attack: on the field as
      * they are now (staff, buffs), in reserve as it would be deployed. No number and no bar in the true game.
      */
     private static void healthLines(Gfx g, HeroRoster r, AnimalType t, int x, int cy, int width, CardRules show) {
@@ -210,6 +213,8 @@ public final class HeroPanel {
                     ratio > 0.5 ? HP_OK : ratio > 0.25 ? HP_HURT : HP_LOW);
         } else if (show.numbers) {
             line(g, "HP ", Text.num(r.heroHp(t)), x, cy + 62, width, Ui.TEXT);
+        } else if (show.ofClass && ShamanClass.of(t) != null) {
+            Ui.text(g, ShamanClass.of(t).displayName, x, cy + 62, TextStyle.SMALL, ShamanClass.of(t).color);
         }
         if (show.numbers) {
             line(g, "Atk ", Text.num(onField ? u.effectiveDamage() : r.heroDmg(t)), x, cy + 76, width, Ui.TEXT);

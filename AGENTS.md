@@ -1,9 +1,10 @@
-# Rules for any AI working on JeuNerveux
+# Rules for any AI working on The Dark Cult's Hope
 
-A Java 21 game on libGDX. `core`: rules and menus, Java's base module only. `art`: sprites, drawn at build time. `desktop-gdx`: the
-game's window. `editors`: Swing tools that know nothing of the game. `tools`: checks and measures.
+A Java 21 game on libGDX: the RPG that JeuNerveux becomes. `core`: rules and menus, Java's base module only. `art`: sprites, drawn at
+build time. `desktop-gdx`: the game's window. `editors`: Swing tools that know nothing of the game. `tools`: checks and measures.
 
-Read [HANDOFF-PHONE.md](HANDOFF-PHONE.md) first (where the project stands, what waits for the user), then what your task needs:
+Read [HANDOFF-PHONE.md](HANDOFF-PHONE.md) first (where the project stands, what waits for the user) and
+[PLAN-RPG.md](PLAN-RPG.md) (what is built next, in which order), then what your task needs:
 [README-LARGE.md](README-LARGE.md) (how it is built and tested), [MECHANICS.md](MECHANICS.md) (every number), `FEATURE-*.md` (what was
 already tried). Call things by the names of [words.md](src/main/resources/words.md). If `TESTS_METIERS.md` is there (it is not in git), read
 its rules for the files you change, before and after.
@@ -27,6 +28,7 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 ## Keep the game the same
 
 - Cleaning and speeding up change nothing in play: `tools/bench/same.sh` before and after (README-LARGE.md, "Testing").
+- JeuNerveux's saves (`.myapp/jeuNerveux`) are never read nor touched: the RPG has its own folder.
 - No balance change unasked. Aim: an easy start, each zone harder than the one before, the dragon in about 24 hours
   (`tools/bench/dragon.sh`).
 - Decided by the user: a boss never grows stronger after a defeat; rivals start again with each cycle; charges have no time limit; no
@@ -34,8 +36,8 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 
 ## Ask the user first
 
-- Before each push, naming the versions, and before merging into `master`. The game as it is now is finished (5.31, kept on the branch `Incremental`); the RPG it
-  becomes goes on the branch `rpg`, once the user asks for it.
+- Before each push, naming the versions, and before merging into `master`. JeuNerveux is finished (5.31, on the branches `Incremental`, `phone` and
+  `master`): the RPG stays on the branch `rpg`, versions 6.x, and each version of the plan waits for the user's word.
 - Before installing or downloading anything, and before deciding anything new.
 
 Never change, commit or delete the user's own files outside git (`src/main/resources/tuning.csv`, the PDFs in `docs/maps`). Stop only

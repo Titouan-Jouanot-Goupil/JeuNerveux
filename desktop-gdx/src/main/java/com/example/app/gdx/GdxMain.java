@@ -7,6 +7,7 @@ import com.example.app.core.Pixels;
 import com.example.app.debug.CrashFile;
 import com.example.app.debug.LogCapture;
 import com.example.app.screen.App;
+import com.example.app.utils.GameVersion;
 
 import java.nio.file.Path;
 
@@ -30,7 +31,7 @@ public final class GdxMain {
             Lwjgl3ApplicationConfiguration.useGlfwAsync();
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("JeuNerveux");
+        config.setTitle(GameVersion.NAME);
         config.setWindowedMode(GdxGame.WIDTH, GdxGame.HEIGHT);
         config.setResizable(false);
         config.useVsync(false);

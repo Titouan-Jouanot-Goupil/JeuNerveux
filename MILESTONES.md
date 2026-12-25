@@ -113,6 +113,39 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M232 | v5.31.1 | Six bugs of the editors | Done |
 | M233 | v5.31.2 | The bugs of the rules, the rivals, the screens and the sound; 57 new rules in the tests | Done |
 | M234 | v5.31.3 | The documents corrected, the audit of 5.31.0 | Done |
+| M235 | v6.0.0 | The Dark Cult's Hope: a name and saves of its own, the Warrior and the Hunter | Done |
+
+## M235 — v6.0.0: The Dark Cult's Hope, the Warrior and the Hunter
+
+The first version of the RPG, on the branch `rpg` ([PLAN-RPG.md](PLAN-RPG.md)). The user: "Yes, start building 6.0.0 on the rpg branch".
+
+**A game of its own**
+
+- Its name is on the window, the title screen, the jar (`TheDarkCultsHope-6.0.0.jar`), the editors and the documents.
+- Its saves, keys, options and worlds are in `.myapp/theDarkCultsHope`. JeuNerveux's folder is neither read nor touched: both games live side by side, and this one
+  starts with empty saves and the default keys.
+
+**Two classes** (numbers: [MECHANICS.md](MECHANICS.md#classes))
+
+- A shaman becomes a **Warrior** or a **Hunter** at a camp hut (key C). The first choice is free, a change costs 30 essence, a death and a new cycle keep it.
+- The user: "No, only their way of fighting changes, but there must be bonus to be a class and having foes of the same class". So a class gives a bonus at once and a little more for
+  each creature of its family, 12 at most. With 4 and with 8 of them the army fights in another way: a Warrior's holds the line, then its chargers throw down what they
+  hit; a Hunter's shots go through the first foe, then its shooters walk back without a pause in their shots.
+- **A Hunter trains its shooters** by beating wild ones, up to its level: the strongest species of every zone fight close, so nobody would lead shooters otherwise.
+- A full army counts trained strength, and lets a creature of the family go only for one 5 times stronger.
+- The class shows beside the level, in the hero panel and in the bestiary. The UI editor has a tab for its menu.
+- F12's bot plays a class it is given, and trains; it never chooses one. Rivals have none yet.
+
+Checked:
+
+- **Nothing changes without a class:** six seeded games play step for step as in 5.31.3 (`same.sh`, 675 checksums).
+- **The pace**, 28 whole games of F12's bot up to the Alpha Fox (`player.sh`, with `CLASS` and `LAST`): 116 minutes without a class, 99 as a Warrior, 100 as a Hunter, give or take 3 to 7.
+  With 2% less damage for each creature, the Warrior took 92: it is 1.5% now. Every game went past both bosses.
+- **Armies:** against the Rat King and three guards of zone 2, an army of one family is the best for its class, and a mixed one wins wherever it would without a class.
+- 24 new rule tests, each seen to fail when its rule is broken (44 faults planted). `gradlew check`.
+- Pictures of the class menu, the HUD, the hero panel, the bestiary and thrown-down creatures looked at.
+
+Not checked: nothing was played by hand; the classes past zone 2; the pace on Easy, Hard and Abomination.
 
 ## M234 — v5.31.3: the documents corrected, the audit of 5.31.0
 

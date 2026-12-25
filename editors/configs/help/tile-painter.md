@@ -1,4 +1,4 @@
-# What JeuNerveux expects
+# What the game expects
 
 ## The pictures
 - A tile is 48 x 48 dots in the game. All the tiles drawn by code have 32 x 32 squares, and so may yours.

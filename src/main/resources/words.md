@@ -1,6 +1,6 @@
 # The game's words
 
-How things are called in JeuNerveux: on screen, in the documents and between us. One thing, one word. The game shows this list too
+How things are called in The Dark Cult's Hope: on screen, in the documents and between us. One thing, one word. The game shows this list too
 ("The game's words" on the title screen, "Words" in the pause menu): it reads this very file, all but the last column, which is for whoever
 reads the code.
 
@@ -13,6 +13,9 @@ reads the code.
 | Rival | A shaman the game plays. Up to five in a save, each with its own personality. | `BotShaman` |
 | Personality | How a rival treats the others: Kind, Traitor, Honorable, Vengeful or Mercenary. | `Personality` |
 | Party | A shaman, their army and their heroes. | a team |
+| Class | What a shaman chose to be, at a camp hut: a Warrior or a Hunter. It changes the way their army fights, and is kept after a death. | `ShamanClass`, `Build` |
+| Warrior | The class that leads close fighters. The army takes less damage and stands between the shaman and the foes. | `ShamanClass.WARRIOR` |
+| Hunter | The class that leads shooters. The army attacks faster and shoots while it walks back. | `ShamanClass.HUNTER` |
 | Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you, and each keeps a part of its power only. | `Diplomacy`, `Allies` |
 | Enemy | A shaman your party can fight: after a hit, a challenge, a war or a betrayal. | `Diplomacy` |
 | Level | How far a shaman is: it brings health and a larger army. | `World.level` |
@@ -39,6 +42,10 @@ reads the code.
 |---|---|---|
 | Tame | A creature your party beats may join you. Elites, mini bosses and bosses always do. | `World.joinWhereItFell` |
 | Army | The tamed creatures that follow a shaman. It is lost when the run ends. | `army.minions` |
+| Close fighter | A creature that bites, hits or charges: the family of the Warrior. | `melee`, `charger` |
+| Shooter | A creature that shoots from afar: the family of the Hunter. | `ranged` |
+| Family | The species of a class. Each creature of it with you, heroes too, makes the class stronger, up to 12. | `ClassBonus.family` |
+| Training | What a Hunter's shooters learn from the wild shooters their party beats. The shaman's level is its limit. | `Build.training` |
 | Hero | A copy of a species that you keep for good, with a gold crown. Kills of that species unlock it, then raise its level. | `HeroRoster` |
 | Deployed | A hero that walks with you: five at most, chosen at a camp hut. | `heroes.deployed` |
 | Companions | The creatures a run starts with. A camp upgrade brings more of them. | `Upgrade.COMPANIONS` |

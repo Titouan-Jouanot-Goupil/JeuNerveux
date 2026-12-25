@@ -1,4 +1,4 @@
-# JeuNerveux - full documentation
+# The Dark Cult's Hope - full documentation
 
 What the game does, how it is built, run, tested and edited, as it is today. Every number of the rules is in
 [MECHANICS.md](MECHANICS.md); how each part came to be, version by version, in [MILESTONES.md](MILESTONES.md).
@@ -10,11 +10,14 @@ What the game does, how it is built, run, tested and edited, as it is today. Eve
 
 ## Description
 
-JeuNerveux is a top-down action game inspired by Wild Tamer. You play a shaman: every wild creature your team defeats may join
+The Dark Cult's Hope is a top-down action game inspired by Wild Tamer. You play a shaman: every wild creature your team defeats may join
 your army. The species form a ladder, each one stronger than the one before (x1.6 a species in the first zone, up to x3.9 in the
 last): to beat a species you need an army of the one just below it, so you climb the ladder one capture at a time. Levels give
 the shaman health and a bigger army (never a stronger one), species you hunt often give you **heroes**, and the **Spirit
-Essence** you collect buys permanent upgrades.
+Essence** you collect buys permanent upgrades. Your **class**, Warrior or Hunter, decides which species you want beside you and how they fight.
+
+It is the RPG that JeuNerveux 5.31 becomes, step by step ([PLAN-RPG.md](PLAN-RPG.md)); JeuNerveux itself is kept on the branch `Incremental`. The two
+games live side by side: each has its own folder, and neither reads the other's saves.
 
 Two independent modes:
 - **Adventure**: a huge island of 10 zones (Whisper Meadow, Thornwood Forest, Mirefen Swamp, Sunscorch Dunes, Redrock Canyon,
@@ -61,7 +64,7 @@ The first Gradle command downloads Gradle 9.0.0 (about 130 MB), the first build 
 ```
 
 The first Adventure shows "Building the world": the island is built from `maps/world.png` in a few seconds and cached in
-`<user home>/.myapp/jeuNerveux/worlds/world/` (built again only when the picture or the builder changes).
+`<user home>/.myapp/theDarkCultsHope/worlds/world/` (built again only when the picture or the builder changes).
 
 ### Prod
 
@@ -73,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.3.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.0.jar
 ```
 
 ### Launch options
@@ -103,6 +106,7 @@ table are for tests.
 | `-Djn.fastMove=true` | Hold C to run 4 times faster |
 | `-Djn.gold=<n>` | The save's gold is raised to n when a run starts |
 | `-Djn.openGates=true` | Every zone gate starts open |
+| `-Djn.class=WARRIOR\|HUNTER` | A shaman without a class starts as one |
 | `-Djn.spawn=<id>[:n],...` | Packs next to the shaman: `ember_dragon`, `goblin_archer:3,bee:4` |
 | `-Djn.packs=<n>` | Packs kept around the shaman (18) |
 | `-Djn.infight=false` | Wild species no longer fight each other |
@@ -167,6 +171,7 @@ new key (Esc cancels, Backspace removes). An action has up to 3 keys, a key belo
 | T | Talk to a rival within 5 tiles (game paused) |
 | R, or the button above the dash bar | Your army ignores rivals (default) or attacks the ones that are not allies, within 12 tiles |
 | H | Heroes; deployed and recalled at a camp hut in Adventure |
+| C | Your class; chosen and changed at a camp hut |
 | U | Camp upgrades, at a camp hut (game paused) |
 | L | Leaderboard of the rivals, at a camp hut |
 | B | Bestiary: species met, their level, kills and tamings; their army strength at a camp hut |
@@ -244,6 +249,16 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   bosses), a "?" in the black; when and on what ground is in the UI editor ("World map"; `game/Landmarks`, `map.*` in `ui.properties`).
   A zone's name stays "???" until entered, a species' until one is beaten. Marks grow with the danger: gold stone gate (elite), orange
   skull (mini boss), red horned skull (boss), grey once beaten.
+
+### Classes (Adventure)
+
+- **Warrior or Hunter** (C, at a camp hut): the first choice is free, a change costs essence, a death keeps it. Each class leads a **family** of species,
+  close fighters or shooters; the bestiary, the hero panel and the class menu say which species belongs to which.
+- Being of a class gives a bonus at once, each creature of the family a little more, and 4 then 8 of them change how the army fights. Every
+  number: [MECHANICS.md](MECHANICS.md#classes).
+- **Training:** a Hunter's shooters grow with each wild shooter beaten, since the strongest species of every zone fight close.
+- In the code: `ShamanClass` (the two classes and their families), `Build` (the choice and the training, saved in the slot), `ClassBonus` (what
+  they give: `World.bonus` for the player, `World.bonusOf(team)` where a rule asks for a side's; rivals have none yet).
 
 ### Gold, seasons and merchants (Adventure)
 
@@ -377,7 +392,7 @@ after 23.9 to 28.1 hours, 25.1 in the middle. F12's bot, on the player's shaman,
 ### World from a picture
 
 `world/WorldBuilder` turns a flat color-coded picture into the streamed world. The game ships `src/main/resources/maps/world.png`;
-a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it without a new build. The world map editor paints it;
+a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it without a new build. The world map editor paints it;
 [GEMINI_MAP_PROMPT.md](GEMINI_MAP_PROMPT.md) has a prompt to get one from Gemini.
 
 | Color | Meaning |
@@ -411,7 +426,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.3.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -422,7 +437,7 @@ the world it builds (1 pixel = 3 tiles).
 
 The title screen and the Endless arena use a text format: one line a row, tiles separated by spaces, each tile
 `layer0:layer1:layer2` (ids in `tile/Tiles`, properties in `tile/TileRegistry`: 41 tiles, and those of `tiles.properties`). The tile map editor edits them in
-`src/main/resources/maps/`; a map of the same name in `<user home>/.myapp/jeuNerveux/maps/` takes priority.
+`src/main/resources/maps/`; a map of the same name in `<user home>/.myapp/theDarkCultsHope/maps/` takes priority.
 
 ## Architecture
 
@@ -436,7 +451,7 @@ Gradle modules:
 - `editors/`: the standalone editors.
 - The root: the game's data (`src/main/resources`), the version (`build.gradle`), `checkCore`.
 
-`gameJar` builds `JeuNerveux-<version>.jar` at the root. A jar whose classes of ours name Swing, AWT, ImageIO or Java Sound is
+`gameJar` builds `TheDarkCultsHope-<version>.jar` at the root. A jar whose classes of ours name Swing, AWT, ImageIO or Java Sound is
 deleted and the build fails.
 
 
@@ -521,14 +536,14 @@ version needs its own module beside `desktop-gdx`. Neither exists yet. State, op
 
 ## Save files
 
-In `<user home>/.myapp/jeuNerveux/saves/`. Each is written beside, flushed, then renamed in one step (`utils/SafeFile`), during play by a
+In `<user home>/.myapp/theDarkCultsHope/saves/`. Each is written beside, flushed, then renamed in one step (`utils/SafeFile`), during play by a
 thread of its own (`SaveData.saveSoon`); the
 version before stays as `.bak` and is read when the file is damaged. A slot with neither is shown "Damaged save". The run is saved
 every 60 s, on "Save and quit" and when the window closes.
 
 | File | Holds |
 |---|---|
-| `slotN.properties` (1 to 6) | Plain text: camp, essence, gold, heroes, beaten bosses, opened gates, keys, waystone, cycle, species met and tamed, zones entered, statistics, level, season calendar, items and gear, the rivals (`bot.N.*`), the run in progress (`run.*`) |
+| `slotN.properties` (1 to 6) | Plain text: camp, essence, gold, heroes, beaten bosses, opened gates, keys, waystone, cycle, species met and tamed, zones entered, statistics, level, class and training (`class.*`), season calendar, items and gear, the rivals (`bot.N.*`), the run in progress (`run.*`) |
 | `slotN.fog` | The explored map, 2 bits for each 4 x 4 tiles, tied to the world layout it was explored on |
 | `records.properties` | Endless best score and wave, last slot played |
 | `achievements.properties` | The date each achievement was earned |
@@ -536,8 +551,8 @@ every 60 s, on "Save and quit" and when the window closes.
 | `graphics.properties` | The graphics options: `full` or `light` each |
 
 - Saves of older versions are read and brought up to date when loaded (`game/SaveData`, field `balance`).
-- `<user home>/.myapp/jeuNerveux/worlds/` holds the built world and can be deleted at any time.
-- `<user home>/.myapp/jeuNerveux/crashes/` holds the report of an error that stopped the game.
+- `<user home>/.myapp/theDarkCultsHope/worlds/` holds the built world and can be deleted at any time.
+- `<user home>/.myapp/theDarkCultsHope/crashes/` holds the report of an error that stopped the game.
 
 ## Debug mode
 
@@ -567,7 +582,7 @@ The panel changes the same switches as the launch options (`core/DebugFlags`).
 ## Editors
 
 The `editors/` module: plain Java 21 and Swing with no game class (`checkEditors` fails the build otherwise), one runnable jar per
-editor, reusable in other projects. A project says what an editor edits in a `.properties` config; JeuNerveux's are in
+editor, reusable in other projects. A project says what an editor edits in a `.properties` config; the game's are in
 `editors/configs/`. Format, keys and commands: [editors/README.md](editors/README.md).
 
 | Editor | Edits | Open it |
@@ -579,9 +594,9 @@ editor, reusable in other projects. A project says what an editor edits in a `.p
 | Tiles | Each tile painted square by square, its looks and movement, its borders and shores, new tiles and their zones: `tiles/`, `tiles.properties` | `.\gradlew.bat :editors:tiles` |
 
 - **Play** saves, then starts the debug game on what is being edited; later saves show in it live.
-- **Help** (F1) explains the editor and what the game expects. JeuNerveux's part is `editors/configs/help/*.md`: keep it in step
+- **Help** (F1) explains the editor and what the game expects. The game's part is `editors/configs/help/*.md`: keep it in step
   with the game.
-- **Check** runs the game's own code on the file as it is, unsaved changes too, from the newest `JeuNerveux-*.jar` at the root:
+- **Check** runs the game's own code on the file as it is, unsaved changes too, from the newest `TheDarkCultsHope-*.jar` at the root:
   `WorldBuilder` for the island (zones, gates, road times, preview), `tools.SpeciesReport` for the species.
 - A missing or wrong line of a `.properties` file keeps the game's own value, and a wrong one is reported in the console.
 
@@ -608,7 +623,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.3.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -616,7 +631,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.31.3.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.0.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -668,14 +683,14 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   | `same.sh <a> <b>` | Plays six seeded games on both and says whether every step is the same (about 40 s) |
   | `samelong.sh <name> <minutes> <logs of dragon.sh>` | The same with whole games: elites, flocks, camps, bosses |
   | `dragon.sh <name> <minutes> <seeds>` | Whole games to the dragon: the minutes a zone, against the 24-hour target |
-  | `player.sh <name> <minutes> <difficulty> <seeds>` | Whole games played by F12's bot: when it beats each boss, how often it dies |
+  | `player.sh <name> <minutes> <difficulty> <seeds>` | Whole games played by F12's bot: when it beats each boss, how often it dies. `CLASS=HUNTER` before it: of that class; `LAST=1`: up to zone 2's boss |
   | `luckrun.sh`, `luck.sh` | The rivals' special fights: won as often as the simulator says? |
 
 - **Autopilot:** plays the real game and logs frames a second, worst frame, units, army, kills, zone and memory. Use another saves
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.31.3.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.0.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -768,10 +783,10 @@ play A A                               // the sections in order, then again from
 
 Waves: `triangle`, or `pulse12`, `pulse25`, `pulse50` (thin to full). Nothing stays of a wrong line: the score is refused with the line's number,
 and `MusicTest` says so, as it does when a piece is cut at the top or twice as loud as another. To try one without building, put it in
-`<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
+`<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.3.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality
@@ -808,14 +823,14 @@ limits file). Then ask the user, and:
   played. To hear one without the game: see "Writing music".
 - **"The world could not be built"**: the picture could not be read or has no zones. Check it with the `WorldBuilder` command above,
   or delete the copy in the user folder to go back to the shipped one.
-- **A strange world after changing the picture**: delete `<user home>/.myapp/jeuNerveux/worlds/`.
+- **A strange world after changing the picture**: delete `<user home>/.myapp/theDarkCultsHope/worlds/`.
 - **The map is all dark after changing the picture**: the explored map belongs to the world it was explored on. The rest of the
   save is kept.
 - **"Damaged save"**: neither the slot's file nor its `.bak` can be read. Both are plain text, to be mended by hand; the slot can
   otherwise only be deleted.
 - **"The game could not start"**: the graphics card's driver is missing or too old for OpenGL 2.0. Install its maker's.
 - **The game is jerky**: Graphics > Slow computer, and a window rather than the full screen.
-- **The game stopped**: the report is in `<user home>/.myapp/jeuNerveux/crashes/`.
+- **The game stopped**: the report is in `<user home>/.myapp/theDarkCultsHope/crashes/`.
 
 ## Other documents
 
@@ -829,6 +844,7 @@ limits file). Then ask the user, and:
 | [HANDOFF-PHONE.md](HANDOFF-PHONE.md) | Where the project stands, for a new session |
 | [words.md](src/main/resources/words.md) | How things are called: on screen, in the documents, in the code |
 | `FEATURE-*.md` | Work logs of the big features: what was tried, what failed, what is left |
-| [FEATURE-RPG.md](FEATURE-RPG.md) | The design of the RPG this game is to become. Nothing of it is built |
+| [PLAN-RPG.md](PLAN-RPG.md) | What the RPG adds, version by version, and what is built |
+| [FEATURE-RPG.md](FEATURE-RPG.md) | The design of the RPG: what the user said and decided, and the ideas |
 | [docs/archive](docs/archive/README.md) | Handoffs of finished work, the log of versions 1 to 4 |
 | [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar |

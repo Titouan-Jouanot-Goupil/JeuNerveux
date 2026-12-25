@@ -1,8 +1,12 @@
-# JeuNerveux
+# The Dark Cult's Hope
 
 A top-down action game inspired by Wild Tamer: you play a shaman who tames the creatures you defeat, grows an army and heroes,
 and crosses a huge island of 10 zones up to the Ember Dragon.
 
+It is JeuNerveux becoming an RPG, step by step ([PLAN-RPG.md](PLAN-RPG.md)). The finished JeuNerveux stays on the branch `Incremental`; both games can be
+played on the same computer, each with its own saves.
+
+- **Two classes:** a Warrior leads creatures that fight close, a Hunter trains those that shoot. Each fights in its own way.
 - **153 species** on a ladder: to beat one, bring an army of the one just below it. 30 rare elites, 19 mini bosses, 10 zone bosses
   and a legend, the Ashborn Phoenix. Bosses always join you when beaten and come back 5 minutes later.
 - **Two modes:** Adventure (open world with fog of war, bosses that keep the keys of the gates, camp huts with permanent upgrades, 6 saves) and Endless
@@ -60,7 +64,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.3.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.0.jar
 ```
 
 ### Test
@@ -106,7 +110,7 @@ Keys can be changed in **Controls** (title screen or pause menu).
 | 1, 2, 3 | Rally, War Cry, Spirit Bolt |
 | 4, 5, 6 | Healing Draught, Taming Bell, Calming Incense |
 | E or F, T | Trade with merchants, talk to a rival |
-| H, U, L | Heroes, camp upgrades, rivals' leaderboard (at a camp hut) |
+| H, C, U, L | Heroes, class, camp upgrades, rivals' leaderboard (at a camp hut) |
 | B, M | Bestiary, map (mouse wheel to zoom) |
 | R | Your army attacks rivals or ignores them |
 | Esc or P, N, F11 | Pause, music, fullscreen |
@@ -114,4 +118,4 @@ Keys can be changed in **Controls** (title screen or pause menu).
 ## Documentation
 
 [README-LARGE.md](README-LARGE.md): everything in detail. [MECHANICS.md](MECHANICS.md): every number of the rules.
-[MILESTONES.md](MILESTONES.md): the development log. [AGENTS.md](AGENTS.md): the rules for an AI working on the project.
+[MILESTONES.md](MILESTONES.md): the development log. [PLAN-RPG.md](PLAN-RPG.md): what comes next. [AGENTS.md](AGENTS.md): the rules for an AI working on the project.

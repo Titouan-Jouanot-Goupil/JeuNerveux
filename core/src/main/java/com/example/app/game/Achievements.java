@@ -4,6 +4,7 @@ import com.example.app.core.DebugFlags;
 import com.example.app.core.Palette;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Personality;
+import com.example.app.utils.GameVersion;
 import com.example.app.utils.SafeFile;
 
 import java.util.Properties;
@@ -237,7 +238,7 @@ public final class Achievements {
     private void save() {
         try {
             SafeFile.write(SaveData.dir().resolve(FILE), true,
-                    out -> earned.store(out, "JeuNerveux achievements (earned once for every save)"));
+                    out -> earned.store(out, GameVersion.NAME + " achievements (earned once for every save)"));
         } catch (Exception e) {
             System.err.println("Could not write the achievements: " + e);
         }

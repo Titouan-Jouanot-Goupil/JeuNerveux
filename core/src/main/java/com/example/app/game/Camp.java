@@ -31,6 +31,24 @@ public final class Camp {
         return rank < u.maxRank && essence >= u.cost(rank);
     }
 
+    /** The shaman becomes another class at a hut, for essence, the first time for nothing; false when it cannot be paid. */
+    public static boolean become(World run, SaveData save, ShamanClass c) {
+        if (!canBecome(run, save, c)) {
+            return false;
+        }
+        int price = save.build.price();
+        run.spendRunEssence(save, price);
+        save.essence -= price;
+        run.become(c);
+        run.mode.saveRun();
+        System.out.printf("[CLASS] the shaman is a %s for %d essence (%d left)%n", c.displayName, price, run.essenceAtHut(save));
+        return true;
+    }
+
+    public static boolean canBecome(World run, SaveData save, ShamanClass c) {
+        return run.mode.canChangeHeroes() && c != save.build.shamanClass() && run.essenceAtHut(save) >= save.build.price();
+    }
+
     /** The next level of the piece worn; false when there is none or not enough gold. */
     public static boolean upgradePiece(World world, SaveData save, Equipment.Kind k) {
         Equipment e = save.equipment;

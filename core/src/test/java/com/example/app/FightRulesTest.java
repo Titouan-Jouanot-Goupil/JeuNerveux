@@ -10,6 +10,7 @@ import com.example.app.game.Hud;
 import com.example.app.game.Phoenix;
 import com.example.app.game.Pickup;
 import com.example.app.game.SaveData;
+import com.example.app.game.ShamanClass;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.WorldRenderer;
@@ -76,7 +77,35 @@ final class FightRulesTest {
         near("then the new one", strong / 1000, v.poisonDps, 1e-9);
     }
 
+    @Check("a rival's creatures too go for a Warrior's four close fighters rather than for the shaman beside them")
+    void lineAgainstRivals() {
+        w.attackRivals = true;
+        for (ShamanClass c : new ShamanClass[]{null, ShamanClass.WARRIOR}) {
+            w.become(c);
+            for (int i = w.army.minions.size(); i < 4; i++) {
+                Unit bear = minion(AnimalType.BEAR);
+                bear.setPosition(w.player.x + 3 * w.ts, w.player.y);
+                bear.speed = 0;
+                bear.baseMaxHp = bear.maxHp = bear.hp = 1e18;
+            }
+            Unit rival = rivalNextTo(w.player), mouse = new Unit(AnimalType.MOUSE, rival.team, w.ts);
+            mouse.bot = w.bots.get(0);
+            mouse.setPosition(w.player.x - w.ts, w.player.y);
+            mouse.speed = 0;
+            w.addUnit(mouse);
+            w.damage(w.player, 1, mouse);
+            for (int i = 0; i < 20; i++) {
+                mouse.hp = mouse.maxHp;
+                app.steps(1);
+            }
+            same("the shaman is its target, " + c, c == null, mouse.target == w.player);
+            isTrue("it has one", mouse.target != null);
+            w.takeOut(mouse);
+        }
+    }
+
     private Unit rivalNextTo(Unit m) {
+
         BotShaman b = w.bots.get(0);
         isTrue("the rival is in the world", b.unit != null);
         b.unit.baseMaxHp = b.unit.maxHp = b.unit.hp = 1e9;

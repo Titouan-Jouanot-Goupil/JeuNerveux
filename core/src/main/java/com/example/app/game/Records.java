@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.utils.GameVersion;
 import com.example.app.utils.SafeFile;
 
 import java.util.Properties;
@@ -57,7 +58,7 @@ public final class Records {
         props.setProperty("endless.runs", String.valueOf(endlessRuns));
         props.setProperty("lastSlot", String.valueOf(lastSlot));
         try {
-            SafeFile.write(SaveData.dir().resolve(FILE), true, out -> props.store(out, "JeuNerveux records"));
+            SafeFile.write(SaveData.dir().resolve(FILE), true, out -> props.store(out, GameVersion.NAME + " records"));
         } catch (Exception e) {
             System.err.println("Could not write the records: " + e);
         }

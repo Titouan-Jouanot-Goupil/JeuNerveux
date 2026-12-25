@@ -1,4 +1,4 @@
-# What JeuNerveux expects
+# What the game expects
 
 This picture is **Adventure's island**. The game builds its world from it: the colours say what is where, and only
 the legend's colours mean something.
@@ -26,7 +26,7 @@ the legend's colours mean something.
 - The builder forgives a picture made by hand or by an AI: small black specks become land, a wall stopping just short of
   the coast or another wall is closed, a road crossing a wall without a gate gets one, unreachable zones get a gated
   passage. Better to draw it right: the Check's preview shows the world the game will really build.
-- **Check** runs the game's own world builder on the picture (it needs a `JeuNerveux-*.jar` in the project folder:
+- **Check** runs the game's own world builder on the picture (it needs a `TheDarkCultsHope-*.jar` in the project folder:
   `.\gradlew.bat gameJar`). Its report gives the zones in order, their gates, bosses, elite spots and each zone's road
   time; the preview is the world as the game will draw it. Read every WARNING line.
 
@@ -34,4 +34,4 @@ the legend's colours mean something.
 - In the debug game (`.\gradlew.bat run`, or Play), a save builds the new island in the background (2-3 s) and the run
   goes on there. The save now belongs to the new island: its explored map is kept where it is still on the island, the
   old side gates close, and anyone standing on what became water moves to the nearest land.
-- A player's own `world.png` in `<user home>/.myapp/jeuNerveux/maps/` takes priority over this one.
+- A player's own `world.png` in `<user home>/.myapp/theDarkCultsHope/maps/` takes priority over this one.

@@ -1,4 +1,4 @@
-# Handoff: where JeuNerveux stands (after 5.31.3, 2026-12-25)
+# Handoff: where The Dark Cult's Hope stands (after 6.0.0, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -11,11 +11,15 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **This game is finished** (the user, 2026-12-25: "It will be the last push for the actual game, later it will become a RPG"). GitHub has 5.31.3 on `phone`, on `master` and on
-  `Incremental`, the branch that keeps the game as it is ("because the main purpose now is farming incrementally"). The user, pushing it: "this is the last version
-  of incremental" game "for now". Ask before each push.
-- **Next, an RPG, on the branch `rpg`**, which starts from 5.31.3: "but don't work on it now". The design is in [FEATURE-RPG.md](FEATURE-RPG.md): builds, quests, a
-  story over two cycles, several players. Nothing is built: start none of it unasked. The user's rules are marked [user] there, the AI's ideas [idea].
+- **The game becomes an RPG, The Dark Cult's Hope, on the branch `rpg`**, versions 6.x. The user, 2026-12-25: "Yes, start building 6.0.0 on the rpg branch, will i be able to
+  play and test the rpg idea ?" The order of the work is in [PLAN-RPG.md](PLAN-RPG.md), the design in [FEATURE-RPG.md](FEATURE-RPG.md) (kept whole). Each version of the
+  plan waits for the user's word: they play, then say go on, change or stop.
+- **JeuNerveux is finished**: 5.31.3, on `Incremental`, `phone` and `master`, which get nothing of the RPG. Its saves (`.myapp/jeuNerveux`) are neither read nor touched: the RPG has
+  its own folder, `.myapp/theDarkCultsHope`.
+- **6.0.0**: two classes, the **Warrior** (close fighters) and the **Hunter** (shooters, which it trains), chosen at a camp hut with C. Without a class the game plays step for step
+  as 5.31.3. With one, F12's bot reaches the end of zone 2 about 15% sooner (99 and 100 minutes instead of 116). Numbers in [MECHANICS.md](MECHANICS.md#classes). Nobody has played
+  it by hand yet. Rivals have no class.
+- **Next: 6.1.0**, a village and its three people, once the user has played 6.0.0 and says so.
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.
 - **5.31.0**: the game tuned to the 24-hour curve again, now that allies divide their kills: rivals near you beat the dragon after 20.5 to 26.7 hours, 24.3 in the
@@ -107,6 +111,9 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 | What | Detail |
 |---|---|
+| 6.0.0, to play | Does being a Warrior or a Hunter change the way they fight? Is one of them dull or too weak? |
+| Shooters in zone 3 | It has none but its boss, so a Hunter's training stops there; zone 1 has only the squirrel. New species, or shooters among those of zone 3? Before step 2 of the plan |
+| The classes' numbers | First guesses, measured in zones 1 and 2 only: [MECHANICS.md](MECHANICS.md#classes) |
 | The curve | Tuned on rivals (5.31.0). Is the start easy for the user? Zone 1's elites, mini bosses and boss are 3 times as strong as until 5.26, 5 times weaker than in 5.27 to 5.30 |
 | Sand Wyrm | A first try beats it in 39% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
 | The music | Nobody has heard the 23 pieces: which ones to change? |

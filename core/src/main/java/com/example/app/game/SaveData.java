@@ -2,6 +2,7 @@ package com.example.app.game;
 
 import com.example.app.game.bots.BotShaman;
 import com.example.app.utils.FileUtils;
+import com.example.app.utils.GameVersion;
 import com.example.app.utils.SafeFile;
 import com.example.app.world.WorldInfo;
 
@@ -23,7 +24,7 @@ import java.util.concurrent.Future;
 /**
  * One adventure save slot: everything kept between runs (camp upgrades, heroes, bosses, waystone, discovered
  * species, explored map) and the run in progress when the player chose "Save and quit".
- * Slots are files in <user home>/.myapp/jeuNerveux/saves/ (slotN.properties + slotN.fog, the explored map);
+ * Slots are files in <user home>/.myapp/theDarkCultsHope/saves/ (slotN.properties + slotN.fog, the explored map);
  * -Djn.saves=<folder> uses another folder. Endless Survival never uses a slot (see {@link Records}).
  * A slot is written with {@link SafeFile}, the save before it kept as slotN.properties.bak; a damaged file is never read
  * as a new game: its backup is loaded instead, and without one the slot is {@link #damaged}.
@@ -49,7 +50,6 @@ public final class SaveData {
     private static final String ENDS = " (ends with #end)", END = "#end";
 
     private static SaveData current;
-    private static boolean migrated;
     private static final boolean[] damaged = new boolean[SLOTS + 1];
     private static volatile boolean writeFailed;
     /** The save being written beside the game ({@link #saveSoon}), or the last one. */
@@ -76,6 +76,8 @@ public final class SaveData {
     public final int[] items = new int[Item.values().length];
     /** The shaman's armor and staff (4.20.62), kept across deaths and cycles like the gear. */
     public final Equipment equipment = new Equipment();
+    /** The shaman's class and its training, kept across deaths and cycles. */
+    public final Build build = new Build();
     /** Gold given back on loading for the army gear removed in 4.20.62 (0 when none; shown once in the log). */
     public int gearRefund;
     /** Seconds of Adventure play on the season calendar (across runs). */
@@ -278,10 +280,6 @@ public final class SaveData {
         String override = System.getProperty("jn.saves");
         Path dir = override != null ? Path.of(override) : FileUtils.getUserGameDir("saves");
         Files.createDirectories(dir);
-        if (override == null && !migrated) {
-            migrated = true;
-            migrateLegacy(dir);
-        }
         return dir;
     }
 
@@ -294,46 +292,6 @@ public final class SaveData {
         Path p = file(slot, ".properties");
         if (Files.exists(p)) {
             Files.move(p, SafeFile.beside(p, ".damaged"), StandardCopyOption.REPLACE_EXISTING);
-        }
-    }
-
-    /** Saves from before 3.1 were one file: it becomes slot 1 (its Endless records go to the records file). */
-    private static void migrateLegacy(Path dir) {
-        try {
-            Path legacy = FileUtils.getUserGameDir().resolve("save.properties");
-            Path slot1 = dir.resolve("slot1.properties");
-            if (!Files.exists(legacy) || Files.exists(slot1)) {
-                return;
-            }
-            Properties props = read(legacy);
-            Files.copy(legacy, slot1);
-            SaveData s = load(1, slot1);
-            for (AnimalType t : AnimalType.values()) {
-                if (s.heroKills[t.ordinal()] > 0) {
-                    s.discovered[t.ordinal()] = true;
-                }
-            }
-            for (int z = 0; z < s.bossDefeated.length; z++) {
-                if (s.bossDefeated[z]) {
-                    s.zoneSeen[z] = true;
-                    s.zoneSeen[Math.min(s.zoneSeen.length - 1, z + 1)] = true;
-                    AnimalType boss = AdventureLayout.BOSSES[Math.min(AdventureLayout.BOSSES.length - 1, z)];
-                    s.discovered[boss.ordinal()] = true;
-                }
-            }
-            s.zoneSeen[0] = true;
-            s.created = System.currentTimeMillis();
-            s.lastPlayed = s.created;
-            s.save();
-            Records r = Records.get();
-            r.endlessBestScore = Math.max(r.endlessBestScore, intOf(props, "endless.bestScore"));
-            r.endlessBestWave = Math.max(r.endlessBestWave, intOf(props, "endless.bestWave"));
-            r.lastSlot = 1;
-            r.save();
-            Files.move(legacy, legacy.resolveSibling("save.properties.old"), StandardCopyOption.REPLACE_EXISTING);
-            System.out.println("[SAVE] old save moved to slot 1");
-        } catch (Exception e) {
-            System.err.println("Could not move the old save to slot 1: " + e);
         }
     }
 
@@ -635,6 +593,7 @@ public final class SaveData {
             items[it.ordinal()] = Math.max(0, Math.min(it.max, intOf(props, (it.isGear() ? "item." : "inv.") + it.name())));
         }
         equipment.load(props, "gear.");
+        build.load(props, "class.");
         // 4.20.62: War Paint, Bark Hide and Shaman's Mantle left the shop; their ranks are paid back once (the keys are not saved again)
         for (int i = 0; i < Item.OLD_GEAR.length; i++) {
             int ranks = Math.max(0, Math.min(Item.OLD_GEAR_MAX[i], intOf(props, "item." + Item.OLD_GEAR[i])));
@@ -792,7 +751,7 @@ public final class SaveData {
                     fromBackup = false;
                 }
                 SafeFile.write(file(slot, ".properties"), true, out -> {
-                    props.store(out, "JeuNerveux adventure save " + slot + ENDS);
+                    props.store(out, GameVersion.NAME + " adventure save " + slot + ENDS);
                     out.write((END + "\n").getBytes(StandardCharsets.ISO_8859_1));
                 });
                 if (map != null) {
@@ -832,6 +791,7 @@ public final class SaveData {
             }
         }
         equipment.save(props, "gear.");
+        build.save(props, "class.");
         put(props, "victories", victories);
         put(props, "cycle", cycle);
         put(props, "waystone", waystone);

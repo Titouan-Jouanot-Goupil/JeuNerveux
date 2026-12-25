@@ -214,6 +214,14 @@ public final class Progression {
         return BASE[z] + (zf - z) * (BASE[z + 1] - BASE[z]);
     }
 
+    /** Rung of the strongest species a shaman has met by this level: a zone's best one at its end (continuous, as {@link #rungAtLevel}). */
+    public static double strongestMetRung(double level) {
+        double zf = Math.max(0, (level - 1) / LEVELS_PER_ZONE);
+        int z = Math.min(ZONES - 1, (int) Math.floor(zf));
+        double before = z > 0 ? TOP[z - 1] : BASE[0] - rungsOf(zoneStep(0));
+        return before + (zf - z) * (TOP[z] - before);
+    }
+
     /**
      * Shaman health multiplier of a level: it follows the creatures' damage one level behind (levels 1 and 2 share the base
      * health).

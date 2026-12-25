@@ -69,6 +69,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private GateKeys keys;
     private Guards guards;
 
+    /** Debug: -Djn.class=HUNTER, the class of a shaman who has none yet. */
+    private static final ShamanClass DEBUG_CLASS = ShamanClass.named(System.getProperty("jn.class", ""));
     /** Debug: -Djn.feathers gives Wind Feathers and starts on the coast next to an islet (autopilot mode fly). */
     /** Debug: -Djn.phoenix=near starts on the phoenix's islet; =fly on the coast, the phoenix taking off soon. */
     private static final String PHOENIX_DEBUG = System.getProperty("jn.phoenix", "");
@@ -178,6 +180,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     private void wearGear(SaveData save) {
         w.equipment = save.equipment;      // the shop and the hut change the save's armor and staff
+        w.bonus = new ClassBonus(w.army, save.build);
+        if (DEBUG_CLASS != null && save.build.shamanClass() == null) {
+            save.build.become(DEBUG_CLASS);
+        }
         w.applyGear(save.items);
         if (DebugFlags.feathers) {
             int[] ranks = save.items.clone();

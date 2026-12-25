@@ -1,11 +1,11 @@
-// JeuNerveux: the game on libGDX (desktop-gdx), its rules (core), the sprite code baked into the game's atlas at build
+// The Dark Cult's Hope (JeuNerveux until 5.31): the game on libGDX (desktop-gdx), its rules (core), the sprite code baked into the game's atlas at build
 // time (art), and the standalone editors (editors). The Swing game is gone since 5.4.0 (the user: "As long as the built
 // game hasn't swing in it its fine"); the root holds the game's data (src/main/resources) and the version.
 //   gradlew run        the game (desktop-gdx's run; -Djn.* options are forwarded: gradlew run -Djn.god=true)
-//   gradlew gameJar    JeuNerveux-<version>.jar at the root (Windows, Linux, macOS; Java 21), ignored by git
+//   gradlew gameJar    TheDarkCultsHope-<version>.jar at the root (Windows, Linux, macOS; Java 21), ignored by git
 
 group = 'com.example.app'
-version = '5.31.3'
+version = '6.0.0'
 
 // Port to every platform: the rules are the core module (core/build.gradle compiles them with Java's base module only,
 // so a rule that uses Swing, AWT or a desktop class fails the build). checkCore compiles them alone; desktop-gdx's gameJar

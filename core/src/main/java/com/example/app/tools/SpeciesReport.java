@@ -12,7 +12,7 @@ import java.util.Set;
  * then what looks wrong (escort or summon ids that do not exist). Reads another species file with {@code
  * -Djn.creatures=<file>}; a file the game cannot read prints why and exits with 1.
  * <pre>
- *   java -Djn.creatures=my.csv -cp JeuNerveux-x.y.z.jar com.example.app.tools.SpeciesReport
+ *   java -Djn.creatures=my.csv -cp TheDarkCultsHope-x.y.z.jar com.example.app.tools.SpeciesReport
  * </pre>
  */
 public final class SpeciesReport {

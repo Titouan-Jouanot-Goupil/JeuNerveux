@@ -1,4 +1,4 @@
-JeuNerveux is under the MIT License (LICENSE, at the root of this jar). It holds these libraries, unchanged, each under its own license:
+The Dark Cult's Hope is under the MIT License (LICENSE, at the root of this jar). It holds these libraries, unchanged, each under its own license:
 
 Library                                  License                                    Source
 libGDX 1.14.2 (gdx, backend, freetype)   Apache License 2.0 (Apache-2.0.txt)        https://github.com/libgdx/libgdx

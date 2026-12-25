@@ -210,6 +210,8 @@ public class World {
     public final int[] gear = new int[Item.values().length];
     /** The shaman's armor and staff: the save's in Adventure, none elsewhere. */
     public Equipment equipment = new Equipment();
+    /** The shaman's class and what it gives the party: the save's in Adventure, none elsewhere. */
+    public ClassBonus bonus = new ClassBonus(army, new Build());
     /** A shaman's walk on open ground, in pixels a second. */
     public static final double SHAMAN_SPEED = 215;
     /** Party speed (Swift Sandals) and night light (Spirit Lantern) multipliers. */
@@ -463,6 +465,10 @@ public class World {
                 continue;
             }
             u.thinkTimer -= dt;
+            if (u.isDown()) {
+                u.stop();
+                continue;
+            }
             if (u.team != Unit.TEAM_WILD) {
                 followerBehaviour(u, dt);
             } else {
@@ -506,7 +512,9 @@ public class World {
     private void move(Unit u, double dt) {
         double sp = u.effectiveSpeed() * dt * (u.team == Unit.TEAM_PLAYER ? partySpeedMul : 1);
         double dx = u.moveX * sp + u.sepX, dy = u.moveY * sp + u.sepY;
-        if (u.moveX < -0.1) {
+        if (u.backwards && u.target != null) {
+            u.facingLeft = u.target.x < u.x;
+        } else if (u.moveX < -0.1) {
             u.facingLeft = true;
         } else if (u.moveX > 0.1) {
             u.facingLeft = false;
@@ -529,6 +537,7 @@ public class World {
             u.steps.cover(Math.max(0, along) / Math.hypot(u.moveX, u.moveY) / Math.max(1, u.drawPx()), dt);
         }
         u.moveSpeedMul = 1;
+        u.backwards = false;
     }
 
     /** Timers, healing and attacks. */
@@ -544,7 +553,7 @@ public class World {
                 heal(u, dt, u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team]);
             }
             Unit t = u.target;
-            if (u != player && t != null && !t.dead && u.atkTimer <= 0 && u.inReach(t) && hasLineOfSight(u, t)) {
+            if (u != player && t != null && !t.dead && u.atkTimer <= 0 && !u.isDown() && u.inReach(t) && hasLineOfSight(u, t)) {
                 attack(u, t);
             }
         }
@@ -668,7 +677,7 @@ public class World {
         }
     }
 
-    /** Minions and heroes: fight enemies near the shaman, otherwise keep formation. */
+    /** Creatures and heroes: fight enemies near the shaman, otherwise keep formation. */
     private void followerBehaviour(Unit u, double dt) {
         Unit player = u.bot != null ? u.bot.unit : this.player;
         if (player == null || player.dead) {
@@ -685,6 +694,7 @@ public class World {
                 u.target = u.bot != null ? nearestFoe(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts)
                         : nearestVisibleIn(u, MINION_ENGAGE_TILES * ts, hostileMask(u.team), player, MINION_LEASH_TILES * ts);
             }
+            u.target = facing(u, u.target);
             // Way too far: teleport next to the shaman
             if (u.distanceTo(player) > ts * 20) {
                 Army.slotOffset(u.slot, ts, tmp);
@@ -700,6 +710,11 @@ public class World {
         }
 
         Unit t = u.target;
+        if (t != null && !t.dead && goesBack(u, t, player)) {
+            keepFormation(u, player);
+            u.backwards = true;
+            return;
+        }
         if (t != null && !t.dead) {
             if (u.inReach(t)) {
                 u.stop();
@@ -710,7 +725,17 @@ public class World {
             }
             return;
         }
+        keepFormation(u, player);
+    }
 
+    /** A shooter of a shaman whose army shoots backwards: it goes with him when he walks away from its target, and shoots on. */
+    private boolean goesBack(Unit u, Unit t, Unit shaman) {
+        return u.kind == Behaviors.RANGED && shaman.moveX * (t.x - shaman.x) + shaman.moveY * (t.y - shaman.y) < 0
+                && bonusOf(u.team).shootsBackwards();
+    }
+
+    /** To its place around the shaman. */
+    private void keepFormation(Unit u, Unit player) {
         Army.slotOffset(u.slot, ts, tmp);
         double gx = player.x + tmp[0];
         double gy = player.y + tmp[1];
@@ -1342,10 +1367,58 @@ public class World {
         return false;
     }
 
+    // ------------------------------------------------------------------ THE SHAMAN'S CLASS
+
+    /** What that side's shaman gets from its class. */
+    public ClassBonus bonusOf(int team) {
+        return team == Unit.TEAM_PLAYER ? bonus : ClassBonus.NONE;
+    }
+
+    /** Who u fights when it goes for t: a shaman whose army holds the line is reached only once none of it stands there. */
+    Unit facing(Unit u, Unit t) {
+        if (t == null || !t.isPlayer || !bonusOf(t.team).holdsTheLine()) {
+            return t;
+        }
+        Unit nearest = null;
+        for (Unit m : bonusOf(t.team).line(t, ts)) {
+            if ((nearest == null || u.distanceTo(m) < u.distanceTo(nearest)) && hasLineOfSight(u, m)) {
+                nearest = m;
+            }
+        }
+        return nearest != null ? nearest : t;
+    }
+
+    /** The player's shaman is of this class from now on (null: of none). */
+    public void become(ShamanClass c) {
+        double walked = bonus.shamanWalk();
+        bonus.build().become(c);
+        if (player != null) {
+            player.speed *= bonus.shamanWalk() / walked;
+        }
+        refreshPlayerStats();
+        refreshArmy();
+    }
+
+    /** The shaman's armor and staff, and its class's training, on every creature and hero of the army. */
+    private void refreshArmy() {
+        for (Unit m : army.minions) {
+            if (!m.dead) {
+                strengthen(m);
+            }
+        }
+        heroes.refreshAll();
+    }
+
+    /** That creature of the player's side with its armor, its staff and its class's training. */
+    void strengthen(Unit m) {
+        double trained = bonus.build().trained(m.type, level);
+        m.rescale(minionHpMul() * trained, minionDmgMul() * trained);
+    }
+
     // ------------------------------------------------------------------ COMBAT
 
     public void attack(Unit attacker, Unit victim) {
-        attacker.atkTimer = attacker.atkInterval;
+        attacker.atkTimer = attacker.atkInterval / bonusOf(attacker.team).attackSpeed();
         attacker.attackAnimTimer = attacker.isPlayer ? 0.25 : 0.2;
         if (behaviors.onAttack(attacker, victim)) {
             return;
@@ -1374,7 +1447,7 @@ public class World {
             return;
         }
         // Allies keep a share of their power only: they deal less, and their health holds less
-        amount *= (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team);
+        amount *= (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team) * bonusOf(victim.team).damageTaken();
         victim.hp -= amount;
         showDamage(victim, amount, attacker);
         victim.flashTimer = 0.1;
@@ -1505,6 +1578,9 @@ public class World {
         addEssence(v.type.essence * worth);
         addGold(v.type.gold * worth);
         heroes.onKill(v.type, share);
+        if (bonus.build().onKill(v.type, share, level)) {
+            refreshArmy();
+        }
         Unit m = tames ? tryCapture(v) : null;
         if (m != null) {
             effects.text(m.x, m.y - m.px, "+" + m.displayName(), CAPTURE_TEXT);
@@ -1556,7 +1632,7 @@ public class World {
         applyRankStats(ranks);
         int swift = ranks[Upgrade.SWIFTNESS.ordinal()];
         if (player != null) {
-            player.speed *= 1 + 0.05 * swift;
+            player.speed *= (1 + 0.05 * swift) * bonus.shamanWalk();
             refreshPlayerStats();
             player.hp = player.maxHp;
         }
@@ -1633,7 +1709,7 @@ public class World {
             return null;
         }
         Unit m = new Unit(type, Unit.TEAM_PLAYER, ts);
-        m.rescale(minionHpMul(), minionDmgMul());
+        strengthen(m);
         m.hp = m.maxHp;
         double angle = Math.random() * Math.PI * 2;
         m.setPosition(player.x + Math.cos(angle) * ts, player.y + Math.sin(angle) * ts * 0.6);
@@ -1684,7 +1760,7 @@ public class World {
         m.baseDmg = s.baseDmg();
         m.maxHp = 1;
         m.hp = 1;
-        m.rescale(minionHpMul(), minionDmgMul());
+        strengthen(m);
         m.hp = Math.max(1, m.maxHp * s.hpRatio());
         if (!m.type.boss) {     // a boss's copy saved while enraged comes back calm, at its species' pace
             m.atkInterval = s.atkInterval();
@@ -1803,7 +1879,7 @@ public class World {
             return;
         }
         double staff = equipment.shamanDamage() / AdventureMode.SHAMAN_DMG;
-        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * equipment.shamanHpMul(), staff * DebugFlags.shamanAttack);
+        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * equipment.shamanHpMul() * bonus.shamanHealth(), staff * DebugFlags.shamanAttack);
     }
 
     /**
@@ -1818,12 +1894,7 @@ public class World {
         lanternMul = gear[Item.SPIRIT_LANTERN.ordinal()] > 0 ? 2 : 1;
         partyFlight = gear[Item.WIND_FEATHERS.ordinal()] > 0;
         refreshPlayerStats();
-        for (Unit m : army.minions) {
-            if (!m.dead) {
-                m.rescale(minionHpMul(), minionDmgMul());
-            }
-        }
-        heroes.refreshAll();
+        refreshArmy();
         if (player != null) {
             System.out.printf(Locale.ROOT,
                     "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f damage %.0f, speed x%.2f, night light x%.0f, flight %s%n",
@@ -2000,7 +2071,7 @@ public class World {
         // Taming is not guaranteed (the Taming upgrade raises the chance); elites, mini bosses and bosses always join
         boolean bossKind = victim.type.boss, always = victim.type.alwaysTamed;
         boolean bell = !always && sureTames > 0;
-        if (!bell && !always && Math.random() >= captureChance) {
+        if (!bell && !always && Math.random() >= captureChance + bonus.taming(victim.type)) {
             effects.text(victim.x, victim.y - victim.px * 0.6, "fled", ESCAPED_TEXT);
             return null;
         }
@@ -2013,7 +2084,7 @@ public class World {
         m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
         m.maxHp = 1;
         m.hp = 1;
-        m.rescale(minionHpMul(), minionDmgMul());
+        strengthen(m);
         m.hp = m.maxHp;
         if (!bossKind) {
             m.atkInterval = victim.atkInterval;
@@ -2022,9 +2093,9 @@ public class World {
         joinWhereItFell(m, victim, player);
 
         if (army.isFull()) {
-            // A full army swaps out its weakest creature for a stronger one; an elite or a boss's army copy always gets in
-            Unit weakest = army.weakest();
-            if (weakest == null || (!always && Army.power(weakest) >= Army.power(m))) {
+            // A full army swaps out its weakest creature for a stronger one, its class's family counting for more; an elite or a boss's army copy always gets in
+            Unit weakest = army.least(bonus::worth);
+            if (weakest == null || (!always && bonus.worth(weakest) >= bonus.worth(m))) {
                 return null;
             }
             removeUnit(weakest);

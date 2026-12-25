@@ -102,9 +102,9 @@ public class HeroRoster {
         return levelOf(t, kills[t.ordinal()]);
     }
 
-    /** Health and damage multiplier of this hero over its tamed stats (1 when just unlocked). */
+    /** Health and damage multiplier of this hero over its tamed stats: its level, and its shaman's training (1 when just unlocked). */
     public double statMul(AnimalType t) {
-        return growth(t, kills[t.ordinal()]);
+        return growth(t, kills[t.ordinal()]) * w.bonus.build().trained(t, w.level);
     }
 
     /** Health this hero has when it is deployed, full: its hero base, its level and the shaman's armor (as {@link #spawn}). */

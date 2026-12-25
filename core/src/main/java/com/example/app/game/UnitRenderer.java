@@ -39,6 +39,10 @@ public final class UnitRenderer {
         int frame = motion.now(self.attackAge, self.hurtTimer, moving, self.steps, self.animTime, time + self.animTime);
         Sprite image = self.isPlayer ? g2.art().shaman(self.facingLeft, variant, dpx, frame)
                 : g2.art().animal(self.type, self.facingLeft, variant, dpx, frame);
+        if (self.isDown()) {
+            drawDown(self, g2, sx, sy, dpx, motion);
+            return;
+        }
         // Small hop while walking
         int bob = 0;
         if (moving && motion.hop && !self.isPlayer) {
@@ -65,7 +69,16 @@ public final class UnitRenderer {
         }
     }
 
-    /** The shadow: allies get a green marker so the army is easy to tell apart, a rival's side its colour. */
+    /** One thrown to the ground: as it falls when it dies, or flattened where there is no picture of that. */
+    private static void drawDown(Unit self, Gfx g2, int sx, int sy, int dpx, Motion motion) {
+        boolean falls = motion.has(Motion.State.DEATH);
+        Sprite image = g2.art().animal(self.type, self.facingLeft, Art.V_NORMAL, dpx, falls ? motion.once(Motion.State.DEATH, self.downFor()) : 0);
+        int width = image.getWidth(), height = falls ? image.getHeight() : image.getHeight() * 2 / 5;
+        g2.drawImage(image, sx - width / 2, sy - (int) (height * 0.95), width, height);
+    }
+
+    /** The shadow: allies get a green marker
+ so the army is easy to tell apart, a rival's side its colour. */
     private static void drawShadow(Unit self, Gfx g2, int sx, int sy, int dpx, int shadowW, int shadowH) {
         if (self.sideColor != null) {
             int sw = self.isPlayer ? shadowW + 10 : shadowW, sh = self.isPlayer ? shadowH + 4 : shadowH;

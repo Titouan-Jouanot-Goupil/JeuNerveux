@@ -1,7 +1,7 @@
 # FEATURE-RPG
 
-Design notes of 2026-12-25: JeuNerveux as an RPG, with builds, a story and several players. **Nothing here is built.** Everything
-said is kept, to be made clearer later.
+Design notes of 2026-12-25: JeuNerveux as an RPG, with builds, a story and several players. What is built of it, and in which
+order the rest comes, is in [PLAN-RPG.md](PLAN-RPG.md) (6.0.0: the Warrior and the Hunter). Everything said is kept here, to be made clearer later.
 
 Marks: **[user]** = asked or decided by the user. **[idea]** = proposed by the AI, not decided. Numbers marked [idea] are first
 guesses, never measured.

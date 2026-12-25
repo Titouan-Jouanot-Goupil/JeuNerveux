@@ -11,6 +11,8 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
 import com.example.app.game.BossCall;
 import com.example.app.game.Brawl;
+import com.example.app.game.Build;
+import com.example.app.game.ClassBonus;
 import com.example.app.game.Effects;
 import com.example.app.game.Equipment;
 import com.example.app.game.FogMap;
@@ -294,7 +296,36 @@ public class BotShaman {
 
     /** Its chance to tame a creature of species t: elites, mini bosses and bosses always join (the player's rule). */
     double captureChance(AnimalType t) {
-        return t.alwaysTamed ? 1 : captureChance();
+        return t.alwaysTamed ? 1 : Math.min(1, captureChance() + bonus().taming(t));
+    }
+
+    /** What its class gives its side. */
+    ClassBonus bonus() {
+        return w.bonusOf(team);
+    }
+
+    /** Power of a creature of species t in its army, with its armor and staff and its training. */
+    double tamed(AnimalType t) {
+        return tamedPower(t) * gearPowerMul() * trainedPower(t);
+    }
+
+    /** What it counts for when its army is full (see ClassBonus). */
+    double worth(AnimalType t) {
+        return bonus().worth(t, tamed(t));
+    }
+
+    private double trainedPower(AnimalType t) {
+        return Progression.powerOfStatMul(bonus().build().trained(t, level));
+    }
+
+    /** The power its army gains from what its shooters learn when it beats one creature of species t. */
+    double learnt(AnimalType t) {
+        Build build = bonus().build();
+        double gain = 0;
+        for (Unit m : unit == null || !build.learnsFrom(t, level) ? List.<Unit>of() : army.minions) {
+            gain += Army.power(m) * build.powerLearnt(t, m.type, level);
+        }
+        return gain;
     }
 
     public boolean heroUnlocked(AnimalType t) {
@@ -306,7 +337,7 @@ public class BotShaman {
     }
 
     double heroPower(AnimalType t) {
-        return tamedPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()]));
+        return tamedPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()])) * trainedPower(t);
     }
 
     /** Fights it takes on (paper and live): their Σhp × Σdps at most this share of its own (about 45% hp lost). */
@@ -354,7 +385,7 @@ public class BotShaman {
             }
         }
         double kept = w.allies.strength(team);
-        return new double[]{hp * kept, dps * kept};
+        return new double[]{hp * kept / bonus().damageTaken(), dps * kept * bonus().attackSpeed()};
     }
 
     /** Fight ratio of this health and damage a second against n wild creatures of species t, as strong as this cycle makes them. */
@@ -569,23 +600,27 @@ public class BotShaman {
     /** Its shaman, creatures and heroes join that side of a fight. */
     private void joins(List<Brawl.Fighter> side) {
         if (unit != null) {
-            addSide(side, unit, army, w.allies.strength(team));
+            addSide(side, unit, army, w.allies.strength(team), bonus());
         } else {
             addPaperSide(side);
         }
     }
 
-    /** A side as it stands: its shaman first, then its creatures and heroes alive, with the health they have, each times what it keeps. */
-    private static void addSide(List<Brawl.Fighter> side, Unit shaman, Army army, double kept) {
-        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.hp) * kept, shaman.dmg * kept, shaman.atkInterval));
+    /**
+     * A side as it stands: its shaman first, then its creatures and heroes alive, with the health they have, each times what it keeps, as its
+     * class makes them last and strike.
+     */
+    private static void addSide(List<Brawl.Fighter> side, Unit shaman, Army army, double kept, ClassBonus bonus) {
+        double lasts = kept / bonus.damageTaken(), speed = bonus.attackSpeed();
+        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.hp) * lasts, shaman.dmg * kept, shaman.atkInterval / speed));
         for (Unit m : army.minions) {
             if (!m.dead) {
-                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp) * kept, m.dmg * kept, m.atkInterval));
+                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp) * lasts, m.dmg * kept, m.atkInterval / speed));
             }
         }
         for (Unit h : army.heroes) {
             if (!h.dead) {
-                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp) * kept, h.dmg * kept, h.atkInterval));
+                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp) * lasts, h.dmg * kept, h.atkInterval / speed));
             }
         }
     }
@@ -638,7 +673,7 @@ public class BotShaman {
         for (int o = 0; o < Diplomacy.TEAMS; o++) {
             if ((allies & 1 << o) != 0) {
                 if (o == Unit.TEAM_PLAYER) {
-                    addSide(side, w.diplomacy.shamanUnit(o), w.army, w.allies.strength(o));
+                    addSide(side, w.diplomacy.shamanUnit(o), w.army, w.allies.strength(o), w.bonusOf(o));
                 } else {
                     w.botOfTeam(o).joins(side);
                 }
@@ -1909,26 +1944,24 @@ public class BotShaman {
 
     /** The strongest regular species of zone z whose average pack it beats within the fight ratio r. */
     AnimalType farmSpecies(int z, double r) {
-        AnimalType best = null;
-        for (AnimalType t : AnimalType.natives(z)) {
-            if (t.boss || t.isElite()) {
-                continue;
-            }
-            // The live rule (Lanchester: total health x total damage), so paper and live bots climb the same ladder
-            if (paperRatio(t, t.averagePack()) <= r) {
-                best = t;
-            }
-        }
-        return best != null ? best : AnimalType.weakestOf(z);
+        return farmSpecies(z, r, r);
     }
 
-    /** The strongest regular species of zone z it beats: aggressive ones within ratio r, passive ones within passive. */
+    /**
+     * The strongest regular species of zone z it beats, aggressive ones within ratio r, passive ones within passive; the strongest that has
+     * something to teach to its shooters instead, when a pack of it brings more. The live rule (Lanchester: total health x total damage), so
+     * paper and live bots climb the same ladder.
+     */
     AnimalType farmSpecies(int z, double r, double passive) {
-        AnimalType best = null;
+        AnimalType best = null, teacher = null;
         for (AnimalType t : AnimalType.natives(z)) {
             if (!t.boss && !t.isElite() && paperRatio(t, t.averagePack()) <= (t.aggressive ? r : passive)) {
                 best = t;
+                teacher = bonus().build().learnsFrom(t, level) ? t : teacher;
             }
+        }
+        if (teacher != null && teacher != best && growth.ofPack(teacher) > growth.ofPack(best)) {
+            return teacher;
         }
         return best != null ? best : AnimalType.weakestOf(z);
     }

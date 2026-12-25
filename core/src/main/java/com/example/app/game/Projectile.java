@@ -5,12 +5,14 @@ import com.example.app.core.Rgb;
 /**
  * A shot (arrow, spit, fireball, healing spark...). A damage shot flies straight: it aims where its target will be if it keeps
  * going (lead), then never turns, so a target that changes course can dodge it and it can miss. It hits the first foe on its
- * path. A healing spark still homes on its ally.
+ * path, and one more behind it when it pierces. A healing spark still homes on its ally.
  */
 public final class Projectile {
 
     /** A straight shot flies this long past its aim point before it drops (0.2 s: 1.5 tiles at the usual speed). */
     private static final double OVERSHOOT_SECONDS = 0.2;
+    /** One that went through a foe flies on this long: 3 tiles. */
+    private static final double BEHIND_SECONDS = 0.4;
     /** Longest lead (seconds of the target's course) a shot aims ahead. */
     private static final double MAX_LEAD = 1.5;
 
@@ -23,7 +25,10 @@ public final class Projectile {
     public final Rgb color;
     public final double radius;
     public double life = 2.2;
-    public boolean done;
+    /** It still goes through the next foe it hits. */
+    private boolean pierces;
+    /** The foe it went through, which it no longer hits. */
+    private Unit passed;
 
     public Projectile(Unit source, Unit target, double damage, double speed, Rgb color, double radius, boolean venom, boolean heal) {
         this.source = source;
@@ -68,6 +73,27 @@ public final class Projectile {
             t = t1 > 0 && (t2 <= 0 || t1 < t2) ? t1 : t2;
         }
         return t > 0 && t <= MAX_LEAD ? t : 0;
+    }
+
+    /** This shot will go through the first foe it hits. */
+    Projectile piercing() {
+        pierces = true;
+        return this;
+    }
+
+    /** It hit that foe: true when it flies on behind it, for {@link #BEHIND_SECONDS} at least. */
+    boolean goesThrough(Unit hit) {
+        if (!pierces) {
+            return false;
+        }
+        pierces = false;
+        passed = hit;
+        life = Math.max(life, BEHIND_SECONDS);
+        return true;
+    }
+
+    boolean mayHit(Unit u) {
+        return !u.dead && u != passed;
     }
 
     /** Healing sparks steer toward their ally; damage shots fly straight. */

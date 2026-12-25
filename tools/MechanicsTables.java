@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * Writes the tables of MECHANICS.md again from the game's own numbers, after a change of balance. In the project's folder, with
- * the game's jar: {@code java -cp JeuNerveux-<version>.jar tools/MechanicsTables.java}. Each table stands between
+ * the game's jar: {@code java -cp TheDarkCultsHope-<version>.jar tools/MechanicsTables.java}. Each table stands between
  * {@code <!-- table: name -->} and {@code <!-- end -->}; the text around it is written by hand. The hand tuning (tuning.csv) of
  * the user's game folder is not read ({@code -Duser.home} moves it).
  */

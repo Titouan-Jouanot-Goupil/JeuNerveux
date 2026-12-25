@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import java.util.ArrayList;
+import java.util.function.ToDoubleFunction;
 
 /** The shaman's followers: captured minions (limited by the cap) and heroes (outside the cap). */
 public class Army {
@@ -18,16 +19,21 @@ public class Army {
     }
 
     public Unit weakest() {
-        Unit weakest = null;
+        return least(Army::power);
+    }
+
+    /** The creature worth the least, counted this way. */
+    public Unit least(ToDoubleFunction<Unit> worth) {
+        Unit least = null;
         double best = Double.POSITIVE_INFINITY;
         for (Unit u : minions) {
-            double p = power(u);
+            double p = worth.applyAsDouble(u);
             if (p < best) {
                 best = p;
-                weakest = u;
+                least = u;
             }
         }
-        return weakest;
+        return least;
     }
 
     public static double power(Unit u) {

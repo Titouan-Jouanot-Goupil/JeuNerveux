@@ -9,7 +9,8 @@ import java.nio.file.Paths;
 
 public class FileUtils {
 
-    public static String GAME_PATH = ".myapp/jeuNerveux/";
+    /** The game's own folder in the player's: saves, keys, worlds, reports. Never JeuNerveux's (.myapp/jeuNerveux), whose saves stay as they are. */
+    public static final String GAME_PATH = ".myapp/theDarkCultsHope/";
 
     public static Path getUserGameDir() throws IOException {
         Path dir = Paths.get(
@@ -31,7 +32,7 @@ public class FileUtils {
 
     public static InputStream loadFile(String directory, String fileName) throws IOException {
         // 1 Try filesystem first (runtime-created files)
-        // The root folder is user/.myApp/jeuNerveux
+        // The root folder is GAME_PATH
         Path filePath = getUserGameDir(directory).resolve(fileName);
         if (Files.exists(filePath)) {
             return Files.newInputStream(filePath);

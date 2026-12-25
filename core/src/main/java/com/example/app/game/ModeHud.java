@@ -82,13 +82,22 @@ public final class ModeHud {
             Ui.panel(g, cx - 170, self.w.host.screenHeight - 118, 340, 30);
             Ui.textCentered(g, prompt, cx, self.w.host.screenHeight - 98, TextStyle.BODY_BOLD, Merchants.COLORS[flock]);
         } else if (self.atCampHut()) {
-            String camp = "[" + self.w.host.input.name(Action.CAMP) + "] Camp upgrades";
-            String prompt = self.w.heroes.unlockedCount() > 0 && Shown.is("show.heroes_menu", self.w)
-                    ? "[" + self.w.host.input.name(Action.HEROES) + "] Heroes   " + camp
-                    : camp + " at the camp hut";
-            Ui.panel(g, cx - 170, self.w.host.screenHeight - 118, 340, 30);
+            String prompt = hutPrompt(self.w);
+            int width = Math.max(340, g.stringWidth(TextStyle.BODY_BOLD, prompt) + 28);
+            Ui.panel(g, cx - width / 2, self.w.host.screenHeight - 118, width, 30);
             Ui.textCentered(g, prompt, cx, self.w.host.screenHeight - 98, TextStyle.BODY_BOLD, Rgb.of(140, 220, 140));
         }
+    }
+
+    private static String hutPrompt(World w) {
+        String prompt = "[" + w.host.input.name(Action.CAMP) + "] Camp upgrades";
+        if (Shown.is("show.class_menu", w)) {
+            prompt = "[" + w.host.input.name(Action.CLASS) + "] " + (w.bonus.build().shamanClass() == null ? "Choose your class" : "Class") + "   " + prompt;
+        }
+        if (w.heroes.unlockedCount() > 0 && Shown.is("show.heroes_menu", w)) {
+            prompt = "[" + w.host.input.name(Action.HEROES) + "] Heroes   " + prompt;
+        }
+        return prompt;
     }
 
     private static final int KEY_ROW = 22;

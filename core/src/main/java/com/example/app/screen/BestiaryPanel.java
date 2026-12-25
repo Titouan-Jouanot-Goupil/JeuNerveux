@@ -10,6 +10,7 @@ import com.example.app.core.Ui;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Progression;
+import com.example.app.game.ShamanClass;
 import com.example.app.game.Shown;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
@@ -38,16 +39,16 @@ public final class BestiaryPanel {
     private static final TextStyle TINY = TextStyle.plain(10);
     private static int page = -1;
 
-    /** The columns: a creature's picture, name, level, strength, health and damage in your army, killed, tamed. */
-    private static final int ICON = 0, NAME = 1, LEVEL = 2, STRENGTH = 3, HEALTH = 4, DAMAGE = 5, KILLED = 6, TAMED = 7;
-    private static final String[] HEADS = {"", "Species", "Lv", "Strength", "Health", "Damage", "Killed", "Tamed"};
+    /** The columns: a creature's picture, name, level, strength, health and damage in your army, killed, tamed, the class it follows best. */
+    private static final int ICON = 0, NAME = 1, LEVEL = 2, STRENGTH = 3, HEALTH = 4, DAMAGE = 5, KILLED = 6, TAMED = 7, CLASS = 8;
+    private static final String[] HEADS = {"", "Species", "Lv", "Strength", "Health", "Damage", "Killed", "Tamed", "Class"};
 
     private final App app;
     private final Gfx g;
     private final World w;
     private final ZoneTabs tabs;
     /** Its rules (Shown): full shows the wild stats and the pack size, and brings the army stats; details, the hovered species'. */
-    private final boolean full, army, strengthShown, levelShown, killedShown, tamedShown, detailsShown;
+    private final boolean full, army, strengthShown, levelShown, killedShown, tamedShown, detailsShown, classShown;
     private final int px, py, pw, ph;
     private final List<AnimalType> list = new ArrayList<>();
     private int rowH;
@@ -72,6 +73,8 @@ public final class BestiaryPanel {
         killedShown = Shown.is("show.bestiary_killed", w);
         tamedShown = Shown.is("show.bestiary_tamed", w);
         detailsShown = Shown.is("show.bestiary_details", w);
+        // The debug columns need its room
+        classShown = !full && !strengthShown && w.mode.hasEconomy() && Shown.is("show.bestiary_class", w);
         pw = full ? 748 : 620;
         ph = tall() ? 556 : 540;
         px = (app.screenWidth - pw) / 2;
@@ -144,9 +147,9 @@ public final class BestiaryPanel {
      */
     private void columns() {
         int x0 = px + 14;
-        col = full ? new int[]{x0, x0 + 34, x0 + 172, x0 + 208, x0 + 408, x0 + 468, x0 + 590, x0 + 650}
-                : army ? new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552}
-                : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510};
+        col = full ? new int[]{x0, x0 + 34, x0 + 172, x0 + 208, x0 + 408, x0 + 468, x0 + 590, x0 + 650, 0}
+                : army ? new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552, x0 + 180}
+                : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510, x0 + 250};
         if (!strengthShown) {
             col[LEVEL] = col[STRENGTH];
         }
@@ -186,6 +189,7 @@ public final class BestiaryPanel {
             case HEALTH, DAMAGE -> army;
             case KILLED -> killedShown;
             case TAMED -> tamedShown;
+            case CLASS -> classShown;
             default -> true;
         };
     }
@@ -206,8 +210,12 @@ public final class BestiaryPanel {
         g.drawImage(g.art().animal(t, false, Art.V_NORMAL, rowH - 4, 0), col[ICON], y);
         int ty = y + rowH / 2 + 4;
         Rgb kind = HeroPanel.kindColor(t);
-        Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, col[LEVEL] - col[NAME] - 6), col[NAME], ty,
+        Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, col[classShown ? CLASS : LEVEL] - col[NAME] - 6), col[NAME], ty,
                 TextStyle.SMALL_BOLD, kind != null ? kind : Ui.TEXT);
+        ShamanClass of = ShamanClass.of(t);
+        if (classShown && of != null) {
+            Ui.text(g, of.displayName, col[CLASS], ty, TextStyle.SMALL, of.color);
+        }
         if (levelShown) {
             int lv = w.levelOf(t);
             Ui.text(g, String.valueOf(lv), col[LEVEL], ty, TextStyle.SMALL_BOLD, levelColor(lv, w.level));

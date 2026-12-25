@@ -1,4 +1,4 @@
-# What JeuNerveux expects
+# What the game expects
 
 `ui.properties` says when each menu, part of the HUD, mark and number shows, and holds the colours and text sizes. To find a
 setting, type a word of it in **Find** (leaderboard, map, gold...).

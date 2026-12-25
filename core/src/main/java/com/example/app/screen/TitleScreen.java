@@ -71,7 +71,7 @@ public class TitleScreen implements Screen {
         Ui.dim(g, app.screenWidth, app.screenHeight, 110);
 
         int cx = app.screenWidth / 2;
-        Ui.textCentered(g, "JeuNerveux", cx, 120, TextStyle.TITLE, Ui.GOLD);
+        Ui.textCentered(g, GameVersion.NAME, cx, 120, TextStyle.TITLE, Ui.GOLD);
         Ui.textCentered(g, "Tame the wild. Lead the pack.", cx, 158, TextStyle.BODY, Ui.TEXT);
         if (DevMode.noticeTimer > 0) {
             Ui.textCentered(g, "Debug mode unlocked: F12 panel, F10 overlays (this session)", cx, 190, TextStyle.BODY_BOLD,

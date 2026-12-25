@@ -33,7 +33,7 @@ public final class Hud {
 
     /** The lines of the stats panel under the health bar: its rule (Shown), the pixels it takes. */
     private enum Line {
-        LEVEL("show.hud_level", 24), ARMY("show.hud_army", 22), KILLS("show.hud_kills", 21), DAY("show.hud_day", 18), GOLD("show.hud_gold", 18);
+        LEVEL("show.hud_level", 24), CLASS("show.hud_class", 21), ARMY("show.hud_army", 22), KILLS("show.hud_kills", 21), DAY("show.hud_day", 18), GOLD("show.hud_gold", 18);
 
         private final String rule;
         private final int height;
@@ -43,9 +43,9 @@ public final class Hud {
             this.height = height;
         }
 
-        /** Season and gold: only in modes with an economy. */
+        /** The class, the season and the gold: only in modes with an economy. */
         private boolean shows(World w) {
-            return (this != GOLD || w.mode.hasEconomy()) && Shown.is(rule, w);
+            return (this != GOLD && this != CLASS || w.mode.hasEconomy()) && Shown.is(rule, w);
         }
     }
 
@@ -259,7 +259,7 @@ public final class Hud {
     /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font). */
     private static void drawKeys(Gfx g, World w) {
         String panels = keyHint(w, "show.heroes_menu", Action.HEROES, "Heroes") + keyHint(w, "show.bestiary_menu", Action.BESTIARY, "Bestiary");
-        String others = keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
+        String others = (w.mode.hasEconomy() ? keyHint(w, "show.class_menu", Action.CLASS, "Class") : "") + keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
         String keys = panels + others;
         panels = panels.stripTrailing();
         int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + Abilities.COUNT * 52 + (Abilities.COUNT - 1) * 10) / 2;
@@ -355,6 +355,7 @@ public final class Hud {
                 Ui.text(g, "Lv " + w.level, x + 10, y, TextStyle.BODY_BOLD, Ui.GOLD);
                 Ui.bar(g, x + 62, y - 11, right - x - 62, 12, w.xp / w.xpForNext(), Ui.XP, Ui.XP_BACK);
             }
+            case CLASS -> drawClass(g, w, x, y, right);
             case ARMY -> {
                 Ui.text(g, "Army " + w.army.size() + "/" + w.army.cap, x + 10, y, TextStyle.BODY_BOLD, Ui.ARMY);
                 Ui.text(g, "Heroes " + w.heroes.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED, x + 120, y, TextStyle.BODY_BOLD, Ui.GOLD);
@@ -368,7 +369,21 @@ public final class Hud {
         }
     }
 
-    /** Time of day (a day lasts 24 minutes; roaming elites come out at night only, Adventure). */
+    /** The shaman's class and how many of its family are with it, in its colour from the number that changes how they fight. */
+    private static void drawClass(Gfx g, World w, int x, int y, int right) {
+        ShamanClass c = w.bonus.build().shamanClass();
+        if (c == null) {
+            Ui.text(g, "No class yet", x + 10, y, TextStyle.SMALL_BOLD, Ui.MUTED);
+            Ui.textRight(g, "[" + w.host.input.name(Action.CLASS) + "]", right, y, TextStyle.SMALL, Ui.MUTED);
+            return;
+        }
+        int n = w.bonus.family();
+        Ui.text(g, c.displayName, x + 10, y, TextStyle.BODY_BOLD, c.color);
+        Ui.textRight(g, c.count(n), right, y, TextStyle.SMALL_BOLD, n >= ClassBonus.FIRST_WAY ? c.color : Ui.MUTED);
+    }
+
+    /** Time of day (a day lasts 24 minutes;
+ roaming elites come out at night only, Adventure). */
     private static void drawDay(Gfx g, World w, int x, int y, int right) {
         if (!w.mode.hasDayNight()) {
             return;

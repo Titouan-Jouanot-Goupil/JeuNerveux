@@ -34,6 +34,8 @@ public class Unit {
     /** Measured velocity in pixels a second, smoothed over about 0.1 s (shots lead their target). */
     public double velX, velY;
     public boolean facingLeft;
+    /** This step it walks with its face to its target, whichever way it goes. */
+    boolean backwards;
 
     // STATS
     public double maxHp, hp, dmg, atkInterval, speed, reach, radius;
@@ -75,6 +77,8 @@ public class Unit {
     public double specialTimer, healTimer;   // ability cooldowns
     public boolean charging;                 // toward its target, until it hits
     public boolean dashHit;
+    /** Seconds it still lies on the ground, thrown down by a dash; below 0, how long ago it got up (see {@link #throwDown}). */
+    private double down = -STEADY;
     public double poisonTime, poisonDps, poisonTick;
     public Unit poisonSource;
     public double fuse = -1;                 // exploder countdown (-1 = none)
@@ -201,8 +205,32 @@ public class Unit {
         return dmg * buffDmgMul;
     }
 
+    /** Seconds a creature thrown down lies there, and seconds after it got up in which it cannot be thrown down again. */
+    static final double DOWN = 1.5, STEADY = 4;
+
+    /** It lies on the ground: it neither walks nor fights. */
+    public boolean isDown() {
+        return down > 0;
+    }
+
+    /** Seconds since it was thrown down. */
+    double downFor() {
+        return DOWN - down;
+    }
+
+    /** Thrown to the ground, its own charge over; false for a shaman, a boss or a mini boss, and for one that has just got up. */
+    boolean throwDown() {
+        if (isPlayer || boss || down > -STEADY) {
+            return false;
+        }
+        down = DOWN;
+        charging = false;
+        return true;
+    }
+
     /** One step of its timers. */
     void tick(double dt) {
+        down = Math.max(-STEADY, down - dt);
         atkTimer -= dt;
         flashTimer -= dt;
         attackAge = attackAnimTimer > attackLeft ? 0 : attackAge + dt;     // set again since the last step: a new attack

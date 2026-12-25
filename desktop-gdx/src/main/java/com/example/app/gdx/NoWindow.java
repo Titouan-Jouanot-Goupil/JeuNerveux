@@ -1,5 +1,7 @@
 package com.example.app.gdx;
 
+import com.example.app.utils.GameVersion;
+
 import org.lwjgl.system.JNI;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
@@ -31,7 +33,7 @@ final class NoWindow {
         try (MemoryStack stack = MemoryStack.stackPush()) {
             long messageBox = User32.getLibrary().getFunctionAddress("MessageBoxW");
             return messageBox == 0 ? 0
-                    : JNI.callPPPI(owner, MemoryUtil.memAddress(stack.UTF16(text)), MemoryUtil.memAddress(stack.UTF16("JeuNerveux")), ERROR_ICON, messageBox);
+                    : JNI.callPPPI(owner, MemoryUtil.memAddress(stack.UTF16(text)), MemoryUtil.memAddress(stack.UTF16(GameVersion.NAME)), ERROR_ICON, messageBox);
         }
     }
 }

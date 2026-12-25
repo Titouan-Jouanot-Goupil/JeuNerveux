@@ -3,8 +3,8 @@
 The adventure world is built from one flat, color-coded picture. Ask Gemini (image generation) for it with the
 prompt below, save the result as **PNG** (JPG also works), then use it in one of two ways:
 
-- **Try it without touching the project**: copy it to `<your user folder>\.myapp\jeuNerveux\maps\world.png`
-  (for example `C:\Users\<you>\.myapp\jeuNerveux\maps\world.png`). The next Adventure rebuilds the world from it
+- **Try it without touching the project**: copy it to `<your user folder>\.myapp\theDarkCultsHope\maps\world.png`
+  (for example `C:\Users\<you>\.myapp\theDarkCultsHope\maps\world.png`). The next Adventure rebuilds the world from it
   behind a "Building the world" screen (a few seconds). Delete the file to go back to the default world.
 - **Ship it with the game**: replace `src\main\resources\maps\world.png`.
 

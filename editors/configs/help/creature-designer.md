@@ -1,4 +1,4 @@
-# What JeuNerveux expects
+# What the game expects
 
 ## The painting
 - A creature of **size 1** is one tile: 32 x 32 squares here, 48 x 48 dots in the game. So a square is one and a half
@@ -35,7 +35,7 @@
 - **fix_wild**, **fix_tamed**, **wild_hp** and **win** are written by the balance tool (`tools/BalanceSim tune`): leave
   them unless you tune by hand.
 - **Check** runs the game's species report on the table as it is: each species' rung, level, health and damage in the
-  wild and in the army, and warnings. It needs a `JeuNerveux-*.jar` in the project folder (`.\gradlew.bat gameJar`).
+  wild and in the army, and warnings. It needs a `TheDarkCultsHope-*.jar` in the project folder (`.\gradlew.bat gameJar`).
 
 ## Spawn numbers (balance.properties)
 - How many packs live around the shaman and how far they appear and leave; the roaming elites at night in Adventure;

@@ -3,6 +3,7 @@ package com.example.app.handler;
 import com.example.app.core.Action;
 import com.example.app.core.Keys;
 import com.example.app.game.SaveData;
+import com.example.app.utils.GameVersion;
 import com.example.app.utils.SafeFile;
 
 import java.io.IOException;
@@ -57,6 +58,7 @@ public final class Keybinds {
             case PAUSE -> new int[]{Keys.VK_P};
             case MUSIC -> new int[]{Keys.VK_N};
             case FULLSCREEN -> new int[]{Keys.VK_F11};
+            case CLASS -> new int[]{Keys.VK_C};
         };
     }
 
@@ -211,7 +213,7 @@ public final class Keybinds {
             props.setProperty(a.name(), k[0] + "," + k[1] + "," + k[2]);
         }
         try {
-            SafeFile.write(file(), false, out -> props.store(out, "JeuNerveux key mapping (Java key codes, 0 = none)"));
+            SafeFile.write(file(), false, out -> props.store(out, GameVersion.NAME + " key mapping (Java key codes, 0 = none)"));
         } catch (Exception e) {
             System.err.println("Could not write the key mapping: " + e);
         }

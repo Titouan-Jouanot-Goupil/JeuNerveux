@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
  * <p>
  * Values may hold placeholders, expanded by {@link #expand}: {@code {java}} (the Java running the editor), {@code {config}}
  * (the config's folder), {@code {newest:glob}} (the newest file matching a glob, relative to the config's folder, for example
- * {@code {newest:../JeuNerveux-*.jar}}), {@code {script:path}} (a script relative to the config's folder, with the platform's
+ * {@code {newest:../MyGame-*.jar}}), {@code {script:path}} (a script relative to the config's folder, with the platform's
  * own extension when there is one: {@code {script:../../gradlew}} is gradlew.bat on Windows), {@code {cp:a|b}} (files or
  * folders as a Java class path) and any name given by the editor.
  */
@@ -146,7 +146,7 @@ public final class EditorConfig {
         return p;
     }
 
-    /** The newest file matching a glob such as../JeuNerveux-*.jar (the folder part has no wildcard). */
+    /** The newest file matching a glob such as../MyGame-*.jar (the folder part has no wildcard). */
     public Path newest(String glob) throws IOException {
         String g = glob.replace('\\', '/');
         int cut = g.lastIndexOf('/');

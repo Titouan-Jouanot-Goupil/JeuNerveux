@@ -1,4 +1,4 @@
-# What JeuNerveux expects
+# What the game expects
 
 These are the **classic maps**, small fixed maps. Adventure's island is not one of them: it is `world.png`, in the
 world map editor.
@@ -19,4 +19,4 @@ world map editor.
   time it opens. A map made after the game started is seen at its next start, and so is a
   tile made after it started: until then a map holding it is refused.
 - Play opens TitleScenery on the title screen and the other maps in Endless.
-- A map of the same name in `<user home>/.myapp/jeuNerveux/maps/` takes priority over the project's.
+- A map of the same name in `<user home>/.myapp/theDarkCultsHope/maps/` takes priority over the project's.

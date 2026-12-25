@@ -1,7 +1,7 @@
 # Editors
 
 Editors for game files that live on their own: plain Java 21 and Swing, no game code inside. A project describes what
-it edits in a small `.properties` config file, so any project can use them. JeuNerveux's configs are in `configs/`.
+it edits in a small `.properties` config file, so any project can use them. The Dark Cult's Hope's configs are in `configs/`.
 
 | Editor | Edits | Jar |
 |---|---|---|

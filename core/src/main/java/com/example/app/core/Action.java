@@ -28,7 +28,8 @@ public enum Action {
     MAP_ZOOM_OUT("World map: zoom out"),
     PAUSE("Pause / back (Esc always works)"),
     MUSIC("Music on / off"),
-    FULLSCREEN("Fullscreen on / off");
+    FULLSCREEN("Fullscreen on / off"),
+    CLASS("Your class");
 
     public final String label;
 

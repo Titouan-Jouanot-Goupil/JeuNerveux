@@ -267,7 +267,7 @@ public final class Tuning {
                 }
             } else {
                 target = user;
-                where = "your game folder (.myapp/jeuNerveux/" + FILE + ")";
+                where = "your game folder (" + FileUtils.GAME_PATH + FILE + ")";
                 Files.write(target, out, StandardCharsets.UTF_8);
             }
             lastSave = n + " species saved: " + where;

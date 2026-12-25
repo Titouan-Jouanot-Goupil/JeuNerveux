@@ -54,6 +54,7 @@ TESTS_METIERS.md
 # The game's jar (5.4.0: the libGDX game, about 25 MB), built at the root by gradlew gameJar; not kept in git (the user:
 # "Jar outside git"). JeuNerveux-1.0.0-b.jar, tracked before, stays tracked.
 /JeuNerveux-*.jar
+/TheDarkCultsHope-*.jar
 
 # Pictures of the game, its menus and the editors (gallery/, the user's request 2026-12-19), not kept in git
 /gallery/

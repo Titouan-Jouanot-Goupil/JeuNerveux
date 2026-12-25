@@ -77,6 +77,29 @@ final class SaveDataTest {
         same("army", a.run.minions, b.run.minions);
     }
 
+    @Check("the game keeps its files in a folder of its own: JeuNerveux's saves are neither read nor touched")
+    void ownFolder() throws IOException {
+        String saves = System.getProperty("jn.saves"), home = System.getProperty("user.home");
+        Path other = Files.createTempDirectory("home"), old = other.resolve(".myapp/jeuNerveux/saves/slot1.properties");
+        Files.createDirectories(old.getParent());
+        Files.writeString(old, "level=41\n#end\n");
+        Files.writeString(other.resolve(".myapp/jeuNerveux/save.properties"), "essence=9\n");
+        try {
+            System.clearProperty("jn.saves");
+            System.setProperty("user.home", other.toString());
+            same("its folder", other.resolve(".myapp/theDarkCultsHope/saves"), SaveData.dir());
+            isTrue("no game yet", SaveData.peek(1) == null);
+            isTrue("saved", SaveData.create(1).save());
+            same("the old save as it was", "level=41\n#end\n", Files.readString(old));
+            try (var files = Files.walk(other.resolve(".myapp/jeuNerveux"))) {
+                same("files and folders there", 4L, files.count());
+            }
+        } finally {
+            System.setProperty("jn.saves", saves);
+            System.setProperty("user.home", home);
+        }
+    }
+
     @Check("in a save from before the keys, the gates of the bosses the player or a rival beat are still open")
     void beforeTheKeys() throws IOException {
         SaveData s = SaveData.create(SLOT);

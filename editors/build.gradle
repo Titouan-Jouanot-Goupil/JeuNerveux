@@ -63,7 +63,7 @@ editors.each { name, e ->
     tasks.named('assemble') { dependsOn jar }
 }
 
-// JeuNerveux's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file,
+// The game's own configs (editors/configs): gradlew :editors:worldMap opens the world map, :editors:ui the UI file,
 // :editors:tileMaps the classic maps, :editors:creatures the creature designer, :editors:balance the same window on its table of all
 // species, :editors:tiles the tile painter
 def javaExec = { String task, String editor, String config, String tab = null ->

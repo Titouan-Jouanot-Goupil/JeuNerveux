@@ -1,4 +1,4 @@
-# Creatures of JeuNerveux. One line per creature.
+# Creatures of The Dark Cult's Hope. One line per creature.
 # Species ladder (see game/AnimalType.java and game/Progression.java, 4.16.0): inside its first zone, each species is
 # stronger than the line before it by its zone's step (since 5.4.17, Progression.ZONE_STEPS: x1.6 in zone 0 rising to x3.9 in zone 9,
 # the user: "I want 24h to reach dragpn and kill it", « the start easy », « harder and harder »; x3 everywhere before), so keep each

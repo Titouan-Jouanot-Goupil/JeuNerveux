@@ -3,8 +3,11 @@ package com.example.app.utils;
 import java.io.InputStream;
 import java.util.Properties;
 
-/** The game's version (build.gradle), written into resources/version.properties by the build. */
+/** The game's name, and its version (build.gradle), written into resources/version.properties by the build. */
 public final class GameVersion {
+
+    /** What the player reads: the window, the title screen, a report. */
+    public static final String NAME = "The Dark Cult's Hope";
 
     private static String value;
 

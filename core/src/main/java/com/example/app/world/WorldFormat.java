@@ -12,7 +12,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 /**
- * On-disk format of a streamed world, in {@code <user home>/.myapp/jeuNerveux/worlds/<name>/}:
+ * On-disk format of a streamed world, in {@code <user home>/.myapp/theDarkCultsHope/worlds/<name>/}:
  * <ul>
  *   <li>{@code world.properties}: size, zones (names, biomes, boss arenas, gate centers), start, source hash;</li>
  *   <li>{@code r_<rx>_<ry>.bin}: one 64x64 region, DEFLATE of 4 x 4096 bytes (ground, decor, obstacle, zone

@@ -27,7 +27,7 @@ public class PlayScreen implements Screen {
     private enum Menu {
         NONE(false, null), PAUSE(true, null), HEROES(false, "show.heroes_menu"), BESTIARY(false, "show.bestiary_menu"),
                 SHOP(true, null), TALK(true, null), CAMP(true, null), LEADERBOARD(false, "show.leaderboard"),
-                ACHIEVEMENTS(true, "show.achievements"), WORDS(true, "show.words");
+                ACHIEVEMENTS(true, "show.achievements"), WORDS(true, "show.words"), CLASS(true, "show.class_menu");
 
         /** The game stops under it; under the others the shaman still moves and fights. */
         final boolean stops;
@@ -119,6 +119,7 @@ public class PlayScreen implements Screen {
             shopFlock = flock;
         }
         toggle(Action.CAMP, Menu.CAMP, !busy && !trading && atCampHut());
+        toggle(Action.CLASS, Menu.CLASS, !busy && !trading && adventure != null);
         toggle(Action.LEADERBOARD, Menu.LEADERBOARD, !busy && !trading && menu != Menu.CAMP);
         if (app.keyH.isPressed(Action.RIVALS) && canOpen() && !world.bots.isEmpty()) {
             world.attackRivals = !world.attackRivals;
@@ -284,6 +285,7 @@ public class PlayScreen implements Screen {
             case BESTIARY -> BestiaryPanel.draw(app, g, world);
             case SHOP -> ShopPanel.draw(app, g, world, shopFlock);
             case CAMP -> CampPanel.draw(app, g, world, this::closeMenu);
+            case CLASS -> ClassPanel.draw(app, g, world, this::closeMenu);
             case TALK -> TalkPanel.draw(app, g, world, talkTo, this::closeMenu);
             case LEADERBOARD -> LeaderboardPanel.draw(app, g, world);
             case ACHIEVEMENTS -> AchievementsPanel.draw(app, g, world, this::closeMenu);

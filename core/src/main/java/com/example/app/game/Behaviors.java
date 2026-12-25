@@ -29,6 +29,8 @@ public final class Behaviors {
 
     // Tuning
     static final double KITE_SHARE = 0.45;          // ranged step back when the enemy is closer than reach x this
+    /** Their pace then; an army that shoots backwards (see ClassBonus) goes earlier, and at its full pace. */
+    private static final double KITE_SPEED = 0.85, BACKWARDS_SHARE = 0.8;
     static final double PROJECTILE_SPEED = 7.5;     // tiles per second
     public static final double DASH_MIN = 2.2, DASH_MAX = 7, DASH_SPEED = 3.2, DASH_DMG = 1.6;
     static final double DASH_COOLDOWN = 5;
@@ -128,12 +130,12 @@ public final class Behaviors {
             return;
         }
         switch (u.kind) {
-            case RANGED -> kite(u, t, hasTarget);
+            case RANGED -> stepBack(u, t, hasTarget);
             case HEALER -> {
                 if (u.healTimer <= 0) {
                     heal(u);
                 }
-                kite(u, t, hasTarget);
+                kite(u, t, hasTarget, KITE_SHARE, KITE_SPEED);
             }
             case CHARGER -> charge(u, t, hasTarget);
             case SUMMONER -> {
@@ -177,17 +179,27 @@ public final class Behaviors {
         }
     }
 
-    /** One that fights from afar steps back when its target comes close (bosses stand their ground). */
-    private static void kite(Unit u, Unit t, boolean hasTarget) {
+    /** A shooter steps back from a target too close; one of a shaman whose army shoots backwards keeps shooting meanwhile. */
+    private void stepBack(Unit u, Unit t, boolean hasTarget) {
+        boolean backwards = w.bonusOf(u.team).shootsBackwards();
+        if (kite(u, t, hasTarget, backwards ? BACKWARDS_SHARE : KITE_SHARE, backwards ? 1 : KITE_SPEED)) {
+            u.backwards = backwards;
+        }
+    }
+
+    /** One that fights from afar steps back when its target comes within that share of its reach (bosses stand their ground); true when it does. */
+    private static boolean kite(Unit u, Unit t, boolean hasTarget, double share, double speed) {
         if (!hasTarget || u.boss) {
-            return;
+            return false;
         }
         double d = u.distanceTo(t);
-        if (d < u.reach * KITE_SHARE && d > 1) {
-            u.moveX = (u.x - t.x) / d;
-            u.moveY = (u.y - t.y) / d;
-            u.moveSpeedMul = 0.85;
+        if (d >= u.reach * share || d <= 1) {
+            return false;
         }
+        u.moveX = (u.x - t.x) / d;
+        u.moveY = (u.y - t.y) / d;
+        u.moveSpeedMul = speed;
+        return true;
     }
 
     /** A charge goes on until it hits or its target is gone: no time limit. */
@@ -207,6 +219,9 @@ public final class Behaviors {
                 onHit(u, t, dmg);
                 if (u.boss) {
                     blastAround(u, t.x, t.y, ts * 1.5, dmg * 0.6, t, BOSS_CHARGE_TARGETS);
+                }
+                if (w.bonusOf(u.team).knocksDown() && !t.dead && t.throwDown()) {
+                    w.effects.text(t.x, t.y - t.px, "Down!", Palette.WHITE);
                 }
                 w.effects.ring(t.x, t.y, 4, ts * 1.2, Palette.WHITE, 0.3);
             }
@@ -316,21 +331,17 @@ public final class Behaviors {
         switch (a.kind) {
             case RANGED, HEALER -> {
                 double dmg = a.effectiveDamage();
-                shots++;
                 if (v.type == null) {
                     shamanShots++;
                 }
-                Rgb c = a.kind == HEALER ? Rgb.of(200, 230, 255) : colorOf(a);
-                projectiles.add(new Projectile(a, v, dmg, ts * PROJECTILE_SPEED, c, ts * (a.boss ? 0.2 : 0.1), a.type.has("venom"), false));
+                shoot(a, v, dmg, a.boss ? 0.2 : 0.1);
                 if (a.boss && a.type.has("multi")) {
                     // Many heads: extra shots at other enemies
                     w.grid.query(v.x, v.y, ts * 4, v.team, scratch);
                     int extra = 0;
                     for (Unit o : scratch) {
                         if (o != v && !o.dead && extra < 2) {
-                            shots++;
-                            projectiles.add(new Projectile(a, o, dmg * 0.7, ts * PROJECTILE_SPEED, c, ts * 0.16,
-                                    a.type.has("venom"), false));
+                            shoot(a, o, dmg * 0.7, 0.16);
                             extra++;
                         }
                     }
@@ -353,6 +364,14 @@ public final class Behaviors {
                 return false;
             }
         }
+    }
+
+    /** A shot at v, this large (tiles); one of a shaman whose shots pierce goes through the first foe it hits. */
+    private void shoot(Unit a, Unit v, double dmg, double tiles) {
+        shots++;
+        Rgb c = a.kind == HEALER ? Rgb.of(200, 230, 255) : colorOf(a);
+        Projectile shot = new Projectile(a, v, dmg, ts * PROJECTILE_SPEED, c, ts * tiles, a.type.has("venom"), false);
+        projectiles.add(a.kind == RANGED && w.bonusOf(a.team).pierces() ? shot.piercing() : shot);
     }
 
     /** After a successful hit (plain or projectile): venom. */
@@ -460,7 +479,7 @@ public final class Behaviors {
             u.sideColor = owner.sideColor;
             u.rescale(owner.bot.minionHpMul(), owner.bot.minionDmgMul());
         } else {
-            u.rescale(wild ? w.enemyMul : w.minionHpMul(), wild ? w.enemyMul : w.minionDmgMul());
+            helperStrength(u, wild);
         }
         u.hp = u.maxHp;
         double angle = Math.random() * Math.PI * 2, r = owner.radius + ts * (0.4 + Math.random() * 0.6);
@@ -483,6 +502,15 @@ public final class Behaviors {
         owner.summons++;
         w.addUnit(u);
         return u;
+    }
+
+    /** As strong as the wild creatures of this cycle, or as the player's own. */
+    private void helperStrength(Unit u, boolean wild) {
+        if (wild) {
+            u.rescale(w.enemyMul, w.enemyMul);
+        } else {
+            w.strengthen(u);
+        }
     }
 
     private void vanish(Unit u) {
@@ -547,7 +575,7 @@ public final class Behaviors {
         }
     }
 
-    /** Moves a projectile and lets it act; true when it is spent (too old, against a wall, landed). */
+    /** Moves a projectile and lets it act; true when it is spent (too old, against a wall, landed for good). */
     private boolean flown(Projectile p, double dt) {
         p.life -= dt;
         p.steer(dt);
@@ -571,7 +599,7 @@ public final class Behaviors {
         if (p.venom) {
             poison(hit, p.source, p.damage * POISON_SHARE, POISON_TIME);
         }
-        return true;
+        return !p.goesThrough(hit);
     }
 
     /** A healing bolt: spent when its target is reached or gone. */
@@ -593,12 +621,12 @@ public final class Behaviors {
     /** Who it hits: its target, else the first enemy in its way. */
     private Unit struck(Projectile p) {
         Unit t = p.target;
-        if (t != null && !t.dead && reached(p, t)) {
+        if (t != null && p.mayHit(t) && reached(p, t)) {
             return t;
         }
         w.grid.queryIn(p.x, p.y + ts * 0.3, ts * 0.45, w.hostileMask(p.team), scratch);
         for (Unit o : scratch) {
-            if (!o.dead) {
+            if (p.mayHit(o)) {
                 return o;
             }
         }
