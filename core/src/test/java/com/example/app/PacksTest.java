@@ -104,15 +104,19 @@ final class PacksTest {
             prey.addAll(pack(AnimalType.byId("rabbit"), 11, 1).members);
         }
         w.time += World.HUNGER_SECONDS;
-        int before = w.rivalKills;
+        int before = w.rivalKills, eaten = 0, hungryAt = 0;
         boolean left = false;
         for (int s = 0; s < 300 && (w.isHungry(guard) || guard.away); s++) {
+            boolean hungry = w.isHungry(guard);
             seconds(1);
+            hungryAt = hungry ? eaten : hungryAt;
+            isTrue("no more once it is fed", hungry || w.rivalKills - before == eaten);
+            eaten = w.rivalKills - before;
             prey.stream().filter(u -> u.distanceTo(guard.homeX, guard.homeY) > 14 * w.ts).forEach(u -> u.setPosition(x + 11 * w.ts, y));       // none strays
             left |= guard.away;
         }
         isTrue("it left its spot", left);
-        same("it ate", World.GUARD_MEALS, w.rivalKills - before);
+        isTrue("three kills feed it, no fewer: one blow may kill two", hungryAt < World.GUARD_MEALS && eaten >= World.GUARD_MEALS);
         isTrue("fed and home again", !w.isHungry(guard) && !guard.away);
         Unit it = guard.members.get(0);
         isTrue("on its spot", it.distanceTo(guard.homeX, guard.homeY) < 3 * w.ts);

@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.1.jar
 ```
 
 ### Launch options
@@ -112,7 +112,7 @@ table are for tests.
 | `-Djn.infight=false` | Wild species no longer fight each other |
 | `-Djn.startGuard=<gate id>` | A new run starts near that side gate's or lair's mini boss (ids in `world.properties`, lairs last) |
 | `-Djn.weakGuards=true`, `-Djn.weakPhoenix=true` | Side gate mini bosses at 2% strength; the phoenix at 300 health and 1% damage |
-| `-Djn.respawn=<s>`, `-Djn.phoenixRespawn=<s>` | Seconds before a boss or the phoenix comes back (300) |
+| `-Djn.respawn=<s>`, `-Djn.phoenixRespawn=<s>` | Seconds before a boss (300) or the phoenix (3) comes back |
 | `-Djn.season=<s>`, `-Djn.clock=<hour>` | Length of a season (2880 s); hour at which a new save starts (8) |
 | `-Djn.hunger=<s>`, `-Djn.forget=<tiles>` | Seconds before a pack is hungry (720); distance at which packs forget you (2) |
 | `-Djn.startRoost=<flock>` | A new run starts near that flock's roost: 0 Finches, 1 Cranes, 2 Albatrosses, 3 Ravens |
@@ -292,7 +292,7 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   carries the flying party.
 - **Islets** are open ground with no spawns. The phoenix (`game/Phoenix`) perches on one for 90 to 180 s, then flies to another at
   11 tiles a second; it can be seen from the coast. It never takes off in a fight, breathes fire, throws a flame nova and is
-  reborn once at half health. It is simulated outside the world's units and kept in the save with the run; with F10 the maps
+  reborn once at half health. Killed, it is whole again where it fell 3 seconds later. It is simulated outside the world's units and kept in the save with the run; with F10 the maps
   show where it is.
 
 ### Rival shamans (Adventure)
@@ -426,7 +426,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -623,7 +623,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.1.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -631,7 +631,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.0.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.0.1.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -690,7 +690,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.0.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.0.1.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -786,7 +786,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.0.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

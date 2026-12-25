@@ -61,11 +61,11 @@ final class GrowthTest {
         near("no level 21", 9, HeroRoster.strength(21), 1e-9);
     }
 
-    @Check("a kill never gives a hero two levels; the last takes 800 kills, 60 of a boss or mini boss, 23 of an elite")
+    @Check("a kill never gives a hero two levels; the last takes 800 kills, 60 of a boss, mini boss or the phoenix, 23 of an elite")
     void heroKills() {
         for (AnimalType t : AnimalType.values()) {
             same(t.id + " just unlocked", 0, HeroRoster.levelOf(t, HeroRoster.killsToUnlock(t)));
-            int last = t.isRegular() ? 800 : t.isMiniBoss() || t.isZoneBoss() ? 60 : 23;
+            int last = t.isRegular() ? 800 : t.isElite() ? 23 : 60;
             for (int kills = 1; kills <= last; kills++) {
                 int more = HeroRoster.levelOf(t, kills) - HeroRoster.levelOf(t, kills - 1);
                 isTrue(t.id + " kill " + kills + " gives " + more + " levels", more == 0 || more == 1);

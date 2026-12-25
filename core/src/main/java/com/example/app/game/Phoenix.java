@@ -12,14 +12,13 @@ import java.util.List;
  * second, flapping and gliding, high in the sky layer with a ground shadow and a tail of flames (it can be seen
  * from the main island when it passes the coast). Perched with the shaman within {@link #UNIT_TILES} tiles, it is
  * a wild unit that can be fought: it does not take off while fighting and heals in flight. It rises from its ashes
- * once per fight (see World.damage), and comes back on a random islet 5 minutes after its death, never stronger.
+ * once per fight (see World.damage), and is reborn where it fell 3 seconds after its death, never stronger, so that it can
+ * be hunted again and again.
  */
 public final class Phoenix {
 
     public static final String ID = "ashborn_phoenix";
     public static final double PERCH_MIN = 90, PERCH_MAX = 180, SPEED_TILES = 11;
-    /** Seconds before it comes back after its death (debug: -Djn.phoenixRespawn=<s>). */
-    /** Debug: -Djn.weakPhoenix makes it easy to beat (to test its rebirth, death and return). */
     /** A unit while perched with the shaman this close; the unit leaves beyond UNIT_TILES + 10 (not in a fight). */
     public static final double UNIT_TILES = 45;
     /** The species becomes known (bestiary) when seen this close. */
@@ -57,7 +56,10 @@ public final class Phoenix {
         return !info.islands.isEmpty();
     }
 
-    /** Start of a run: perched on a random islet, or dead with `respawnLeft` seconds to go (from the saved run). */
+    /**
+     * Start of a run: perched on a random islet, or dead with `respawnLeft` seconds to go (from the saved run, which knows its islet
+     * but not where it fell). Never longer than a death takes: older saves waited for minutes.
+     */
     public void start(double respawnLeft, int preferredIslet) {
         if (!exists()) {
             state = State.DEAD;
@@ -66,13 +68,18 @@ public final class Phoenix {
         }
         if (respawnLeft > 0) {
             state = State.DEAD;
-            respawnTimer = respawnLeft;
-            islet = Math.max(0, Math.min(info.islands.size() - 1, preferredIslet));
-            System.out.printf("[PHOENIX] back in %.0f s%n", respawnLeft);
+            respawnTimer = Math.min(respawnLeft, DebugFlags.phoenixRespawn);
+            landOn(Math.max(0, Math.min(info.islands.size() - 1, preferredIslet)));
+            System.out.printf("[PHOENIX] back in %.0f s%n", respawnTimer);
             return;
         }
         perch(preferredIslet >= 0 && preferredIslet < info.islands.size() ? preferredIslet : (int) (Math.random() * info.islands.size()),
-                PERCH_MIN + Math.random() * (PERCH_MAX - PERCH_MIN));
+                restTime());
+    }
+
+    /** Seconds it stays before it flies on. */
+    private static double restTime() {
+        return PERCH_MIN + Math.random() * (PERCH_MAX - PERCH_MIN);
     }
 
     public State state() {
@@ -112,15 +119,23 @@ public final class Phoenix {
     }
 
     private void perch(int i, double seconds) {
+        landOn(i);
+        rest(seconds);
+    }
+
+    private void landOn(int i) {
         islet = i;
-        int[] s = info.islands.get(i);
-        int[] spot = landingSpot(s);
+        int[] spot = landingSpot(info.islands.get(i));
         x = spot[0] * w.ts + w.ts / 2.0;
         y = spot[1] * w.ts + w.ts * 0.8;
+    }
+
+    /** Perched where it is. */
+    private void rest(double seconds) {
         state = State.PERCHED;
         perchTimer = seconds;
         alt = 0;
-        System.out.printf("[PHOENIX] perched on islet %d (tile %d,%d) for %.0f s%n", i, spot[0], spot[1], seconds);
+        System.out.printf("[PHOENIX] perched on islet %d (tile %d,%d) for %.0f s%n", islet, (int) (x / w.ts), (int) (y / w.ts), seconds);
     }
 
     /** A land tile near the islet's centre (its centre if walkable). */
@@ -154,11 +169,8 @@ public final class Phoenix {
             case DEAD -> {
                 respawnTimer -= dt;
                 if (respawnTimer <= 0) {
-                    // Reborn on another islet, as strong as before
-                    int n = info.islands.size();
-                    int i = n > 1 ? (islet + 1 + (int) (Math.random() * (n - 1))) % n : 0;
                     System.out.printf("[PHOENIX] reborn (t=%.0f s)%n", w.stats.time);
-                    perch(i, PERCH_MIN + Math.random() * (PERCH_MAX - PERCH_MIN));
+                    rest(restTime());
                 }
             }
             case PERCHED -> {
@@ -233,7 +245,9 @@ public final class Phoenix {
         state = State.DEAD;
         respawnTimer = DebugFlags.phoenixRespawn;
         hpRatio = 1;
-        System.out.printf("[PHOENIX] defeated on islet %d, back in %.0f s on another islet (t=%.0f s)%n", islet,
+        x = victim.x;
+        y = victim.y;
+        System.out.printf("[PHOENIX] defeated on islet %d, back there in %.0f s (t=%.0f s)%n", islet,
                 DebugFlags.phoenixRespawn, w.stats.time);
     }
 
@@ -321,7 +335,7 @@ public final class Phoenix {
                     p == null ? "" : String.format(" %.0f tiles from the shaman", Math.hypot(p.x - x, p.y - y) / w.ts));
         }
         if (t >= 1) {
-            perch(islet, PERCH_MIN + Math.random() * (PERCH_MAX - PERCH_MIN));
+            perch(islet, restTime());
             hpRatio = 1;
         }
     }

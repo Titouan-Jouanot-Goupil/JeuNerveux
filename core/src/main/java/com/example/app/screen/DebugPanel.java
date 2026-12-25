@@ -668,8 +668,8 @@ public final class DebugPanel {
         }
         y += 30;
         label(g, "Phoenix respawn " + (int) DebugFlags.phoenixRespawn + " s", r.x, y + 18);
-        if (button(app, g, r.x + 150, y, 60, "10 s")) {
-            DebugFlags.phoenixRespawn = 10;
+        if (button(app, g, r.x + 150, y, 60, "3 s")) {
+            DebugFlags.phoenixRespawn = 3;
         }
         if (button(app, g, r.x + 216, y, 60, "300 s")) {
             DebugFlags.phoenixRespawn = 300;

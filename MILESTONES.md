@@ -114,6 +114,21 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M233 | v5.31.2 | The bugs of the rules, the rivals, the screens and the sound; 57 new rules in the tests | Done |
 | M234 | v5.31.3 | The documents corrected, the audit of 5.31.0 | Done |
 | M235 | v6.0.0 | The Dark Cult's Hope: a name and saves of its own, the Warrior and the Hunter | Done |
+| M236 | v6.0.1 | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills | Done |
+
+## M236 — v6.0.1: the phoenix is reborn where it fell
+
+The user: "The phenix reborn in place after 3 seconds so it can be Farmed easily and quickly", then "Now, with 60 kills".
+
+- **Killed, the phoenix is whole again 3 seconds later, where it fell** (5 minutes before, on another islet). It stays while it is fought, and flies on once left alone. It still rises once at half health in
+  each fight. An older save where it was dead finds it after 3 seconds on its islet.
+- **Its hero reaches level 20 at 60 kills**, as a boss's (23 before). An elite's stays at 23.
+- The debug panel (F12) offers 3 s and 300 s.
+
+**Checks:** 265 rule tests with three dice, 4 of them new (each failed before the change), one whose number changed with the rule; seven faults planted, all seen. `same.sh`: the six seeded games the same as
+6.0.0 (675 checksums). In the real rules, without a window, late parties farmed it for 5 minutes: 1 to 3 kills with the best there are. **So its strength, not the wait, limits the farming**
+(numbers in PLAN-RPG.md, step 5): left as it is until the user chooses. **A test mended:** the hungry mini boss's
+failed for 22 dice in 1,500, already in 6.0.0, when one blow killed two rabbits; it now fails once in 1,500, for a reason not found (the same dice pass when played again). **Not tested:** by hand in the game's window; a party that heals between two fights.
 
 ## M235 — v6.0.0: The Dark Cult's Hope, the Warrior and the Hunter
 

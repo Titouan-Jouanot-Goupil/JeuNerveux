@@ -162,7 +162,8 @@ species with the heroes due there beats it the first time in the simulator, befo
 - **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies +50%
   health and damage a cycle, rewards +25% (the rivals' too), bosses, waystones and rivals start again.
 - **Ashborn Phoenix**, a legend: flies between the islets of the sea, about as strong as the dragon with a flame nova every
-  8 s and one rebirth at half health. Twice the dragon's rewards; back 5 minutes later on another islet.
+  8 s and one rebirth at half health. Twice the dragon's rewards. Reborn where it fell 3 seconds
+  after its death, so that it can be hunted again and again; left alone, it flies on to another islet.
 
 ## Shaman
 
@@ -289,12 +290,13 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 - **Power** at level L, 20 at most: 1 + 0.4 x L: the same gain at every level, x9 at the last. Each level takes a few more kills than the one
   before; one kill never gives two levels.
 - **Time to level 20**, hunting nothing else, once your army beats that species with ease: often 20 to 60 minutes for a regular species, 2 hours and a
-  half for the slowest; about an hour for a boss or mini boss called back in its ring, more for the bosses of zones 6 to 10. An elite cannot be called: 2 hours at its spot.
+  half for the slowest; about an hour for a boss or mini boss called back in its ring, more for the bosses of zones 6 to 10 and the phoenix. An elite cannot be called:
+  2 hours at its spot.
 - **5** at most are deployed, outside the army's limit. In Adventure they change only within 4 tiles of a camp hut.
 - A fallen hero comes back after 30 s. War Cry, Rally and gear count for heroes too.
 
 <!-- table: heroes -->
-| Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss or boss | Kills, elite or phoenix |
+| Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss, boss or phoenix | Kills, elite |
 |---|---|---|---|---|---|
 | 0 (unlocked) | x1 | x1 | 8 | 3 | 3 |
 | 1 | x1.4 | x1.25 | 20 | 4 | 4 |

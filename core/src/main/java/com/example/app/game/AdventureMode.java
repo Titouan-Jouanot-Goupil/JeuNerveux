@@ -40,6 +40,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** Roaming packs keep out of this radius around the start and the run's waystone. */
     public static final double SAFE_TILES = 12;
     private static final double FACED_TILES = 11, PHOENIX_MUSIC_TILES = 20;
+    private static final String PHOENIX_RISES = "It rises again from its ashes, where it fell";
     private double runStartX, runStartY;
 
     private WorldInfo info;
@@ -577,7 +578,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     public void onWildKilledByBot(Unit victim, BotShaman bot) {
         if (phoenix.isUnit(victim)) {
             phoenix.onKilled(victim);
-            banner(bot.name + " felled the Ashborn Phoenix", "It will rise again on another islet", 4);
+            banner(bot.name + " felled the Ashborn Phoenix", PHOENIX_RISES, 4);
             return;
         }
         if (!onSpotEliteKilled(victim, bot.name)) {
@@ -1168,7 +1169,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             phoenix.onKilled(victim);
             Achievements.unlock(w, Achievements.Id.PHOENIX);
             w.stats.bossesKilled++;
-            banner("The Ashborn Phoenix falls", "It will rise again on another islet", 4);
+            banner("The Ashborn Phoenix falls", PHOENIX_RISES, 2.5);
             return;
         }
         if (!onSpotEliteKilled(victim, "the player")) {

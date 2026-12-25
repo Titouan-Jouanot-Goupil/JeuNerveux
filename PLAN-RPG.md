@@ -1,7 +1,8 @@
 # The plan of the RPG: The Dark Cult's Hope
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
-This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter. Nothing else.
+This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, and 6.0.1, the phoenix
+that is reborn at once. Nothing else.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -60,6 +61,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | Version | What it adds | What you can try |
 |---|---|---|
 | 6.0.0, **built** | Its name and saves of its own, then the two builds | Warrior or Hunter, in the game as it is |
+| 6.0.1, **built** | The phoenix is reborn where it fell after 3 seconds, its hero takes 60 kills (asked out of its order, see step 5) | Hunting it again and again |
 | 6.1.0 | The village and its three people | Talking, choosing a build with the Trainer |
 | 6.2.0 | The journal, quests 1 to 4, the two charms they give | Zone 1 as an RPG |
 | 6.3.0 | Six more charms, on mini bosses and with the Smith | Two charms to choose among eight |
@@ -239,15 +241,19 @@ In the tables below the zones, the numbers and the powers are [idea], but for th
 | Zones 7 to 9 | Two | **The first combination** |
 | Zone 10 | Two, for longer, or three | The full way of fighting of the class |
 
-| Powers | A Warrior's | A Hunter's |
-|---|---|---|
-| One | Taunt: for a few seconds every foe near turns on your army | **Piercing** [user]: for a few seconds arrows go through all they hit |
-| Or the other | Thorns: for a few seconds what hits your line is hurt in return | **Homing** [user]: for a few seconds arrows turn toward their foe |
-| Both, with late gear | The more foes, the more they hurt themselves | One arrow hits the same creature several times |
+**The powers of the four classes**: the Hunter's are the user's, the others [idea]. Each works for a few seconds, then has to recharge.
+
+| Class | One power | Or the other | Both, with late gear |
+|---|---|---|---|
+| Warrior | **Taunt**: every foe near turns on your army | **Thorns**: what hits your line is hurt in return | The more foes, the more they hurt themselves |
+| Hunter | **Piercing** [user]: arrows go through all they hit | **Homing** [user]: arrows turn toward their foe | One arrow hits the same creature several times |
+| Sky caller | **Gust**: the wind lifts the foes near, which can neither walk nor strike | **Dive**: your flyers climb out of reach, then all fall on one foe | They fall on foes who hang in the air and cannot strike back |
+| Witch | **Plague**: what your army hits is poisoned, and the poison passes on when the foe dies | **Last breath**: your creatures that fall explode | Each blast spreads the poison, each poisoned foe that dies explodes too: a chain |
 
 - **Early, the choice is which of the powers you know to take**, at a camp hut, for the foes you are about to meet. Late, it is when to use them, alone or together.
 - Each power is learnt well by itself before the two are combined, and late gear is worth waiting for.
-- The other classes (step 2) and later powers follow the same rule: two that are good alone and better together.
+- What to do well with each: the Warrior stands where the most foes come, the Hunter lines them up, the Sky caller chooses the moment to strike, the Witch lets the right creatures fall. Later
+  powers follow the same rule: two that are good alone and better together.
 - So the bonuses that 6.0.0 gives for being of a class, and for 4 and 8 creatures, move little by little onto the gear. A powerful piece is worth going to look for.
 - **A power changes what you do, not only a number**: that is also what makes the classes play differently, one of the user's two criteria.
 - Both sides of a zone's gear are measured against each other: the same odds with either, played well.
@@ -353,12 +359,14 @@ the great power of th3 dragon."
 
 - **So each one is the answer to the other.** You take the dragon's: the phoenix wakes, and the cult hunts it to kill you. The cult takes it: the phoenix is your last chance (step 6).
 - Understood: nothing but the phoenix's power can kill who holds the dragon's. A phoenix killed before that moment gives what it gives today, no power, and comes back.
-- **The phoenix is reborn where it fell, 3 seconds later** [user, 2026-12-25]: "The phenix reborn in place after 3 seconds so it can be Farmed easily and quickly". Today it comes back 5 minutes later on
-  another islet. It stays there while it is fought, and flies on once left alone, as today.
+- **The phoenix is reborn where it fell, 3 seconds later** [user, 2026-12-25]: "The phenix reborn in place after 3 seconds so it can be Farmed easily and quickly". **Built in 6.0.1**
+  ("Now, with 60 kills"). It stays there while it is fought, and flies on once left alone.
   - Reborn or not, it gives its great power once only, to the first who kills it after the dragon's is taken. The same for the dragon, which comes back as today: after 5 minutes, or 10 seconds in its ring.
-  - What it does to the pace, from today's numbers: a kill pays 4,398 essence and 5,498 gold, twice the dragon's, 4 minutes of the usual hunt in zone 10. With fights of one minute, it is 4 times the usual
-    hunt, and a little more than twice the dragon called back in its ring. Each one also joins the army, as every boss does.
-  - Its hero is at level 20 after 23 kills, a number chosen because it came back every 5 minutes (2 hours). To take the 60 of the bosses that can be called back [idea]: about an hour.
+  - A kill pays 6,579 essence and 8,225 gold, twice the dragon's: 4 minutes of the usual hunt in zone 10. Each one also joins the army, as every boss does.
+  - Its hero is at level 20 after 60 kills, as those of the bosses that can be called back (23 before, when it came back every 5 minutes).
+  - **The 3 seconds are not enough for "easily and quickly": its strength is what limits the farming.** Measured in 6.0.1 with the best parties there are (zone 10 gear at level 20, five heroes at level 20,
+    30 dragons, or 27 Obsidian Knights and 3 dragons), 3 times each, kills in 5 minutes: 1 to 3 as strong as it is, 2 to 6 at 70% of its health and hit, 2 to 8 at 50%, 6 to 16 at 35%. A party healed at each of
+    its deaths does no better. To settle by the user: how strong it should be.
   - Gold is kept in a new cycle: farmed for long, it would buy everything there. To be measured when the corrupted gear gets its prices (step 7).
 - Who kills the holder takes the dragon's power from it, as already decided for the cult ("beat the cult and take from it the great power of the dragon") [user].
 - **Killed by a great power is killed for good, you as well as the cult** [user, 2026-12-25]: "If you are killed by a great power you are killed for good (like the cult if it is killed by a great power) so a
@@ -451,6 +459,10 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 | Homing | An arrow that kills turns toward another foe |
 | Taunt | The foes drawn to your line also strike each other |
 | Thorns | What is given back also reaches the foes beside |
+| Gust | The lifted foes are thrown against each other |
+| Dive | A foe killed by it: the flock dives again at once |
+| Plague | The poison heals your army for a part of what it takes |
+| Last breath | The creature that exploded rises again for a few seconds |
 
 - **Corrupted gear** [idea] is found in the corrupted zones and holds two powers from the first piece on, so that taking a better one never costs you a power.
 - The rivals start again without a legacy, as decided: the cult forgot its past power. The player is then ahead at the start: to be measured, so that the race stays a race.

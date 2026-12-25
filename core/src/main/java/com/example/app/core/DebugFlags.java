@@ -29,7 +29,7 @@ public final class DebugFlags {
     /** -Djn.respawn: seconds before a beaten boss or mini boss comes back. */
     public static double bossRespawn = Double.parseDouble(System.getProperty("jn.respawn", "300"));
     /** -Djn.phoenixRespawn: seconds before the phoenix comes back. */
-    public static double phoenixRespawn = Double.parseDouble(System.getProperty("jn.phoenixRespawn", "300"));
+    public static double phoenixRespawn = Double.parseDouble(System.getProperty("jn.phoenixRespawn", "3"));
     /** Hold C to move 4 times faster (the debug panel's toggle; -Djn.fastMove=true from the start). */
     public static boolean fastMove = Boolean.getBoolean("jn.fastMove");
     /** -Djn.bots=false: no bot shamans in Adventure (read when a run starts). */

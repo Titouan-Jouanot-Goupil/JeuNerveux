@@ -28,7 +28,8 @@ public class HeroRoster {
      * Kills of its species for the last level, unlocking included. Measured with an army of that species: 330 to 4 000 kills an
      * hour for a regular one, so 12 minutes to 2 hours and a half for a shaman who hunts nothing else; a mini boss or a boss
      * called back in its stones falls 80 to 350 times an hour, so an hour at most, but for the bosses of zones 6 to 10, which last longer.
-     * An elite or the phoenix comes back after 5 minutes: a level at each kill, the least there can be, takes them 2 hours.
+     * The phoenix, back at once, takes as many as a boss. An elite comes back after 5 minutes: a level at each kill, the least there
+     * can be, takes it 2 hours.
      */
     public static final int MAX_KILLS = 800, BOSS_MAX_KILLS = 60, ELITE_MAX_KILLS = SPECIAL_UNLOCK_KILLS + MAX_LEVEL;
     public static final double MAX_STRENGTH = 9;
@@ -58,7 +59,7 @@ public class HeroRoster {
     }
 
     private static int[] levelKills(AnimalType t) {
-        return t.isRegular() ? LEVEL_KILLS : t.isMiniBoss() || t.isZoneBoss() ? BOSS_LEVEL_KILLS : ELITE_LEVEL_KILLS;
+        return t.isRegular() ? LEVEL_KILLS : t.isElite() ? ELITE_LEVEL_KILLS : BOSS_LEVEL_KILLS;
     }
 
     public static final double SIZE_MUL = 1.3;

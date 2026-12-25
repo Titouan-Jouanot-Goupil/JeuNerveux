@@ -8,7 +8,8 @@ played on the same computer, each with its own saves.
 
 - **Two classes:** a Warrior leads creatures that fight close, a Hunter trains those that shoot. Each fights in its own way.
 - **153 species** on a ladder: to beat one, bring an army of the one just below it. 30 rare elites, 19 mini bosses, 10 zone bosses
-  and a legend, the Ashborn Phoenix. Bosses always join you when beaten and come back 5 minutes later.
+  and a legend, the Ashborn Phoenix. Bosses always join you when beaten and come back 5 minutes later, the
+  phoenix after 3 seconds.
 - **Two modes:** Adventure (open world with fog of war, bosses that keep the keys of the gates, camp huts with permanent upgrades, 6 saves) and Endless
   Survival (waves in an arena, high score).
 - **Up to five rival shamans** share each Adventure and play by your rules, each with its own personality: ally, hire or fight them.
@@ -64,7 +65,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.0.1.jar
 ```
 
 ### Test

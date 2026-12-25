@@ -164,7 +164,7 @@ public final class MechanicsTables {
     }
 
     private static List<String> heroes() {
-        List<String> rows = table("| Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss or boss | Kills, elite or phoenix |");
+        List<String> rows = table("| Hero level | Power | Health and hit, each | Kills, regular species | Kills, mini boss, boss or phoenix | Kills, elite |");
         AnimalType regular = AnimalType.strongestOf(0), boss = AnimalType.bossOfZone(0), elite = AnimalType.elitesOf(0).get(0);
         for (int level : new int[]{0, 1, 2, 3, 5, 7, 10, 15, 20}) {
             double p = HeroRoster.strength(level);

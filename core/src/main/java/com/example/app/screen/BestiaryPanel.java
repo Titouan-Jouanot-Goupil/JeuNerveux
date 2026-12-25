@@ -283,7 +283,7 @@ public final class BestiaryPanel {
         state(g, lx, dy + 18, w.heroes.isUnlocked(t) ? "Hero level " + w.heroes.level(t)
                 : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",
                 t.heroHp * mul, t.heroDmg * mul, Ui.GOLD);
-        String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight, always tamed when defeated"
+        String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight and again after its death, always tamed when defeated"
                 : t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed when defeated"
                         : "Guards a side gate of zone " + zones + ", always tamed when defeated")
                 : t.isElite() ? "At its spot day and night, roams zone " + zones + " at night, always tamed when defeated"
