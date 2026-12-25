@@ -226,18 +226,36 @@ Go on, change step 1, or stop: `Incremental` is still there.
 own gear in every zone and the prices are tuned again anyway.
 
 **It grows with the zones** [user, 2026-12-25]: "early gear gives little bonuses for specific classes and later gear gives powers that enhance the class even more". For example,
-the zones and the powers being [idea]:
+the zones and the powers being [idea], but for the Hunter's two, which are the user's (see "The Hunter's two powers"):
 
 | Gear of | What it gives | A Warrior's | A Hunter's |
 |---|---|---|---|
 | Zones 1 to 3 | A little bonus for one class | Vest: close fighters take a little less damage | Bow staff: shooters attack a little faster |
-| Zones 4 to 6 | A first power | War Cry also makes every foe near turn on your army | Spirit Bolt becomes a rain of arrows where the army aims |
-| Zones 7 to 9 | A second one, made for 8 creatures of the class | A charger's dash throws down all those around, not one | Arrows that go through go on to a third foe |
-| Zone 10 | The one that ends the class's way of fighting | Your line cannot be thrown down or pushed | The army shoots at full speed while you dash |
+| Zones 4 to 6 | A first power | Taunt: for a few seconds every foe near turns on your army | **Piercing** [user]: for a few seconds arrows go through all they hit |
+| Zones 7 to 9 | A second one, stronger with the first | Thorns: what hits your line is hurt in return | **Homing** [user]: for a few seconds arrows turn toward their foe |
+| Zone 10 | The two powers together, for longer | Taunt and Thorns last longer | Piercing and Homing last longer |
 
 - So the bonuses that 6.0.0 gives for being of a class, and for 4 and 8 creatures, move little by little onto the gear. A powerful piece is worth going to look for.
 - **A power changes what you do, not only a number**: that is also what makes the classes play differently, one of the user's two criteria.
 - Both sides of a zone's gear are measured against each other: the same odds with either, played well.
+
+**The Hunter's two powers** [user, 2026-12-25]: "Projectiles may have piercing (when activated with a power) and have homing (activated through another power) and combining both may be
+very powerful (one projectile may hit several time the same creature."
+
+| Power | Alone, it is best against | How to play it [idea] |
+|---|---|---|
+| Piercing | A pack | Line them up: walk so that they follow in a row, then shoot |
+| Homing | What is quick or flies, which arrows miss today | Shoot while going back, without aiming |
+| **Both** | One great foe | The arrow goes through, turns round and hits it again: keep both for the moment that counts |
+
+- **A choice every fight** [idea]: one after the other lasts longer, both at once strikes harder. That is something to do by hand and to do well, which 6.0.0 lacks.
+- **Limits, so that it is very powerful but does not end every fight alone** [idea]: an arrow hits the same creature 4 times at most, each time for 60% of the time before. So both together do about
+  twice the damage of a plain arrow (1 + 0.6 + 0.36 + 0.22 = 2.2) to a boss, for 6 seconds out of 40. To be measured.
+- **The Warrior needs a pair as good** [idea], or the odds are no longer the same: Taunt makes all the foes near strike the line, Thorns hurts those who strike it; together, the more foes
+  the better.
+- What exists already: arrows go through one foe, never the same one twice, and healing sparks turn toward their ally. Today arrows pierce by themselves from 4 shooters on: this becomes the
+  power, and 4 shooters give something else (shooting on the way back, for instance).
+- Rivals who are Hunters use them too, so the player must be able to escape them: a homing arrow turns slowly, and a dash shakes it off [idea].
 
 How the class follows from it, all [idea]:
 

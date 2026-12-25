@@ -46,6 +46,9 @@ Missing, most important first [idea]:
   play well our class".
 - [user, 2026-12-25] "The gear defines our class, we dont choose our class with a switch. This may become true later in the plan." So 6.0.0's choice at the camp hut is for now
   only; it replaces points 4 and 5 of the ideas below. How and when: PLAN-RPG.md, step 2.
+- [user, 2026-12-25] "For exemple early gear gives little bonuses for specific classes and later gear gives powers rhat enhance the class even more".
+- [user, 2026-12-25] "I have an idea for ranged class : Projectiles may have piercing (when activated with a power) and have homing (activated through another power) and combining both
+  may be very powerful (one projectile may hit several time the same creature." Worked out in PLAN-RPG.md, step 2, "The Hunter's two powers".
 - [user, question] Should the families be evenly spread? Answer [idea]: no, but **each build needs one good species to farm in every
   zone**.
 
