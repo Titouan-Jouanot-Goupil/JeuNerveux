@@ -209,6 +209,7 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 - [user, 2026-12-25] "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes."
 - [user, 2026-12-25] "The pet is a real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and
   phenix is autorized".
+- [user, 2026-12-25] "Only in new cycles, a pet never die it retreats to the camp until its fine again. Gear can be earned from quests with npcs."
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.

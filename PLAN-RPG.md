@@ -176,6 +176,8 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 | 6 | The stranger's offer: help, refuse, or warn the village | The stranger | A choice whose price comes later |
 
 - A reward is worth a few minutes of play in essence and gold, plus a charm for quests 3, 4 and 6.
+- **Gear can be earned too** [user, 2026-12-25]: "Gear can be earned from quests with npcs". In step 1 [idea]: the zone's staff or armor, as the reward to choose instead of the gold at the end of
+  quest 2. It is worth what the merchants ask, so that quests are another way to it, not a shortcut.
 - Quests never replace beating the boss: they lead to it.
 - The stranger is one of the rivals of the save, with its own personality. Nothing else changes in how rivals behave.
 - The stranger says what the cult hopes: once destroyed, the world would come back peaceful. The player hears the idea here first, long before they could do it [idea].
@@ -292,6 +294,8 @@ How the class follows from it, all [idea]:
 
 - **The staff you hold makes you a Warrior, a Hunter, a Sky caller or a Witch; the armor of the same class makes it stronger.** Heavy armor for the Warrior, a bow
   staff for the Hunter. With an armor of another class you keep the class of the staff, without that extra.
+- **Bought from the merchants, or earned from quests** [user, 2026-12-25]. The people of a zone (step 3) give what the birds do not sell [idea]: a piece that already has some levels, or one made
+  for a pair of powers. A quest says before it is accepted which class its gear is for.
 - Each zone's merchants sell one staff and one armor for each class, where they sell one of each today. The names and pictures change, the ladder of strength stays.
 - **To change class you change gear**, at a camp hut. The essence price and the choice in the class menu (C) go away; the menu then only says what your gear gives.
 - **No gear, no class:** a new game starts without one. The Trainer lends a first staff of each (quest 2 of step 1), so that both are tried before gold is spent.
@@ -315,7 +319,7 @@ costs nothing? Does each class need armor in all ten zones at once, or zones 1 a
 ## Step 3: the island's people
 
 - One place with people in each zone, 3 to 5 quests each, one long story through the ten zones. The files of step 1 take it: mostly writing.
-- **Loot**: charms of every zone, some rare, a few made for a build; a real bag only if two charms feel too few.
+- **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; charms of every zone, some rare, a few made for a build; a real bag only if two charms feel too few.
 - Issue #2 (2025) already asked for making things from materials: a smith who does it, if step 1's Smith is liked.
 - Measured: a player who does the quests is not slower to the dragon than one who does not, or the race punishes the RPG.
 
@@ -377,16 +381,19 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 
 - Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss: the Ember Dragon for who beat it three
   times. A reason to fight it again before the cycle ends.
-- **Always with you**, beside the five heroes and outside the army's limit [user]. When it falls it comes back after 30 seconds, as a hero does [idea].
+- **Always with you**, beside the five heroes and outside the army's limit [user].
+- **It never dies** [user, 2026-12-25]: "a pet never die it retreats to the camp until its fine again". With no health left it leaves the fight, unhurt on the way, for the nearest camp hut that is
+  open. It rests there, where you can go and see it, and runs back to you by itself once healed: about a minute, less if you come to the hut [idea].
 - **It grows with your level, not with kills** [user]. So it is never left behind, whatever the species: its strength follows the strongest species met at your level, as a Hunter's training does
   already [idea]. The species then gives its look and its way of fighting: the dragon's breath, the phoenix's rebirth, a wolf's charge.
-- **It has gear of its own, for strength and for health** [user]: for example claws and a harness [idea], sold by the merchant birds, with levels bought at a camp hut, as your staff and armor. A good
-  use for the gold you kept.
+- **It has gear of its own, for strength and for health** [user]: for example claws and a harness [idea], sold by the merchant birds or earned from a quest, with levels bought at a camp hut, as your staff and
+  armor. A good use for the gold you kept.
 - **The Ember Dragon and the phoenix are allowed** [user]. The last phoenix that is not dark, or a dragon raised by the old shaman, beside you in this world: the story should say a word about
   it [idea].
 - The strongest is the one of the highest species, its hero level breaking a tie [idea]: that level no longer counts afterwards, since the pet follows yours.
 - Rivals have none, since they start without a legacy: to be measured with the rest of what puts you ahead.
-- To settle: at a third cycle, does the same pet stay, or does the strongest hero of the second take its place? Is there no pet at all in the first cycle (understood: none, it comes from the legacy)?
+- **Only in new cycles** [user]: none in the first, it is a reward and a reason to start again.
+- To settle: at a third cycle, does the same pet stay, or does the strongest hero of the second take its place?
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
 
