@@ -210,7 +210,7 @@ Rivals changing sides could be the heart of the story: personalities and allianc
 - [user, 2026-12-25] "The pet is a real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and
   phenix is autorized".
 - [user, 2026-12-25] "Only in new cycles, a pet never die it retreats to the camp until its fine again. Gear can be earned from quests with npcs."
-- [user, 2026-12-25] "The third cycle keeps the strongest tamed specie from the 2nd cycle so the pet is replaced."
+- [user, 2026-12-25] "The third cycle keeps the strongest tamed specie from the 2nd cycle so the pet is replaced." Then: "I meant heroe".
 - [user] The cult of the shadow starts from scratch too: it won centuries ago and forgot its past power. It wants to stop the player by
   killing the guardian of the pure dragon, then the pure dragon.
 - [user] The guardian may be the phoenix: before, an ally to stop the cult; now the biggest enemy, the **dark phoenix**.

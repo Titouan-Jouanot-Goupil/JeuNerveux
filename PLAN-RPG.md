@@ -393,9 +393,8 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 - The strongest is the one of the highest species, its hero level breaking a tie [idea]: that level no longer counts afterwards, since the pet follows yours.
 - Rivals have none, since they start without a legacy: to be measured with the rest of what puts you ahead.
 - **Only in new cycles** [user]: none in the first, it is a reward and a reason to start again.
-- **Each new cycle's pet replaces the one before** [user, 2026-12-25]: "The third cycle keeps the strongest tamed specie from the 2nd cycle so the pet is replaced". Understood as the same rule as for
-  the first pet: the strongest species beaten three times in the cycle that ends, so a corrupted one from the third cycle on. (A boss joins the army at its first defeat already: if one victory is
-  to be enough, only this number changes.)
+- **Each new cycle's pet replaces the one before** [user, 2026-12-25]: "The third cycle keeps the strongest tamed specie from the 2nd cycle so the pet is replaced", then "I meant heroe". So the same
+  rule as for the first pet: the strongest hero earned in the cycle that ends, a corrupted one from the third cycle on.
 - The new pet wears the gear of the one before, since gear is kept [idea]. A cycle that earned no hero keeps its pet [idea].
 - War Cry and Spirit Bolt are camp upgrades today, so they are bought again (150 and 300 essence). Only the powers learnt from bosses are kept.
 - Gold: the corrupted gear's prices follow the old zone 10's, so that what is left in the purse helps without buying everything [idea].
