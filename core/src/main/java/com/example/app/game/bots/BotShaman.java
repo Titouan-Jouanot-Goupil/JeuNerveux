@@ -1069,6 +1069,11 @@ public class BotShaman {
 
     // ------------------------------------------------------------------ progression
 
+    /** What it still needs for its next level, and no more. */
+    public void gainLevel() {
+        gainXp((World.xpToNext(level) - xp) / (1 + 0.10 * rank(Upgrade.WISDOM)) * (1 + 1e-9));
+    }
+
     public void gainXp(double amount) {
         xp += amount * (1 + 0.10 * rank(Upgrade.WISDOM));
         dbgXp += amount;
@@ -1426,6 +1431,7 @@ public class BotShaman {
             if (k != null && k.team == Unit.TEAM_PLAYER) {
                 w.rivalsBeaten++;
                 Achievements.onRivalDefeated(w, this, w.diplomacy.challengeOf(team) == Unit.TEAM_PLAYER);
+                adv.quests().stranger.beaten(this);
                 w.event("You defeated " + name + " (" + personality.displayName + ")", Palette.GOLD);
             }
             die(by);
@@ -1771,6 +1777,19 @@ public class BotShaman {
     void cast(int ability) {
         abilityCooldown[ability] = Abilities.COOLDOWN[ability];
         w.abilities.cast(ability, unit, army);
+    }
+
+    /** It is there from now on, with its army, wherever it was. */
+    public void comesTo(double px, double py) {
+        x = px;
+        y = py;
+        travelX = -1;
+        brain.reset();
+        if (unit != null) {
+            unit.setPosition(px, py);
+            army.minions.forEach(u -> u.setPosition(px, py));
+            army.heroes.forEach(u -> u.setPosition(px, py));
+        }
     }
 
     /** A potion on the ground worth walking to now (world pixels), or null: rivals carry theirs. */

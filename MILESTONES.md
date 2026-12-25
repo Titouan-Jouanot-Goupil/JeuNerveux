@@ -119,6 +119,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M238 | v6.1.0 | The first powers, and a fairer Hunter | Done |
 | M239 | v6.2.0 | A village: four people to talk to | Done |
 | M240 | v6.3.0 | A journal and the first five quests | Done |
+| M241 | v6.4.0 | The stranger: tracks, an offer, a price | Done |
+
+## M241 — v6.4.0: the stranger
+
+The last part of the RPG's base (PLAN-RPG.md, step 1), **the version to judge**, under the same words of the user as 6.1.0.
+
+- **Boots in the mud**: once the Rat King is beaten, Old Maren sends you after prints that go into the second zone. They are drawn on the ground, along a way found in the land itself, to a fire off the road.
+  The place is another in another save.
+- **The stranger is one of the save's rivals**, the one farthest away who is no ally, with its name and a word of its own personality. While that rival is near, nobody sits at the fire. In a game without rivals, a
+  visitor.
+- **Three ways to answer**: tell where the Elder's map is, refuse, or warn the village. Helping pays at once, more than the others. Ten minutes of play later the map is gone: every rival but your allies is a level
+  ahead, Old Maren knows, and Hilde asks a quarter more. Who confesses before keeps the village's trust.
+- **On Abomination there is no offer**: the rival nearest to your level comes with its army, and the quest is to beat that one, there or anywhere.
+- The conditions to have a quest are written as in the talks: `over:<quest>`, `beat:1`, `merciless`.
+
+**Checks:** 307 rule tests with three dice, 6 of them on the stranger, each up to 60 times with other dice; 17 faults planted: 16 seen (two only after the rules were mended), one not, that the fire burns away from the altars,
+which one save rarely shows. `same.sh`: without a quest, the six seeded games the same as 6.3.0. The prints, the fire and the talk looked at in pictures; the prints were hardly seen on grass and were drawn again.
+**Not tested:** by hand.
 
 ## M240 — v6.3.0: a journal and the first five quests
 

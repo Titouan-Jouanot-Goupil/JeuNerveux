@@ -3,6 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Rgb;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 
 /**
@@ -43,7 +44,7 @@ public final class Village {
                 places.add(new Place(b, at[0], at[1]));
             }
         }
-        for (Person p : Person.values()) {
+        for (Person p : EnumSet.complementOf(EnumSet.of(Person.STRANGER))) {
             double[] at = openGround(startCol + p.dx, startRow + p.dy);
             if (at != null) {
                 people.add(new Villager(p, at[0], at[1]));

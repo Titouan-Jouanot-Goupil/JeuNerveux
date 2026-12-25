@@ -12,7 +12,6 @@ import com.example.app.game.Quests;
 import com.example.app.game.Quests.Stage;
 import com.example.app.game.SaveData;
 import com.example.app.game.Story;
-import com.example.app.game.Talk;
 import com.example.app.game.Unit;
 import com.example.app.game.Village;
 import com.example.app.game.World;
@@ -58,27 +57,10 @@ final class QuestTest {
 
     // ------------------------------------------------------------------ BY TALKING
 
-    /** Talks at random until an answer does that, and gives it; false when none does in a long while. */
     private boolean ask(Person p, String deed) {
-        for (int tries = 0; tries < 400; tries++) {
-            Talk talk = mode.talkTo(p);
-            for (int said = 0; said < 9; said++) {
-                List<Talk.Answer> answers = talk.answers();
-                for (int i = 0; i < answers.size(); i++) {
-                    if (answers.get(i).line().does().contains(deed) && answers.get(i).may()) {
-                        talk.answer(i);
-                        app.steps(1);
-                        return true;
-                    }
-                }
-                int i = (int) (Math.random() * answers.size());
-                boolean onlyWords = answers.get(i).line().does().stream().allMatch(d -> d.startsWith("+"));
-                if (onlyWords && !talk.answer(i)) {
-                    break;
-                }
-            }
-        }
-        return false;
+        boolean asked = Talking.ask(mode, p, deed);
+        app.steps(1);
+        return asked;
     }
 
     private void accept(String quest) {
@@ -127,6 +109,22 @@ final class QuestTest {
             case "trials" -> save.remembered.addAll(List.of("won_warrior", "won_hunter"));
             case "riddle" -> beat(culprit());
             case "hive" -> lead(HIVE, 1);
+            case "tracks" -> {
+                w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+                if (!"tracks".equals(quests.followed())) {
+                    quests.follow("tracks");
+                }
+                for (int i = 0; i < 200 && mode.village().of(Person.STRANGER) == null; i++) {
+                    double[] to = quests.places().get(0);
+                    w.player.setPosition(to[0], to[1]);
+                    app.steps(1);
+                }
+                isTrue("the stranger speaks", ask(Person.STRANGER, "accept:offer"));
+                if (Math.random() < 0.5) {
+                    isTrue("an answer", ask(Person.STRANGER, Math.random() < 0.5 ? "+refused_cult" : "+helped_cult"));
+                }
+                walkTo(Person.ELDER);
+            }
             case "button" -> {
                 w.player.setPosition(quests.pet.x(), quests.pet.y());
                 app.steps(2);
@@ -158,6 +156,7 @@ final class QuestTest {
     @Check("every quest can be accepted, done and handed in, in any order the village gives them, also with the game closed and opened between two of them")
     void anyOrder() {
         for (int turn = 0; turn < 2; turn++) {
+            save.bossDefeated[0] = true;
             List<String> left = new ArrayList<>(all());
             while (!left.isEmpty()) {
                 Collections.shuffle(left);
@@ -172,12 +171,16 @@ final class QuestTest {
                 handIn(q);
                 left.remove(q);
             }
+            isTrue("nothing goes on but the offer", quests.known().stream().allMatch(q -> q.equals("offer") || quests.stage(q) == Stage.DONE));
             begin(SaveData.create(3), 0);
         }
     }
 
+    /** Every quest of the village; what the stranger wants has its own tests. */
     private static List<String> all() {
-        return List.of(Story.text("quests").split(" "));
+        List<String> all = new ArrayList<>(List.of(Story.text("quests").split(" ")));
+        all.removeAll(List.of("offer", "ambush"));
+        return all;
     }
 
     @Check("three tamed creatures that follow make the first quest ready, two do not; it brings gold and essence once")

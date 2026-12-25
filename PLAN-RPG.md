@@ -2,7 +2,7 @@
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
 This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, 6.0.1 and 6.0.2, the phoenix
-that is reborn at once and easier to beat, 6.1.0, the first powers, 6.2.0, the village, and 6.3.0, the journal and the first quests.
+that is reborn at once and easier to beat, 6.1.0, the first powers, 6.2.0, the village, 6.3.0, the journal and the first quests, and 6.4.0, the stranger: **step 1 is whole, and waits for the user's judgement**.
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -66,7 +66,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.1.0, **built** [user] | The first powers, learnt from the Rat King and the Alpha Fox, and a fairer Hunter | Something to do well by hand, different for each class |
 | 6.2.0, **built** | The village and its four people | Talking, trying a class with the Trainer |
 | 6.3.0, **built** | The journal, quests 1 to 4, and the lost rabbit | Zone 1 as an RPG |
-| 6.4.0 | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
+| 6.4.0, **built** | Quests 5 and 6, the stranger | **The whole base: the version to judge** |
 
 ### 6.0.0: Warrior and Hunter
 
@@ -236,6 +236,13 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 - Quest 2 is the Trainer's two fights of 6.2.0, with a reward: staff, armor or 200 gold.
 - Quest 3 can be lost from 12 minutes of play after it is accepted [idea]: time enough to look at the three altars and beat one elite, not to forget it.
 - A quest in progress goes on in the next cycle, and one that is done stays done: the village has no second set of quests yet.
+
+**As 6.4.0 was built:**
+
+- What the stranger asks for is Old Maren's map of the ten gates [idea]. Helping pays a level of the staff and of the armor and 250 gold, more than any other quest; warning the village, one level and 60 essence.
+- The price comes 10 minutes of play later: every rival who is no ally gains a level, and the Smith asks a quarter more. Who tells Old Maren before then keeps the village's trust, and has no reward [idea].
+- The stranger is the rival farthest away, so that it is never seen at two places. It gives its name, not its look: under the hood all look alike.
+- On Abomination the rival nearest to your level waits there, since the strongest one would end the run each time [idea].
 
 ### What is not in it
 

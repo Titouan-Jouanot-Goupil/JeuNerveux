@@ -52,36 +52,16 @@ final class VillageTest {
 
     /** A talk with that one, led to where an answer does that (whatever the texts say); null when there is no way to it. */
     private Talk leadTo(Person p, String deed) {
-        for (int tries = 0; tries < 300; tries++) {
-            Talk talk = mode.talkTo(p);
-            for (int said = 0; said < 8; said++) {
-                if (at(talk, deed) >= 0) {
-                    return talk;
-                }
-                int i = (int) (Math.random() * talk.answers().size());
-                boolean onlyWords = talk.answers().get(i).line().does().stream().allMatch(d -> d.startsWith("+"));
-                if (onlyWords && !talk.answer(i)) {
-                    break;
-                }
-            }
-        }
-        return null;
+        return Talking.leadTo(mode, p, deed);
     }
 
     private static int at(Talk talk, String deed) {
-        for (int i = 0; i < talk.answers().size(); i++) {
-            if (talk.answers().get(i).line().does().contains(deed)) {
-                return i;
-            }
-        }
-        return -1;
+        return Talking.at(talk, deed);
     }
 
     /** That is asked of them, and they do it. */
     private void ask(Person p, String deed) {
-        Talk talk = leadTo(p, deed);
-        isTrue(deed + " can be asked", talk != null && talk.answers().get(at(talk, deed)).may());
-        talk.answer(at(talk, deed));
+        isTrue(deed + " can be asked", Talking.ask(mode, p, deed));
     }
 
     /** The number of the first answer to what that one says first that goes on, or ends the talk. */
@@ -94,7 +74,7 @@ final class VillageTest {
 
     @Check("everyone and everything of the village stands on open ground beside the first camp hut, where no pack ever comes")
     void places() {
-        same("people", Person.values().length, mode.village().people.size());
+        same("people", 4, mode.village().people.size());
         same("buildings", Building.values().length, mode.village().places.size());
         double x = (mode.info().startCol + 0.5) * w.ts, y = (mode.info().startRow + 0.8) * w.ts;
         for (Village.Villager v : mode.village().people) {
@@ -322,6 +302,7 @@ final class VillageTest {
         w.damage(w.army.minions.getFirst(), 1, stranger);
         app.steps(2);
         isTrue("over", mode.trial() == null && w.units.containsAll(own));
+        w.removeUnit(stranger);
         begin(ShamanClass.WARRIOR);
         w.damage(w.player, 1e9, stranger);
         app.steps(1);

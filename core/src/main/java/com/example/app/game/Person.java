@@ -4,12 +4,14 @@ import com.example.app.core.Rgb;
 
 import java.util.Locale;
 
-/** The people of the village: where they stand (tiles from where the island starts), how tall they are (tiles) and where they look. Their words are in {@link Story}. */
+/** Those one talks to, the people of the village and a stranger: where they stand (tiles from where the island starts), how tall they are (tiles) and where they look. Their words are in {@link Story}. */
 public enum Person {
     ELDER(1.4, -2.1, 1.6, false, Rgb.of(200, 180, 240)),
     TRAINER(5.7, 0, 1.6, false, Rgb.of(255, 175, 145)),
     SMITH(-2.5, 2.8, 1.6, true, Rgb.of(240, 190, 110)),
-    KEEPER(1.5, 5.7, 1.2, false, Rgb.of(150, 220, 130));
+    KEEPER(1.5, 5.7, 1.2, false, Rgb.of(150, 220, 130)),
+    /** Not of the village: it waits by a fire, somewhere else ({@link Stranger}). */
+    STRANGER(0, 0, 1.6, false, Rgb.of(190, 150, 235));
 
     final double dx, dy;
     public final double size;

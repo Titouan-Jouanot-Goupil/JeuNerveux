@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.3.0, 2026-12-25)
+# Handoff: where The Dark Cult's Hope stands (after 6.4.0, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -30,6 +30,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   the stags. The user, 2026-12-25: "Finish completely the test build to check wether an rpg is good to play or not": **6.2.0 to 6.4.0 follow without waiting; no push without their word.**
 - **6.2.0**: a village around the first camp hut: the Elder, the Trainer (lends an army for one fight), the Smith and the Keeper. Talks are written in `story.properties`, and the village remembers.
 - **6.3.0**: the journal (J) and five quests in zone 1, written in `story.properties`. One, the riddle, can be lost to a rival.
+- **6.4.0**: the stranger, one of the rivals, whose tracks lead into zone 2: help, refuse or warn the village; on Abomination it attacks. **Step 1 of the plan is whole: the version to judge.** Next: the user
+  plays, then says go on, change or stop.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.

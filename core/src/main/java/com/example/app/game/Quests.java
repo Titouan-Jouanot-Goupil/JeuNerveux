@@ -27,6 +27,8 @@ public final class Quests {
     private final QuestLog log = save.quests;
     public final Riddle riddle;
     public final LostPet pet;
+    public final Stranger stranger;
+    private final Teller teller;
     private final List<String> toldReady = new ArrayList<>();
 
     Quests(AdventureMode mode) {
@@ -34,6 +36,8 @@ public final class Quests {
         w = mode.w;
         riddle = new Riddle(mode, this);
         pet = new LostPet(mode);
+        stranger = new Stranger(mode, this);
+        teller = new Teller(mode);
         toldReady.addAll(log.accepted().stream().filter(q -> stage(q) == Stage.READY).toList());
     }
 
@@ -57,7 +61,7 @@ public final class Quests {
     }
 
     /** What the file says of them that cannot be followed, in words. */
-    static List<String> wrong() {
+    List<String> wrong() {
         List<String> wrong = new ArrayList<>();
         for (String q : all()) {
             for (String what : List.of("name", "why", "now", "ready", "done")) {
@@ -67,10 +71,10 @@ public final class Quests {
             }
             String goal = text(q, "goal"), where = text(q, "where"), after = text(q, "after");
             check(wrong, q + ".from", from(q) != null);
-            check(wrong, q + ".goal", goal.matches("army:\\d+|words:[a-z_0-9,]+") || goal.startsWith("with:") && AnimalType.byId(goal.substring(5)) != null);
-            check(wrong, q + ".where", where.isEmpty() || where.matches("altars|pet") || Person.of(where) != null
+            check(wrong, q + ".goal", goal.matches("army:\\d+|words:[a-z_0-9,]+|answer:") || goal.startsWith("with:") && AnimalType.byId(goal.substring(5)) != null);
+            check(wrong, q + ".where", where.isEmpty() || where.matches("altars|pet|tracks|camp") || Person.of(where) != null
                     || where.startsWith("guard:") && AnimalType.byId(where.substring(6)) != null);
-            check(wrong, q + ".after", after.isEmpty() || all().contains(after));
+            check(wrong, q + ".after", conditions(after).stream().allMatch(teller::knowsCondition));
         }
         return wrong;
     }
@@ -86,8 +90,7 @@ public final class Quests {
     public Stage stage(String quest) {
         QuestLog.State s = log.state(quest);
         if (s == null) {
-            String after = text(quest, "after");
-            return after.isEmpty() || log.state(after) == QuestLog.State.DONE || log.state(after) == QuestLog.State.LOST ? Stage.NEW : Stage.HIDDEN;
+            return teller.hold(conditions(text(quest, "after"))) ? Stage.NEW : Stage.HIDDEN;
         }
         if (s != QuestLog.State.OPEN) {
             return s == QuestLog.State.DONE ? Stage.DONE : Stage.LOST;
@@ -96,7 +99,11 @@ public final class Quests {
         return c.done >= c.wanted ? Stage.READY : Stage.OPEN;
     }
 
-    /** What its goal counts: creatures that follow, one of a species that does, or words the village knows. */
+    private static List<String> conditions(String after) {
+        return after.isEmpty() ? List.of() : List.of(after.split(" "));
+    }
+
+    /** What its goal counts: creatures that follow, one of a species that does, words the village knows, or an answer, given while one talks. */
     Count count(String quest) {
         String goal = text(quest, "goal"), what = goal.substring(0, goal.indexOf(':')), which = goal.substring(goal.indexOf(':') + 1);
         List<Unit> own = mode.village().ownCreatures();
@@ -104,6 +111,7 @@ public final class Quests {
         return switch (what) {
             case "army" -> new Count(of.applyAsInt(null), Integer.parseInt(which));
             case "with" -> new Count(of.applyAsInt(AnimalType.byId(which)), 1);
+            case "answer" -> new Count(0, 1);
             default -> {
                 List<String> words = List.of(which.split(","));
                 yield new Count((int) words.stream().filter(save.remembered::contains).count(), words.size());
@@ -119,7 +127,7 @@ public final class Quests {
     }
 
     public String why(String quest) {
-        return text(quest, "why");
+        return teller.fill(text(quest, "why"));
     }
 
     /** What to do now, or how it ended. */
@@ -127,7 +135,7 @@ public final class Quests {
         Stage s = stage(quest);
         Count c = count(quest);
         String told = s == Stage.OPEN ? "now" : s == Stage.READY ? "ready" : s == Stage.LOST ? "lost" : "done";
-        return text(quest, told).replace("{done}", String.valueOf(Math.min(c.done, c.wanted))).replace("{wanted}", String.valueOf(c.wanted));
+        return teller.fill(text(quest, told).replace("{done}", String.valueOf(Math.min(c.done, c.wanted))).replace("{wanted}", String.valueOf(c.wanted)));
     }
 
     /** What was found out on the way. */
@@ -147,7 +155,11 @@ public final class Quests {
         save.saveSoon();
     }
 
+    /** Once, and only one that goes on. */
     void finish(String quest) {
+        if (log.state(quest) != QuestLog.State.OPEN) {
+            return;
+        }
         log.set(quest, QuestLog.State.DONE, save.calendar);
         next(quest);
         mode.banner(name(quest), "Quest done", 3);
@@ -193,6 +205,7 @@ public final class Quests {
     void update(double dt) {
         riddle.update();
         pet.update(dt);
+        stranger.update();
         for (String q : log.accepted()) {
             boolean ready = stage(q) == Stage.READY;
             if (ready && !toldReady.contains(q)) {
@@ -227,6 +240,11 @@ public final class Quests {
         }
         if (where.equals("pet")) {
             return pet.isLost() ? List.of(new double[]{pet.x(), pet.y()}) : person(Person.KEEPER);
+        }
+        if (where.equals("tracks") || where.equals("camp")) {
+            Trail trail = stranger.trail();
+            Trail.Print to = trail == null ? null : where.equals("camp") ? trail.end() : trail.last();
+            return to == null ? List.of() : List.of(new double[]{to.x(), to.y()});
         }
         if (where.startsWith("guard:")) {
             AnimalType t = AnimalType.byId(where.substring(6));

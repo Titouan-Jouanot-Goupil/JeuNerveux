@@ -111,14 +111,29 @@ final class Deeds {
     // ------------------------------------------------------------------ THE SMITH
 
     private Deed raise(Equipment.Kind k) {
-        return new Deed(() -> {
-            int price = save.equipment.nextLevelPrice(k);
-            return price >= 0 && save.gold >= price;
-        }, () -> Camp.upgradePiece(w, save, k));
+        return new Deed(() -> raisePrice(k) >= 0 && save.gold >= raisePrice(k), () -> {
+            save.gold -= raisePrice(k) - save.equipment.nextLevelPrice(k);
+            Camp.upgradePiece(w, save, k);
+        });
     }
 
     private Deed make(Equipment.Kind k) {
-        return new Deed(() -> smithZone(k) >= 0 && save.gold >= Equipment.buyPrice(smithZone(k)), () -> Shop.buyPiece(w, save, k, smithZone(k)));
+        return new Deed(() -> smithZone(k) >= 0 && save.gold >= asked(Equipment.buyPrice(smithZone(k))), () -> {
+            int usual = Equipment.buyPrice(smithZone(k));
+            save.gold -= asked(usual) - usual;
+            Shop.buyPiece(w, save, k, smithZone(k));
+        });
+    }
+
+    /** What she asks for something of that price: more from who is not trusted. */
+    int asked(int usual) {
+        return (int) Math.ceil(usual * mode.quests().stranger.distrust());
+    }
+
+    /** What a level more costs; -1: there is none. */
+    int raisePrice(Equipment.Kind k) {
+        int usual = save.equipment.nextLevelPrice(k);
+        return usual < 0 ? usual : asked(usual);
     }
 
     /** The zone of the piece the Smith can make now: the last one the shaman has seen, if it is better than the one worn; -1, none. */

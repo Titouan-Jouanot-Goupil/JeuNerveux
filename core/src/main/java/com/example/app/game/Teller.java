@@ -28,9 +28,10 @@ final class Teller {
         w = mode.w;
         deeds = new Deeds(mode);
         holes = Map.of(
+                "stranger", () -> mode.quests().stranger.name(), "stranger_says", () -> mode.quests().stranger.says(),
                 "staff", () -> worn(Equipment.Kind.STAFF), "armor", () -> worn(Equipment.Kind.ARMOR),
-                "raise:staff", () -> price(save.equipment.nextLevelPrice(Equipment.Kind.STAFF)),
-                "raise:armor", () -> price(save.equipment.nextLevelPrice(Equipment.Kind.ARMOR)),
+                "raise:staff", () -> price(deeds.raisePrice(Equipment.Kind.STAFF)),
+                "raise:armor", () -> price(deeds.raisePrice(Equipment.Kind.ARMOR)),
                 "make:staff", () -> made(Equipment.Kind.STAFF), "make:armor", () -> made(Equipment.Kind.ARMOR),
                 "riddle", () -> mode.quests().riddle.did());
     }
@@ -54,14 +55,19 @@ final class Teller {
             case "worn" -> save.equipment.has(Deeds.kind(which));
             case "made" -> deeds.smithZone(Deeds.kind(which)) >= 0;
             case "quest" -> mode.quests().stage(which.substring(0, which.indexOf(':'))).name().equalsIgnoreCase(which.substring(which.indexOf(':') + 1));
-            default -> which.equals("rivals") ? !w.bots.isEmpty() : save.remembered.contains(which);
+            case "over" -> List.of(Quests.Stage.DONE, Quests.Stage.LOST).contains(mode.quests().stage(which));
+            default -> switch (which) {
+                case "rivals" -> !w.bots.isEmpty();
+                case "merciless" -> mode.quests().stranger.merciless();
+                default -> save.remembered.contains(which);
+            };
         };
     }
 
     boolean knowsCondition(String condition) {
         String c = condition.startsWith("!") ? condition.substring(1) : condition;
         return WORD.matcher(c).matches() || c.matches("beat:([1-9]|10)|class:(none|warrior|hunter)|(worn|made):(staff|armor)|quest:(" + String.join("|", Quests.all())
-                + "):(new|open|ready|done|lost)");
+                + "):(new|open|ready|done|lost)|over:(" + String.join("|", Quests.all()) + ")");
     }
 
     // ------------------------------------------------------------------ WHAT FILLS A TEXT IN
@@ -93,6 +99,6 @@ final class Teller {
 
     private String made(Equipment.Kind k) {
         int z = deeds.smithZone(k);
-        return z < 0 ? "nothing better from me" : Equipment.name(k, z) + ", " + price(Equipment.buyPrice(z));
+        return z < 0 ? "nothing better from me" : Equipment.name(k, z) + ", " + price(deeds.asked(Equipment.buyPrice(z)));
     }
 }

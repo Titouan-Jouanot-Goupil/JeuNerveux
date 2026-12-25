@@ -449,7 +449,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** The lines of the story's file nobody can follow. */
     public List<String> wrongLines() {
         List<String> wrong = new ArrayList<>(Talk.wrong(new Teller(this)));
-        wrong.addAll(Quests.wrong());
+        wrong.addAll(quests.wrong());
         return wrong;
     }
 
@@ -799,6 +799,15 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         return null;
+    }
+
+    /** How far a tile is from the road of zone z (tiles), infinitely when the island has none. */
+    double tilesFromRoad(int z, int col, int row) {
+        if (road == null) {
+            return Double.POSITIVE_INFINITY;
+        }
+        int[] at = road.waypoint(road.index(z, col, row));
+        return Math.hypot(at[0] - col, at[1] - row);
     }
 
     /** Walkable tile just before a shut gate, on its guard's side. */

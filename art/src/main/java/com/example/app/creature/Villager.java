@@ -36,6 +36,7 @@ public final class Villager {
             case "trainer" -> v.trainer();
             case "smith" -> v.smith();
             case "keeper" -> v.keeper();
+            case "stranger" -> v.stranger();
             default -> throw new IllegalArgumentException("no picture of " + who);
         }
         return v.p.image();
@@ -186,6 +187,31 @@ public final class Villager {
         }
         arm(0.395, h, 0.058, skin, Skin.of(0x5A3A24));
         p.part(oval(0.390, 0.470 - rise, 0.066, 0.056), shirt.lift(1));
+    }
+
+    /** A long dark cloak, its hood over a face one hardly sees, a lamp whose light is not a fire's. */
+    private void stranger() {
+        Skin cloak = Skin.of(0x3C3050).grain(Grain.CLOTH), skin = Skin.of(0x8E7A80), dark = Skin.of(0x1C1626);
+        p.part(blob(0.42, 0.90, 0.53, 0.90, 0.56, 0.965, 0.40, 0.965), Skin.of(BOOT));
+        p.part(blob(0.54, 0.90, 0.64, 0.90, 0.68, 0.965, 0.54, 0.965), Skin.of(BOOT).far());
+        arm(0.58, new double[]{0.640, 0.640 - rise}, 0.045, cloak.far(), skin.far());
+        p.fresh();
+        p.part(blob(0.370, 0.46 - rise, 0.45, 0.400 - rise, 0.60, 0.41 - rise, 0.645, 0.52, 0.655, 0.70, 0.700, 0.915, 0.60, 0.900, 0.51, 0.935, 0.40, 0.905, 0.290, 0.925, 0.325, 0.66), cloak);
+        p.mark(tube(0.560, 0.440 - rise, 0.6 / p.n, 0.545, 0.650, 0.6 / p.n, 0.575, 0.895, 0.6 / p.n), dark.tones());
+        p.mark(oval(0.560, 0.450 - rise, p.least(0.024, 0.8), p.least(0.024, 0.8)), Tones.of(0xB07CE8));
+        double y = 0.295 - rise;
+        face(0.550, y, 0.092, skin, 0x2A1838);
+        p.fresh();
+        // The hood: open in front, a point behind, its shadow over the brow
+        p.part(blob(0.360, 0.330 - rise, 0.400, 0.200 - rise, 0.500, 0.135 - rise, 0.610, 0.150 - rise, 0.655, 0.215 - rise, 0.610, 0.232 - rise, 0.545, 0.250 - rise, 0.520, 0.320 - rise, 0.555, 0.405 - rise, 0.480, 0.450 - rise,
+                0.390, 0.430 - rise), cloak.lift(1));
+        p.mark(tube(0.625, 0.228 - rise, 0.9 / p.n, 0.550, 0.250 - rise, 0.9 / p.n, 0.525, 0.325 - rise, 0.9 / p.n, 0.555, 0.400 - rise, 0.7 / p.n), dark.tones());
+        double[] h = hand(0.715, 0.560, 0.735, 0.440, 0.715, 0.600);
+        p.fresh();
+        p.part(tube(h[0], h[1], 0.010, h[0] + 0.030, h[1] + 0.060, 0.010), Skin.of(IRON).round(0.02));
+        p.part(blob(h[0], h[1] + 0.070, h[0] + 0.030, h[1] + 0.050, h[0] + 0.065, h[1] + 0.070, h[0] + 0.070, h[1] + 0.160, h[0] - 0.005, h[1] + 0.160), Skin.of(0xC9A0FF).round(0.04).lift(1));
+        p.glow(h[0] + 0.032, h[1] + 0.110, pose == Art.VILLAGER_UP ? 0.16 : 0.11, 0xB07CE8);
+        arm(0.425, h, 0.052, cloak.lift(1), skin);
     }
 
     /** A child under a wide straw hat, a satchel full of leaves, a carrot held out. */
