@@ -11,10 +11,10 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 
 ## Now
 
-- **This game is finished** (the user, 2026-12-25: "It will be the last push for the actual game, later it will become a RPG"). GitHub has 5.31.0 on `phone`, on `master` and on
-  `Incremental`, the branch that keeps the game as it is ("because the main purpose now is farming incrementally"). Ask before each push:
-  5.31.1 to 5.31.3, the fixes of the audit, wait for the user's word, for these three branches (and `rpg`, still at 5.31.0, if they agree).
-- **Next, an RPG, on the branch `rpg`**, which starts from 5.31.0: "but don't work on it now". The design is in [FEATURE-RPG.md](FEATURE-RPG.md): builds, quests, a
+- **This game is finished** (the user, 2026-12-25: "It will be the last push for the actual game, later it will become a RPG"). GitHub has 5.31.3 on `phone`, on `master` and on
+  `Incremental`, the branch that keeps the game as it is ("because the main purpose now is farming incrementally"). The user, pushing it: "this is the last version
+  of incremental" game "for now". Ask before each push.
+- **Next, an RPG, on the branch `rpg`**, which starts from 5.31.3: "but don't work on it now". The design is in [FEATURE-RPG.md](FEATURE-RPG.md): builds, quests, a
   story over two cycles, several players. Nothing is built: start none of it unasked. The user's rules are marked [user] there, the AI's ideas [idea].
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.
