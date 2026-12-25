@@ -112,6 +112,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M231 | v5.31.0 | The game tuned to the 24-hour curve again: the finished incremental game | Done |
 | M232 | v5.31.1 | Six bugs of the editors | Done |
 | M233 | v5.31.2 | The bugs of the rules, the rivals, the screens and the sound; 57 new rules in the tests | Done |
+| M234 | v5.31.3 | The documents corrected, the audit of 5.31.0 | Done |
+
+## M234 — v5.31.3: the documents corrected, the audit of 5.31.0
+
+- **About fifteen statements** of the documents and of the code's comments were wrong or too old: where rivals start, an hour of farming for a late boss's hero, Endless's score,
+  the jar's size, how long the check takes, the number of tests and rules, the Sand Wyrm's odds, what a rival keeps after its death.
+- **The commit hook** now also checks a commit of `src/main/resources/words.md` alone: the game reads it, and it passed as a document.
+- **The audit** of the incremental game is written in `AUDIT.md` (not in git): 15.0 out of 20 on average as found in 5.31.0, 15.8 once its bugs were fixed (15.1 at 5.13.0). The next is due at M244.
+- The RPG is set aside, as the user asked: nothing of it was touched.
+
+Checked: `gradlew check`; the hook tried on five kinds of commits; the pace, on 5.31.2's rules:
+
+- Far from the player, 6 whole games, 18 rivals: the dragon after 22.2 to 27.2 hours, 25.1 in the middle, as in 5.31.0 (23.9 to 28.1, 25.1).
+- Near the player, 3 whole games with seeds of 5.31.0: zones 1 to 8 last the same minutes (41, 65, 105, 125, 115, 135, 155 and 199 in the middle).
 
 ## M233 — v5.31.2: the bugs of the rules, the rivals, the screens and the sound
 

@@ -239,7 +239,7 @@ Heroes do not count. Rivals follow the same rules (`World.armyCap`).
 |---|---|
 | **Chance** | 50% a creature killed by your side, +5% a rank of Taming. Elites, mini bosses, bosses: always |
 | **Full army** | The new creature takes the place of the weakest one, only if it is stronger (an elite or a boss always does) |
-| **Splitters** | Their small copies keep 35% health and 60% damage |
+| **Splitters** | Their small copies keep 35% health and 60% damage, also after you walk away and back |
 | **Start of a run** | One creature a rank of Companions: the strongest zone 1 species of your level, or at a waystone the strongest of the zone before |
 | **Endless** | Starts with 3 creatures of the weakest species |
 
@@ -257,7 +257,7 @@ A hero is a permanent copy of a species that levels up with the kills of its spe
 - **Power** at level L, 20 at most: 1 + 0.4 x L: the same gain at every level, x9 at the last. Each level takes a few more kills than the one
   before; one kill never gives two levels.
 - **Time to level 20**, hunting nothing else, once your army beats that species with ease: often 20 to 60 minutes for a regular species, 2 hours and a
-  half for the slowest; an hour at most for a boss or mini boss, called back in its ring. An elite is not: 2 hours at its spot.
+  half for the slowest; about an hour for a boss or mini boss called back in its ring, more for the bosses of zones 6 to 10. An elite cannot be called: 2 hours at its spot.
 - **5** at most are deployed, outside the army's limit. In Adventure they change only within 4 tiles of a camp hut.
 - A fallen hero comes back after 30 s. War Cry, Rally and gear count for heroes too.
 
@@ -383,7 +383,7 @@ key is open for everyone.
 
 - **Live or on paper.** Within 24 tiles of you a rival is a real shaman (kept until 32), always with "full reality". Farther, its
   play is worked out: half a pack a minute at the grounds of its prey, and its fights against elites, mini bosses and bosses by the
-  simulator, as near you. An elite one of them beats is gone for the others too. So it keeps about the pace of
+  simulator, as near you. An elite one of them beats is gone for the others too, on the island as on paper. So it keeps about the pace of
   the live ones: the dragon after about 25.1 hours, against 24.3.
 - **What it does next**, first that applies: flee or drink; step back; stay away from a pack it would lose to; fight; help
   its ally; walk back to its own zone; camp; merchants; a gate it has the key of; boss; next zone; an elite or a mini boss; rest; hunt or roam.
@@ -432,12 +432,13 @@ By personality:
 | Traitor | A shaman under 90% of its power or 40% health | Offers when under half your power; breaks it at 1.5 times yours |
 | Honorable | Challenges an equal or higher level with at least 70% of its power; you have 10 s before the fight, a rival 3; it waits where you met, and gives up if you are 30 tiles away by then. It never runs from that fight, even alone and badly hurt | Offers now and then; refuses Traitors; never breaks a truce |
 | Vengeful | Whoever hit it, until one of them falls | Accepts 60% of the time, never with its enemy |
-| Mercenary | Its employer's enemies | For gold: 5 minutes; an enemy can pay 1.5 times to turn it |
+| Mercenary | Its employer's enemies: it leaves your side to go after the one you name, however far | For gold: 5 minutes; an enemy can pay 1.5 times to turn it |
 
 **Allies divide every kill** (`Allies`): while n allied shamans, you or rivals, are in the same zone, each gets 1/n of what a kill of one of
 them brings: experience, essence, gold, potions, and 1/n of a kill for its hero (kept as a part, shown as a whole number). The creature can
 only join one of them, drawn by lot: elites, mini bosses and bosses for sure, others at that one's chance. A gate's key is divided
-too. A hired Mercenary is an ally too. In two zones they share nothing.
+too. A boss or mini boss your ally beats is beaten for you as well, wherever you are in the zone, before any rival; it is then gone from the island,
+and an ally far from you leaves you the one that stands there. A hired Mercenary is an ally too. In two zones they share nothing.
 
 **And each keeps only a part of its power**, as long as they are in the same zone: 40% x (1 + their average power / the greatest), the same part
 for all of them, so the strongest stays the strongest. In a fight their side deals less and is hurt more by the same factor (that part to

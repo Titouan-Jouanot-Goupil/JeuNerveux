@@ -1,9 +1,10 @@
 #!/bin/sh
-# Refuses a commit that breaks a rule of the game, an editor or a limit of the code's quality: gradlew check, about 20 seconds.
+# Refuses a commit that breaks a rule of the game, an editor or a limit of the code's quality: gradlew check, about 30 seconds.
 # Turned on once per clone: git config core.hooksPath tools/hooks
-# It checks the files as they are on disk. A commit of documents alone is not checked.
+# It checks the files as they are on disk. A commit of documents alone is not checked, but for those the game reads (words.md, under src).
 
-git diff --cached --name-only | grep -qvE '\.(md|pdf)$' || exit 0
+changed=$(git diff --cached --name-only)
+if ! echo "$changed" | grep -q 'src/' && ! echo "$changed" | grep -qvE '\.(md|pdf)$'; then exit 0; fi
 
 # Java: JAVA_HOME, then the PATH, then the one IntelliJ brings
 if [ ! -x "$JAVA_HOME/bin/java" ] && [ ! -x "$JAVA_HOME/bin/java.exe" ]; then

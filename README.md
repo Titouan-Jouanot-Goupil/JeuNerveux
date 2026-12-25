@@ -53,19 +53,19 @@ The first build downloads libGDX; the first Adventure builds the world (a few se
 
 ### Prod
 
-In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 20 MB, Java 21 or newer), built at the root:
+In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 MB, Java 21 or newer), built at the root:
 
 ```powershell
 .\gradlew.bat gameJar
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.2.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.3.jar
 ```
 
 ### Test
 
-The rules, the editors and the limits of the code's quality, about 10 seconds; GitHub runs them on each push:
+The rules, the editors and the limits of the code's quality, about 30 seconds; GitHub runs them on each push:
 
 ```powershell
 .\gradlew.bat check

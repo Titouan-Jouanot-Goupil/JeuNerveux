@@ -66,14 +66,14 @@ The first Adventure shows "Building the world": the island is built from `maps/w
 ### Prod
 
 In a new terminal, set `JAVA_HOME` first, as in Dev. The game as one runnable jar for Windows, Linux and macOS (libGDX and its
-natives inside, about 20 MB), built at the root of the repository and not kept in git:
+natives inside, about 25 MB), built at the root of the repository and not kept in git:
 
 ```powershell
 .\gradlew.bat gameJar
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.2.jar
+& "$env:JAVA_HOME\bin\java" -jar JeuNerveux-5.31.3.jar
 ```
 
 ### Launch options
@@ -91,6 +91,7 @@ table are for tests.
 | `-Djn.saves=<folder>` | Another saves folder: slots, explored maps, records, keys |
 | `-Djn.ui=`, `-Djn.balance=`, `-Djn.creatures=<file>` | Another `ui.properties`, `balance.properties`, `creatures.csv` |
 | `-Djn.maps=<folder>`, `-Djn.world=<file>` | The maps folder and world picture watched for live saves |
+| `-Djn.artClasses=<folder>` | The built `art` module that draws a species or tile again after a live save (the project's by default) |
 | `-Djn.play=adventure\|endless\|title\|map:<name>` | Opens that screen at once (debug mode; the editors' Play button) |
 
 **Cheats and shortcuts**
@@ -236,7 +237,7 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 - **Spirit Essence** comes from every kill, level and victory, and is kept whatever happens to the run.
 - **Cycles:** beating the Ember Dragon wins the cycle, and the run goes on. When it ends, the next cycle starts: enemies +50%,
   rewards +25%, bosses, side gates and waystones reset, rivals start again at level 1.
-- **Endless:** 3 meadow creatures, both abilities, no camp. A wave every 35 s, or 4 s after a clear; score = kills x 10 + waves x 100
+- **Endless:** 3 meadow creatures, both abilities, no camp. A wave every 35 s, or 4 s after a clear; score = kills x 10 + (waves - 1) x 100
   + bosses x 500.
 - **Fog of war** (Adventure, per save): clear within 18 tiles of where the shaman has been; darkened within 54, and over a
   whole zone once its boss is beaten; black beyond. The maps mark the interest points of every zone entered (gates, elites, mini bosses,
@@ -281,8 +282,8 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 
 ### Rival shamans (Adventure)
 
-Up to five rivals share a save, one a personality, chosen when it is made (`game/bots`). They start at level 1 and hunt, tame, buy,
-fight bosses and travel by the player's rules. How they fight, choose and ally is in
+Up to five rivals share a save, one a personality, chosen when it is made (`game/bots`). They start at level 1, or one time in two (never a Traitor)
+in a later zone with its gear, and hunt, tame, buy, fight bosses and travel by the player's rules. How they fight, choose and ally is in
 [MECHANICS.md](MECHANICS.md#rival-shamans); what was tried and measured on the way in [FEATURE-LIVE-BOTS.md](FEATURE-LIVE-BOTS.md).
 
 - **Live or on paper.** Near you (24 tiles, kept until 32) a rival is a real shaman with its army, driven by `BotBrain` every 0.4 s
@@ -300,6 +301,8 @@ fight bosses and travel by the player's rules. How they fight, choose and ally i
   minute. What a kill is worth (the creature tamed, the hero's next level, experience, essence, gold) is worked out there, less the creatures
   the fight costs and the time to catch others. 15 minutes without growing stronger, it hunts for its level.
 - **Sides:** you are team 0, the wild creatures team 1, the rivals teams 2 to 6. `Diplomacy` says who is hostile to whom.
+- **A guard falls** (`game/Guards`): whoever strikes last, the zone's beaten boss, the key, the lair and the rest until it is back are settled in one place.
+- **Saves:** `RivalSave` writes and reads what a rival keeps, and makes it anew from its start for a new cycle.
 - **Difficulty** (Easy, Normal, Hard, Abomination) is chosen with the save, kept in `bots.difficulty` through its cycles, and only changes how
   rivals treat you and each other (`Difficulty`, [MECHANICS.md](MECHANICS.md#rival-shamans)). Saves made before are Normal.
 - **Allies** in the same zone divide all a kill brings by their number, and each keeps only a part of its power (80% among equals, less the more
@@ -408,7 +411,7 @@ a `world.png` placed in `<user home>/.myapp/jeuNerveux/maps/` replaces it withou
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.2.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.3.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -554,7 +557,7 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 | World | Clock, season, bosses back now, open gates, fights between species, weak guards or phoenix, Wind Feathers, teleport (click, zone or lair) |
 | Overlays | Each one on or off: stats, simulated window, AI targets, leashes, hit boxes, tile grid, gate ids, unit labels, rivals' goals |
 | Autopilot | **play**: a bot plays your shaman as the rivals play theirs, until you stop it (`x64` in Cheats to watch it grow). The other modes are for the tests; screenshots go to `debug-out/shots` |
-| Tools | Runs `BalanceSim` and `SampleWorldImage` in a separate process; output in the panel and `debug-out/`. `tune` rewrites `creatures.csv` (about 25 minutes) |
+| Tools | Runs `BalanceSim` and, from the project only (not from the jar), `SampleWorldImage` in a separate process; output in the panel and `debug-out/`. `tune` rewrites `creatures.csv` (about 25 minutes) |
 | Log | The last 400 console lines |
 | Bots | Each rival's personality, level, zone, army, power and goal; go to it, bring it, level it up, fight, ally, kill |
 | Tune | Hand tuning of a species: health and damage in the wild, in the army and as a hero, attack speed, speed, reach, size, pack size. At once on the creatures alive; **Save** writes `tuning.csv` (the project's, or the user folder's from a jar) |
@@ -605,7 +608,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.2.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.3.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -613,7 +616,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.31.2.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp JeuNerveux-5.31.3.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -647,14 +650,14 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 
 ## Testing
 
-- **Tests** (`.\gradlew.bat check`, about 20 seconds): `:core:ruleTests` checks the rules in `core/src/test`, in a real adventure
+- **Tests** (`.\gradlew.bat check`, about 30 seconds): `:core:ruleTests` checks the rules in `core/src/test`, in a real adventure
   without a window (`HeadlessApp`), and `:editors:editorTests` the editors. `ReplayTest` plays two minutes twice with one seed:
   both games must be the same step for step. Their saves stay in `core/build/tests`, never yours, and the island is built again each time;
   your hand tuning (`tuning.csv`) does not count. A new test is a method with `@Check("the rule")` in a class named `...Test`; there is no
-  test library. The dice fall the same way at every run; `.\gradlew.bat check "-Djn.luck=7"` throws others, to see that no test holds by luck.
+  test library. Each test has dice of its own, the same at every run; `.\gradlew.bat check "-Djn.luck=7"` throws others, to see that no test holds by luck.
 - **Quality limits** (part of `check`; alone: `.\gradlew.bat quality`): see "Quality" below.
 - **Before each commit**, `tools/hooks/pre-commit` runs `check` and refuses the commit when it fails; a commit of documents alone is not
-  checked. Turn it on once per clone: `git config core.hooksPath tools/hooks`. It checks the files on disk, not only the staged ones.
+  checked (`words.md`, which the game reads, is no document). Turn it on once per clone: `git config core.hooksPath tools/hooks`. It checks the files on disk, not only the staged ones.
 - **GitHub** runs them and builds the jar on a clean Windows machine for each push and pull request
   (`.github/workflows/checks.yml`).
 - **Before and after a change** (`tools/bench`, Git Bash, `JAVA_HOME` set):
@@ -672,7 +675,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.31.2.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar JeuNerveux-5.31.3.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -768,7 +771,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/jeuNerveux/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.2.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp JeuNerveux-5.31.3.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality
@@ -789,9 +792,9 @@ limits that better code allows; it never raises one.
 **The audit.** Numbers cannot judge everything, so `check` prints AUDIT DUE ten milestones after the last one (`audited-milestone` in the
 limits file). Then ask the user, and:
 
-1. Give a note out of 20 to the same ten aspects. At 5.13.0 (5.4.30): architecture 15 (15), code noodles 15 (14), readability 14 (15),
-   duplication and dead code 16 (17), bugs 13 (15), robustness 15 (16), tests 13 (14), performance 18 (18), build and repository 16 (16),
-   documentation 16 (15).
+1. Give a note out of 20 to the same ten aspects. At 5.31.3 (5.13.0): architecture 15 (15), code noodles 15 (15), readability 14 (14),
+   duplication and dead code 16 (16), bugs 16 (13), robustness 16 (15), tests 16 (13), performance 18 (18), build and repository 16 (16),
+   documentation 16 (16).
 2. Measure before judging (`quality`, `tools/bench`), and have the changes since the last audit read by a reviewer who did not write them.
 3. Say why each note moved, and check each serious finding by running the game or a test. Fix nothing before the user has read it.
 4. Tighten the limits and write the new `audited-milestone`.

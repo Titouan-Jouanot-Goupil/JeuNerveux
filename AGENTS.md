@@ -12,7 +12,7 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 
 ## Keep the code clean
 
-`gradlew check` (about 20 seconds) runs the tests and holds the code to `tools/quality-limits.properties`.
+`gradlew check` (about 30 seconds) runs the tests and holds the code to `tools/quality-limits.properties`.
 
 - **A check fails: mend the code.** Never raise a limit, remove a test or skip the hook (`--no-verify`). Only the user may allow it.
 - The numbers got better: run `gradlew tightenLimits` and commit the file with your change.
@@ -34,7 +34,7 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 
 ## Ask the user first
 
-- Before each push, naming the versions, and before merging into `master`. The game as it is now is finished (5.31.0, kept on the branch `Incremental`); the RPG it
+- Before each push, naming the versions, and before merging into `master`. The game as it is now is finished (5.31, kept on the branch `Incremental`); the RPG it
   becomes goes on the branch `rpg`, once the user asks for it.
 - Before installing or downloading anything, and before deciding anything new.
 

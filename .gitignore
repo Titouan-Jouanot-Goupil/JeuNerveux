@@ -51,7 +51,7 @@ HANDOFF.md
 # Personal business rules (tests métiers), not shared
 TESTS_METIERS.md
 
-# The game's jar (5.4.0: the libGDX game, about 20 MB), built at the root by gradlew gameJar; not kept in git (the user:
+# The game's jar (5.4.0: the libGDX game, about 25 MB), built at the root by gradlew gameJar; not kept in git (the user:
 # "Jar outside git"). JeuNerveux-1.0.0-b.jar, tracked before, stays tracked.
 /JeuNerveux-*.jar
 
