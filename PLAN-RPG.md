@@ -266,7 +266,7 @@ How it works, all [idea]:
 - Learnt at the first victory only. The boss comes back 5 minutes later as today, so a rival who beats it first takes nothing from you: you learn when you beat it.
 - A boss beaten together teaches all who fought, as they share its key today.
 - Each boss has a lesson for every class, so that changing gear never means beating the old bosses again.
-- Kept after a death.
+- Kept after a death [idea], and in a new cycle [user]: see "The legacy", step 7.
 - Rivals learn the same way: one who has beaten no boss has no power, and what a rival can do says how far they are.
 - The first boss is always beaten without a power, so the Rat King must stay possible for both classes with their gear and army alone.
 
@@ -298,7 +298,7 @@ How the class follows from it, all [idea]:
 - A Hunter's training is kept when another staff is taken, and counts again with a bow staff.
 - Rivals buy the gear of the class that suits their personality, so their class can be seen on them.
 
-To settle before it is built: are powers kept when a new cycle starts, or learnt again? Does a boss your ally beats while you are far away teach you too? Is the class in the staff alone, or in the two pieces together? Are the pieces you no longer wear kept, with their levels, so that changing back
+To settle before it is built: does a boss your ally beats while you are far away teach you too? Is the class in the staff alone, or in the two pieces together? Are the pieces you no longer wear kept, with their levels, so that changing back
 costs nothing? Does each class need armor in all ten zones at once, or zones 1 and 2 first?
 
 ### The builds
@@ -359,6 +359,40 @@ other); for each personality, the better world it hopes for (see "The name, and 
   players destroyed.
 - The ruins tell who did it [idea]: the Cult of the Shadow, or the Dark Cult. In the second case the new shaman slowly learns what the player already knows: it
   was them.
+
+### The legacy
+
+[user, 2026-12-25] "In a new cycle you have still your powers because every corrupted specie is srronger. Its like a legacy from the old player. You keep the gear too and every thing has a
+corrupted version (power, gear, ... ) that are stronger. The level is reset because your a new player without expérience, you only have a legacy." It fits the story above: the old
+shaman died long ago, and you find what they left.
+
+| In a new cycle | |
+|---|---|
+| Kept, as the legacy | Powers and gear [user]. So the class too, since the gear makes it |
+| Starts again | The level, at 1 [user]. As today: the army, the keys, the gates, the waystones, the bosses, the rivals |
+| New, and stronger | A corrupted version of each species, power and piece of gear [user] |
+| To settle | Camp upgrades, heroes, essence and gold: all kept today. Are they part of the legacy? |
+
+- **You start with what the first cycle ended on**: two powers at once, combined. The first cycle teaches how to play the class, the second begins there.
+- **How much stronger the corrupted species must be** [idea]: enough that the old zone 10 gear is worth good gear of the first corrupted zone, not more. The corrupted zone 1 then comes after
+  the old zone 10, as one more step of the same ladder, and a level 1 shaman's health must follow.
+- **Why it matters, measured in 6.0.0** (2026-12-25): a new cycle keeps the gear already, but only makes enemies 50% stronger. A level 1 shaman alone, with the zone 10 staff at level 0,
+  beats the Rat King, the Bog Hydra, the Wolf Alpha and the Crystal Queen of the second cycle with one hit each, 5 times out of 5. Of the bosses tried, the Magma Titan is the first to win. JeuNerveux has
+  the same rule.
+- **Corrupted powers are learnt from the corrupted bosses** [idea], as the first ones from the first bosses. For example, all [idea]:
+
+| Power | Its corrupted version |
+|---|---|
+| Piercing | The arrow gets stronger with each foe it goes through |
+| Homing | An arrow that kills turns toward another foe |
+| Taunt | The foes drawn to your line also strike each other |
+| Thorns | What is given back also reaches the foes beside |
+
+- **Corrupted gear** [idea] is found in the corrupted zones and holds two powers from the first piece on, so that taking a better one never costs you a power.
+- The rivals start again without a legacy, as decided: the cult forgot its past power. The player is then ahead at the start: to be measured, so that the race stays a race.
+
+### The world
+
 - The cult of the light, the corrupted zones and species, the dark phoenix, the ritual, the pure dragon, the light that comes back zone by zone.
 - The largest part by far is the look of ten corrupted zones. First version [idea]: the same drawings in other colours, a handful of new species.
 
