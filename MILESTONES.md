@@ -120,6 +120,23 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M239 | v6.2.0 | A village: four people to talk to | Done |
 | M240 | v6.3.0 | A journal and the first five quests | Done |
 | M241 | v6.4.0 | The stranger: tracks, an offer, a price | Done |
+| M242 | v6.4.1 | The whole base measured | Done |
+
+## M242 — v6.4.1: the whole base measured
+
+Step 1 of PLAN-RPG.md, whole, played by F12's bot up to the Alpha Fox (`player.sh`, Normal, 8 games a class, seeds 1 to 8; the bot does no quest):
+
+| | Rat King, minutes | Alpha Fox, minutes | Sooner than without a class | Deaths a game |
+|---|---|---|---|---|
+| No class (12 games, 6.0.0) | 44 | 116 (92 to 139) | | 3.3 |
+| Warrior | 42 | 100 (80 to 131) | 14% | 1.3 |
+| Hunter | 39 | 91 (78 to 106) | 21% | 3.0 |
+
+- **The two classes are within 9% of each other**, no game blocked, no error. The Hunter is over the 15% the plan allows against no class. Left as it is: nobody is asked to play without a class, and a player also spends
+  time on quests, which the bot does not. For the user to judge.
+- The quest of Abomination was called "Not a word", while the rival who attacks may greet you: now "An ambush".
+
+**Checks:** 307 rule tests; the ambush looked at in pictures. **Not tested:** by hand.
 
 ## M241 — v6.4.0: the stranger
 

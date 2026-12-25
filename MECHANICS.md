@@ -284,7 +284,7 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 | Button | Keeper, from the second talk | Find the rabbit, about 24 tiles from the village, and walk it home | A Taming Bell, 30 essence |
 | Boots in the mud | Elder, after Three friends and the Rat King | Follow the prints from the first gate, 80 to 105 tiles, to a fire off the road | Say nothing: 40 essence. Warn her: a level of staff or armor, 60 essence |
 | What the cult hopes | The stranger, by the fire; not on Abomination | An answer | Help: a level of the staff and of the armor, 250 gold. Refuse: 40 essence |
-| Not a word | Abomination only, instead of the offer | Beat the rival who waited for you, there or anywhere | A level of staff or armor, 250 gold, 60 essence |
+| An ambush | Abomination only, instead of the offer | Beat the rival who waited for you, there or anywhere | A level of staff or armor, 250 gold, 60 essence |
 
 - **Only Three nights can be lost:** to a rival, not an ally, who beats that elite more than 12 minutes of play after you accepted it (`quest.riddle.minutes`).
 - What an elite leaves is seen within 9 tiles of its altar. A win from before the quest does not count: the elite comes back after 5 minutes.

@@ -67,7 +67,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.4.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.4.1.jar
 ```
 
 ### Test

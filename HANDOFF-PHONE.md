@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.4.0, 2026-12-25)
+# Handoff: where The Dark Cult's Hope stands (after 6.4.1, 2026-12-25)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work

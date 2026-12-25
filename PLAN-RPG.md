@@ -243,6 +243,8 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 - The price comes 10 minutes of play later: every rival who is no ally gains a level, and the Smith asks a quarter more. Who tells Old Maren before then keeps the village's trust, and has no reward [idea].
 - The stranger is the rival farthest away, so that it is never seen at two places. It gives its name, not its look: under the hood all look alike.
 - On Abomination the rival nearest to your level waits there, since the strongest one would end the run each time [idea].
+- **Measured with F12's bot**, 8 games a class, up to the Alpha Fox: Warrior 100 minutes, Hunter 91, no class 116. Within 9% of each other; the Hunter is 21% sooner than without a class, over the 15% wanted. Left so until
+  the user has played.
 
 ### What is not in it
 
