@@ -57,6 +57,8 @@ TESTS_METIERS.md
 /TheDarkCultsHope-*.jar
 # The same as a program with its own Java, zipped to give away: gradlew gameExe
 /TheDarkCultsHope-*.zip
+# and as an installer: gradlew gameInstaller
+/TheDarkCultsHope-*.exe
 # The Android app, built at the root by gradlew -p android apk; and where this computer keeps Google's tools
 /TheDarkCultsHope-*.apk
 /android/local.properties

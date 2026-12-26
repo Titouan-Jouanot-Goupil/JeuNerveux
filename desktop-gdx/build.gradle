@@ -128,6 +128,45 @@ tasks.register('gameExe', Zip) {
     }
 }
 
+// The game as an installer for Windows, one file at the root: gradlew gameInstaller. A player who opens the .exe inside the zip gets that file
+// alone, without the others it needs; an installer leaves nothing to unpack. For the player alone, so that Windows asks for no administrator.
+// jpackage makes it with WiX 3 (candle.exe, light.exe).
+def wix = {
+    def folders = (System.getenv('PATH') ?: '').split(File.pathSeparator).collect { new File(it) }
+    folders += (new File(System.getProperty('user.home'), 'WiX').listFiles() ?: []).toList()
+    folders += (new File(System.getenv('ProgramFiles(x86)') ?: '.').listFiles() ?: []).findAll { it.name.startsWith('WiX Toolset v3') }.collect { new File(it, 'bin') }
+    def folder = folders.find { new File(it, 'candle.exe').exists() && new File(it, 'light.exe').exists() }
+    if (folder == null) {
+        throw new GradleException("No WiX 3 found: unpack wix314-binaries.zip of https://github.com/wixtoolset/wix3/releases into " +
+                new File(System.getProperty('user.home'), 'WiX/3.14.1'))
+    }
+    return folder
+}
+tasks.register('gameInstaller', Exec) {
+    description = 'Builds the game as an installer for Windows, one file at the root (after gameExe).'
+    group = 'build'
+    dependsOn 'gameExe'
+    def output = rootProject.layout.buildDirectory.dir('installer').get().asFile
+    def setup = rootProject.file("TheDarkCultsHope-${rootProject.version}-setup.exe")
+    doFirst {
+        if (!windows) {
+            throw new GradleException('The installer is for Windows, and only Windows can make it')
+        }
+        delete output
+        def path = environment.keySet().find { it.equalsIgnoreCase('PATH') }
+        environment path, "${wix()}${File.pathSeparator}${environment[path]}"
+        // The number after win-upgrade-uuid stays the same for ever: by it a newer version finds the older one and takes its place
+        commandLine packer(), '--type', 'exe', '--app-image', new File(exeFolder.get().asFile, 'TheDarkCultsHope'), '--dest', output,
+                '--name', 'TheDarkCultsHope', '--app-version', rootProject.version, '--vendor', "The Dark Cult's Hope", '--icon', file('icon.ico'),
+                '--win-per-user-install', '--win-dir-chooser', '--win-shortcut', '--win-menu', '--win-menu-group', "The Dark Cult's Hope",
+                '--win-upgrade-uuid', '9b1f3c1e-6d2a-4c57-9f0e-2f6f0c1f7a51'
+    }
+    doLast {
+        java.nio.file.Files.move(output.listFiles()[0].toPath(), setup.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        logger.lifecycle("The installer: ${setup}")
+    }
+}
+
 // Forward -Djn.* options to the game: gradlew run -Djn.seed=1
 run {
     // In the project folder, not desktop-gdx (5.4.19): the Tune tab's Save, the debug panel's tools (BalanceSim writes

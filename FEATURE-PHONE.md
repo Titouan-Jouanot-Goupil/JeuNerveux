@@ -315,7 +315,7 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 ## Untested ideas
 - The jar on Linux and macOS (no machine here): Linux needs OpenGL drivers; macOS starts through `useGlfwAsync()` or
   with `java -XstartOnFirstThread -jar`.
-- A Java runtime bundled per system so players need no Java: done for Windows in 6.7.1 (`gradlew gameExe`, jpackage; the user: "add it"), with an icon and a zip in 6.7.2. Not signed: a certificate costs money. Linux and macOS: the same
-  command, never tried. A smaller folder (jlink with only the modules the game needs) or an installer: not tried.
+- A Java runtime bundled per system so players need no Java: done for Windows in 6.7.1 (`gradlew gameExe`, jpackage; the user: "add it"), with an icon and a zip in 6.7.2, an installer in 6.7.3 (`gradlew gameInstaller`, WiX 3). Not signed: a certificate costs money. Linux and macOS: the same
+  command, never tried. A smaller folder (jlink with only the modules the game needs): not tried.
 - Bake every generated sprite into a texture atlas on desktop (build time) so phones need no AWT at all: done in 5.2.4.
 - libGDX web build (TeaVM) as a demo target.

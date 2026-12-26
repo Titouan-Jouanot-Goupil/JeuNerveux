@@ -67,18 +67,24 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.2.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.3.jar
 ```
 
-Or as a program for Windows that needs no Java: `build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, and `TheDarkCultsHope-6.7.2-windows.zip` at the root (about 80 MB) to give away:
+Or as a program for Windows that needs no Java: `build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, and `TheDarkCultsHope-<version>-windows.zip` at the root (about 80 MB), to unpack before playing:
 
 ```powershell
 .\gradlew.bat gameExe
 ```
 
+Or as an installer, one file to give to players, `TheDarkCultsHope-<version>-setup.exe` at the root. It needs WiX 3 ([README-LARGE.md](README-LARGE.md), "Prod"):
+
+```powershell
+.\gradlew.bat gameInstaller
+```
+
 ### Android phone
 
-Builds `TheDarkCultsHope-6.7.1.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
+Builds `TheDarkCultsHope-6.7.3.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
 [README-LARGE.md](README-LARGE.md), "Android".
 
 ```powershell

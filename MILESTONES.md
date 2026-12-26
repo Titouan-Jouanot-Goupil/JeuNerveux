@@ -127,6 +127,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M246 | v6.7.0 | The village lives: gravel roads, guards with swords on their rounds, the wild at its gates; the user's own screen rules in the game | Done |
 | M247 | v6.7.1 | `gradlew gameExe`: the game as a Windows program with its own Java | Done |
 | M248 | v6.7.2 | An icon for the .exe and the window; `gameExe` zips the game to give away | Done |
+| M249 | v6.7.3 | `gradlew gameInstaller`: the game as an installer for Windows, one file | Done |
+
+## M249 — v6.7.3: an installer
+
+The user tried the zip on a PC without Java and got "Error opening ... TheDarkCultsHope.cfg": they had opened the .exe inside the zip, and Windows then takes out that file alone. Other players would do the same. Asked, the user chose an
+installer and agreed to the download of WiX ("Yes, download it").
+
+- `gradlew gameInstaller` makes `TheDarkCultsHope-<version>-setup.exe` at the root: one file, for the player alone, without an administrator, with a shortcut on the desktop and in the Start menu. A newer version takes the place of the older.
+- WiX 3.14.1 comes from its GitHub page; its fingerprint is the one the Scoop package list gives. Without WiX the command says where to get it. `gameExe` needs none of this.
+
+**Checks:** the installer opened without installing it: its two shortcuts, its folder, no administrator asked, 354 files, the same as those of `build/exe`. The game unpacked from it, started in a hidden window with nothing but Windows' own folders in reach, played,
+saved and closed by itself.
+**Not tested:** a real installation, its windows, a removal, an update over an older version; a PC without Java.
 
 ## M248 — v6.7.2: an icon, and a zip to give away
 
