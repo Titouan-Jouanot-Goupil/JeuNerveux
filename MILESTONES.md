@@ -136,6 +136,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M255 | v6.8.5 | Fix: a build no longer stops the game that is being played | Done |
 | M256 | v6.8.6 | On the phone, the shaman walks at any angle | Done |
 | M257 | v6.8.7 | Slanted paths as calm on every side as on the calmest | Done |
+| M258 | v6.8.8 | Slanted paths wave as much as the horizontal ones | Done |
+
+## M258 — v6.8.8: slanted paths wave like the horizontal ones
+
+The user, with a picture of 6.8.7 on their phone: "The différence between horizontal and diagonal is visible, i want the diagonal to be as wobbly as the horizontal path".
+
+- Dots astray for the length of the edge: a horizontal one 2.1, a slanted one 1.1 in 6.8.7 (too straight), 5.0 on its worst corner in 6.8.6 (too wavy). Now 1.7.
+- A slanted edge no longer takes the line of a slanted corner, but the horizontal one's own, laid along the slant: the same bumps (`TilePictures.alongEdge`).
+- A bump is shorter on a slant (34 dots for 48). As high as on the horizontal it looked rougher, as steep it looked flatter: three heights drawn side by side, the middle one kept.
+
+Checked: the rule of `PathEdgesTest` now holds the slanted edges to the straight ones, within a quarter; the drawings of 6.8.6 and 6.8.7 both fail it. The whole suite, 360; pictures of the real game in a hidden window at three roads that go straight and slant on one screen
+(zone 1, zone 2, the desert), before and after; six seeded games the same step for step: only the look changes.
+**Not tested:** on a real phone.
 
 ## M257 — v6.8.7: calm slanted paths
 

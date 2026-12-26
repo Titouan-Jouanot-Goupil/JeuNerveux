@@ -94,17 +94,19 @@ final class PathEdgesTest {
         }
     }
 
-    @Check("a slanted path waves as little on every side as on its calmest one, on the ground that covers it and on the one it covers; it meets the straight ones")
+    @Check("a slanted path waves as much as a straight one, the same on every side, on the ground that covers it and on the one it covers; it meets the straight ones")
     void slanted() {
         TilePictures all = new TilePictures(SIDE, pictures::put, new StringBuilder());
         for (String[] pair : new String[][]{{"grass", "road"}, {"moss", "road"}, {"swamp_mud", "road"}, {"snow", "road"}, {"grass", "gravel"}, {"road", "ice_floor"}}) {
             int over = tile(pair[0]), under = tile(pair[1]);
             all.bake(over);
+            double straight = strays(over, under, ABOVE) / (double) SIDE;
             for (List<Integer> corners : List.of(ONE, ALL_BUT_ONE)) {
-                int calm = straysSlanted(over, under, corners.getFirst()), usual = corners.stream().mapToInt(c -> straysSlanted(over, TileDress.ANY, c)).min().orElseThrow();
-                isTrue(pair[0] + " on " + pair[1] + ": " + calm + " dots astray, elsewhere " + usual + " at best", calm <= usual);
+                int first = straysSlanted(over, under, corners.getFirst());
+                double slanted = first / (SIDE / Math.sqrt(2));
+                isTrue(pair[0] + " on " + pair[1] + ", dots astray for its length: " + slanted + ", straight " + straight, Math.abs(slanted / straight - 1) < 0.25);
                 for (int around : corners) {
-                    same(pair[0] + " on " + pair[1] + ", corner " + around, calm, straysSlanted(over, under, around));
+                    same(pair[0] + " on " + pair[1] + ", corner " + around, first, straysSlanted(over, under, around));
                     crossesAmid(edge(over, under, around), pair[0] + " on " + pair[1] + ", corner " + around);
                 }
             }
