@@ -16,6 +16,9 @@ import java.nio.file.Path;
  * with -Djn.autopilot.
  */
 public final class GdxMain {
+    /** The window's icon at the sizes of a title bar and a taskbar, drawn by tools.AppIcon. */
+    static final String[] ICONS = {"icon/16.png", "icon/32.png", "icon/48.png", "icon/128.png"};
+
     private GdxMain() {
     }
 
@@ -32,6 +35,7 @@ public final class GdxMain {
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle(GameVersion.NAME);
+        config.setWindowIcon(ICONS);
         config.setWindowedMode(GdxView.WIDTH, GdxView.HEIGHT);
         config.setResizable(false);
         config.useVsync(false);

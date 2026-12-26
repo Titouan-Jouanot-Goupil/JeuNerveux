@@ -389,17 +389,21 @@ final class QuestTest {
     void rabbitFalls() {
         accept("button");
         double x = quests.pet.x(), y = quests.pet.y();
-        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
+        double much = 1e18;       // a wolf of zone 5 bites for 1e12
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = much;
         w.player.dmg = 0;
         w.player.setPosition(x + w.ts, y);
         app.steps(2);
         double full = rabbit().hp;
         WildPack wolves = w.spawnPack(AnimalType.WOLF, x, y, 5, 12);
-        isTrue("they go for whoever they see", AnimalType.WOLF.aggressive);
+        w.time += World.HUNGER_SECONDS;       // hungry, they go for anybody, even for a shaman this strong
+        double least = much;
         for (int i = 0; i < 300; i++) {
             app.steps(1);
             near("in peace", full, rabbit().hp, 1e-6);
+            least = Math.min(least, w.player.hp);
         }
+        isTrue("while the wolves bite the shaman beside it", least < much);
         w.removePack(wolves);
         w.player.dmg = 1e9;
         app.press(Keys.VK_K);

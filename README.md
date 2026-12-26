@@ -67,10 +67,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.2.jar
 ```
 
-Or as a program for Windows that needs no Java (`build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, about 175 MB; keep the whole folder together):
+Or as a program for Windows that needs no Java: `build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, and `TheDarkCultsHope-6.7.2-windows.zip` at the root (about 80 MB) to give away:
 
 ```powershell
 .\gradlew.bat gameExe

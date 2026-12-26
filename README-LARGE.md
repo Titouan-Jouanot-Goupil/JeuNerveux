@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.2.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -85,11 +85,13 @@ The same jar as a program with its own Java, for players who have none:
 .\gradlew.bat gameExe
 ```
 
-It makes the folder `build/exe/TheDarkCultsHope` (about 175 MB) with `TheDarkCultsHope.exe`, `app` (the jar) and `runtime` (Java). The .exe needs the two others beside it: to
-move the game or give it away, copy or zip the whole folder. Building again replaces it. The saves are the usual ones, in the user's home.
+It makes the folder `build/exe/TheDarkCultsHope` (about 175 MB) with `TheDarkCultsHope.exe`, `app` (the jar) and `runtime` (Java), and the same folder zipped at the root,
+`TheDarkCultsHope-6.7.2-windows.zip` (about 80 MB, not kept in git): the file to give to players, who unzip it and start the .exe. The .exe needs the two others beside it.
+Building again replaces both. The saves are the usual ones, in the user's home.
 
 - The packing tool, `jpackage`, comes with a full JDK 21 and not with IntelliJ's own Java. `gameExe` looks at the Java that runs Gradle, at `JAVA_HOME`, then in `.jdks` in
   the user's home, where IntelliJ puts the JDKs it downloads. `JAVA_HOME` can stay as it is.
+- The game takes along the files of the folder it is built in: a `tuning.csv` or a changed `ui.properties` goes to the players too.
 - It builds for the system it runs on: an .exe only on Windows. The .exe is not signed, so Windows may warn about an unknown publisher on another computer.
 
 ### Recording the game with Outplayed
@@ -511,7 +513,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.2.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -538,7 +540,7 @@ Gradle modules:
 - The root: the game's data (`src/main/resources`), the version (`build.gradle`), `checkCore`.
 
 `gameJar` builds `TheDarkCultsHope-<version>.jar` at the root. A jar whose classes of ours name Swing, AWT, ImageIO or Java Sound is
-deleted and the build fails. `gameExe` packs that jar with a Java runtime into `build/exe`.
+deleted and the build fails. `gameExe` packs that jar with a Java runtime into `build/exe` (`packGame`) and zips it at the root.
 
 
 ### Rendering and performance
@@ -709,7 +711,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.2.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -717,7 +719,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.7.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.7.2.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -744,7 +746,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 | `tools.CreatureLooks <folder> [ids]` | The creatures as drawn by code, as sheets the creature designer opens |
 | `tools.Feet [ids]` | How each species steps at a walk and at a run: rounds a second, stride, how far a foot's landmark strays from its spot |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws a 10-zone world picture |
-| `tools.AppIcon <out.png>` | The phone app's icon, from the shaman |
+| `tools.AppIcon <phone's icon.png> <desktop-gdx>` | The icons, from the shaman: the phone app's, the .exe's (`icon.ico`) and the window's (`icon/*.png`) |
 | `tools.TileGenerator <tiles dir>` | Draws the tiles' files again; to run after a change in the package `scenery` |
 | `tools.MapGenerator <maps dir>`, `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Makes the Endless arena; draws a classic map to a picture |
 
@@ -777,7 +779,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.7.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.7.2.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -873,7 +875,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.2.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

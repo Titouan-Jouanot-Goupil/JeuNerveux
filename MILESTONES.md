@@ -126,6 +126,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M245 | v6.6.1 | The phone app no longer closes by itself, no lines between tiles, a talk goes on with a tap | Done |
 | M246 | v6.7.0 | The village lives: gravel roads, guards with swords on their rounds, the wild at its gates; the user's own screen rules in the game | Done |
 | M247 | v6.7.1 | `gradlew gameExe`: the game as a Windows program with its own Java | Done |
+| M248 | v6.7.2 | An icon for the .exe and the window; `gameExe` zips the game to give away | Done |
+
+## M248 — v6.7.2: an icon, and a zip to give away
+
+The user: "Could this command be the way i share the final product as .exe ?", then "Add both" (an icon and a ready-to-send zip).
+
+- The shaman's head is the icon of the .exe and of the game's window, which had none. `tools.AppIcon` draws it at each size from 16 to 256 pixels, on the green of the phone app's icon, which stays as it was.
+- `gradlew gameExe` also makes `TheDarkCultsHope-<version>-windows.zip` at the root, about 80 MB, ignored by git.
+- The test of the lost rabbit failed about once in 140 runs, and stopped this commit once: its wolves could kill its shaman, who then brought no rabbit down. Its shaman now stands any bite, and its wolves are hungry, so that they always bite.
+  A test only; the game had no fault.
+
+**Checks:** the zip unpacked in a folder with spaces and an accent in its name holds the files of `build/exe`; the .exe started from there, in a hidden window and with saves of its own, played, saved and closed by itself. Windows gives the shaman's head
+as the .exe's icon; the window has its small and its large icon, none without the change. The rabbit's test: 420 dice, 0 failed (3 before), and a planted fault seen. 12 seconds to build again, about a minute after a change of the drawing code.
+**Not tested:** another computer; Linux and macOS, where the program keeps Java's icon.
 
 ## M247 — v6.7.1: the game as an .exe
 

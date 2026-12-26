@@ -55,6 +55,8 @@ TESTS_METIERS.md
 # "Jar outside git"). JeuNerveux-1.0.0-b.jar, tracked before, stays tracked.
 /JeuNerveux-*.jar
 /TheDarkCultsHope-*.jar
+# The same as a program with its own Java, zipped to give away: gradlew gameExe
+/TheDarkCultsHope-*.zip
 # The Android app, built at the root by gradlew -p android apk; and where this computer keeps Google's tools
 /TheDarkCultsHope-*.apk
 /android/local.properties
