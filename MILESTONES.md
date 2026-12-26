@@ -129,6 +129,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M248 | v6.7.2 | An icon for the .exe and the window; `gameExe` zips the game to give away | Done |
 | M249 | v6.7.3 | `gradlew gameInstaller`: the game as an installer for Windows, one file | Done |
 | M250 | v6.8.0 | The army rests at a guarded camp outside the village; the strongest creature walks in with its shaman | Done |
+| M251 | v6.8.1 | Straight paths wave less; the army finds its way back to its shaman on foot, along one path for all | Done |
+
+## M251 — v6.8.1: calm paths, an army that finds its way
+
+The user, with a picture of the gravel road to the camp: "Straight paths should be less wavy (reduce the amplitude for straight paths only if possible), in this picture the left side of the upward path is too wavy... the right side is fine";
+"the army should have a little a* algorithme to follow the shaman because sometimes it is stuck (behind trees or when they need to reach you after rest), calculate only one a* path for the furthest creature then every creature follow the same path when far
+from you. Stop teleportation if possible and if it isn't too laggy (maybe keep it for weak phone)".
+
+- **Paths** (`TilePictures`): beside a road or gravel, an edge that goes straight on takes the line of the side that waves least, turned to where it lies. An edge moved by 10 dots on the left and below, 8 above, 4 on the right; now 4 everywhere. Bends keep theirs,
+  and so do all other borders.
+- **The army's way** (`ArmyWay`, `SharedPath`): who can walk straight to its place does. For all the others one path is searched, for the farthest, and goes on a little to meet the others; those who fly have one of their own, since theirs crosses water. It is
+  searched again only when the shaman has moved on or somebody stands off it, twice a second at most. The walk round the village uses the same (the corners of the fence that `Fence` went by are gone).
+- **Nobody jumps to the shaman any more**, but who has no way at all to him, 20 tiles away or more, and who is left so far (80 tiles) that nothing moves there: it stayed there for good before. Rivals' creatures keep their jump.
+- Who is more than 8 tiles behind runs at 1.6 times the shaman's pace instead of 1.2. The largest heroes pass a gap one tile wide, and creatures do not push each other in one: both were stuck there.
+
+**Checks:** 5 new rule tests (`FollowTest`, `PathEdgesTest`), 355 in all; each seen failing with its rule taken out (8 planted faults and the old drawing). An army left 20 to 70 tiles behind, 24 places in each zone: all 240 arrive on foot, after 8 seconds in the
+middle, 20 at most; the five largest heroes too, 240 of 240. A shaman walking about in all ten zones with 30 creatures: 190 jumps in 6.7.3, which followed as 6.8.0 does, none now; outside zone 1, where some rest at the camp, nobody farther than 9 tiles, against 21. A step of the game costs as
+much as before (0.09 ms). Six games of three rivals beside a player without an army are the same as in 6.8.0 to the last step: the rivals and the wild have not changed. The real game in a hidden window: pictures of the road, and of the army coming round a ridge.
+**Known:** 6 Mice, the weakest army there is, left at the camp for 8 minutes, lose more than one to a Sparrow in 1 game of 48, as in 6.8.0.
+**Not tested:** playing it by hand; how it runs on a real phone, a weak one above all.
 
 ## M250 — v6.8.0: the army rests outside the village
 

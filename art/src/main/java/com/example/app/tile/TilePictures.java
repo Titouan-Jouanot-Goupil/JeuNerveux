@@ -11,8 +11,10 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -29,6 +31,12 @@ public final class TilePictures {
     /** The tiles of a border's picture that are the tile itself (the tile painter's own map). */
     private static final String MAP = "..#." + "###." + ".###" + ".#..";
     private static final double SHADE = 0.22;
+    /** What one walks along: beside these a border that goes straight on waves no more on one side than on the other. */
+    private static final Set<String> PATHS = Set.of("road", "gravel");
+
+    /** The corners where a border goes straight on: a bit for each quarter that is the tile itself. */
+    private static final int ABOVE = 3, LEFT = 5, RIGHT = 10, BELOW = 12;
+    private static final List<Integer> STRAIGHT = List.of(ABOVE, LEFT, RIGHT, BELOW);
 
     /** One look of a tile or of a border: its pictures in turn. */
     private record Strip(List<BufferedImage> frames, double speed, int share) {
@@ -71,13 +79,15 @@ public final class TilePictures {
             add.accept("m|" + id + "|" + f, middle(own.get(f)));
         }
         if (overAnother(height)) {
-            border("edge " + id + " " + TileDress.ANY, "e|" + id + "|" + TileDress.ANY, Painting.of("tiles/edges", name), own);
+            border("edge " + id + " " + TileDress.ANY, "e|" + id + "|" + TileDress.ANY, Painting.of("tiles/edges", name), own, false);
         }
         for (int other = 1; other < TileRegistry.ALL.length; other++) {
-            border("edge " + id + " " + other, "e|" + id + "|" + other,
-                    Painting.of("tiles/edges", name + "+" + TileRegistry.ALL[other].file()), own);
+            String beside = TileRegistry.ALL[other].file();
+            Painting painted = Painting.of("tiles/edges", name + "+" + beside);
+            boolean calm = painted == null && PATHS.contains(beside) && TileFile.GAME.height(beside) < height;
+            border("edge " + id + " " + other, "e|" + id + "|" + other, calm ? Painting.of("tiles/edges", name) : painted, own, calm);
         }
-        border("shore " + id, "s|" + id, Painting.of("tiles/shores", name), own);
+        border("shore " + id, "s|" + id, Painting.of("tiles/shores", name), own, false);
     }
 
     /** A tree or a rock nobody painted: the pictures {@link Groves} lays. A painted one stays in its square, as painted. */
@@ -186,8 +196,8 @@ public final class TilePictures {
         return out;
     }
 
-    /** The 14 corners of a border where the tile meets another, for each of its looks, its frames and those of the tile itself. */
-    private void border(String what, String key, Painting p, List<BufferedImage> own) {
+    /** The 14 corners of a border where the tile meets another, for each of its looks, its frames and those of the tile itself; calm: along a path. */
+    private void border(String what, String key, Painting p, List<BufferedImage> own, boolean calm) {
         if (p == null) {
             return;
         }
@@ -198,7 +208,7 @@ public final class TilePictures {
             for (int f = 0; f < looks.get(look).frames.size(); f++) {
                 for (int o = 0; o < owns; o++) {
                     for (int around = 1; around < 15; around++) {
-                        add.accept(key + "|" + look + "|" + f + "|" + o + "|" + around, corner(looks.get(look).frames.get(f), own.get(o), around));
+                        add.accept(key + "|" + look + "|" + f + "|" + o + "|" + around, corner(looks.get(look).frames.get(f), own.get(o), around, calm));
                     }
                 }
             }
@@ -215,20 +225,18 @@ public final class TilePictures {
         return false;
     }
 
-    /** One corner cut out of the border's picture, from the middle of a tile to the middle of the next. */
-    private BufferedImage corner(BufferedImage sheet, BufferedImage own, int around) {
-        int at = 0;
-        while (around(at % SIDE, at / SIDE) != around) {
-            at++;
-        }
+    /**
+     * One corner cut out of the border's picture, from the middle of a tile to the middle of the next. A calm one that goes straight on takes
+     * the line of the side that waves least: they all cross from tile to tile at the same place.
+     */
+    private BufferedImage corner(BufferedImage sheet, BufferedImage own, int around, boolean calm) {
         int fine = 2 * size;
-        double k = sheet.getWidth() / (double) (SIDE * fine);
+        int line = calm && STRAIGHT.contains(around) ? STRAIGHT.stream().min(Comparator.comparingInt(side -> waves(sheet, side))).orElseThrow() : around;
         BufferedImage out = new BufferedImage(fine, fine, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < fine; y++) {
             for (int x = 0; x < fine; x++) {
-                int sx = (int) ((x + at % SIDE * fine + size + 0.5) * k) % sheet.getWidth();
-                int sy = (int) ((y + at / SIDE * fine + size + 0.5) * k) % sheet.getHeight();
-                int argb = sheet.getRGB(sx, sy);
+                int[] at = line == around ? new int[]{x, y} : fromGround(line, fromGround(around, new int[]{x, y}, fine), fine);
+                int argb = square(sheet, line, at[0], at[1]);
                 if (argb == OWN || argb == OWN_DARKER || argb == OWN_LIGHTER) {
                     int o = own.getRGB((x / 2 + size / 2) % size, (y / 2 + size / 2) % size);
                     argb = argb == OWN ? o : argb == OWN_DARKER ? mix(o, 0, SHADE) : mix(o, 255, SHADE);
@@ -237,6 +245,36 @@ public final class TilePictures {
             }
         }
         return Painting.sized(out, size);
+    }
+
+    /**
+     * How far from the ground's own side of a straight corner, and how far along it; and from these two back to a place of it. Opposite sides are
+     * each other turned half round, so that a path keeps its width.
+     */
+    private static int[] fromGround(int around, int[] at, int fine) {
+        int[] turned = around == LEFT || around == ABOVE ? at : new int[]{fine - 1 - at[0], fine - 1 - at[1]};
+        return around == LEFT || around == RIGHT ? turned : new int[]{turned[1], turned[0]};
+    }
+
+    /** What the border's picture has there, in the corner where the tile lies so; x and y in half dots. */
+    private int square(BufferedImage sheet, int around, int x, int y) {
+        int at = 0, fine = 2 * size;
+        while (around(at % SIDE, at / SIDE) != around) {
+            at++;
+        }
+        double k = sheet.getWidth() / (double) (SIDE * fine);
+        return sheet.getRGB((int) ((x + at % SIDE * fine + size + 0.5) * k) % sheet.getWidth(), (int) ((y + at / SIDE * fine + size + 0.5) * k) % sheet.getHeight());
+    }
+
+    /** How far a border strays from the straight line: how much of the corner is on the wrong side of it. */
+    private int waves(BufferedImage sheet, int around) {
+        int astray = 0;
+        for (int i = 0; i < 4 * size * size; i++) {
+            int x = i % (2 * size), y = i / (2 * size);
+            boolean there = (around >> (y / size * 2 + x / size) & 1) == 1;
+            astray += there == (square(sheet, around, x, y) >>> 24 == 0) ? 1 : 0;
+        }
+        return astray;
     }
 
     private static int mix(int argb, int to, double by) {

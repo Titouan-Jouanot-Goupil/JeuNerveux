@@ -14,6 +14,11 @@ tasks.named('compileJava') {
     options.compilerArgs += ['--limit-modules', 'java.base']
 }
 
+dependencies {
+    // The sprite code, for the test of its pictures: without its data, where the hand tuning would be
+    testImplementation files({ project(':art').sourceSets.main.output.classesDirs })
+}
+
 // The tests run in folders of their own under build/tests: never the player's saves or world. The hand tuning (tuning.csv) stays
 // out: the rules are the game's own, whatever the player tries.
 def testDir = layout.buildDirectory.dir('tests')

@@ -300,7 +300,7 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 - **One creature walks in with you**, the strongest of your heroes and your army together (health x attack, as everywhere). What it summons stays with it, and so do the creatures the Trainer lends.
 - Who waits is healed as at a camp hut, and fights nobody while one of the camp's two guards stands. These two walk about in the camp and run at any wild one within 2 tiles of it, up to 6 when it attacks. With both down the army defends itself.
   Measured with the weakest army, 6 Mice, 30 times 15 minutes: one or two attacks in 15 minutes, one Mouse lost in all, no guard down.
-- Out of a gate everybody joins you, round the fence, never through the village. Creatures "with you" for a quest are all of them, those at the camp too.
+- Out of a gate everybody joins you on foot, round the fence, never through the village ([how](#how-the-army-follows)). Creatures "with you" for a quest are all of them, those at the camp too.
 - **K** calls the whole army in; when the order ends it goes back, and guards who are still angry leave it alone there.
 - A run that goes on in the village, and the end of a fight of the Trainer's, find the army at its camp at once.
 - Rivals' armies follow their shaman anywhere.
@@ -362,6 +362,14 @@ Nothing but gear, and a Hunter's training, changes a tamed creature's strength. 
 or a tamed healer (every 2.4 s, 5% of the wounded one's health + half the healer's hit, 12% at most) do it.
 
 **War Cry** (ability 2, every 40 s): army and heroes +50% damage and +20% speed for 6 s.
+
+### How the army follows
+
+- Each creature and hero has its place around you and walks straight to it when it can (`ArmyWay`, looked at 4 times a second). Beside you, within 4 tiles, it need not reach the very place.
+- For all who cannot, one path is searched, from you to the farthest of them, and all take it (`SharedPath`): twice a second at most, only when you moved to another tile or somebody stands off it, up to 80 tiles around you all. Those who fly have a second one, over water.
+- Its pace: 0.9 times yours at least, 1.2 more than 1.5 tiles from its place, 1.6 more than 8 tiles from it.
+- However large, it passes where one tile is open. In such a place those on the path do not push each other.
+- Nobody jumps to you, but who has no way at all and is over 20 tiles away, and who is left more than 80 tiles behind, where nothing moves. Rivals' creatures have no path: they jump past 20 tiles.
 
 ## Heroes
 

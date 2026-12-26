@@ -32,10 +32,13 @@ public final class ArmyCamp {
     /** The one that goes in with the shaman. */
     private Unit companion;
     private boolean shamanIn, attacked, told;
+    /** How the others reach their places here. */
+    final ArmyWay ways;
 
     ArmyCamp(World w, Fence fence) {
         this.w = w;
         this.fence = fence;
+        ways = new ArmyWay(w);
         fire = Unit.villager(1, false, w.ts);
         double[] at = ground();
         fire.setPosition(at[0], at[1]);
@@ -109,6 +112,7 @@ public final class ArmyCamp {
         Unit p = w.player;
         shamanIn = p != null && !p.dead && !attacked && w.host.tileM.hasFence() && fence.isIn(p.x, p.y, was ? 1 : 0);
         companion = strongest();
+        ways.update(fire);
         if (shamanIn && !was && !told && own().anyMatch(this::waits)) {
             told = true;
             w.event("Your army rests at its camp, " + companion.type.displayName + " walks with you", Village.KIND);
@@ -170,13 +174,27 @@ public final class ArmyCamp {
         return shamanIn ? waits(u) : !attacked && !u.lent && w.host.tileM.hasFence();
     }
 
-    /** Where it goes first on its way there: round the village, unless it may go in; who is in there with the shaman keeps to his side of the fence. */
-    double[] way(Unit u, double toX, double toY) {
+    /** Where it stands instead of there: before the fence, unless it may go in; who is in there with the shaman keeps to his side of it. */
+    double[] place(Unit u, double x, double y) {
         if (keepsOut(u)) {
-            return fence.round(u.x, u.y, toX, toY);
+            return fence.outOf(x, y);
         }
-        boolean beyond = shamanIn && !fence.isIn(toX, toY, 0);
-        return beyond ? new double[]{2 * w.player.x - toX, 2 * w.player.y - toY} : new double[]{toX, toY};
+        boolean beyond = shamanIn && !fence.isIn(x, y, 0);
+        return beyond ? new double[]{2 * w.player.x - x, 2 * w.player.y - y} : new double[]{x, y};
+    }
+
+    /** Where it goes first when it is still in the village and has no business there: out through a gate, off the fence. Null: it is out, or may stay. */
+    double[] wayOut(Unit u, double[] place) {
+        if (!isShut(u, u.x, u.y)) {
+            return null;
+        }
+        double[] gate = fence.isIn(u.x, u.y, 0) ? fence.way(u.x, u.y, place[0], place[1]) : fence.outOf(u.x, u.y);
+        return gate != null ? gate : place;
+    }
+
+    /** It goes round that ground: the village, for who has no business there. */
+    boolean isShut(Unit u, double x, double y) {
+        return keepsOut(u) && fence.isIn(x, y, Fence.SHUT);
     }
 
     /** It does not run into the village after that one. */

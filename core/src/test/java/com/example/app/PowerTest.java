@@ -78,7 +78,7 @@ final class PowerTest {
         isTrue(p + " is on", w.bonus.power.isOn(p));
     }
 
-    /** The boss of that zone falls that many tiles from the shaman, by its hand. */
+    /** The boss of that zone falls that many tiles from the shaman, by its hand; tamed, it is sent away. */
     private void fell(int zone, double tiles) {
         double x = w.player.x, y = w.player.y;
         int[] place = ((AdventureMode) w.mode).info().boss[zone];
@@ -87,8 +87,10 @@ final class PowerTest {
         app.steps(90);
         Unit boss = w.units.stream().filter(u -> !u.dead && u.team == Unit.TEAM_WILD && u.type == AnimalType.bossOfZone(zone)).findFirst().orElseThrow();
         w.player.setPosition(boss.x + tiles * w.ts, boss.y);
+        List<Unit> army = List.copyOf(w.army.minions);
         w.damage(boss, 2 * boss.maxHp, w.player);
         app.steps(1);
+        w.army.minions.stream().filter(u -> !army.contains(u)).toList().forEach(w::removeUnit);
         for (WildPack p : new ArrayList<>(w.packs)) {
             p.members.forEach(w::takeOut);
         }
