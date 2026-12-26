@@ -425,7 +425,7 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   |---|---|
   | 4 Sunscorch Dunes, 6 Howling Peaks, 9 Ashen Wastes | A **city** |
   | 2, 3, 5, 7, 8, 10 | A **little village** like zone 1's: a fence, some people, a camp hut |
-  | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built, and stands **in the middle of the zone** then [user] |
+  | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built, and stands **in the middle of the zone** then [user]. Also the place of the tutorials and of the story's first lines [user] |
 
   This replaces "zones 1, 4, 6 and 9 only". One long story goes through them all [idea].
 - **3 to 5 quests in a village, 5 to 7 in a city** [user, 2026-12-26]. So 33 to 51 new ones: 15 to 21 in the three cities, 18 to 30 in the six villages. Zone 1 has 7 in a game (6 from its people, and the stranger's offer, or his ambush on Abomination):
@@ -437,6 +437,14 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 - **A new game or a new cycle starts in the shaman's old house** [user, 2026-12-26], where one starts today: "the shaman likes to live far from the population". So nobody lives around it any more once the city stands. The first beasts are met on the way, and the first people in the city.
   - No pack appears close to the house, as today, and it heals like a camp hut [idea]: the start stays easy.
   - In the corrupted world it is one of the first signs of who the old shaman was: the house stands there, empty, with their things [idea] (step 7).
+- **Zone 1 is also where the game is learnt and its story begins** [user, 2026-12-26: "zone 1 will be used too at the start for tutoriels and the first lines of the history to understand the world"].
+  - **The way from the old house to the city is the tutorial** [idea]: a minute on foot with a few beasts on it, one thing learnt at a time by doing it: walk, strike, tame a first creature, lead it, dash, heal at the hut. In the city, the people go on: gear and class with
+    the Trainer, the journal, the camp outside. Quests 1 and 2 teach taming and the classes already, so they stay, and there is no lesson twice.
+  - A short line on the screen when a thing is needed, never a page that stops the game; it goes once the thing is done. It names the button on a phone and the key on a computer. Nothing is shut to who walks straight on, and one can turn it all off [idea].
+  - **The first lines of the story** [idea]: a few in the old house when a new game starts, then what the road shows, then Old Maren. They say who the shaman is and why they leave their house, the ten lands each kept by its strongest beast, the beasts that grow angrier, the Ember
+    Dragon asleep behind the last one, and that other shamans walk the same road. They do not say what those hope for (the stranger does, step 1), nor the name Dark Cult ("The name, and the two cults").
+  - A new cycle has no tutorial, but first lines of its own: what has become of the world (step 7) [idea].
+  - The start must stay easy and the race fair: the rivals do not wait while one learns, so what the lessons cost is measured [idea].
 - **The shaman has a hut in the city or the village of each zone, and comes back there after a fall, once it was discovered** [user, 2026-12-26]. Before the first one is found, one comes back to the old house.
   - Today the huts stand at the waystones, right behind each boss's gate, and open with it. So the waystones go, and a zone's hut has to be found: who falls before that goes back to the one of a zone before.
   - Discovered means walked in through a gate; the hut of the furthest zone is taken, and an earlier one can be chosen, as with the waystones today [idea].
@@ -718,6 +726,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
 | 3 | When does zone 1's village become a city? | Last, when the three cities and the six villages stand |
+| 3 | When are the tutorials and the first lines of the story built? | At the beginning of step 3, with the old house: they need neither the city nor its walls. They could also come sooner, as a small version of their own |
+| 3 | Are the tutorials shown again in another new game? | No: once learnt on this computer or phone, only from the menu |
 | 3 | When do the huts leave the waystones? | All at once, when every zone has its village or city: until then a zone without one keeps its waystone |
 | 3 | Which hut after a fall, when several are found? | The one of the furthest zone; another can be chosen before the run |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
