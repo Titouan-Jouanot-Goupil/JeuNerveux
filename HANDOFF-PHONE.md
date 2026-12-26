@@ -186,13 +186,15 @@ If a phone cannot keep up, ask: an optimisation never changes the game.
 
 **Later, ask first:** the Play Store (the user's developer account, a key of its own, its rules), sharing saves between the computer and the phone.
 
-## iPhone (step 4) and web
+## iPhone (step 4), web, Linux and macOS: later
+
+**Decided by the user, 2026-12-26:** "We will make the game compatible with other platforms later". Windows and Android are the two that count for now; wait for their word before any of these.
 
 - iPhone: needs a Mac with Xcode and a paid Apple account (the user's). libGDX runs Java there through MobiVM, whose support of Java 21
   classes (records, pattern matching) is uncertain: **test the core's real classes first**, before any other work. Its list of changes (version 3) speaks of Java 10 and 11.
 - Web: only if the user wants it. No `java.nio.file` and no background threads there.
 - Linux and macOS: the jar holds their libraries but was never tried there. The user declined a Docker test: ask before any download.
-  GitHub lends Linux and Mac machines to public repositories for free: a check could start the game there at each push. Proposed on 2026-12-26, not answered.
+  GitHub lends Linux and Mac machines to public repositories for free: a check could start the game there at each push, when the time comes.
 
 ## How to check a change
 
