@@ -323,6 +323,9 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Cities (2026-12-26) | Those three are cities: "Earlier i choosed in which zones will live the cities. The other zones will have little vilages like the one existing in zone 1. Zone 1's village will become a city later in the développement." |
 | Quests of each (2026-12-26) | "between 3 and 5 quests in a village and between 5 and 7 quests in a city" |
 | Rivals and quests (2026-12-26) | "Why not making rivals do the quests too ? We are in a rpg and every shaman can do the quests. Some quests can be done by only the first shaman though (a few)" |
+| Zone 1's city (2026-12-26) | "the city will be in the middle of the zone, this way we encounter some creatures before bumping into the city" |
+| Huts (2026-12-26) | "The shaman's hut is at the city and at the villages of each zones. We respawn at our hut if we discovered it, the first spawn (when we start a new game or cycle) is at the actual place we spawn." |
+| The old house (2026-12-26) | "The shaman spawn for the first time in its old house where the actual spawn is (the shaman likes to live far from the population)" |
 | Making things from materials | Later, with the Smith |
 | Helping the stranger | A price later |
 | Fighting beside a member | Shared, as allies share today |

@@ -132,6 +132,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M251 | v6.8.1 | Straight paths wave less; the army finds its way back to its shaman on foot, along one path for all | Done |
 | M252 | v6.8.2 | Whom the bosses of the army call no longer follows the shaman into the village | Done |
 | M253 | v6.8.3 | A tuning is tested with rivals alone and in a team | Done |
+| M254 | v6.8.4 | Fix: Brannoc sends the shaman to the Hive Mother's lair, not to a side gate | Done |
+
+## M254 — v6.8.4: the Hive Mother has a lair
+
+The user: "Brannoc says that the hive mother guards a side gate of the zone but its wrong, it is the old grey badger".
+
+- They are right. In zone 1 the Old Grey Badger keeps the side gate to zone 3, and the Hive Mother has a lair off the road. The game put both where they belong and the map's mark led to the lair: only the words were wrong, twice in Brannoc's
+  talk and once in the journal.
+- A new rule test (`QuestTest`): a quest about a mini boss leads to where it stands, and says "side gate" only of one that keeps a gate, "lair" only of one that lives in one. It walks there and looks who stands there, so the quests of the zones to
+  come are held to it too.
+- Written into the plan, not built: zone 1's city in the middle of the zone, the old house at the start, and the huts of villages and cities in place of the waystones. Zone 1's middle and the walk there were measured on the island's map.
+
+Checked: the new rule failed on the old words; the whole suite. The other sentences of the story that name a place were read again: none is wrong in that way.
+**Not tested:** played by hand.
 
 ## M253 — v6.8.3: rivals alone, and in a team
 

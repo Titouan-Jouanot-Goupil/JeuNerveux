@@ -425,13 +425,22 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   |---|---|
   | 4 Sunscorch Dunes, 6 Howling Peaks, 9 Ashen Wastes | A **city** |
   | 2, 3, 5, 7, 8, 10 | A **little village** like zone 1's: a fence, some people, a camp hut |
-  | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built [user] |
+  | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built, and stands **in the middle of the zone** then [user] |
 
   This replaces "zones 1, 4, 6 and 9 only". One long story goes through them all [idea].
 - **3 to 5 quests in a village, 5 to 7 in a city** [user, 2026-12-26]. So 33 to 51 new ones: 15 to 21 in the three cities, 18 to 30 in the six villages. Zone 1 has 7 in a game (6 from its people, and the stranger's offer, or his ambush on Abomination):
   enough for the city it becomes. So many must not all be "kill ten", nor cost the player the race: both are measured, zone after zone, as the last line of this step says.
 - **Where the cities stand:** the one of zone 6 "in the big empty area", the great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much
   room [idea]. These spots were looked for with a village in mind: whether something "huge" fits is to be measured first.
+- **Zone 1's city is in the middle of the zone** [user, 2026-12-26: "this way we encounter some creatures before bumping into the city"]. The middle is measured at 420, 1496, beside **the crossroads at 453, 1496**, where the road parts for the Rat King and for the Old Grey
+  Badger's side gate: a good place for it [idea]. It is 263 tiles on foot from the start, a minute without a fight. Within 60 tiles all is meadow, without water, 13% of it trees and rocks to clear; the Hive Mother's lair is 102 tiles away, the altars 123 and more.
+- **A new game or a new cycle starts in the shaman's old house** [user, 2026-12-26], where one starts today: "the shaman likes to live far from the population". So nobody lives around it any more once the city stands. The first beasts are met on the way, and the first people in the city.
+  - No pack appears close to the house, as today, and it heals like a camp hut [idea]: the start stays easy.
+  - In the corrupted world it is one of the first signs of who the old shaman was: the house stands there, empty, with their things [idea] (step 7).
+- **The shaman has a hut in the city or the village of each zone, and comes back there after a fall, once it was discovered** [user, 2026-12-26]. Before the first one is found, one comes back to the old house.
+  - Today the huts stand at the waystones, right behind each boss's gate, and open with it. So the waystones go, and a zone's hut has to be found: who falls before that goes back to the one of a zone before.
+  - Discovered means walked in through a gate; the hut of the furthest zone is taken, and an earlier one can be chosen, as with the waystones today [idea].
+  - So each place is near its road, and seen from it [idea]. The rivals find and use the huts by the same rule [idea], live and on paper: their pace changes, and is measured before and after.
 - **A village is mostly writing**, since the files of step 1 take it; the code knows one village an island and has to learn several. A city is new work: walls, more houses, a camp at each gate.
 - **An order** [idea]: one little village first (zone 2, right after the first), then the first city, then the rest, and zone 1's city at the end.
 - **Fences for villages, walls for cities** [user, 2026-12-25]. Zone 1 has its fence (6.5.0). A city has stone walls, gates that shut at night and more guards [idea]. Everywhere guards hit as hard as the strongest ordinary species of their zone, and only a crowd of it brings one down [user].
@@ -709,6 +718,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
 | 3 | When does zone 1's village become a city? | Last, when the three cities and the six villages stand |
+| 3 | When do the huts leave the waystones? | All at once, when every zone has its village or city: until then a zone without one keeps its waystone |
+| 3 | Which hut after a fall, when several are found? | The one of the furthest zone; another can be chosen before the run |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 

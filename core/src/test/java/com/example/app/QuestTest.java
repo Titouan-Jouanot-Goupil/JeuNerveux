@@ -18,10 +18,16 @@ import com.example.app.game.Village;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.world.WorldInfo;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Properties;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
@@ -331,6 +337,31 @@ final class QuestTest {
         same("with an ally", Stage.READY, quests.stage("riddle"));
     }
 
+    @Check("a quest about a mini boss leads to where it stands, and says a side gate only of one that keeps a gate, a lair only of one that lives in one")
+    void miniBossPlaces() throws IOException {
+        Properties story = new Properties();
+        try (InputStream in = Story.class.getResourceAsStream("/" + Story.FILE)) {
+            story.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        for (String quest : List.of(Story.text("quests").split(" "))) {
+            String where = story.getProperty("quest." + quest + ".where", "");
+            if (!where.startsWith("guard:")) {
+                continue;
+            }
+            AnimalType mini = AnimalType.byId(where.substring("guard:".length()));
+            int place = mode.guardSpot(mini.zone, mini)[0];
+            WorldInfo.Gate at = mode.info().sideGates().get(place);
+            w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+            w.player.setPosition((at.guard[0] + 4.5) * w.ts, (at.guard[1] + 0.5) * w.ts);
+            app.steps(120);
+            same("who stands there", mini, mode.guardUnit(place).type);
+            String said = story.stringPropertyNames().stream().filter(k -> k.startsWith("quest." + quest + ".")
+                    || k.startsWith("talk." + Quests.from(quest).id() + "." + quest)).map(story::getProperty).reduce("", (a, b) -> a + "\n" + b);
+            isTrue(quest + " says where", said.contains(at.lair ? "lair" : "side gate"));
+            isTrue(quest + " says nothing else", !said.contains(at.lair ? "side gate" : "lair"));
+        }
+    }
+
     @Check("the Hive Mother can be left to the Trainer for a level of the staff, and is seen there; or kept, for something else")
     void hive() {
         for (boolean give : new boolean[]{true, false}) {
@@ -340,7 +371,7 @@ final class QuestTest {
             isTrue("the staff chosen", ask(Person.TRAINER, "gift:staff"));
             same("a first staff", 0, save.equipment.level(Equipment.Kind.STAFF));
             accept("hive");
-            isTrue("it leads to her gate", quests.places().size() == 1);
+            isTrue("it leads to her lair", quests.places().size() == 1);
             doIt("hive");
             if (give) {
                 isTrue("given", ask(Person.TRAINER, "give:hive_mother"));
