@@ -43,7 +43,7 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 - Before installing or downloading anything, and before deciding anything new.
 
 Never change, commit or delete the user's own files outside git (`src/main/resources/tuning.csv`, the PDFs in `docs/maps`). Stop only
-programs you started. No personal data in a commit.
+programs you started. The user may be playing while you build: never write over files a running game reads. No personal data in a commit.
 
 ## Finish a step
 

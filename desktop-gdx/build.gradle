@@ -51,6 +51,13 @@ tasks.register('gameJar', Jar) {
         exclude 'META-INF/MANIFEST.MF', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', '**/module-info.class'
     }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    doFirst {
+        // Written over while it is played, it would stop that game; Windows lets nobody delete a file in use
+        def jar = archiveFile.get().asFile
+        if (jar.exists() && !jar.delete()) {
+            throw new GradleException("${jar.name} is in use: close the game, then build again")
+        }
+    }
     doLast {
         def jar = archiveFile.get().asFile
         def ours = [], theirs = [] as Set
@@ -175,4 +182,33 @@ run {
     systemProperties System.properties.findAll { it.key.toString().startsWith('jn.') }
     // Development: the debug mode (F12) is available unless -Djn.dev=false
     systemProperty 'jn.dev', System.getProperty('jn.dev', 'true')
+    doFirst {
+        classpath = files(copyToPlay(classpath.files))
+    }
+}
+
+// The game reads its maps, texts and pictures from its files all the time it runs. A build meanwhile writes over them, and the game stops on
+// "invalid LOC header". So it plays from a copy of what the project builds, a new one each time; the libraries are never built again
+def copyToPlay(Set<File> all) {
+    def copies = layout.buildDirectory.dir('play').get().asFile
+    copies.listFiles()?.each { old ->
+        // One that is still played cannot be renamed on Windows, and is left whole
+        def gone = new File(copies, "old-${old.name}")
+        if (old.name.startsWith('old-') || old.renameTo(gone)) {
+            (gone.exists() ? gone : old).deleteDir()
+        }
+    }
+    def mine = new File(copies, String.valueOf(System.currentTimeMillis()))
+    def number = 0
+    return all.findAll { it.exists() }.collect { file ->
+        if (!file.toPath().startsWith(rootProject.projectDir.toPath())) {
+            return file
+        }
+        def to = new File(mine, "${number++}")
+        copy {
+            from file
+            into to
+        }
+        return file.directory ? to : new File(to, file.name)
+    }
 }

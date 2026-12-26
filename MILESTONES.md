@@ -133,6 +133,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M252 | v6.8.2 | Whom the bosses of the army call no longer follows the shaman into the village | Done |
 | M253 | v6.8.3 | A tuning is tested with rivals alone and in a team | Done |
 | M254 | v6.8.4 | Fix: Brannoc sends the shaman to the Hive Mother's lair, not to a side gate | Done |
+| M255 | v6.8.5 | Fix: a build no longer stops the game that is being played | Done |
+
+## M255 — v6.8.5: a build leaves the running game alone
+
+The user: "the game crashed while i was killing some creatures". Their crash file: "Cannot open the map TitleScenery", "ZipFile invalid LOC header".
+
+- **Not the fight, but a build.** They played with `gradlew run`, straight from the project's `gdx.jar`. An AI built 6.8.4 in the same folder 12 minutes later and wrote over that file. The game went on until it needed something from it: after the shaman's fall, the
+  island for the next run, then the title's landscape.
+- `gradlew run` now plays from a copy of what the project builds, a new one at each start; those no longer played are deleted at the next start.
+- `gameJar` refuses to write over a jar that is being played, and says so.
+- `tools/bench/played.sh` tries it: a stand-in for the game reads on while `gdx.jar` is written over.
+
+Checked: the user's error reproduced with the two versions' files; `played.sh` fails on the old build (3 files of 3) and passes on the new one; two games at once, each with its copy; a jar in use, then closed. The user's save, on a copy: it loads, and a new run goes on.
+The rules and the game are untouched. **Not tested:** the game itself in its window through `gradlew run`; Linux and macOS.
 
 ## M254 — v6.8.4: the Hive Mother has a lair
 
