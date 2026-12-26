@@ -1,0 +1,16 @@
+// The game as an Android app: a build of its own, so that the computer's game needs neither Google's tools nor their plugin.
+//   gradlew -p android apk      TheDarkCultsHope-<version>.apk at the root, to install on a phone (README-LARGE.md, "Android")
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+rootProject.name = 'android'
+
+// The game itself: its rules, its data and its drawing, shared with the computer's
+includeBuild('..') {
+    dependencySubstitution {
+        substitute module('game:gdx') using project(':gdx')
+    }
+}

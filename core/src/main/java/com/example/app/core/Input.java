@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The player's controls as the rules read them. The platform's keyboard (handler.Keyboard) fills it once a frame; a phone build
- * would fill it from touch controls. Stable during a frame.
+ * The player's controls as the rules read them. The platform's keyboard (handler.Keyboard) fills it once a frame; on a phone,
+ * its touch controls do. Stable during a frame.
  */
 public abstract class Input {
     /** Movement held this frame. */
     public boolean upPressed, leftPressed, downPressed, rightPressed;
+    /** The controls are buttons on a touch screen, which carry their own names. */
+    public boolean touch;
 
     /** True while the action is held. */
     public abstract boolean isDown(Action a);
@@ -20,8 +22,23 @@ public abstract class Input {
     /** The debug fast move is held (C on the desktop; used with DebugFlags.fastMove only). */
     public abstract boolean boostHeld();
 
-    /** Name of the control of an action, for hints: "T" on the desktop. */
+    /** Name of the control of an action, for hints: "T" on the desktop, its button's on a touch screen. */
     public abstract String name(Action a);
+
+    /** The key of an action after what it does, " [T]"; nothing on a touch screen, whose buttons carry their names. */
+    public String after(Action a) {
+        return touch ? "" : " [" + name(a) + "]";
+    }
+
+    /** The key of an action before what it does, "[T] "; nothing on a touch screen. */
+    public String before(Action a) {
+        return touch ? "" : "[" + name(a) + "] ";
+    }
+
+    /** What the player does to a thing on the screen, for hints. */
+    public String click() {
+        return touch ? "tap" : "click";
+    }
 
     private final List<Runnable> clicked = new ArrayList<>();
 

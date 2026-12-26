@@ -14,6 +14,25 @@ public final class Pace {
     /** How far the game is behind the clock, in seconds; below 0 ahead of it. */
     private double late;
 
+    /** When the next picture is due on a screen faster than the game, in nanoseconds. */
+    private double due = Double.NEGATIVE_INFINITY;
+
+    /**
+     * Whether a screen that asks for `asked` pictures a second wants this one too early for a game that makes `made` of them: it then
+     * gets the last one again, or the game would run too fast. A picture may be half a turn of the screen early, never one late.
+     */
+    public boolean tooSoon(long now, double asked, int made) {
+        double between = 1e9 / made;
+        if (asked < made * 1.1) {
+            return false;
+        }
+        if (now < due - 0.5e9 / asked) {
+            return true;
+        }
+        due = Math.max(due + between, now - between);
+        return false;
+    }
+
     /** The steps for a picture that starts `elapsed` seconds after the one before; `usual`: those of a picture on time. */
     public int steps(double elapsed, int usual) {
         late = Math.max(-STEP, late * (1 - FORGOTTEN) + elapsed - usual * STEP);

@@ -51,7 +51,7 @@ final class JournalPanel {
             y += ROW + GAP;
         }
         details(app, g, w, quests, shown, px + LIST + 30, py + 82, pw - LIST - 44, py + HIGH);
-        if (Shown.is("show.journal_hint", w)) {
+        if (!app.keyH.touch && Shown.is("show.journal_hint", w)) {
             Ui.text(g, "Esc or " + Keybinds.first(Action.JOURNAL) + " closes", px + 20, py + HIGH - 14, TextStyle.SMALL, Ui.MUTED);
         }
     }

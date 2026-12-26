@@ -1,0 +1,94 @@
+// The game on Android 8 and later (README-LARGE.md, "Android"). The game is the gdx module's, the same as on a computer.
+plugins {
+    id 'com.android.application' version '8.13.2'
+}
+
+def gdxVersion = '1.14.2'       // as in gdx/build.gradle
+def gameVersion = (file('../build.gradle').text =~ /(?m)^version = '([\d.]+)'/)[0][1]
+def numbers = gameVersion.tokenize('.')*.toInteger()
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+configurations {
+    natives
+}
+
+dependencies {
+    implementation 'game:gdx'
+    implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+    // The Java of older phones completed at build time
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
+    for (abi in ['arm64-v8a', 'armeabi-v7a', 'x86_64']) {
+        natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi"
+        natives "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-$abi"
+    }
+}
+
+// libGDX's C++ part for each kind of processor, laid where an app keeps it
+def nativesDir = layout.buildDirectory.dir('natives')
+def copyNatives = tasks.register('copyNatives', Sync) {
+    into nativesDir
+    configurations.natives.each { jar ->
+        def abi = (jar.name =~ /natives-(.+)\.jar/)[0][1]
+        from(zipTree(jar)) {
+            include '*.so'
+            into abi
+        }
+    }
+}
+
+// Its licence and those of its libraries, in the app
+def licensesDir = layout.buildDirectory.dir('licenses')
+def copyLicenses = tasks.register('copyLicenses', Sync) {
+    into licensesDir
+    into('licenses') {
+        from 'licenses', '../LICENSE'
+        from('../desktop-gdx/src/main/resources/licenses') { include 'Apache-2.0.txt', 'FreeType.txt' }
+    }
+}
+
+android {
+    namespace = 'com.darkcultshope.rpg'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'com.darkcultshope.rpg'
+        minSdk = 26
+        targetSdk = 36
+        versionName = gameVersion
+        versionCode = numbers[0] * 10000 + numbers[1] * 100 + numbers[2]
+    }
+    buildTypes.release {
+        // Never the debug build: Android runs it much slower. Signed with the key Android's tools made on this computer: a phone takes a
+        // newer version over an older one, and keeps its saves, only when both have the same key
+        signingConfig = signingConfigs.debug
+    }
+    lint.checkReleaseBuilds = false
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+        coreLibraryDesugaringEnabled = true
+    }
+    sourceSets.main {
+        jniLibs.srcDir nativesDir
+        assets.srcDir licensesDir
+    }
+    packaging.resources.excludes += ['META-INF/*', 'META-INF/licenses/**']
+}
+
+tasks.named('preBuild') { dependsOn copyNatives, copyLicenses }
+
+tasks.register('apk') {
+    description = 'Builds the game as an app to install on a phone, at the root of the project.'
+    group = 'build'
+    dependsOn 'assembleRelease'
+    def built = layout.buildDirectory.file('outputs/apk/release/android-release.apk')
+    def there = file("../TheDarkCultsHope-${gameVersion}.apk").toPath()
+    inputs.file(built)
+    outputs.file(there)
+    doLast {
+        java.nio.file.Files.copy(built.get().asFile.toPath(), there, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}

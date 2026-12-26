@@ -4,7 +4,6 @@ import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -61,7 +60,7 @@ public class TileMap {
     /** A classic map of the user's maps folder or of the game, by name. */
     public static TileMap load(String name) throws IOException {
         try (InputStream in = FileUtils.loadFile("maps", name)) {
-            return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return parse(FileUtils.text(in));
         }
     }
 
@@ -75,7 +74,7 @@ public class TileMap {
      * length, a tile with another layer count, an id that is no tile.
      */
     private static TileMap parse(String text) {
-        List<String> lines = new ArrayList<>(text.lines().toList());
+        List<String> lines = new ArrayList<>(List.of(text.split("\\R", -1)));
         while (!lines.isEmpty() && lines.get(lines.size() - 1).isBlank()) {
             lines.remove(lines.size() - 1);
         }

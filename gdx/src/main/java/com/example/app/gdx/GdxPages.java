@@ -114,6 +114,11 @@ final class GdxPages {
         return made;
     }
 
+    /** The graphics card holds them no more: a phone took them back while the game was out of sight. */
+    boolean lost() {
+        return !Gdx.gl.glIsTexture(white.getTextureObjectHandle());
+    }
+
     int count() {
         return pages.size();
     }

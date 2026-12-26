@@ -426,7 +426,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     @Override
     public String heroChangeHint() {
         double d = nearestHutTiles();
-        return canChangeHeroes() ? "At the camp hut: click to deploy / recall."
+        return canChangeHeroes() ? "At the camp hut: " + w.host.input.click() + " to deploy / recall."
                 : "Heroes are changed at a camp hut (the start or an opened waystone)"
                         + (Double.isInfinite(d) ? "." : ": the nearest is " + (int) Math.round(d) + " tiles away.");
     }

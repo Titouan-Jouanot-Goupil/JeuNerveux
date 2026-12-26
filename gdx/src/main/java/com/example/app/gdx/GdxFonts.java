@@ -22,19 +22,30 @@ import java.util.Map;
  */
 final class GdxFonts {
     private static final String FILE = "fonts/PressStart2P-Regular.ttf";
+    private static final int SMALLEST = 8;
 
     private final FreeTypeFontGenerator generator = new FreeTypeFontGenerator(Gdx.files.classpath(FILE));
     private final GdxPages pages;
     private final Map<Integer, BitmapFont> bySize = new HashMap<>();
     private final Map<TextStyle, BitmapFont> byStyle = new IdentityHashMap<>();
 
-    GdxFonts(GdxPages pages) {
+    /** How much taller than wide the small letters are, and how many pixels of the frame make one of the view. */
+    private final float tall;
+    private final int detail;
+
+    /**
+     * tall: a phone shows the view's 8 pixels on less than a millimetre. Taller letters are read more easily and are no wider, so every
+     * text keeps its place.
+     */
+    GdxFonts(GdxPages pages, float tall, int detail) {
         this.pages = pages;
+        this.tall = tall;
+        this.detail = detail;
     }
 
     /** Pixel size of the font for a desktop size: 13-17 -> 8, 20-24 -> 16, 30 -> 24, 46 -> 32 (menus, later). */
     static int pixelSize(int size) {
-        return Math.max(8, (int) Math.round(size * 0.7 / 8) * 8);
+        return Math.max(SMALLEST, (int) Math.round(size * 0.7 / 8) * 8);
     }
 
     BitmapFont of(TextStyle style) {
@@ -49,7 +60,7 @@ final class GdxFonts {
 
     private BitmapFont make(int px) {
         FreeTypeFontGenerator.FreeTypeFontParameter p = new FreeTypeFontGenerator.FreeTypeFontParameter();
-        p.size = px;
+        p.size = px * detail;
         p.flip = true;          // the view's y goes down, like the desktop's
         p.mono = true;          // sharp pixels, no smoothing
         p.hinting = FreeTypeFontGenerator.Hinting.None;
@@ -79,6 +90,9 @@ final class GdxFonts {
         packer.dispose();
         BitmapFont f = new BitmapFont(data, regions, true);
         f.setUseIntegerPositions(true);
+        if (detail > 1 || tall != 1) {
+            f.getData().setScale(1f / detail, (px == SMALLEST ? tall : 1) / detail);
+        }
         return f;
     }
 

@@ -43,7 +43,7 @@ public final class SpeciesReport {
         for (AnimalType t : all) {
             StringBuilder z = new StringBuilder();
             for (int k : t.zones) {
-                z.append(z.isEmpty() ? "" : "|").append(k);
+                z.append(z.length() == 0 ? "" : "|").append(k);
             }
             System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5.1f %5d %10s %9s %10s %9s %6s %4d%n",
                     t.id, t.kind.name().toLowerCase(Locale.ROOT), z, t.rung, t.level(), Text.num(t.hp), Text.num(t.dmg),

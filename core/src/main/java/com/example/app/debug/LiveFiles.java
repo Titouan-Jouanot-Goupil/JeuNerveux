@@ -240,10 +240,10 @@ public final class LiveFiles {
                 mapCount++;
                 continue;
             }
-            names.append(names.isEmpty() ? "" : ", ").append(w.name);
+            names.append(names.length() == 0 ? "" : ", ").append(w.name);
         }
         if (mapCount > 0) {
-            names.append(names.isEmpty() ? "" : ", ").append("maps/* (").append(mapCount).append(" maps)");
+            names.append(names.length() == 0 ? "" : ", ").append("maps/* (").append(mapCount).append(" maps)");
         }
         System.out.println("[LIVE] watching " + names + " (the editors' saves show while the game runs)");
     }

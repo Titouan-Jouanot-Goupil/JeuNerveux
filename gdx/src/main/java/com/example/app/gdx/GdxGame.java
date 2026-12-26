@@ -34,11 +34,11 @@ import java.nio.file.Path;
  * -Djn.speed=N in development), then one picture drawn with OpenGL.
  */
 final class GdxGame extends ApplicationAdapter {
-    static final int TILE = 48, WIDTH = TILE * 16, HEIGHT = TILE * 12;
+    private static final int WIDTH = GdxView.WIDTH, HEIGHT = GdxView.HEIGHT;
 
     private PolygonSpriteBatch batch;
     private OrthographicCamera camera;
-    /** Fullscreen or a larger window: the frame drawn at the game's size, then scaled to fit with black bars. */
+    /** Fullscreen, a larger window or a phone: the frame drawn at the game's size, then scaled to fit with black bars. */
     private FrameBuffer frame;
     private OrthographicCamera screenCamera;
     private GdxPages pages;
@@ -49,8 +49,10 @@ final class GdxGame extends ApplicationAdapter {
     private final Pace pace = new Pace();
     private long lastPicture;
     private int cap = App.FRAME_CAP;
-    final GdxInput input = new GdxInput();
+    private final GdxInput input;
     private final Player music = new Player(GdxMusic::new);
+    /** The music asked for last: heard again when a phone's player comes back. */
+    private Track heard;
     private Game app;
     /** quit(): the window closes with no save of the run. */
     private boolean quitting;
@@ -61,26 +63,34 @@ final class GdxGame extends ApplicationAdapter {
     private long fpsTimer;
     private double frameWorst, lastWorstMs;
 
+    GdxGame(GdxInput input) {
+        this.input = input;
+    }
+
     @Override
     public void create() {
-        batch = new PolygonSpriteBatch(8191);
-        camera = new OrthographicCamera();
-        camera.setToOrtho(true, WIDTH, HEIGHT);
-        pages = new GdxPages();
-        art = new GdxArt(pages);
-        LiveArt.platform(art);     // debug mode: a species' new looks swapped in
-        fonts = new GdxFonts(pages);
-        coarse = new GdxCoarse(batch, this::onFrame);
-        gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, coarse, WIDTH, HEIGHT);
-        Gdx.input.setInputProcessor(input.processor);
-        input.listen();
-
+        makePictures();
         app = new Game();
+        input.listen(app);
         app.start();
         if (Boolean.getBoolean("jn.fullscreen")) {
             setFullscreen(true);
         }
         fpsTimer = System.nanoTime();
+    }
+
+    /** What the graphics card holds: the pictures, the letters and what draws them. */
+    private void makePictures() {
+        batch = new PolygonSpriteBatch(8191);
+        frame = null;
+        camera = new OrthographicCamera();
+        camera.setToOrtho(true, WIDTH, HEIGHT);
+        pages = new GdxPages();
+        art = new GdxArt(pages);
+        LiveArt.platform(art);     // debug mode: a species' new looks swapped in
+        fonts = new GdxFonts(pages, input.touch ? 1.5f : 1, detail());
+        coarse = new GdxCoarse(batch, this::onFrame);
+        gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, coarse, detail());
     }
 
     // ------------------------------------------------------------------ loop
@@ -91,6 +101,10 @@ final class GdxGame extends ApplicationAdapter {
             drawCrash();
             return;
         }
+        if (tooSoon(System.nanoTime())) {
+            showScaled(Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+            return;
+        }
         try {
             playFrame();
         } catch (RuntimeException | Error e) {
@@ -99,6 +113,11 @@ final class GdxGame extends ApplicationAdapter {
             }
             stopped(e);
         }
+    }
+
+    /** A phone's screen asks for as many pictures as it can show, where a computer's window is held to those the game makes. */
+    private boolean tooSoon(long now) {
+        return input.touch && frame != null && cap > 0 && pace.tooSoon(now, Gdx.graphics.getDisplayMode().refreshRate, cap);
     }
 
     /**
@@ -119,7 +138,7 @@ final class GdxGame extends ApplicationAdapter {
         quitting = true;       // closing the window saves nothing more
         crash = new String[]{"The game stopped on an error", kept, file == null ? "" : "Details for the developer:",
                 file == null ? "" : file.getParent().toString(), file == null ? ""
-                        : file.getFileName().toString(), "Close the window, then start the game again."};
+                        : file.getFileName().toString(), "Close the " + (input.touch ? "game" : "window") + ", then start the game again."};
         if (batch.isDrawing()) {
             batch.end();
         }
@@ -185,15 +204,23 @@ final class GdxGame extends ApplicationAdapter {
         }
     }
 
-    private static boolean scaled() {
-        return Gdx.graphics.getBackBufferWidth() != WIDTH || Gdx.graphics.getBackBufferHeight() != HEIGHT;
+    /**
+     * How many of the frame's pixels make one of the view's: a phone's screen has about twice as many, which its letters and round shapes
+     * can use; a whole number, so the sprites stay sharp.
+     */
+    private int detail() {
+        return input.touch ? 2 : 1;
+    }
+
+    private boolean scaled() {
+        return detail() > 1 || Gdx.graphics.getBackBufferWidth() != WIDTH || Gdx.graphics.getBackBufferHeight() != HEIGHT;
     }
 
     /** What follows is drawn on the frame: the window, or the frame buffer that is then scaled. */
     private void onFrame() {
         if (scaled()) {
             if (frame == null) {
-                frame = new FrameBuffer(Pixmap.Format.RGB888, WIDTH, HEIGHT, false);
+                frame = new FrameBuffer(Pixmap.Format.RGB888, WIDTH * detail(), HEIGHT * detail(), false);
                 screenCamera = new OrthographicCamera();
             }
             frame.begin();
@@ -222,14 +249,14 @@ final class GdxGame extends ApplicationAdapter {
 
     /**
      * The frame on the whole window: as large as it fits, centred, black bars; nearest pixels at a whole scale, smoothed
-     * otherwise. The mouse goes back through {@link #view}.
+     * otherwise. The mouse goes back through {@link GdxView}.
      */
     private void showScaled(int bw, int bh) {
         Gdx.gl.glViewport(0, 0, bw, bh);
         Gdx.gl.glClearColor(0, 0, 0, 1);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT);
-        double k = Math.min(bw / (double) WIDTH, bh / (double) HEIGHT);
-        int dw = (int) Math.round(WIDTH * k), dh = (int) Math.round(HEIGHT * k);
+        GdxView.Place at = input.view.place(bw, bh);
+        double k = at.scale() / detail();
         Texture t = frame.getColorBufferTexture();
         Texture.TextureFilter f = Math.abs(k - Math.rint(k)) < 1e-6 ? Texture.TextureFilter.Nearest : Texture.TextureFilter.Linear;
         t.setFilter(f, f);
@@ -241,20 +268,27 @@ final class GdxGame extends ApplicationAdapter {
         batch.setPackedColor(Color.WHITE_FLOAT_BITS);
         batch.disableBlending();
         // The frame buffer's first row is the frame's bottom: v from 0 at the bottom to 1 at the top
-        batch.draw(t, (bw - dw) / 2f, (bh - dh) / 2f, dw, dh, 0, 0, 1, 1);
+        batch.draw(t, (float) at.left(), (float) (bh - at.top() - at.height()), at.width(), at.height(), 0, 0, 1, 1);
         batch.end();
         batch.enableBlending();
+        drawBeside(bw, bh);
     }
 
-    /**
-     * The view's pixel under a point of the window (the window's own units, as the mouse gives them): the frame's scale and
-     * black bars taken out.
-     */
-    static int[] view(int x, int y) {
-        int w = Math.max(1, Gdx.graphics.getWidth()), h = Math.max(1, Gdx.graphics.getHeight());
-        double k = Math.min(w / (double) WIDTH, h / (double) HEIGHT);
-        double ox = (w - WIDTH * k) / 2, oy = (h - HEIGHT * k) / 2;
-        return new int[]{(int) Math.round((x - ox) / k), (int) Math.round((y - oy) / k)};
+    /** The buttons of a touch screen, beside the picture: in its pixels, as when nothing is enlarged. */
+    private void drawBeside(int bw, int bh) {
+        if (!input.touch) {
+            return;
+        }
+        GdxView.Place at = input.view.unzoomed(bw, bh);
+        float w = (float) (bw / at.scale()), h = (float) (bh / at.scale());
+        screenCamera.setToOrtho(true, w, h);
+        screenCamera.position.set(WIDTH / 2f, HEIGHT / 2f, 0);
+        screenCamera.update();
+        batch.setProjectionMatrix(screenCamera.combined);
+        batch.begin();
+        gfx.reset();
+        input.drawBeside(gfx);
+        batch.end();
     }
 
     /** F11 and -Djn.fullscreen: the whole screen the window is on, at its own mode (no mode change), or back to the window. */
@@ -266,6 +300,31 @@ final class GdxGame extends ApplicationAdapter {
             }
         } else if (Gdx.graphics.setWindowedMode(WIDTH, HEIGHT)) {
             System.out.println("[WINDOW] windowed " + WIDTH + "x" + HEIGHT);
+        }
+    }
+
+    /** A phone's player leaves the game, perhaps for good: the system may end it at any time from now on. */
+    @Override
+    public void pause() {
+        if (input.touch && crash == null) {
+            input.letGo();
+            music.play(null);
+            app.setAside();
+            SaveData.finishWriting();
+        }
+    }
+
+    /** Back in the game: the music again, and the pictures if the phone took them from the graphics card. */
+    @Override
+    public void resume() {
+        if (!input.touch || crash != null) {
+            return;
+        }
+        lastPicture = 0;
+        music.play(heard);
+        if (pages.lost()) {
+            makePictures();
+            app.picturesLost();
         }
     }
 
@@ -314,6 +373,7 @@ final class GdxGame extends ApplicationAdapter {
 
         @Override
         protected void music(Track track) {
+            heard = track;
             music.play(track);
         }
 

@@ -1,7 +1,7 @@
 # Rules for any AI working on The Dark Cult's Hope
 
 A Java 21 game on libGDX: the RPG that JeuNerveux becomes. `core`: rules and menus, Java's base module only. `art`: sprites, drawn at
-build time. `desktop-gdx`: the game's window. `editors`: Swing tools that know nothing of the game. `tools`: checks and measures.
+build time. `gdx`: the game drawn and played with libGDX. `desktop-gdx`: its window on a computer. `android`: the phone app, a build of its own. `editors`: Swing tools that know nothing of the game. `tools`: checks and measures.
 
 Read [HANDOFF-PHONE.md](HANDOFF-PHONE.md) first (where the project stands, what waits for the user) and
 [PLAN-RPG.md](PLAN-RPG.md) (what is built next, in which order), then what your task needs:
@@ -36,8 +36,8 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 
 ## Ask the user first
 
-- Before each push, naming the versions, and before merging into `master`. JeuNerveux is finished (5.31, on the branches `Incremental`, `phone` and
-  `master`): the RPG stays on the branch `rpg`, versions 6.x, and each version of the plan waits for the user's word.
+- Before each push, naming the versions, and before merging into `master`. JeuNerveux is finished (5.31, on the branches `Incremental` and
+  `master`): the RPG stays on the branches `rpg` and `phone` (with the phone app), versions 6.x, and each version of the plan waits for the user's word.
 - Before installing or downloading anything, and before deciding anything new.
 
 Never change, commit or delete the user's own files outside git (`src/main/resources/tuning.csv`, the PDFs in `docs/maps`). Stop only

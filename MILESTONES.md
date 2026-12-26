@@ -122,6 +122,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M241 | v6.4.0 | The stranger: tracks, an offer, a price | Done |
 | M242 | v6.4.1 | The whole base measured | Done |
 | M243 | v6.5.0 | What the user found while playing: quests, talks, a fence and guards, people who can fall | Done |
+| M244 | v6.6.0 | Port step 3: the game on an Android phone, played with the fingers | Done |
+
+## M244 — v6.6.0: the game on an Android phone
+
+The user: "Its an android, update the phone branch and make a phone compatible version on it that i can try directly on my phone." The branch `phone` holds the RPG from here on, with the app.
+
+- **The app** `TheDarkCultsHope-6.6.0.apk` (13 MB, Android 8 and newer): `gradlew -p android apk`. The same rules, data and drawing as on a computer: what both share is the new module `gdx`, `desktop-gdx`
+  keeps the window, `android` is a build of its own.
+- **Fingers**: a stick on the left; the dash, abilities, power and items on the right; Talk, Trade and Camp when they can be used; the rest behind Menu. Two fingers enlarge any menu. The controls stand
+  in the black at the sides of the picture, which is the computer's. Texts name no key on a phone.
+- **Leaving the app** pauses and saves; Back closes what is open.
+- **Holds 60 pictures a second, or 30** with "Slow phone", on a screen that asks for more: found on the virtual phone, where that setting drew all 60 and played at twice the speed.
+- **On computers too**: in the panel of a Mercenary the two lines about alliances lay over its last answer and each other since 6.5.0. The panel is taller.
+
+**Checks:** 332 rule tests, 11 new; 39 faults planted, all seen but two: one lies outside the folders that check reads, one only shows each picture a constant instant later. Six seeded games the same as 6.5.0's step for step; pictures of the computer's
+game the same but for that panel. On a virtual phone (Android 14): title pages, walking and dashing with two fingers, talks, the smith, class, camp, heroes, bestiary, journal, map, pause, Endless to its end, two screen shapes, the app sent
+away and killed there and its save read again; 20 seconds of play in 20 seconds at 30 pictures. None of the app's 1,848 Java calls is missing in Android 8.
+**Not tested:** a real phone, its speed with hundreds of creatures, the sound by ear, Android 8 itself. The audit is due (ten milestones).
 
 ## M243 — v6.5.0: what the user found while playing
 

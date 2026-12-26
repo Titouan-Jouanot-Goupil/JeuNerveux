@@ -270,7 +270,7 @@ public final class BestiaryPanel {
     private static void details(Gfx g, World w, AnimalType t, int x, int dy) {
         StringBuilder zones = new StringBuilder();
         for (int z : t.zones) {
-            zones.append(zones.isEmpty() ? "" : ", ").append(z + 1);
+            zones.append(zones.length() == 0 ? "" : ", ").append(z + 1);
         }
         Ui.text(g, t.displayName + (t.isRegular() ? "" : " (" + t.kindLabel().toLowerCase(Locale.ROOT) + ")") + ": "
                 + (t.boss ? "" : t.role + ", ") + t.behavior + (t.has("venom") ? " (venom)" : "")
@@ -335,7 +335,6 @@ public final class BestiaryPanel {
     }
 
     private void footer() {
-        Ui.textCentered(g, "[" + Keybinds.first(Action.BESTIARY) + "] or [Esc] to close",
-                app.screenWidth / 2, py + ph - 10, TextStyle.SMALL, Ui.MUTED);
+        Ui.keysHint(g, app.keyH, "[" + Keybinds.first(Action.BESTIARY) + "] or [Esc] to close", app.screenWidth / 2, py + ph - 10);
     }
 }

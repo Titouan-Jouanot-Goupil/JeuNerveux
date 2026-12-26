@@ -93,7 +93,7 @@ public final class ShopPanel {
         if (flash != null && System.nanoTime() / 1e9 < flashUntil) {
             Ui.textCentered(g, flash, sw / 2, y + 18, TextStyle.BODY_BOLD, Ui.GOLD);
         }
-        Ui.textCentered(g, "Esc / " + Keybinds.first(Action.INTERACT) + ": leave", sw / 2, py + ph - 14, TextStyle.SMALL, Ui.MUTED);
+        Ui.keysHint(g, app.keyH, "Esc / " + Keybinds.first(Action.INTERACT) + ": leave", sw / 2, py + ph - 14);
     }
 
     /** What you have of an item: a gear's ranks, how many are carried, the roosts known. */

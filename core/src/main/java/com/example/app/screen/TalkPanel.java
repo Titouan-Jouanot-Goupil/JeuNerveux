@@ -64,7 +64,9 @@ public final class TalkPanel {
     public static void draw(App app, Gfx g, World w, BotShaman b, Runnable close) {
         Diplomacy dip = w.diplomacy;
         int sw = app.screenWidth, sh = app.screenHeight;
-        int pw = 520, ph = 410, px = (sw - pw) / 2, py = (sh - ph) / 2;
+        boolean may = !dip.difficulty.rivalsUnited();
+        int most = may && b.personality == Personality.MERCENARY ? 4 : 2;      // answers: the panel never changes size during a talk
+        int pw = 520, ph = 296 + most * 42, px = (sw - pw) / 2, py = (sh - ph) / 2;
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
         g.setColor(b.color);
         g.fillRoundRect(px + 20, py + 18, 10, 30, 4, 4);
@@ -78,21 +80,20 @@ public final class TalkPanel {
             Marked.paragraph(g, "\"" + reply + "\"", px + 28, py + 152, pw - 56, 24, TextStyle.STORY, b.color, Ui.GOLD);
         }
 
-        boolean may = !dip.difficulty.rivalsUnited();
         int y = py + 200;
         for (Choice c : choices(w, b, close)) {
             Ui.button(g, app.keyH, px + 20, y, pw - 40, 36, c.label, true, c.does);
             y += 42;
         }
         if (Shown.is("show.talk_hint", w)) {
-            int hint = py + ph - 78;
+            int hint = py + ph - 86;
             Ui.textCenteredFit(g, "Gold " + (int) SaveData.get().gold + (may ? "   Alliance: 5 minutes." : "") + "   A challenge starts at once.",
                     sw / 2, hint, pw - 24, TextStyle.SMALL, Ui.MUTED);
             Ui.textCenteredFit(g, may ? allianceHint(w, b) : dip.difficulty.displayName + ": rivals never ally with you.",
-                    sw / 2, hint + 12, pw - 24, TextStyle.SMALL, Ui.MUTED);
+                    sw / 2, hint + 19, pw - 24, TextStyle.SMALL, Ui.MUTED);
         }
         Ui.button(g, app.keyH, sw / 2 - 80, py + ph - 56, 160, 38, "Leave", true, close);
-        Ui.textCentered(g, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8, TextStyle.SMALL, Ui.MUTED);
+        Ui.keysHint(g, app.keyH, "Esc / " + Keybinds.first(Action.TALK) + ": leave", sw / 2, py + ph - 8);
     }
 
     /** Something the player can say to it. */

@@ -4,7 +4,6 @@ import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -54,7 +53,7 @@ public final class Score {
 
     public static Score load(Track track) throws IOException {
         try (InputStream in = FileUtils.loadFile("music", track.name() + ".txt")) {
-            return parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            return parse(FileUtils.text(in));
         }
     }
 

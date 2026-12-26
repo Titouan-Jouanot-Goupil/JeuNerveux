@@ -60,11 +60,11 @@ public final class Balance {
         for (String k : keys) {
             String a = old.get(k), b = read.get(k);
             if (!Objects.equals(a, b)) {
-                changed.append(changed.isEmpty() ? "" : ", ").append(k).append(' ')
+                changed.append(changed.length() == 0 ? "" : ", ").append(k).append(' ')
                         .append(a == null ? "(none)" : a).append(" -> ").append(b == null ? "(none)" : b);
             }
         }
-        System.out.println("[BALANCE] " + FILE + " read again: " + (changed.isEmpty() ? "no number changed" : changed));
+        System.out.println("[BALANCE] " + FILE + " read again: " + (changed.length() == 0 ? "no number changed" : changed));
     }
 
     /** A number between min and max; the default if missing or wrong (a wrong one is reported). */

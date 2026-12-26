@@ -1,5 +1,6 @@
 package com.example.app.utils;
 
+import java.io.ByteArrayOutputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
@@ -59,6 +60,21 @@ public class FileUtils {
 
     public static InputStream loadFile(String fileName) throws IOException {
         return loadFile("", fileName);
+    }
+
+    /** All of it (InputStream.readAllBytes is unknown to Android before 13). */
+    public static byte[] bytes(InputStream in) throws IOException {
+        ByteArrayOutputStream all = new ByteArrayOutputStream();
+        byte[] part = new byte[8192];
+        for (int n = in.read(part); n >= 0; n = in.read(part)) {
+            all.write(part, 0, n);
+        }
+        return all.toByteArray();
+    }
+
+    /** All of it, a text in UTF-8. */
+    public static String text(InputStream in) throws IOException {
+        return new String(bytes(in), StandardCharsets.UTF_8);
     }
 
     /** The lines `key = value` of a file in UTF-8. */

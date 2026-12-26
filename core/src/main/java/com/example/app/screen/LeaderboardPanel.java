@@ -91,7 +91,7 @@ public final class LeaderboardPanel {
             }
             y += rowH;
         }
-        Ui.textCentered(g, "Esc / " + Keybinds.first(Action.LEADERBOARD) + ": close   Kills of all runs (a death keeps them)",
+        Ui.textCentered(g, (app.keyH.touch ? "" : "Esc / " + Keybinds.first(Action.LEADERBOARD) + ": close   ") + "Kills of all runs (a death keeps them)",
                 sw / 2, py + ph - 14, TextStyle.SMALL, Ui.MUTED);
     }
 

@@ -92,8 +92,7 @@ public final class HeroPanel {
             card(app, g, w, t, gx + (i % cols) * (CARD_W + gap), gy + (i / cols) * (ch + rowGap), ch, show);
             i++;
         }
-        Ui.textCentered(g, "[" + Keybinds.first(Action.HEROES) + "] or [Esc] to close", app.screenWidth / 2, py + ph - 14,
-                TextStyle.SMALL, Ui.MUTED);
+        Ui.keysHint(g, app.keyH, "[" + Keybinds.first(Action.HEROES) + "] or [Esc] to close", app.screenWidth / 2, py + ph - 14);
     }
 
     /** What the cards show, by the rules of ui.properties (Shown); locked: the species found that are no hero yet. */
@@ -120,7 +119,7 @@ public final class HeroPanel {
         }
         Ui.textCenteredFit(g, HeroRoster.UNLOCK_KILLS + " kills unlock a hero, " + HeroRoster.MAX_KILLS + " reach level "
                 + HeroRoster.MAX_LEVEL + " (elites: " + HeroRoster.SPECIAL_UNLOCK_KILLS + " and " + HeroRoster.ELITE_MAX_KILLS
-                + ", bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS + " and " + HeroRoster.BOSS_MAX_KILLS + "). Click to deploy.",
+                + ", bosses: " + HeroRoster.SPECIAL_UNLOCK_KILLS + " and " + HeroRoster.BOSS_MAX_KILLS + "). To deploy: " + w.host.input.click() + ".",
                 x, y, width, TextStyle.SMALL, Ui.MUTED);
     }
 

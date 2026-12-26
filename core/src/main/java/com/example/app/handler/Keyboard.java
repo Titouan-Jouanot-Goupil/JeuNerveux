@@ -79,10 +79,10 @@ public class Keyboard extends Input {
         return isDown(Keys.VK_C);
     }
 
-    /** First key of an action: "T". */
+    /** First key of an action, "T", or its button. */
     @Override
     public String name(Action a) {
-        return Keybinds.first(a);
+        return touch ? a.button : Keybinds.first(a);
     }
 
     /** Pause / back: Escape (always) or the keys of the Pause action. */
@@ -133,6 +133,12 @@ public class Keyboard extends Input {
             }
             downAwt[code] = true;
         }
+    }
+
+    /** A key pressed and let go at once: seen by the next step. */
+    public void tap(int code) {
+        press(code);
+        release(code);
     }
 
     /** A key went up. */

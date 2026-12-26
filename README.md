@@ -22,7 +22,7 @@ played on the same computer, each with its own saves.
 | Category | Technology |
 |---|---|
 | Language | Java 21 |
-| Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`: Windows, Linux and macOS |
+| Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`: Windows, Linux and macOS; `android`: Android 8 and newer |
 | Sprites | Pixel art drawn by code at build time (module `art`), baked into an atlas |
 | Editors | Java 21 and Swing (module `editors`, reusable in other projects) |
 | Build | Gradle 9 (wrapper included) |
@@ -67,7 +67,16 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.5.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.0.jar
+```
+
+### Android phone
+
+Builds `TheDarkCultsHope-6.6.0.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
+[README-LARGE.md](README-LARGE.md), "Android".
+
+```powershell
+.\gradlew.bat -p android apk
 ```
 
 ### Test
@@ -118,6 +127,8 @@ Keys can be changed in **Controls** (title screen or pause menu).
 | V | Follow the next of your quests |
 | R, G, K | Your army attacks or ignores: the rivals, the wild, the village |
 | Esc or P, N, F11 | Pause, music, fullscreen |
+
+On a phone: a finger slides on the left to walk; the dash, the abilities, the power and the items are on the right; the rest is behind **Menu**.
 
 ## Documentation
 

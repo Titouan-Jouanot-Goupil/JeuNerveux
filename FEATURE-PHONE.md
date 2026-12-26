@@ -98,6 +98,11 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   the drawing of ~70 files would clash with each); steps 2-5 (libGDX, Android, touch, iOS) on a `phone` branch that merges
   master often.
 
+- 2026-12-26, **step 3, Android, 6.6.0** (the user: "Its an android, update the phone branch and make a phone compatible version on it that i can try directly on my phone"): module `gdx` out of `desktop-gdx`
+  (all but the window, its keys and the jar), `android/` a Gradle build of its own that includes the project (`includeBuild('..')`). Fingers in `core`: `handler/TouchPad` (who owns each finger: stick,
+  button, picture), `handler/TouchPointer` (a finger as the mouse, two as a pinch), `handler/Lens` (a menu enlarged), `screen/TouchControls` (which buttons, where, what they press), `screen/TouchHelp`.
+  Buttons press the player's own keys, so the rules know nothing of fingers; `Input.touch` only changes words. Next: the user's phone.
+
 ## Plan (steps)
 1. Separate the rules from Swing, on master, nothing visible changes (each a 5.0.x version):
    - 1a. `core.Rgb` colour type, platform colour cached in it (`ui.AwtColor.of`): `Personality`, `AnimalType.tint`. DONE 5.0.0
@@ -168,6 +173,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
 - Menus over a live game (`MenuShots`, tool.sh) are not seeded: not comparable pixel by pixel.
 - Swing uses per class: read from compiled classes (`java/awt/...`, `javax/swing/...` strings in the .class files; no
   jdeps in the JBR), list in `build/bench/tmp/awt-uses.txt`.
+
+- Android on this PC: SDK in `C:\Users\Pc\Android\Sdk`, virtual phone `phone` (Android 14, x86_64) in `C:\Users\Pc\Android\avd`, started without a window: `ANDROID_AVD_HOME=C:/Users/Pc/Android/avd emulator -avd phone
+  -no-window`. Helpers in `build/bench/tmp`: `app.sh` (build, install, start), `shot.sh`, `menus.sh <sheet> <taps...>` (taps and one sheet of pictures). Several fingers at once: `sendevent`, in the upright screen's coordinates, with
+  a pressure and BTN_TOUCH. `adb install` keeps the saves.
 
 ## Key facts
 - 5.2.1 fps bench (uncapped, AJ1, seed 1, idle in zone 4, 90 game s, both with the HUD and minimap): libGDX 1 594 and 1 488 fps against Swing 576 and 551 (Swing 5.2.0 the same hour: 580 and 547, so the HUD on Gfx costs Swing nothing; the machine was slower than for 5.2.0's measure); capped at 60 fps, the worst frame of a second is 3.1 ms on libGDX (median) against 6.1 ms on Swing, the worst second 24.4 ms against 21.5 ms (the same world update spikes); libGDX 5 draw calls a frame. Draw calls
@@ -254,6 +263,10 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   ended, end and camp screens, 49/49 frames, 114/114 fingerprints).
 - 5.0.2 checked: 5.0.1 and 5.0.2 (same version label): main bench 16/16 frames and 45/45 fingerprints identical; also
   next to a boss lair (`-Djn.autopilot.spot=boss`) and idle in zone 1 (`ZONE=1`), see M129.
+
+- 6.6.0, Android: the build fails with IntelliJ's Java (no `jlink`): a full JDK 21. `List.getFirst()` compiles and stops the game on Android 14 too: `PhoneTest` reads the compiled classes, `tools/AndroidCalls.java` the app.
+  libGDX's `setForegroundFPS` does nothing on Android: "30 pictures" drew 60 and played at twice the speed (`Pace.tooSoon` now holds them back). Android 13 and newer tell that Back went down, never up: a tap. Two steps of the
+  rules in one picture undid the map's drag (the pointer had not moved). A debug build runs much slower than a release one: always the release, signed with this PC's key.
 
 ## What didn't work
 - 5.2.6, not fixed (already in 5.2.3's libGDX build, same bench): uncapped, a second's worst frame is often about 20 ms and

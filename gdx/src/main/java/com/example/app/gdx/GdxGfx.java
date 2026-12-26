@@ -34,7 +34,8 @@ final class GdxGfx implements Gfx {
     private final GdxTiles tiles;
     private final GdxFonts fonts;
     private final GdxCoarse coarse;
-    private final int viewW, viewH;
+    /** How many of the frame's pixels make one of the view. */
+    private final int detail;
 
     // State, like Graphics2D's: colour or gradient, stroke, opacity, font
     private float cr = 1, cg = 1, cb = 1, ca = 1;
@@ -54,15 +55,14 @@ final class GdxGfx implements Gfx {
     private final float[] poly = new float[256];
     private final GlyphLayout layout = new GlyphLayout();
 
-    GdxGfx(PolygonSpriteBatch batch, GdxPages pages, GdxArt art, GdxTiles tiles, GdxFonts fonts, GdxCoarse coarse, int viewW, int viewH) {
+    GdxGfx(PolygonSpriteBatch batch, GdxPages pages, GdxArt art, GdxTiles tiles, GdxFonts fonts, GdxCoarse coarse, int detail) {
         this.batch = batch;
         this.pages = pages;
         this.art = art;
         this.tiles = tiles;
         this.fonts = fonts;
         this.coarse = coarse;
-        this.viewW = viewW;
-        this.viewH = viewH;
+        this.detail = detail;
     }
 
     /** Back to the default state at the start of a frame (a new Graphics2D on the desktop). */
@@ -124,7 +124,7 @@ final class GdxGfx implements Gfx {
 
     /**
      * OpenGL's scissor on this rectangle of the view (its y goes up), or off. The frame is drawn at the view's size, in the
-     * window or in a frame buffer that is then scaled, so one pixel of the view is one of the scissor.
+     * window or in a frame buffer that is then scaled, so one pixel of the view is `detail` of the scissor's.
      */
     private void scissor(int[] r) {
         if (r == null) {
@@ -132,7 +132,7 @@ final class GdxGfx implements Gfx {
             return;
         }
         Gdx.gl.glEnable(GL20.GL_SCISSOR_TEST);
-        Gdx.gl.glScissor(r[0], viewH - r[1] - r[3], r[2], r[3]);
+        Gdx.gl.glScissor(r[0] * detail, (GdxView.HEIGHT - r[1] - r[3]) * detail, r[2] * detail, r[3] * detail);
     }
 
     // ------------------------------------------------------------------ state
@@ -423,7 +423,7 @@ final class GdxGfx implements Gfx {
         for (int[] p : new int[][]{{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}) {
             far = Math.max(far, (float) Math.hypot(p[0] - r.cx, p[1] - r.cy));
         }
-        boolean cut = x > 0 || y > 0 || x + w < viewW || y + h < viewH;
+        boolean cut = x > 0 || y > 0 || x + w < GdxView.WIDTH || y + h < GdxView.HEIGHT;
         if (cut) {
             batch.flush();
             scissor(clip == null ? new int[]{x, y, w, h} : intersect(clip, x, y, w, h));

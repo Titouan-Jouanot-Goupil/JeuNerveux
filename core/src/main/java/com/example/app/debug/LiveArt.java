@@ -169,7 +169,7 @@ public final class LiveArt {
                 throw new IOException("the bake took over 2 minutes");
             }
             if (p.exitValue() != 0) {
-                List<String> lines = new String(Files.readAllBytes(log), nativeCharset()).lines().toList();
+                List<String> lines = List.of(new String(Files.readAllBytes(log), nativeCharset()).split("\\R"));
                 String why = lines.stream().filter(l -> l.contains("Exception") || l.contains("Error")).findFirst()
                         .orElse(lines.isEmpty() ? "" : lines.get(lines.size() - 1));
                 throw new IOException("exit " + p.exitValue() + ": " + why);

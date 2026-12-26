@@ -41,6 +41,7 @@ tasks.register('ruleTests', JavaExec) {
     description = 'Runs the tests of the rules (saves, species, fights, cycles).'
     testRun(it)
     mainClass = 'com.example.app.Checks'
+    mustRunAfter ':gdx:compileJava'         // PhoneTest reads what draws the game too
 }
 tasks.named('test') { enabled = false }       // Gradle's own runner needs a test library
 tasks.named('check') { dependsOn 'ruleTests', ':quality' }

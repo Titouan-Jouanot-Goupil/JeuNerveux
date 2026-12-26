@@ -13,7 +13,7 @@ import com.example.app.core.Gfx;
 /** The land drawn at half the size, then enlarged: a quarter of the pixels to paint (the graphics options, for a slow computer). */
 final class GdxCoarse {
     /** The land drawn, one dot of two pixels more than the view on each side: the view may start in the middle of a dot. */
-    private static final int WIDE = GdxGame.WIDTH + 2, HIGH = GdxGame.HEIGHT + 2;
+    private static final int WIDE = GdxView.WIDTH + 2, HIGH = GdxView.HEIGHT + 2;
 
     private final Matrix4 before = new Matrix4(), whole = new Matrix4().setToOrtho(0, WIDE, HIGH, 0, 0, 1);
     private final PolygonSpriteBatch batch;

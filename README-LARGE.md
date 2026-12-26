@@ -32,12 +32,12 @@ Two independent modes:
 | Category | Technology |
 |---|---|
 | Language | Java 21 (records, switch expressions) |
-| Graphics, input, sound | libGDX 1.14.2 (LWJGL3, OpenGL), module `desktop-gdx`; pixel font Press Start 2P (FreeType) |
+| Graphics, input, sound | libGDX 1.14.2 (OpenGL; LWJGL3 on computers, its Android part on phones), module `gdx`; pixel font Press Start 2P (FreeType) |
 | Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 25 pages of 1024 x 1024 |
 | Music | 23 chiptunes written as text (`src/main/resources/music`), played by `com.example.app.music` |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
-| Build | Gradle 9.0.0 (wrapper); modules `core`, `art`, `desktop-gdx`, `editors` |
+| Build | Gradle 9.0.0 (wrapper); modules `core`, `art`, `gdx`, `desktop-gdx`, `editors`; `android` is a build of its own (Android Gradle plugin 8.13.2) |
 | JDK | Any JDK 21 or newer (compiled with `--release 21`); tested with IntelliJ JBR 21 and Temurin 24 |
 
 libGDX (with LWJGL3 and FreeType) is the only library. The rules, menus, world building and save files are plain JDK, and the
@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.5.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.0.jar
 ```
 
 ### Recording the game with Outplayed
@@ -89,6 +89,38 @@ Outplayed (Overwolf) starts by itself only for the games on Overwolf's own list.
 
 It records the whole screen and its sound, notifications too. Ctrl+F4 does nothing in the game; Outplayed's Ctrl+F11 and Ctrl+L, for games it knows,
 would also do what F11 and L do here. If the picture stays black in fullscreen, record in a window. Not tried yet with a real recording.
+
+### Android
+
+The game as an app for Android 8 and newer, about 13 MB, for phones with an ARM processor (nearly all) and for virtual phones. It asks for no permission and never goes online.
+
+**Needed once on the computer:** Google's Android tools (here in `C:\Users\Pc\Android\Sdk`: platform 36, build tools 36, platform tools), their folder named in
+`android/local.properties` (`sdk.dir=C:/Users/Pc/Android/Sdk`, not in git), and a full JDK 21 such as Temurin: IntelliJ's own Java lacks `jlink`, which Android's build calls.
+
+```powershell
+$env:JAVA_HOME = "C:\Users\Pc\.jdks\temurin-21.0.13.1"
+```
+
+```powershell
+.\gradlew.bat -p android apk
+```
+
+**On the phone:** send it `TheDarkCultsHope-<version>.apk`, open it there and allow the installation from that app when Android asks. A newer version installs over
+the older one and keeps the saves, as long as both were built on the same computer: the key that signs them is `%USERPROFILE%\.android\debug.keystore`. Keep that file; another key means uninstalling
+first, which deletes the saves. The Play Store would want a key of its own.
+
+- **Fingers:** a stick appears under the finger on the left side; the dash, the abilities, the power and the items are on the right; Talk, Trade and Camp come on the
+  left when they can be used; everything else is behind **Menu**. Two fingers enlarge any menu, then one slides it. The phone's Back closes what is open.
+  `handler.TouchPad` gives each finger to the stick, to a button or to the picture; `screen.TouchControls` says which buttons there are.
+- **The picture** is the computer's, 768 x 576, in the middle; the controls stand in the black at its sides, and it shrinks a little on a wide tablet to leave them room.
+- **Saves** are inside the app (`files/.myapp/theDarkCultsHope`), the same files as on a computer. The game pauses and saves each time the app leaves the screen, since Android may stop it there.
+- **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
+
+```powershell
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.6.0.apk
+```
+
+- **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
 
 ### Launch options
 
@@ -464,7 +496,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.5.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -482,9 +514,10 @@ The title screen and the Endless arena use a text format: one line a row, tiles 
 Gradle modules:
 - `core/`: the rules (world, creatures, rivals, modes, map), the renderers that draw them through `core.Gfx`, the menus, screens
   and HUD (`screen/App` is the game), the music (`music`). Compiled with Java's base module only.
-- `desktop-gdx/`: the game on libGDX for Windows, Linux and macOS: window, drawing, keys and mouse, music, fullscreen, PNG files.
-  Base module only too.
-- `art/`: the sprite code, with Java AWT. Build time only: `desktop-gdx`'s `bakeAtlas` runs `tools.AtlasBake`; nothing of it is in
+- `gdx/`: the game on libGDX, the same on a computer and on a phone: drawing, music, the loop, PNG files, fingers (`GdxTouch`). Base module only too.
+- `desktop-gdx/`: its window on Windows, Linux and macOS: keys and mouse, fullscreen, the runnable jar.
+- `android/`: the phone app, a Gradle build of its own that takes `gdx` in, so that nobody needs Google's tools for the computer's game.
+- `art/`: the sprite code, with Java AWT. Build time only: `gdx`'s `bakeAtlas` runs `tools.AtlasBake`; nothing of it is in
   the game.
 - `editors/`: the standalone editors.
 - The root: the game's data (`src/main/resources`), the version (`build.gradle`), `checkCore`.
@@ -568,8 +601,8 @@ deleted and the build fails.
 ### Other platforms
 
 The rules and menus draw on interfaces (`core.Gfx`, `core.Art`, `core.Input`, `core.Host`), make no list call that Android lacks
-(`getFirst`, `getLast`...: `PhoneTest`) and never name a desktop class: `core` compiles alone, which each build checks. An Android or iPhone
-version needs its own module beside `desktop-gdx`. Neither exists yet. State, open decisions and steps:
+(`getFirst`, `getLast`...: `PhoneTest`) and never name a desktop class: `core` compiles alone, which each build checks. Android has its
+app ("Android", above). An iPhone version would need its own module beside it and does not exist. State, open decisions and steps:
 [HANDOFF-PHONE.md](HANDOFF-PHONE.md); work log: [FEATURE-PHONE.md](FEATURE-PHONE.md).
 
 ## Save files
@@ -661,7 +694,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.5.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -669,7 +702,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.5.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.6.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -696,6 +729,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
 | `tools.CreatureLooks <folder> [ids]` | The creatures as drawn by code, as sheets the creature designer opens |
 | `tools.Feet [ids]` | How each species steps at a walk and at a run: rounds a second, stride, how far a foot's landmark strays from its spot |
 | `tools.SampleWorldImage <out.png> [seed]` | Draws a 10-zone world picture |
+| `tools.AppIcon <out.png>` | The phone app's icon, from the shaman |
 | `tools.TileGenerator <tiles dir>` | Draws the tiles' files again; to run after a change in the package `scenery` |
 | `tools.MapGenerator <maps dir>`, `tools.MapPreview <map> <tiles dir> <out.png> [px]` | Makes the Endless arena; draws a classic map to a picture |
 
@@ -728,7 +762,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.5.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.6.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -824,7 +858,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.5.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality
@@ -886,4 +920,4 @@ limits file). Then ask the user, and:
 | [PLAN-RPG.md](PLAN-RPG.md) | What the RPG adds, version by version, and what is built |
 | [FEATURE-RPG.md](FEATURE-RPG.md) | The design of the RPG: what the user said and decided, and the ideas |
 | [docs/archive](docs/archive/README.md) | Handoffs of finished work, the log of versions 1 to 4 |
-| [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar |
+| [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar, and for the phone app in `android/licenses` and in the app |

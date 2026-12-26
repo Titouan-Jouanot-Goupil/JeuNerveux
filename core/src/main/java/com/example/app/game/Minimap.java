@@ -12,6 +12,7 @@ import com.example.app.game.bots.BotShaman;
 import com.example.app.world.WorldInfo;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
@@ -99,7 +100,8 @@ public final class Minimap {
 
     /** Drag the zoomed world map: the view follows the pointer moving (dx, dy) screen pixels. */
     public void panBy(double dx, double dy) {
-        if (frameScale <= 0) {
+        // Nothing to do for a pointer that did not move: the view shown is the last picture's, older than a move of the step before
+        if (frameScale <= 0 || dx == 0 && dy == 0) {
             return;
         }
         double halfW = frameW / frameScale / 2, halfH = frameH / frameScale / 2;
@@ -144,6 +146,16 @@ public final class Minimap {
         terrainPicture = null;
         foggedPicture = null;
         fogged = null;
+    }
+
+    /** The platform lost every picture (a phone whose graphics card was given to another game): all are made again. */
+    public static void picturesLost(World w) {
+        Arrays.fill(MARKS, null);
+        if (w != null) {
+            Minimap map = of(w);
+            map.terrainPicture = map.foggedPicture = null;
+            map.fogged = null;
+        }
     }
 
     private void refresh(Gfx g, World w) {
@@ -723,9 +735,9 @@ public final class Minimap {
     }
 
     private void mapTitle(Gfx g, World w) {
-        String title = "World map  [" + w.host.input.name(Action.MAP) + "]";
-        String hint = String.format(Locale.ROOT, "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom,
-                w.host.input.name(Action.MAP_ZOOM_IN), w.host.input.name(Action.MAP_ZOOM_OUT));
+        String title = w.host.input.touch ? "World map" : "World map  [" + w.host.input.name(Action.MAP) + "]";
+        String hint = String.format(Locale.ROOT, w.host.input.touch ? "Zoom x%.1f  (two fingers, one to move)"
+                : "Zoom x%.1f  (wheel, %s / %s, drag to move)", zoom, w.host.input.name(Action.MAP_ZOOM_IN), w.host.input.name(Action.MAP_ZOOM_OUT));
         Ui.text(g, title, frameX, frameY - 8, TextStyle.H2, Ui.GOLD);
         if (Shown.is("show.map_hint", w)) {       // to the map's right edge, or past it in a small window: never on the title
             int fromRight = frameX + frameW - g.stringWidth(TextStyle.SMALL, hint), afterTitle = frameX + g.stringWidth(TextStyle.H2, title) + 14;

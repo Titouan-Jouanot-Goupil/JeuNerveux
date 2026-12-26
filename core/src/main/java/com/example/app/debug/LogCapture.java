@@ -3,6 +3,7 @@ package com.example.app.debug;
 import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
+import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -31,7 +32,7 @@ public final class LogCapture {
             public synchronized void write(int b) {
                 original.write(b);
                 if (b == '\n') {
-                    add(line.toString(StandardCharsets.UTF_8).replace("\r", ""));
+                    add(new String(line.toByteArray(), StandardCharsets.UTF_8).replace("\r", ""));
                     line.reset();
                 } else {
                     line.write(b);
@@ -39,11 +40,17 @@ public final class LogCapture {
             }
 
             @Override
-            public void flush() {
-                original.flush();
+            public synchronized void flush() {
+                if (line.size() == 0) {        // whole lines: a formatted one is written in many parts on Android
+                    original.flush();
+                }
             }
         };
-        System.setOut(new PrintStream(tee, true, StandardCharsets.UTF_8));
+        try {
+            System.setOut(new PrintStream(tee, true, "UTF-8"));
+        } catch (UnsupportedEncodingException e) {
+            throw new AssertionError(e);      // every Java has it
+        }
     }
 
     public static synchronized void add(String s) {

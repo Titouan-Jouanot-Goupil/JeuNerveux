@@ -110,6 +110,6 @@ public final class CampPanel {
             Ui.text(g, flash, px + 22, by + 26, TextStyle.BODY_BOLD, Ui.GOLD);
         }
         int bw = 200;
-        Ui.button(g, app.keyH, px + pw - bw - 16, by, bw, 36, "Close  [" + Keybinds.first(Action.CAMP) + " / Esc]", true, close);
+        Ui.button(g, app.keyH, px + pw - bw - 16, by, bw, 36, app.keyH.touch ? "Close" : "Close  [" + Keybinds.first(Action.CAMP) + " / Esc]", true, close);
     }
 }

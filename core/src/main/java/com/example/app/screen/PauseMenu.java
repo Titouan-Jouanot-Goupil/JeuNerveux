@@ -54,7 +54,7 @@ final class PauseMenu {
         boolean time = Shown.is("show.pause_time", world);
         AdventureMode adventure = world.mode instanceof AdventureMode a ? a : null;
         int cx = width / 2, x = cx - WIDTH / 2, timeH = adventure != null && time ? 22 : 0;
-        boolean keys = Shown.is("show.pause_keys", world);
+        boolean keys = !app.keyH.touch && Shown.is("show.pause_keys", world);
         Ui.panel(g, cx - 170, 110, 340, (last ? 412 : 356) + timeH - (keys ? 0 : 24), Ui.PANEL_SEE);
         Ui.textCentered(g, "Paused", cx, 160, TextStyle.H1, Ui.GOLD);
         int y = 190;
@@ -119,7 +119,7 @@ final class PauseMenu {
     private void rivalsAndWords(Gfx g, int x, int y, boolean rivals) {
         int right = !run.hasWords() ? 0 : rivals ? 98 : WIDTH, left = WIDTH - (right == 0 ? 0 : right + GAP);
         if (rivals) {
-            button(g, x, y, left, "Rival shamans [" + Keybinds.first(Action.LEADERBOARD) + "]", true, run::showLeaderboard);
+            button(g, x, y, left, "Rival shamans" + app.keyH.after(Action.LEADERBOARD), true, run::showLeaderboard);
         }
         if (right > 0) {
             button(g, x + WIDTH - right, y, right, rivals ? "Words" : "The game's words", true, run::showWords);

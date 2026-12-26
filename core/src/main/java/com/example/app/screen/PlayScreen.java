@@ -22,6 +22,9 @@ import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.music.Track;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** A run in progress: the world, its HUD, and the one menu open over it. */
 public class PlayScreen implements Screen {
 
@@ -103,7 +106,11 @@ public class PlayScreen implements Screen {
         Minimap map = Minimap.of(world);
         boolean may = Shown.is("show.world_map", world);
         if (menu == Menu.NONE && app.keyH.isPressed(Action.MAP)) {
-            map.cycle(may);
+            if (app.keyH.touch && map.isWorldMap()) {
+                map.closeWorldMap();     // one button opens it and closes it
+            } else {
+                map.cycle(may);
+            }
         } else if (map.isWorldMap() && !may) {
             map.closeWorldMap();
         }
@@ -111,7 +118,9 @@ public class PlayScreen implements Screen {
 
     private void menuKeys() {
         // Escape or the Pause keys: close the open menu, else pause
-        if (app.keyH.backPressed() && !world.ending) {
+        if (app.keyH.touch && menu == Menu.NONE && mapOpen() && app.keyH.backPressed()) {
+            Minimap.of(world).closeWorldMap();
+        } else if (app.keyH.backPressed() && !world.ending) {
             menu = menu == Menu.NONE ? Menu.PAUSE : Menu.NONE;
         }
         toggle(Action.HEROES, Menu.HEROES, true);
@@ -252,6 +261,72 @@ public class PlayScreen implements Screen {
 
     void closeMenu() {
         menu = Menu.NONE;
+    }
+
+    // ------------------------------------------------------------------ WHAT A TOUCH SCREEN'S BUTTONS ARE FOR
+
+    boolean menuOpen() {
+        return menu != Menu.NONE;
+    }
+
+    boolean mapOpen() {
+        return Minimap.of(world).isWorldMap();
+    }
+
+    /** What can be done where the shaman stands: talk, trade, what a camp hut is for. */
+    List<Action> doableHere() {
+        List<Action> all = new ArrayList<>();
+        if (world.player.dead || world.ending) {
+            return all;
+        }
+        if (TalkPanel.nearest(world) != null || adventure != null && adventure.village().near(world.player) != null) {
+            all.add(Action.TALK);
+        }
+        if (adventure != null && adventure.merchants().tradeable() >= 0) {
+            all.add(Action.INTERACT);
+        }
+        if (atCampHut()) {
+            all.add(Action.CAMP);
+            if (mayShow(Menu.CLASS)) {
+                all.add(Action.CLASS);
+            }
+        }
+        return all;
+    }
+
+    /** The menus that can be opened anywhere. */
+    List<Action> menus() {
+        List<Action> all = new ArrayList<>();
+        if (mayShow(Menu.HEROES)) {
+            all.add(Action.HEROES);
+        }
+        if (mayShow(Menu.BESTIARY)) {
+            all.add(Action.BESTIARY);
+        }
+        if (adventure != null && mayShow(Menu.JOURNAL)) {
+            all.add(Action.JOURNAL);
+        }
+        if (adventure != null && mayShow(Menu.CLASS)) {
+            all.add(Action.CLASS);
+        }
+        if (mayShow(Menu.LEADERBOARD)) {
+            all.add(Action.LEADERBOARD);
+        }
+        all.add(Action.PAUSE);
+        return all;
+    }
+
+    /** The player is called away: the game waits, and an adventure is saved as it is now. */
+    void setAside() {
+        if (world.ending || world.player == null || world.player.dead) {
+            return;
+        }
+        if (!menu.stops) {
+            menu = Menu.PAUSE;
+        }
+        if (world.mode.canSaveRun()) {
+            world.mode.saveRun();
+        }
     }
 
     void showAchievements() {

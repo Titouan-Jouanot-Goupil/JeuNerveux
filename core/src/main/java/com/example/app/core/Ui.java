@@ -233,9 +233,24 @@ public final class Ui {
         }
     }
 
+    /** How far around a low button a finger still finds it. */
+    private static int slack(Input in, int h) {
+        return in.touch ? Math.max(0, Math.min(6, (44 - h) / 2)) : 0;
+    }
+
+    /** A hint about the keys, centred on cx: none on a touch screen. */
+    public static void keysHint(Gfx g, Input in, String hint, int cx, int y) {
+        if (!in.touch) {
+            textCentered(g, hint, cx, y, TextStyle.SMALL, MUTED);
+        }
+    }
+
     /** A button; true (and the click taken) when it is clicked this frame. */
     public static boolean button(Gfx g, Input in, int x, int y, int w, int h, String label, boolean enabled) {
-        boolean hover = enabled && hover(in, x, y, w, h);
+        int more = slack(in, h);
+        boolean on = enabled && hover(in, x - more, y - more, w + 2 * more, h + 2 * more);
+        // A finger leaves its place behind it: the button is lit while it is tapped, not until the next tap
+        boolean hover = on && (!in.touch || in.pointer.clicked());
         g.setColor(!enabled ? BUTTON_DISABLED : (hover ? BUTTON_HOVER : BUTTON));
         g.fillRoundRect(x, y, w, h, 10, 10);
         g.setStroke(2f);

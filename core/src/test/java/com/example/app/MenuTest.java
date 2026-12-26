@@ -16,6 +16,7 @@ import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.game.WorldRenderer;
 import com.example.app.game.bots.BotShaman;
+import com.example.app.screen.TalkPanel;
 
 import java.util.List;
 import java.util.Map;
@@ -45,6 +46,25 @@ final class MenuTest {
     private String press(int key) {
         app.press(key);
         return app.menu() + (w.paused ? " stops" : " goes on");
+    }
+
+    @Check("what an alliance brings is told between a rival's answers and the way out, no line over another, with the tallest letters too")
+    void allianceTold() {
+        TalkPanel.open(w, w.bots.get(0));      // a Mercenary: four answers
+        Drawn drawn = new Drawn();
+        drawn.wide = 8;
+        drawn.tall = 12;
+        TalkPanel.draw(app, drawn.gfx, w, w.bots.get(0), () -> { });
+        int answer = below(drawn, "Challenge"), gold = below(drawn, "Gold "), first = below(drawn, "In one zone");
+        int second = below(drawn, "strength. Who"), leave = below(drawn, "Leave");
+        String lines = answer + ", " + gold + ", " + first + ", " + second + ", " + leave;
+        isTrue("their lines: " + lines, gold >= answer + 18 && first >= gold + 11 && second >= first + 11 && leave >= second + 18);
+    }
+
+    /** How far down that text is written. */
+    private static int below(Drawn drawn, String text) {
+        String line = drawn.calls.stream().filter(c -> c.startsWith("drawString ") && c.contains(text)).findFirst().orElseThrow();
+        return Integer.parseInt(line.substring(line.lastIndexOf(' ') + 1));
     }
 
     @Check("each key opens its menu in place of the other, again closes it; Escape closes any, then pauses")

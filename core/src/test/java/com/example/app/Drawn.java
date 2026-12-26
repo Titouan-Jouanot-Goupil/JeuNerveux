@@ -21,6 +21,8 @@ final class Drawn {
     private static final Motion MOVES = new Motion(Map.of("idle", "0 4 3", "walk", "4 8 16", "stride", "0.8", "attack", "12 4 16"));
 
     final List<String> calls = new ArrayList<>();
+    /** Of every letter, in pixels: 0 unless a test is about what fits. */
+    int wide, tall;
     private final Art art = proxy(Art.class, this::picture);
     final Gfx gfx = proxy(Gfx.class, this::call);
 
@@ -38,7 +40,8 @@ final class Drawn {
             return art;
         }
         if (method.getReturnType() != void.class) {
-            return method.getReturnType() == int.class ? 0 : null;
+            return method.getReturnType() != int.class ? null : method.getName().equals("ascent") ? (Object) tall
+                    : method.getName().equals("stringWidth") ? wide * ((String) with[with.length - 1]).length() : 0;
         }
         if (with != null && with[with.length - 1] instanceof Gfx.Land land) {
             land.draw((int) with[0], (int) with[1]);

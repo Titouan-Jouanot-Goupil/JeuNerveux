@@ -69,7 +69,7 @@ public final class ClassPanel {
         if (Shown.is("show.class_powers", w)) {
             Ui.button(g, app.keyH, px + MARGIN, py + ph - 41, 200, 34, powers ? "The classes" : "Your powers", true, () -> powers = !powers);
         }
-        Ui.button(g, app.keyH, px + pw - 216, py + ph - 41, 200, 34, "Close  [" + Keybinds.first(Action.CLASS) + " / Esc]", true, close);
+        Ui.button(g, app.keyH, px + pw - 216, py + ph - 41, 200, 34, app.keyH.touch ? "Close" : "Close  [" + Keybinds.first(Action.CLASS) + " / Esc]", true, close);
     }
 
     private void classes(int px, int y, int pw) {

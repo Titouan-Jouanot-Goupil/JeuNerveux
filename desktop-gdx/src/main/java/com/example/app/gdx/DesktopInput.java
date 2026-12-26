@@ -5,8 +5,7 @@ import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.example.app.core.Keys;
-import com.example.app.handler.Keyboard;
-import com.example.app.handler.Mouse;
+import com.example.app.screen.App;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWKeyCallback;
 
@@ -15,20 +14,19 @@ import java.util.Map;
 import static java.util.Map.entry;
 
 /**
- * The player's controls on libGDX: the core's keyboard and mouse, fed from GLFW's events. Keys get Java's key codes
+ * The player's controls on a computer: the core's keyboard and mouse, fed from GLFW's events. Keys get Java's key codes
  * (core.Keys), so the player's key mapping (keys.properties) and the Controls screen mean the same on every platform: letters,
  * digits and signs as the keyboard's layout writes them (the key that writes M is M on AZERTY too), the other keys by their
  * place (arrows, F keys, the number row, the numeric pad). The mouse is in the view's pixels.
  */
-final class GdxInput extends Keyboard {
-    final Mouse mouse = new Mouse();
+final class DesktopInput extends GdxInput {
     /** The Java key code each GLFW key went down as, so it goes up as the same one. */
     private final int[] downAs = new int[GLFW.GLFW_KEY_LAST + 1];
     private long window;
     private GLFWKeyCallback keyCallback, libgdxCallback;
     private float wheelSum;
 
-    /** Typed letters, the mouse's buttons, moves and wheel (GdxGame sets it as the input processor). */
+    /** Typed letters, the mouse's buttons, moves and wheel (libGDX's input processor). */
     final InputAdapter processor = new InputAdapter() {
         @Override
         public boolean keyTyped(char c) {
@@ -80,12 +78,14 @@ final class GdxInput extends Keyboard {
         }
     };
 
-    GdxInput() {
-        pointer = mouse;
+    DesktopInput() {
+        super(new GdxView(0));
     }
 
-    /** Takes the window's key events (a GLFW callback that calls libGDX's own first): called once the window exists. */
-    void listen() {
+    /** Takes the window's key events (a GLFW callback that calls libGDX's own first). */
+    @Override
+    void listen(App app) {
+        Gdx.input.setInputProcessor(processor);
         window = ((Lwjgl3Graphics) Gdx.graphics).getWindow().getWindowHandle();
         keyCallback = GLFWKeyCallback.create((win, key, scancode, action, mods) -> {
             if (libgdxCallback != null) {
@@ -202,17 +202,12 @@ final class GdxInput extends Keyboard {
 
     /** The pointer, from the window's pixels to the view's (fullscreen: the frame scaled with black bars). */
     private void move(int x, int y) {
-        int[] v = GdxGame.view(x, y);
+        int[] v = view.at(x, y);
         mouse.moveTo(v[0], v[1]);
     }
 
-    /** Called once at the start of every step; `drawn`: the picture is drawn after it. */
-    void beginStep(boolean drawn) {
-        beginFrame(drawn);
-        mouse.beginFrame(drawn);
-    }
-
-    /** Gives the key events back to libGDX alone (the window closes). */
+    /** Gives the key events back to libGDX alone. */
+    @Override
     void dispose() {
         if (keyCallback != null) {
             GLFW.glfwSetKeyCallback(window, libgdxCallback);

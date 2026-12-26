@@ -65,7 +65,7 @@ public final class QuestLog {
 
     void save(Properties p) {
         StringBuilder all = new StringBuilder();
-        entries.forEach((quest, e) -> all.append(all.isEmpty() ? "" : ";").append(quest).append(' ').append(e.state.name().toLowerCase(Locale.ROOT)).append(' ')
+        entries.forEach((quest, e) -> all.append(all.length() == 0 ? "" : ";").append(quest).append(' ').append(e.state.name().toLowerCase(Locale.ROOT)).append(' ')
                 .append(String.format(Locale.ROOT, "%.1f", e.since)));
         p.setProperty("quests", all.toString());
         p.setProperty("quests.followed", followed);

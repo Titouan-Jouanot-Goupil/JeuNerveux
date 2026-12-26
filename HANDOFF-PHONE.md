@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.5.0, 2026-12-25)
+# Handoff: where The Dark Cult's Hope stands (after 6.6.0, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -14,7 +14,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **The game becomes an RPG, The Dark Cult's Hope, on the branch `rpg`**, versions 6.x. The user, 2026-12-25: "Yes, start building 6.0.0 on the rpg branch, will i be able to
   play and test the rpg idea ?" The order of the work is in [PLAN-RPG.md](PLAN-RPG.md), the design in [FEATURE-RPG.md](FEATURE-RPG.md) (kept whole). Each version of the
   plan waits for the user's word: they play, then say go on, change or stop.
-- **JeuNerveux is finished**: 5.31.3, on `Incremental`, `phone` and `master`, which get nothing of the RPG. Its saves (`.myapp/jeuNerveux`) are neither read nor touched: the RPG has
+- **JeuNerveux is finished**: 5.31.3, on `Incremental` and `master`, which get nothing of the RPG. Its saves (`.myapp/jeuNerveux`) are neither read nor touched: the RPG has
   its own folder, `.myapp/theDarkCultsHope`.
 - **6.0.0**: two classes, the **Warrior** (close fighters) and the **Hunter** (shooters, which it trains), chosen at a camp hut with C. Without a class the game plays step for step
   as 5.31.3. With one, F12's bot reaches the end of zone 2 about 15% sooner (99 and 100 minutes instead of 116). Numbers in [MECHANICS.md](MECHANICS.md#classes). Nobody has played
@@ -34,6 +34,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   plays, then says go on, change or stop.
 - **6.5.0**: what the user found while playing 6.4: V follows the next quest, talks told one story at a time with three answers at most, larger letters with the important words in color, a steady rabbit,
   the ally who hurt a creature most tames it, G leaves the wild alone, a fence and guards, and everybody can be brought down (back in the morning; K attacks the village). Walls wait for the first city, step 3.
+- **6.6.0, on `phone`**: the phone app. The user, 2026-12-26: "Its an android, update the phone branch and make a phone compatible version on it that i can try directly on my phone." `phone` now holds the RPG as `rpg` does,
+  plus the app (section "Android" below; README-LARGE.md, "Android"). Tried on a virtual phone only: the user's own phone, its speed and its sound are what to ask about first.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
@@ -112,9 +114,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **5.4.32** makes zone 6's rock solid, closes a gap beside the side gate between zones 2 and 6, and tunes zones 8 to 10 again.
 - **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
   (`tools/hooks`, turned on for this PC). The audit of 5.13.0 (2026-12-23: 15.1 on average) had its bugs
-  fixed in 5.14.0 to 5.15.2, but for what waits below; that of 5.31.0 in 5.31.1 to 5.31.3. The next is due at M244.
-- **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) waits: the user said
-  "Stay at step 2 for now".
+  fixed in 5.14.0 to 5.15.2, but for what waits below; that of 5.31.0 in 5.31.1 to 5.31.3. The next is due since M244 (6.6.0): ask the user.
+- **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) came with 6.6.0.
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
   rivals that start again with each cycle, one menu at a time, rule tests and a check on GitHub, dead code out, the giant methods cut into
   steps, comments and names cleaned, shorter documentation. Except for the fixes, a seeded game plays the same step for step.
@@ -141,7 +142,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | Duels far from you | On paper the shaman that loses a duel always dies; near you it is nearly always only beaten and walks away. Left as it is, since it touches the balance |
 | The dragon beaten far away | An allied rival who beats the Ember Dragon in your zone while you are far wins your cycle too, as #60 shares every kill. Keep it? |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |
-| Android | The decisions below |
+| The phone app | On their own phone: is it fast enough (Menu, Graphics, "Slow phone" otherwise), does it sound right, are the letters and buttons large enough, are the buttons in the right places? |
+| Audit | Due: ten milestones since the last one (README-LARGE.md, "Quality") |
 
 The user closes the issues themselves. `BalanceSim tune` still leaves zones 1-2 alone (`Tuning.SANDBOX_ZONES`) although they may now
 be tuned: change it before the next tune they ask for.
@@ -158,22 +160,16 @@ be tuned: change it before the next tune they ask for.
 
 ## Android (step 3)
 
-Everything marked **ask** is the user's to decide first.
+Built in 6.6.0. How to build and install it: README-LARGE.md, "Android". What was tried and learnt: [FEATURE-PHONE.md](FEATURE-PHONE.md).
 
-- **Ask** before installing the Android SDK and the Android Gradle plugin.
-- **Ask** the oldest Android supported. `java.nio.file` exists from Android 8 (API 26); older needs a storage interface for saves
-  (`utils/SafeFile`, `FileUtils`, `SaveData`, `Achievements`, `Records`, `Tuning`, `WorldStore`).
-- **Ask** what to do with the screen: the game is 4:3 (768 x 576), phones about 19.5:9. Black bars, or a wider view of the world with the
-  menus in the middle.
-- **Ask** the touch controls: a stick or tap to move, buttons for abilities, items, map and camp. Every action of
-  `handler/Keybinds` needs one, and the panels bigger targets.
-- A new module beside `desktop-gdx`, on the same `core` and atlas. What it must provide: `core.Host` and `core.Input`, a `core.Gfx`
-  and `core.Art` (most of `GdxGfx`, `GdxPages`, `GdxArt`, `GdxTiles`, `GdxFonts` can be shared), `Pixels.png`, the music.
-- Resources load through the class loader today: `Gdx.files.internal` on phones.
-- Save on `pause()`: Android may close a game in the background at any time.
-- Measure on a real phone: memory (an app gets 256 to 512 MB) and speed with hundreds of creatures. If it cannot keep up, ask: an
-  optimisation never changes the game.
-- The Play Store needs the user's developer account.
+**Decided** (my advice, which the user took by asking for the app right after reading it, 2026-12-26): Android 8 and newer; the picture stays as it is, the controls in the black at its sides; a stick on the
+left, the dash, abilities and items on the right, everything else behind one Menu button; larger letters and buttons; the game saves whenever the app leaves the screen.
+Google's tools and a virtual phone were downloaded with their yes ("Tools + virtual phone").
+
+**Not tried:** a real phone, its speed with hundreds of creatures, its sound by ear, Android 8 itself (only Android 14; the app's Java calls were compared with Android 8's list).
+If a phone cannot keep up, ask: an optimisation never changes the game.
+
+**Later, ask first:** the Play Store (the user's developer account, a key of its own, its rules), sharing saves between the computer and the phone.
 
 ## iPhone (step 4) and web
 

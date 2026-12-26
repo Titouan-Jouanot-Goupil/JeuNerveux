@@ -21,30 +21,45 @@ final class PhoneTest {
 
     private static final Set<String> NEW_CALLS = Set.of("getFirst", "getLast", "removeFirst", "removeLast", "addFirst", "addLast", "reversed");
     private static final Set<String> LISTS = Set.of("java/util/List", "java/util/ArrayList", "java/util/LinkedHashSet", "java/util/LinkedHashMap");
+    /** Other calls that Android learnt after version 8, found by tools/AndroidCalls in the game's app. */
+    private static final Set<String> LATER = Set.of("java/io/InputStream.readAllBytes()[B", "java/lang/String.lines()Ljava/util/stream/Stream;",
+            "java/lang/StringBuilder.isEmpty()Z", "java/util/HexFormat.of()Ljava/util/HexFormat;",
+            "java/util/regex/Matcher.replaceAll(Ljava/util/function/Function;)Ljava/lang/String;",
+            "java/io/ByteArrayOutputStream.toString(Ljava/nio/charset/Charset;)Ljava/lang/String;",
+            "java/io/PrintStream.<init>(Ljava/io/OutputStream;ZLjava/nio/charset/Charset;)V");
     /** Kinds of the entries of a class file's table of names */
     private static final int TEXT = 1, LONG = 5, DOUBLE = 6, CLASS = 7, METHOD = 10, INTERFACE_METHOD = 11, NAME_AND_TYPE = 12;
 
-    @Check("the rules make no list call that Android lacks (getFirst, getLast...)")
-    void listCalls() throws Exception {
-        Path classes = Path.of(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+    @Check("neither the rules nor what draws them make a call that Android 8 lacks (getFirst, readAllBytes...)")
+    void newCalls() throws Exception {
+        Path rules = Path.of(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
         List<String> wrong = new ArrayList<>();
+        isTrue("the rules' classes were read", read(rules, wrong) > 100);
+        Path drawing = rules.resolve("../../../../../gdx/build/classes/java/main").normalize();
+        if (Files.isDirectory(drawing)) {       // built with the game, not with the rules alone
+            isTrue("the drawing's classes were read", read(drawing, wrong) > 10);
+        }
+        same("calls", List.of(), wrong);
+    }
+
+    /** Adds the calls Android 8 lacks; how many classes there are. */
+    private static int read(Path classes, List<String> wrong) throws IOException {
         int read = 0;
         try (Stream<Path> files = Files.walk(classes)) {
             for (Path f : files.filter(f -> f.toString().endsWith(".class")).toList()) {
                 read++;
                 for (String call : calls(Files.readAllBytes(f))) {
-                    String[] c = call.split("\\.");
-                    if (LISTS.contains(c[0]) && NEW_CALLS.contains(c[1])) {
+                    String[] c = call.split("[.(]");
+                    if (LISTS.contains(c[0]) && NEW_CALLS.contains(c[1]) || LATER.contains(call)) {
                         wrong.add(classes.relativize(f) + " calls " + call);
                     }
                 }
             }
         }
-        isTrue("the game's classes were read: " + read, read > 100);
-        same("calls", List.of(), wrong);
+        return read;
     }
 
-    /** Every method a class calls, as owner.name. */
+    /** Every method a class calls, as owner.name(what it takes)what it gives. */
     private static List<String> calls(byte[] file) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(file));
         in.skipBytes(8);
@@ -69,7 +84,8 @@ final class PhoneTest {
         List<String> all = new ArrayList<>();
         for (int[] e : entries) {
             if (e != null && (e[0] == METHOD || e[0] == INTERFACE_METHOD)) {
-                all.add(texts[entries[e[1]][1]] + "." + texts[entries[e[2]][1]]);
+                int[] named = entries[e[2]];
+                all.add(texts[entries[e[1]][1]] + "." + texts[named[1]] + texts[named[2]]);
             }
         }
         return all;

@@ -39,7 +39,7 @@ Each step ends with a game that can be played and kept if the work stops there. 
 
 ## Rules for every step
 
-- **Branch `rpg`**, versions 6.x. `Incremental` keeps the finished game (5.31.3).
+- **Branches `rpg` and `phone`** (the same game, with the Android app since 6.6.0), versions 6.x. `Incremental` keeps the finished game (5.31.3).
 - **The saves of the finished game are never touched** [idea]: the RPG keeps its own in another folder, so both games live side by side. This is the very first change.
 - **The rivals stay**, and so does the race to the dragon [user].
 - **Written for "a shaman", never for "the player"**: rivals can then use builds, and several players become possible (step 8).

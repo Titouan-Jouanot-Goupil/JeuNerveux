@@ -10,6 +10,7 @@ import com.example.app.debug.AutoPilot;
 import com.example.app.debug.LiveFiles;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
+import com.example.app.game.Minimap;
 import com.example.app.game.World;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
@@ -170,13 +171,22 @@ public abstract class App implements Host.Display {
         }
         // Not while a key or a text is being typed (debug panel, controls), like F11
         if (keyH.isPressed(Action.MUSIC) && !keyH.capturing) {
-            musicOn = !musicOn;
+            switchMusic();
         }
         if (autoPilot != null) {
             autoPilot.update(STEP);
         }
         screen.update(STEP);
         playMusic();
+    }
+
+    public boolean isMusicOn() {
+        return musicOn;
+    }
+
+    /** Music on or off, its key or a touch screen's button. */
+    void switchMusic() {
+        musicOn = !musicOn;
     }
 
     private void playMusic() {
@@ -213,6 +223,18 @@ public abstract class App implements Host.Display {
             ps.world.commitRun();
         }
         return true;
+    }
+
+    /** The player is called away (a phone): the run waits under its pause menu, saved in case the game never comes back. */
+    public void setAside() {
+        if (screen instanceof PlayScreen run) {
+            run.setAside();
+        }
+    }
+
+    /** The pictures the rules made on the platform are gone: they are made again when next drawn. */
+    public void picturesLost() {
+        Minimap.picturesLost(screen.world());
     }
 
     // ------------------------------------------------------------------ THE PLATFORM'S PART

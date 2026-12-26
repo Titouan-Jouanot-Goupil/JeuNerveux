@@ -1,0 +1,306 @@
+package com.example.app;
+
+import com.example.app.Checks.Check;
+import com.example.app.core.Action;
+import com.example.app.core.Keys;
+import com.example.app.game.Minimap;
+import com.example.app.game.SaveData;
+import com.example.app.game.World;
+import com.example.app.handler.Keybinds;
+import com.example.app.handler.Lens;
+import com.example.app.handler.TouchPad;
+import com.example.app.screen.TouchControls;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.same;
+
+/** The game played with the fingers: the stick, the buttons beside the picture, the taps on it. */
+final class TouchTest {
+
+    /** The first and the last pixel of a phone twice as wide as high, in those of the picture. */
+    private static final int LEFT = -240, RIGHT = 1008;
+
+    private final HeadlessApp app;
+    private final World w;
+    private final Lens lens;
+    private final TouchControls touch;
+
+    TouchTest() {
+        SaveData save = SaveData.create(5);
+        save.bots.setProperty("bots.count", "0");
+        app = HeadlessApp.adventure(save);
+        w = app.world();
+        app.keyH.touch = true;
+        lens = new Lens(app.screenWidth, app.screenHeight);
+        touch = new TouchControls(app, lens);
+        touch.room(LEFT, RIGHT);
+        steps(1);
+    }
+
+    private void steps(int n) {
+        for (int i = 0; i < n; i++) {
+            touch.refresh();
+            app.steps(1);
+        }
+        touch.refresh();
+    }
+
+    /** What the controls draw, one text a line, with its place. */
+    private List<String> drawn() {
+        Drawn drawn = new Drawn();
+        touch.draw(drawn.gfx);
+        return drawn.calls.stream().filter(c -> c.startsWith("drawString ")).map(c -> c.substring(11)).toList();
+    }
+
+    private List<String> names() {
+        List<String> names = new ArrayList<>();
+        for (String d : drawn()) {
+            String name = d.replaceAll(" -?\\d+ -?\\d+$", "");
+            if (!names.contains(name)) {
+                names.add(name);
+            }
+        }
+        return names;
+    }
+
+    /** A tap where that name is drawn beside the picture. */
+    private void tap(String name) {
+        String[] at = drawn().stream().filter(d -> d.matches(name + " -?\\d+ -?\\d+")).findFirst().orElseThrow().split(" ");
+        tapAt(Integer.parseInt(at[at.length - 2]), Integer.parseInt(at[at.length - 1]));
+    }
+
+    private void tapAt(int x, int y) {
+        touch.down(0, x, y);
+        steps(1);
+        app.texts();
+        touch.up(0);
+        steps(1);
+        app.texts();
+        steps(1);
+    }
+
+    /** Android's Back, seen by a menu while it is drawn. */
+    private void back() {
+        app.keyH.tap(Keys.VK_ESCAPE);
+        steps(1);
+        app.texts();
+        steps(1);
+    }
+
+    @Check("a finger on the left moves the shaman the way it slides, eight ways, until it leaves; near its middle, nowhere")
+    void stick() {
+        int[][] ways = {{60, 0}, {60, 60}, {0, 60}, {-60, 60}, {-60, 0}, {-60, -60}, {0, -60}, {60, -60}, {5, 5}};
+        String[] keys = {"R", "RD", "D", "DL", "L", "UL", "U", "UR", ""};
+        for (int i = 0; i < ways.length; i++) {
+            touch.down(3, -120, 430);
+            touch.move(3, -120 + ways[i][0], 430 + ways[i][1]);
+            steps(1);
+            same("finger " + ways[i][0] + ", " + ways[i][1], keys[i], (app.keyH.upPressed ? "U" : "") + (app.keyH.rightPressed ? "R" : "")
+                    + (app.keyH.downPressed ? "D" : "") + (app.keyH.leftPressed ? "L" : ""));
+            touch.up(3);
+            steps(1);
+            isTrue("it stops", !app.keyH.rightPressed && !app.keyH.leftPressed && !app.keyH.upPressed && !app.keyH.downPressed);
+        }
+    }
+
+    @Check("one thumb walks while the other dashes; a finger that slides off its button still holds it, and lets it go when it leaves")
+    void twoThumbs() {
+        touch.down(0, -120, 430);
+        touch.move(0, -60, 430);
+        touch.down(1, RIGHT - 52, 518);
+        steps(1);
+        isTrue("walks and dashes", app.keyH.rightPressed && app.keyH.isDown(Action.DASH));
+        touch.move(1, 400, 300);
+        steps(1);
+        isTrue("still holds it", app.keyH.isDown(Action.DASH) && app.keyH.rightPressed);
+        touch.up(1);
+        steps(1);
+        isTrue("dash let go, the stick not", !app.keyH.isDown(Action.DASH) && app.keyH.rightPressed);
+        touch.letGo();
+        steps(1);
+        isTrue("nothing is held once the game is left", !app.keyH.rightPressed);
+    }
+
+    @Check("beside the picture: what can be done here, the fight, the map and the list of the menus; in a menu, only the way back")
+    void buttons() {
+        List<String> here = names();
+        isTrue("at the camp hut: " + here, here.containsAll(List.of("Talk", "Camp", "Class", "Map", "Menu", "Dash")));
+        tap("Menu");
+        tap("Menu");
+        isTrue("again, the fight: " + names(), names().contains("Dash"));
+        tap("Menu");
+        same("the list", List.of("Talk", "Camp", "Class", "Menu", "Map", "Heroes", "Bestiary", "Journal", "Pause"), names());
+        tap("Bestiary");
+        same("opened", "BESTIARY", app.menu());
+        isTrue("the shaman still fights under it: " + names(), names().containsAll(List.of("Back", "Dash")) && !names().contains("Map"));
+        tap("Back");
+        same("closed", "NONE", app.menu());
+        tap("Menu");
+        tap("Pause");
+        same("paused", "PAUSE", app.menu());
+        same("only the way back", List.of("Back"), names());
+        tap("Back");
+        same("goes on", "NONE", app.menu());
+    }
+
+    @Check("a tap on the picture is a click where it lands; a finger that slides clicks nothing")
+    void taps() {
+        app.press(Keys.VK_ESCAPE);
+        steps(1);
+        int[] at = place("Controls");
+        touch.down(0, at[0], at[1]);
+        touch.move(0, at[0] + 60, at[1]);
+        touch.up(0);
+        steps(1);
+        app.texts();
+        steps(1);
+        isTrue("nothing opened: " + app.texts(), app.texts().contains("Paused"));
+        tapAt(at[0], at[1]);
+        isTrue("the controls: " + app.texts(), app.texts().contains("Put a finger on the left side"));
+        at = place("Music: on");
+        tapAt(at[0], at[1]);
+        isTrue("no music any more", app.texts().contains("Music: off"));
+    }
+
+    /** Two fingers go twice as far from each other, on both sides of that point. */
+    private void spread(int[] at) {
+        touch.down(0, at[0] - 50, at[1]);
+        touch.down(1, at[0] + 50, at[1]);
+        touch.move(0, at[0] - 100, at[1]);
+        touch.move(1, at[0] + 100, at[1]);
+        touch.up(0);
+        touch.up(1);
+    }
+
+    private int[] place(String text) {
+        String[] at = app.texts().lines().filter(l -> l.startsWith(text + " ")).findFirst().orElseThrow().substring(text.length() + 1).split(" ");
+        return new int[]{Integer.parseInt(at[0]) + 4, Integer.parseInt(at[1]) - 4};
+    }
+
+    @Check("two fingers enlarge a menu where they are, a tap then finds what is drawn under it, and the next screen is whole again")
+    void enlarge() {
+        app.press(Keys.VK_ESCAPE);
+        steps(1);
+        int[] at = place("Controls");
+        spread(at);
+        isTrue("twice as large: " + lens.zoom(), lens.zoom() > 1.9 && lens.zoom() < 2.1);
+        int[] under = lens.under(at[0], at[1]);
+        isTrue("the same point under the fingers: " + under[0] + ", " + under[1], Math.abs(under[0] - at[0]) <= 1 && Math.abs(under[1] - at[1]) <= 1);
+        touch.down(0, 100, 100);
+        touch.move(0, 5000, 5000);
+        touch.up(0);
+        same("slid as far as the picture's corner, no further", "0, 0", lens.under(0, 0)[0] + ", " + lens.under(0, 0)[1]);
+        touch.down(0, 700, 500);
+        touch.move(0, -5000, -5000);
+        touch.up(0);
+        same("nor past the other one", app.screenWidth + ", " + app.screenHeight,
+                lens.under(app.screenWidth, app.screenHeight)[0] + ", " + lens.under(app.screenWidth, app.screenHeight)[1]);
+        lens.reset();
+        spread(at);
+        tapAt(at[0], at[1]);
+        isTrue("the controls", app.texts().contains("Put a finger on the left side"));
+        back();
+        back();
+        same("the menu", "NONE", app.menu());
+        same("the game is never enlarged", 1.0, lens.zoom());
+    }
+
+    @Check("the map's button opens the world map and closes it, Back too; one finger moves it, even with two steps for a picture, two zoom it")
+    void map() {
+        Minimap map = Minimap.of(w);
+        tap("Map");
+        isTrue("open", map.isWorldMap());
+        back();
+        isTrue("Back closes it", !map.isWorldMap() && app.menu().equals("NONE"));
+        tap("Map");
+        same("whole", "1.0", zoom());
+        touch.down(0, 250, 400);
+        touch.down(1, 300, 400);
+        for (int x = 300; x <= 400; x += 10) {
+            touch.move(1, x, 400);
+            steps(1);
+        }
+        touch.up(1);
+        touch.up(0);
+        isTrue("larger: " + zoom(), Double.parseDouble(zoom()) > 2);
+        double before = middle(map);
+        touch.down(0, 380, 300);
+        steps(1);
+        touch.move(0, 340, 280);
+        steps(2);      // as on a slow phone
+        touch.up(0);
+        steps(1);
+        isTrue("it follows the finger: " + before + ", " + middle(map), middle(map) > before + 1);
+        tap("Map");
+        isTrue("closed", !map.isWorldMap());
+        app.press(Keybinds.firstKey(Action.MAP));
+        isTrue("and there is one to open again", map.isWorldMap());
+    }
+
+    private String zoom() {
+        return app.texts().lines().filter(l -> l.startsWith("Zoom x")).findFirst().orElseThrow().substring(6, 9);
+    }
+
+    /** The column in the middle of the world map. */
+    private static double middle(Minimap map) {
+        try {
+            var col = Minimap.class.getDeclaredField("viewCol");
+            col.setAccessible(true);
+            return col.getDouble(map);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Check("no text names a key nor a click on a touch screen, and the hints of a computer keep theirs")
+    void noKeys() {
+        saysNoKey("the game");
+        Action[] menus = {Action.HEROES, Action.BESTIARY, Action.JOURNAL, Action.CLASS, Action.CAMP, Action.TALK, Action.PAUSE};
+        String[] opened = {"HEROES", "BESTIARY", "JOURNAL", "CLASS", "CAMP", "PEOPLE", "PAUSE"};
+        for (int i = 0; i < menus.length; i++) {
+            app.press(Keybinds.firstKey(menus[i]));
+            same("open", opened[i], app.menu());
+            saysNoKey(opened[i]);
+            app.press(Keys.VK_ESCAPE);
+        }
+        app.press(Keybinds.firstKey(Action.MAP));
+        saysNoKey("the world map");
+        app.press(Keys.VK_ESCAPE);
+        app.keyH.touch = false;
+        isTrue("on a computer", app.texts().contains("[M] Map") && app.texts().contains("Dash [Space]"));
+    }
+
+    private void saysNoKey(String screen) {
+        String said = app.texts();
+        isTrue(screen + ": " + said, said.lines().noneMatch(l -> l.matches(".*\\[\\w+\\].*|.*\\bEsc\\b.*|.*[Cc]lick.*|.*wheel.*")));
+    }
+
+    @Check("called away, the player finds the adventure paused, and saved as it was even if the game never comes back")
+    void setAside() {
+        w.player.setPosition(w.player.x + 3 * w.ts, w.player.y);
+        double x = w.player.x;
+        app.setAside();
+        SaveData.finishWriting();
+        same("paused", "PAUSE", app.menu());
+        same("saved where the shaman stood", x, SaveData.peek(5).run.x);
+        same("no run counted as ended", 0, SaveData.peek(5).runs);
+    }
+
+    @Check("a finger near a small button finds it, and the stick never goes past its rim")
+    void nearEnough() {
+        TouchPad pad = new TouchPad(app.keyH);
+        pad.show(new TouchPad.Zone(LEFT, 290, 240, 286), List.of(new TouchPad.Button(Keys.VK_1, 800, 100, 30, 30), new TouchPad.Button(Keys.VK_2, 900, 100, 30, 30)));
+        same("6 pixels away", Keys.VK_1, pad.down(0, 764, 100).key());
+        isTrue("far away", pad.down(1, 700, 100) == null);
+        same("the nearer of two", Keys.VK_2, pad.down(1, 866, 100).key());
+        pad.show(null, List.of(new TouchPad.Button(Keys.VK_1, 800, 100, 30, 30), new TouchPad.Button(Keys.VK_2, 866, 100, 30, 30)));
+        same("within reach of both", Keys.VK_2, pad.down(4, 834, 100).key());
+        pad.show(new TouchPad.Zone(LEFT, 290, 240, 286), List.of());
+        pad.down(2, -100, 400);
+        pad.move(2, 600, 400);
+        same("the stick's lean", TouchPad.REACH, pad.stick()[2]);
+    }
+}

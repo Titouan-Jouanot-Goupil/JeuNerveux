@@ -32,7 +32,7 @@ public final class GdxMain {
         }
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
         config.setTitle(GameVersion.NAME);
-        config.setWindowedMode(GdxGame.WIDTH, GdxGame.HEIGHT);
+        config.setWindowedMode(GdxView.WIDTH, GdxView.HEIGHT);
         config.setResizable(false);
         config.useVsync(false);
         // 60 frames a second, or -Djn.fps=N in development (0: no cap, the fps bench)
@@ -42,7 +42,7 @@ public final class GdxMain {
         config.setPauseWhenMinimized(false);
         Thread.setDefaultUncaughtExceptionHandler((thread, e) -> CrashFile.write(e));     // a background thread's error
         try {
-            new Lwjgl3Application(new GdxGame(), config);     // returns once the window is closed
+            new Lwjgl3Application(new GdxGame(new DesktopInput()), config);     // returns once the window is closed
         } catch (RuntimeException | Error e) {
             Path details = CrashFile.write(e);       // no window (OpenGL missing) or an error of its own
             if (!Boolean.getBoolean("jn.dev") && System.getProperty("jn.autopilot") == null) {

@@ -1,0 +1,66 @@
+// What the game on libGDX is on every platform: its drawing, fonts, music, frame loop, and its data with the sprite atlas. A
+// platform adds its window and its controls (desktop-gdx, android). Java's base module only, as the rules: a phone has no more.
+plugins {
+    id 'java-library'
+}
+
+ext.gdxVersion = '1.14.2'
+
+repositories {
+    mavenCentral()
+}
+
+configurations {
+    // The sprite code (the art module), at build time only (5.2.4): its makers bake the sprite atlas
+    bake {
+        canBeConsumed = false
+        attributes {
+            attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        }
+    }
+}
+
+dependencies {
+    api project(':core')
+    bake project(':art')
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
+    api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+    // No Swing, AWT, ImageIO or Java Sound in the game (5.4.0, the user: "As long as the built game hasn't swing in it")
+    options.compilerArgs += ['--limit-modules', 'java.base']
+}
+
+// The sprite atlas (5.2.4, the user's choice for phones): every picture the game draws, made once here by the sprite code
+// (art, tools.AtlasBake), so the game itself makes none and needs no Swing or AWT
+def atlasDir = layout.buildDirectory.dir('generated/atlas')
+def bakeAtlas = tasks.register('bakeAtlas', JavaExec) {
+    description = 'Bakes the sprite atlas with the sprite code (art).'
+    classpath = configurations.bake
+    mainClass = 'com.example.app.tools.AtlasBake'
+    jvmArgs '-Djava.awt.headless=true'
+    args atlasDir.get().asFile.absolutePath
+    outputs.dir(atlasDir)
+}
+
+sourceSets {
+    main {
+        resources {
+            // The game's data (creatures, maps...); its pictures come from the atlas. Not in the game: the first music (not
+            // played since 4.20.17) and old copies of a map, kept in the project only
+            srcDir rootProject.file('src/main/resources')
+            exclude 'tiles/**', 'entities/**', 'sounds/**', 'maps/map2-sav*'
+        }
+    }
+}
+
+processResources {
+    from(bakeAtlas)
+    inputs.property 'version', rootProject.version
+    filesMatching('version.properties') {
+        expand(version: rootProject.version)
+    }
+}

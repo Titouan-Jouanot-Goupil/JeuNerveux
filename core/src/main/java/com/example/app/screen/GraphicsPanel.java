@@ -35,11 +35,13 @@ final class GraphicsPanel {
             open = false;
             return;
         }
-        int rows = Option.values().length + 1, height = 76 + rows * ROW + 96;
+        boolean window = !app.keyH.touch;
+        String machine = window ? "computer" : "phone";
+        int rows = Option.values().length + (window ? 1 : 0), height = 76 + rows * ROW + 96;
         int x = (app.screenWidth - WIDTH) / 2, y = (app.screenHeight - height) / 2, cx = app.screenWidth / 2;
         Ui.panel(g, x, y, WIDTH, height, Ui.PANEL_SEE);
         Ui.textCentered(g, "Graphics", cx, y + 38, TextStyle.H1, Ui.GOLD);
-        Ui.textCentered(g, "For a slow computer: only the look changes, never the game", cx, y + 62, TextStyle.SMALL, Ui.MUTED);
+        Ui.textCentered(g, "For a slow " + machine + ": only the look changes, never the game", cx, y + 62, TextStyle.SMALL, Ui.MUTED);
         int rowY = y + 80;
         for (Option o : Option.values()) {
             label(g, x, rowY, o.label, o.hint);
@@ -47,10 +49,13 @@ final class GraphicsPanel {
             choice(app, g, x + WIDTH - EDGE - CHOICE, rowY, o, true);
             rowY += ROW;
         }
-        label(g, x, rowY, "Screen", "A window is lighter to draw");
-        Ui.button(g, app.keyH, x + WIDTH - EDGE - 2 * CHOICE - GAP, rowY, 2 * CHOICE + GAP, 38,
-                "Full screen [" + Keybinds.first(Action.FULLSCREEN) + "]", true, app::toggleFullscreen);
-        rowY += ROW + 10;
+        if (window) {
+            label(g, x, rowY, "Screen", "A window is lighter to draw");
+            Ui.button(g, app.keyH, x + WIDTH - EDGE - 2 * CHOICE - GAP, rowY, 2 * CHOICE + GAP, 38,
+                    "Full screen [" + Keybinds.first(Action.FULLSCREEN) + "]", true, app::toggleFullscreen);
+            rowY += ROW;
+        }
+        rowY += 10;
         if (!kept) {
             Ui.textCentered(g, "The choices could not be saved: is the disk full?", cx, rowY, TextStyle.SMALL_BOLD, Rgb.of(235, 90, 80));
         } else if (app.getFps() > 0 && Shown.is("show.graphics_speed", w)) {
@@ -58,7 +63,7 @@ final class GraphicsPanel {
         }
         int bw = (WIDTH - 2 * EDGE - 2 * GAP) / 3, by = y + height - 54;
         Ui.button(g, app.keyH, x + EDGE, by, bw, 38, "Best look", true, () -> kept = GraphicsOptions.chooseAll(false));
-        Ui.button(g, app.keyH, x + EDGE + bw + GAP, by, bw, 38, "Slow computer", true, () -> kept = GraphicsOptions.chooseAll(true));
+        Ui.button(g, app.keyH, x + EDGE + bw + GAP, by, bw, 38, "Slow " + machine, true, () -> kept = GraphicsOptions.chooseAll(true));
         Ui.button(g, app.keyH, x + EDGE + 2 * (bw + GAP), by, bw, 38, "Done", true, () -> open = false);
     }
 

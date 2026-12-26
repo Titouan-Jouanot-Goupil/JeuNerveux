@@ -40,6 +40,13 @@ public final class ControlsPanel {
         if (!open) {
             return;
         }
+        if (app.keyH.touch) {
+            if (app.keyH.isPressed(Keys.VK_ESCAPE)) {
+                close(app);
+            }
+            TouchHelp.draw(app, g, () -> close(app));
+            return;
+        }
         // Key capture first: the frame's key belongs to the slot, not to the game
         if (waitingAction != null) {
             int code = app.keyH.firstPressed();

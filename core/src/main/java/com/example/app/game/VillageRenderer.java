@@ -137,7 +137,7 @@ final class VillageRenderer {
                     Ui.textCentered(g2, mark, x, top - 18 + bob, TextStyle.H2, Ui.GOLD);
                 }
                 if (v == near && Shown.is("show.hud_prompts", w)) {
-                    Ui.textCentered(g2, "[" + w.host.input.name(Action.TALK) + "] Talk", x, y + 18, TextStyle.SMALL_BOLD, Palette.WHITE);
+                    Ui.textCentered(g2, w.host.input.before(Action.TALK) + "Talk", x, y + 18, TextStyle.SMALL_BOLD, Palette.WHITE);
                 }
             }
         }

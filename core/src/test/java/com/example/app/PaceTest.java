@@ -36,6 +36,27 @@ final class PaceTest {
         }
     }
 
+    @Check("a phone's screen may ask for more pictures than the game makes: it gets those it makes, at the clock's speed")
+    void fasterScreen() {
+        for (int asked : new int[]{60, 90, 120, 144}) {
+            for (int made : new int[]{60, 30}) {
+                Pace pace = new Pace();
+                int pictures = 0, steps = 0;
+                long last = -1_000_000_000_000L;
+                for (int i = 0; i < 60 * asked; i++) {
+                    long now = -1_000_000_000_000L + (long) (i * 1e9 / asked) + (i % 3) * 1_000_000L;     // the screen's calls shake
+                    if (!pace.tooSoon(now, asked, made)) {
+                        steps += pace.steps((now - last) / 1e9, 60 / made);
+                        last = now;
+                        pictures++;
+                    }
+                }
+                String what = asked + " asked, " + made + " made: " + pictures + " pictures, " + steps + " steps in a minute";
+                isTrue(what, Math.abs(pictures - 60 * made) <= 60 && Math.abs(steps - 3600) <= 60);
+            }
+        }
+    }
+
     @Check("after a long stop the game goes on from there: it never leaps to catch up")
     void noLeap() {
         Pace pace = new Pace();

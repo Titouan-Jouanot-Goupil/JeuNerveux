@@ -77,12 +77,11 @@ public class TitleScreen implements Screen {
             Ui.textCentered(g, "Debug mode unlocked: F12 panel, F10 overlays (this session)", cx, 190, TextStyle.BODY_BOLD,
                     Rgb.of(120, 230, 140));
         }
-        Ui.textCentered(g, "Move " + Keybinds.first(Action.UP) + Keybinds.first(Action.LEFT) + Keybinds.first(Action.DOWN)
+        Ui.keysHint(g, app.keyH, "Move " + Keybinds.first(Action.UP) + Keybinds.first(Action.LEFT) + Keybinds.first(Action.DOWN)
                 + Keybinds.first(Action.RIGHT) + "   Dash " + Keybinds.first(Action.DASH) + "   Abilities "
                 + Keybinds.first(Action.RALLY) + "-" + Keybinds.first(Action.SPIRIT_BOLT) + "   Heroes "
                 + Keybinds.first(Action.HEROES) + "   Bestiary " + Keybinds.first(Action.BESTIARY) + "   Map "
-                + Keybinds.first(Action.MAP) + "   Music " + Keybinds.first(Action.MUSIC), cx, app.screenHeight - 44,
-                TextStyle.SMALL, Ui.MUTED);
+                + Keybinds.first(Action.MAP) + "   Music " + Keybinds.first(Action.MUSIC), cx, app.screenHeight - 44);
         Records records = Records.get();
         if (records.endlessRuns > 0 || records.endlessBestScore > 0) {
             Ui.text(g, "Endless best " + records.endlessBestScore + " (wave " + records.endlessBestWave + ")", 16,

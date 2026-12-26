@@ -79,10 +79,10 @@ final class GdxTiles {
         if (tm.tileMap == null && tm.regions == null) {
             return;
         }
-        int ts = GdxGame.TILE;
+        int ts = GdxView.TILE;
         int left = Math.max(0, Math.floorDiv(camX, ts)), top = Math.max(0, Math.floorDiv(camY, ts));
-        int right = Math.min(tm.getMaxWorldCol() - 1, Math.floorDiv(camX + GdxGame.WIDTH, ts));
-        int bottom = Math.min(tm.getMaxWorldRow() - 1, Math.floorDiv(camY + GdxGame.HEIGHT, ts));
+        int right = Math.min(tm.getMaxWorldCol() - 1, Math.floorDiv(camX + GdxView.WIDTH, ts));
+        int bottom = Math.min(tm.getMaxWorldRow() - 1, Math.floorDiv(camY + GdxView.HEIGHT, ts));
         if (right < left || bottom < top) {
             return;
         }
@@ -122,7 +122,7 @@ final class GdxTiles {
 
     /** Trees and rocks over all the rest of the land: those of a tile more on each side reach into the view. */
     private void scenery(PolygonSpriteBatch batch, TileManager tm, int[] view, int camX, int camY) {
-        int ts = GdxGame.TILE, side = (int) (Groves.SIDE * ts), c = view[0] - MARGIN, r = view[1] - MARGIN, across = view[2] - view[0] + 1 + 2 * MARGIN;
+        int ts = GdxView.TILE, side = (int) (Groves.SIDE * ts), c = view[0] - MARGIN, r = view[1] - MARGIN, across = view[2] - view[0] + 1 + 2 * MARGIN;
         int count = across * (view[3] - view[1] + 1 + 2 * MARGIN);
         if (standing.length < count) {
             standing = new int[count];
@@ -163,7 +163,7 @@ final class GdxTiles {
 
     private void draw(PolygonSpriteBatch batch, int id, int look, double now, int x, int y) {
         if (id != 0 && id < TileRegistry.ALL.length) {
-            batch.draw(art.tile(id, look, art.dress().tile(id).get(look).frame(now)), x, y, GdxGame.TILE, GdxGame.TILE);
+            batch.draw(art.tile(id, look, art.dress().tile(id).get(look).frame(now)), x, y, GdxView.TILE, GdxView.TILE);
         }
     }
 
@@ -171,9 +171,9 @@ final class GdxTiles {
     private void corner(PolygonSpriteBatch batch, int col, int row, double now, int x, int y) {
         TileDress dress = art.dress();
         List<TileDress.Layer> layers = dress.corner(ground(col - 1, row - 1), ground(col, row - 1), ground(col - 1, row), ground(col, row));
-        int ts = GdxGame.TILE;
+        int ts = GdxView.TILE;
         for (int i = 0; i < layers.size(); i++) {
-            int id = layers.get(i).id(), own = dress.tile(id).getFirst().frame(now);
+            int id = layers.get(i).id(), own = dress.tile(id).get(0).frame(now);
             if (i == 0) {
                 batch.draw(art.middle(id, own), x, y, ts, ts);
                 List<TileDress.Look> shore = dress.shore(id);
@@ -183,7 +183,7 @@ final class GdxTiles {
                 }
                 continue;
             }
-            int beside = layers.size() == 2 && dress.edgeOver(id, layers.getFirst().id()) ? layers.getFirst().id() : TileDress.ANY;
+            int beside = layers.size() == 2 && dress.edgeOver(id, layers.get(0).id()) ? layers.get(0).id() : TileDress.ANY;
             List<TileDress.Look> edge = dress.edge(id, beside);
             int look = TileDress.choose(edge, col, row), around = layers.get(i).around();
             if (edge.isEmpty()) {
@@ -196,7 +196,7 @@ final class GdxTiles {
 
     /** A ground nobody painted a border for: its quarters as they are. */
     private void straight(PolygonSpriteBatch batch, TextureRegion whole, int around, int x, int y) {
-        int half = GdxGame.TILE / 2;
+        int half = GdxView.TILE / 2;
         float u = (whole.getU() + whole.getU2()) / 2, v = (whole.getV() + whole.getV2()) / 2;
         for (int i = 0; i < 4; i++) {
             if ((around >> i & 1) == 1) {

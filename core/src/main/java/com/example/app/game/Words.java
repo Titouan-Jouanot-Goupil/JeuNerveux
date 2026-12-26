@@ -4,7 +4,6 @@ import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,7 +30,7 @@ public final class Words {
     public static synchronized List<Page> pages() {
         if (pages == null) {
             try (InputStream in = FileUtils.loadFile(FILE)) {
-                pages = parse(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+                pages = parse(FileUtils.text(in));
             } catch (IOException e) {
                 System.err.println("The game's words cannot be read: " + e);
                 pages = List.of();

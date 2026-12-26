@@ -55,6 +55,9 @@ TESTS_METIERS.md
 # "Jar outside git"). JeuNerveux-1.0.0-b.jar, tracked before, stays tracked.
 /JeuNerveux-*.jar
 /TheDarkCultsHope-*.jar
+# The Android app, built at the root by gradlew -p android apk; and where this computer keeps Google's tools
+/TheDarkCultsHope-*.apk
+/android/local.properties
 
 # Pictures of the game, its menus and the editors (gallery/, the user's request 2026-12-19), not kept in git
 /gallery/

@@ -75,7 +75,11 @@ final class Teller {
     /** The text with its holes filled in: {staff}, {raise:staff}, {key:TALK}... An unknown one stays as it is written. */
     String fill(String text) {
         Matcher m = HOLE.matcher(text);
-        return m.replaceAll(found -> Matcher.quoteReplacement(filled(found.group(1), found.group())));
+        StringBuffer told = new StringBuffer();       // the only way Android before 14 has
+        while (m.find()) {
+            m.appendReplacement(told, Matcher.quoteReplacement(filled(m.group(1), m.group())));
+        }
+        return m.appendTail(told).toString();
     }
 
     private String filled(String hole, String written) {

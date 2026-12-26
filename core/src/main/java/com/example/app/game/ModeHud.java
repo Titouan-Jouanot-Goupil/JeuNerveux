@@ -81,25 +81,26 @@ public final class ModeHud {
     /** What a key does here: trade with the merchants close by, else what a camp hut is for. */
     private static void drawPrompt(AdventureMode self, Gfx g, int cx) {
         int flock = self.merchants.tradeable();
+        int y = self.w.host.screenHeight - (self.w.host.input.touch ? 44 : 118);      // over the abilities, that a touch screen has beside
         if (flock >= 0) {
-            String prompt = "[" + self.w.host.input.name(Action.INTERACT) + "] Trade with the " + Merchants.NAMES[flock];
-            Ui.panel(g, cx - 170, self.w.host.screenHeight - 118, 340, 30);
-            Ui.textCentered(g, prompt, cx, self.w.host.screenHeight - 98, TextStyle.BODY_BOLD, Merchants.COLORS[flock]);
+            String prompt = self.w.host.input.before(Action.INTERACT) + "Trade with the " + Merchants.NAMES[flock];
+            Ui.panel(g, cx - 170, y, 340, 30);
+            Ui.textCentered(g, prompt, cx, y + 20, TextStyle.BODY_BOLD, Merchants.COLORS[flock]);
         } else if (self.atCampHut()) {
             String prompt = hutPrompt(self.w);
             int width = Math.max(340, g.stringWidth(TextStyle.BODY_BOLD, prompt) + 28);
-            Ui.panel(g, cx - width / 2, self.w.host.screenHeight - 118, width, 30);
-            Ui.textCentered(g, prompt, cx, self.w.host.screenHeight - 98, TextStyle.BODY_BOLD, Rgb.of(140, 220, 140));
+            Ui.panel(g, cx - width / 2, y, width, 30);
+            Ui.textCentered(g, prompt, cx, y + 20, TextStyle.BODY_BOLD, Rgb.of(140, 220, 140));
         }
     }
 
     private static String hutPrompt(World w) {
-        String prompt = "[" + w.host.input.name(Action.CAMP) + "] Camp upgrades";
+        String prompt = w.host.input.before(Action.CAMP) + "Camp upgrades";
         if (Shown.is("show.class_menu", w)) {
-            prompt = "[" + w.host.input.name(Action.CLASS) + "] " + (w.bonus.build().shamanClass() == null ? "Choose your class" : w.bonus.build().hasToChoose() ? "Choose your power" : "Class") + "   " + prompt;
+            prompt = w.host.input.before(Action.CLASS) + (w.bonus.build().shamanClass() == null ? "Choose your class" : w.bonus.build().hasToChoose() ? "Choose your power" : "Class") + "   " + prompt;
         }
         if (w.heroes.unlockedCount() > 0 && Shown.is("show.heroes_menu", w)) {
-            prompt = "[" + w.host.input.name(Action.HEROES) + "] Heroes   " + prompt;
+            prompt = w.host.input.before(Action.HEROES) + "Heroes   " + prompt;
         }
         return prompt;
     }
@@ -121,8 +122,12 @@ public final class ModeHud {
             Marked.draw(g, now.get(i), x + 12, y + 35 + i * line, TextStyle.SMALL, plain, HIGHLIGHT);
         }
         if (open.size() > 1) {
-            String which = "Quest " + (open.indexOf(quest) + 1) + "/" + open.size() + "  [" + w.host.input.name(Action.NEXT_QUEST) + "] next";
+            String which = "Quest " + (open.indexOf(quest) + 1) + "/" + open.size() + (w.host.input.touch ? "  tap: next" : "  [" + w.host.input.name(Action.NEXT_QUEST) + "] next");
             Ui.text(g, which, x + 12, y + 35 + now.size() * line, TextStyle.SMALL, Ui.MUTED);
+            if (w.host.input.touch && w.host.input.pointer.clicked() && Ui.hover(w.host.input, x, y, width, height)) {
+                w.host.input.pointer.consumeClick();
+                w.host.input.later(quests::followNext);
+            }
         }
         return height + 6;
     }

@@ -6,12 +6,12 @@ import com.example.app.tile.Tiles;
 import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 
 /**
@@ -30,7 +30,7 @@ public final class WorldStore {
             for (byte[] p : parts) {
                 md.update(p);
             }
-            return HexFormat.of().formatHex(md.digest()).substring(0, 16);
+            return String.format("%064x", new BigInteger(1, md.digest())).substring(0, 16);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
@@ -38,7 +38,7 @@ public final class WorldStore {
 
     static byte[] resource(String dir, String name) throws IOException {
         try (InputStream in = FileUtils.loadFile(dir, name)) {
-            return in.readAllBytes();
+            return FileUtils.bytes(in);
         }
     }
 

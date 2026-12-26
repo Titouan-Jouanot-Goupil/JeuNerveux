@@ -757,7 +757,7 @@ public final class Diplomacy {
                 return;
             }
             offerUntil[b.team] = w.time + 30;
-            b.say(line + " [" + w.host.input.name(Action.TALK) + "]");
+            b.say(line + w.host.input.after(Action.TALK));
             System.out.printf("[BOT] %s offers the player an alliance%n", b.name);
             return;
         }

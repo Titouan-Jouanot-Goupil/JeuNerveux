@@ -163,7 +163,7 @@ public final class WorldRenderer {
                 Ui.textCentered(g2, rel, nx, ny - 13, TextStyle.SMALL, friend ? Rgb.of(130, 230, 140) : Rgb.of(255, 110, 90));
             }
             if (prompts && self.player != null && !self.player.dead && s.distanceTo(self.player) < Diplomacy.TALK_TILES * self.ts) {
-                Ui.textCentered(g2, "[" + self.host.input.name(Action.TALK) + "] Talk", nx,
+                Ui.textCentered(g2, self.host.input.before(Action.TALK) + "Talk", nx,
                         ny + 44 + (int) (s.drawPx() * 0.95), TextStyle.SMALL_BOLD, Palette.WHITE);
             }
         }

@@ -160,7 +160,7 @@ public final class Hud {
             g.fillRoundRect(x, y0, size, size, 10, 10);
             boolean unlocked = a.unlocked[i];
             Rgb c = unlocked ? Ui.ABILITIES[i] : Rgb.of(90, 90, 100);
-            drawIcon(g, i, x + size / 2, y0 + size / 2, c);
+            abilityIcon(g, i, x + size / 2, y0 + size / 2, c);
             if (!unlocked) {
                 g.setColor(0, 0, 0, 120);
                 g.fillRoundRect(x, y0, size, size, 10, 10);
@@ -172,7 +172,7 @@ public final class Hud {
 
     private static final Action[] KEYS = {Action.RALLY, Action.WAR_CRY, Action.SPIRIT_BOLT};
     private static final Rgb GOLD_DARK = Rgb.of(150, 110, 20);
-    private static final Rgb[] ITEM_COLORS = {Rgb.of(255, 110, 140), Rgb.of(255, 210, 110), Rgb.of(190, 160, 255)};
+    public static final Rgb[] ITEM_COLORS = {Rgb.of(255, 110, 140), Rgb.of(255, 210, 110), Rgb.of(190, 160, 255)};
 
     /** Consumable slots (keys 4, 5, 6) left of the abilities: count carried, and what is running. */
     private static void drawItems(Gfx g, World w, SaveData save) {
@@ -187,22 +187,26 @@ public final class Hud {
             g.setColor(Ui.SLOT);
             g.fillRoundRect(x, y0, size, size, 8, 8);
             Rgb c = n > 0 ? ITEM_COLORS[i] : Rgb.of(85, 85, 95);
-            drawItemIcon(g, i, x + size / 2, y0 + size / 2 + 1, c);
+            itemIcon(g, i, x + size / 2, y0 + size / 2 + 1, c);
             g.setStroke(1.5f);
             g.setColor(n > 0 ? c : Rgb.of(70, 70, 80));
             g.drawRoundRect(x, y0, size, size, 8, 8);
             Ui.text(g, w.host.input.name(keys[i]), x + 3, y0 + 12, TextStyle.SMALL_BOLD, Ui.WHITE);
             Ui.textRight(g, String.valueOf(n), x + size - 3, y0 + size - 3, TextStyle.SMALL_BOLD, n > 0 ? Ui.WHITE : Ui.MUTED);
-            String running = i == 1 && w.sureTames > 0 ? "x" + w.sureTames : i == 2 && w.calmTimer > 0
-                    ? (int) Math.ceil(w.calmTimer) + "s" : null;
+            String running = running(w, i);
             if (running != null) {
                 Ui.textCentered(g, running, x + size / 2, y0 - 4, TextStyle.SMALL_BOLD, ITEM_COLORS[i]);
             }
         }
     }
 
+    /** What an item called out still does: the tames left to the bell, the seconds left to the incense; or null. */
+    public static String running(World w, int slot) {
+        return slot == 1 && w.sureTames > 0 ? "x" + w.sureTames : slot == 2 && w.calmTimer > 0 ? (int) Math.ceil(w.calmTimer) + "s" : null;
+    }
+
     /** Healing Draught (a flask), Taming Bell, Calming Incense (a smoking bowl). */
-    private static void drawItemIcon(Gfx g, int slot, int cx, int cy, Rgb c) {
+    public static void itemIcon(Gfx g, int slot, int cx, int cy, Rgb c) {
         g.setColor(c);
         switch (slot) {
             case 0 -> {
@@ -245,7 +249,7 @@ public final class Hud {
         }
     }
 
-    private static void drawIcon(Gfx g, int ability, int cx, int cy, Rgb c) {
+    public static void abilityIcon(Gfx g, int ability, int cx, int cy, Rgb c) {
         g.setColor(c);
         switch (ability) {
             case Abilities.RALLY -> {
@@ -294,7 +298,7 @@ public final class Hud {
     /** The keys of the panels, bottom right right of the abilities; two lines in a wider font (libGDX's pixel font). */
     private static void drawKeys(Gfx g, World w) {
         String panels = keyHint(w, "show.heroes_menu", Action.HEROES, "Heroes") + keyHint(w, "show.bestiary_menu", Action.BESTIARY, "Bestiary");
-        String others = (w.mode.hasEconomy() ? keyHint(w, "show.journal", Action.JOURNAL, "Journal") + keyHint(w, "show.class_menu", Action.CLASS, "Class") : "") + keyHint(w, "show.world_map", Action.MAP, "Map") + "[" + w.host.input.name(Action.PAUSE) + "] Pause";
+        String others = (w.mode.hasEconomy() ? keyHint(w, "show.journal", Action.JOURNAL, "Journal") + keyHint(w, "show.class_menu", Action.CLASS, "Class") : "") + keyHint(w, "show.world_map", Action.MAP, "Map") + w.host.input.before(Action.PAUSE) + "Pause";
         String keys = panels + others;
         panels = panels.stripTrailing();
         int right = w.host.screenWidth - 12, abilitiesRight = (w.host.screenWidth + slotsWidth(w)) / 2;
@@ -309,7 +313,7 @@ public final class Hud {
 
     /** The key of a menu, nothing while its rule keeps it shut. */
     private static String keyHint(World w, String rule, Action key, String menu) {
-        return Shown.is(rule, w) ? "[" + w.host.input.name(key) + "] " + menu + "   " : "";
+        return Shown.is(rule, w) ? w.host.input.before(key) + menu + "   " : "";
     }
 
     public static void draw(Gfx g, World w) {
@@ -318,32 +322,25 @@ public final class Hud {
             return;
         }
         int x = 10, y = PANEL_Y, width = 240;
+        boolean keys = !w.host.input.touch;     // a touch screen has its buttons beside the picture
         // Each part of the HUD shows by its rule in ui.properties (Shown; all always by default)
         if (Shown.is("show.hud_stats", w)) {
             drawStats(g, w, p, x, y, width);
         }
-        if (w.mode.hasEconomy() && Shown.is("show.hud_items", w)) {
+        if (keys && w.mode.hasEconomy() && Shown.is("show.hud_items", w)) {
             drawItems(g, w, SaveData.get());
         }
         if (Shown.is("show.hud_heroes", w)) {
             drawHeroes(g, w, x, width);
         }
-        if (Shown.is("show.hud_dash", w)) {
+        if (keys && Shown.is("show.hud_dash", w)) {
             drawDash(g, w);
         }
-        // The order about rival shamans (Adventure with bots): a button and its key
-        int dx = 14, dy = w.host.screenHeight - 30;
         Minimap map = Minimap.of(w);
-        if (!w.bots.isEmpty() && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_rivals_button", w)) {
-            drawOrder(g, w, dx, dy - 52);
+        if (!map.isWorldMap()) {
+            drawOrders(g, w, p);
         }
-        if (w.mode instanceof AdventureMode && w.player != null && !w.player.dead && !map.isWorldMap() && Shown.is("show.hud_wild_button", w)) {
-            drawWildOrder(g, w, dx, dy - (w.bots.isEmpty() ? 52 : 86));
-        }
-        if (w.mode instanceof AdventureMode a && !map.isWorldMap() && Shown.is("show.hud_village_button", w)) {
-            drawVillageOrder(g, w, a.village(), dx, dy - (w.bots.isEmpty() ? 86 : 120));
-        }
-        if (Shown.is("show.hud_abilities", w)) {
+        if (keys && Shown.is("show.hud_abilities", w)) {
             drawAbilities(g, w);
         }
         if (map.isWorldMap() || Shown.is("show.hud_minimap", w)) {
@@ -352,45 +349,59 @@ public final class Hud {
         if (Shown.is("show.hud_news", w)) {
             drawEvents(g, w);
         }
-        if (Shown.is("show.hud_keys", w)) {
+        if (keys && Shown.is("show.hud_keys", w)) {
             drawKeys(g, w);
         }
     }
 
-    /** The order about the wild: a green frame while they are left alone. */
-    private static void drawWildOrder(Gfx g, World w, int x, int y) {
-        String label = (w.spareWild ? "Ignore the wild [" : "Attack the wild [") + w.host.input.name(Action.WILD) + "]";
-        Ui.button(g, w.host.input, x, y, 170, 28, label, true, () -> w.spareWild = !w.spareWild);
-        if (w.spareWild) {
-            g.setColor(120, 220, 130);
-            g.drawRoundRect(x - 1, y - 1, 171, 29, 8, 8);
+    /** What the player's side is told about rival shamans, the wild and the village: buttons, one over the other from the bottom left. */
+    private static void drawOrders(Gfx g, World w, Unit p) {
+        int row = 0;
+        if (!w.bots.isEmpty()) {
+            if (!p.dead && Shown.is("show.hud_rivals_button", w)) {
+                drawOrder(g, w, row);
+            }
+            row++;
+        }
+        if (!(w.mode instanceof AdventureMode a)) {
+            return;
+        }
+        if (!p.dead && Shown.is("show.hud_wild_button", w)) {
+            order(g, w, row, 170, (w.spareWild ? "Ignore the wild" : "Attack the wild") + w.host.input.after(Action.WILD),
+                    w.spareWild ? SPARED : null, () -> w.spareWild = !w.spareWild);
+        }
+        if (Shown.is("show.hud_village_button", w)) {
+            drawVillageOrder(g, w, a.village(), row + 1);
+        }
+    }
+
+    private static final Rgb SPARED = Rgb.of(120, 220, 130), ATTACKED = Rgb.of(235, 90, 80);
+
+    /** One of them, with a coloured frame or none: over the dash's bar on a computer, larger and lower on a touch screen, for a finger. */
+    private static void order(Gfx g, World w, int row, int width, String label, Rgb frame, Runnable does) {
+        boolean touch = w.host.input.touch;
+        int x = 14, high = touch ? 42 : 28, y = w.host.screenHeight - (touch ? 56 + row * 50 : 82 + row * 34);
+        Ui.button(g, w.host.input, x, y, width, high, label, true, does);
+        if (frame != null) {
+            g.setColor(frame);
+            g.drawRoundRect(x - 1, y - 1, width + 1, high + 1, 8, 8);
         }
     }
 
     /** The order about the village, while somebody of it is near: a red frame while they are attacked. */
-    private static void drawVillageOrder(Gfx g, World w, Village village, int x, int y) {
-        if (!village.isAttacked() && !village.mayBeAttacked()) {
-            return;
-        }
-        String label = (village.isAttacked() ? "Attack the village [" : "Ignore the village [") + w.host.input.name(Action.VILLAGE) + "]";
-        Ui.button(g, w.host.input, x, y, 190, 28, label, true, village::order);
-        if (village.isAttacked()) {
-            g.setColor(235, 90, 80);
-            g.drawRoundRect(x - 1, y - 1, 191, 29, 8, 8);
+    private static void drawVillageOrder(Gfx g, World w, Village village, int row) {
+        if (village.isAttacked() || village.mayBeAttacked()) {
+            order(g, w, row, 190, (village.isAttacked() ? "Attack the village" : "Ignore the village") + w.host.input.after(Action.VILLAGE),
+                    village.isAttacked() ? ATTACKED : null, village::order);
         }
     }
 
     /** The order about rival shamans; challenged and without it, the seconds left to give it. */
-    private static void drawOrder(Gfx g, World w, int x, int y) {
-        String k = w.host.input.name(Action.RIVALS);
+    private static void drawOrder(Gfx g, World w, int row) {
+        String key = w.host.input.after(Action.RIVALS);
         double left = w.attackRivals ? -1 : w.diplomacy.challengeLeft();
-        String label = left >= 0 ? "Fight [" + k + "]: " + (int) Math.ceil(left) + " s"
-                : w.attackRivals ? "Attack rivals [" + k + "]" : "Ignore rivals [" + k + "]";
-        Ui.button(g, w.host.input, x, y, 150, 28, label, true, () -> w.attackRivals = !w.attackRivals);
-        if (w.attackRivals || left >= 0) {
-            g.setColor(235, 90, 80);
-            g.drawRoundRect(x - 1, y - 1, 151, 29, 8, 8);
-        }
+        String label = left >= 0 ? "Fight" + key + ": " + (int) Math.ceil(left) + " s" : (w.attackRivals ? "Attack rivals" : "Ignore rivals") + key;
+        order(g, w, row, 150, label, w.attackRivals || left >= 0 ? ATTACKED : null, () -> w.attackRivals = !w.attackRivals);
     }
 
     /** The stats panel (top left): health, level, army, heroes, kills, time of day, season and gold. */
@@ -438,7 +449,7 @@ public final class Hud {
         ShamanClass c = w.bonus.build().shamanClass();
         if (c == null) {
             Ui.text(g, "No class yet", x + 10, y, TextStyle.SMALL_BOLD, Ui.MUTED);
-            Ui.textRight(g, "[" + w.host.input.name(Action.CLASS) + "]", right, y, TextStyle.SMALL, Ui.MUTED);
+            Ui.textRight(g, w.host.input.after(Action.CLASS).strip(), right, y, TextStyle.SMALL, Ui.MUTED);
             return;
         }
         int n = w.bonus.family();
@@ -480,7 +491,7 @@ public final class Hud {
         int dx = 14, dy = w.host.screenHeight - 30;
         double ready = 1 - Math.max(0, w.dashCooldown) / w.dashCooldownMax;
         Ui.bar(g, dx, dy, 90, 10, ready, Ui.DASH, Rgb.of(30, 40, 60, 200));
-        Ui.text(g, ready >= 1 ? "Dash [" + w.host.input.name(Action.DASH) + "]" : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1
+        Ui.text(g, ready >= 1 ? "Dash" + w.host.input.after(Action.DASH) : "Dash", dx, dy - 4, TextStyle.SMALL, ready >= 1
                 ? Ui.WHITE : Ui.MUTED);
     }
 }

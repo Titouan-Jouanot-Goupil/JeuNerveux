@@ -85,7 +85,7 @@ final class PeoplePanel {
         }
         if (Shown.is("show.people_hint", w)) {
             String does = last ? "The numbers answer" : "1, Enter or " + Keybinds.first(Action.DASH) + " goes on";
-            Ui.textCentered(g, does + ", Esc or " + Keybinds.first(Action.TALK) + " leaves", px + pw / 2, py + ph - 5, TextStyle.SMALL, Ui.MUTED);
+            Ui.keysHint(g, app.keyH, does + ", Esc or " + Keybinds.first(Action.TALK) + " leaves", px + pw / 2, py + ph - 5);
         }
     }
 
