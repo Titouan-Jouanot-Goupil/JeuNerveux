@@ -31,12 +31,13 @@ public final class TilePictures {
     /** The tiles of a border's picture that are the tile itself (the tile painter's own map). */
     private static final String MAP = "..#." + "###." + ".###" + ".#..";
     private static final double SHADE = 0.22;
-    /** What one walks along: beside these a border that goes straight on waves no more on one side than on the other. */
+    /** What one walks along: its border waves no more on one side than on the other, straight on or slanted. */
     private static final Set<String> PATHS = Set.of("road", "gravel");
 
     /** The corners where a border goes straight on: a bit for each quarter that is the tile itself. */
-    private static final int ABOVE = 3, LEFT = 5, RIGHT = 10, BELOW = 12;
-    private static final List<Integer> STRAIGHT = List.of(ABOVE, LEFT, RIGHT, BELOW);
+    private static final int ABOVE = 3, LEFT = 5, RIGHT = 10, BELOW = 12, WHOLE = 15;
+    /** The corners that are each other turned: straight on; one quarter, then all but one, which make a slanted border by turns. */
+    private static final List<List<Integer>> TURNED = List.of(List.of(ABOVE, LEFT, RIGHT, BELOW), List.of(1, 2, 4, 8), List.of(14, 13, 11, 7));
 
     /** One look of a tile or of a border: its pictures in turn. */
     private record Strip(List<BufferedImage> frames, double speed, int share) {
@@ -84,10 +85,16 @@ public final class TilePictures {
         for (int other = 1; other < TileRegistry.ALL.length; other++) {
             String beside = TileRegistry.ALL[other].file();
             Painting painted = Painting.of("tiles/edges", name + "+" + beside);
-            boolean calm = painted == null && PATHS.contains(beside) && TileFile.GAME.height(beside) < height;
+            boolean calm = painted == null && alongPath(name, beside);
             border("edge " + id + " " + other, "e|" + id + "|" + other, calm ? Painting.of("tiles/edges", name) : painted, own, calm);
         }
         border("shore " + id, "s|" + id, Painting.of("tiles/shores", name), own, false);
+    }
+
+    /** Does this ground cover a path, or this path a ground? Not one with a shore, which follows the waves of what covers it. */
+    private static boolean alongPath(String name, String beside) {
+        int under = TileFile.GAME.height(beside);
+        return (PATHS.contains(name) || PATHS.contains(beside)) && under >= 0 && under < TileFile.GAME.height(name) && Painting.of("tiles/shores", beside) == null;
     }
 
     /** A tree or a rock nobody painted: the pictures {@link Groves} lays. A painted one stays in its square, as painted. */
@@ -226,16 +233,16 @@ public final class TilePictures {
     }
 
     /**
-     * One corner cut out of the border's picture, from the middle of a tile to the middle of the next. A calm one that goes straight on takes
-     * the line of the side that waves least: they all cross from tile to tile at the same place.
+     * One corner cut out of the border's picture, from the middle of a tile to the middle of the next. A calm one takes the line of the corner
+     * that waves least among those that are this one turned: they all cross from tile to tile at the same place.
      */
     private BufferedImage corner(BufferedImage sheet, BufferedImage own, int around, boolean calm) {
         int fine = 2 * size;
-        int line = calm && STRAIGHT.contains(around) ? STRAIGHT.stream().min(Comparator.comparingInt(side -> waves(sheet, side))).orElseThrow() : around;
+        int line = calm ? calmest(sheet, around) : around;
         BufferedImage out = new BufferedImage(fine, fine, BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < fine; y++) {
             for (int x = 0; x < fine; x++) {
-                int[] at = line == around ? new int[]{x, y} : fromGround(line, fromGround(around, new int[]{x, y}, fine), fine);
+                int[] at = turned(around, line, new int[]{x, y}, fine);
                 int argb = square(sheet, line, at[0], at[1]);
                 if (argb == OWN || argb == OWN_DARKER || argb == OWN_LIGHTER) {
                     int o = own.getRGB((x / 2 + size / 2) % size, (y / 2 + size / 2) % size);
@@ -245,6 +252,28 @@ public final class TilePictures {
             }
         }
         return Painting.sized(out, size);
+    }
+
+    private int calmest(BufferedImage sheet, int around) {
+        return TURNED.stream().filter(alike -> alike.contains(around)).findFirst()
+                .map(alike -> alike.stream().min(Comparator.comparingInt(side -> waves(sheet, side))).orElseThrow()).orElse(around);
+    }
+
+    /** Where a place of one corner lies in another that is the same one turned. */
+    private static int[] turned(int around, int line, int[] at, int fine) {
+        if (around == line) {
+            return at;
+        }
+        if (Integer.bitCount(around) == 2) {
+            return fromGround(line, fromGround(around, at, fine), fine);
+        }
+        int across = lone(around) ^ lone(line);
+        return new int[]{(across & 1) == 0 ? at[0] : fine - 1 - at[0], (across & 2) == 0 ? at[1] : fine - 1 - at[1]};
+    }
+
+    /** The quarter that is not like the three others. */
+    private static int lone(int around) {
+        return Integer.numberOfTrailingZeros(Integer.bitCount(around) == 1 ? around : WHOLE - around);
     }
 
     /**
@@ -266,15 +295,23 @@ public final class TilePictures {
         return sheet.getRGB((int) ((x + at % SIDE * fine + size + 0.5) * k) % sheet.getWidth(), (int) ((y + at / SIDE * fine + size + 0.5) * k) % sheet.getHeight());
     }
 
-    /** How far a border strays from the straight line: how much of the corner is on the wrong side of it. */
+    /** How far a border strays from the line without waves: how much of the corner is on the wrong side of it. */
     private int waves(BufferedImage sheet, int around) {
         int astray = 0;
         for (int i = 0; i < 4 * size * size; i++) {
             int x = i % (2 * size), y = i / (2 * size);
-            boolean there = (around >> (y / size * 2 + x / size) & 1) == 1;
-            astray += there == (square(sheet, around, x, y) >>> 24 == 0) ? 1 : 0;
+            astray += within(around, x, y) == (square(sheet, around, x, y) >>> 24 == 0) ? 1 : 0;
         }
         return astray;
+    }
+
+    /** Would the tile be there without waves? A quarter alone is cut off from the middle of one side to the middle of the next. */
+    private boolean within(int around, int x, int y) {
+        if (Integer.bitCount(around) == 2) {
+            return (around >> (y / size * 2 + x / size) & 1) == 1;
+        }
+        int last = 2 * size - 1, lone = lone(around), far = ((lone & 1) == 0 ? x : last - x) + ((lone & 2) == 0 ? y : last - y);
+        return far < size == (Integer.bitCount(around) == 1);
     }
 
     private static int mix(int argb, int to, double by) {

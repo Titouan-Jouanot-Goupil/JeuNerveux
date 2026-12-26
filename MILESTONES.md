@@ -135,6 +135,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M254 | v6.8.4 | Fix: Brannoc sends the shaman to the Hive Mother's lair, not to a side gate | Done |
 | M255 | v6.8.5 | Fix: a build no longer stops the game that is being played | Done |
 | M256 | v6.8.6 | On the phone, the shaman walks at any angle | Done |
+| M257 | v6.8.7 | Slanted paths as calm on every side as on the calmest | Done |
+
+## M257 — v6.8.7: calm slanted paths
+
+The user, with a picture from their phone: "Here the diagonal path is fine on the bottom side and wobbly on the up side, make it less wobbly like the bottom side."
+
+- 6.8.1 calmed the four straight sides only. A slanted edge is made of two corners by turns, the ground in one quarter, then in all but one, and each of the four slants had waves of its own: 169 dots astray on the worst corner, 36 on the calmest.
+- Each of these corners now takes the line of the calmest one, turned to where it lies (`TilePictures`). So all four slants look like the one the user finds fine; the turns of a path, made of the same corners, are calmer too.
+- A path that covers the ground beside it (a road on ice) is calmed as well, straight or slanted; it was not in 6.8.1. Water, bog and lava keep their waves: their shore follows them.
+
+Checked: a new rule in `PathEdgesTest`, failing on the old drawing; the whole suite, 360; the four slants drawn for three pairs of grounds, six in the test; pictures of the real game in a hidden window at three roads (zone 1, moss, snow and ice), before and after; six seeded
+games the same step for step: only the look changes. Where three grounds meet at a path (about 1 corner in 45), the old waves stay.
+**Not tested:** on a real phone.
 
 ## M256 — v6.8.6: any direction on the phone
 

@@ -8,6 +8,7 @@ import com.example.app.tile.TileRegistry;
 
 import java.awt.image.BufferedImage;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
 
@@ -21,6 +22,9 @@ final class PathEdgesTest {
     /** Where the ground lies beside the path, a bit for each quarter of the corner: above, on the left, on the right, below. */
     private static final int ABOVE = 3, LEFT = 5, RIGHT = 10, BELOW = 12;
 
+    /** The corners a slanted edge is made of, by turns: the ground in one quarter, in all but one. */
+    private static final List<Integer> ONE = List.of(1, 2, 4, 8), ALL_BUT_ONE = List.of(14, 13, 11, 7);
+
     private final Map<String, BufferedImage> pictures = new HashMap<>();
 
     private static int tile(String name) {
@@ -31,6 +35,17 @@ final class PathEdgesTest {
     private BufferedImage edge(int ground, Object beside, int around) {
         BufferedImage usual = pictures.get("e|" + ground + "|" + TileDress.ANY + "|0|0|0|" + around);
         return pictures.getOrDefault("e|" + ground + "|" + beside + "|0|0|0|" + around, usual);
+    }
+
+    /** How many dots lie on the wrong side of a slanted line, from the middle of one side to the middle of the next. */
+    private int straysSlanted(int ground, Object beside, int around) {
+        BufferedImage p = edge(ground, beside, around);
+        boolean one = ONE.contains(around);
+        int quarter = one ? ONE.indexOf(around) : ALL_BUT_ONE.indexOf(around);
+        return (int) IntStream.range(0, SIDE * SIDE).filter(i -> {
+            int x = i % SIDE, y = i / SIDE, far = (quarter % 2 == 0 ? x : SIDE - 1 - x) + (quarter < 2 ? y : SIDE - 1 - y);
+            return (far < SIDE / 2) == one ^ isGround(p, x, y);
+        }).count();
     }
 
     /** How many dots lie on the wrong side of the straight line. */
@@ -75,6 +90,32 @@ final class PathEdgesTest {
                     int[] ends = ends(edge(over, under, side), side == LEFT || side == RIGHT);
                     isTrue(ground + " beside " + path + ", side " + side + " goes on: " + ends[0] + " and " + ends[1], Math.abs(ends[0] - ends[1]) <= 2);
                 }
+            }
+        }
+    }
+
+    @Check("a slanted path waves as little on every side as on its calmest one, on the ground that covers it and on the one it covers; it meets the straight ones")
+    void slanted() {
+        TilePictures all = new TilePictures(SIDE, pictures::put, new StringBuilder());
+        for (String[] pair : new String[][]{{"grass", "road"}, {"moss", "road"}, {"swamp_mud", "road"}, {"snow", "road"}, {"grass", "gravel"}, {"road", "ice_floor"}}) {
+            int over = tile(pair[0]), under = tile(pair[1]);
+            all.bake(over);
+            for (List<Integer> corners : List.of(ONE, ALL_BUT_ONE)) {
+                int calm = straysSlanted(over, under, corners.getFirst()), usual = corners.stream().mapToInt(c -> straysSlanted(over, TileDress.ANY, c)).min().orElseThrow();
+                isTrue(pair[0] + " on " + pair[1] + ": " + calm + " dots astray, elsewhere " + usual + " at best", calm <= usual);
+                for (int around : corners) {
+                    same(pair[0] + " on " + pair[1] + ", corner " + around, calm, straysSlanted(over, under, around));
+                    crossesAmid(edge(over, under, around), pair[0] + " on " + pair[1] + ", corner " + around);
+                }
+            }
+        }
+    }
+
+    /** Each side of the corner it crosses, it crosses in its middle: there the next corner takes it over. */
+    private static void crossesAmid(BufferedImage p, String what) {
+        for (boolean upright : new boolean[]{true, false}) {
+            for (int end : ends(p, upright)) {
+                isTrue(what + ": " + end + " dots of ground on one side", end == 0 || end == SIDE || Math.abs(end - SIDE / 2) <= 2);
             }
         }
     }
