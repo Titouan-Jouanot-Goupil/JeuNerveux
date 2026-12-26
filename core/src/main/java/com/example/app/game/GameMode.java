@@ -97,6 +97,16 @@ public abstract class GameMode {
         return false;
     }
 
+    /** In a village: no pack appears there, nor picks a spot there of itself. */
+    public boolean inVillage(double x, double y) {
+        return false;
+    }
+
+    /** Where who walks from there to that place goes first, in pixels, when a fence is between the two; null: straight on. */
+    double[] throughGate(double x, double y, double toX, double toY) {
+        return null;
+    }
+
     /** True when waves set the pace (Endless): the quick XP curve, no XP cut for creatures below the level. */
     public boolean quickLeveling() {
         return false;

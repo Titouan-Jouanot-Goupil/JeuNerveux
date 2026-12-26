@@ -36,6 +36,14 @@ final class ShownTest {
         isTrue("always", Shown.is("show.leaderboard", null));
         isTrue("a wrong word: always, as the game's own", Shown.is("show.hud_news", null));
         UiFile.apply(Map.of());
-        isTrue("nothing in the file", Shown.is("show.hud_keys", null) && !Shown.is("show.leaderboard", null));
+        isTrue("nothing in the file", Shown.is("show.hud_keys", null) && !Shown.is("show.bestiary_wild", null));
+    }
+
+    @Check("without a settings file the leaderboard opens anywhere, a hero's card shows its health and attack, and the bestiary keeps its army columns for F10")
+    void theGamesOwn() {
+        UiFile.apply(Map.of());
+        isTrue("the leaderboard", Shown.is("show.leaderboard", null));
+        isTrue("a hero's health and attack", Shown.is("show.hero_stats", null));
+        isTrue("no army columns", !Shown.is("show.bestiary_army", null));
     }
 }

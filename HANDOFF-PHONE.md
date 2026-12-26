@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.6.1, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.7.0, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -38,6 +38,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   plus the app (section "Android" below; README-LARGE.md, "Android"). Tried on a virtual phone only: the user's own phone, its speed and its sound are what to ask about first.
 - **6.6.1, on `phone`**: what the user found on their own phone: the app closed at the end of the Trainer's fights, vertical black lines between tiles, a button to go on with a talk. All mended; the lines could only be imitated
   here: ask whether they are gone. If the app still closes, the error's page or the title says why: ask for a picture of it.
+- **6.7.0, on `phone`**: gravel roads between the houses, guards with swords who walk their rounds and are weaker (six Moles bring one down), packs that come up to the fence and now and then try a gate. The user's own `ui.properties` is now the
+  game's: leaderboard anywhere, no army columns in the bestiary, health and attack on the heroes' cards. Before, those three edits were only on their computer, never in a build. To ask after they played: are the guards too weak, are the visits too many?
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":

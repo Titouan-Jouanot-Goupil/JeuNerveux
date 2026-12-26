@@ -32,7 +32,7 @@ public class TileManager {
     // FAST LOOKUPS
     private boolean[] solid = new boolean[0];
     /** What was built on this map after it was made; null: nothing. */
-    private Barrier barrier;
+    private Plot fence, roads;
 
     public TileManager(Host host){
         this.host = host;
@@ -76,11 +76,21 @@ public class TileManager {
 
     /** Nobody walks there: the ground, or what was built on it. */
     public boolean isSolidTile(int col, int row) {
-        return barrier != null && barrier.stands(col, row) || isSolidGround(col, row);
+        return fence != null && fence.has(col, row) || isSolidGround(col, row);
     }
 
-    public void setBarrier(Barrier b) {
-        barrier = b;
+    /** Who walks goes round these posts; one sees, shoots and flies over them. Null: no fence. */
+    public void setFence(Plot posts) {
+        fence = posts;
+    }
+
+    public boolean hasFence() {
+        return fence != null;
+    }
+
+    /** Gravel lies on these tiles, over the ground and what grew there. */
+    public void setRoads(Plot gravel) {
+        roads = gravel;
     }
 
     /** The ground alone: one sees and leaps over what was built on it. */
@@ -139,6 +149,9 @@ public class TileManager {
 
     /** The tile at a place of the map, on one of its layers. */
     public int layerTile(int col, int row, int layer) {
+        if (roads != null && roads.has(col, row)) {
+            return layer == 0 ? Tiles.GRAVEL : Tiles.EMPTY;
+        }
         if (regions != null) {
             return regions.get(col, row, layer);
         }
@@ -171,7 +184,8 @@ public class TileManager {
     /** Switch to a streamed world (huge adventure map). */
     public void loadWorld(WorldInfo info) {
         closeRegions();
-        barrier = null;
+        fence = null;
+        roads = null;
         boolean[] solidById = new boolean[256];
         for (int id = 0; id < TileRegistry.ALL.length; id++) {
             solidById[id] = TileRegistry.isSolid(id);

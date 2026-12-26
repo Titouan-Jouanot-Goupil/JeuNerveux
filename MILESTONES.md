@@ -124,6 +124,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M243 | v6.5.0 | What the user found while playing: quests, talks, a fence and guards, people who can fall | Done |
 | M244 | v6.6.0 | Port step 3: the game on an Android phone, played with the fingers | Done |
 | M245 | v6.6.1 | The phone app no longer closes by itself, no lines between tiles, a talk goes on with a tap | Done |
+| M246 | v6.7.0 | The village lives: gravel roads, guards with swords on their rounds, the wild at its gates; the user's own screen rules in the game | Done |
+
+## M246 — v6.7.0: gravel roads, guards on their rounds, the wild at the gates, the same screens on the phone
+
+The user, after playing 6.6.1: "I want gravel road between the houses of the village, i want quards to be weaker and more lively (able to move), also not ranged but warrior. Species should be able to wander near the village and maybe
+sometimes to try to enter, thus the guards kill them. The ui rules should be the same as computer version : we can open leaderboard whhile in the wild and we cant see the army tab in bestiary."
+
+- **Gravel roads** (`GravelRoads`, a new ground, number 41): a street from the camp hut out of each gate, a narrower road to each door, round the houses, on open ground. Laid over the island like the fence (`tile.Plot`): the island's file does not change.
+- **Guards** (`Guard`, `Watch`): sword and shield, drawn anew with steps, a blow and a guard's rest. One of the two of a gate walks the roads to a door and back while the other stays. They run at the wild that gets in, that stands in a gate or that
+  attacks somebody inside, a shaman too, and strike from up close. 10 Moles' health instead of 25: six Moles at once bring one down, four do not. Their blows stay a Mole's, as asked in 6.5.0; the arrows are gone.
+- **The wild comes near** (`Prowlers`): packs no longer stay 12 tiles away from the start. While a shaman is around, a calm ordinary pack walks up to the fence every 18 to 38 seconds, and about every two minutes one tries a gate. Creatures on the ground
+  that chase somebody over the fence take a gate as well, instead of pushing against the posts.
+- **The computer's screens on the phone**: the user's own settings file (`ui.properties`) had never been in the game, so the app showed other screens than their computer. Their three choices are now the game's own, everywhere: the leaderboard opens anywhere, the
+  bestiary has no army columns, even at a camp hut (F10 shows them), and a hero's card shows its health and attack.
+
+**Checks:** 344 rule tests with five dice, 8 new; 23 faults planted, all seen at the end (one test had passed by luck and was made stricter). Four times 30 minutes with a new shaman who only stands in the village: some wild one within 7 tiles of the fence 67 to 76% of the
+time, no guard down, the shaman never hurt. Five games of F12's bot to the first boss, Easy: 45 minutes in the middle before, 46 now, 2 deaths before, 3 now. Pictures of the computer's game. On a virtual phone (Android 14): the village, guards walking, the
+leaderboard out in the wild, the bestiary at a camp hut, heroes; 4,200 random touches with the app left and found again six times. None of the app's 1,854 Java calls is missing in Android 8.
+**Not the same as 6.6.1 on purpose:** the seeded games differ, since packs walk elsewhere around the start.
+**Not tested:** a real phone; the zones after the first with the bot (nothing changed there); whether the guards are now too weak or the visits too many to play with is for the user to judge. The audit is due.
 
 ## M245 — v6.6.1: the phone app no longer closes by itself, no lines between tiles, a talk goes on with a tap
 

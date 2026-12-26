@@ -15,11 +15,12 @@ final class VillageRenderer {
 
     /** Seconds between two breaths, between two gestures of the hand, and how long a hand stays up, then down. */
     private static final double BREATH = 0.9, GESTURE = 4.2, HAND = 0.38;
+    /** How far a walker goes in a round of its steps, in its own sizes. */
+    private static final double STRIDE = 0.9;
     /** Seconds a pet looks the same way. */
     private static final double TURN = 5;
     /** Names show from this near (tiles), and they turn to the shaman. */
     private static final double SEEN_TILES = 6;
-    private static final Rgb ARROW = Rgb.of(235, 225, 200);
 
     private VillageRenderer() {
     }
@@ -76,24 +77,20 @@ final class VillageRenderer {
         }
     }
 
-    /** The guards' arrows, over the creatures. */
-    static void drawArrows(Village self, World w, Gfx g2, int camX, int camY) {
-        g2.setStroke(3f);
-        g2.setColor(ARROW);
-        for (Watch.Arrow a : self.watch.arrows) {
-            double toX = a.at.x - a.x, toY = a.at.y - a.at.px * 0.35 - a.y, far = Math.max(1, Math.hypot(toX, toY)), way = a.way();
-            int x = (int) (a.x + toX * way) - camX, y = (int) (a.y + toY * way) - camY;
-            g2.drawLine(x, y, x - (int) (toX / far * w.ts * 0.5), y - (int) (toY / far * w.ts * 0.5));
-        }
-    }
-
     /** The fence and those who stand between these two heights of the land, so that who walks before them hides them. */
     static void drawPeople(Village self, World w, Gfx g2, int camX, int camY, double from, double to) {
         drawFence(self.fence, w, g2, camX, camY, from, to);
         for (Village.Villager v : self.people) {
             if (v.isUp() && v.y() > from && v.y() <= to && w.isOnScreen(v.x(), v.y(), w.ts * 2)) {
-                Sprite image = g2.art().villager(v.who(), pose(self, v, w.time), looksLeft(v, w.player, w.ts));
-                int x = (int) v.x() - camX, y = (int) v.y() - camY, wide = image.getWidth();
+                Sprite image = g2.art().villager(v.who(), v instanceof Guard g ? pose(g, w.time) : pose(v, w.time), looksLeft(v, w.player, w.ts));
+                if (v instanceof Guard) {
+                    v.body.viewX = WorldRenderer.beside(v.x() - w.camera.viewX(), v.body.viewX);
+                    v.body.viewY = WorldRenderer.beside(v.y() - w.camera.viewY(), v.body.viewY);
+                } else {
+                    v.body.viewX = (int) v.x() - camX;
+                    v.body.viewY = (int) v.y() - camY;
+                }
+                int x = v.body.viewX, y = v.body.viewY, wide = image.getWidth();
                 g2.setColor(0, 0, 0, 70);
                 g2.fillOval(x - wide / 4, y - 6, wide / 2, 12);
                 g2.drawImage(image, x - wide / 2, y - (int) (image.getHeight() * 0.95));
@@ -101,13 +98,19 @@ final class VillageRenderer {
         }
     }
 
-    private static int pose(Village self, Village.Villager v, double time) {
-        int bow = self.watch.bow(v);
-        if (bow != 0) {
-            return bow > 0 ? Art.VILLAGER_UP : Art.VILLAGER_DOWN;
+    /** A guard's sword speaks for it, then its steps; no two breathe together. */
+    private static int pose(Guard g, double time) {
+        if (g.sword() != 0) {
+            return g.sword() > 0 ? Art.VILLAGER_UP : Art.VILLAGER_DOWN;
         }
-        // Not all at once, nor two guards
-        double at = (time + v.who().ordinal() * 1.3 + (v.who() == Person.GUARD ? (v.x() + v.y()) % GESTURE : 0)) % GESTURE;
+        if (g.walks()) {
+            return Art.VILLAGER_WALK + (int) (g.body.steps.way() / STRIDE * Art.VILLAGER_STEPS) % Art.VILLAGER_STEPS;
+        }
+        return (int) ((time + g.x() + g.y()) / BREATH) % 2 == 0 ? Art.VILLAGER_REST : Art.VILLAGER_BREATH;
+    }
+
+    private static int pose(Village.Villager v, double time) {
+        double at = (time + v.who().ordinal() * 1.3) % GESTURE;      // not all at once
         if (at < HAND) {
             return Art.VILLAGER_UP;
         }
@@ -115,6 +118,9 @@ final class VillageRenderer {
     }
 
     private static boolean looksLeft(Village.Villager v, Unit shaman, int ts) {
+        if (v instanceof Guard g && (g.walks() || g.foe != null)) {
+            return v.body.facingLeft;
+        }
         boolean near = shaman != null && shaman.distanceTo(v.x(), v.y()) < SEEN_TILES * ts;
         return near ? shaman.x < v.x() : v.who().looksLeft;
     }

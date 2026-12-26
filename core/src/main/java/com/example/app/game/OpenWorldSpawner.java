@@ -292,7 +292,7 @@ public final class OpenWorldSpawner {
         }
         double x = col * ts + ts / 2.0, y = row * ts + ts * 0.8;
         // Never inside a ring of another centre's view either (nothing pops up in front of anyone)
-        if (w.isOnScreen(x, y, ts * 2) || nearestCentre(x, y) < SPAWN_MIN_TILES * ts * 0.9 || nearSpecialPlace(col, row)) {
+        if (w.isOnScreen(x, y, ts * 2) || nearestCentre(x, y) < SPAWN_MIN_TILES * ts * 0.9 || nearSpecialPlace(col, row) || w.mode.inVillage(x, y)) {
             return null;
         }
         AnimalType type = rules.pickType(zone, col, row);

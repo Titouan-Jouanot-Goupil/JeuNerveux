@@ -19,6 +19,7 @@ import com.example.app.game.Unit;
 import com.example.app.game.Village;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
+import com.example.app.tile.Tiles;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -86,7 +87,7 @@ final class VillageTest {
 
     // ------------------------------------------------------------------ WHERE THEY ARE
 
-    @Check("everyone and everything of the village stands on open ground beside the first camp hut, where no pack ever comes")
+    @Check("everyone and everything of the village stands on open ground beside the first camp hut")
     void places() {
         same("people", 4L, mode.village().people.stream().filter(v -> v.who() != Person.GUARD).count());
         same("buildings", 8, mode.village().places.size());
@@ -96,10 +97,45 @@ final class VillageTest {
             isTrue(v.who() + " near", Math.hypot(v.x() - x, v.y() - y) < (v.who() == Person.GUARD ? 13 : 11) * w.ts);
         }
         mode.village().places.forEach(p -> isTrue(p.what() + " near", Math.hypot(p.x() - x, p.y() - y) < 11 * w.ts));
-        app.steps(1200);
-        for (WildPack p : w.packs) {
-            isTrue("no pack in the village", Math.hypot(p.homeX - x, p.homeY - y) > 11 * w.ts);
+    }
+
+    private boolean isGravel(int col, int row) {
+        return app.tileM.layerTile(col, row, 0) == Tiles.GRAVEL;
+    }
+
+    /** Every tile of gravel that one walks to from the camp hut without leaving the gravel. */
+    private Set<Integer> roads() {
+        Set<Integer> seen = new HashSet<>(Set.of(mode.info().startCol + mode.info().startRow * 10_000));
+        Deque<Integer> next = new ArrayDeque<>(seen);
+        while (!next.isEmpty()) {
+            int at = next.poll();
+            for (int to : new int[]{at - 1, at + 1, at - 10_000, at + 10_000}) {
+                if (isGravel(to % 10_000, to / 10_000) && seen.add(to)) {
+                    next.add(to);
+                }
+            }
         }
+        return seen;
+    }
+
+    /** How far that spot is from the nearest of these tiles, in tiles. */
+    private double away(Set<Integer> tiles, double x, double y) {
+        return tiles.stream().mapToDouble(at -> Math.hypot(at % 10_000 + 0.5 - x / w.ts, at / 10_000 + 0.5 - y / w.ts)).min().orElseThrow();
+    }
+
+    @Check("gravel roads lead from the camp hut to all that is built in the village and out of its gates, on open ground, and nothing grows on them")
+    void gravelRoads() {
+        Set<Integer> roads = roads();
+        isTrue("gravel at the camp hut", isGravel(mode.info().startCol, mode.info().startRow));
+        for (Village.Place p : mode.village().places) {
+            isTrue(p.what() + " has its road", away(roads, p.x(), p.y()) < 2);
+        }
+        guards().forEach(g -> isTrue("a road through its gate", away(roads, g.x(), g.y()) < 2.5));
+        for (int at : roads) {
+            isTrue("open ground", !app.tileM.isSolidTile(at % 10_000, at / 10_000));
+            same("nothing on it", 0, app.tileM.layerTile(at % 10_000, at / 10_000, 1));
+        }
+        isTrue("out of the village", roads.stream().anyMatch(at -> !mode.inVillage((at % 10_000 + 0.5) * w.ts, (at / 10_000 + 0.5) * w.ts)));
     }
 
     // ------------------------------------------------------------------ THE FENCE AND THE GUARDS
@@ -119,6 +155,11 @@ final class VillageTest {
             }
         }
         return seen;
+    }
+
+    /** Every tile of the fence. */
+    private Set<Integer> posts() {
+        return reached(30, true).stream().filter(at -> app.tileM.isSolidTile(at % 10_000, at / 10_000)).collect(Collectors.toSet());
     }
 
     /** A tile of the fence with open ground west and east of it, and none of its posts there. */
@@ -155,8 +196,16 @@ final class VillageTest {
         isTrue("nor a look", w.clearLine(x - 2 * w.ts, y, x + 2 * w.ts, y));
     }
 
+    private List<Village.Villager> guards() {
+        return mode.village().people.stream().filter(v -> v.who() == Person.GUARD).toList();
+    }
+
     private Village.Villager guard() {
-        return mode.village().people.stream().filter(v -> v.who() == Person.GUARD).findFirst().orElseThrow();
+        return guards().getFirst();
+    }
+
+    private void noPacks() {
+        new ArrayList<>(w.packs).forEach(w::removePack);
     }
 
     /** A wild creature that stands still beside that one. */
@@ -170,9 +219,7 @@ final class VillageTest {
 
     /** That many of the strongest ordinary creatures of the zone come to that one; whether it still stands so many seconds later. */
     private boolean standsUpTo(Village.Villager v, int many, int seconds) {
-        for (WildPack p : new ArrayList<>(w.packs)) {
-            w.removePack(p);
-        }
+        noPacks();
         WildPack pack = w.spawnPack(AnimalType.strongestOf(0), v.x(), v.y() + w.ts, many, 12);
         for (int i = 0; i < seconds * 60 && v.isUp() && !pack.isEmpty(); i++) {
             app.steps(1);
@@ -190,7 +237,7 @@ final class VillageTest {
     }
 
     @Check("a guard hits as hard as the strongest ordinary creature of its zone, for nobody's gain, and leaves the last blow to a shaman who fights it")
-    void guards() {
+    void guardsHit() {
         keepAway();
         AnimalType strongest = AnimalType.strongestOf(0);
         Village.Villager one = guard();
@@ -202,7 +249,7 @@ final class VillageTest {
         for (int i = 0; i < 120 && target.hp >= before; i++) {
             app.steps(1);
         }
-        near("one arrow", strongest.dmg, before - target.hp, strongest.dmg * 0.02);
+        near("one blow", strongest.dmg, before - target.hp, strongest.dmg * 0.02);
         app.steps(600);
         isTrue("brought down", target.dead);
         isTrue("nobody's gain", essence == w.essenceEarned && gold == w.stats.gold && xp == w.xp && w.army.minions.isEmpty());
@@ -216,11 +263,177 @@ final class VillageTest {
         isTrue("his gain", fought.dead && w.xp > xp);
     }
 
-    @Check("a guard stands up to a whole pack of the strongest ordinary creatures of its zone, and falls to a crowd of them")
+    @Check("a guard alone beats some of the strongest ordinary creatures of its zone, and falls to ten of them")
     void guardsFall() {
         keepAway();
-        isTrue("a pack", standsUpTo(guard(), AnimalType.strongestOf(0).packMax, 40));
-        isTrue("a crowd", !standsUpTo(guard(), 25, 60));
+        Village.Villager one = guard();
+        mode.village().people.removeIf(v -> v.who() == Person.GUARD && v != one);
+        isTrue("three", standsUpTo(one, 3, 60));
+        one.body.hp = one.body.maxHp;
+        isTrue("ten", !standsUpTo(one, 10, 60));
+    }
+
+    @Check("the guards walk the roads of the village and come back to their gate, where one of the two always stays")
+    void guardsWalk() {
+        keepAway();
+        List<Village.Villager> guards = guards();
+        List<double[]> posts = guards.stream().map(g -> new double[]{g.x(), g.y()}).toList();
+        Set<Integer> roads = roads();
+        double[] farthest = new double[guards.size()];
+        int[] back = new int[guards.size()];
+        for (int s = 0; s < 240; s++) {
+            for (int step = 0; step < 60; step++) {
+                noPacks();
+                app.steps(1);
+            }
+            for (int i = 0; i < guards.size(); i++) {
+                double away = Math.hypot(guards.get(i).x() - posts.get(i)[0], guards.get(i).y() - posts.get(i)[1]) / w.ts;
+                farthest[i] = Math.max(farthest[i], away);
+                back[i] += away < 1 && farthest[i] > 3 ? 1 : 0;
+                isTrue("on a road, or beside its gate", away < 4.5 || away(roads, guards.get(i).x(), guards.get(i).y()) < 1.4);
+                isTrue("open ground", !w.isBlocked(guards.get(i).x(), guards.get(i).y(), w.player));
+                int other = i ^ 1;
+                isTrue("one stays", away < 1.1 || Math.hypot(guards.get(other).x() - posts.get(other)[0], guards.get(other).y() - posts.get(other)[1]) < 1.1 * w.ts);
+            }
+        }
+        for (int i = 0; i < guards.size(); i++) {
+            isTrue("guard " + i + " walked " + farthest[i] + " tiles", farthest[i] > 3 && back[i] > 0);
+        }
+    }
+
+    @Check("the guards run at a wild creature that got inside the fence and beat it down from up close; one outside they leave alone")
+    void guardsRun() {
+        keepAway();
+        noPacks();
+        Village.Villager elder = mode.village().of(Person.ELDER);
+        Unit in = beside(elder, RAT);
+        double nearest = guards().stream().mapToDouble(g -> g.body.distanceTo(in)).min().orElseThrow();
+        isTrue("none of them beside it yet", nearest > 2 * w.ts);
+        double hp = in.hp;
+        for (int i = 0; i < 60 * 20 && in.hp == hp; i++) {
+            app.steps(1);
+        }
+        isTrue("struck", in.hp < hp);
+        isTrue("from up close", guards().stream().anyMatch(g -> g.body.distanceTo(in) < 1.5 * w.ts));
+        app.steps(60 * 10);
+        isTrue("beaten", in.dead);
+        noPacks();
+        int[] post = post();
+        Unit out = new Unit(AnimalType.byId("mouse"), Unit.TEAM_WILD, w.ts);      // it attacks nobody
+        out.setPosition((post[0] + (mode.inVillage((post[0] + 2.5) * w.ts, post[1] * w.ts) ? -4 : 4)) * w.ts, (post[1] + 0.8) * w.ts);
+        out.speed = 0;
+        w.addUnit(out);
+        app.steps(60 * 15);
+        isTrue("left alone", !out.dead && out.hp == out.maxHp);
+    }
+
+    @Check("the guards come to help a shaman who is attacked in the village, also from outside its fence")
+    void guardsHelp() {
+        app.steps(1);
+        noPacks();
+        int[] post = post();
+        int in = mode.inVillage((post[0] + 3.5) * w.ts, (post[1] + 0.8) * w.ts) ? 1 : -1;
+        w.player.setPosition((post[0] + 0.5 + in) * w.ts, (post[1] + 0.8) * w.ts);
+        Unit rat = new Unit(RAT, Unit.TEAM_WILD, w.ts);
+        rat.setPosition((post[0] + 0.5 - 3 * in) * w.ts, (post[1] + 0.8) * w.ts);
+        rat.speed = 0;
+        rat.baseMaxHp = rat.maxHp = rat.hp = 400;
+        w.addUnit(rat);
+        boolean atShaman = false;
+        for (int i = 0; i < 60 * 15 && (rat.lastAttacker == null || !rat.lastAttacker.isVillager()); i++) {
+            app.steps(1);
+            atShaman |= rat.target == w.player;
+        }
+        isTrue("it was at the shaman", atShaman);
+        isTrue("struck by a guard", rat.lastAttacker != null && rat.lastAttacker.isVillager());
+    }
+
+    @Check("wild packs come up to the village and now and then one tries to get in: the guards beat it, and who stands in the village is not hurt")
+    void theWildComes() {
+        Set<Integer> posts = posts();
+        int near = 0, seconds = 60 * 12;
+        double[] health = new double[1];
+        Set<WildPack> tries = new HashSet<>();
+        Set<Unit> seen = new HashSet<>();
+        for (int s = 0; s < seconds; s++) {
+            app.steps(60);
+            boolean any = false;
+            for (WildPack p : w.packs) {
+                if (p.hasRoamGoal && mode.inVillage(p.roamX, p.roamY)) {
+                    tries.add(p);
+                }
+                for (Unit u : p.members) {
+                    any |= away(posts, u.x, u.y) < 4;
+                    seen.add(u);
+                }
+            }
+            near += any ? 1 : 0;
+            health[0] = Math.max(health[0], 1 - w.player.hpRatio());
+        }
+        isTrue("some near the fence " + near + " s of " + seconds, near > seconds / 10);
+        isTrue("some on their way in, not all: " + tries.size(), !tries.isEmpty() && tries.size() < 20);
+        isTrue("some at the guards", seen.stream().anyMatch(u -> u.lastAttacker != null && u.lastAttacker.isVillager()));
+        isTrue("the shaman lost " + health[0], health[0] < 0.5 && !w.player.dead);
+        isTrue("the guards stand", guards().stream().allMatch(Village.Villager::isUp));
+    }
+
+    @Check("a calm pack that roams far from the village is led up to its fence, no elite and nobody who fights")
+    void led() {
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
+        double x = w.player.x, y = w.player.y;
+        WildPack far = null;
+        for (int turn = 0; turn < 64 && far == null; turn++) {
+            double toX = x + Math.cos(turn * 0.1) * 20 * w.ts, toY = y + Math.sin(turn * 0.1) * 20 * w.ts;
+            if (!w.isBlocked(toX, toY, w.player) && w.clearLine(toX, toY, x + Math.cos(turn * 0.1) * 13 * w.ts, y + Math.sin(turn * 0.1) * 13 * w.ts)) {
+                far = w.spawnPack(AnimalType.byId("mouse"), toX, toY, 1, 0);
+            }
+        }
+        isTrue("a pack", far != null);
+        far.roams = true;
+        Unit mouse = far.leader();
+        mouse.speed = 0;
+        Set<Integer> posts = posts();
+        int led = 0, ledElite = 0;
+        for (int i = 0; i < 60 * 420; i++) {
+            for (WildPack p : new ArrayList<>(w.packs)) {
+                if (p != far) {
+                    w.removePack(p);
+                }
+            }
+            mouse.elite = i >= 60 * 300;
+            if (i == 60 * 300) {
+                far.hasRoamGoal = false;
+            }
+            app.steps(1);
+            // For a spot of its own choice it takes 25 seconds at most
+            boolean isLed = far.hasRoamGoal && far.roamTimer > 26;
+            led += isLed && !mouse.elite && !mode.inVillage(far.roamX, far.roamY) && away(posts, far.roamX, far.roamY) < 7 ? 1 : 0;
+            ledElite += isLed && mouse.elite ? 1 : 0;
+        }
+        isTrue("led to the village", led > 0);
+        same("an elite", 0, ledElite);
+    }
+
+    @Check("a wild creature that runs after somebody behind the fence takes a gate")
+    void theWildTakesTheGate() {
+        mode.village().people.clear();      // somebody nearer would be attacked first
+        mode.village().places.clear();
+        app.steps(1);
+        noPacks();
+        int[] post = post();
+        boolean inEast = mode.inVillage((post[0] + 3.5) * w.ts, (post[1] + 0.8) * w.ts);
+        w.player.setPosition((post[0] + (inEast ? 3 : -2)) * w.ts, (post[1] + 0.8) * w.ts);
+        WildPack pack = w.spawnPack(RAT, (post[0] + (inEast ? -2 : 3)) * w.ts, (post[1] + 0.8) * w.ts, 1, 0);
+        Unit rat = pack.leader();
+        isTrue("a fence between them", !w.isBlocked(rat.x, rat.y, rat) && rat.distanceTo(w.player) > 3 * w.ts);
+        rat.speed *= 3;
+        for (int i = 0; i < 60 * 30 && !rat.inReach(w.player); i++) {
+            w.player.hp = w.player.maxHp;
+            rat.hp = rat.maxHp;
+            w.damage(rat, 1e-6, w.player);
+            app.steps(1);
+        }
+        isTrue("there it is", rat.inReach(w.player));
     }
 
     @Check("no crowd of its zone brings down who lives in the village, somebody far stronger does; badly hurt, one is back the next morning, with the same quests")
@@ -238,29 +451,33 @@ final class VillageTest {
         isTrue("nobody to talk with", mode.village().near(w.player) != elder);
         save.calendar += World.DAY_SECONDS;
         app.steps(1);
-        isTrue("up again", elder.isUp() && elder.body.hp == elder.body.maxHp && mode.village().near(w.player) == elder);
+        isTrue("up again", elder.isUp() && elder.body.hp == elder.body.maxHp && mode.village().near(w.player) != null);
         same("the same quest", quest, mode.quests().stage("friends"));
     }
 
-    @Check("the player's side attacks the village on his order alone; its guards shoot back, and nobody talks with him until they forget it")
+    @Check("the player's side attacks the village on his order alone; its guards strike back, and nobody talks with him until they forget it")
     void orderAgainstTheVillage() {
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
-        w.player.dmg = 1000;
         Village.Villager one = guard();
-        w.player.setPosition(one.x(), one.y() + 1.5 * w.ts);
+        w.player.dmg = one.body.maxHp / 50;
+        double[] in = {(mode.info().startCol + 0.5) * w.ts - one.x(), (mode.info().startRow + 0.5) * w.ts - one.y()};
+        w.player.setPosition(one.x() + in[0] / Math.hypot(in[0], in[1]) * 1.5 * w.ts, one.y() + in[1] / Math.hypot(in[0], in[1]) * 1.5 * w.ts);
+        isTrue("on open ground", !w.isBlocked(w.player.x, w.player.y, w.player));
         app.steps(120);
         near("not without the order", one.body.maxHp, one.body.hp, 1e-6);
         app.press(Keys.VK_K);
         isTrue("on the screen", mode.village().isAttacked() && app.texts().contains("Attack the village [K]"));
-        app.steps(120);
+        app.steps(240);
         isTrue("on the order", one.body.hp < one.body.maxHp);
-        isTrue("shot at", w.player.hp < w.player.maxHp);
+        isTrue("struck back", w.player.hp < w.player.maxHp);
         isTrue("no talk", mode.village().near(w.player) == null);
         app.press(Keys.VK_K);
         app.steps(30);
         double hp = w.player.hp;
         app.steps(60 * 25);
-        isTrue("forgotten", w.player.hp >= hp - 20 * AnimalType.strongestOf(0).dmg * 4 && mode.village().near(w.player) != null);
+        isTrue("at most twenty seconds longer", w.player.hp >= hp - 20 * AnimalType.strongestOf(0).dmg * 4);
+        standBy(Person.ELDER);
+        isTrue("forgotten", mode.village().near(w.player) != null);
         app.press(Keys.VK_K);
         w.player.setPosition(w.player.x + 40 * w.ts, w.player.y);
         app.steps(2);

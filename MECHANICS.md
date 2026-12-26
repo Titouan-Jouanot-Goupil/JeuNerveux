@@ -264,7 +264,7 @@ Called out with a key (X), for a few seconds, then it recharges (`Power`, `Power
 
 ## Village
 
-Around the first camp hut, where no pack comes (`Village`, `Person`, `Building`). Talks are in `story.properties` (`Talk`, `Teller`).
+Around the first camp hut, where no pack appears (`Village`, `Person`, `Building`). Talks are in `story.properties` (`Talk`, `Teller`).
 
 - **T** talks to the nearest: a rival within 5 tiles, one of the village within 2.8. The game waits.
 - **One story at a time**: a talk is told page by page, with three answers at most. Who has given you a quest speaks of what is left of it, and gives the next one once it is over.
@@ -274,17 +274,23 @@ Around the first camp hut, where no pack comes (`Village`, `Person`, `Building`)
 
 ### Fence, guards and people
 
-- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Barrier`). Shamans and the wild on the ground go round it, through the gates; what a shaman tamed leaps over it, and one sees, shoots and flies over it.
-- **Four guards** (`Watch`), two at each gate, shoot any wild one inside the fence or within 1.5 tiles of it, 8.5 tiles far. What they kill brings nothing to anybody, and they never strike the last blow on a creature a shaman fights.
+- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Plot`). Shamans and the wild on the ground go round it, through the gates; what a shaman tamed leaps over it, and one sees, shoots and flies over it.
+- **Gravel roads** (`GravelRoads`) lead from the camp hut to each door and out of both gates, on open ground.
+- **Four guards** (`Watch`, `Guard`), two at each gate, with sword and shield. One of the two stays; the other walks along the roads to a door (1.5 tiles a second), waits there 2 to 6 s, and comes back for 7 to 17 s.
+  They run (3.8 tiles a second) at any wild one inside the fence or within 1.8 tiles of a gate, up to 6 tiles outside it when it attacks somebody of the village or a shaman's side inside it, and strike from up close. What they kill brings nothing to anybody,
+  and they never strike the last blow on a creature a shaman fights.
+- **The wild comes near** (`Prowlers`): no pack appears inside the fence. While a shaman is within 40 tiles, every 18 to 38 s the nearest calm ordinary pack within 30 tiles of the village walks up to its fence, 1.5 to 6 tiles from it. One
+  time in four a pack that sees a gate walks in instead, where the guards meet it: about one every two minutes. Not during the Trainer's fights. Whoever chases somebody over the fence takes a gate too. Measured with a new shaman who only stands there,
+  4 times 30 minutes: some wild one within 7 tiles of the fence 67 to 76% of the time, no guard down, the shaman never hurt.
 - **Everybody can be brought down** (`Resident`), measured by the strongest ordinary species of the zone, the Mole in zone 1:
 
   | Who | Health | Blows | Brought down by |
   |---|---|---|---|
-  | Guard | 25 Moles' | As hard and as often as a Mole | 15 to 20 Moles at once; 12 are not enough |
+  | Guard | 10 Moles' | As hard and as often as a Mole | 6 Moles at once in 24 s; 4 are not enough |
   | The four people | 600 Moles' | None | No crowd of the zone (80 Moles take 6%); a boss or a strong army |
 
 - Whoever falls is back in the morning, at 7:00. Quests wait meanwhile. After the game was closed everybody stands again.
-- **Your army leaves the village in peace** unless you order otherwise with **K**, within 12 tiles. The guards then shoot at your side, up to 20 s after its last blow, and nobody talks. The order ends 25 tiles away, or when you fall.
+- **Your army leaves the village in peace** unless you order otherwise with **K**, within 12 tiles. The guards then fight your side, up to 20 s after its last blow, and nobody talks. The order ends 25 tiles away, or when you fall.
 - The wild may attack the village, and so may a rival at war with you.
 
 ### Quests

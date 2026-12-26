@@ -1012,15 +1012,13 @@ public class World {
             }
         }
         if (pack.roamTimer <= 0) {
-            pack.hasRoamGoal = pickRoamGoal(pack, leader);
-            pack.roamTimer = pack.hasRoamGoal ? 25 : 1.5;
-            pack.stuckX = leader.x;
-            pack.stuckY = leader.y;
-            pack.stuckTimer = 0;
+            pack.hasRoamGoal = false;
+            pack.roamTimer = 1.5;
+            pickRoamGoal(pack, leader);
         }
     }
 
-    private boolean pickRoamGoal(WildPack pack, Unit leader) {
+    private void pickRoamGoal(WildPack pack, Unit leader) {
         for (int attempt = 0; attempt < 6; attempt++) {
             double a = Math.random() * Math.PI * 2;
             double r = (ROAM_MIN_TILES + Math.random() * (ROAM_MAX_TILES - ROAM_MIN_TILES)) * ts;
@@ -1030,11 +1028,9 @@ public class World {
                     || !clearLine(leader.x, leader.y, gx, gy)) {
                 continue;
             }
-            pack.roamX = gx;
-            pack.roamY = gy;
-            return true;
+            pack.roamTo(gx, gy, 25);
+            return;
         }
-        return false;
     }
 
     // ------------------------------------------------------------------ DAY AND NIGHT
@@ -1307,6 +1303,12 @@ public class World {
     }
 
     // ------------------------------------------------------------------ COLLISIONS
+
+    /** On its way there; when a fence is between the two, through one of its gates for who does not fly. */
+    void walkTo(Unit u, double x, double y) {
+        double[] gate = u.flying ? null : mode.throughGate(u.x, u.y, x, y);
+        u.moveToward(gate == null ? x : gate[0], gate == null ? y : gate[1]);
+    }
 
     private void moveWithCollisions(Unit u, double dx, double dy) {
         boolean stuck = isBlocked(u.x, u.y, u);

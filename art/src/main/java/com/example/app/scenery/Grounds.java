@@ -8,6 +8,8 @@ final class Grounds {
     private static final double TURN = 2 * Math.PI, ACROSS = TURN / Soil.TILE;
     /** Slabs side by side in a patch. */
     private static final int WIDE = 6;
+    /** Stones side by side in a tile of gravel. */
+    private static final int PEBBLES = 8;
     /** How far a patch reaches from its middle, in squares. */
     private static final double REACH = 26;
 
@@ -121,6 +123,21 @@ final class Grounds {
                 clod(s, x, y, 1.6, 0.7);
             }
         });
+    }
+
+    /** Small stones side by side, each lit from above, sand between them. */
+    static void stones(Soil s) {
+        s.shade((x, y) -> {
+            Soil.Slab b = s.slab(x, y, PEBBLES, Soil.Sway.NONE);
+            double own = 1.3 * (b.own() - 0.5);
+            return b.line() < 0.75 ? -1.3 : own + (b.dy() < -0.6 ? 0.55 : b.dy() > 0.9 ? -0.45 : 0);
+        });
+    }
+
+    /** Larger stones that came up through the gravel, and hollows where feet went. */
+    static void cobbles(Soil s) {
+        int[] stone = Tones.of(0xB4ACA0), dark = Tones.of(0x6E6A66);
+        s.strew(7, REACH - 5, 6, (x, y, d) -> pebble(s, x, y, d.next() < 0.5 ? 1.9 : 1.4, d.next() < 0.6 ? stone : dark));
     }
 
     static void shells(Soil s) {

@@ -55,6 +55,7 @@ public final class TileRegistry {
             new Def("scorched", Tile.DEN, false, false, 0x3A2420),              // 38
             new Def("basalt", Tile.GRAY, true, false, 0x2A2A2E),                // 39
             new Def("pebbles", Tile.GRAY, false, false, 0x7A7468),              // 40
+            new Def("gravel", Tile.GRAY, false, false, 0x9A948A),               // 41
     };
 
     public static final Def[] ALL = with(TileFile.GAME.made());

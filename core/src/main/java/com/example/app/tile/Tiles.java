@@ -43,6 +43,7 @@ public final class Tiles {
     public static final int SCORCHED = 38;
     public static final int BASALT = 39;
     public static final int PEBBLES = 40;
+    public static final int GRAVEL = 41;
 
     private Tiles() {
     }

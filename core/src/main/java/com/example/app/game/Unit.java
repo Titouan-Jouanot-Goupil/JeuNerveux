@@ -106,7 +106,7 @@ public class Unit {
     public boolean active = true;   // inside the simulated window around the player
     double sepX, sepY;
 
-    /** Somebody of the village: neither an animal of the wild nor a shaman, and it stands where it is. */
+    /** Somebody of the village: neither an animal of the wild nor a shaman. */
     static Unit villager(double sizeTiles, boolean inside, int tileSize) {
         Unit u = new Unit(inside ? TEAM_VILLAGE : TEAM_APART);
         u.setSize(sizeTiles, tileSize);

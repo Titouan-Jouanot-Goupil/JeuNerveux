@@ -204,12 +204,13 @@ final class MenuTest {
 
     @Check("a menu opens where its rule says, the leaderboard too, and closes where it may not show")
     void whereTheRuleSays() throws ReflectiveOperationException {
+        UiFile.apply(Map.of("show.leaderboard", "hut"));
         same("the leaderboard at the start's hut", "LEADERBOARD goes on", press(Keys.VK_L));
         w.player.setPosition(w.player.x + 40 * w.ts, w.player.y);
         same("closed away from the hut", "NONE goes on", press(Keys.VK_F9));
         same("shut there", "NONE goes on", press(Keys.VK_L));
-        UiFile.apply(Map.of("show.leaderboard", "always", "show.heroes_menu", "never", "show.world_map", "hut"));
-        same("anywhere", "LEADERBOARD goes on", press(Keys.VK_L));
+        UiFile.apply(Map.of("show.heroes_menu", "never", "show.world_map", "hut"));
+        same("anywhere, as the game has it", "LEADERBOARD goes on", press(Keys.VK_L));
         same("no heroes", "LEADERBOARD goes on", press(Keys.VK_H));
         UiFile.apply(Map.of("show.leaderboard", "never", "show.world_map", "hut"));
         same("closed by its new rule", "NONE goes on", press(Keys.VK_F9));

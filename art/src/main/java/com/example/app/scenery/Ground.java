@@ -16,7 +16,8 @@ public enum Ground {
     SCORCHED(0x3C2722, 40, Grounds::soil, Grounds::embers), SWAMP_MUD(0x515C2E, 60, Grounds::meadow, Grounds::wet),
     DUNE_SAND(0xE0C07C, 55, Grounds::powder, Grounds::ripples), SNOW(0xE8F0F6, 50, Grounds::powder, Grounds::drifts),
     ICE_FLOOR(0xA6D4E6, 26, Grounds::ice, Grounds::fissures), MOSS(0x412F56, 55, Grounds::moss, Grounds::cushions),
-    WATER(0x3F6CC4, 0, Grounds::water, null), BOG(0x3E4E2C, 40, Grounds::bog, Grounds::lilies), LAVA(0xE25A1C, 30, Grounds::lava, Grounds::crust);
+    WATER(0x3F6CC4, 0, Grounds::water, null), BOG(0x3E4E2C, 40, Grounds::bog, Grounds::lilies), LAVA(0xE25A1C, 30, Grounds::lava, Grounds::crust),
+    GRAVEL(0x958D80, 35, Grounds::stones, Grounds::cobbles);
 
     interface Still {
         void draw(Soil s);
@@ -60,7 +61,7 @@ public enum Ground {
 
     /** How many pictures a round of it takes: one when it stands still. */
     public int pictures() {
-        return ordinal() < WATER.ordinal() ? 1 : MOVES;
+        return this == WATER || this == BOG || this == LAVA ? MOVES : 1;
     }
 
     /** How many of them a second: lava and mud are slow. */

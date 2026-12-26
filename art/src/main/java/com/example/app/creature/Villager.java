@@ -13,7 +13,7 @@ import static com.example.app.paint.Shapes.oval;
 import static com.example.app.paint.Shapes.poly;
 import static com.example.app.paint.Shapes.tube;
 
-/** The people of the village, standing, facing right: at rest, breathing in, and two moments of what each does with its hands. */
+/** The people of the village, facing right: at rest, breathing in, and two moments of what each does with its hands; then the steps of who walks. */
 public final class Villager {
 
     private static final int LEATHER = 0x6E4A2C, BOOT = 0x4A3220, IRON = 0x9AA0A8;
@@ -26,7 +26,8 @@ public final class Villager {
     private Villager(int squares, int pose) {
         p = new Plate(squares, null);
         this.pose = pose;
-        rise = pose == Art.VILLAGER_BREATH ? 1.0 / squares : 0;
+        // On a walk one is higher with a foot under the body than with the two apart
+        rise = pose == Art.VILLAGER_BREATH || pose >= Art.VILLAGER_WALK && (pose - Art.VILLAGER_WALK) % 2 == 0 ? 1.0 / squares : 0;
     }
 
     public static BufferedImage draw(String who, int squares, int pose) {
@@ -52,11 +53,21 @@ public final class Villager {
 
     private void legs(Skin cloth, double wide) {
         for (int way = 1; way >= -1; way -= 2) {
-            double x = 0.49 + way * 0.062;
-            p.part(tube(x, 0.68, wide, x + way * 0.005, 0.80, wide * 0.9, x + way * 0.01, 0.90, wide * 0.8), way > 0 ? cloth.far() : cloth);
+            double x = 0.49 + way * 0.062 * (1 - Math.abs(swing(way)) * 0.6), foot = x + 0.10 * swing(way), up = 0.045 * lift(way);
+            p.part(tube(x, 0.68, wide, (x + foot) / 2 + way * 0.005 + 0.4 * up, 0.80 - up / 2, wide * 0.9, foot + way * 0.01, 0.90 - up, wide * 0.8), way > 0 ? cloth.far() : cloth);
             Skin boot = Skin.of(BOOT).grain(Grain.HIDE);
-            p.part(blob(x - 0.045, 0.855, x + 0.05, 0.855, x + 0.10, 0.925, x + 0.095, 0.965, x - 0.05, 0.965), way > 0 ? boot.far() : boot);
+            p.part(blob(foot - 0.045, 0.855 - up, foot + 0.05, 0.855 - up, foot + 0.10, 0.925 - up, foot + 0.095, 0.965 - up, foot - 0.05, 0.965 - up), way > 0 ? boot.far() : boot);
         }
+    }
+
+    /** How far a leg is before the body (1) or behind it (-1); way: 1 the far one, -1 the near one. */
+    private double swing(int way) {
+        return pose < Art.VILLAGER_WALK ? 0 : way * Math.sin(Math.PI / 2 * (pose - Art.VILLAGER_WALK));
+    }
+
+    /** How far a foot is off the ground, 0 to 1: the one that passes the other. */
+    private double lift(int way) {
+        return pose < Art.VILLAGER_WALK ? 0 : Math.max(0, way * Math.cos(Math.PI / 2 * (pose - Art.VILLAGER_WALK)));
     }
 
     private void torso(Skin cloth, double half, double foot) {
@@ -190,38 +201,43 @@ public final class Villager {
         p.part(oval(0.390, 0.470 - rise, 0.066, 0.056), shirt.lift(1));
     }
 
-    /** A blue coat over a mail shirt, an iron cap, a quiver on the back and a bow, drawn when it is up. */
+    /** A blue coat over a mail shirt, an iron helmet with a crest, a shield before the body and a sword: on the shoulder, raised, or struck down. */
     private void guard() {
         Skin coat = Skin.of(0x3E6A9C).grain(Grain.CLOTH), mail = Skin.of(0x7C848E).grain(Grain.GRIT), skin = Skin.of(0xC48E66), iron = Skin.of(0xA8B0BA).round(0.05);
-        // The quiver, behind
-        p.part(tube(0.335, 0.400 - rise, 0.045, 0.400, 0.610 - rise, 0.042), Skin.of(LEATHER).grain(Grain.HIDE).round(0.04));
-        for (int i = 0; i < 3; i++) {
-            p.square(0.300 + i * 0.030, 0.355 - rise - i % 2 * 0.020, 0xF0E8D4);
-        }
+        boolean struck = pose == Art.VILLAGER_DOWN;
         legs(Skin.of(0x4C4A52).grain(Grain.CLOTH), 0.056);
-        double[] far = pose == Art.VILLAGER_UP ? new double[]{0.560, 0.470} : new double[]{0.665, 0.640 - rise};
         torso(mail, 0.160, 0.700);
         p.part(blob(0.375, 0.455 - rise, 0.440, 0.410 - rise, 0.550, 0.410 - rise, 0.615, 0.455 - rise, 0.600, 0.600, 0.635, 0.760, 0.490, 0.785, 0.350, 0.760, 0.385, 0.600), coat.fringe(1));
-        p.mark(oval(0.500, 0.540 - rise, 0.040, 0.044), Tones.of(Tones.GOLD));
         belt(0.655, 0.140);
         double y = 0.290 - rise;
         face(0.530, y, 0.100, skin, 0x2A3444);
         p.fresh();
+        p.part(blob(0.440, 0.165 - rise, 0.470, 0.080 - rise, 0.550, 0.070 - rise, 0.600, 0.120 - rise, 0.590, 0.175 - rise), Skin.of(0xB8392E).grain(Grain.LOCKS));
         p.part(blob(0.415, 0.275 - rise, 0.430, 0.190 - rise, 0.520, 0.140 - rise, 0.615, 0.180 - rise, 0.640, 0.255 - rise, 0.530, 0.245 - rise, 0.490, 0.260 - rise, 0.480, 0.350 - rise, 0.425, 0.345 - rise), iron);
         p.mark(tube(0.420, 0.262 - rise, 0.012, 0.530, 0.236 - rise, 0.012, 0.640, 0.246 - rise, 0.012), Tones.of(Tones.GOLD));
-        double[] h = hand(0.720, 0.600, 0.765, 0.450, 0.740, 0.560);
-        double lean = pose == Art.VILLAGER_UP ? 0 : 0.05, string = pose == Art.VILLAGER_UP ? h[0] - 0.170 : h[0] - 0.050;
+        // The shield, on the far arm: before the body, aside when the sword comes down
+        double sx = struck ? 0.605 : 0.665, sy = 0.590 - rise;
         p.fresh();
-        p.mark(tube(h[0] - 0.060 + lean, h[1] - 0.235, 0.6 / p.n, string + lean / 2, h[1], 0.6 / p.n, h[0] - 0.060 - lean, h[1] + 0.235, 0.6 / p.n), Tones.of(0xF0E8D4));
-        p.part(tube(h[0] - 0.060 + lean, h[1] - 0.240, 0.012, h[0] + 0.035, h[1] - 0.110, 0.018, h[0], h[1], 0.018, h[0] + 0.035, h[1] + 0.110, 0.018, h[0] - 0.060 - lean, h[1] + 0.240, 0.012), Skin.of(Tones.WOOD).round(0.03));
-        if (pose == Art.VILLAGER_UP) {
-            p.part(tube(string, h[1], 0.009, h[0] + 0.090, h[1], 0.009), Skin.of(0xF0E8D4).round(0.01));
-        }
-        arm(0.590, far, 0.044, coat.far(), skin.far());
+        p.part(blob(sx - 0.085, sy - 0.135, sx, sy - 0.155, sx + 0.085, sy - 0.135, sx + 0.080, sy + 0.030, sx, sy + 0.165, sx - 0.080, sy + 0.030), iron);
+        p.part(blob(sx - 0.060, sy - 0.108, sx, sy - 0.125, sx + 0.060, sy - 0.108, sx + 0.055, sy + 0.020, sx, sy + 0.125, sx - 0.055, sy + 0.020), Skin.of(0x3560A0).round(0.04));
+        p.mark(oval(sx, sy - 0.020, 0.030, 0.034), Tones.of(Tones.GOLD));
+        double walk = pose < Art.VILLAGER_WALK ? 0 : 0.035 * swing(1);
+        double[] h = hand(0.475 + walk, 0.640, 0.430, 0.290, 0.720, 0.560);
+        double turn = pose == Art.VILLAGER_UP ? -2.05 : struck ? 0.30 : -2.20 + 2 * walk;
+        sword(h, turn, iron);
         arm(0.400, h, 0.052, coat.lift(1), skin);
         p.part(oval(0.395, 0.460 - rise, 0.064, 0.050), iron);
     }
 
+    /** A sword held there, its blade that way (0: before it, below 0: up). */
+    private void sword(double[] h, double turn, Skin iron) {
+        double dx = Math.cos(turn), dy = Math.sin(turn), tip = 0.33, wide = 0.024;
+        p.fresh();
+        p.part(tube(h[0] - 0.050 * dx, h[1] - 0.050 * dy, 0.014, h[0] + 0.030 * dx, h[1] + 0.030 * dy, 0.014), Skin.of(0x5A3A24).round(0.02));
+        p.part(poly(h[0] + 0.040 * dx - wide * dy, h[1] + 0.040 * dy + wide * dx, h[0] + (tip - 0.050) * dx - wide * dy, h[1] + (tip - 0.050) * dy + wide * dx, h[0] + tip * dx, h[1] + tip * dy,
+                h[0] + (tip - 0.050) * dx + wide * dy, h[1] + (tip - 0.050) * dy - wide * dx, h[0] + 0.040 * dx + wide * dy, h[1] + 0.040 * dy - wide * dx), Skin.of(0xD8DEE4).round(0.02));
+        p.part(tube(h[0] + 0.040 * dx - 0.060 * dy, h[1] + 0.040 * dy + 0.060 * dx, 0.015, h[0] + 0.040 * dx + 0.060 * dy, h[1] + 0.040 * dy - 0.060 * dx, 0.015), Skin.of(Tones.GOLD).round(0.02));
+    }
     /** A long dark cloak, its hood over a face one hardly sees, a lamp whose light is not a fire's. */
     private void stranger() {
         Skin cloak = Skin.of(0x3C3050).grain(Grain.CLOTH), skin = Skin.of(0x8E7A80), dark = Skin.of(0x1C1626);

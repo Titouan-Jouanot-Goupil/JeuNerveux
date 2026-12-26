@@ -160,7 +160,7 @@ final class WildBehaviour {
                 w.time - pack.returnStart, pack.returnHp * 100, lead != null ? lead.hp / lead.maxHp * 100 : 0);
     }
 
-    private static boolean fight(Unit u) {
+    private boolean fight(Unit u) {
         Unit t = u.target;
         if (t == null || t.dead) {
             return false;
@@ -169,7 +169,7 @@ final class WildBehaviour {
             u.stop();
             u.facingLeft = t.x < u.x;
         } else {
-            u.moveToward(t.x, t.y);
+            w.walkTo(u, t.x, t.y);
         }
         return true;
     }
@@ -184,7 +184,7 @@ final class WildBehaviour {
         // Hungry: after its prey; a guard that hunted walks back to its spot
         Unit prey = pack.prey != null && !pack.aggro ? pack.prey.leader() : null;
         if (prey != null) {
-            u.moveToward(prey.x, prey.y);
+            w.walkTo(u, prey.x, prey.y);
             return true;
         }
         double home = u.distanceTo(pack.homeX, pack.homeY);
@@ -199,7 +199,7 @@ final class WildBehaviour {
         if (pack.aggro) {
             // Lost sight of the target: go where it was last seen
             if (u.distanceTo(pack.lastSeenX, pack.lastSeenY) > w.ts * 0.8) {
-                u.moveToward(pack.lastSeenX, pack.lastSeenY);
+                w.walkTo(u, pack.lastSeenX, pack.lastSeenY);
             } else {
                 u.stop();
             }
@@ -207,7 +207,7 @@ final class WildBehaviour {
         }
         if (u == pack.leader()) {
             if (pack.hasRoamGoal) {
-                u.moveToward(pack.roamX, pack.roamY);
+                w.walkTo(u, pack.roamX, pack.roamY);
                 u.moveSpeedMul = World.ROAM_SPEED;
             } else {
                 u.stop();
@@ -218,7 +218,7 @@ final class WildBehaviour {
             return false;
         }
         // Keep up with the leader
-        u.moveToward(pack.homeX, pack.homeY);
+        w.walkTo(u, pack.homeX, pack.homeY);
         u.moveSpeedMul = pack.hasRoamGoal ? World.ROAM_SPEED * 1.6 : 0.7;
         return true;
     }

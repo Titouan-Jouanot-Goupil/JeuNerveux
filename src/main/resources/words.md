@@ -59,8 +59,9 @@ reads the code.
 |---|---|---|
 | Zone | One of the ten lands of the island, each harder than the one before. | `WorldInfo.names` |
 | Village | Four people around the first camp hut, to talk to: an Elder, a Trainer who lends an army for one fight, a Smith, a Keeper. They remember what you say and do. | `Village`, `Talk` |
-| Fence | What closes a village. Shamans and the wild on the ground go through its gates; what a shaman tamed leaps over it. | `Fence`, `Barrier` |
-| Guard | An archer of the village who shoots the wild that comes near, and your army if you attack. | `Watch`, `Resident` |
+| Fence | What closes a village. Shamans and the wild on the ground go through its gates; what a shaman tamed leaps over it. | `Fence`, `Plot` |
+| Guard | One of the village with a sword and a shield, who walks its roads and fights the wild that gets in, and your army if you attack. | `Guard`, `Watch` |
+| Gravel road | What leads from the camp hut to each door of a village and out of its gates. | `GravelRoads`, `Plot` |
 | Quest | What one of the village asks, for a reward. The journal keeps them all; one is followed on the screen and the maps. | `Quests` |
 | Stranger | A member of the cult who waits by a fire in the second zone, with an offer: one of the rivals. | `Stranger`, `Trail` |
 | Journal | The list of your quests, what each asks and what you found out. | `JournalPanel` |

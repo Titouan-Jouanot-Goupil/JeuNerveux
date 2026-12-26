@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.7.0.jar
 ```
 
 ### Recording the game with Outplayed
@@ -221,7 +221,7 @@ new key (Esc cancels, Backspace removes). An action has up to 3 keys, a key belo
 | C | Your class and its powers; chosen and changed at a camp hut |
 | X (Num 0) | Call out your power |
 | U | Camp upgrades, at a camp hut (game paused) |
-| L | Leaderboard of the rivals, at a camp hut |
+| L | Leaderboard of the rivals, anywhere |
 | B | Bestiary: species met, their level, kills and tamings; their army strength at a camp hut |
 | J | Journal: your quests, and which one is followed on the screen and the maps (game paused) |
 | M | Minimap / world map / hidden |
@@ -252,8 +252,8 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   lava), *charger* (dash for x1.6 damage), *healer* (the most wounded ally), *exploder* (fuse then blast; wild ones die in it,
   tamed ones recharge), *splitter* (two smaller copies on death), *summoner* (calls helpers; tamed summons last 18 s), *venom*
   (poison), *dragon* (fire-breath cone, whelps). Bosses also cleave, slam or charge harder, and enrage below 30% health.
-- **Packs** roam: their leader heads to a new spot 6-14 tiles away every so often, the others follow. They never walk into the 12
-  tiles around the start and the run's waystone.
+- **Packs** roam: their leader heads to a new spot 6-14 tiles away every so often, the others follow. Of themselves they never walk
+  into the village, nor into the 12 tiles around the run's waystone; `Prowlers` brings some to the village's fence and gates.
 - **Forgetting:** an angry pack follows into other zones, but forgets you once your whole side is over 2 tiles out of its reach;
   it then ignores you until you attack it or come back within 2 tiles. A boss goes home when dragged too far.
 - **Too strong to care:** a wild creature ignores every side and pack that hurts it less, all members added up, than the 1% of
@@ -321,7 +321,8 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   `SaveData.remembered` (what the village remembers, a word each).
 - **General rule for talks:** one story at a time, three answers at most. Who has given a quest speaks of what is left of it (the talk named in its lines), then gives the next one. A long text comes in pages: a click anywhere goes on to the next. Words between `*` are highlighted
   (`Marked`). Tests read the whole file and hold it to this.
-- **Fence and guards:** `Fence` (where it stands, its gates), `Barrier` (whom it stops), `Watch` (the guards), `Resident` (health, fall and return of who lives there). Drawn by `Homestead` and `Villager` in `art`.
+- **Fence and guards:** `Fence` (where it stands, its gates), `Plot` (some tiles that people built on: the fence's posts, the roads' gravel; `TileManager` lays both over the island), `GravelRoads` (from door to door),
+  `Watch` and `Guard` (whom the guards run at, how each walks and strikes), `Prowlers` (which packs come near and try a gate), `Resident` (health, fall and return of who lives there). Drawn by `Homestead` and `Villager` in `art`.
 
 ### Quests (Adventure)
 
@@ -497,7 +498,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -507,7 +508,7 @@ the world it builds (1 pixel = 3 tiles).
 ### Classic maps
 
 The title screen and the Endless arena use a text format: one line a row, tiles separated by spaces, each tile
-`layer0:layer1:layer2` (ids in `tile/Tiles`, properties in `tile/TileRegistry`: 41 tiles, and those of `tiles.properties`). The tile map editor edits them in
+`layer0:layer1:layer2` (ids in `tile/Tiles`, properties in `tile/TileRegistry`: 42 tiles, and those of `tiles.properties`). The tile map editor edits them in
 `src/main/resources/maps/`; a map of the same name in `<user home>/.myapp/theDarkCultsHope/maps/` takes priority.
 
 ## Architecture
@@ -695,7 +696,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -703,7 +704,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.6.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.7.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -763,7 +764,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.6.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.7.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -859,7 +860,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.7.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

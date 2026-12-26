@@ -277,10 +277,10 @@ All of it asked by the user, 2026-12-25, after playing. The parts marked [idea] 
 | "one story at a time, they give us a quest then they speak about what its left. (Make this a general rule for npcs talk)", then "people can talk as mush as now but this must be clearer and we must have less choices" | No text cut. Told page by page, three answers at most, one new quest at a time for each person. **A rule for every village to come**, held by a test over the whole file |
 | "The writing is a little hard to read", "highlight the important words" | Letters twice as large in talks and journal, important words in color. The followed quest stays small, as asked afterwards |
 | "the one that dealt the most damage should tame the killed wild" | Allies share the gains as before; no more lot |
-| "guards to protect the villagers", "fences for villages and walls for cities" | A fence with two gates, four guards with bows, a garden and a well. No city yet: walls come in step 3 |
+| "guards to protect the villagers", "fences for villages and walls for cities" | A fence with two gates, four guards (with bows; since 6.7.0 with swords, on rounds), a garden and a well. No city yet: walls come in step 3 |
 | "tell our army not to attack the wild as long as the wild don't attack us" | G |
-| "Every living creature should be killable" | The people have 600 times the health of the zone's strongest ordinary species, a guard 25 times and its blows: about 15 to 20 of that species at once bring one down |
-| Whoever falls comes "Back the next day"; "A separate order" to attack a village | At 7:00, its quests wait. K; the guards then shoot back |
+| "Every living creature should be killable" | The people have 600 times the health of the zone's strongest ordinary species, a guard 25 times and its blows: about 15 to 20 of that species at once bring one down (since 6.7.0, 10 times: six do) |
+| Whoever falls comes "Back the next day"; "A separate order" to attack a village | At 7:00, its quests wait. K; the guards then fight back |
 
 - The wild, bosses and rivals at war with you can attack the village too. The great destruction (step 6) can then burn it for good without new rules [idea].
 - Not kept when the game is closed: who fell stands again [idea].

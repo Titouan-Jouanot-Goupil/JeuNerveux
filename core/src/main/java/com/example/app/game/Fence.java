@@ -1,10 +1,11 @@
 package com.example.app.game;
 
-import com.example.app.tile.Barrier;
+import com.example.app.tile.Plot;
 import com.example.app.tile.TileManager;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -26,7 +27,9 @@ final class Fence {
     final List<Gate> gates = new ArrayList<>();
     /** What is drawn, from the back to the front. */
     final List<Village.Place> pieces = new ArrayList<>();
-    final Barrier barrier;
+    final Plot posts;
+    /** The tiles inside it: from this column and row to those. */
+    private final int left, top, right, bottom;
 
     /** Along the edge of these tiles (the first column and row, the last ones), whose village one enters at the start. */
     Fence(TileManager map, int ts, int[] box, int startCol, int startRow) {
@@ -57,8 +60,40 @@ final class Fence {
         gate(startX, y1, 1, -1);
         openWhatIsShut();
         dropIdlePosts();
-        barrier = new Barrier(col, row, wide, post);
+        posts = new Plot(col, row, wide, post);
+        left = box[0] + 1;
+        top = box[1] + 1;
+        right = box[2] - 1;
+        bottom = box[3] - 1;
         build();
+    }
+
+    // ------------------------------------------------------------------ IN AND OUT
+
+    /** Inside the fence, or this near to it from outside (tiles). */
+    boolean isIn(double x, double y, double around) {
+        double c = x / ts, r = y / ts;
+        return c >= left - around && c < right + 1 + around && r >= top - around && r < bottom + 1 + around;
+    }
+
+    /** In the mouth of a gate, this near to its middle (tiles). */
+    boolean isAtGate(double x, double y, double near) {
+        return gates.stream().anyMatch(g -> Math.hypot(g.x - x, g.y - y) < near * ts);
+    }
+
+    /** Where who walks from there to that place goes first when the fence is between the two: before the gate on its way, then behind it. Null: straight on. */
+    double[] way(double x, double y, double toX, double toY) {
+        boolean goesIn = isIn(toX, toY, 0);
+        if (goesIn == isIn(x, y, 0) || gates.isEmpty()) {
+            return null;
+        }
+        Gate g = Collections.min(gates, Comparator.comparingDouble((Gate a) -> Math.hypot(a.x - x, a.y - y) + Math.hypot(a.x - toX, a.y - toY)));
+        double dx = (x - g.x) / ts, dy = (y - g.y) / ts, deep = dx * g.inX + dy * g.inY, aside = dx * g.inY + dy * g.inX;
+        // Before the gate, one goes to its near side; in its middle, on to its far side
+        boolean through = Math.abs(aside) < GATE / 2.0 - 0.7 && Math.abs(deep) < 2.5;
+        double to = (goesIn == through ? 1 : -1) * 2;
+        double keeps = through ? aside : 0;
+        return new double[]{g.x + (to * g.inX + keeps * g.inY) * ts, g.y + (to * g.inY + keeps * g.inX) * ts};
     }
 
     private int at(int x, int y) {

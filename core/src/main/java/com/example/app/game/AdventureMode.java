@@ -1135,12 +1135,21 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return DebugFlags.infighting;
     }
 
-    /** Roaming packs do not walk into the area around the world's start and the run's waystone. */
+    @Override
+    public boolean inVillage(double x, double y) {
+        return village != null && village.isIn(x, y);
+    }
+
+    @Override
+    double[] throughGate(double x, double y, double toX, double toY) {
+        return village == null ? null : village.throughGate(x, y, toX, toY);
+    }
+
+    /** Roaming packs do not walk into the village of themselves ({@link Prowlers}), nor into the area around the run's waystone. */
     @Override
     public boolean isSafeArea(double x, double y) {
         double r = SAFE_TILES * w.ts;
-        if (Math.hypot(x - (info.startCol * w.ts + w.ts / 2.0), y - (info.startRow * w.ts + w.ts * 0.8)) < r
-                || (runStartX != 0 && Math.hypot(x - runStartX, y - runStartY) < r)) {
+        if (inVillage(x, y) || runStartX != 0 && !inVillage(runStartX, runStartY) && Math.hypot(x - runStartX, y - runStartY) < r) {
             return true;
         }
         double col = x / w.ts, row = y / w.ts;

@@ -9,6 +9,7 @@ import com.example.app.game.AdventureMode;
 import com.example.app.game.Achievements;
 import com.example.app.game.SaveData;
 import com.example.app.game.Village;
+import com.example.app.game.WildPack;
 import com.example.app.game.World;
 import com.example.app.screen.App;
 import com.example.app.screen.PlayScreen;
@@ -63,12 +64,24 @@ final class HeadlessApp extends App {
         return shown.world();
     }
 
+    /** No pack appears in the open land. */
+    private boolean alone;
+
     void steps(int n) {
         for (int i = 0; i < n; i++) {
             keyH.beginFrame(true);
             mouseH.beginFrame(true);
+            List<WildPack> before = alone ? new ArrayList<>(world().packs) : null;
             update();
+            if (alone) {
+                new ArrayList<>(world().packs).stream().filter(p -> !before.contains(p) && isFar(p)).forEach(world()::removePack);
+            }
         }
+    }
+
+    /** It did not come from what fights here (a summoner's helpers), but from the open land. */
+    private boolean isFar(WildPack p) {
+        return p.leader() == null || p.leader().distanceTo(world().player) > 15 * world().ts;
     }
 
     /** As if no achievement had been earned: the tests before may have. */
@@ -106,7 +119,8 @@ final class HeadlessApp extends App {
         Village village = ((AdventureMode) world().mode).village();
         village.people.clear();
         village.places.clear();
-        tileM.setBarrier(null);
+        tileM.setFence(null);
+        alone = true;
         steps(1);
     }
 

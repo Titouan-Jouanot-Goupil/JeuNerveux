@@ -67,6 +67,17 @@ public class WildPack {
         nearTime = now;
     }
 
+    /** Its leader walks there now, for so many seconds at most. */
+    void roamTo(double x, double y, double seconds) {
+        roamX = x;
+        roamY = y;
+        roamTimer = seconds;
+        hasRoamGoal = true;
+        stuckX = leader().x;
+        stuckY = leader().y;
+        stuckTimer = 0;
+    }
+
     public boolean isEmpty() {
         return members.isEmpty();
     }

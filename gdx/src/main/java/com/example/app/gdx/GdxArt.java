@@ -57,7 +57,7 @@ final class GdxArt implements Art {
     private final Sprite[][][] flying = new Sprite[4][Art.GLIDE + 1][2], ground = new Sprite[4][4][2];
     private final Sprite[][] phoenix = new Sprite[Art.PHOENIX_GLIDE + 1][2];
     private Sprite hut;
-    private final Sprite[][][] people = new Sprite[Person.values().length][VILLAGER_POSES][];
+    private final Sprite[][][] people = new Sprite[Person.values().length][VILLAGER_POSES + VILLAGER_STEPS][];
     private final Map<Building, Sprite> buildings = new EnumMap<>(Building.class);
     /** How the tiles show and meet, and their pictures by {@link #tileName}. */
     private TileDress dress;

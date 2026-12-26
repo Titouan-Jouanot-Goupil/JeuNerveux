@@ -21,6 +21,8 @@ public interface Art {
 
     /** One of the village: at rest, breathing in, a hand up, the hand down. */
     int VILLAGER_REST = 0, VILLAGER_BREATH = 1, VILLAGER_UP = 2, VILLAGER_DOWN = 3, VILLAGER_POSES = 4;
+    /** Then, of those who walk ({@link Person#walks}), a round of steps: from the first one, so many. */
+    int VILLAGER_WALK = VILLAGER_POSES, VILLAGER_STEPS = 4;
 
     /** A creature, facing left or right, about px x px, one of the pictures of its {@link #motion}. */
     Sprite animal(AnimalType type, boolean left, int variant, int px, int frame);

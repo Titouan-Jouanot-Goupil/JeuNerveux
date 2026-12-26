@@ -191,7 +191,7 @@ final class FightRulesTest {
         return false;
     }
 
-    @Check("the creatures of a rival leave the village in peace but while he is at war with the player; then its guards shoot at them")
+    @Check("the creatures of a rival leave the village in peace but while he is at war with the player; then its guards strike them")
     void rivalsAndTheVillage() {
         Village village = ((AdventureMode) w.mode).village();
         Village.Villager elder = village.of(Person.ELDER);
@@ -207,11 +207,15 @@ final class FightRulesTest {
                 w.player.hp = w.player.maxHp;
                 app.steps(1);
             }
-            hp[war] = elder.body.hp / elder.body.maxHp;
+            hp[war] = village.people.stream().mapToDouble(v -> v.body.hp / v.body.maxHp).min().orElseThrow();
+            if (war == 0) {
+                same("nor do the guards strike", bear.maxHp, bear.hp);
+            }
             w.diplomacy.onAttack(b.team, Unit.TEAM_PLAYER);
         }
         near("in peace", 1, hp[0], 1e-9);
         isTrue("at war", hp[1] < 0.99);
+        isTrue("the guards strike", bear.hp < bear.maxHp);
     }
 
     @Check("the player's order reaches the rivals twelve tiles around, no further")

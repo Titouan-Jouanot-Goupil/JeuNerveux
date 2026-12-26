@@ -32,7 +32,7 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 - No balance change unasked. Aim: an easy start, each zone harder than the one before, the dragon in about 24 hours
   (`tools/bench/dragon.sh`).
 - Decided by the user: a boss never grows stronger after a defeat; rivals start again with each cycle; charges have no time limit; no
-  damage, heal or health number on screen without F10; the built game has no Swing.
+  damage, heal or health number on screen without F10 but on the heroes' cards; the built game has no Swing.
 
 ## Ask the user first
 

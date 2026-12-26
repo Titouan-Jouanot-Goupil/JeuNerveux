@@ -1,13 +1,13 @@
 package com.example.app.game;
 
 /**
- * One that lives in the village or near it, a person or an animal: a creature with its health like all the others, but that stands where it is.
+ * One that lives in the village or near it, a person or an animal: a creature with its health like all the others.
  * Who falls is badly hurt, not gone: it stands there again the next morning.
  */
 class Resident {
 
     /** The health of a guard, and that of the others, in healths of the strongest ordinary creature of their zone. */
-    private static final double GUARD_HEALTH = 25, HEALTH = 600;
+    private static final double GUARD_HEALTH = 10, HEALTH = 600;
 
     public final Unit body;
     private final boolean guard;

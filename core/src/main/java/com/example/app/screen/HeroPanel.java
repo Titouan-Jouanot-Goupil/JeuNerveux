@@ -23,8 +23,7 @@ import java.util.Locale;
 /**
  * Overlay (key H) to deploy or recall hero animals (Adventure: at a camp hut only), one page per zone: its regular species,
  * then its elites, mini bosses and boss. The game keeps running while it is open and shows behind it, darkened only behind the
- * texts. With F10 (show.hero_stats) each hero's card also shows its health and attack; in the true game neither, as no number
- * shows in play (UI-10).
+ * texts. Each hero's card also shows its health and attack (show.hero_stats).
  */
 public final class HeroPanel {
 
@@ -85,7 +84,7 @@ public final class HeroPanel {
                         TextStyle.BODY_BOLD, known > 0 ? Ui.TEXT : Ui.MUTED);
 
         // Up to 16 species per zone (10 regular, 3 elites, 2 mini bosses, the boss): 4 columns of cards, taller while the
-        // heroes' health and attack show (F10, show.hero_stats)
+        // heroes' health and attack show (show.hero_stats)
         int cols = 4, gap = 8, rowGap = 6, ch = show.numbers ? 96 : 84;
         int gx = px + (pw - (cols * CARD_W + (cols - 1) * gap)) / 2, gy = py + 122, i = 0;
         for (AnimalType t : cards(w, show)) {
@@ -195,8 +194,8 @@ public final class HeroPanel {
     }
 
     /**
-     * A fallen hero: the seconds before it comes back; the others: the class they follow best. With F10 only (show.hero_stats) its health and attack: on the field as
-     * they are now (staff, buffs), in reserve as it would be deployed. No number and no bar in the true game.
+     * A fallen hero: the seconds before it comes back; the others: the class they follow best. With show.hero_stats its health and attack: on the field as
+     * they are now (staff, buffs), in reserve as it would be deployed.
      */
     private static void healthLines(Gfx g, HeroRoster r, AnimalType t, int x, int cy, int width, CardRules show) {
         Unit u = r.unitOf(t);

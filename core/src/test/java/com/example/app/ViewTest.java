@@ -52,6 +52,7 @@ final class ViewTest {
     }
 
     private void steady(boolean coarse) {
+        app.villageAway();      // no guard runs at the bear
         int steps = coarse ? 2 : 1;
         toOpenLand();
         double x = w.player.x + 5 * w.ts + 0.6, y = w.player.y - w.ts + 0.3;

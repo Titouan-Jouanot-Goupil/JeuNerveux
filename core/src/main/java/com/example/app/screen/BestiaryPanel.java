@@ -61,7 +61,7 @@ public final class BestiaryPanel {
         this.w = w;
         tabs = new ZoneTabs(w);
         // No backdrop and a see-through panel, so the game behind stays visible The wild stats with F10; the army stats (health
-        // and damage once tamed) with F10, or at a camp hut; their rules in ui.properties (Shown), the wild columns bring the
+        // and damage once tamed) with F10 too; their rules in ui.properties (Shown), the wild columns bring the
         // army ones
         full = Shown.is("show.bestiary_wild", w);
         army = full || Shown.is("show.bestiary_army", w);

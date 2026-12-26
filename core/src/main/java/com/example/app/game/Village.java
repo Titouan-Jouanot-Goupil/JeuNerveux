@@ -12,8 +12,8 @@ import java.util.Map;
 
 /**
  * The village around the island's first camp hut (Adventure): its people, who stand where they are drawn, and what is built there. Roaming
- * packs never come that near, a {@link Fence} keeps out what runs after somebody, and guards ({@link Watch}) shoot at what comes in. All of them can be brought down ({@link Resident}). Placed from
- * where the island starts, on open ground, so that it stands on any island.
+ * packs come up to its {@link Fence}, and some try a gate ({@link Prowlers}): guards ({@link Watch}) fight what gets in. All of them can be brought down
+ * ({@link Resident}). Gravel roads lead from door to door ({@link GravelRoads}). Placed from where the island starts, on open ground, so that it stands on any island.
  */
 public final class Village {
 
@@ -28,11 +28,11 @@ public final class Village {
     private static final int YARD = 2;
 
     /** Someone, at its feet (pixels). */
-    public static final class Villager extends Resident {
+    public static class Villager extends Resident {
         private final Person who;
 
         Villager(Person who, double x, double y, int ts) {
-            super(x, y, who.size, who == Person.GUARD, who != Person.STRANGER, ts);
+            super(x, y, who.size, who.walks(), who != Person.STRANGER, ts);
             this.who = who;
         }
 
@@ -70,6 +70,7 @@ public final class Village {
     public final List<Place> places = new ArrayList<>();
     final Fence fence;
     final Watch watch;
+    private final Prowlers prowlers;
     private final Map<AnimalType, Pet> animals = new HashMap<>();
     /** Everyone who is here now. */
     private final List<Resident> residents = new ArrayList<>();
@@ -94,9 +95,12 @@ public final class Village {
         }
         int[] box = around(startCol, startRow);
         fence = new Fence(mode.w.host.tileM, mode.w.ts, box, startCol, startRow);
-        mode.w.host.tileM.setBarrier(fence.barrier);
+        mode.w.host.tileM.setFence(fence.posts);
+        GravelRoads roads = new GravelRoads(mode.w.host.tileM, mode.w.ts, box, new int[]{startCol, startRow}, places, fence.gates);
+        mode.w.host.tileM.setRoads(roads.plot);
         people.addAll(guards());
-        watch = new Watch(mode.w, box, people);
+        watch = new Watch(mode.w, fence, roads, people);
+        prowlers = new Prowlers(mode.w, fence, roads.stops, (box[0] + box[2] + 1) / 2.0 * mode.w.ts, (box[1] + box[3] + 1) / 2.0 * mode.w.ts);
     }
 
     /** The tiles of the village, from the first column and row to the last ones, its fence on the edge. */
@@ -112,16 +116,31 @@ public final class Village {
         return new int[]{box[0] - YARD, box[1] - YARD, box[2] + YARD, box[3] + YARD};
     }
 
-    /** Two guards inside each gate, one on each side of the way. */
-    private List<Villager> guards() {
-        List<Villager> guards = new ArrayList<>();
+    /** Two guards inside each gate, one on each side of the way: while one walks about, the other stays. */
+    private List<Guard> guards() {
+        List<Guard> guards = new ArrayList<>();
         for (Fence.Gate g : fence.gates) {
-            for (int way = -1; way <= 1; way += 2) {
-                double aside = way * 1.7;
-                guards.add(new Villager(Person.GUARD, g.x() + (g.inX() * 1.2 + g.inY() * aside) * mode.w.ts, g.y() + (g.inY() * 1.2 + g.inX() * aside) * mode.w.ts, mode.w.ts));
-            }
+            Guard first = guard(g, -1.7), second = guard(g, 1.7);
+            first.other = second;
+            second.other = first;
+            guards.add(first);
+            guards.add(second);
         }
         return guards;
+    }
+
+    private Guard guard(Fence.Gate g, double aside) {
+        return new Guard(g.x() + (g.inX() * 1.2 + g.inY() * aside) * mode.w.ts, g.y() + (g.inY() * 1.2 + g.inX() * aside) * mode.w.ts, mode.w.ts);
+    }
+
+    /** Inside the fence, or right before it. */
+    boolean isIn(double x, double y) {
+        return fence.isIn(x, y, 1);
+    }
+
+    /** Where who walks from there to that place goes first, for the fence between the two; null: straight on. */
+    double[] throughGate(double x, double y, double toX, double toY) {
+        return mode.w.host.tileM.hasFence() ? fence.way(x, y, toX, toY) : null;
     }
 
     /** The open spot nearest to that one (tiles in, pixels out), or null when it is all water and rock. */
@@ -280,6 +299,7 @@ public final class Village {
         if (trial != null || trainer == null) {
             return false;
         }
+        prowlers.callOff();
         trial = new Trial(mode.w, c, new double[]{trainer.x(), trainer.y()}, foesFrom());
         mode.banner("A " + c.displayName + "'s army is lent to you", "Your own waits: beat what comes from the east", 3);
         return true;
@@ -293,6 +313,7 @@ public final class Village {
     void update(double dt) {
         settle();
         watch.update(dt);
+        prowlers.update(dt);
         if (trial != null && trial.isOver(dt)) {
             Trial done = trial;
             trial = null;

@@ -30,16 +30,13 @@ public final class Shown {
 
     static {
         // A menu each: when it opens, where that is not the game's own affair (a hut, a merchant, a rival), then its parts
-        put("hut|f10|f12", "leaderboard");
-        put("always", "leaderboard_personality", "leaderboard_level", "leaderboard_zone", "leaderboard_bosses", "leaderboard_kills",
+        put("always", "leaderboard", "leaderboard_personality", "leaderboard_level", "leaderboard_zone", "leaderboard_bosses", "leaderboard_kills",
                 "leaderboard_rivals", "leaderboard_deaths", "leaderboard_relation");
         put("f10", "leaderboard_power");
         put("always", "bestiary_menu", "bestiary_class", "bestiary_level", "bestiary_killed", "bestiary_tamed");
-        put("hut|f10", "bestiary_army");
-        put("f10", "bestiary_wild", "bestiary_details");
+        put("f10", "bestiary_army", "bestiary_wild", "bestiary_details");
         put("f10|f12", "bestiary_strength");
-        put("always", "heroes_menu", "hero_level", "hero_kills", "hero_state", "hero_kind", "hero_class", "hero_locked", "hero_hint");
-        put("f10", "hero_stats");
+        put("always", "heroes_menu", "hero_level", "hero_kills", "hero_stats", "hero_state", "hero_kind", "hero_class", "hero_locked", "hero_hint");
         put("always", "shop_gold", "shop_effects", "shop_owned", "shop_hint");
         put("f10", "shop_staff_damage");
         put("always", "camp_essence", "camp_gold", "camp_effects", "camp_hint");

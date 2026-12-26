@@ -240,7 +240,7 @@ public final class AtlasBake {
         moving(Art.PHOENIX_GLIDE + 1, i -> "ph|" + i, CreatureArt::phoenix);
         for (Person who : Person.values()) {
             int size = 3 * canvas((int) Math.round(who.size * TS));
-            moving(Art.VILLAGER_POSES, i -> "v|" + who + "|" + i, i -> CreatureArt.villager(who, i, size));
+            moving(Art.VILLAGER_POSES + (who.walks() ? Art.VILLAGER_STEPS : 0), i -> "v|" + who + "|" + i, i -> CreatureArt.villager(who, i, size));
         }
         for (Building b : Building.values()) {
             add("b|" + b, building(b), 1);
