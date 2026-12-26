@@ -444,7 +444,13 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   for 10 seconds; the first creature that would fall gets up again, once a fight; two ranged creatures cost no place in the army.
 - **Making things from materials** [user, issue #2, and 2026-12-25]: creatures drop them, the Smith turns them into gear. Once the first quests have been played.
 - **The Trainer's arena** [user, 2026-12-25]: Endless Survival becomes a place of the village, waves to try your class and win rewards. Until then it stays in the menu as it is [idea].
-- Measured: a player who does the quests is not slower to the dragon than one who does not, or the race punishes the RPG.
+- **The rivals do the quests too** [user, 2026-12-26: "We are in a rpg and every shaman can do the quests. Some quests can be done by only the first shaman though (a few)"]. Today only the player has a list of quests.
+  - **Most quests are for every shaman**: each has its own list, and a rival who did one takes nothing from you. The same rewards for all [idea].
+  - **A few are for the first who finishes**: they say so before they are accepted, and are lost for the others. Zone 1's riddle is one already. One in each place at most [idea].
+  - The cult's own story stays the player's alone: the stranger's offer, and convincing a member to leave (step 4) [idea].
+  - A rival chooses by personality, and by what the reward is worth for the time it takes. Near you it really walks there and does it; far away it takes the same time on paper [idea].
+  - It is seen and heard [idea]: a rival talking in a village, its army at the camp as yours, and people who tell which shaman helped them.
+- Measured: any shaman, player or rival, who does the quests is not slower to the dragon than one who does not, or the race punishes the RPG. Quests make every shaman stronger, so the 24 hours are tuned again at the end of this step.
 
 ## Step 4: the Cult of the Shadow
 
@@ -700,6 +706,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | 3 | Charms, still wanted? | Asked again |
+| 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
 | 3 | When does zone 1's village become a city? | Last, when the three cities and the six villages stand |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
