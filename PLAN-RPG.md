@@ -232,7 +232,7 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 - The stranger is one of the rivals of the save, with its own personality. Nothing else changes in how rivals behave.
 - The stranger says what the cult hopes: once destroyed, the world would come back peaceful. The player hears the idea here first, long before they could do it [idea].
 - **On Abomination there is no offer**: the stranger attacks, and quest 6 is that fight. No truce there [user].
-- In a game without rivals, the stranger is only a visitor, and does not race.
+- In a game without rivals, the stranger is only a visitor, and does not race. (Until step 4: the cult is always there then, all five.)
 
 **As 6.3.0 was built:**
 
@@ -482,7 +482,11 @@ Decided by the user, in FEATURE-RPG.md "Relations with the cult":
 - **Fighting side by side** [user, 2026-12-25]: the kill, the creature and the key are shared as allies share them today.
 - **One or two members can be convinced to leave the cult** [user, 2026-12-25], by personality, through a long quest: a Kind one, for example, sees what the destruction really does. It then races no more and
   helps in a village. Never on Abomination.
-- **A new game always has at least one member** [user, 2026-12-25], five at most: they are the story. The game without rivals goes away then.
+- **The cult is always in the game, all five of them** [user, 2026-12-26: "the cult is always in the game, so we have no choice to have them all 5 in our game"], one of each personality. This replaces "at least one member, five at most" of 2026-12-25.
+  - A new game no longer asks which rivals: only the difficulty, and what is left of that screen (rivals far from you live or on paper) [idea].
+  - The game without rivals goes away, and the stranger who is only a visitor with it. Who leaves the cult is still counted among the five, but races no more.
+  - A game begun before keeps the rivals it has [idea]: nobody appears in the middle of a race.
+  - **The pace changes**: today's was measured with three rivals who ally. Five take more altars, lairs and packs, and reach the dragon at another time. So the curve is measured again with the five, and what they cost a phone when all are near.
 - **Easy becomes Story** [user, 2026-12-25]: "the cult waits for you and the mode is called history, not easy", then "Story". It never gets more than about one zone ahead and never attacks first [idea]: time to
   explore and to do the quests. No alliances there either.
 
@@ -736,6 +740,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 3 | Are the tutorials shown again in another new game? | No: once learnt on this computer or phone, only from the menu |
 | 3 | When do the huts leave the waystones? | All at once, when every zone has its village or city: until then a zone without one keeps its waystone |
 | 3 | Which hut after a fall, when several are found? | The one of the furthest zone; another can be chosen before the run |
+| 4 | When does a new game always have the five members? | With step 4. It needs nothing else of it, so it could come sooner, with the pace measured again |
+| 4 | Each tuning is tested with rivals alone and in a team [user]: what is "alone" once the five are always there? | The five in the game without any alliance between them, against the five who ally |
 | 4 | Do the rivals wear the cloak from the first day? | Yes, before one knows what it means; the word "cult" comes with the stranger, as today |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |

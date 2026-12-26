@@ -334,7 +334,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Killing a member | Enemies until the cycle ends, "but every members of the cult are not aware instantly : they have to warn each other". Only if someone saw. The one killed forgets |
 | Leaving the cult | One or two members can be convinced |
 | Easy | "The cult waits for you and the mode is called history, not easy", then: Story |
-| No rivals | No longer: at least one member |
+| No rivals | No longer: at least one member. Since 2026-12-26 always all five: "the cult is always in the game, so we have no choice to have them all 5 in our game" |
 | Awake phoenix | Its old strength |
 | How long a great power lasts | "The great power is kept even after having killed the cult : you can choose to play freely and destroy the world. Until the world is destroyed and a new cycle starts." |
 | Broken ground | "Never comes back, everything can be destroyed." All but the last hut. "Broken ground are broken-styled tiles, still walkable" |
