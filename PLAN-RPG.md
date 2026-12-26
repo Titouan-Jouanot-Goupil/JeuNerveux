@@ -28,7 +28,7 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
 |---|---|---|
 | **1. The base** | Zones 1 and 2 as an RPG: two builds, their first powers, a village, quests. **You say if it is fun** | Medium |
 | 2. The four builds | Every build playable from zone 1 to the dragon; **your gear is your class, bosses teach powers**; rivals use them too | Very large |
-| 3. The island's people | Quests, characters and loot in the ten zones, gear earned from quests | Large |
+| 3. The island's people | Three cities and six little villages, quests, characters and loot in the ten zones, gear earned from quests | Very large |
 | 4. The Cult of the Shadow | The rivals become the cult: trade with them or fight them, and the first kill cannot be undone | Medium |
 | 5. The great powers | The powers of the dragon and of the phoenix, the ground that breaks, the cult beaten for good, or the world destroyed by you | Large |
 | 6. The great destruction | Losing the race becomes a second story | Medium |
@@ -419,11 +419,20 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 
 ## Step 3: the island's people
 
-- **Villages in zones 1, 4, 6 and 9 only** [user, 2026-12-25]: fewer, richer, about 5 quests each [idea], one long story through them all. The one of zone 6 is "in the big empty area", the
-  great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much room [idea].
-  The files of step 1 take it: mostly writing.
-- **Fences for villages, walls for cities** [user, 2026-12-25]. Zone 1 has its fence (6.5.0). Which ones are cities is open; the one of zone 6, the largest place, could be the first [idea], with stone walls,
-  gates that shut at night and more guards. Everywhere guards hit as hard as the strongest ordinary species of their zone, and only a crowd of it brings one down [user].
+- **A place to live in every zone** [user, 2026-12-26: "Earlier i choosed in which zones will live the cities. The other zones will have little vilages like the one existing in zone 1. Zone 1's village will become a city later"]:
+
+  | Zones | What stands there |
+  |---|---|
+  | 4 Sunscorch Dunes, 6 Howling Peaks, 9 Ashen Wastes | A **city** |
+  | 2, 3, 5, 7, 8, 10 | A **little village** like zone 1's: a fence, some people, a camp hut |
+  | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built [user] |
+
+  This replaces "zones 1, 4, 6 and 9 only". One long story goes through them all: about 5 quests in a city, one or two in a little village [idea].
+- **Where the cities stand:** the one of zone 6 "in the big empty area", the great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much
+  room [idea]. These spots were looked for with a village in mind: whether something "huge" fits is to be measured first.
+- **A village is mostly writing**, since the files of step 1 take it; the code knows one village an island and has to learn several. A city is new work: walls, more houses, a camp at each gate.
+- **An order** [idea]: one little village first (zone 2, right after the first), then the first city, then the rest, and zone 1's city at the end.
+- **Fences for villages, walls for cities** [user, 2026-12-25]. Zone 1 has its fence (6.5.0). A city has stone walls, gates that shut at night and more guards [idea]. Everywhere guards hit as hard as the strongest ordinary species of their zone, and only a crowd of it brings one down [user].
 - **Your army rests at a camp outside** [user, 2026-12-26: "your army should not go in the village / city, your army rests at a little army camp outside the village / city when you are in"]. Only your strongest creature, hero or not,
   walks in with you; guards watch over the others; the order to attack brings them all in. **One camp for a village, one at each gate for a city**, since cities "are meant to be huge" [user]. A camp lies along the fence or the walls, far
   from the gates [user]: for a city, the one of the gate you came in through [idea]. Zone 1 has its camp (6.8.0).
@@ -689,7 +698,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | 3 | Charms, still wanted? | Asked again |
-| 3 | Which places are cities, with walls? | Zone 6's, the three others stay villages with a fence |
+| 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
+| 3 | When does zone 1's village become a city? | Last, when the three cities and the six villages stand |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 
