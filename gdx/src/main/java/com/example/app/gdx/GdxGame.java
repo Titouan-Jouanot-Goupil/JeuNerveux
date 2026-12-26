@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.example.app.core.Pace;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
@@ -37,6 +38,7 @@ final class GdxGame extends ApplicationAdapter {
     private static final int WIDTH = GdxView.WIDTH, HEIGHT = GdxView.HEIGHT;
 
     private PolygonSpriteBatch batch;
+    private ShaderProgram shader;
     private OrthographicCamera camera;
     /** Fullscreen, a larger window or a phone: the frame drawn at the game's size, then scaled to fit with black bars. */
     private FrameBuffer frame;
@@ -54,6 +56,8 @@ final class GdxGame extends ApplicationAdapter {
     /** The music asked for last: heard again when a phone's player comes back. */
     private Track heard;
     private Game app;
+    private final boolean goOn;
+    private final String news;
     /** quit(): the window closes with no save of the run. */
     private boolean quitting;
     /** The lines shown once an error has stopped the game ({@link #stopped}), or null. */
@@ -64,7 +68,17 @@ final class GdxGame extends ApplicationAdapter {
     private double frameWorst, lastWorstMs;
 
     GdxGame(GdxInput input) {
+        this(input, false, null);
+    }
+
+    /**
+     * @param goOn back to the adventure, paused: the system ended the game while the player was away
+     * @param news what the title tells of how the game ended last time, or null
+     */
+    GdxGame(GdxInput input, boolean goOn, String news) {
         this.input = input;
+        this.goOn = goOn;
+        this.news = news;
     }
 
     @Override
@@ -73,6 +87,10 @@ final class GdxGame extends ApplicationAdapter {
         app = new Game();
         input.listen(app);
         app.start();
+        app.news = news;
+        if (goOn) {
+            app.goOn();
+        }
         if (Boolean.getBoolean("jn.fullscreen")) {
             setFullscreen(true);
         }
@@ -81,7 +99,8 @@ final class GdxGame extends ApplicationAdapter {
 
     /** What the graphics card holds: the pictures, the letters and what draws them. */
     private void makePictures() {
-        batch = new PolygonSpriteBatch(8191);
+        shader = GdxShader.make();
+        batch = new PolygonSpriteBatch(8191, shader);
         frame = null;
         camera = new OrthographicCamera();
         camera.setToOrtho(true, WIDTH, HEIGHT);
@@ -93,10 +112,29 @@ final class GdxGame extends ApplicationAdapter {
         gfx = new GdxGfx(batch, pages, art, new GdxTiles(art), fonts, coarse, detail());
     }
 
+    private void dropPictures() {
+        pages.dispose();
+        art.dispose();
+        fonts.dispose();
+        coarse.dispose();
+        batch.dispose();
+        shader.dispose();
+        if (frame != null) {
+            frame.dispose();
+        }
+    }
+
     // ------------------------------------------------------------------ loop
 
     @Override
     public void render() {
+        if (pages.lost()) {
+            orStop(() -> {
+                dropPictures();
+                makePictures();
+                app.picturesLost();
+            });
+        }
         if (crash != null) {
             drawCrash();
             return;
@@ -136,9 +174,12 @@ final class GdxGame extends ApplicationAdapter {
             kept = "The last automatic save is kept.";
         }
         quitting = true;       // closing the window saves nothing more
-        crash = new String[]{"The game stopped on an error", kept, file == null ? "" : "Details for the developer:",
-                file == null ? "" : file.getParent().toString(), file == null ? ""
-                        : file.getFileName().toString(), "Close the " + (input.touch ? "game" : "window") + ", then start the game again."};
+        crash = input.touch ? new String[]{"The game stopped on an error", kept, "A picture of this page helps to mend it:", CrashFile.inShort(e), "",
+                "Tap to close the game, then open it again."}
+                : new String[]{"The game stopped on an error", kept, file == null ? "" : "Details for the developer:",
+                file == null ? "" : file.getParent().toString(), file == null ? "" : file.getFileName().toString(),
+                "Close the window, then start the game again."};
+        input.closeOnTap();
         if (batch.isDrawing()) {
             batch.end();
         }
@@ -156,7 +197,8 @@ final class GdxGame extends ApplicationAdapter {
                 }
             });
         } catch (RuntimeException | Error e) {
-            Gdx.app.exit();       // not even this: the file has the first error
+            CrashFile.tellNextTime();       // not even this: the file has the first error
+            Gdx.app.exit();
         }
     }
 
@@ -220,7 +262,7 @@ final class GdxGame extends ApplicationAdapter {
     private void onFrame() {
         if (scaled()) {
             if (frame == null) {
-                frame = new FrameBuffer(Pixmap.Format.RGB888, WIDTH * detail(), HEIGHT * detail(), false);
+                frame = new GdxFrame(WIDTH * detail(), HEIGHT * detail());
                 screenCamera = new OrthographicCamera();
             }
             frame.begin();
@@ -276,7 +318,8 @@ final class GdxGame extends ApplicationAdapter {
 
     /** The buttons of a touch screen, beside the picture: in its pixels, as when nothing is enlarged. */
     private void drawBeside(int bw, int bh) {
-        if (!input.touch) {
+        // Nothing beside the page about an error: what failed may be there
+        if (!input.touch || crash != null) {
             return;
         }
         GdxView.Place at = input.view.unzoomed(bw, bh);
@@ -307,25 +350,37 @@ final class GdxGame extends ApplicationAdapter {
     @Override
     public void pause() {
         if (input.touch && crash == null) {
-            input.letGo();
-            music.play(null);
-            app.setAside();
-            SaveData.finishWriting();
+            orStop(() -> {
+                input.letGo();
+                music.play(null);
+                app.setAside();
+                SaveData.finishWriting();
+            });
         }
     }
 
-    /** Back in the game: the music again, and the pictures if the phone took them from the graphics card. */
+    /** Out of the frame loop an error would end the program without a word. */
+    private void orStop(Runnable does) {
+        try {
+            does.run();
+        } catch (RuntimeException | Error e) {
+            stopped(e);
+        }
+    }
+
+    /** An adventure is being played: where the player finds the game again if the system ends it while it is out of sight. */
+    boolean inAdventure() {
+        return app != null && crash == null && app.inAdventure();
+    }
+
+    /** Back in the game: the music again. */
     @Override
     public void resume() {
         if (!input.touch || crash != null) {
             return;
         }
         lastPicture = 0;
-        music.play(heard);
-        if (pages.lost()) {
-            makePictures();
-            app.picturesLost();
-        }
+        orStop(() -> music.play(heard));
     }
 
     @Override
@@ -338,14 +393,7 @@ final class GdxGame extends ApplicationAdapter {
         SaveData.finishWriting();
         input.dispose();
         music.close();
-        batch.dispose();
-        fonts.dispose();
-        art.dispose();
-        pages.dispose();
-        coarse.dispose();
-        if (frame != null) {
-            frame.dispose();
-        }
+        dropPictures();
     }
 
     // ------------------------------------------------------------------ the shared game on libGDX

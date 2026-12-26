@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 
 /**
  * Which Java calls of the game's app does an older Android lack? Its compiler does not say, and the game would stop there on such a phone:
- *   java tools/AndroidCalls.java C:/Users/me/Android/Sdk TheDarkCultsHope-6.6.0.apk [26]
+ *   java tools/AndroidCalls.java C:/Users/me/Android/Sdk TheDarkCultsHope-6.6.1.apk [26]
  * The app's calls (apkanalyzer) against Android's own list of what each version learnt (api-versions.xml). 26 is Android 8.
  */
 public final class AndroidCalls {

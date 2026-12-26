@@ -13,6 +13,9 @@ final class GdxTouch extends GdxInput {
     /** The room each side needs for the stick or for two columns of buttons, in the picture's pixels. */
     private static final int BESIDE = 190;
 
+    /** Fingers that were playing when an error stopped the game do not close it: only a tap after this long (nanoseconds). */
+    private static final long READ_FIRST = 1_500_000_000L;
+
     private TouchControls controls;
 
     GdxTouch() {
@@ -86,5 +89,19 @@ final class GdxTouch extends GdxInput {
     @Override
     void letGo() {
         controls.letGo();
+    }
+
+    @Override
+    void closeOnTap() {
+        long from = System.nanoTime() + READ_FIRST;
+        Gdx.input.setInputProcessor(new InputAdapter() {
+            @Override
+            public boolean touchDown(int x, int y, int finger, int button) {
+                if (System.nanoTime() - from > 0) {
+                    Gdx.app.exit();
+                }
+                return true;
+            }
+        });
     }
 }

@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.GLOnlyTextureData;
+import com.badlogic.gdx.graphics.glutils.PixmapTextureData;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.example.app.core.Pixels;
 
@@ -22,7 +23,8 @@ import java.util.List;
 final class GdxPages {
     /** Room for the movements of some thirty species at once: creatures of two pages in turn would cost a call each. */
     private static final int WANTED = 4096;
-    private static final int PAD = 1;
+    /** Around each picture its own edges once more: a card that finds a place less exactly shows their colour, not a dark line. */
+    private static final int EDGE = 1;
 
     /** The side of a page, smaller on an old graphics card. */
     private final int size;
@@ -32,6 +34,21 @@ final class GdxPages {
     /** A white texel: the shapes are drawn with it. */
     final Texture white;
     final float whiteU, whiteV;
+
+    /** libGDX makes its pictures again when a phone took them all from the graphics card: this one only tells it. */
+    private final class Watch extends Texture {
+        private Watch() {
+            super(new PixmapTextureData(new Pixmap(1, 1, Pixmap.Format.RGBA8888), null, false, true, true));
+        }
+
+        @Override
+        protected void reload() {
+            lost = true;
+        }
+    }
+
+    private boolean lost;
+    private final Watch watch = new Watch();
 
     GdxPages() {
         IntBuffer most = BufferUtils.newIntBuffer(16);
@@ -70,16 +87,16 @@ final class GdxPages {
 
     /** A picture placed in a page as it is, not flipped (the font's letters, which BitmapFont flips itself). */
     TextureRegion place(Pixmap pm) {
-        int w = pm.getWidth(), h = pm.getHeight();
-        if (w + PAD > size || h + PAD > size) {
+        int w = pm.getWidth(), h = pm.getHeight(), wide = w + 2 * EDGE, high = h + 2 * EDGE;
+        if (wide > size || high > size) {
             throw new IllegalArgumentException("picture too big for a page: " + w + "x" + h);
         }
-        if (page != null && shelfX + w + PAD > size) {
-            shelfY += shelfH + PAD;
+        if (page != null && shelfX + wide > size) {
+            shelfY += shelfH;
             shelfX = 0;
             shelfH = 0;
         }
-        if (page == null || shelfY + h + PAD > size) {
+        if (page == null || shelfY + high > size) {
             page = blank(size);
             page.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             pages.add(page);
@@ -87,11 +104,25 @@ final class GdxPages {
             shelfY = 0;
             shelfH = 0;
         }
-        page.draw(pm, shelfX, shelfY);
-        TextureRegion r = new TextureRegion(page, shelfX, shelfY, w, h);
-        shelfX += w + PAD;
-        shelfH = Math.max(shelfH, h);
+        Pixmap all = withEdges(pm);
+        page.draw(all, shelfX, shelfY);
+        all.dispose();
+        TextureRegion r = new TextureRegion(page, shelfX + EDGE, shelfY + EDGE, w, h);
+        shelfX += wide;
+        shelfH = Math.max(shelfH, high);
         return r;
+    }
+
+    private static Pixmap withEdges(Pixmap pm) {
+        int w = pm.getWidth(), h = pm.getHeight();
+        Pixmap all = new Pixmap(w + 2, h + 2, pm.getFormat());
+        all.setBlending(Pixmap.Blending.None);
+        all.drawPixmap(pm, 1, 1);
+        all.drawPixmap(pm, 0, 1, 0, 0, 1, h);
+        all.drawPixmap(pm, w + 1, 1, w - 1, 0, 1, h);
+        all.drawPixmap(all, 0, 0, 0, 1, w + 2, 1);
+        all.drawPixmap(all, 0, h + 1, 0, h, w + 2, 1);
+        return all;
     }
 
     /** An empty page made by the graphics card alone: sent from the game's memory, its 64 MB held up a picture in the middle of a run. */
@@ -116,7 +147,7 @@ final class GdxPages {
 
     /** The graphics card holds them no more: a phone took them back while the game was out of sight. */
     boolean lost() {
-        return !Gdx.gl.glIsTexture(white.getTextureObjectHandle());
+        return lost;
     }
 
     int count() {
@@ -128,5 +159,6 @@ final class GdxPages {
             t.dispose();
         }
         pages.clear();
+        watch.dispose();
     }
 }

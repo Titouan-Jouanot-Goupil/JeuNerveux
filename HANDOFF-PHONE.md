@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.6.0, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.6.1, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -36,6 +36,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   the ally who hurt a creature most tames it, G leaves the wild alone, a fence and guards, and everybody can be brought down (back in the morning; K attacks the village). Walls wait for the first city, step 3.
 - **6.6.0, on `phone`**: the phone app. The user, 2026-12-26: "Its an android, update the phone branch and make a phone compatible version on it that i can try directly on my phone." `phone` now holds the RPG as `rpg` does,
   plus the app (section "Android" below; README-LARGE.md, "Android"). Tried on a virtual phone only: the user's own phone, its speed and its sound are what to ask about first.
+- **6.6.1, on `phone`**: what the user found on their own phone: the app closed at the end of the Trainer's fights, vertical black lines between tiles, a button to go on with a talk. All mended; the lines could only be imitated
+  here: ask whether they are gone. If the app still closes, the error's page or the title says why: ask for a picture of it.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
@@ -166,7 +168,7 @@ Built in 6.6.0. How to build and install it: README-LARGE.md, "Android". What wa
 left, the dash, abilities and items on the right, everything else behind one Menu button; larger letters and buttons; the game saves whenever the app leaves the screen.
 Google's tools and a virtual phone were downloaded with their yes ("Tools + virtual phone").
 
-**Not tried:** a real phone, its speed with hundreds of creatures, its sound by ear, Android 8 itself (only Android 14; the app's Java calls were compared with Android 8's list).
+**Played by the user on their own phone** (6.6.0): it installs and plays; what they found is mended in 6.6.1. **Not known yet:** which phone it is, its speed with hundreds of creatures, its sound by ear, Android 8 itself (only Android 14; the app's Java calls were compared with Android 8's list).
 If a phone cannot keep up, ask: an optimisation never changes the game.
 
 **Later, ask first:** the Play Store (the user's developer account, a key of its own, its rules), sharing saves between the computer and the phone.

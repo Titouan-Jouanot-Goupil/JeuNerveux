@@ -212,7 +212,10 @@ public final class TouchControls {
             waiting(g, b, w.dashCooldown / w.dashCooldownMax);
             Ui.textCentered(g, "Dash", b.x(), b.y() + 7, TextStyle.H2, ready ? Ui.WHITE : Ui.MUTED);
         } else if (b.key() == key(Action.POWER)) {
-            power(g, w, b, face);
+            // Lent for a trial, it may have been taken back since the fingers were read
+            if (w.bonus.build().power() != null) {
+                power(g, w, b, face);
+            }
         } else {
             named(g, b, face, b.key() == LIST ? list : b.key() == key(Action.MAP) && run().mapOpen());
         }

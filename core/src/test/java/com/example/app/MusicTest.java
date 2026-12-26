@@ -16,6 +16,7 @@ import com.example.app.music.Tune;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -130,11 +131,16 @@ final class MusicTest {
         @Override
         public void dispose() {
             gone.countDown();
+            if (broken) {
+                throw new IllegalStateException("still unplugged");
+            }
         }
     }
 
-    @Check("a loudspeaker that stops working is let go, and the next music gets another")
+    @Check("a loudspeaker that stops working is let go, even if that fails too, and the next music gets another: no error is left to end the game")
     void loudspeakerFails() throws InterruptedException {
+        List<Throwable> left = Collections.synchronizedList(new ArrayList<>());
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> left.add(error));
         List<Speaker> made = new ArrayList<>();
         Player player = new Player(() -> {
             made.add(new Speaker(made.isEmpty(), new CountDownLatch(1), new CountDownLatch(1)));
@@ -147,6 +153,8 @@ final class MusicTest {
         isTrue("heard again", made.getLast().heard.await(10, TimeUnit.SECONDS));
         player.close();
         isTrue("let go at the end", made.getLast().gone.await(10, TimeUnit.SECONDS));
+        Thread.setDefaultUncaughtExceptionHandler(null);
+        same("errors left", List.of(), left);
     }
 
     @Check("the menu has its music")

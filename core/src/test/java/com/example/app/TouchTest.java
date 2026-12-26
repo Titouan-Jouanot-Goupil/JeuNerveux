@@ -3,8 +3,12 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.core.Action;
 import com.example.app.core.Keys;
+import com.example.app.debug.CrashFile;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.Minimap;
+import com.example.app.game.Person;
 import com.example.app.game.SaveData;
+import com.example.app.game.Village;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 import com.example.app.handler.Lens;
@@ -144,6 +148,32 @@ final class TouchTest {
         same("only the way back", List.of("Back"), names());
         tap("Back");
         same("goes on", "NONE", app.menu());
+    }
+
+    @Check("the power's button goes with the power, given for a trial of the Trainer's and taken back when it ends: no picture between fails")
+    void lentPower() {
+        AdventureMode mode = (AdventureMode) w.mode;
+        Village.Villager trainer = mode.village().of(Person.TRAINER);
+        for (String c : List.of("warrior", "hunter")) {
+            w.player.setPosition(trainer.x(), trainer.y() + w.ts);
+            isTrue(c, Talking.ask(mode, Person.TRAINER, "try:" + c));
+            for (int i = 0; i < 30; i++) {
+                playedAndDrawn();
+            }
+            isTrue("lent, its button is there", w.bonus.build().power() != null && names().contains("Dash"));
+            w.player.setPosition(trainer.x(), trainer.y() + 16 * w.ts);
+            for (int i = 0; i < 5; i++) {
+                playedAndDrawn();
+            }
+            isTrue("over, and taken back", mode.trial() == null && w.bonus.build().power() == null);
+        }
+    }
+
+    /** As a phone does it: the fingers, a step of the game, then its picture. */
+    private void playedAndDrawn() {
+        touch.refresh();
+        app.steps(1);
+        drawn();
     }
 
     @Check("a tap on the picture is a click where it lands; a finger that slides clicks nothing")
@@ -287,6 +317,34 @@ final class TouchTest {
         same("paused", "PAUSE", app.menu());
         same("saved where the shaman stood", x, SaveData.peek(5).run.x);
         same("no run counted as ended", 0, SaveData.peek(5).runs);
+    }
+
+    @Check("ended while its player was away, the game opens again in the adventure, paused where it was left")
+    void goOn() {
+        w.player.setPosition(w.player.x + 3 * w.ts, w.player.y);
+        double x = w.player.x;
+        isTrue("one to go back to", app.inAdventure());
+        app.setAside();
+        SaveData.finishWriting();
+        app.showTitle();
+        app.steps(1);
+        isTrue("none at the title", !app.inAdventure());
+        SaveData.select(5);
+        app.goOn();
+        app.steps(1);
+        same("paused", "PAUSE", app.menu());
+        same("where it was", x, app.world().player.x);
+    }
+
+    @Check("an error that ended the game without a word is told at the next start, once, with the place it came from")
+    void toldNextTime() {
+        isTrue("nothing yet", CrashFile.takeUntold() == null);
+        CrashFile.write(new IllegalStateException("for a test"));
+        isTrue("told already, on its own page", CrashFile.takeUntold() == null);
+        CrashFile.tellNextTime();
+        String told = CrashFile.takeUntold();
+        isTrue(told, told.matches("IllegalStateException at TouchTest:\\d+"));
+        isTrue("once", CrashFile.takeUntold() == null);
     }
 
     @Check("a finger near a small button finds it, and the stick never goes past its rim")

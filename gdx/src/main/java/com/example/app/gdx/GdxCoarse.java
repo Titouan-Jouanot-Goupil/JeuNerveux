@@ -3,7 +3,6 @@ package com.example.app.gdx;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
@@ -34,7 +33,7 @@ final class GdxCoarse {
     void draw(int camX, int camY, Gfx.Land land) {
         batch.flush();
         if (small == null) {
-            small = new FrameBuffer(Pixmap.Format.RGB888, WIDE / 2, HIGH / 2, false);
+            small = new GdxFrame(WIDE / 2, HIGH / 2);
             small.getColorBufferTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         }
         small.begin();

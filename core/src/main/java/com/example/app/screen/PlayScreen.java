@@ -321,11 +321,15 @@ public class PlayScreen implements Screen {
         if (world.ending || world.player == null || world.player.dead) {
             return;
         }
-        if (!menu.stops) {
-            menu = Menu.PAUSE;
-        }
+        waitForPlayer();
         if (world.mode.canSaveRun()) {
             world.mode.saveRun();
+        }
+    }
+
+    void waitForPlayer() {
+        if (!menu.stops) {
+            menu = Menu.PAUSE;
         }
     }
 

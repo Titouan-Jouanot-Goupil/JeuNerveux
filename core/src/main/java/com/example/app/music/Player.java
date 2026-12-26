@@ -61,9 +61,18 @@ public final class Player {
             System.err.println("[MUSIC] the loudspeaker failed, silence until another music is asked for: " + e);
         } finally {
             gone();
-            loudspeaker.dispose();
+            letGo(loudspeaker);
         }
         System.out.printf("[MUSIC] stopped after %.1f s of music%n", written / (double) Tune.RATE);
+    }
+
+    /** One that failed may fail once more as it is let go: on a phone, an error nobody takes on any thread ends the whole game. */
+    private static void letGo(Loudspeaker loudspeaker) {
+        try {
+            loudspeaker.dispose();
+        } catch (RuntimeException e) {
+            System.err.println("[MUSIC] the loudspeaker could not be let go: " + e);
+        }
     }
 
     /** Silence: this thread ends, unless a music was asked for at this very moment. The next one gets a new thread. */

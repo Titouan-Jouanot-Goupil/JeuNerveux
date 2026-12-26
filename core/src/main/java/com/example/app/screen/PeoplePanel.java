@@ -58,7 +58,7 @@ final class PeoplePanel {
         int page = Math.min(talk.page(), pages - 1);
         boolean last = page == pages - 1;
         int most = told.stream().mapToInt(List::size).max().orElse(1), said = Math.max(FACE + 14, 50 + most * LINE);
-        int rows = last ? talk.answers().size() : 1, ph = said + 14 + rows * (ANSWER + GAP) + 18;
+        int rows = last ? talk.answers().size() * (ANSWER + GAP) : LINE, ph = said + 14 + rows + 18;
         int px = (app.screenWidth - pw) / 2, py = app.screenHeight - ph - 10;
         Ui.panel(g, px, py, pw, ph);
         drawFace(g, talk, px + 14, py + 14);
@@ -75,7 +75,8 @@ final class PeoplePanel {
         }
         y = py + said + 14;
         if (!last) {
-            Ui.button(g, app.keyH, px + 14, y, pw - 28, ANSWER, "Go on  (" + (page + 1) + "/" + pages + ")", true, talk::turnPage);
+            Ui.textRight(g, "continue (" + app.keyH.click() + ")", px + pw - 16, py + ph - 14, TextStyle.BODY, Ui.GOLD);
+            turnOnClick(app, talk);
         }
         for (int i = 0; last && i < talk.answers().size(); i++) {
             Talk.Answer a = talk.answers().get(i);
@@ -86,6 +87,14 @@ final class PeoplePanel {
         if (Shown.is("show.people_hint", w)) {
             String does = last ? "The numbers answer" : "1, Enter or " + Keybinds.first(Action.DASH) + " goes on";
             Ui.keysHint(g, app.keyH, does + ", Esc or " + Keybinds.first(Action.TALK) + " leaves", px + pw / 2, py + ph - 5);
+        }
+    }
+
+    /** A click anywhere: there is no button to find. */
+    private static void turnOnClick(App app, Talk talk) {
+        if (app.keyH.pointer.clicked()) {
+            app.keyH.pointer.consumeClick();
+            app.keyH.later(talk::turnPage);
         }
     }
 

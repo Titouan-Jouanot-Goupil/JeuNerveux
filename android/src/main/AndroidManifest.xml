@@ -16,7 +16,7 @@
         tools:targetApi="33">
         <activity
             android:name="com.example.app.gdx.AndroidMain"
-            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|locale|layoutDirection|fontScale"
+            android:configChanges="mcc|mnc|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout|density|uiMode|colorMode|locale|layoutDirection|fontScale|fontWeightAdjustment|grammaticalGender"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape">

@@ -10,12 +10,16 @@ import android.view.WindowManager;
 import com.badlogic.gdx.backends.android.AndroidApplication;
 import com.badlogic.gdx.backends.android.AndroidApplicationConfiguration;
 import com.example.app.core.Pixels;
+import com.example.app.debug.CrashFile;
 import com.example.app.debug.LogCapture;
 
 import java.util.List;
 
 /** The game on an Android phone or tablet: the whole screen, on its side, played with the fingers. */
 public final class AndroidMain extends AndroidApplication {
+    private static final String IN_ADVENTURE = "inAdventure";
+
+    private GdxGame game;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -24,6 +28,7 @@ public final class AndroidMain extends AndroidApplication {
         System.setProperty("user.home", getFilesDir().getPath());
         takeOptions();
         LogCapture.install();
+        keepLastError();
         Pixels.png = new GdxPng();
         wantSixtyPictures();
 
@@ -32,9 +37,27 @@ public final class AndroidMain extends AndroidApplication {
         config.useCompass = false;
         config.useImmersiveMode = true;
         config.useWakelock = true;
-        View game = initializeForView(new GdxGame(new GdxTouch()), config);
-        setContentView(game);
-        keepEdges(game);
+        // A state: Android ended the game while the player was away, who comes back to where they were
+        game = new GdxGame(new GdxTouch(), state != null && state.getBoolean(IN_ADVENTURE), LastEnd.told(this));
+        View picture = initializeForView(game, config);
+        setContentView(picture);
+        keepEdges(picture);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean(IN_ADVENTURE, game.inAdventure());
+    }
+
+    /** An error nobody took closes the app without a word, on any thread: the next start tells it. */
+    private static void keepLastError() {
+        Thread.UncaughtExceptionHandler android = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            CrashFile.write(error);
+            CrashFile.tellNextTime();
+            android.uncaughtException(thread, error);
+        });
     }
 
     /** The options for tests (-Djn.* on a computer), given by "adb shell am start --es jn.play adventure": in a build for tests only. */

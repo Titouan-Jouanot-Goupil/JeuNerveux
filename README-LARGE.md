@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.1.jar
 ```
 
 ### Recording the game with Outplayed
@@ -114,10 +114,11 @@ first, which deletes the saves. The Play Store would want a key of its own.
   `handler.TouchPad` gives each finger to the stick, to a button or to the picture; `screen.TouchControls` says which buttons there are.
 - **The picture** is the computer's, 768 x 576, in the middle; the controls stand in the black at its sides, and it shrinks a little on a wide tablet to leave them room.
 - **Saves** are inside the app (`files/.myapp/theDarkCultsHope`), the same files as on a computer. The game pauses and saves each time the app leaves the screen, since Android may stop it there.
+- **When it closes by itself:** an error while playing shows a page with its name and place in the code; any other end is told on the title at the next start (`gdx.LastEnd`, `debug.CrashFile`).
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.6.0.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.6.1.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -318,8 +319,8 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   line that leads nowhere is told by a banner when the island opens, and by a test.
 - In the code: `Village` (who stands where), `Talk` (a talk that goes on), `Teller` (what the file's conditions mean in the game), `Deeds` (what its answers do), `Trial` (the Trainer's fight),
   `SaveData.remembered` (what the village remembers, a word each).
-- **General rule for talks:** one story at a time, three answers at most. Who has given a quest speaks of what is left of it (the talk named in its lines), then gives the next one. Words between `*` are highlighted (`Marked`). Tests
-  read the whole file and hold it to this.
+- **General rule for talks:** one story at a time, three answers at most. Who has given a quest speaks of what is left of it (the talk named in its lines), then gives the next one. A long text comes in pages: a click anywhere goes on to the next. Words between `*` are highlighted
+  (`Marked`). Tests read the whole file and hold it to this.
 - **Fence and guards:** `Fence` (where it stands, its gates), `Barrier` (whom it stops), `Watch` (the guards), `Resident` (health, fall and return of who lives there). Drawn by `Homestead` and `Villager` in `art`.
 
 ### Quests (Adventure)
@@ -496,7 +497,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -694,7 +695,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.1.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -702,7 +703,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.6.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.6.1.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -762,7 +763,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.6.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.6.1.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -858,7 +859,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.6.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality
@@ -902,7 +903,7 @@ limits file). Then ask the user, and:
   otherwise only be deleted.
 - **"The game could not start"**: the graphics card's driver is missing or too old for OpenGL 2.0. Install its maker's.
 - **The game is jerky**: Graphics > Slow computer, and a window rather than the full screen.
-- **The game stopped**: the report is in `<user home>/.myapp/theDarkCultsHope/crashes/`.
+- **The game stopped**: the report is in `<user home>/.myapp/theDarkCultsHope/crashes/`. On a phone, take a picture of the error's page, or of the yellow line on the title.
 
 ## Other documents
 

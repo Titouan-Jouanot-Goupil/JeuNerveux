@@ -77,6 +77,9 @@ public class TitleScreen implements Screen {
             Ui.textCentered(g, "Debug mode unlocked: F12 panel, F10 overlays (this session)", cx, 190, TextStyle.BODY_BOLD,
                     Rgb.of(120, 230, 140));
         }
+        if (app.news != null) {
+            Ui.textCenteredFit(g, app.news, cx, 178, app.screenWidth - 40, TextStyle.SMALL, Ui.GOLD);
+        }
         Ui.keysHint(g, app.keyH, "Move " + Keybinds.first(Action.UP) + Keybinds.first(Action.LEFT) + Keybinds.first(Action.DOWN)
                 + Keybinds.first(Action.RIGHT) + "   Dash " + Keybinds.first(Action.DASH) + "   Abilities "
                 + Keybinds.first(Action.RALLY) + "-" + Keybinds.first(Action.SPIRIT_BOLT) + "   Heroes "

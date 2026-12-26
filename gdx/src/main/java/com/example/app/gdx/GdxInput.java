@@ -27,6 +27,10 @@ abstract class GdxInput extends Keyboard {
     void letGo() {
     }
 
+    /** The game has stopped on an error: a touch screen has no window to close, a tap does it. */
+    void closeOnTap() {
+    }
+
     /** Called once at the start of every step; `drawn`: the picture is drawn after it. */
     void beginStep(boolean drawn) {
         beginFrame(drawn);

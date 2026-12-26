@@ -123,6 +123,27 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M242 | v6.4.1 | The whole base measured | Done |
 | M243 | v6.5.0 | What the user found while playing: quests, talks, a fence and guards, people who can fall | Done |
 | M244 | v6.6.0 | Port step 3: the game on an Android phone, played with the fingers | Done |
+| M245 | v6.6.1 | The phone app no longer closes by itself, no lines between tiles, a talk goes on with a tap | Done |
+
+## M245 — v6.6.1: the phone app no longer closes by itself, no lines between tiles, a talk goes on with a tap
+
+The user, after playing 6.6.0 on their phone: "sometimes the game closes without me asking for it to close", "textures between tiles are bugged : vertical Black lines", "when someone talks, dont put go on button to go to the
+next text but just put in little in the bottom right corner continue (click), its not a button, you can click anywhere and you continue the speech", then "Crash mainly while trying warrior and Hunter with the npc".
+
+- **The Trainer's fights closed the app.** As one ends, the lent power is taken back while its button still shows: drawing it failed. The page that tells of an error drew the same button, failed too, and the app closed
+  without a word. The button now goes with the power, and that page draws nothing but itself.
+- **Coming back to the app could close it too**, on phones that take the pictures back meanwhile: libGDX fails to make its frame buffers again. The game no longer leaves them to it (`gdx.GdxFrame`), and makes all its pictures again.
+- **An end is never silent**: the error's page has its name and place in the code, for a picture of it, and closes with a tap; an error on another thread, or an end by Android while the game was played, is told on the title at the next
+  start. Android ends the game while it is out of sight: it opens again in the adventure, paused. More changes of the phone's settings no longer restart the app.
+- **Lines between tiles**: a phone's graphics card found a place in the texture pages with ten bits, too few for 4,096 dots: at the edge of a tile it took the empty dots beside it. The game now asks for full precision
+  (`gdx.GdxShader`), and each picture has its own edges once more around it (`gdx.GdxPages`).
+- **Talks**: no "Go on" button. "continue (click)", "(tap)" on a phone, small in the bottom right corner; a click anywhere goes on, as 1, Enter and the dash key do. Answers stay buttons.
+
+**Checks:** 336 rule tests with three dice, 4 new; 11 faults planted, all seen; the test of the Trainer's fights fails on 6.6.0 with the error of the app. Six seeded games the same as 6.6.0's step for step; the computer's pictures the same dot for dot but for
+that talk. With a card of ten bits imitated, 6.6.0 shows the vertical lines and 6.6.1 none. On a virtual phone (Android 14): both fights led to their end; a phone that takes the pictures back (6.6.0 closes, 6.6.1 goes on, three times); an error planted while playing, one on
+another thread, the app killed while played and while away; 4,200 random touches
+with the app left and found again six times. None of the app's 1,851 Java calls is missing in Android 8.
+**Not tested:** a real phone: the lines were only imitated. The audit is due.
 
 ## M244 — v6.6.0: the game on an Android phone
 

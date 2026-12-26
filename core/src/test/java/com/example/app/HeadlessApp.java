@@ -27,6 +27,8 @@ final class HeadlessApp extends App {
     /** What the loudspeaker was told to play, in order; null: silence. */
     final List<Track> played = new ArrayList<>();
     private Screen shown;
+    /** How wide each letter of the screens is, in pixels: 0 unless a test is about what fits. */
+    int letters;
 
     HeadlessApp() {
         super(new Keyboard(), new Mouse());
@@ -112,6 +114,7 @@ final class HeadlessApp extends App {
     String texts() {
         StringBuilder all = new StringBuilder();
         Drawn drawn = new Drawn();
+        drawn.wide = letters;
         shown.draw(drawn.gfx);
         drawn.calls.stream().filter(c -> c.startsWith("drawString ")).forEach(c -> all.append(c.substring(11)).append('\n'));
         return all.toString();

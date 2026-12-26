@@ -268,6 +268,13 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   libGDX's `setForegroundFPS` does nothing on Android: "30 pictures" drew 60 and played at twice the speed (`Pace.tooSoon` now holds them back). Android 13 and newer tell that Back went down, never up: a tap. Two steps of the
   rules in one picture undid the map's drag (the pointer had not moved). A debug build runs much slower than a release one: always the release, signed with this PC's key.
 
+- 6.6.1, Android, what the user's own phone showed and the virtual one never did:
+  - A phone's card has 10 bits of precision with libGDX's own shader (`mediump`): at u above 0.5 a page of 4,096 dots is read two dots at a time, so tiles showed the empty dot beside them, as vertical lines (tiles are on the first
+    shelves: v stays small). The virtual phone computes with the PC's 23 bits. Imitated on the PC with a shader that rounds as ten bits do. Mended twice: `highp`, and each picture's edges repeated around it.
+  - An error drawn by the buttons beside the picture failed again on the error's page, and the app closed without a word. Nothing of the game is drawn on that page now.
+  - A card that loses its context: libGDX 1.14.2 makes a `FrameBuffer` again with its old texture still first in the list ("missing attachment"). Emptying that list in `build()` is worse: `build` adds the buffer to the list that is being
+    walked, an endless loop. So `GdxFrame` leaves libGDX's list, and `GdxPages.lost` (a 1 x 1 picture libGDX does make again) tells the game to make everything anew. To see it: `setPreserveEGLContextOnPause(false)` in a test build.
+
 ## What didn't work
 - 5.2.6, not fixed (already in 5.2.3's libGDX build, same bench): uncapped, a second's worst frame is often about 20 ms and
   rarely 150-190 ms on libGDX (Swing: 13 ms and 50 ms). Not garbage collection (longest pause 3.9 ms with -Xlog:gc);

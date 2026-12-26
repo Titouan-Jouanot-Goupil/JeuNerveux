@@ -67,12 +67,12 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.6.1.jar
 ```
 
 ### Android phone
 
-Builds `TheDarkCultsHope-6.6.0.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
+Builds `TheDarkCultsHope-6.6.1.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
 [README-LARGE.md](README-LARGE.md), "Android".
 
 ```powershell

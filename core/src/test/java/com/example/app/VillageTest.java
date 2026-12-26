@@ -298,13 +298,43 @@ final class VillageTest {
         same("Esc leaves", "NONE", app.menu());
     }
 
+    @Check("a click anywhere goes on with what is said, up to its last page: there only an answer is a click for")
+    void clickGoesOn() {
+        app.letters = 16;
+        standBy(Person.ELDER);
+        app.press(Keys.VK_T);
+        isTrue("more than one page: " + app.texts(), app.texts().contains("continue (click)") && !app.texts().contains("1. "));
+        int[][] anywhere = {{3, 3}, {app.screenWidth - 3, app.screenHeight / 2}, {app.screenWidth / 2, app.screenHeight - 20}};
+        for (int i = 0; i < 9 && app.texts().contains("continue ("); i++) {
+            String before = app.texts();
+            clickAt(anywhere[i % 3]);
+            isTrue("the next page", !before.equals(app.texts()));
+        }
+        isTrue("the answers", app.texts().contains("1. "));
+        String last = app.texts();
+        clickAt(anywhere[0]);
+        same("nothing more to go on to", last, app.texts());
+        app.press(Keys.VK_ESCAPE);
+        app.keyH.touch = true;
+        app.press(Keys.VK_T);
+        isTrue("with a finger", app.texts().contains("continue (tap)"));
+    }
+
+    private void clickAt(int[] at) {
+        app.mouseH.moveTo(at[0], at[1]);
+        app.mouseH.injectClick();
+        app.steps(1);
+        app.texts();
+        app.steps(1);
+    }
+
     /** To the last page of what is said, by the first number key. */
     private void readOn() {
-        for (int i = 0; i < 9 && app.texts().contains("Go on"); i++) {
+        for (int i = 0; i < 9 && app.texts().contains("continue ("); i++) {
             app.press(Keys.VK_1);
             same("still talking", "PEOPLE", app.menu());
         }
-        isTrue("the end of it, with the answers", !app.texts().contains("Go on") && app.texts().contains("1. "));
+        isTrue("the end of it, with the answers", !app.texts().contains("continue (") && app.texts().contains("1. "));
     }
 
     @Check("what is said comes in pages of whole sentences, none lost, with its important words between two stars")

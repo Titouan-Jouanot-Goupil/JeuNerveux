@@ -75,6 +75,9 @@ public abstract class App implements Host.Display {
     /** What the platform was last told to play; null: silence. */
     private Track playing;
 
+    /** What the title tells of how the game ended last time, when it could not say it itself; null: nothing. */
+    public String news;
+
     // DEBUG
     private AutoPilot autoPilot;
 
@@ -229,6 +232,19 @@ public abstract class App implements Host.Display {
     public void setAside() {
         if (screen instanceof PlayScreen run) {
             run.setAside();
+        }
+    }
+
+    /** An adventure is being played: one that can be gone back to ({@link #goOn}). */
+    public boolean inAdventure() {
+        return screen instanceof PlayScreen run && run.world.mode.canSaveRun();
+    }
+
+    /** Back in the adventure left when the phone ended the game out of sight: it waits under its pause menu, as when it was left. */
+    public void goOn() {
+        startAdventure();
+        if (nextScreen instanceof PlayScreen run) {
+            run.waitForPlayer();
         }
     }
 
