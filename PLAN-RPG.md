@@ -502,7 +502,7 @@ Decided by the user, in FEATURE-RPG.md "Relations with the cult":
   - **One colour a personality for the lamp** [user, 2026-12-26: "Yes one color per personality for the lamp"]: those the game has already for them: green for Kind, purple for Traitor, blue for Honorable, red for Vengeful, yellow for Mercenary. The clasp of the cloak, the ring, the map and the news take the
     same one [idea]; today they use other colours, given in the order the rivals come. The name stays above them. So the stranger's lamp tells who it is, to who knows the colours.
   - Who is convinced to leave the cult puts the hood down [idea]: it is seen at once, also by the others.
-  - The stranger was drawn standing only. It still needs what a shaman has: steps at a walk and at a run, the strike, the hit, the fall. The light of the lamp strikes where the staff's does [idea]. Only the look: no rule changes with it. The design is kept in [docs/looks](docs/looks/README.md).
+  - The stranger was drawn standing only. It still needs what a shaman has: the steps and the strike (hit or fallen, a shaman is shown with those same pictures). The light of the lamp strikes where the staff's does [idea]. Only the look: no rule changes with it. The design is kept in [docs/looks](docs/looks/README.md).
 
 To build with it: where the cult stands, always shown ("The cult has reached zone 7"); ways to slow it (beat members, steal keys, set them against each
 other); for each personality, the better world it hopes for (see "The name, and the two cults").

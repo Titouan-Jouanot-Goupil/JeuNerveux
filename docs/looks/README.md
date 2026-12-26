@@ -1,7 +1,7 @@
 # Looks to come
 
 Designs the user has seen and wants kept ("The visual is for later, keep the designs", 2026-12-26). **None of them is in the game.** They are sketches: one pose, standing still, drawn with the
-game's own tools on 51 x 51 squares. When they are built (PLAN-RPG.md, steps 2 and 4), the movements are still to be drawn: walk, run, strike, hit, fall.
+game's own tools on 51 x 51 squares. When they are built (PLAN-RPG.md, steps 2 and 4), the movements are still to be drawn: the steps and the strike.
 
 ## The player in the gear of each zone (step 2)
 
