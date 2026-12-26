@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.7.3, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.8.0, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -45,6 +45,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   try it on another computer first, Windows warns since it is not signed, the licence is MIT.
 - **6.7.3, on `phone`**: `gradlew gameInstaller` makes an installer. On a PC without Java the user had opened the .exe inside the zip, which cannot work. WiX 3.14.1 is unpacked in `WiX\3.14.1` in the user's home
   (they agreed to the download). **To ask:** does the installer, and the game after it, run on that PC?
+- **6.8.0, on `rpg` and `phone`**: the user found the phone version good and had `phone` merged into `rpg` (2026-12-26): both branches are the same from here. New: the army rests at a guarded camp outside the village while its shaman is inside,
+  along the fence and far from the gates; only the strongest creature of heroes and army walks in with him. The same rule holds for the villages and cities to come (PLAN-RPG.md, step 3: one camp per gate for a city). Not pushed: **ask**.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":

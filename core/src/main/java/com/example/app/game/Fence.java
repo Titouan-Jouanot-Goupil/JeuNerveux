@@ -17,6 +17,8 @@ final class Fence {
 
     /** How wide a gate is, and how far around the fence the ground is looked at (tiles). */
     private static final int GATE = 4, AROUND = 12;
+    /** Who goes round the village keeps this far from it: in its way, before the fence, past a corner (tiles). */
+    private static final double SHUT = 0.9, BEFORE = 1.5, CORNER = 1.8;
 
     /** A way through: its middle (pixels), and the step from there into the village (tiles). */
     record Gate(double x, double y, int inX, int inY) {
@@ -29,7 +31,9 @@ final class Fence {
     final List<Village.Place> pieces = new ArrayList<>();
     final Plot posts;
     /** The tiles inside it: from this column and row to those. */
-    private final int left, top, right, bottom;
+    final int left, top, right, bottom;
+    /** The ground around it that one can walk to, through its gates. */
+    private final boolean[] walked;
 
     /** Along the edge of these tiles (the first column and row, the last ones), whose village one enters at the start. */
     Fence(TileManager map, int ts, int[] box, int startCol, int startRow) {
@@ -65,6 +69,7 @@ final class Fence {
         top = box[1] + 1;
         right = box[2] - 1;
         bottom = box[3] - 1;
+        walked = from(List.of(at(startX, startY)), post);
         build();
     }
 
@@ -81,6 +86,16 @@ final class Fence {
         return gates.stream().anyMatch(g -> Math.hypot(g.x - x, g.y - y) < near * ts);
     }
 
+    /** How far the nearest gate is from there (tiles). */
+    double toGate(double x, double y) {
+        return gates.stream().mapToDouble(g -> Math.hypot(g.x - x, g.y - y) / ts).min().orElse(0);
+    }
+
+    /** One can walk to that tile, inside the fence or not far from it. */
+    boolean isWalked(int c, int r) {
+        return isOpen(c - col, r - row) && walked[at(c - col, r - row)];
+    }
+
     /** Where who walks from there to that place goes first when the fence is between the two: before the gate on its way, then behind it. Null: straight on. */
     double[] way(double x, double y, double toX, double toY) {
         boolean goesIn = isIn(toX, toY, 0);
@@ -94,6 +109,65 @@ final class Fence {
         double to = (goesIn == through ? 1 : -1) * 2;
         double keeps = through ? aside : 0;
         return new double[]{g.x + (to * g.inX + keeps * g.inY) * ts, g.y + (to * g.inY + keeps * g.inX) * ts};
+    }
+
+    /** Where who has no business in the village goes first on its way there: out through a gate, past a corner, or straight on, up to the fence when it is inside. */
+    double[] round(double x, double y, double toX, double toY) {
+        double[] to = outOf(toX, toY);
+        if (isIn(x, y, 0)) {
+            double[] gate = way(x, y, to[0], to[1]);
+            return gate != null ? gate : to;
+        }
+        if (isIn(x, y, SHUT)) {
+            return outOf(x, y);
+        }
+        return crosses(x, y, to[0], to[1]) ? corner(x, y, to) : to;
+    }
+
+    /** The same place, or the nearest one before the fence. */
+    private double[] outOf(double x, double y) {
+        double west = x - (left - BEFORE) * ts, east = (right + 1 + BEFORE) * ts - x, north = y - (top - BEFORE) * ts, south = (bottom + 1 + BEFORE) * ts - y;
+        double least = Math.min(Math.min(west, east), Math.min(north, south));
+        if (least <= 0) {
+            return new double[]{x, y};
+        } else if (least == west || least == east) {
+            return new double[]{least == west ? x - west : x + east, y};
+        }
+        return new double[]{x, least == north ? y - north : y + south};
+    }
+
+    /** The village is on the straight way between the two. */
+    private boolean crosses(double x, double y, double toX, double toY) {
+        double from = 0, to = 1;
+        double[][] spans = {{x, toX, (left - SHUT) * ts, (right + 1 + SHUT) * ts}, {y, toY, (top - SHUT) * ts, (bottom + 1 + SHUT) * ts}};
+        for (double[] s : spans) {
+            double way = s[1] - s[0];
+            if (way == 0) {
+                if (s[0] <= s[2] || s[0] >= s[3]) {
+                    return false;
+                }
+                continue;
+            }
+            from = Math.max(from, Math.min((s[2] - s[0]) / way, (s[3] - s[0]) / way));
+            to = Math.min(to, Math.max((s[2] - s[0]) / way, (s[3] - s[0]) / way));
+        }
+        return from < to;
+    }
+
+    /** The corner of the village that is the shortest way there, on open ground and in sight; that place itself when there is none. */
+    private double[] corner(double x, double y, double[] to) {
+        double[] best = to;
+        double least = Double.POSITIVE_INFINITY;
+        for (double cx : new double[]{(left - CORNER) * ts, (right + 1 + CORNER) * ts}) {
+            for (double cy : new double[]{(top - CORNER) * ts, (bottom + 1 + CORNER) * ts}) {
+                double far = Math.hypot(cx - x, cy - y), all = far + Math.hypot(to[0] - cx, to[1] - cy);
+                if (all < least && far > ts * 0.5 && isOpen((int) (cx / ts) - col, (int) (cy / ts) - row) && !crosses(x, y, cx, cy)) {
+                    least = all;
+                    best = new double[]{cx, cy};
+                }
+            }
+        }
+        return best;
     }
 
     private int at(int x, int y) {

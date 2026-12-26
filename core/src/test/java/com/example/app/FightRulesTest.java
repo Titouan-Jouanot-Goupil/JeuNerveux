@@ -279,6 +279,7 @@ final class FightRulesTest {
 
     @Check("a healer heals the wounded of its army, and how much shows only with the debug overlays")
     void healer() {
+        app.villageAway();
         AnimalType type = Arrays.stream(AnimalType.values()).filter(t -> t.behavior.equals("healer")).findFirst().orElseThrow();
         minion(type);
         Unit bear = minion(AnimalType.BEAR);

@@ -433,6 +433,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
 
     // ------------------------------------------------------------------ THE VILLAGE
 
+    @Override
     public Village village() {
         return village;
     }

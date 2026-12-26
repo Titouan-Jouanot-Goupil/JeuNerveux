@@ -12,7 +12,7 @@ import static com.example.app.paint.Shapes.oval;
 import static com.example.app.paint.Shapes.poly;
 import static com.example.app.paint.Shapes.tube;
 
-/** What stands in the village: two houses, the forge and its anvil, a straw fighter to train on, a pen for small creatures, the guards' lodge, a well, a garden, and the pieces of the fence. */
+/** What stands in the village: two houses, the forge and its anvil, a straw fighter to train on, a pen for small creatures, the guards' lodge, a well, a garden, the pieces of the fence, and the tent and the banner of the army's camp outside. */
 public final class Homestead {
 
     private static final int PLASTER = 0xD8C8A4, BEAM = 0x6A4428, PLANK = 0x9A6A40, STONE = 0x868A92, STRAW = 0xD8B460, LIT = 0xFFC860, ROPE = 0x5A3A22;
@@ -39,6 +39,8 @@ public final class Homestead {
             case "rail" -> h.rails();
             case "rail_down" -> h.railsDown();
             case "gatepost" -> h.gatepost();
+            case "tent" -> h.tent();
+            case "banner" -> h.banner();
             default -> throw new IllegalArgumentException("no picture of " + what);
         }
         return h.p.image();
@@ -229,6 +231,44 @@ public final class Homestead {
         p.part(poly(0.400, 0.160, 0.500, 0.060, 0.600, 0.160), Skin.of(0x4A4E58).round(0.02));
         p.part(tube(0.415, 0.305, 0.018, 0.585, 0.305, 0.018), Skin.of(0x4A4E58).round(0.02));
         p.glow(0.5, 0.225, 0.13, LIT);
+    }
+
+    // ---------------------------------------------------------------- the army's camp
+
+    /** Two sheets of hide over a pole, open in front, a blanket inside. */
+    private void tent() {
+        int hide = 0xC8A06A, trim = 0x7A4CA8;
+        p.fresh();
+        p.part(poly(0.50, 0.24, 0.93, 0.965, 0.07, 0.965), Skin.of(hide).grain(Grain.CLOTH).round(0.05));
+        for (int way = -1; way <= 1; way += 2) {
+            p.mark(tube(0.50 + way * 0.07, 0.36, 0.7 / p.n, 0.50 + way * 0.30, 0.95, 0.7 / p.n), Tones.of(hide), -2);
+            p.mark(tube(0.50 + way * 0.255, 0.70, 0.022, 0.50 + way * 0.40, 0.935, 0.022), Tones.of(trim));
+        }
+        p.flat(poly(0.50, 0.42, 0.655, 0.965, 0.345, 0.965), 0x241810);
+        p.flat(poly(0.41, 0.900, 0.59, 0.900, 0.625, 0.965, 0.375, 0.965), 0xA8483C);
+        p.fresh();
+        p.part(poly(0.50, 0.40, 0.395, 0.80, 0.315, 0.965, 0.255, 0.965), Skin.of(hide).lift(1).grain(Grain.CLOTH).round(0.02));
+        p.part(poly(0.50, 0.40, 0.605, 0.80, 0.685, 0.965, 0.745, 0.965), Skin.of(hide).lift(-1).grain(Grain.CLOTH).round(0.02));
+        p.fresh();
+        p.part(tube(0.455, 0.175, 0.014, 0.53, 0.31, 0.016), Skin.of(BEAM).round(0.02));
+        p.part(tube(0.545, 0.175, 0.014, 0.47, 0.31, 0.016), Skin.of(BEAM).round(0.02));
+        for (double x : new double[]{0.055, 0.945}) {
+            p.part(tube(x, 0.915, 0.012, x, 0.98, 0.012), Skin.of(BEAM).round(0.02));
+        }
+    }
+
+    /** A pole with a long violet cloth, a paw on it. */
+    private void banner() {
+        int cloth = 0x7A4CA8;
+        p.part(tube(0.42, 0.07, 0.018, 0.42, 0.975, 0.022), Skin.of(BEAM).grain(Grain.BARK).round(0.02));
+        p.part(tube(0.36, 0.125, 0.014, 0.68, 0.125, 0.014), Skin.of(BEAM).round(0.02));
+        p.fresh();
+        p.part(poly(0.445, 0.135, 0.665, 0.135, 0.665, 0.56, 0.555, 0.49, 0.445, 0.56), Skin.of(cloth).grain(Grain.CLOTH).round(0.02));
+        p.flat(oval(0.555, 0.335, 0.045, 0.038), 0xF0E0B0);
+        for (int i = -1; i <= 1; i++) {
+            p.square(0.555 + i * 0.045, 0.262 + Math.abs(i) * 0.018, 0xF0E0B0);
+        }
+        p.part(oval(0.42, 0.055, 0.032, 0.032), Skin.of(Tones.GOLD).round(0.02));
     }
 
     private void rail(double foot, double from, double to, double high) {

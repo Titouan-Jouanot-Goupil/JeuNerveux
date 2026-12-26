@@ -68,6 +68,8 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.3.0, **built** | The journal, quests 1 to 4, and the lost rabbit | Zone 1 as an RPG |
 | 6.4.0, **built** | Quests 5 and 6, the stranger | The whole base |
 | 6.5.0, **built** | What the user found while playing 6.4 | **The version to judge** |
+| 6.6.0 to 6.7.3, **built** | The phone app, roads and livelier guards, a Windows installer | The same on a phone |
+| 6.8.0, **built** [user] | The army rests at a camp outside the village | Walking in with your strongest creature |
 
 ### 6.0.0: Warrior and Hunter
 
@@ -421,6 +423,9 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   The files of step 1 take it: mostly writing.
 - **Fences for villages, walls for cities** [user, 2026-12-25]. Zone 1 has its fence (6.5.0). Which ones are cities is open; the one of zone 6, the largest place, could be the first [idea], with stone walls,
   gates that shut at night and more guards. Everywhere guards hit as hard as the strongest ordinary species of their zone, and only a crowd of it brings one down [user].
+- **Your army rests at a camp outside** [user, 2026-12-26: "your army should not go in the village / city, your army rests at a little army camp outside the village / city when you are in"]. Only your strongest creature, hero or not,
+  walks in with you; guards watch over the others; the order to attack brings them all in. **One camp for a village, one at each gate for a city**, since cities "are meant to be huge" [user]. A camp lies along the fence or the walls, far
+  from the gates [user]: for a city, the one of the gate you came in through [idea]. Zone 1 has its camp (6.8.0).
 - **Talks follow the general rule of 6.5.0** [user]: one story at a time, then what is left of the quest, few answers.
 - **Loot**: gear earned from quests [user], for you and for the pet of a new cycle; a real bag only if it is missed.
 - **Charms: decided again here** [user, 2026-12-25: "Charms later only"]. Two worn at once, each changing a way of playing all the time, where powers are used by hand. For example [idea]: Rally also calls a wolf

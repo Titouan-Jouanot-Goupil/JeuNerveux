@@ -551,6 +551,7 @@ public class World {
     /** Timers, healing and attacks. */
     private void fight(double dt) {
         boolean[] hutHeal = hutHealingTeams();
+        Village village = mode.village();
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
             if (u.dead || !u.active) {
@@ -558,7 +559,7 @@ public class World {
             }
             u.tick(dt);
             if (u.hp < u.maxHp) {
-                heal(u, dt, u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team]);
+                heal(u, dt, u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] || village != null && village.camp.heals(u));
             }
             Unit t = u.target;
             if (u != player && t != null && !t.dead && u.atkTimer <= 0 && !u.isDown() && u.inReach(t) && hasLineOfSight(u, t)) {
@@ -569,7 +570,7 @@ public class World {
 
     /**
      * The shaman heals out of combat, wild creatures and the people of the village always (elites, mini bosses and bosses more out of combat); the army heals
-     * with Rally, tamed healers and at a camp hut.
+     * with Rally, tamed healers, at a camp hut and where it waits outside the village.
      */
     private static void heal(Unit u, double dt, boolean atHut) {
         if (u.isPlayer || u.team == Unit.TEAM_WILD || u.isVillager()) {
@@ -690,9 +691,15 @@ public class World {
 
     /** Creatures and heroes: fight enemies near the shaman, otherwise keep formation. */
     private void followerBehaviour(Unit u, double dt) {
-        Unit player = u.bot != null ? u.bot.unit : this.player;
+        Village village = u.bot != null ? null : mode.village();
+        Unit player = u.bot != null ? u.bot.unit : village != null ? village.camp.leaderOf(u) : this.player;
         if (player == null || player.dead) {
             u.stop();
+            return;
+        }
+        if (village != null && village.camp.rests(u)) {
+            u.target = null;
+            keepFormation(u, player);
             return;
         }
         u.reachMul = u.kind == Behaviors.RANGED ? bonusOf(u.team).shotReach() : 1;
@@ -722,6 +729,9 @@ public class World {
             }
         }
 
+        if (village != null && u.target != null && village.camp.leaves(u, u.target)) {
+            u.target = null;
+        }
         Unit t = u.target;
         if (t != null && !t.dead && goesBack(u, t, player)) {
             keepFormation(u, player);
@@ -752,6 +762,11 @@ public class World {
         Army.slotOffset(u.slot, ts, tmp);
         double gx = player.x + tmp[0];
         double gy = player.y + tmp[1];
+        if (u.bot == null && mode.village() != null) {
+            double[] first = mode.village().camp.way(u, gx, gy);
+            gx = first[0];
+            gy = first[1];
+        }
         double d = u.distanceTo(gx, gy);
         if (d > ts * 0.4) {
             u.moveToward(gx, gy);

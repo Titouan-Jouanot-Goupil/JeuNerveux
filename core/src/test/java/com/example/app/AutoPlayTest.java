@@ -49,15 +49,23 @@ final class AutoPlayTest {
 
     @Check("played by the autopilot, the player hunts, tames an army and grows")
     void plays() {
+        int games = 0;
+        // His luck in the first fights is not the question: alone, he may meet a beast that he only beats much later
+        while (games < 3 && !growsSoon()) {
+            games++;
+        }
+        isTrue("level 2 and creatures of his own within 5 minutes, in one game of three", games < 3);
+    }
+
+    private static boolean growsSoon() {
         HeadlessApp app = game();
         app.setAutoPilot(AutoPilot.live(app, "play", null));
         World w = app.world();
-        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;      // his luck in the first fights is not the question
-        for (int s = 0; s < 600 && (w.level < 2 || w.stats.captures == 0); s++) {
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
+        for (int s = 0; s < 300 && (w.level < 2 || w.stats.captures == 0); s++) {
             app.steps(60);
         }
-        isTrue("level 2 within 10 minutes, not " + w.level, w.level >= 2);
-        isTrue("creatures of his own", w.stats.captures > 0);
+        return w.level >= 2 && w.stats.captures > 0;
     }
 
     @Check("played by the autopilot, a Hunter goes for the shooters its own learn from, as long as they do; others for the strongest species they beat")

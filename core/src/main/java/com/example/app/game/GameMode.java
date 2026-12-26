@@ -102,6 +102,11 @@ public abstract class GameMode {
         return false;
     }
 
+    /** The village the player's army keeps out of, or null. */
+    Village village() {
+        return null;
+    }
+
     /** Where who walks from there to that place goes first, in pixels, when a fence is between the two; null: straight on. */
     double[] throughGate(double x, double y, double toX, double toY) {
         return null;

@@ -13,7 +13,7 @@ import java.util.Map;
 /**
  * The village around the island's first camp hut (Adventure): its people, who stand where they are drawn, and what is built there. Roaming
  * packs come up to its {@link Fence}, and some try a gate ({@link Prowlers}): guards ({@link Watch}) fight what gets in. All of them can be brought down
- * ({@link Resident}). Gravel roads lead from door to door ({@link GravelRoads}). Placed from where the island starts, on open ground, so that it stands on any island.
+ * ({@link Resident}). The army waits outside ({@link ArmyCamp}). Gravel roads lead from door to door ({@link GravelRoads}). Placed from where the island starts, on open ground, so that it stands on any island.
  */
 public final class Village {
 
@@ -69,6 +69,7 @@ public final class Village {
     public final List<Villager> people = new ArrayList<>();
     public final List<Place> places = new ArrayList<>();
     final Fence fence;
+    public final ArmyCamp camp;
     final Watch watch;
     private final Prowlers prowlers;
     private final Map<AnimalType, Pet> animals = new HashMap<>();
@@ -96,11 +97,14 @@ public final class Village {
         int[] box = around(startCol, startRow);
         fence = new Fence(mode.w.host.tileM, mode.w.ts, box, startCol, startRow);
         mode.w.host.tileM.setFence(fence.posts);
-        GravelRoads roads = new GravelRoads(mode.w.host.tileM, mode.w.ts, box, new int[]{startCol, startRow}, places, fence.gates);
+        camp = new ArmyCamp(mode.w, fence);
+        GravelRoads roads = new GravelRoads(mode.w.host.tileM, mode.w.ts, camp.with(box), new int[]{startCol, startRow}, places, fence.gates, camp.fire);
         mode.w.host.tileM.setRoads(roads.plot);
         people.addAll(guards());
-        watch = new Watch(mode.w, fence, roads, people);
-        prowlers = new Prowlers(mode.w, fence, roads.stops, (box[0] + box[2] + 1) / 2.0 * mode.w.ts, (box[1] + box[3] + 1) / 2.0 * mode.w.ts);
+        people.addAll(camp.guards);
+        watch = new Watch(mode.w, fence, camp, roads, people);
+        prowlers = new Prowlers(mode.w, fence, camp, roads.stops, (box[0] + box[2] + 1) / 2.0 * mode.w.ts, (box[1] + box[3] + 1) / 2.0 * mode.w.ts);
+        camp.gather();
     }
 
     /** The tiles of the village, from the first column and row to the last ones, its fence on the edge. */
@@ -133,9 +137,9 @@ public final class Village {
         return new Guard(g.x() + (g.inX() * 1.2 + g.inY() * aside) * mode.w.ts, g.y() + (g.inY() * 1.2 + g.inX() * aside) * mode.w.ts, mode.w.ts);
     }
 
-    /** Inside the fence, or right before it. */
+    /** Inside the fence, or right before it, or in the army's camp. */
     boolean isIn(double x, double y) {
-        return fence.isIn(x, y, 1);
+        return fence.isIn(x, y, 1) || camp.isIn(x, y, 0);
     }
 
     /** Where who walks from there to that place goes first, for the fence between the two; null: straight on. */
@@ -312,12 +316,14 @@ public final class Village {
 
     void update(double dt) {
         settle();
+        camp.update(attacked);
         watch.update(dt);
         prowlers.update(dt);
         if (trial != null && trial.isOver(dt)) {
             Trial done = trial;
             trial = null;
             done.giveBack();
+            camp.gather();
             mode.onTrialOver(done);
         }
     }

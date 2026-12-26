@@ -2,9 +2,11 @@ package com.example.app.game;
 
 import com.example.app.tile.Plot;
 
+import java.util.List;
+
 /**
  * A guard of the village, with a sword and a shield. It stands at its gate; when the other one of that gate is there, it goes along the roads
- * to a door, looks around and comes back. It runs at whom the {@link Watch} shows it, and strikes from up close.
+ * to a door, looks around and comes back. Those of the army's camp walk about there. It runs at whom the {@link Watch} shows it, and strikes from up close.
  */
 final class Guard extends Village.Villager {
 
@@ -21,6 +23,8 @@ final class Guard extends Village.Villager {
     private final NearPath ways = new NearPath();
     /** The other one of its gate. */
     Guard other;
+    /** Where its rounds lead, over open ground; null: to the doors of the village, along the roads. */
+    List<double[]> rounds;
     /** Whom it runs at, or null. */
     Unit foe;
     /** Where it goes, and the next point on its way there; null: it stands. */
@@ -82,11 +86,12 @@ final class Guard extends Village.Villager {
         if (rest > 0) {
             return;
         }
+        List<double[]> stops = rounds != null ? rounds : roads.stops;
         if (!isAtPost(1, w.ts)) {
             goal = new double[]{postX, postY};
-        } else if (!roads.stops.isEmpty() && (!other.isUp() || other.goal == null && other.isAtPost(1, w.ts))) {
-            goal = roads.stops.get((int) (Math.random() * roads.stops.size()));
-            onRound = true;
+        } else if (!stops.isEmpty() && (!other.isUp() || other.goal == null && other.isAtPost(1, w.ts))) {
+            goal = stops.get((int) (Math.random() * stops.size()));
+            onRound = rounds == null;
         }
     }
 

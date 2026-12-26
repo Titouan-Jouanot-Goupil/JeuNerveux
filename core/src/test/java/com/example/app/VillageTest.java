@@ -94,7 +94,7 @@ final class VillageTest {
         double x = (mode.info().startCol + 0.5) * w.ts, y = (mode.info().startRow + 0.8) * w.ts;
         for (Village.Villager v : mode.village().people) {
             isTrue(v.who() + " on open ground", !w.isBlocked(v.x(), v.y(), w.player));
-            isTrue(v.who() + " near", Math.hypot(v.x() - x, v.y() - y) < (v.who() == Person.GUARD ? 13 : 11) * w.ts);
+            isTrue(v.who() + " near", v.who() == Person.GUARD ? mode.inVillage(v.x(), v.y()) : Math.hypot(v.x() - x, v.y() - y) < 11 * w.ts);
         }
         mode.village().places.forEach(p -> isTrue(p.what() + " near", Math.hypot(p.x() - x, p.y() - y) < 11 * w.ts));
     }
@@ -162,11 +162,13 @@ final class VillageTest {
         return reached(30, true).stream().filter(at -> app.tileM.isSolidTile(at % 10_000, at / 10_000)).collect(Collectors.toSet());
     }
 
-    /** A tile of the fence with open ground west and east of it, and none of its posts there. */
+    /** A tile of the fence with open ground west and east of it, none of its posts there nor the army's camp. */
     private int[] post() {
         for (int at : reached(30, true)) {
             int c = at % 10_000, r = at / 10_000;
-            if (app.tileM.isSolidTile(c, r) && !app.tileM.isSolidTile(c - 1, r) && !app.tileM.isSolidTile(c + 1, r) && app.tileM.isSolidTile(c, r - 1) && app.tileM.isSolidTile(c, r + 1)) {
+            if (app.tileM.isSolidTile(c, r) && !app.tileM.isSolidTile(c - 1, r) && !app.tileM.isSolidTile(c + 1, r) && app.tileM.isSolidTile(c, r - 1) && app.tileM.isSolidTile(c, r + 1)
+                    && mode.inVillage((c - 3.5) * w.ts, (r + 0.5) * w.ts) != mode.inVillage((c + 4.5) * w.ts, (r + 0.5) * w.ts)
+                    && IntStream.rangeClosed(-4, 4).noneMatch(i -> i != 0 && app.tileM.isSolidTile(c + i, r))) {
                 return new int[]{c, r};
             }
         }
@@ -273,7 +275,7 @@ final class VillageTest {
         isTrue("ten", !standsUpTo(one, 10, 60));
     }
 
-    @Check("the guards walk the roads of the village and come back to their gate, where one of the two always stays")
+    @Check("the guards walk the roads of the village and come back to their gate, those of the army's camp walk about there, and one of the two always stays")
     void guardsWalk() {
         keepAway();
         List<Village.Villager> guards = guards();
@@ -290,7 +292,8 @@ final class VillageTest {
                 double away = Math.hypot(guards.get(i).x() - posts.get(i)[0], guards.get(i).y() - posts.get(i)[1]) / w.ts;
                 farthest[i] = Math.max(farthest[i], away);
                 back[i] += away < 1 && farthest[i] > 3 ? 1 : 0;
-                isTrue("on a road, or beside its gate", away < 4.5 || away(roads, guards.get(i).x(), guards.get(i).y()) < 1.4);
+                boolean ofCamp = mode.village().camp.isIn(posts.get(i)[0], posts.get(i)[1], 0);
+                isTrue("on a road, or beside its gate", ofCamp ? mode.village().camp.isIn(guards.get(i).x(), guards.get(i).y(), 0.5) : away < 4.5 || away(roads, guards.get(i).x(), guards.get(i).y()) < 1.4);
                 isTrue("open ground", !w.isBlocked(guards.get(i).x(), guards.get(i).y(), w.player));
                 int other = i ^ 1;
                 isTrue("one stays", away < 1.1 || Math.hypot(guards.get(other).x() - posts.get(other)[0], guards.get(other).y() - posts.get(other)[1]) < 1.1 * w.ts);
@@ -384,7 +387,7 @@ final class VillageTest {
         WildPack far = null;
         for (int turn = 0; turn < 64 && far == null; turn++) {
             double toX = x + Math.cos(turn * 0.1) * 20 * w.ts, toY = y + Math.sin(turn * 0.1) * 20 * w.ts;
-            if (!w.isBlocked(toX, toY, w.player) && w.clearLine(toX, toY, x + Math.cos(turn * 0.1) * 13 * w.ts, y + Math.sin(turn * 0.1) * 13 * w.ts)) {
+            if (!w.isBlocked(toX, toY, w.player) && !mode.village().camp.isIn(toX, toY, 6) && w.clearLine(toX, toY, x + Math.cos(turn * 0.1) * 13 * w.ts, y + Math.sin(turn * 0.1) * 13 * w.ts)) {
                 far = w.spawnPack(AnimalType.byId("mouse"), toX, toY, 1, 0);
             }
         }
@@ -475,11 +478,11 @@ final class VillageTest {
         app.steps(30);
         double hp = w.player.hp;
         app.steps(60 * 25);
-        isTrue("at most twenty seconds longer", w.player.hp >= hp - 20 * AnimalType.strongestOf(0).dmg * 4);
+        isTrue("at most twenty seconds longer", w.player.hp >= hp - 20 * AnimalType.strongestOf(0).dmg * guards().size());
         standBy(Person.ELDER);
         isTrue("forgotten", mode.village().near(w.player) != null);
         app.press(Keys.VK_K);
-        w.player.setPosition(w.player.x + 40 * w.ts, w.player.y);
+        w.player.setPosition(w.player.x + 50 * w.ts, w.player.y);
         app.steps(2);
         isTrue("far away the order is forgotten", !mode.village().isAttacked());
     }
@@ -757,7 +760,7 @@ final class VillageTest {
         isTrue("left", mode.trial() == null && !save.remembered.contains("won_warrior"));
     }
 
-    @Check("whoever else strikes during a fight of the Trainer's ends it: the shaman meets them with its own army, and may fall")
+    @Check("whoever else strikes during a fight of the Trainer's ends it: the shaman has its own army again, and may fall")
     void disturbed() {
         List<Unit> own = ownArmy();
         begin(ShamanClass.WARRIOR);

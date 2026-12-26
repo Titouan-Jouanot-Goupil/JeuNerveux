@@ -128,6 +128,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M247 | v6.7.1 | `gradlew gameExe`: the game as a Windows program with its own Java | Done |
 | M248 | v6.7.2 | An icon for the .exe and the window; `gameExe` zips the game to give away | Done |
 | M249 | v6.7.3 | `gradlew gameInstaller`: the game as an installer for Windows, one file | Done |
+| M250 | v6.8.0 | The army rests at a guarded camp outside the village; the strongest creature walks in with its shaman | Done |
+
+## M250 — v6.8.0: the army rests outside the village
+
+The user: "Phone version is good, you can merge with rpg then add one thing for the rpg for now : your army should not go in the village / city, your army rests at a little army camp outside the village / city when you are in. Ask me about this to check
+you understood." `phone` was merged into `rpg` first (nothing to settle: `rpg` had nothing of its own). Their answers: "the strongest creature among your heroes and your army [...] is the creature that follows you in the city/ village"; "One camp for villages
+and one per gate for cities (they are meant to be huge)"; "The army rests, there are guards to defend them"; on the order to attack (K) the army comes in. After a first camp beside the east gate: "Move the camp around the borders of the village but far from
+the gates, the camp should be near the walls".
+
+- `ArmyCamp`: while the shaman is inside the fence his army waits around a fire, all but the strongest creature, healed as at a camp hut. It fights nobody while one of the camp's two guards stands. Out of a gate it joins him, round the fence.
+  Numbers in MECHANICS.md, "The army's camp". Three tents and a banner are drawn for it, and a gravel road leads there.
+- The camp takes the open ground along the fence that is the farthest from the gates. Beside the east gate its guards killed three times as many wild ones, and a pack was on the screen of a shaman at a gate 3% of the time instead of 12%;
+  in the north-east corner, with packs led to the fence twice as often as in 6.7, 9%.
+- Three talks say where the army is now. Quests that ask for creatures "with you" count those at the camp.
+- The test of the autopilot asked for a level within ten minutes of one game; its shaman, who cannot fall in a test, sometimes stands for ever before a beast it cannot beat (2 games of 84 before this version, 1 of 84 now). It now asks for one game of three.
+
+**Checks:** 7 new rule tests (`CampTest`), each seen failing with its rule taken out (15 planted faults); the whole suite. Walks between both gates with 2, 12 and 20 creatures: nobody but the companion in the village, the companion never more than 5 tiles away.
+The weakest army left at the camp, 30 times 15 minutes: one Mouse lost. Some wild one within 7 tiles of the fence 48% of the time (55% in 6.7). F12's bot reaches level 2 as fast as before. The real game in a hidden window: pictures of the camp by day and night, with 13 and 30
+creatures, from both sides of the fence.
+**Not tested:** playing it by hand; a real phone; other maps than the island.
 
 ## M249 — v6.7.3: an installer
 

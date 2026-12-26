@@ -12,12 +12,14 @@ import java.util.stream.IntStream;
 
 /**
  * The gravel roads of the village: a street from the camp hut out of each gate, and a narrower road from it to the door of each house and to
- * whatever else is built there. They go round the houses, on open ground, and share their way where they can.
+ * whatever else is built there, also to the army's camp outside. They go round the houses, on open ground, and share their way where they can.
  */
 final class GravelRoads {
 
     /** How far the street goes on outside a gate (tiles). */
     private static final int OUT = 4;
+    /** How far the gravel goes around the fire of the army's camp (tiles). */
+    private static final double ROUND_FIRE = 2.4;
     /** What a step costs where there is a road already and where there is none, and what a turn does. */
     private static final int ON_ROAD = 1, NEW = 3, TURN = 2;
     private static final int[] DX = {1, 0, -1, 0}, DY = {0, 1, 0, -1};
@@ -29,7 +31,7 @@ final class GravelRoads {
     final Plot plot;
 
     /** Inside these tiles (the first column and row, the last ones), its fence already around it. */
-    GravelRoads(TileManager map, int ts, int[] box, int[] start, List<Village.Place> places, List<Fence.Gate> gates) {
+    GravelRoads(TileManager map, int ts, int[] box, int[] start, List<Village.Place> places, List<Fence.Gate> gates, Unit fire) {
         this.ts = ts;
         col = box[0] - OUT - 1;
         row = box[1] - OUT - 1;
@@ -56,6 +58,11 @@ final class GravelRoads {
                 road(door, from, 1);
                 stops.add(new double[]{(col + door % wide + 0.5) * ts, (row + door / wide + 0.8) * ts});
             }
+        }
+        int camp = at(tile(fire.x), tile(fire.y));
+        road(camp, from, 1);
+        for (int i = 0; i < gravel.length; i++) {
+            gravel[i] |= open[i] && Math.hypot(i % wide - camp % wide, (i / wide - camp / wide) * 1.3) < ROUND_FIRE;
         }
         plot = new Plot(col, row, wide, gravel);
     }

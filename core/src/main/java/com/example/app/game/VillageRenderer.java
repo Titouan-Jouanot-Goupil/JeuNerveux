@@ -10,6 +10,8 @@ import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 
+import java.util.List;
+
 /** Drawing of {@link Village}: what is built there on the ground, its people among the creatures, their names over all. */
 final class VillageRenderer {
 
@@ -26,7 +28,23 @@ final class VillageRenderer {
     }
 
     static void drawGround(Village self, World w, Gfx g2, int camX, int camY) {
-        for (Village.Place p : self.places) {
+        drawPlaces(self.places, w, g2, camX, camY);
+        drawPlaces(self.camp.places, w, g2, camX, camY);
+        Unit fire = self.camp.fire;
+        if (w.isOnScreen(fire.x, fire.y, w.ts)) {
+            AdventureModeRenderer.drawFire(g2, (int) fire.x - camX, (int) fire.y - camY, w.time);
+        }
+        for (Village.Pet pet : self.pets()) {
+            if (!pet.isUp()) {
+                continue;
+            }
+            double at = w.time + pet.x();
+            drawPet(w, g2, pet.type, pet.x() - camX, pet.y() - camY, (int) (at / TURN) % 2 == 0, Motion.State.IDLE);
+        }
+    }
+
+    private static void drawPlaces(List<Village.Place> places, World w, Gfx g2, int camX, int camY) {
+        for (Village.Place p : places) {
             if (w.isOnScreen(p.x(), p.y(), w.ts * 3)) {
                 Building b = p.what();
                 int x = (int) p.x() - camX, y = (int) p.y() - camY;
@@ -36,13 +54,6 @@ final class VillageRenderer {
                 }
                 g2.drawImage(g2.art().building(b), x - b.wide / 2, y - b.high + 4);
             }
-        }
-        for (Village.Pet pet : self.pets()) {
-            if (!pet.isUp()) {
-                continue;
-            }
-            double at = w.time + pet.x();
-            drawPet(w, g2, pet.type, pet.x() - camX, pet.y() - camY, (int) (at / TURN) % 2 == 0, Motion.State.IDLE);
         }
     }
 

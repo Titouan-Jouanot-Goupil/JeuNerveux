@@ -274,14 +274,14 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 
 ### Fence, guards and people
 
-- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Plot`). Shamans and the wild on the ground go round it, through the gates; what a shaman tamed leaps over it, and one sees, shoots and flies over it.
-- **Gravel roads** (`GravelRoads`) lead from the camp hut to each door and out of both gates, on open ground.
-- **Four guards** (`Watch`, `Guard`), two at each gate, with sword and shield. One of the two stays; the other walks along the roads to a door (1.5 tiles a second), waits there 2 to 6 s, and comes back for 7 to 17 s.
+- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Plot`). Shamans and the wild on the ground go round it, through the gates; one sees, shoots and flies over it. A rival's army leaps over it, and yours does on the order to attack; else yours stays out (below).
+- **Gravel roads** (`GravelRoads`) lead from the camp hut to each door, out of both gates and to the army's camp, on open ground.
+- **Six guards** (`Watch`, `Guard`), two at each gate and two at the army's camp, with sword and shield. One of the two stays; the other walks along the roads to a door (1.5 tiles a second), waits there 2 to 6 s, and comes back for 7 to 17 s.
   They run (3.8 tiles a second) at any wild one inside the fence or within 1.8 tiles of a gate, up to 6 tiles outside it when it attacks somebody of the village or a shaman's side inside it, and strike from up close. What they kill brings nothing to anybody,
   and they never strike the last blow on a creature a shaman fights.
-- **The wild comes near** (`Prowlers`): no pack appears inside the fence. While a shaman is within 40 tiles, every 18 to 38 s the nearest calm ordinary pack within 30 tiles of the village walks up to its fence, 1.5 to 6 tiles from it. One
-  time in four a pack that sees a gate walks in instead, where the guards meet it: about one every two minutes. Not during the Trainer's fights. Whoever chases somebody over the fence takes a gate too. Measured with a new shaman who only stands there,
-  4 times 30 minutes: some wild one within 7 tiles of the fence 67 to 76% of the time, no guard down, the shaman never hurt.
+- **The wild comes near** (`Prowlers`): no pack appears inside the fence. While a shaman is within 40 tiles, every 9 to 19 s the nearest calm ordinary pack within 30 tiles of the village walks up to its fence, 1.5 to 6 tiles from it and 3 from the army's camp. One
+  time in eight a pack that sees a gate walks in instead, where the guards meet it: about one every two minutes. Not during the Trainer's fights. Whoever chases somebody over the fence takes a gate too. Measured with a new shaman who only stands there,
+  12 times 15 minutes: some wild one within 7 tiles of the fence about half of the time (55% before the army had its camp), no guard down.
 - **Everybody can be brought down** (`Resident`), measured by the strongest ordinary species of the zone, the Mole in zone 1:
 
   | Who | Health | Blows | Brought down by |
@@ -292,6 +292,18 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 - Whoever falls is back in the morning, at 7:00. Quests wait meanwhile. After the game was closed everybody stands again.
 - **Your army leaves the village in peace** unless you order otherwise with **K**, within 12 tiles. The guards then fight your side, up to 20 s after its last blow, and nobody talks. The order ends 25 tiles away, or when you fall.
 - The wild may attack the village, and so may a rival at war with you.
+
+### The army's camp
+
+- **Your army does not go into the village** (`ArmyCamp`). While you are inside the fence it waits at its camp: a fire, three tents and a banner on 9 x 7 tiles of open ground, 2 to 3 tiles outside the fence, where that is the farthest from the gates: on
+  this island the north-east corner, 13 tiles from both.
+- **One creature walks in with you**, the strongest of your heroes and your army together (health x attack, as everywhere). What it summons stays with it, and so do the creatures the Trainer lends.
+- Who waits is healed as at a camp hut, and fights nobody while one of the camp's two guards stands. These two walk about in the camp and run at any wild one within 2 tiles of it, up to 6 when it attacks. With both down the army defends itself.
+  Measured with the weakest army, 6 Mice, 30 times 15 minutes: one or two attacks in 15 minutes, one Mouse lost in all, no guard down.
+- Out of a gate everybody joins you, round the fence, never through the village. Creatures "with you" for a quest are all of them, those at the camp too.
+- **K** calls the whole army in; when the order ends it goes back, and guards who are still angry leave it alone there.
+- A run that goes on in the village, and the end of a fight of the Trainer's, find the army at its camp at once.
+- Rivals' armies follow their shaman anywhere.
 
 ### Quests
 

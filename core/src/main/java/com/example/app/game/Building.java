@@ -1,6 +1,6 @@
 package com.example.app.game;
 
-/** What stands in the village besides the camp hut: where (tiles from the island's start, the middle of its foot), or nowhere of its own for what its {@link Fence} is made of; and how large on screen (dots). */
+/** What stands in the village besides the camp hut: where (tiles from the island's start, the middle of its foot), or nowhere of its own for what its {@link Fence} and the army's camp ({@link ArmyCamp}) are made of; and how large on screen (dots). */
 public enum Building {
     HOUSE(4.9, -4.0, 96, 86),
     COTTAGE(-2.6, 6.6, 96, 86),
@@ -13,7 +13,9 @@ public enum Building {
     POST(15, 42),
     RAIL(48, 33),
     RAIL_DOWN(12, 72),
-    GATEPOST(24, 72);
+    GATEPOST(24, 72),
+    TENT(84, 69),
+    BANNER(36, 84);
 
     final double dx, dy;
     /** It has a place of its own. */
@@ -29,7 +31,7 @@ public enum Building {
         this.high = high;
     }
 
-    /** A piece of the fence. */
+    /** A piece of the fence or of the camp. */
     Building(int wide, int high) {
         dx = dy = 0;
         stands = false;
