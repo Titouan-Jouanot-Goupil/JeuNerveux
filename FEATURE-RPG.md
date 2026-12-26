@@ -321,6 +321,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | The first village | Elder, Trainer, Smith, and a child or an animal keeper |
 | Other villages | A few zones only: "Zones 4, 6 (in the big empty area) and 9". Zone 6's is in the great western loop: "I was thinking of the The western loop too" |
 | Cities (2026-12-26) | Those three are cities: "Earlier i choosed in which zones will live the cities. The other zones will have little vilages like the one existing in zone 1. Zone 1's village will become a city later in the développement." |
+| Quests of each (2026-12-26) | "between 3 and 5 quests in a village and between 5 and 7 quests in a city" |
 | Making things from materials | Later, with the Smith |
 | Helping the stranger | A price later |
 | Fighting beside a member | Shared, as allies share today |

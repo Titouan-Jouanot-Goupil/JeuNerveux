@@ -427,7 +427,9 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   | 2, 3, 5, 7, 8, 10 | A **little village** like zone 1's: a fence, some people, a camp hut |
   | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built [user] |
 
-  This replaces "zones 1, 4, 6 and 9 only". One long story goes through them all: about 5 quests in a city, one or two in a little village [idea].
+  This replaces "zones 1, 4, 6 and 9 only". One long story goes through them all [idea].
+- **3 to 5 quests in a village, 5 to 7 in a city** [user, 2026-12-26]. So 33 to 51 new ones: 15 to 21 in the three cities, 18 to 30 in the six villages. Zone 1 has 7 in a game (6 from its people, and the stranger's offer, or his ambush on Abomination):
+  enough for the city it becomes. So many must not all be "kill ten", nor cost the player the race: both are measured, zone after zone, as the last line of this step says.
 - **Where the cities stand:** the one of zone 6 "in the big empty area", the great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much
   room [idea]. These spots were looked for with a village in mind: whether something "huge" fits is to be measured first.
 - **A village is mostly writing**, since the files of step 1 take it; the code knows one village an island and has to learn several. A city is new work: walls, more houses, a camp at each gate.
