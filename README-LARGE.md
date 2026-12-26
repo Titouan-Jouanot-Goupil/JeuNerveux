@@ -466,7 +466,7 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 All of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,
 after 23.9 to 28.1 hours, 25.1 in the middle. F12's bot, on the player's shaman, one game each: on Normal nine bosses in 16.2 hours, as fast as its rivals, 14 deaths; on Easy eight in 14.7 hours, 3 deaths.
 
-- **Every tuning is done and tested twice: with rivals alone and with rivals in a team** [the user's rule], since it changes a lot. Allies divide what a kill brings, fight at 60 to 80% of
+- **Every tuning is done and tested twice: with rivals alone and with rivals in a team** [the user's rule], since it changes a lot, and since the player can be alone, even forced to be by bad relations with the rivals. Allies divide what a kill brings, fight at 60 to 80% of
   their power, and beat together what one cannot. `BOTS=HONORABLE tools/bench/dragon.sh <name> <minutes> <seeds>` plays one rival a game, the same without `BOTS` three who ally. With `-Djn.botsMode=paper` too, for those far from the
   player. Both results are written down, never one mixed number.
 - **The table above is a team's**: in the nine games of 5.31.0 some of the three rivals were allied at least 61 to 67% of the time. No measure of today's guards with a live rival alone is written down. The last lone rival, on paper with 5.30.0's stronger guards, was

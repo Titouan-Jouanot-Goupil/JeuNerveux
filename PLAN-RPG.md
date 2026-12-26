@@ -403,6 +403,11 @@ How the class follows from it, all [idea]:
 - **No gear, no class:** a new game starts without one. The Trainer lends a first staff of each (quest 2 of step 1), so that both are tried before gold is spent.
 - A Hunter's training is kept when another staff is taken, and counts again with a bow staff.
 - Rivals buy the gear of the class that suits their personality, so their class can be seen on them.
+- **The staff and the armor worn are seen on the player** [user, 2026-12-26: "I will also want to see on the player his different staffs and armoire visually"]. Today the shaman looks the same from the first day to the dragon.
+  - Each staff has a head of its own, and its light, its shots and its strike take its colour; each armor changes the robe, the collar and the hood [idea]. The antlers, the red feathers and the painted face stay, so that one always knows oneself [idea]. Without gear: today's look [idea].
+  - By zone first (ten armors, ten staffs), then by class once each class has its own [idea]: the armor of a Warrior is heavier, the staff of a Hunter is a bow.
+  - The staff is drawn apart from the body [idea], in every movement: ten of each then make a hundred looks without a hundred sets of pictures, which a phone would have to hold.
+  - Only the look: no rule changes with it. With the ten armors and ten staffs of today it can come before the rest of this step.
 
 To settle before it is built: how much half a class gives, so that mixing is worth trying and never the best. Does each class need armor in all ten zones at once, or zones 1 and 2 first?
 
@@ -487,12 +492,15 @@ Decided by the user, in FEATURE-RPG.md "Relations with the cult":
   - The game without rivals goes away, and the stranger who is only a visitor with it. Who leaves the cult is still counted among the five, but races no more.
   - A game begun before keeps the rivals it has [idea]: nobody appears in the middle of a race.
   - **The pace changes**: today's was measured with three rivals who ally. Five take more altars, lairs and packs, and reach the dragon at another time. So the curve is measured again with the five, and what they cost a phone when all are near.
+  - **A single shaman is still measured too** [user, 2026-12-26: "You have to test tuning with only one rival too because the player can be alone and even forced to be alone if his relations with rivals are bad"]. That one rival stands for the player without allies: the dragon must be within their reach
+    as well.
 - **Easy becomes Story** [user, 2026-12-25]: "the cult waits for you and the mode is called history, not easy", then "Story". It never gets more than about one zone ahead and never attacks first [idea]: time to
   explore and to do the quests. No alliances there either.
 
 - **The rivals look like their cult** [user, 2026-12-26: "The design of the rivals will have to change to fit their cult. The design of the stranger was good for it"]: the stranger's long dark cloak, the hood over a face one hardly sees, the lamp whose light is not a fire's. Until
   now they wear the player's own robe and antlers, with a coloured ring at their feet.
-  - **Told apart by their colour** [idea]: the lamp, the clasp of the cloak and the ring, in the one each has today on the map and in the news. The name stays above them. The stranger's lamp then has the colour of the rival it is.
+  - **One colour a personality for the lamp** [user, 2026-12-26: "Yes one color per personality for the lamp"]: those the game has already for them: green for Kind, purple for Traitor, blue for Honorable, red for Vengeful, yellow for Mercenary. The clasp of the cloak, the ring, the map and the news take the
+    same one [idea]; today they use other colours, given in the order the rivals come. The name stays above them. So the stranger's lamp tells who it is, to who knows the colours.
   - Who is convinced to leave the cult puts the hood down [idea]: it is seen at once, also by the others.
   - The stranger was drawn standing only. It still needs what a shaman has: steps at a walk and at a run, the strike, the hit, the fall. The light of the lamp strikes where the staff's does [idea]. Only the look: no rule changes with it, so it can come before the rest of this step.
 
@@ -732,6 +740,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 1 | The quests' rewards, now that charms come later | A level of the staff or armor for quests 3, 4 and 6 |
 | 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
+| 2 | When are the staffs and armors seen on the player? | With step 2. Those of today, by zone, could come sooner as a version of their own |
 | 3 | Charms, still wanted? | Asked again |
 | 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
@@ -741,7 +750,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 3 | When do the huts leave the waystones? | All at once, when every zone has its village or city: until then a zone without one keeps its waystone |
 | 3 | Which hut after a fall, when several are found? | The one of the furthest zone; another can be chosen before the run |
 | 4 | When does a new game always have the five members? | With step 4. It needs nothing else of it, so it could come sooner, with the pace measured again |
-| 4 | Each tuning is tested with rivals alone and in a team [user]: what is "alone" once the five are always there? | The five in the game without any alliance between them, against the five who ally |
+| 4 | How does one see a rival's class (step 2) under the cloak? | By the staff: the lamp hangs from it, and its head is that of the class and of the zone |
 | 4 | Do the rivals wear the cloak from the first day? | Yes, before one knows what it means; the word "cult" comes with the stranger, as today |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
