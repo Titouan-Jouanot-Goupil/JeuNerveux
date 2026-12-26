@@ -190,7 +190,7 @@ installer and agreed to the download of WiX ("Yes, download it").
 
 **Checks:** the installer opened without installing it: its two shortcuts, its folder, no administrator asked, 354 files, the same as those of `build/exe`. The game unpacked from it, started in a hidden window with nothing but Windows' own folders in reach, played,
 saved and closed by itself.
-**Not tested:** a real installation, its windows, a removal, an update over an older version; a PC without Java.
+**Not tested:** a real installation, its windows, a removal, an update over an older version; a PC without Java. Since then the user: "Windows works on a pc without java" (2026-12-26).
 
 ## M248 — v6.7.2: an icon, and a zip to give away
 

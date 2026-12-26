@@ -44,12 +44,13 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   window an icon (the shaman's head) and zips it at the root to give away. The game itself is that of 6.7.0; no new app was made. The user thinks of sharing the final game this way; told to them:
   try it on another computer first, Windows warns since it is not signed, the licence is MIT.
 - **6.7.3, on `phone`**: `gradlew gameInstaller` makes an installer. On a PC without Java the user had opened the .exe inside the zip, which cannot work. WiX 3.14.1 is unpacked in `WiX\3.14.1` in the user's home
-  (they agreed to the download). **To ask:** does the installer, and the game after it, run on that PC?
+  (they agreed to the download). **Settled:** "Windows works on a pc without java" (the user, 2026-12-26).
 - **6.8.0, on `rpg` and `phone`**: the user found the phone version good and had `phone` merged into `rpg` (2026-12-26): both branches are the same from here. New: the army rests at a guarded camp outside the village while its shaman is inside,
-  along the fence and far from the gates; only the strongest creature of heroes and army walks in with him. The same rule holds for the villages and cities to come (PLAN-RPG.md, step 3: one camp per gate for a city). Not pushed: **ask**.
+  along the fence and far from the gates; only the strongest creature of heroes and army walks in with him. The same rule holds for the villages and cities to come (PLAN-RPG.md, step 3: one camp per gate for a city).
 - **6.8.1, on `rpg` and `phone`**: straight paths wave less, and the army finds its way to its shaman on foot, along one path for all, instead of standing behind a rock and jumping to him (MECHANICS.md, "How the army follows"). The user
   thought of keeping the jump for weak phones; it costs nothing that could be measured on the computer, so it is gone everywhere. **To ask:** does it run well on their phone with a full army?
   6.8.2: whom the bosses of the army call outside no longer walks into the village with him.
+- **Pushed on 2026-12-26**, on the user's word ("Push both"): `rpg` and `phone`, both at 6.8.2. GitHub's checks passed.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
@@ -188,9 +189,10 @@ If a phone cannot keep up, ask: an optimisation never changes the game.
 ## iPhone (step 4) and web
 
 - iPhone: needs a Mac with Xcode and a paid Apple account (the user's). libGDX runs Java there through MobiVM, whose support of Java 21
-  classes (records, pattern matching) is uncertain: **test the core's real classes first**, before any other work.
+  classes (records, pattern matching) is uncertain: **test the core's real classes first**, before any other work. Its list of changes (version 3) speaks of Java 10 and 11.
 - Web: only if the user wants it. No `java.nio.file` and no background threads there.
 - Linux and macOS: the jar holds their libraries but was never tried there. The user declined a Docker test: ask before any download.
+  GitHub lends Linux and Mac machines to public repositories for free: a check could start the game there at each push. Proposed on 2026-12-26, not answered.
 
 ## How to check a change
 
