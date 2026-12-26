@@ -53,7 +53,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **Cities and villages, decided by the user on 2026-12-26**: cities in zones 4, 6 and 9, a little village like zone 1's in every other zone; zone 1's village becomes a city later. 3 to 5 quests in a village, 5 to 7 in a city; the rivals do them too, and a few are only for the first shaman. Zone 1's city will stand in the middle of the zone; one starts in the shaman's old house, at today's start, and comes back after a fall to the hut of a village or city already found, no longer to a waystone (PLAN-RPG.md, step 3). Nothing of it is built.
 - **Zone 1 also holds the tutorials and the first lines of the story** [user, 2026-12-26], at the start of a new game: written into PLAN-RPG.md, step 3, not built. When to build it is asked there ("To settle").
 - **The rivals will look like their cult** [user, 2026-12-26]: the stranger's cloak, hood and lamp, one colour a personality for the lamp, instead of the player's own look. Written into PLAN-RPG.md, step 4, not built.
-- **The staff and the armor worn will be seen on the player** [user, 2026-12-26]: PLAN-RPG.md, step 2, not built. The user was sent a sketch of the ten of each.
+- **The staff and the armor worn will be seen on the player** [user, 2026-12-26]: PLAN-RPG.md, step 2, "for later" [user]. The designs of both are kept in [docs/looks](docs/looks/README.md).
 - **The cult is always in the game, all five members** [user, 2026-12-26]: a new game will no longer ask which rivals. Written into PLAN-RPG.md, step 4, not built; today 0 to 5 are chosen, three by default. The pace has to be measured again with five, and with a single rival still, who stands for a player without allies [user].
 - **6.8.3**, the game unchanged: each tuning is tested with rivals alone and in a team [user]. `dragon.sh` can now play a rival alone. The 5.31.0 curve is a team's: a lone rival is to be measured before the next tuning.
 - **6.8.4**: Brannoc no longer says that the Hive Mother keeps a side gate: she has a lair, the Old Grey Badger keeps the gate.
@@ -61,7 +61,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **6.8.6**: on the phone the shaman walks at any angle, where the stick leans, no longer eight ways; the keys of a computer keep their eight. Waits for the
   user's word on their own phone.
 - **6.8.7 and 6.8.8**: slanted paths wave the same on every side, and as much as the horizontal ones (two pictures the user sent from their phone: first too wavy on one side, then too straight).
-- **Pushed on 2026-12-26**, on the user's word ("Push them"): `rpg` and `phone`, both at 6.8.8.
+- **Pushed on 2026-12-26**, on the user's word ("Push them"): `rpg` and `phone`, both at 6.8.8; then the plan's additions of that day, documents only ("You can push").
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":

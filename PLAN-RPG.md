@@ -407,7 +407,7 @@ How the class follows from it, all [idea]:
   - Each staff has a head of its own, and its light, its shots and its strike take its colour; each armor changes the robe, the collar and the hood [idea]. The antlers, the red feathers and the painted face stay, so that one always knows oneself [idea]. Without gear: today's look [idea].
   - By zone first (ten armors, ten staffs), then by class once each class has its own [idea]: the armor of a Warrior is heavier, the staff of a Hunter is a bow.
   - The staff is drawn apart from the body [idea], in every movement: ten of each then make a hundred looks without a hundred sets of pictures, which a phone would have to hold.
-  - Only the look: no rule changes with it. With the ten armors and ten staffs of today it can come before the rest of this step.
+  - **Later, with this step** [user, 2026-12-26: "The visual is for later, keep the designs"]. The designs, with their colours and how they are drawn, are kept in [docs/looks](docs/looks/README.md).
 
 To settle before it is built: how much half a class gives, so that mixing is worth trying and never the best. Does each class need armor in all ten zones at once, or zones 1 and 2 first?
 
@@ -502,7 +502,7 @@ Decided by the user, in FEATURE-RPG.md "Relations with the cult":
   - **One colour a personality for the lamp** [user, 2026-12-26: "Yes one color per personality for the lamp"]: those the game has already for them: green for Kind, purple for Traitor, blue for Honorable, red for Vengeful, yellow for Mercenary. The clasp of the cloak, the ring, the map and the news take the
     same one [idea]; today they use other colours, given in the order the rivals come. The name stays above them. So the stranger's lamp tells who it is, to who knows the colours.
   - Who is convinced to leave the cult puts the hood down [idea]: it is seen at once, also by the others.
-  - The stranger was drawn standing only. It still needs what a shaman has: steps at a walk and at a run, the strike, the hit, the fall. The light of the lamp strikes where the staff's does [idea]. Only the look: no rule changes with it, so it can come before the rest of this step.
+  - The stranger was drawn standing only. It still needs what a shaman has: steps at a walk and at a run, the strike, the hit, the fall. The light of the lamp strikes where the staff's does [idea]. Only the look: no rule changes with it. The design is kept in [docs/looks](docs/looks/README.md).
 
 To build with it: where the cult stands, always shown ("The cult has reached zone 7"); ways to slow it (beat members, steal keys, set them against each
 other); for each personality, the better world it hopes for (see "The name, and the two cults").
@@ -740,7 +740,6 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 1 | The quests' rewards, now that charms come later | A level of the staff or armor for quests 3, 4 and 6 |
 | 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
-| 2 | When are the staffs and armors seen on the player? | With step 2. Those of today, by zone, could come sooner as a version of their own |
 | 3 | Charms, still wanted? | Asked again |
 | 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
