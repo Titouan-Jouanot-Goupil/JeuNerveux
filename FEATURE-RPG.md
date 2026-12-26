@@ -327,6 +327,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Huts (2026-12-26) | "The shaman's hut is at the city and at the villages of each zones. We respawn at our hut if we discovered it, the first spawn (when we start a new game or cycle) is at the actual place we spawn." |
 | The old house (2026-12-26) | "The shaman spawn for the first time in its old house where the actual spawn is (the shaman likes to live far from the population)" |
 | Zone 1 at the start (2026-12-26) | "zone 1 will be used too at the start for tutoriels and the first lines of the history to understand the world" |
+| The rivals' look (2026-12-26) | "The design of the rivals will have to change to fit their cult. The design of the stranger was good for it." |
 | Making things from materials | Later, with the Smith |
 | Helping the stranger | A price later |
 | Fighting beside a member | Shared, as allies share today |

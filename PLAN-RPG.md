@@ -486,6 +486,12 @@ Decided by the user, in FEATURE-RPG.md "Relations with the cult":
 - **Easy becomes Story** [user, 2026-12-25]: "the cult waits for you and the mode is called history, not easy", then "Story". It never gets more than about one zone ahead and never attacks first [idea]: time to
   explore and to do the quests. No alliances there either.
 
+- **The rivals look like their cult** [user, 2026-12-26: "The design of the rivals will have to change to fit their cult. The design of the stranger was good for it"]: the stranger's long dark cloak, the hood over a face one hardly sees, the lamp whose light is not a fire's. Until
+  now they wear the player's own robe and antlers, with a coloured ring at their feet.
+  - **Told apart by their colour** [idea]: the lamp, the clasp of the cloak and the ring, in the one each has today on the map and in the news. The name stays above them. The stranger's lamp then has the colour of the rival it is.
+  - Who is convinced to leave the cult puts the hood down [idea]: it is seen at once, also by the others.
+  - The stranger was drawn standing only. It still needs what a shaman has: steps at a walk and at a run, the strike, the hit, the fall. The light of the lamp strikes where the staff's does [idea]. Only the look: no rule changes with it, so it can come before the rest of this step.
+
 To build with it: where the cult stands, always shown ("The cult has reached zone 7"); ways to slow it (beat members, steal keys, set them against each
 other); for each personality, the better world it hopes for (see "The name, and the two cults").
 
@@ -730,6 +736,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 3 | Are the tutorials shown again in another new game? | No: once learnt on this computer or phone, only from the menu |
 | 3 | When do the huts leave the waystones? | All at once, when every zone has its village or city: until then a zone without one keeps its waystone |
 | 3 | Which hut after a fall, when several are found? | The one of the furthest zone; another can be chosen before the run |
+| 4 | Do the rivals wear the cloak from the first day? | Yes, before one knows what it means; the word "cult" comes with the stranger, as today |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 
