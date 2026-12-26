@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.7.0, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.7.1, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -40,6 +40,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   here: ask whether they are gone. If the app still closes, the error's page or the title says why: ask for a picture of it.
 - **6.7.0, on `phone`**: gravel roads between the houses, guards with swords who walk their rounds and are weaker (six Moles bring one down), packs that come up to the fence and now and then try a gate. The user's own `ui.properties` is now the
   game's: leaderboard anywhere, no army columns in the bestiary, health and attack on the heroes' cards. Before, those three edits were only on their computer, never in a build. To ask after they played: are the guards too weak, are the visits too many?
+- **6.7.1, on `phone`**: `gradlew gameExe` makes the game an .exe with its own Java (`build/exe/TheDarkCultsHope`). The game itself is that of 6.7.0; no new app was made.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
@@ -157,7 +158,7 @@ be tuned: change it before the next tune they ask for.
 1. **libGDX**, one code for Windows, Linux, macOS, Android and iPhone. No other engine.
 2. **Font:** Press Start 2P, a pixel font ("Keep the pixel font"). **Sprites:** an atlas baked at build time.
 3. **The built game has no Swing**; building it with AWT is fine. The jar is not kept in git ("Jar outside git").
-4. **For players:** "Only a jar for now": no installers.
+4. **For players:** the jar, and since 6.7.1 a Windows folder with an .exe and its own Java (`gradlew gameExe`); no installer.
 5. **Speed:** never slower than the Swing game was (about 1 500 frames a second now against 550).
 6. **Abomination shows no mercy:** no truce after a start ("Abomination is an Abomination to play so dont add the truce"). Rivals may kill the player again and
    again, at the waystone too: F12's bot died 3,400 times in a row in one game, and 62 times in 6.5 hours in zone 10. That is not a bug.

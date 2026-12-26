@@ -125,6 +125,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M244 | v6.6.0 | Port step 3: the game on an Android phone, played with the fingers | Done |
 | M245 | v6.6.1 | The phone app no longer closes by itself, no lines between tiles, a talk goes on with a tap | Done |
 | M246 | v6.7.0 | The village lives: gravel roads, guards with swords on their rounds, the wild at its gates; the user's own screen rules in the game | Done |
+| M247 | v6.7.1 | `gradlew gameExe`: the game as a Windows program with its own Java | Done |
+
+## M247 — v6.7.1: the game as an .exe
+
+The user: "which command to generate a .exe for this pc ?", then "add it and commit".
+
+- `gradlew gameExe` packs the game's jar with a Java runtime into `build/exe/TheDarkCultsHope` (jpackage, about 175 MB, nothing downloaded). It finds a full JDK 21 by itself, since
+  IntelliJ's own Java, which runs the build here, has no jpackage; without one it says what to install.
+- The game does not change.
+
+**Checks:** built from IntelliJ's Java in 8 seconds, a second build replaces the first. A copy of the .exe, started without `JAVA_HOME`, in a hidden window and with saves of its own, played 8 seconds of an Adventure, saved and closed by itself. With no
+full JDK in reach, the build stops with its message.
+**Not tested:** another computer, one without any Java; Linux and macOS; the .exe in a visible window.
 
 ## M246 — v6.7.0: gravel roads, guards on their rounds, the wild at the gates, the same screens on the phone
 

@@ -79,6 +79,39 @@ tasks.register('gameJar', Jar) {
     }
 }
 
+// The game as a program with its own Java, for the computer it is built on: build/exe/TheDarkCultsHope at the root, on Windows with
+// TheDarkCultsHope.exe in it. gradlew gameExe. It needs jpackage, which IntelliJ's own Java lacks: any full JDK 21 will do.
+def packer = {
+    def program = System.getProperty('os.name').startsWith('Windows') ? 'jpackage.exe' : 'jpackage'
+    def homes = [System.getProperty('java.home'), System.getenv('JAVA_HOME')].findAll { it }.collect { file(it) }
+    homes += (new File(System.getProperty('user.home'), '.jdks').listFiles() ?: []).toList().sort()       // where IntelliJ puts the ones it downloads
+    // The game is played and tested with Java 21, and the program takes along the Java that packs it
+    def home = homes.find { new File(it, "bin/$program").exists() && new File(it, 'release').text.contains('JAVA_VERSION="21') }
+    if (home == null) {
+        throw new GradleException("No full JDK 21 found (one with bin/$program): install one, Temurin for example, and set JAVA_HOME to it")
+    }
+    return new File(home, "bin/$program")
+}
+tasks.register('gameExe', Exec) {
+    description = 'Builds the game as a program with its own Java, in build/exe at the root (on Windows an .exe).'
+    group = 'build'
+    dependsOn 'gameJar'
+    def jar = tasks.named('gameJar').flatMap { it.archiveFile }
+    def input = layout.buildDirectory.dir('exe-in').get().asFile, output = rootProject.layout.buildDirectory.dir('exe').get().asFile
+    doFirst {
+        delete input, output       // jpackage writes over nothing, and takes along all it finds beside the jar
+        copy {
+            from jar
+            into input
+        }
+        commandLine packer(), '--type', 'app-image', '--name', 'TheDarkCultsHope', '--app-version', rootProject.version, '--input', input,
+                '--main-jar', jar.get().asFile.name, '--dest', output
+    }
+    doLast {
+        logger.lifecycle("The game: ${new File(output, 'TheDarkCultsHope')}: keep the whole folder together")
+    }
+}
+
 // Forward -Djn.* options to the game: gradlew run -Djn.seed=1
 run {
     // In the project folder, not desktop-gdx (5.4.19): the Tune tab's Save, the debug panel's tools (BalanceSim writes
