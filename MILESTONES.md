@@ -131,6 +131,18 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M250 | v6.8.0 | The army rests at a guarded camp outside the village; the strongest creature walks in with its shaman | Done |
 | M251 | v6.8.1 | Straight paths wave less; the army finds its way back to its shaman on foot, along one path for all | Done |
 | M252 | v6.8.2 | Whom the bosses of the army call no longer follows the shaman into the village | Done |
+| M253 | v6.8.3 | A tuning is tested with rivals alone and in a team | Done |
+
+## M253 — v6.8.3: rivals alone, and in a team
+
+The user: "to fine tune and test your fine tuning you should test with rivals alone and with rivals in team because it changes a lot".
+
+- The rule is in AGENTS.md, which every AI reads first, and in README-LARGE.md ("Balance"), MECHANICS.md and FEATURE-DIFFICULTY.md.
+- `tools/bench/dragon.sh` always played the same three rivals. `BOTS=HONORABLE` before it plays one alone; it waits for as many as play, and its logs have a name of their own. Without `BOTS` it does what it did.
+- Found on the way: 5.31.0's curve comes from teams. Some of the three were allied at least 61 to 67% of the time in its nine games (203 to 267 alliances each), counted in the logs; an alliance that goes on in silence is not seen, so it is more.
+
+Checked: two seeds each way at once, one minute: one rival and no alliance, three rivals and 12 alliances in the first hour of the game; no error. The rules and the game are untouched.
+**Not tested:** a whole game to the dragon with a rival alone, so whether today's curve holds for it is not known.
 
 ## M252 — v6.8.2: called outside, stays outside
 

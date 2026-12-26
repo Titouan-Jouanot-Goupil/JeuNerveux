@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.8.2, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.8.3, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -51,6 +51,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   thought of keeping the jump for weak phones; it costs nothing that could be measured on the computer, so it is gone everywhere. **To ask:** does it run well on their phone with a full army?
   6.8.2: whom the bosses of the army call outside no longer walks into the village with him.
 - **Cities and villages, decided by the user on 2026-12-26**: cities in zones 4, 6 and 9, a little village like zone 1's in every other zone; zone 1's village becomes a city later. 3 to 5 quests in a village, 5 to 7 in a city; the rivals do them too, and a few are only for the first shaman (PLAN-RPG.md, step 3). Nothing of it is built.
+- **6.8.3**, the game unchanged: each tuning is tested with rivals alone and in a team [user]. `dragon.sh` can now play a rival alone. The 5.31.0 curve is a team's: a lone rival is to be measured before the next tuning. Not pushed: **ask**.
 - **Pushed on 2026-12-26**, on the user's word ("Push both"): `rpg` and `phone`, both at 6.8.2. GitHub's checks passed.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).

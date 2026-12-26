@@ -13,6 +13,8 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-26, a rule of the user for every tuning from now on: test with rivals alone (`BOTS=HONORABLE tools/bench/dragon.sh`) and in a team (without `BOTS`), "it changes a lot". 5.31.0 was tuned on teams only (allied at least 61-67% of
+  the time, counted in the logs v531b). Next tuning: first measure a lone rival with today's guards.
 - 2026-12-25 (5.31.0, done; the user: « Ok retune so that the game (and rivals) fits the curve »): guards 0.15, 0.4, 2.4, 2, 2.8, 4.8, 4.6, 4.5, 6.3, 7.5
   (were 0.7, 1.1, 4.8, 4.2, 5.4, 11, 7.1, 7.8, 14.5, 17.5).
   - Why: allies divide a kill (#60) instead of each having it in full, and fight at 60-80% (#63). 5.30.0 with the old guards, 15 rivals: 57, 99, 232, 274, 588, 617 min
