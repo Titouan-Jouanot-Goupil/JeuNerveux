@@ -70,7 +70,7 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.5.0, **built** | What the user found while playing 6.4 | **The version to judge** |
 | 6.6.0 to 6.7.3, **built** | The phone app, roads and livelier guards, a Windows installer | The same on a phone |
 | 6.8.0, **built** [user] | The army rests at a camp outside the village | Walking in with your strongest creature |
-| 6.8.1, **built** [user] | The army finds its way to you on foot, calmer paths | An army that keeps up with you |
+| 6.8.1 and 6.8.2, **built** [user] | The army finds its way to you on foot, calmer paths; whom its bosses call stays out of the village | An army that keeps up with you |
 
 ### 6.0.0: Warrior and Hunter
 

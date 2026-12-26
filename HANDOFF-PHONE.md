@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.8.1, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.8.2, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -49,6 +49,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   along the fence and far from the gates; only the strongest creature of heroes and army walks in with him. The same rule holds for the villages and cities to come (PLAN-RPG.md, step 3: one camp per gate for a city). Not pushed: **ask**.
 - **6.8.1, on `rpg` and `phone`**: straight paths wave less, and the army finds its way to its shaman on foot, along one path for all, instead of standing behind a rock and jumping to him (MECHANICS.md, "How the army follows"). The user
   thought of keeping the jump for weak phones; it costs nothing that could be measured on the computer, so it is gone everywhere. **To ask:** does it run well on their phone with a full army?
+  6.8.2: whom the bosses of the army call outside no longer walks into the village with him.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":

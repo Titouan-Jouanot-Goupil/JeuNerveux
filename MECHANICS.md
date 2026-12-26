@@ -297,7 +297,8 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 
 - **Your army does not go into the village** (`ArmyCamp`). While you are inside the fence it waits at its camp: a fire, three tents and a banner on 9 x 7 tiles of open ground, 2 to 3 tiles outside the fence, where that is the farthest from the gates: on
   this island the north-east corner, 13 tiles from both.
-- **One creature walks in with you**, the strongest of your heroes and your army together (health x attack, as everywhere). What it summons stays with it, and so do the creatures the Trainer lends.
+- **One creature walks in with you**, the strongest of your heroes and your army together (health x attack, as everywhere). Whom your bosses and other summoners called outside stays outside, the companion's too;
+  whom the companion calls in a fight in the village stays with it for its 18 s. The creatures the Trainer lends go in with you.
 - Who waits is healed as at a camp hut, and fights nobody while one of the camp's two guards stands. These two walk about in the camp and run at any wild one within 2 tiles of it, up to 6 when it attacks. With both down the army defends itself.
   Measured with the weakest army, 6 Mice, 30 times 15 minutes: one or two attacks in 15 minutes, one Mouse lost in all, no guard down.
 - Out of a gate everybody joins you on foot, round the fence, never through the village ([how](#how-the-army-follows)). Creatures "with you" for a quest are all of them, those at the camp too.

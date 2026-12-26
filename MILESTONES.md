@@ -130,6 +130,17 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M249 | v6.7.3 | `gradlew gameInstaller`: the game as an installer for Windows, one file | Done |
 | M250 | v6.8.0 | The army rests at a guarded camp outside the village; the strongest creature walks in with its shaman | Done |
 | M251 | v6.8.1 | Straight paths wave less; the army finds its way back to its shaman on foot, along one path for all | Done |
+| M252 | v6.8.2 | Whom the bosses of the army call no longer follows the shaman into the village | Done |
+
+## M252 — v6.8.2: called outside, stays outside
+
+The user: "The summons of mini bosses / bosses from our army follows us in the city." Taken as a fault: only the strongest creature is to walk in.
+
+- Every creature called for a moment (18 s) went in with the shaman, those of bosses that wait at the camp too (`ArmyCamp.waits`). Now whom anybody called outside stays outside like the rest of the army. Whom the companion calls in a fight inside the village stays
+  with it: that is how such a creature fights.
+
+**Checks:** a new rule test (`CampTest`) with a Rat King and a Hive Mother, failing before (4 called creatures in the village), eight dice, two planted faults seen; the whole suite, 356.
+**Not tested:** playing it by hand; a real phone.
 
 ## M251 — v6.8.1: calm paths, an army that finds its way
 

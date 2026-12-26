@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
@@ -194,6 +195,45 @@ final class CampTest {
             same("nobody waited", before, trespasses);
             isBesideShaman("at the next place");
         }
+    }
+
+    /** Who was called for a moment by one of the army. */
+    private List<Unit> called() {
+        return w.units.stream().filter(u -> u.lifeTimer > 0 && u.team == Unit.TEAM_PLAYER && !u.dead).toList();
+    }
+
+    /** The bosses fight one that nothing kills until each has called somebody, then it is gone. */
+    private void fight(double x, double y, Unit... bosses) {
+        Unit foe = wild(x, y, 1e12);
+        foe.dmg = 0;
+        for (int i = 0; i < 60 * 20 && Stream.of(bosses).anyMatch(b -> called().stream().noneMatch(u -> u.summoner == b)); i++) {
+            step();
+        }
+        w.takeOut(foe);
+        isTrue("each called somebody", Stream.of(bosses).allMatch(b -> called().stream().anyMatch(u -> u.summoner == b)));
+    }
+
+    @Check("whom the bosses of the army call outside stays outside when the shaman goes into the village; whom the one with him calls in there stays with it")
+    void summons() {
+        Unit king = w.addStartingMinion(KING), mother = w.addStartingMinion(AnimalType.byId("hive_mother"));
+        isTrue("the king is the strongest", Army.power(king) > Army.power(mother));
+        pass(12);
+        walk(EAST);
+        pass(3);
+        fight(w.player.x + 2 * w.ts, w.player.y, king, mother);
+        List<Unit> helpers = called();
+        walk(INSIDE);
+        for (int i = 0; i < 60 * 8; i++) {
+            step();
+            same("called outside, in the village", 0L, i < 60 ? 0L : helpers.stream().filter(u -> !u.dead && isInVillage(u)).count());
+        }
+        isTrue("the king is in", isInVillage(king));
+        pass(12);
+        same("nobody called is left", 0, called().size());
+        fight(king.x + 1.5 * w.ts, king.y, king);
+        List<Unit> inside = called();
+        pass(3);
+        isTrue("called inside, in the village", inside.stream().allMatch(this::isInVillage));
     }
 
     // ------------------------------------------------------------------ THE WILD, AND THE ORDER

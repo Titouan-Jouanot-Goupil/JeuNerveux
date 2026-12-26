@@ -136,9 +136,14 @@ public final class ArmyCamp {
         return best;
     }
 
-    /** It is to be here, not in the village with its shaman; what a creature calls for a moment stays with that one. */
+    /** It is to be here, not in the village with its shaman. */
     public boolean waits(Unit u) {
-        return shamanIn && u != companion && !u.lent && u.lifeTimer <= 0 && u.team == Unit.TEAM_PLAYER && !u.isPlayer;
+        return shamanIn && u != companion && !u.lent && !isCalledIn(u) && u.team == Unit.TEAM_PLAYER && !u.isPlayer;
+    }
+
+    /** The companion called it for a moment in there, in a fight; whom anybody called before, outside, stays outside. */
+    private boolean isCalledIn(Unit u) {
+        return u.lifeTimer > 0 && fence.isIn(u.homeX, u.homeY, 0);
     }
 
     /** It fights nobody: the guards do. */
