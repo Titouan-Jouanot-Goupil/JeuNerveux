@@ -102,6 +102,8 @@ and phones: libGDX (Java, OpenGL ES; desktop, Android, iOS through RoboVM/MobiVM
   (all but the window, its keys and the jar), `android/` a Gradle build of its own that includes the project (`includeBuild('..')`). Fingers in `core`: `handler/TouchPad` (who owns each finger: stick,
   button, picture), `handler/TouchPointer` (a finger as the mouse, two as a pinch), `handler/Lens` (a menu enlarged), `screen/TouchControls` (which buttons, where, what they press), `screen/TouchHelp`.
   Buttons press the player's own keys, so the rules know nothing of fingers; `Input.touch` only changes words. Next: the user's phone.
+- 2026-12-26, **6.8.6, the stick leads at any angle** (the user: eight directions are "not really phone friendly"). It no longer holds the arrow keys down: `TouchPad` gives its lean to `Keyboard.lean`, and the
+  rules ask `Input.way()`, the stick's angle, else one of the eight of the keys. One pace whatever the lean: how far the stick is pushed changes nothing.
 
 ## Plan (steps)
 1. Separate the rules from Swing, on master, nothing visible changes (each a 5.0.x version):

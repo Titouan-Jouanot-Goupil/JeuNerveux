@@ -1,14 +1,13 @@
 package com.example.app.handler;
 
-import com.example.app.core.Action;
-
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * The stick and the buttons under the fingers of a touch screen. Each finger holds one of them, which holds its key down. Places are in
- * the pixels of the game's picture, and go on beside it: below 0 on its left, above its width on its right.
+ * The stick and the buttons under the fingers of a touch screen. Each finger holds one of them: a button holds its key down, the stick
+ * leads wherever it leans. Places are in the pixels of the game's picture, and go on beside it: below 0 on its left, above its width on
+ * its right.
  */
 public final class TouchPad {
 
@@ -32,8 +31,6 @@ public final class TouchPad {
     private static final int REST = 14;
     /** A finger this near a button holds it. */
     private static final int SLACK = 9;
-    /** Along an axis up to 22.5 degrees from it, both ways beyond: eight directions as wide as each other. */
-    private static final double DIAGONAL = Math.sin(Math.PI / 8);
     private static final int NONE = -1;
 
     private final Keyboard keys;
@@ -93,27 +90,12 @@ public final class TouchPad {
         if (finger != stickFinger) {
             return;
         }
-        double dx = x - middleX, dy = y - middleY, far = Math.hypot(dx, dy);
-        if (far > REACH) {
-            dx *= REACH / far;
-            dy *= REACH / far;
-        }
-        stickX = (int) Math.round(dx);
-        stickY = (int) Math.round(dy);
-        double least = far < REST ? Double.MAX_VALUE : Math.hypot(dx, dy) * DIAGONAL;
-        lead(Action.LEFT, dx < -least);
-        lead(Action.RIGHT, dx > least);
-        lead(Action.UP, dy < -least);
-        lead(Action.DOWN, dy > least);
-    }
-
-    private void lead(Action way, boolean on) {
-        int key = Keybinds.firstKey(way);
-        if (on) {
-            keys.press(key);
-        } else {
-            keys.release(key);
-        }
+        int dx = x - middleX, dy = y - middleY;
+        double far = Math.hypot(dx, dy), shown = Math.min(1, REACH / Math.max(1, far));
+        stickX = (int) Math.round(dx * shown);
+        stickY = (int) Math.round(dy * shown);
+        boolean leads = far >= REST;
+        keys.lean(leads ? dx : 0, leads ? dy : 0);
     }
 
     /** The finger leaves the screen. */
@@ -121,9 +103,7 @@ public final class TouchPad {
         if (finger == stickFinger) {
             stickFinger = NONE;
             stickX = stickY = 0;
-            for (Action way : new Action[]{Action.LEFT, Action.RIGHT, Action.UP, Action.DOWN}) {
-                lead(way, false);
-            }
+            keys.lean(0, 0);
         }
         Integer key = held.remove(finger);
         if (key != null && !held.containsValue(key)) {

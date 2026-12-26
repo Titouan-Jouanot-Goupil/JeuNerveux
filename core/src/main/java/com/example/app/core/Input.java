@@ -10,8 +10,21 @@ import java.util.List;
 public abstract class Input {
     /** Movement held this frame. */
     public boolean upPressed, leftPressed, downPressed, rightPressed;
+    /** Which way a stick leans, whatever the angle; both 0 when none is held. */
+    protected double leanX, leanY;
     /** The controls are buttons on a touch screen, which carry their own names. */
     public boolean touch;
+
+    /** The way the player wants to go, 1 long: the stick's, else one of the eight of the keys. Both 0: nowhere. */
+    public double[] way() {
+        double x = leanX, y = leanY;
+        if (x == 0 && y == 0) {
+            x = (rightPressed ? 1 : 0) - (leftPressed ? 1 : 0);
+            y = (downPressed ? 1 : 0) - (upPressed ? 1 : 0);
+        }
+        double length = Math.sqrt(x * x + y * y);
+        return length == 0 ? new double[2] : new double[]{x / length, y / length};
+    }
 
     /** True while the action is held. */
     public abstract boolean isDown(Action a);

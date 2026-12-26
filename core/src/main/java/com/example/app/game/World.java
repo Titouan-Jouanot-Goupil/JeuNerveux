@@ -634,18 +634,10 @@ public class World {
 
     private void playerInput(double dt) {
         Unit p = player;
-        double mx = 0, my = 0;
-        if (host.input.upPressed) my -= 1;
-        if (host.input.downPressed) my += 1;
-        if (host.input.leftPressed) mx -= 1;
-        if (host.input.rightPressed) mx += 1;
-        double len = Math.sqrt(mx * mx + my * my);
-        if (len > 0) {
-            p.moveX = mx / len;
-            p.moveY = my / len;
-        } else {
-            p.stop();
-        }
+        double[] way = host.input.way();
+        p.moveX = way[0];
+        p.moveY = way[1];
+        boolean stands = way[0] == 0 && way[1] == 0;
         if (DebugFlags.fastMove && host.input.boostHeld()) {
             p.moveSpeedMul = 4;
         }
@@ -676,7 +668,7 @@ public class World {
         dashCooldown -= dt;
         if (dashTimer > 0) {
             dashTimer -= dt;
-            if (len == 0) {
+            if (stands) {
                 p.moveX = p.facingLeft ? -1 : 1;
                 p.moveY = 0;
             }

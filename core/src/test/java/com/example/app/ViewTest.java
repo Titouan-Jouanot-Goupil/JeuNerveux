@@ -36,7 +36,16 @@ final class ViewTest {
     void steady() {
         w.addUnit(beside);
         w.addUnit(standing);
-        steady(false);
+        steady(false, 1, 0);
+    }
+
+    @Check("nor when a finger leads them at any angle")
+    void steadyAtAnyAngle() {
+        w.addUnit(beside);
+        w.addUnit(standing);
+        steady(false, 1, 0.3);
+        steady(false, 1, -0.07);
+        steady(false, 0.6, 1);
     }
 
     @Check("nor with the coarse land and the thirty pictures a second of a slow computer")
@@ -45,19 +54,21 @@ final class ViewTest {
         w.addUnit(standing);
         GraphicsOptions.choose(Option.WORLD, true);
         try {
-            steady(true);
+            steady(true, 1, 0);
         } finally {
             GraphicsOptions.choose(Option.WORLD, false);
         }
     }
 
-    private void steady(boolean coarse) {
+    /** With a stick that leans that way. */
+    private void steady(boolean coarse, double leanX, double leanY) {
         app.villageAway();      // no guard runs at the bear
         int steps = coarse ? 2 : 1;
         toOpenLand();
-        double x = w.player.x + 5 * w.ts + 0.6, y = w.player.y - w.ts + 0.3;
-        Set<Integer> shaman = new HashSet<>(), wolf = new HashSet<>(), bear = new HashSet<>();
-        app.keyH.inject(Keys.VK_D, true);
+        double startX = w.player.x, startY = w.player.y, x = startX + 5 * w.ts + 0.6, y = startY - w.ts + 0.3;
+        Set<String> shaman = new HashSet<>(), bear = new HashSet<>();
+        Set<Integer> wolf = new HashSet<>();       // across only: it hops as it walks
+        app.keyH.lean(leanX, leanY);
         for (int i = 0; i < 120; i += steps) {
             app.steps(steps);
             beside.setPosition(w.player.x - 61.3, w.player.y + 40.2);
@@ -68,21 +79,23 @@ final class ViewTest {
             standing.moveY = 0;
             Drawn drawn = new Drawn();
             WorldRenderer.draw(w, drawn.gfx);
-            int land = coarse ? drawn.number("drawCoarse", 1) : drawn.number("drawTiles", 2);
+            String land = coarse ? "drawCoarse" : "drawTiles";
+            int last = coarse ? 0 : 1;
             if (i >= 60) {       // the view has caught up with the shaman's pace
-                shaman.add(drawn.number("drawImage shaman", 1));
+                shaman.add(drawn.number("drawImage shaman", 1) + " " + drawn.number("drawImage shaman", 0));
                 wolf.add(drawn.number("drawImage animal wolf", 1));
-                bear.add(drawn.number("drawImage animal bear", 1) + land);
+                bear.add(drawn.number("drawImage animal bear", 1) + drawn.number(land, last + 1) + " "
+                        + (drawn.number("drawImage animal bear", 0) + drawn.number(land, last)));
             }
         }
-        app.keyH.inject(Keys.VK_D, false);
-        isTrue("the shaman walked", w.player.x > x - 2 * w.ts);
+        app.keyH.lean(0, 0);
+        isTrue("the shaman walked", Math.hypot(w.player.x - startX, w.player.y - startY) > 3 * w.ts);
         same("places of the shaman on screen: " + shaman, 1, shaman.size());
         same("places of the wolf on screen: " + wolf, 1, wolf.size());
         same("places of the bear on the land: " + bear, 1, bear.size());
     }
 
-    /** The shaman where nothing stops them on their way to the right. */
+    /** The shaman where nothing stops them on their way to the right, nor down. */
     private void toOpenLand() {
         int col = (int) w.player.x / w.ts, row = (int) w.player.y / w.ts;
         for (int c = col; ; c++) {
@@ -98,7 +111,7 @@ final class ViewTest {
 
     private boolean open(int col, int row) {
         for (int c = col - 1; c < col + ROOM; c++) {
-            for (int r = row - 1; r <= row + 1; r++) {
+            for (int r = row - 1; r <= row + ROOM / 2; r++) {
                 if (app.tileM.isSolidTile(c, r)) {
                     return false;
                 }

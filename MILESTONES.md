@@ -134,6 +134,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M253 | v6.8.3 | A tuning is tested with rivals alone and in a team | Done |
 | M254 | v6.8.4 | Fix: Brannoc sends the shaman to the Hive Mother's lair, not to a side gate | Done |
 | M255 | v6.8.5 | Fix: a build no longer stops the game that is being played | Done |
+| M256 | v6.8.6 | On the phone, the shaman walks at any angle | Done |
+
+## M256 — v6.8.6: any direction on the phone
+
+The user: "The movement using our phone is discretized in 8 states [...] it is not really phone friendly, make the possibility to have way more moving directions".
+
+- The stick held the arrow keys down, so it could only lead eight ways. It now gives its own angle to the rules, and the shaman walks exactly there.
+- The pace is the same whatever the angle and however far the stick is pushed. Walls are slid along as before; the dash goes where the stick leans.
+- The keys of a computer keep their eight ways; a stick let go gives them back.
+
+Checked: `TouchTest`, the finger every 5 degrees, the shaman within 1% of it (the old stick fails at 5 degrees), and the eight ways of the keys; `ViewTest`, nothing shakes on screen at three odd angles.
+On the virtual phone, ten slides from 10 to 340 degrees: the shaman went within one degree of each, as far each time. Three seeded games where F12's bot walks with the keys, before and after: the same step for step.
+**Not tested:** by hand on a real phone.
 
 ## M255 — v6.8.5: a build leaves the running game alone
 

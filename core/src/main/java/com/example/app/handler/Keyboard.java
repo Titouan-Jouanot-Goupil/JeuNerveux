@@ -23,6 +23,7 @@ public class Keyboard extends Input {
     private final boolean[] downAwt = new boolean[KEY_COUNT];
     private final boolean[] pressedLatch = new boolean[KEY_COUNT];
     private volatile int typedLatch = -1;
+    private double stickX, stickY;
 
     // Read by the game thread (stable during a frame)
     private final boolean[] down = new boolean[KEY_COUNT];
@@ -54,6 +55,8 @@ public class Keyboard extends Input {
         downPressed = isDown(Action.DOWN);
         leftPressed = isDown(Action.LEFT);
         rightPressed = isDown(Action.RIGHT);
+        leanX = stickX;
+        leanY = stickY;
     }
 
     /** The keys that went down count for one step only: several steps in this frame (debug game speed). */
@@ -133,6 +136,12 @@ public class Keyboard extends Input {
             }
             downAwt[code] = true;
         }
+    }
+
+    /** The stick of a touch screen leans that way from now on; 0, 0: it is let go. */
+    public synchronized void lean(double x, double y) {
+        stickX = x;
+        stickY = y;
     }
 
     /** A key pressed and let go at once: seen by the next step. */

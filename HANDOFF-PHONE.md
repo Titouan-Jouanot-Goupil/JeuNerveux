@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.8.5, 2026-12-26)
+# Handoff: where The Dark Cult's Hope stands (after 6.8.6, 2026-12-26)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -54,6 +54,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **6.8.3**, the game unchanged: each tuning is tested with rivals alone and in a team [user]. `dragon.sh` can now play a rival alone. The 5.31.0 curve is a team's: a lone rival is to be measured before the next tuning. Not pushed: **ask**.
 - **6.8.4**: Brannoc no longer says that the Hive Mother keeps a side gate: she has a lair, the Old Grey Badger keeps the gate. Not pushed: **ask**.
 - **6.8.5**: a build no longer stops a game started with `gradlew run`, which plays from a copy of its own (`desktop-gdx/build/play`). The user's game had stopped so on 2026-12-26, their save whole. Not pushed: **ask**.
+- **6.8.6**: on the phone the shaman walks at any angle, where the stick leans, no longer eight ways; the keys of a computer keep their eight. Not pushed: **ask**. Waits for the
+  user's word on their own phone.
 - **Pushed on 2026-12-26**, on the user's word ("Push both"): `rpg` and `phone`, both at 6.8.2. GitHub's checks passed.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).

@@ -94,20 +94,70 @@ final class TouchTest {
         steps(1);
     }
 
-    @Check("a finger on the left moves the shaman the way it slides, eight ways, until it leaves; near its middle, nowhere")
+    @Check("a finger on the left leads the shaman exactly where it slides, whatever the angle, always as fast, until it leaves; near its middle, nowhere")
     void stick() {
-        int[][] ways = {{60, 0}, {60, 60}, {0, 60}, {-60, 60}, {-60, 0}, {-60, -60}, {0, -60}, {60, -60}, {5, 5}};
-        String[] keys = {"R", "RD", "D", "DL", "L", "UL", "U", "UR", ""};
-        for (int i = 0; i < ways.length; i++) {
-            touch.down(3, -120, 430);
-            touch.move(3, -120 + ways[i][0], 430 + ways[i][1]);
-            steps(1);
-            same("finger " + ways[i][0] + ", " + ways[i][1], keys[i], (app.keyH.upPressed ? "U" : "") + (app.keyH.rightPressed ? "R" : "")
-                    + (app.keyH.downPressed ? "D" : "") + (app.keyH.leftPressed ? "L" : ""));
-            touch.up(3);
-            steps(1);
-            isTrue("it stops", !app.keyH.rightPressed && !app.keyH.leftPressed && !app.keyH.upPressed && !app.keyH.downPressed);
+        app.villageAway();
+        double pace = walked(60, 0)[0];
+        isTrue("walks", pace > 0);
+        for (int angle = 0; angle < 360; angle += 5) {
+            double x = Math.cos(Math.toRadians(angle)), y = Math.sin(Math.toRadians(angle));
+            double[] far = walked((int) Math.round(200 * x), (int) Math.round(200 * y));
+            isTrue("finger at " + angle + " degrees: " + far[0] + ", " + far[1],
+                    Math.hypot(far[0] - pace * x, far[1] - pace * y) < pace * 0.01);
         }
+        double[] still = walked(5, 5);
+        isTrue("near its middle", still[0] == 0 && still[1] == 0);
+    }
+
+    /** How far one step takes the shaman, from the same place each time, with a finger that slid so far on the stick. */
+    private double[] walked(int dx, int dy) {
+        double x = w.player.x, y = w.player.y;
+        touch.down(3, -120, 430);
+        touch.move(3, -120 + dx, 430 + dy);
+        steps(1);
+        double[] far = {w.player.x - x, w.player.y - y};
+        touch.up(3);
+        double stopped = w.player.x;
+        steps(1);
+        isTrue("it stops", w.player.x == stopped && !walks());
+        w.player.setPosition(x, y);
+        return far;
+    }
+
+    private boolean walks() {
+        return w.player.moveX != 0 || w.player.moveY != 0;
+    }
+
+    @Check("the keys of a computer lead eight ways, two of them as fast as one, and a stick let go gives them back")
+    void keys() {
+        int[] keys = {Keys.VK_D, Keys.VK_S, Keys.VK_Q, Keys.VK_Z};
+        for (int i = 0; i < 4; i++) {
+            app.keyH.inject(keys[i], true);
+            steps(1);
+            same("one key", i * 90, angle());
+            app.keyH.inject(keys[(i + 1) % 4], true);
+            steps(1);
+            same("two keys", i * 90 + 45, angle());
+            app.keyH.inject(keys[i], false);
+            app.keyH.inject(keys[(i + 1) % 4], false);
+            steps(1);
+            isTrue("none", !walks());
+        }
+        app.keyH.inject(Keys.VK_D, true);
+        touch.down(3, -120, 430);
+        touch.move(3, -120, 500);
+        steps(1);
+        same("the stick first", 90, angle());
+        touch.up(3);
+        steps(1);
+        same("then the key", 0, angle());
+        app.keyH.inject(Keys.VK_D, false);
+    }
+
+    /** The way the shaman goes, in degrees from the right, clockwise, once checked that they go at full pace. */
+    private int angle() {
+        isTrue("full pace", Math.abs(Math.hypot(w.player.moveX, w.player.moveY) - 1) < 1e-9);
+        return (int) Math.round(Math.toDegrees(Math.atan2(w.player.moveY, w.player.moveX)) + 360) % 360;
     }
 
     @Check("one thumb walks while the other dashes; a finger that slides off its button still holds it, and lets it go when it leaves")
@@ -116,16 +166,16 @@ final class TouchTest {
         touch.move(0, -60, 430);
         touch.down(1, RIGHT - 52, 518);
         steps(1);
-        isTrue("walks and dashes", app.keyH.rightPressed && app.keyH.isDown(Action.DASH));
+        isTrue("walks and dashes", w.player.moveX > 0 && app.keyH.isDown(Action.DASH));
         touch.move(1, 400, 300);
         steps(1);
-        isTrue("still holds it", app.keyH.isDown(Action.DASH) && app.keyH.rightPressed);
+        isTrue("still holds it", app.keyH.isDown(Action.DASH) && w.player.moveX > 0);
         touch.up(1);
         steps(1);
-        isTrue("dash let go, the stick not", !app.keyH.isDown(Action.DASH) && app.keyH.rightPressed);
+        isTrue("dash let go, the stick not", !app.keyH.isDown(Action.DASH) && w.player.moveX > 0);
         touch.letGo();
-        steps(1);
-        isTrue("nothing is held once the game is left", !app.keyH.rightPressed);
+        steps(15);      // the dash ends
+        isTrue("nothing is held once the game is left", !walks());
     }
 
     @Check("beside the picture: what can be done here, the fight, the map and the list of the menus; in a menu, only the way back")
