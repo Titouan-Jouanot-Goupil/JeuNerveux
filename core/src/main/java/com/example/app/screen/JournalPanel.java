@@ -103,7 +103,8 @@ final class JournalPanel {
             }
         } else {
             line = paragraph(g, quests.why(q), x, line, width, Ui.TEXT);
-            paragraph(g, quests.now(q), x, line + 8, width, color(stage) == Ui.MUTED ? Ui.WHITE : color(stage));
+            line = paragraph(g, quests.now(q), x, line + 8, width, color(stage) == Ui.MUTED ? Ui.WHITE : color(stage));
+            paragraph(g, quests.once(q), x, line + 8, width, Ui.TEXT);
         }
         int half = (width - 10) / 2;
         if (stage == Quests.Stage.OPEN || stage == Quests.Stage.READY) {

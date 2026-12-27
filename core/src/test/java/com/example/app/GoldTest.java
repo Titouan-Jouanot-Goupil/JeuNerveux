@@ -51,6 +51,21 @@ final class GoldTest {
         same("the chart shows every roost", Merchants.ALL_SEEN, save.roostSeen);
     }
 
+    @Check("99 of each potion are carried, and found again in the save")
+    void ninetyNine() {
+        for (int slot = 0; slot < Item.SLOTS; slot++) {
+            Item it = Item.ofSlot(slot);
+            save.items[it.ordinal()] = 98;
+            save.gold = save.price(it);
+            isTrue(it + " the last one bought", Shop.buy(w, save, it));
+        }
+        save.save();
+        SaveData again = SaveData.select(4);
+        for (int slot = 0; slot < Item.SLOTS; slot++) {
+            same(Item.ofSlot(slot) + " kept", 99, again.count(Item.ofSlot(slot)));
+        }
+    }
+
     @Check("an armor or a staff is paid when bought and at each of its 20 levels, dearer each time")
     void pieces() {
         for (Kind k : Kind.values()) {

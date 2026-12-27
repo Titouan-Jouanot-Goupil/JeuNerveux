@@ -154,6 +154,21 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M273 | v6.11.0 | The whole game in French, chosen on the title screen | Done |
 | M274 | v6.11.1 | In French the wild is "la faune" | Done |
 | M275 | v6.11.2 | The full screen stays when another window takes the keyboard | Done |
+| M276 | v6.12.0 | 99 of each potion, what the rivals are, quests one can do only once | Done |
+
+## M276 — v6.12.0: 99 of each potion, what the rivals are, quests one can do only once
+
+Asked by the user on 2026-12-27: "add possibility to have more potions : 99 max" ("All three"), "The elder should explain that rivals are like true other players, they habe no cheats and behave like a true player", "For the quests that can be done only one time, make sure players are aware of that and dont make it to frustrating".
+
+- 99 healing draughts, taming bells and calming incenses are carried, 5, 3 and 3 before. Their price is the same, 40 gold each.
+- Before the riddle, Old Maren says that the other shamans are "shamans like you, and nobody helps them"; to "Are they stronger than me?" she answers that they are like other players: they began with nothing in the same meadows, tame the same beasts, pay the same prices, lose their army when they fall.
+- "Three nights" is the only quest one can lose, to a rival. Maren says it before one accepts, and for how long the others leave it: 20 minutes of play, 12 before. The journal counts the minutes left, then says that the others are looking for the beast; a banner tells when they begin. Who loses it still has the 60 essence from Maren, and misses the level of staff or armor.
+- The answer to the stranger cannot be changed either: the stranger says so, and the journal, with the reminder that nothing hurries.
+- The other quests wait as long as one likes, as before.
+
+Checked: `GoldTest`, `QuestTest` and `LangTest` have five new rules: 99 are carried and kept by the save; what Maren says and that the riddle can still be accepted from there; the journal's words before, at the start of the race and after, and none without rivals; the part of the reward, once; what the journal says of every quest ends above its buttons in both languages (the first wording did not: seen on the pictures, then by the rule). The whole suite. Pictures of the talk, the journal and the shop in both languages, hidden window; every text measured again.
+
+Not tested: a race lost in a real game, the phone. Not measured: how much easier the late bosses are with 99 healing draughts, which can be drunk one after the other.
 
 ## M275 — v6.11.2: the full screen stays
 

@@ -7,12 +7,12 @@ import java.util.List;
 
 /**
  * The Elder's riddle: one of the first zone's elites frightens the village. What it did tells which, once one has seen what each leaves around
- * its enclosure. The one quest that can be lost: after a while, a rival who beats it first has the thanks.
+ * its enclosure. The one quest that can be lost: after a while, a rival who beats it first has the feast, and the player a part of the reward.
  */
 public final class Riddle {
 
     static final String QUEST = "riddle";
-    private static final String SOLVED = "riddle_solved", TRACE = "trace_";
+    private static final String SOLVED = "riddle_solved", RACE = "riddle_race", TRACE = "trace_";
     /** What an elite leaves lies this far around the middle of its enclosure (tiles): seen before it comes at the shaman. */
     static final double TRACE_TILES = 9;
 
@@ -47,9 +47,15 @@ public final class Riddle {
         return Story.text("riddle." + culprit().id + ".did");
     }
 
-    /** Minutes of play before a rival can be first. */
-    private static double headStart() {
-        return Double.parseDouble(Story.text("quest.riddle.minutes"));
+    /** Minutes of play before a rival can be first, all of them while the quest is not accepted; 0: one can be from now on. */
+    int minutesLeft() {
+        double played = quests.stage(QUEST) == Quests.Stage.NEW ? 0 : (save.calendar - save.quests.since(QUEST)) / 60;
+        return (int) Math.max(0, Math.ceil(Double.parseDouble(Story.text("quest.riddle.minutes")) - played));
+    }
+
+    /** That only the first shaman has it, and what the others do about it; empty when there is nobody else. */
+    String once() {
+        return w.bots.isEmpty() ? "" : Story.text(minutesLeft() > 0 ? "quest.riddle.once" : "quest.riddle.race");
     }
 
     private boolean goesOn() {
@@ -60,6 +66,9 @@ public final class Riddle {
     void update() {
         if (!goesOn() || w.player == null || w.player.dead) {
             return;
+        }
+        if (!w.bots.isEmpty() && minutesLeft() == 0 && quests.remember(RACE)) {
+            mode.bannerAfter(Quests.name(QUEST), Story.text("quest.riddle.others"), 6);
         }
         for (int i = 0; i < enclosures.size(); i++) {
             int[] at = enclosures.get(i);
@@ -114,7 +123,7 @@ public final class Riddle {
     void beatenBy(BotShaman rival, AnimalType elite) {
         if (w.diplomacy.allied(rival.team, Unit.TEAM_PLAYER)) {
             beaten(elite);
-        } else if (goesOn() && elite == culprit() && save.calendar - save.quests.since(QUEST) > headStart() * 60) {
+        } else if (goesOn() && elite == culprit() && minutesLeft() == 0) {
             quests.lose(QUEST, rival.name + " beat the " + elite.displayName + " first");
         }
     }

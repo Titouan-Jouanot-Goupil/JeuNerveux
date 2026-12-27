@@ -34,7 +34,7 @@ final class Teller {
                 "raise:staff", () -> level(Equipment.Kind.STAFF),
                 "raise:armor", () -> level(Equipment.Kind.ARMOR),
                 "make:staff", () -> made(Equipment.Kind.STAFF), "make:armor", () -> made(Equipment.Kind.ARMOR),
-                "riddle", () -> mode.quests().riddle.did());
+                "riddle", () -> mode.quests().riddle.did(), "minutes", () -> String.valueOf(mode.quests().riddle.minutesLeft()));
     }
 
     // ------------------------------------------------------------------ CONDITIONS

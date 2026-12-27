@@ -173,6 +173,9 @@ final class LangTest {
         save.bots.setProperty("bots.alwaysReal", "true");
         save.gold = 1e6;
         save.essence = 100_000;
+        for (int slot = 0; slot < Item.SLOTS; slot++) {
+            save.items[Item.ofSlot(slot).ordinal()] = Item.ofSlot(slot).max;       // the longest number the shop writes
+        }
         HeadlessApp app = HeadlessApp.adventure(save);
         app.letters = LETTER;
         World w = app.world();
@@ -265,6 +268,51 @@ final class LangTest {
             look(app);
             allToldAndWhole();
         });
+    }
+
+    /** Every quest goes on at once, in a game with rivals. */
+    private static HeadlessApp withEveryQuest() throws ReflectiveOperationException {
+        SaveData save = SaveData.create(4);
+        save.bots.setProperty("bots.count", "2");
+        Properties log = new Properties();
+        log.setProperty("quests", Story.text("quests").replace(" ", " open 0;") + " open 0");
+        var load = save.quests.getClass().getDeclaredMethod("load", Properties.class);
+        load.setAccessible(true);
+        load.invoke(save.quests, log);
+        return HeadlessApp.adventure(save);
+    }
+
+    private static int heightOf(String line) {
+        return Integer.parseInt(line.substring(line.lastIndexOf(' ') + 1));
+    }
+
+    /** Not by a click: its name is cut on its button when every letter is as wide as the story's. */
+    private static void choose(String quest) {
+        try {
+            var chosen = Class.forName("com.example.app.screen.JournalPanel").getDeclaredField("chosen");
+            chosen.setAccessible(true);
+            chosen.set(null, quest);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Check("what the journal says of each quest ends above its buttons, in both languages")
+    void journal() throws ReflectiveOperationException {
+        HeadlessApp app = withEveryQuest();
+        app.letters = 16;                                    // the large letters of the story
+        app.press(Keys.VK_J);
+        Runnable read = () -> {
+            for (String quest : Story.text("quests").split(" ")) {
+                choose(quest);
+                List<String> journal = app.texts().lines().dropWhile(line -> !line.startsWith("Journal ")).toList();
+                int button = heightOf(journal.stream().filter(line -> line.startsWith(Lang.tell("Follow it") + " ")).findFirst().orElseThrow());
+                same(quest + ", on its buttons or under them", List.of(), journal.stream().filter(line -> heightOf(line) > button - 24 && heightOf(line) != button
+                        && !line.matches(".* 3\\d \\d+")).toList());          // the keys' hint, on the left
+            }
+        };
+        read.run();
+        inFrench(read);
     }
 
     // ------------------------------------------------------------------ THE NAMES

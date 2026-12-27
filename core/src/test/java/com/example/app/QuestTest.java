@@ -347,6 +347,63 @@ final class QuestTest {
         same("with an ally", Stage.READY, quests.stage("riddle"));
     }
 
+    /** The first quest is over, and the riddle can be asked for, with that many rivals. */
+    private void untilTheRiddle(int rivals) {
+        begin(SaveData.create(3), rivals);
+        accept("friends");
+        lead(MOLE, 3);
+        handIn("friends");
+    }
+
+    @Check("the Elder says before the riddle that the others are shamans like the player, for how long they leave it, and that it is had only once")
+    void warned() {
+        untilTheRiddle(1);
+        Talk talk = Talking.leadTo(mode, Person.ELDER, "+told_fair");
+        for (String said : new String[]{"shamans like you", "for 20 minutes", "only one feast"}) {
+            isTrue(said + ": " + talk.says(), talk.says().contains(said));
+        }
+        talk.answer(Talking.at(talk, "+told_fair"));
+        isTrue("what they are: " + talk.says(), talk.says().contains("other players") && talk.says().contains("the same prices"));
+        isTrue("and the riddle is still to be had there", Talking.at(talk, "accept:riddle") >= 0);
+    }
+
+    @Check("a quest that can be had only once says so in the journal as long as it goes on, and when a rival can take it from now on; alone, nothing hurries")
+    void onlyOnce() {
+        untilTheRiddle(1);
+        same("one that waits", "", quests.once("trials"));
+        accept("riddle");
+        app.steps(2);
+        app.press(Keys.VK_J);
+        app.steps(2);
+        isTrue("in the journal", app.texts().contains("Only once") && app.texts().contains("20 min"));
+        app.press(Keys.VK_J);
+        save.calendar += 19 * 60;
+        app.steps(1);
+        isTrue("a minute left", quests.once("riddle").contains("1 min") && !save.remembered.contains("riddle_race"));
+        save.calendar += 60;
+        app.steps(1);
+        isTrue("the race: " + quests.once("riddle"), quests.once("riddle").contains("looking for it now") && save.remembered.contains("riddle_race"));
+        beat(culprit());
+        same("nothing hurries any more", "", quests.once("riddle"));
+
+        untilTheRiddle(0);
+        accept("riddle");
+        same("alone", "", quests.once("riddle"));
+    }
+
+    @Check("who loses the riddle to a rival still has a part of its reward from the Elder, once")
+    void consoled() {
+        untilTheRiddle(1);
+        accept("riddle");
+        save.calendar += 20 * 60;
+        mode.onWildKilledByBot(new Unit(culprit(), Unit.TEAM_WILD, w.ts), w.bots.get(0));
+        same("lost", Stage.LOST, quests.stage("riddle"));
+        double had = w.essenceEarned;
+        isTrue("she kept something", ask(Person.ELDER, "+told_lost"));
+        near("essence", had + 60, w.essenceEarned, 1e-6);
+        isTrue("once", !ask(Person.ELDER, "+told_lost"));
+    }
+
     @Check("a quest about a mini boss leads to where it stands, and says a side gate only of one that keeps a gate, a lair only of one that lives in one")
     void miniBossPlaces() throws IOException {
         Properties story = new Properties();

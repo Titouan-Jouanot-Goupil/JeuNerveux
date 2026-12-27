@@ -518,7 +518,7 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 - **The Trainer's arena** [user, 2026-12-25]: Endless Survival becomes a place of the village, waves to try your class and win rewards. Until then it stays in the menu as it is [idea].
 - **The rivals do the quests too** [user, 2026-12-26: "We are in a rpg and every shaman can do the quests. Some quests can be done by only the first shaman though (a few)"]. Today only the player has a list of quests.
   - **Most quests are for every shaman**: each has its own list, and a rival who did one takes nothing from you. The same rewards for all [idea].
-  - **A few are for the first who finishes**: they say so before they are accepted, and are lost for the others. Zone 1's riddle is one already. One in each place at most [idea].
+  - **A few are for the first who finishes**: they say so before they are accepted, and are lost for the others. Zone 1's riddle is one already. Who loses one is not left with nothing, as with the riddle: a part of the reward stays [user, 2026-12-27: "dont make it to frustrating"]. One in each place at most [idea].
   - The cult's own story stays the player's alone: the stranger's offer, and convincing a member to leave (step 4) [idea].
   - A rival chooses by personality, and by what the reward is worth for the time it takes. Near you it really walks there and does it; far away it takes the same time on paper [idea].
   - It is seen and heard [idea]: a rival talking in a village, its army at the camp as yours, and people who tell which shaman helped them.

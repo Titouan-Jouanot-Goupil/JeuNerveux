@@ -158,6 +158,12 @@ public final class Quests {
         return text.replace("{done}", String.valueOf(Math.min(c.done, c.wanted))).replace("{wanted}", String.valueOf(c.wanted));
     }
 
+    /** For one that goes on and can be had only once: that it is so, and how it is missed. Empty: it waits as long as one likes. */
+    public String once(String quest) {
+        String told = quest.equals(Riddle.QUEST) ? riddle.once() : text(quest, "once");
+        return stage(quest) == Stage.OPEN ? teller.fill(told) : "";
+    }
+
     /** How far it is: "2 of 3". */
     String counted(String quest) {
         return filled("{done} of {wanted}", count(quest));

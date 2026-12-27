@@ -347,7 +347,9 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 | The cult's hopes | The stranger, by the fire; not on Abomination | An answer | Help: a level of the staff and of the armor, 250 gold. Refuse: 40 essence |
 | An ambush | Abomination only, instead of the offer | Beat the rival who waited for you, there or anywhere | A level of staff or armor, 250 gold, 60 essence |
 
-- **Only Three nights can be lost:** to a rival, not an ally, who beats that elite more than 12 minutes of play after you accepted it (`quest.riddle.minutes`).
+- **Only Three nights can be lost:** to a rival, not an ally, who beats that elite 20 minutes of play or more after you accepted it (`quest.riddle.minutes`). The Elder says so before you accept, the journal
+  tells how many minutes are left, and a banner when they are over. Who loses it still has the 60 essence from her, not the level of staff or armor.
+- **What happens only once** says so in the journal while it goes on (`.once` in `story.properties`): Three nights with rivals, and the answer to the stranger, who waits for it as long as you like.
 - What an elite leaves is seen within 9 tiles of the middle of its enclosure: from just outside. A win from before the quest does not count: the elite comes back after 5 minutes.
 - **The dark path**: the first time everyone of a zone's village lies hurt at once, before the morning brings them back, and the last of them fell to your side, a shadow spreads over that zone in 4 minutes and stays: it is darker there, by day and by night. The guards count, those of the army's camp too; the animals do not. Once a zone; the journal and the map tell which. A new cycle begins in the light. Today only zone 1 has a village.
 - **The price of helping the stranger**, 10 minutes of play later (`quest.offer.minutes`): every rival who is no ally gains a level, and the Smith asks 25% more, unless you told the Elder before.
@@ -488,9 +490,9 @@ at level 20 he hits like one tamed creature of the zone's strongest species.
 | **Spirit Lantern** | The night light twice as wide |
 | **Wind Feathers** | The party flies over water; over the open sea the wind carries it (2.6 tiles a second, gusts x0.6 to x1.4) |
 | **Roost Chart** | This season's four roosts on the world map |
-| **Healing Draught** (key 4, 5 at most) | Shaman +60% health, army and heroes +30% |
-| **Taming Bell** (key 5, 3 at most) | The next 3 creatures beaten join for sure (one that a full army would not take costs nothing) |
-| **Calming Incense** (key 6, 3 at most) | 30 s: wild packs leave the party alone, but not bosses, mini bosses or packs you hit |
+| **Healing Draught** (key 4, 99 at most) | Shaman +60% health, army and heroes +30% |
+| **Taming Bell** (key 5, 99 at most) | The next 3 creatures beaten join for sure (one that a full army would not take costs nothing) |
+| **Calming Incense** (key 6, 99 at most) | 30 s: wild packs leave the party alone, but not bosses, mini bosses or packs you hit |
 
 ## Camp upgrades
 
@@ -564,10 +566,9 @@ key is open for everyone.
   Bolt 1.1, Fortune 1, Swiftness 0.8, Herbalism 0.6.
 - **Not like you:** its potions are not picked up (3.5% of its kills, +2% a rank of Herbalism, none more from a boss) and give 40%
   back instead of 25%; a level up brings it back to half its health, not to the full.
-- **Death:** back after 10 s at its furthest waystone, at its own level, with its Companions only. One that began in a later zone
-  and cannot walk back to the zone before gets its first army again.
-- **First place:** zone 1 at level 1, or one time in two (never a Traitor) a later zone, up to the one chosen with the save, with
-  the ranks, the heroes and a full army of the zone before.
+- **Death:** back after 10 s at its furthest waystone, at its own level, with its Companions only.
+- **First place:** zone 1 at level 1, with nothing, as you.
+- **The Elder tells it** before the riddle, and to who asks who they are: shamans like you, with nothing made easier for them. Whatever changes here must leave her words true.
 
 **Difficulty** (`bots/Difficulty`), chosen with the save; no creature is stronger for it. The goal is the same: the Ember Dragon, before the
 rivals.
