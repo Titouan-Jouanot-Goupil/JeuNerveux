@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.9.6, 2026-12-27)
+# Handoff: where The Dark Cult's Hope stands (after 6.9.9, 2026-12-27)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -62,16 +62,20 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   user's word on their own phone.
 - **6.8.7 and 6.8.8**: slanted paths wave the same on every side, and as much as the horizontal ones (two pictures the user sent from their phone: first too wavy on one side, then too straight).
 - **Pushed on 2026-12-26**, on the user's word ("Push them"): `rpg` and `phone`, both at 6.8.8; then the plan's additions of that day, documents only ("You can push").
-- **6.9.0 to 6.9.6, the user's list of 2026-12-27** (their words in FEATURE-RPG.md, "The user's answers"; each version in MILESTONES.md, M259 to M265). **Not pushed yet: ask first.**
+- **6.9.0 to 6.9.9, the user's lists of 2026-12-27** (their words in FEATURE-RPG.md, "The user's answers"; each version in MILESTONES.md, M259 to M268). **Not pushed yet: ask first.**
   - 6.9.0: no Easy difficulty; a rival's army rests at the village's camp; who rests there heals, not the creature that walks with you nor those you call.
   - 6.9.1: Brannoc offers the class after the training; a "!" on the maps where a new quest waits; sharper faces in the talks.
   - 6.9.2: a color for each rank of reward (normal, rare, epic, legendary), for potions and for powers.
-  - 6.9.3: "lone wolves": in an army a mini boss is weaker than the zone's best ordinary species and a boss about as strong; as heroes they give all their strength, and heroes reach 1.5 times further. The user's own way (bigger, or a larger hit box) was measured
+  - 6.9.3: "lone wolves": in an army mini bosses and bosses hold back (how much: 6.9.9); as heroes they give all their strength, and heroes reach 1.5 times further. The user's own way (bigger, or a larger hit box) was measured
     first and was not enough. A zone's boss falls: the small map opens on the zone.
   - 6.9.4: the stranger's prints beside zone 2's road; nobody gives that quest any more.
   - 6.9.5: the dark path: a village left with nobody standing darkens its zone, once and for good. What it opens is in PLAN-RPG.md, step 5.
   - 6.9.6: each elite lives in an enclosure of its zone's trees, rocks or crystals, and stays in it.
-  - The pace, measured both ways and not tuned again: the dragon after 21.1 to 23.7 hours in a team, 22.3 to 24.3 alone. Zones 8 and 10 are too short (README-LARGE.md); to tune with the user's word once the shooters of step 2 are in.
+  - 6.9.7: a key given to a second control stays with the first too, red in both.
+  - 6.9.8: a rival's army finds its way to its shaman by the same path-finding as the player's.
+  - 6.9.9: in an army a mini boss or a boss is a little stronger than its zone's best ordinary species (1.05 to 1.3 times in real fights), one value each.
+  - **Zone 3 waits for the user**: "no i will test it myself before any changements" (2026-12-27). Leave its guards alone until they say.
+  - The pace of 6.9.6, measured both ways and not tuned again: the dragon after 21.1 to 23.7 hours in a team, 22.3 to 24.3 alone. Zones 8 and 10 are too short (README-LARGE.md); to tune with the user's word once the shooters of step 2 are in.
   - Written into the plan only: more shooters (step 2; it is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).

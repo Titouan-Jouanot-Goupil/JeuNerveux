@@ -34,6 +34,8 @@
   **base** and **summon**: the id of another species, so an id they name cannot be changed alone.
 - **fix_wild**, **fix_tamed**, **wild_hp** and **win** are written by the balance tool (`tools/BalanceSim tune`): leave
   them unless you tune by hand.
+- **army**, for a mini boss or a boss: how strong one is in your army, times the zone's strongest ordinary species. Large bodies leave less
+  room around a foe, so about 1 to 3 on paper makes it a little stronger than that species in a fight. Its hero does not change.
 - **Check** runs the game's species report on the table as it is: each species' rung, level, health and damage in the
   wild and in the army, and warnings. It needs a `TheDarkCultsHope-*.jar` in the project folder (`.\gradlew.bat gameJar`).
 

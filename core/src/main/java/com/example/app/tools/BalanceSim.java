@@ -1409,7 +1409,7 @@ public final class BalanceSim {
         for (String line : Files.readAllLines(csv, StandardCharsets.UTF_8)) {
             String[] f = line.split(",", -1);
             if (line.startsWith("id,")) {
-                line = "id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp,win";
+                line = "id,name,zones,role,behavior,body,size,main,light,dark,accent,features,aggressive,pack,weight,base,summon,tint,fix_wild,fix_tamed,kind,wild_hp,win,army";
             } else if (!line.startsWith("#") && f.length > 14) {
                 for (AnimalType t : species) {
                     if (t.id.equals(f[0].trim())) {
@@ -1455,7 +1455,7 @@ public final class BalanceSim {
         List<String> out = new ArrayList<>();
         for (String line : Files.readAllLines(csv, StandardCharsets.UTF_8)) {
             String[] f = line.split(",", -1);
-            if (line.startsWith("id,") && !line.endsWith(",win")) {
+            if (line.startsWith("id,") && !line.contains(",win")) {
                 line += ",win";
             } else if (!line.startsWith("#") && wins.containsKey(f[0].trim())) {
                 String[] g = Arrays.copyOf(f, 23);

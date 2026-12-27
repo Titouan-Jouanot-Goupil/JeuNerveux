@@ -146,6 +146,26 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M265 | v6.9.6 | The elites live in enclosures | Done |
 | M266 | v6.9.7 | A key that several controls have stays with all of them, in red | Done |
 | M267 | v6.9.8 | The rivals' armies find their way as the player's does | Done |
+| M268 | v6.9.9 | In an army, mini bosses and bosses are a little stronger than their zone's best ordinary species | Done |
+
+## M268 — v6.9.9: in an army, mini bosses and bosses are a little stronger than their zone's best ordinary species
+
+The user: "I want the army version of bosses and mini bosses to be a little stronger than the best normal specie of the zone." Since 6.9.3 they were weaker: a mini boss was worth 0.4 to 0.8 of that species in a fight, a boss 0.65 to 1.
+
+- **One value for each of the 29** (column `army` of `creatures.csv`; the editors know it), instead of one for all mini bosses and one for all bosses: with the same power on paper, two species differ by a factor 2 in a fight, for their special attacks, those they call and the room they take around a foe.
+- **They stay lone wolves:** their heroes keep all their strength, more than 3 times their copy's power. Wild ones, their heroes, the ordinary species and the elites do not change.
+- An army copy already tamed changes with it at the next start.
+
+Measured in the game itself, an army of copies against an army as large of the zone's strongest ordinary species; how much stronger a foe it beats (health and damage):
+
+| | Against the zone's boss | Against a pack of 6 to 8 |
+|---|---|---|
+| A full army (6 in zone 1 to 30 in zone 10) | 1.05 to 1.29, 1.14 in the middle | 0.90 to 1.72, 1.24 in the middle |
+| About half of it | 0.76 to 1.24, 0.95 in the middle | 0.86 to 1.57, 1.22 in the middle |
+
+Checked: `LoneWolfTest`, which fights it out in the game in zones 1, 3 and 7 (it failed with the old value of a single mini boss), and the heroes of all zones. The rule of 6.9.3 that wanted them weaker is replaced.
+
+**Not tested:** by hand; armies that mix them with ordinary species.
 
 ## M267 — v6.9.8: the rivals' armies find their way as the player's does
 

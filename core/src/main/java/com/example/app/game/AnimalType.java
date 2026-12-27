@@ -39,19 +39,12 @@ public final class AnimalType {
      * ELITE_COPY_MAX times the power of its strongest regular species (spread evenly, weakest elite first): strong, never
      * stronger than the best species; its mini bosses MINI_COPY times SPECIAL_ANCHOR times its strongest regular species (one
      * value per mini boss, weakest first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: x
-     * SPECIAL_ANCHOR). A mini boss or a boss is that strong as a hero only: its army copy is held to ARMY_MINI or ARMY_BOSS.
+     * SPECIAL_ANCHOR). A mini boss or a boss is that strong as a hero only: its army copy is held to {@link #army}.
      */
     public static final double ELITE_COPY_MIN = 0.5, ELITE_COPY_MAX = 1, BOSS_COPY = 3;
     /** Anchor of the mini bosses' and bosses' copies: this many times the zone's strongest species. */
     public static final double SPECIAL_ANCHOR = 4;
     public static final double[] MINI_COPY = {2.5, 3.5};
-    /**
-     * Power on the ladder of a mini boss's or a boss's army copy, times its zone's strongest regular species. In the game (an army
-     * of 12 or 24 against the zone's boss) a copy is worth less than one of that species: the best army is the zone's strongest
-     * species, and a mini boss or a boss is worth its hero. With copies as strong as the heroes, an army of them beat a boss 3 to
-     * 10 times as strong; with room for a single one of them around the boss, still 1.1 to 4.
-     */
-    public static final double ARMY_MINI = 0.75, ARMY_BOSS = 1;
     /**
      * Pace of the game: the wild power of every elite, mini boss and boss of zone z is multiplied by GUARD_POWER[z] (army
      * copies and heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its
@@ -153,7 +146,7 @@ public final class AnimalType {
      */
     public double heroHp, heroDmg;
     private double baseWildHp, baseWildDmg, baseTamedHp, baseTamedDmg;
-    /** Its army copy's health and damage, as a share of its new hero's: 1 but for mini bosses and bosses (ARMY_MINI, ARMY_BOSS). */
+    /** Its army copy's health and damage, as a share of its new hero's: 1 but for mini bosses and bosses ({@link #army}). */
     private double armyShare = 1;
     /** Hand tuning (Tuning, debug panel Tune tab): ten multipliers (Tuning.NAMES), and a wild pack size (0 = none). */
     public final double[] tune = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
@@ -177,6 +170,12 @@ public final class AnimalType {
      * measured: the first targets of its kind (mini boss 1/3, boss 1/5).
      */
     public double win;
+    /**
+     * Mini bosses and bosses (CSV column army): the power of their army copy, times that of their zone's strongest regular species. Set in the game,
+     * full armies against the zone's boss and against packs, so that a copy is worth a little more than one of that species. As strong as the
+     * heroes, an army of them beat a boss 3 to 10 times as strong.
+     */
+    public double army;
     public boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
     public boolean boss;
@@ -227,6 +226,7 @@ public final class AnimalType {
         fixTamed = parseOr(opt(f, 19), 1);
         wildHp = parseOr(opt(f, 21), 1);
         win = parseOr(opt(f, 22), 0);
+        army = parseOr(opt(f, 23), 1);
         String k = opt(f, 20);
         kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
         boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;
@@ -268,8 +268,8 @@ public final class AnimalType {
             baseWildHp *= g;
             baseWildDmg *= g;
         }
-        double held = kind == Kind.MINIBOSS ? ARMY_MINI : kind == Kind.BOSS ? ARMY_BOSS : 0;
-        armyShare = held > 0 && guardPace ? Progression.statMulOfPower(held / Progression.powerOfRungs(rung - rewardRung)) : 1;
+        boolean held = guardPace && (kind == Kind.MINIBOSS || kind == Kind.BOSS);
+        armyShare = held ? Progression.statMulOfPower(army / Progression.powerOfRungs(rung - rewardRung)) : 1;
         applyTuning();
         rewards(rewardRung);
     }
@@ -522,6 +522,7 @@ public final class AnimalType {
         fixTamed = f.fixTamed;
         wildHp = f.wildHp;
         win = f.win;
+        army = f.army;
         kind = f.kind;
         boss = f.boss;
         alwaysTamed = f.alwaysTamed;

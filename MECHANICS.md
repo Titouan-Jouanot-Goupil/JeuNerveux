@@ -78,9 +78,11 @@ creature. They come back **5 minutes** later, **never stronger than
 before**. Each has three states:
 
 1. **Army copy**: what you tame. An elite has 0.5 to 1 time the power of the zone's strongest species. Mini bosses and bosses are **lone
-   wolves**: at their best as the only one of their species, they hold back in an army. A mini boss's copy is drawn from 0.75 times the power of
-   the strongest species, a boss's from 1 time, then corrected for its behaviour (the table gives the result); those they call are held back as much: the best army against a boss is made of the zone's
-   strongest species. A tamed boss is drawn at 55% of its size, with a silver crown.
+   wolves**: at their best as the only one of their species, they hold back in an army. There a copy is a little stronger than one of the zone's
+   strongest species: a full army of them beats a boss 1.05 to 1.3 times as strong as an army of that species does. This was measured in the
+   game, one by one (column `army` of `creatures.csv`). The table gives the power their health and damage make: it reads lower for those whose special
+   attacks do the rest, and higher for the large ones, who leave each other less room around a foe. Those they call are held back as much. A
+   tamed boss is drawn at 55% of its size, with a silver crown.
 2. **Hero**: becoming a hero gives a creature its full potential. A mini boss's hero has 10 or 14 times the power of the zone's strongest
    species, a boss's 3 times that of the strongest mini boss, then a correction for its behaviour; the others start with their copy's
    strength. Then it levels up (see [Heroes](#heroes)).
@@ -97,62 +99,62 @@ species with the heroes due there beats it the first time in the simulator, befo
 | 1 | Thornback Hare | elite | 129 | 16 | x0.09 | x0.61 | x0.61 | - |
 | 1 | Hornet Queen | elite | 144 | 23 | x0.14 | x0.92 | x0.92 | - |
 | 1 | Meadow Lynx | elite | 97 | 27 | x0.15 | x1 | x1 | - |
-| 1 | Old Grey Badger | mini boss | 2807 | 44 | x0.95 | x0.31 | x4.08 | 49% |
-| 1 | Hive Mother | mini boss | 3002 | 47 | x1.05 | x0.3 | x5.66 | 51% |
-| 1 | Rat King | **boss** | 7920 | 99 | x3.59 | x0.3 | x13 | 32% |
+| 1 | Old Grey Badger | mini boss | 2807 | 44 | x0.95 | x0.96 | x4.08 | 49% |
+| 1 | Hive Mother | mini boss | 3002 | 47 | x1.05 | x0.79 | x5.66 | 51% |
+| 1 | Rat King | **boss** | 7920 | 99 | x3.59 | x0.86 | x13 | 32% |
 | 2 | Thorn Wolf | elite | 12.9K | 1620 | x0.32 | x0.79 | x0.79 | - |
 | 2 | Shadow Owl | elite | 12.7K | 2052 | x0.4 | x1 | x1 | - |
 | 2 | Bark Golem | elite | 23.5K | 947 | x0.17 | x0.43 | x0.43 | - |
-| 2 | Elder Stag | mini boss | 357K | 5579 | x4.7 | x0.59 | x7.86 | 34% |
-| 2 | Goblin Chief | mini boss | 409K | 6397 | x5.77 | x0.53 | x9.86 | 35% |
-| 2 | Alpha Fox | **boss** | 795K | 9941 | x12 | x0.4 | x17 | 24% |
+| 2 | Elder Stag | mini boss | 357K | 5579 | x4.7 | x1.3 | x7.86 | 34% |
+| 2 | Goblin Chief | mini boss | 409K | 6397 | x5.77 | x1.25 | x9.86 | 35% |
+| 2 | Alpha Fox | **boss** | 795K | 9941 | x12 | x1.22 | x17 | 24% |
 | 3 | Venom Eel | elite | 5.96M | 1.67M | x3.06 | x1.28 | x1.28 | - |
 | 3 | Gloom Moth | elite | 7.65M | 1.22M | x2.26 | x0.94 | x0.94 | - |
 | 3 | Snapjaw Turtle | elite | 13.2M | 530K | x0.89 | x0.37 | x0.37 | - |
-| 3 | Mire Ogre | mini boss | 248M | 3.88M | x33 | x0.27 | x3.66 | 44% |
-| 3 | Leech Mother | mini boss | 243M | 3.79M | x32 | x0.27 | x5.05 | 46% |
-| 3 | Bog Hydra | **boss** | 474M | 5.93M | x70 | x0.5 | x21 | 24% |
+| 3 | Mire Ogre | mini boss | 248M | 3.88M | x33 | x0.93 | x3.66 | 44% |
+| 3 | Leech Mother | mini boss | 243M | 3.79M | x32 | x0.53 | x5.05 | 46% |
+| 3 | Bog Hydra | **boss** | 474M | 5.93M | x70 | x1.05 | x21 | 24% |
 | 4 | Mirage Djinn | elite | 4.25B | 836M | x2.16 | x1.08 | x1.08 | - |
 | 4 | Sun Scarab | elite | 5.33B | 214M | x0.76 | x0.38 | x0.38 | - |
 | 4 | Dune Stalker | elite | 2.62B | 739M | x3 | x1.5 | x1.5 | - |
-| 4 | Bandit King | mini boss | 124B | 1.94B | x40 | x0.41 | x5.41 | 45% |
-| 4 | Sandstorm Scorpion | mini boss | 96.0B | 1.50B | x27 | x0.25 | x4.62 | 46% |
-| 4 | Dune Sphinx | mini boss | 128B | 2.00B | x41 | x0.41 | x7.57 | 41% |
-| 4 | Sand Wyrm | **boss** | 224B | 2.80B | x76 | x0.58 | x24 | 39% |
+| 4 | Bandit King | mini boss | 124B | 1.94B | x40 | x1.02 | x5.41 | 45% |
+| 4 | Sandstorm Scorpion | mini boss | 96.0B | 1.50B | x27 | x0.86 | x4.62 | 46% |
+| 4 | Dune Sphinx | mini boss | 128B | 2.00B | x41 | x0.48 | x7.57 | 41% |
+| 4 | Sand Wyrm | **boss** | 224B | 2.80B | x76 | x1.08 | x24 | 39% |
 | 5 | Copperback Lizard | elite | 4.46T | 558B | x3.32 | x1.19 | x1.19 | - |
 | 5 | Thunder Hawk | elite | 4.03T | 648B | x3.66 | x1.31 | x1.31 | - |
 | 5 | Cliff Ogre | elite | 4.98T | 549B | x2.59 | x0.92 | x0.92 | - |
-| 5 | Goblin Warlord | mini boss | 145T | 2.26T | x63 | x0.48 | x6.42 | 47% |
-| 5 | Stone Ram | mini boss | 141T | 2.21T | x61 | x0.52 | x9.72 | 44% |
-| 5 | Canyon Behemoth | **boss** | 282T | 3.52T | x136 | x0.7 | x29 | 23% |
+| 5 | Goblin Warlord | mini boss | 145T | 2.26T | x63 | x0.53 | x6.42 | 47% |
+| 5 | Stone Ram | mini boss | 141T | 2.21T | x61 | x1.03 | x9.72 | 44% |
+| 5 | Canyon Behemoth | **boss** | 282T | 3.52T | x136 | x1.23 | x29 | 23% |
 | 6 | Wind Spirit | elite | 4.84Qa | 952T | x12 | x2.52 | x2.52 | - |
 | 6 | Storm Griffin | elite | 4.19Qa | 674T | x14 | x2.95 | x2.95 | - |
 | 6 | Rockhide Yak | elite | 7.19Qa | 288T | x5.49 | x1.14 | x1.14 | - |
-| 6 | Harpy Queen | mini boss | 107Qa | 1.68Qa | x146 | x0.59 | x7.9 | 44% |
-| 6 | Avalanche Troll | mini boss | 97.5Qa | 1.52Qa | x126 | x0.32 | x6 | 43% |
-| 6 | Wolf Alpha | **boss** | 201Qa | 2.51Qa | x299 | x0.64 | x27 | 22% |
+| 6 | Harpy Queen | mini boss | 107Qa | 1.68Qa | x146 | x0.83 | x7.9 | 44% |
+| 6 | Avalanche Troll | mini boss | 97.5Qa | 1.52Qa | x126 | x0.72 | x6 | 43% |
+| 6 | Wolf Alpha | **boss** | 201Qa | 2.51Qa | x299 | x0.71 | x27 | 22% |
 | 7 | Ice Serpent | elite | 6.07Qi | 1.70Qi | x11 | x2.31 | x2.31 | - |
 | 7 | Aurora Stag | elite | 10.5Qi | 1.16Qi | x6.35 | x1.38 | x1.38 | - |
 | 7 | Frost Giant | elite | 14.1Qi | 568Qa | x3.32 | x0.72 | x0.72 | - |
-| 7 | Ice Wyrm | mini boss | 294Qi | 4.60Qi | x145 | x0.54 | x7.23 | 42% |
-| 7 | Yeti Chieftain | mini boss | 305Qi | 4.77Qi | x154 | x0.5 | x9.37 | 48% |
-| 7 | Frost Mammoth | **boss** | 538Qi | 6.72Qi | x287 | x0.73 | x31 | 23% |
+| 7 | Ice Wyrm | mini boss | 294Qi | 4.60Qi | x145 | x0.93 | x7.23 | 42% |
+| 7 | Yeti Chieftain | mini boss | 305Qi | 4.77Qi | x154 | x0.68 | x9.37 | 48% |
+| 7 | Frost Mammoth | **boss** | 538Qi | 6.72Qi | x287 | x0.89 | x31 | 23% |
 | 8 | Lantern Wisp | elite | 10.9Sx | 1.02Sx | x1.74 | x0.39 | x0.39 | - |
 | 8 | Amethyst Spider | elite | 15.7Sx | 4.42Sx | x17 | x3.73 | x3.73 | - |
 | 8 | Cave Basilisk | elite | 26.1Sx | 2.87Sx | x9.37 | x2.08 | x2.08 | - |
-| 8 | Myconid Elder | mini boss | 608Sx | 9.50Sx | x163 | x0.47 | x6.31 | 46% |
-| 8 | Deep Worm | mini boss | 625Sx | 9.78Sx | x170 | x0.51 | x9.59 | 42% |
-| 8 | Crystal Queen | **boss** | 984Sx | 12.3Sx | x268 | x0.42 | x18 | 25% |
+| 8 | Myconid Elder | mini boss | 608Sx | 9.50Sx | x163 | x0.55 | x6.31 | 46% |
+| 8 | Deep Worm | mini boss | 625Sx | 9.78Sx | x170 | x0.63 | x9.59 | 42% |
+| 8 | Crystal Queen | **boss** | 984Sx | 12.3Sx | x268 | x0.7 | x18 | 25% |
 | 9 | Cinder Wraith | elite | 173Sp | 33.9Sp | x14 | x2.22 | x2.22 | - |
 | 9 | Ember Lynx | elite | 123Sp | 34.8Sp | x24 | x3.86 | x3.86 | - |
 | 9 | Slag Brute | elite | 175Sp | 19.3Sp | x11 | x1.7 | x1.7 | - |
-| 9 | Hellhound Alpha | mini boss | 4.67Oc | 73.0Sp | x228 | x0.51 | x6.84 | 43% |
-| 9 | Fire Giant | mini boss | 4.45Oc | 69.6Sp | x212 | x0.32 | x6.06 | 42% |
-| 9 | Magma Titan | **boss** | 7.89Oc | 98.6Sp | x400 | x0.43 | x18 | 23% |
+| 9 | Hellhound Alpha | mini boss | 4.67Oc | 73.0Sp | x228 | x0.76 | x6.84 | 43% |
+| 9 | Fire Giant | mini boss | 4.45Oc | 69.6Sp | x212 | x0.67 | x6.06 | 42% |
+| 9 | Magma Titan | **boss** | 7.89Oc | 98.6Sp | x400 | x0.95 | x18 | 23% |
 | 10 | Dragon Priest | elite | 109Oc | 10.2Oc | x8.32 | x1.11 | x1.11 | - |
 | 10 | Lava Drake | elite | 186Oc | 29.9Oc | x53 | x7.07 | x7.07 | - |
 | 10 | Kobold Warlord | elite | 229Oc | 25.3Oc | x37 | x4.97 | x4.97 | - |
-| 10 | Ember Dragon | **boss** | 5.50No | 68.7Oc | x540 | x0.8 | x9.61 | 22% |
+| 10 | Ember Dragon | **boss** | 5.50No | 68.7Oc | x540 | x1.12 | x9.61 | 22% |
 <!-- end -->
 
 - **Healing:** 1% of their health a second in a fight, 10% out of one (no target and 2 s without a hit).
