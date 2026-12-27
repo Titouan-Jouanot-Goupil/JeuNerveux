@@ -13,6 +13,9 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-27 (6.9.6, lone wolves and enclosures, guards of 5.31.0 not touched; seeds 9101-9103). In a team, 9 rivals: 46, 64, 114, 128, 151, 176, 188, 98, 254, 173 min, the dragon at 21.1-23.7 h. Alone, 3 rivals: 30, 48, 155, 117, 133, 93, 198,
+  136, 268, 153 min, 22.3-24.3 h. Alone on 6.9.2: 33, 39, 113, 104, 89, 130, 129, 129, 270, 313 min, 21.8-23.0 h. 6.9.3 without the enclosures: team 40, 57, 90, 137, 151, 131, 184, 134, 178, 124 (19.9-23.0 h), alone 27, 45, 138, 138, 136, 145,
+  286, 144, 270, 137 (23.1-24.5 h). Zone 10 halved with the lone wolves; likely cause, not isolated: heroes reach 1.5 times further. Next: guards of zones 8 and 10 up, once the shooters of step 2 are in.
 - 2026-12-26, a rule of the user for every tuning from now on: test with rivals alone (`BOTS=HONORABLE tools/bench/dragon.sh`) and in a team (without `BOTS`), "it changes a lot". 5.31.0 was tuned on teams only (allied at least 61-67% of
   the time, counted in the logs v531b). Next tuning: first measure a lone rival with today's guards.
 - 2026-12-25 (5.31.0, done; the user: « Ok retune so that the game (and rivals) fits the curve »): guards 0.15, 0.4, 2.4, 2, 2.8, 4.8, 4.6, 4.5, 6.3, 7.5

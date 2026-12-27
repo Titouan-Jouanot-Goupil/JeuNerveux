@@ -155,7 +155,20 @@ From the user's list: "Altars will be replaced by enclosed areas, by fences, by 
 - The riddle of Old Maren says "three rings of trees" instead of "three altars".
 - Mini bosses and bosses keep their altars until they get their lairs (PLAN-RPG.md).
 
-Checked: `WorldTest` (all 30: shut in, open inside, reached on foot from the road, no ground lost), `PacksTest` (it follows a shaman to the way out and no further, and does not hunt), the riddle; pictures of the real game in zones 1, 5 and 8. **Not tested:** the pace (measured next, a rival alone and three in a team); by hand; the time the island takes to build on a phone.
+Checked: `WorldTest` (all 30: shut in, open inside, reached on foot from the road, no ground lost), `PacksTest` (it follows a shaman to the way out and no further, and does not hunt), the riddle; pictures of the real game in zones 1, 5 and 8. On the virtual phone the app installs over 6.8.6, its save goes on, and the island is built in about 8 seconds.
+
+**The pace of 6.9.6** (`dragon.sh`, seeds 9101 to 9103, medians in minutes; all beat the dragon, no exception; nothing tuned):
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Dragon at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Target | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 | 24 h |
+| 9 rivals who ally | 46 | 64 | 114 | 128 | 151 | 176 | 188 | 98 | 254 | 173 | 21.1 to 23.7 h |
+| 3 rivals alone | 30 | 48 | 155 | 117 | 133 | 93 | 198 | 136 | 268 | 153 | 22.3 to 24.3 h |
+| 3 rivals alone, 6.9.2 | 33 | 39 | 113 | 104 | 89 | 130 | 129 | 129 | 270 | 313 | 21.8 to 23.0 h |
+
+A lone rival and a team now reach the dragon at about the same time. Zone 10 lasts half as long as before the lone wolves (6.9.3), and zone 8 is short, as it was: to tune once more shooters are in.
+
+**Not tested:** by hand; on a real phone; a team on 6.9.2, to compare.
 
 ## M264 — v6.9.5: the dark path: a village left with nobody standing darkens its zone
 

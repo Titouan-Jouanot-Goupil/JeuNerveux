@@ -460,16 +460,22 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 5.24.1, rivals compare hunting, elites and mini bosses, not tuned again, 12 rivals, median | 10 | 26 | 27 | 29 | 81 | 91 | 121 | 113 | 167 | 255 |
 | 5.27.0, guards tuned to rivals at their best, 18 rivals, median | 28 | 48 | 79 | 98 | 124 | 137 | 159 | 173 | 256 | 318 |
 | 5.30.0, allies divide their kills, not tuned again, 15 rivals, median | 57 | 99 | 232 | 274 | 588 | 617 | - | - | - | - |
-| **Now (5.31.0, guards tuned to divided kills, 27 rivals, median)** | 41 | 65 | 101 | 106 | 117 | 141 | 180 | 160 | 265 | 284 |
+| 5.31.0, guards tuned to divided kills, 27 rivals who ally, median | 41 | 65 | 101 | 106 | 117 | 141 | 180 | 160 | 265 | 284 |
 | The same, rivals far from the player (9 rivals) | 13 | 43 | 168 | 131 | 181 | 238 | 272 | 162 | 191 | 133 |
+| 6.9.2, not tuned again, 3 rivals alone, median | 33 | 39 | 113 | 104 | 89 | 130 | 129 | 129 | 270 | 313 |
+| **Now (6.9.6, lone wolves and enclosures, not tuned again), 9 rivals who ally, median** | 46 | 64 | 114 | 128 | 151 | 176 | 188 | 98 | 254 | 173 |
+| **The same, 3 rivals alone, median** | 30 | 48 | 155 | 117 | 133 | 93 | 198 | 136 | 268 | 153 |
 
-All of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,
+6.9.6: all beat the dragon, after 21.1 to 23.7 hours in a team and 22.3 to 24.3 alone. Zones 8 and 10 are now shorter than the zones before them, both ways; zone 10 took twice as long before the lone wolves. More shooters
+(PLAN-RPG.md, step 2) will move the pace again, so the guards are to be tuned once after them.
+
+5.31.0: all of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,
 after 23.9 to 28.1 hours, 25.1 in the middle. F12's bot, on the player's shaman, one game each: on Normal nine bosses in 16.2 hours, as fast as its rivals, 14 deaths; on Easy eight in 14.7 hours, 3 deaths.
 
 - **Every tuning is done and tested twice: with rivals alone and with rivals in a team** [the user's rule], since it changes a lot, and since the player can be alone, even forced to be by bad relations with the rivals. Allies divide what a kill brings, fight at 60 to 80% of
   their power, and beat together what one cannot. `BOTS=HONORABLE tools/bench/dragon.sh <name> <minutes> <seeds>` plays one rival a game, the same without `BOTS` three who ally. With `-Djn.botsMode=paper` too, for those far from the
   player. Both results are written down, never one mixed number.
-- **The table above is a team's**: in the nine games of 5.31.0 some of the three rivals were allied at least 61 to 67% of the time. No measure of today's guards with a live rival alone is written down. The last lone rival, on paper with 5.30.0's stronger guards, was
+- **The rows up to 5.31.0 are a team's**: in its nine games some of the three rivals were allied at least 61 to 67% of the time. The last lone rival before 6.9, on paper with 5.30.0's stronger guards, was
   slower than a team: 62, 145, 540, 433 and 2,376 minutes for zones 1 to 5. The next tuning starts with that measure.
 - One set of 12 games moves a zone by about 20%, so a small change cannot be judged on fewer.
 - Every zone but the ninth answers to `GUARD_POWER`: guards 10% stronger make zones 3 to 8 and 10 last 11 to 23% longer, zones 1 and 2 only 4%
