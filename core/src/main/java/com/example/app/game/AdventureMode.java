@@ -58,6 +58,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private RoadProgress road;
     double bannerTimer;
     String bannerTitle, bannerSub;
+    /** What came with the news shown, each in its own colour. */
+    List<Rank.Reward> bannerRewards = List.of();
 
     /** Seconds between automatic saves of the run in progress (a crash or a closed window keeps it). */
     public static final double AUTOSAVE = 60;
@@ -1168,6 +1170,16 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         bannerTitle = title;
         bannerSub = sub;
         bannerTimer = seconds;
+        bannerRewards = List.of();
+    }
+
+    /** What was just received, under the news of what it is for. */
+    void showRewards(List<Rank.Reward> rewards) {
+        if (bannerTimer <= 0) {
+            banner("Received", "", 4);
+        }
+        bannerRewards = rewards;
+        bannerTimer = Math.max(bannerTimer, 4);
     }
 
     private record Banner(String title, String sub, double seconds) {
@@ -1291,6 +1303,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         SaveData save = SaveData.get();
         if (save.build.taught(boss.zone)) {
             bannerAfter(boss.displayName + " taught you a power", "Choose it at a camp hut", 5);
+            w.event("Received: a power of " + boss.displayName, Rank.POWER.color());
             System.out.println("[POWER] a lesson of " + boss.id);
             save.saveSoon();
         }

@@ -11,12 +11,17 @@ import com.example.app.world.WorldInfo;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * The game modes' HUD: the boss bar or a boss call's timer, the banners, the trade and camp prompts, the cycle lines, the
  * Endless panel. Moved word for word from the modes' renderers; drawn through {@code core.Gfx}, so every platform shows it.
  */
 public final class ModeHud {
+
+    /** Between two things received. */
+    private static final String BETWEEN = "   ";
+
     private ModeHud() {
     }
 
@@ -59,6 +64,7 @@ public final class ModeHud {
                     Ui.fitting(g, self.bannerTitle, self.w.host.screenWidth - 40, TextStyle.H1, TextStyle.H2), Ui.GOLD);
             Ui.textCentered(g, self.bannerSub, cx, 158,
                     Ui.fitting(g, self.bannerSub, self.w.host.screenWidth - 40, TextStyle.BODY_BOLD, TextStyle.SMALL_BOLD), Ui.TEXT);
+            drawRewards(self.bannerRewards, g, cx, self.bannerSub.isEmpty() ? 158 : 184, self.w.host.screenWidth - 40);
             g.setComposite(old);
         }
 
@@ -183,6 +189,17 @@ public final class ModeHud {
         if (save.cycle > 0) {
             Ui.text(g, "Cycle " + (save.cycle + 1) + "  (enemies +" + (int) Math.round((self.w.enemyMul - 1) * 100) + "%)", 16,
                     ly + 20, TextStyle.SMALL_BOLD, Rgb.of(255, 120, 90));
+        }
+    }
+
+    /** Side by side, each in the colour of what it is worth. */
+    private static void drawRewards(List<Rank.Reward> rewards, Gfx g, int cx, int y, int width) {
+        String all = rewards.stream().map(Rank.Reward::text).collect(Collectors.joining(BETWEEN));
+        TextStyle font = Ui.fitting(g, all, width, TextStyle.BODY_BOLD, TextStyle.SMALL_BOLD);
+        int x = cx - g.stringWidth(font, all) / 2;
+        for (Rank.Reward r : rewards) {
+            Ui.text(g, r.text(), x, y, font, r.rank().color());
+            x += g.stringWidth(font, r.text() + BETWEEN);
         }
     }
 

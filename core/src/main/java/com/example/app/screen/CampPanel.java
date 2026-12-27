@@ -8,6 +8,7 @@ import com.example.app.core.Action;
 import com.example.app.game.Camp;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
+import com.example.app.game.Rank;
 import com.example.app.game.SaveData;
 import com.example.app.game.Shown;
 import com.example.app.game.Upgrade;
@@ -47,7 +48,7 @@ public final class CampPanel {
             g.fillRoundRect(x, y, rw, rowH - 4, 8, 8);
             int bw = 124, bx = x + rw - bw - 5, pipX = bx - 70;
             String title = z < 0 ? (k == Equipment.Kind.ARMOR ? "Armor" : "Staff") : Equipment.name(k, z);
-            Ui.text(g, title, x + 10, y + 20, TextStyle.SMALL_BOLD, Ui.TEXT);
+            Ui.text(g, title, x + 10, y + 20, TextStyle.SMALL_BOLD, z < 0 ? Ui.TEXT : Rank.ofPiece(z).color());
             if (effects) {
                 int tx = x + 18 + g.stringWidth(TextStyle.SMALL_BOLD, title);
                 Ui.text(g, Ui.fit(g, describe(k, z, lv), TextStyle.SMALL, pipX - 10 - tx), tx, y + 20, TextStyle.SMALL, Ui.MUTED);

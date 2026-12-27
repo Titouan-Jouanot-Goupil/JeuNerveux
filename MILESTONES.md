@@ -139,6 +139,17 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M258 | v6.8.8 | Slanted paths wave as much as the horizontal ones | Done |
 | M259 | v6.9.0 | A rival's army rests at the camp too, only who rests is healed; no easy mode any more | Done |
 | M260 | v6.9.1 | The class is chosen with Brannoc, a ! on the maps for a new quest, sharper faces in the talks | Done |
+| M261 | v6.9.2 | A colour for each kind of reward: normal, rare, epic, legendary, potions, powers | Done |
+
+## M261 — v6.9.2: a colour for each kind of reward
+
+From the user's list of 2026-12-27: "Rewards from quests and earned objects, ... should have different colors wether it is normal, rare, epic, legendary, potions or powers for now."
+
+- **Rank** (`Rank`): normal grey, rare blue, epic purple, legendary orange, potions pink, powers turquoise; gold and essence keep the colours they had. In ui.properties, group "Colours".
+- **Where:** the answers of a talk that bring something, the news "Received: ...", the line under "Quest done" with all that came at once, the birds' and the camp's lists, the word over the shaman when an item is used.
+- **What is what, until the gear of the plan's step 2:** a staff or an armor is worth what its zone is: zones 1 to 3 normal, 4 to 6 rare, 7 to 9 epic, the dragon's legendary. The lantern and the sandals are rare, the Wind Feathers epic, what is used up counts as a potion.
+
+Checked: `RankTest`; pictures of the real game, of a talk and of a flock's list. **Not tested:** on a phone.
 
 ## M260 — v6.9.1: the class chosen with Brannoc, a ! on the maps, sharper faces in the talks
 

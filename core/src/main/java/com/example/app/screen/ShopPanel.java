@@ -11,6 +11,7 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
 import com.example.app.game.Item;
 import com.example.app.game.Merchants;
+import com.example.app.game.Rank;
 import com.example.app.game.SaveData;
 import com.example.app.game.Shop;
 import com.example.app.game.Shown;
@@ -65,7 +66,7 @@ public final class ShopPanel {
             int x = px + 16, rw = pw - 32;
             g.setColor(Ui.ROW_SEE);
             g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
-            Ui.text(g, it.displayName, x + 10, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
+            Ui.text(g, it.displayName, x + 10, y + 22, TextStyle.BODY_BOLD, Rank.of(it).color());
             if (effects) {
                 Ui.text(g, it.description, x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
             }
@@ -130,7 +131,7 @@ public final class ShopPanel {
         Equipment e = save.equipment;
         g.setColor(Ui.ROW_SEE);
         g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
-        Ui.text(g, Equipment.name(k, z), x + 10, y + 22, TextStyle.BODY_BOLD, Ui.TEXT);
+        Ui.text(g, Equipment.name(k, z), x + 10, y + 22, TextStyle.BODY_BOLD, Rank.ofPiece(z).color());
         if (Shown.is("show.shop_effects", world)) {
             Ui.text(g, Ui.fit(g, pieceEffect(k, z), TextStyle.SMALL, rw - 146), x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
         }

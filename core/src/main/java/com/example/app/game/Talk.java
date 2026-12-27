@@ -5,6 +5,7 @@ import com.example.app.core.Marked;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,8 +34,8 @@ public final class Talk {
         }
     }
 
-    /** An answer the shaman can give; one it cannot now (not enough gold) shows, but does nothing. */
-    public record Answer(String text, boolean may, Line line) {
+    /** An answer the shaman can give; one it cannot now (not enough gold) shows, but does nothing. worth: what the first thing it brings is, or null. */
+    public record Answer(String text, boolean may, Line line, Rank worth) {
     }
 
     public final Person who;
@@ -74,9 +75,13 @@ public final class Talk {
         for (int i = 1; i <= 9; i++) {
             Line line = Story.has(key(at + "." + i)) ? Line.read(Story.text(key(at + "." + i))) : null;
             if (line != null && teller.hold(line.conditions)) {
-                answers.add(new Answer(Marked.plain(teller.fill(line.text)), line.does.stream().allMatch(teller.deeds::may), line));
+                answers.add(new Answer(Marked.plain(teller.fill(line.text)), line.does.stream().allMatch(teller.deeds::may), line, worth(line)));
             }
         }
+    }
+
+    private Rank worth(Line line) {
+        return line.does.stream().map(teller.deeds::rank).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /** What is said, its important words between stars ({@link Marked}). */
@@ -104,6 +109,7 @@ public final class Talk {
         Line line = answers.get(i).line;
         System.out.printf("[TALK] %s, %s: %s%n", who.id(), at, answers.get(i).text);
         line.does.forEach(teller.deeds::does);
+        teller.deeds.showReceived();
         if (line.next.isEmpty()) {
             return false;
         }

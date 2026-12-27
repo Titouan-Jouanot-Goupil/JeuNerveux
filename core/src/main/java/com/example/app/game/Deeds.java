@@ -1,7 +1,7 @@
 package com.example.app.game;
 
-import com.example.app.core.Palette;
-
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
@@ -19,6 +19,8 @@ final class Deeds {
     private final World w;
     private final SaveData save = SaveData.get();
     private final Map<String, Deed> named;
+    /** What the answer given now has brought so far. */
+    private final List<Rank.Reward> received = new ArrayList<>();
 
     Deeds(AdventureMode mode) {
         this.mode = mode;
@@ -89,14 +91,40 @@ final class Deeds {
     private void earn(int gold, int essence) {
         w.addGold(gold);
         w.addEssence(essence);
-        w.event("Received: " + (gold > 0 ? gold + " gold" : essence + " essence"), Palette.GOLD);
+        received(gold > 0 ? gold + " gold" : essence + " essence", gold > 0 ? Rank.GOLD : Rank.ESSENCE);
+    }
+
+    /** Told in the colour of what it is worth. */
+    private void received(String what, Rank rank) {
+        w.event("Received: " + what, rank.color());
+        received.add(new Rank.Reward(what, rank));
+    }
+
+    /** All that an answer brought, once it did everything: shown together. */
+    void showReceived() {
+        if (!received.isEmpty()) {
+            mode.showRewards(List.copyOf(received));
+            received.clear();
+        }
+    }
+
+    /** What that deed brings is worth, or null when it brings nothing. */
+    Rank rank(String deed) {
+        String what = deed.substring(0, Math.max(0, deed.indexOf(':'))), which = deed.substring(deed.indexOf(':') + 1);
+        return switch (what) {
+            case "gold" -> Rank.GOLD;
+            case "essence" -> Rank.ESSENCE;
+            case "item" -> Rank.of(Item.named(which));
+            case "gift" -> Rank.ofPiece(save.equipment.zone(kind(which)));
+            default -> null;
+        };
     }
 
     private void receive(Item it) {
         if (save.items[it.ordinal()] < it.max) {
             save.items[it.ordinal()]++;
         }
-        w.event("Received: " + it.displayName, Palette.GOLD);
+        received(it.displayName, Rank.of(it));
     }
 
     /** A level more, or the first zone's piece for who has none. */
@@ -107,7 +135,7 @@ final class Deeds {
             save.equipment.buy(k, 0);
         }
         w.applyGear(save.items);
-        w.event("Received: " + Equipment.name(k, save.equipment.zone(k)) + ", level " + save.equipment.level(k), Palette.GOLD);
+        received(Equipment.name(k, save.equipment.zone(k)) + ", level " + save.equipment.level(k), Rank.ofPiece(save.equipment.zone(k)));
     }
 
     private Unit oneOf(AnimalType t) {

@@ -2088,7 +2088,7 @@ public class World {
             }
         }
         save.items[it.ordinal()]--;
-        effects.text(player.x, player.y - player.px - 20, it.displayName + "!", Palette.GOLD, Effects.MEDIUM, 1.6);
+        effects.text(player.x, player.y - player.px - 20, it.displayName + "!", Rank.of(it).color(), Effects.MEDIUM, 1.6);
         System.out.printf("[ITEM] %s used (%d left)%n", it.name(), save.count(it));
         return true;
     }

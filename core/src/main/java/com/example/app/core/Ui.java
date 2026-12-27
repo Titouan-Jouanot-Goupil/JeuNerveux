@@ -228,7 +228,12 @@ public final class Ui {
 
     /** A button that does something when it is clicked, at the start of the next step ({@link Input#later}). */
     public static void button(Gfx g, Input in, int x, int y, int w, int h, String label, boolean enabled, Runnable does) {
-        if (button(g, in, x, y, w, h, label, enabled)) {
+        button(g, in, x, y, w, h, label, TEXT, enabled, does);
+    }
+
+    /** Its words in a colour of their own. */
+    public static void button(Gfx g, Input in, int x, int y, int w, int h, String label, Rgb color, boolean enabled, Runnable does) {
+        if (button(g, in, x, y, w, h, label, color, enabled)) {
             in.later(does);
         }
     }
@@ -247,6 +252,10 @@ public final class Ui {
 
     /** A button; true (and the click taken) when it is clicked this frame. */
     public static boolean button(Gfx g, Input in, int x, int y, int w, int h, String label, boolean enabled) {
+        return button(g, in, x, y, w, h, label, TEXT, enabled);
+    }
+
+    private static boolean button(Gfx g, Input in, int x, int y, int w, int h, String label, Rgb color, boolean enabled) {
         int more = slack(in, h);
         boolean on = enabled && hover(in, x - more, y - more, w + 2 * more, h + 2 * more);
         // A finger leaves its place behind it: the button is lit while it is tapped, not until the next tap
@@ -263,7 +272,7 @@ public final class Ui {
             label = fit(g, label, font, w - 8);
         }
         g.setFont(font);
-        g.setColor(enabled ? TEXT : MUTED);
+        g.setColor(enabled ? color : MUTED);
         g.drawString(label, x + (w - g.stringWidth(label)) / 2, y + (h + g.ascent(font) - g.descent(font)) / 2);
         if (hover && in.pointer.clicked()) {
             in.pointer.consumeClick();

@@ -80,7 +80,7 @@ final class PeoplePanel {
         for (int i = 0; last && i < talk.answers().size(); i++) {
             Talk.Answer a = talk.answers().get(i);
             int number = i;
-            Ui.button(g, app.keyH, px + 14, y, pw - 28, ANSWER, (i + 1) + ". " + a.text(), a.may(), () -> answer(talk, number, close));
+            Ui.button(g, app.keyH, px + 14, y, pw - 28, ANSWER, (i + 1) + ". " + a.text(), a.worth() == null ? Ui.TEXT : a.worth().color(), a.may(), () -> answer(talk, number, close));
             y += ANSWER + GAP;
         }
         if (Shown.is("show.people_hint", w)) {

@@ -98,5 +98,6 @@ reads the code.
 | Experience | What kills bring to rise in level. | `World.xp` |
 | Essence | What kills bring to buy camp upgrades. | `SaveData.essence` |
 | Gold | What kills bring to buy from the merchants. | `SaveData.gold` |
+| Rank | What a thing earned or sold is worth, told by the colour of its name: Normal, Rare, Epic, Legendary. Potions, powers, gold and essence have a colour of their own. | `Rank` |
 | Upgrade | What essence buys at a camp, rank by rank, for good. | `Upgrade` |
 | Season | Two days of the island: its look, and where the merchants roost. | `Weather` |
