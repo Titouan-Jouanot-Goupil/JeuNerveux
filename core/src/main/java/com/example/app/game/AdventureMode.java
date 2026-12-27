@@ -71,6 +71,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     Merchants merchants;
     Phoenix phoenix;
     private Exploration exploration;
+    private DarkPath darkPath;
     private GateKeys keys;
     private Guards guards;
     private Village village;
@@ -170,6 +171,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         w.tamed = save.tamed;
         w.fog = save.fog(info);
         exploration = new Exploration(w.fog, info);
+        darkPath = new DarkPath(this);
         save.lastPlayed = System.currentTimeMillis();
     }
 
@@ -366,6 +368,10 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /** How much of the island this save has seen. */
+    public DarkPath darkPath() {
+        return darkPath;
+    }
+
     public Exploration exploration() {
         return exploration;
     }
@@ -1242,6 +1248,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             }
         }
         village.update(dt);
+        darkPath.update(dt);
         quests.update(dt);
         bossCall.update(dt);
         spawner.update(dt);
@@ -1376,6 +1383,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             Arrays.fill(save.bossDefeated, false);
             Arrays.fill(save.gateOpen, false);
             Arrays.fill(save.keys, 0);
+            Arrays.fill(save.darkSince, -1);
             save.waystone = 0;
             RivalSave.startAgain(save.bots);
         }

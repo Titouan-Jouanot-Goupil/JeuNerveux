@@ -340,8 +340,9 @@ public final class Minimap {
         int z = boss.zone();
         SaveData save = SaveData.get();
         boolean known = w.fog == null || z < save.zoneSeen.length && save.zoneSeen[z];
-        Ui.text(g, (z + 1) + ". " + (known ? w.host.tileM.regions.info.names[z] : "???"), x + 11, y + 4, TextStyle.SMALL_BOLD,
-                boss.beaten() ? Ui.MUTED : Ui.TEXT);
+        boolean dark = w.mode instanceof AdventureMode adv && adv.darkPath().isDark(z);
+        Ui.text(g, (z + 1) + ". " + (known ? w.host.tileM.regions.info.names[z] : "???") + (dark ? ", in the shadow" : ""), x + 11, y + 4, TextStyle.SMALL_BOLD,
+                dark ? DarkPath.COLOR : boss.beaten() ? Ui.MUTED : Ui.TEXT);
     }
 
     // Bosses and mini bosses are skulls that grow with the danger. # outline, o skull, h horn, y eye

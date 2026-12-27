@@ -329,6 +329,7 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 
 - **Only Three nights can be lost:** to a rival, not an ally, who beats that elite more than 12 minutes of play after you accepted it (`quest.riddle.minutes`).
 - What an elite leaves is seen within 9 tiles of its altar. A win from before the quest does not count: the elite comes back after 5 minutes.
+- **The dark path**: the first time everyone of a zone's village lies hurt at once, before the morning brings them back, and the last of them fell to your side, a shadow spreads over that zone in 4 minutes and stays: it is darker there, by day and by night. The guards count, those of the army's camp too; the animals do not. Once a zone; the journal and the map tell which. A new cycle begins in the light. Today only zone 1 has a village.
 - **The price of helping the stranger**, 10 minutes of play later (`quest.offer.minutes`): every rival who is no ally gains a level, and the Smith asks 25% more, unless you told the Elder before.
 - The stranger is the rival farthest from the fire who is no ally, settled when you come within 18 tiles; on Abomination, the one whose level is nearest to yours.
 - The rabbit sees you within 3 tiles, stays 1.4 tiles behind. The wild leaves it in peace; brought down by your army, on order, it waits again where it hid the next morning.

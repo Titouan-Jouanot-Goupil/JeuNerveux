@@ -10,6 +10,9 @@ public final class AdventureModeRenderer {
     private AdventureModeRenderer() {
     }
 
+    /** How dark a zone in the shadow is by day, 0 to 255: a night is 1.6 times as dark. */
+    private static final int SHADOW_ALPHA = 105;
+
     public static void drawGround(AdventureMode self, Gfx g2, int camX, int camY) {
         // Little structures around the elite spots, mini bosses and bosses
         if (self.shrines == null && self.w.host.tileM.isStreamed()) {
@@ -33,6 +36,7 @@ public final class AdventureModeRenderer {
 
     public static void drawWeather(AdventureMode self, Gfx g2, int camX, int camY) {
         WeatherRenderer.drawUnder(self.weather, g2, self.w.host.screenWidth, self.w.host.screenHeight);
+        drawShadow(self, g2);
     }
 
     public static void drawSky(AdventureMode self, Gfx g2, int camX, int camY) {
@@ -40,6 +44,15 @@ public final class AdventureModeRenderer {
         WeatherRenderer.drawOver(self.weather, g2, self.w.darkness());
         MerchantsRenderer.drawSky(self.merchants, g2, camX, camY);
         PhoenixRenderer.drawSky(self.phoenix, g2, camX, camY);
+    }
+
+    /** The shadow over a zone the player emptied: by day too, but never so dark that one cannot see who comes. */
+    private static void drawShadow(AdventureMode self, Gfx g2) {
+        int dark = (int) (SHADOW_ALPHA * self.darkPath().around());
+        if (dark > 0) {
+            g2.setColor(30, 8, 46, dark);
+            g2.fillRect(0, 0, self.w.host.screenWidth, self.w.host.screenHeight);
+        }
     }
 
     private static void drawBoot(Gfx g2, int x, int y, Trail.Print p, int sole, int heel, int r, int g, int b, int a) {

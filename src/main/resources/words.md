@@ -74,6 +74,7 @@ reads the code.
 | Altar | Where an elite, a mini boss or a boss stands. | an elite spot, a guard's place |
 | Ring | The circle around a boss's or a mini boss's altar. Beaten, it comes back later, or at once if you stay in its ring. | `BossCall` |
 | Camp hut | A house where a shaman heals, buys upgrades and changes heroes. One at the start, one at each waystone. | `atCampHut` |
+| Dark path | What the player walks by leaving nobody standing in a zone's village before the morning. One step a zone, which stays in the shadow. | `DarkPath` |
 | Waystone | The entrance of a zone where a run can start, once you have beaten the boss before it and the gate is open. | `waystoneSpot` |
 | Roost | Where merchant birds spend a season. | `Merchants.roostOf` |
 | Islet | A small island at sea, reached with Wind Feathers. | `WorldInfo.islands` |

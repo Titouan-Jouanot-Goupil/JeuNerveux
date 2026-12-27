@@ -142,6 +142,17 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M261 | v6.9.2 | A colour for each kind of reward: normal, rare, epic, legendary, potions, powers | Done |
 | M262 | v6.9.3 | Lone wolves, and a beaten boss's zone unfolds on the map | Done |
 | M263 | v6.9.4 | The stranger's prints lie beside the road, found by exploring | Done |
+| M264 | v6.9.5 | The dark path: a village left with nobody standing | Done |
+
+## M264 — v6.9.5: the dark path: a village left with nobody standing darkens its zone
+
+From the user's list: "Killing everyone in a village or a city before the morning (when they regenerate) should do something, like leading you toward the dark path and making the zone darker because of the corruption you spread slowly by killing everyone (this works one time per zone)".
+
+- **DarkPath:** when everyone of the village lies hurt at once and the last one fell to the player's side, a banner tells it, and a shadow spreads over the zone in 4 minutes, for good. The guards count, those of the army's camp too; the animals do not.
+- The journal says "The dark path: 1 of 10 zones" and the world map marks the zone "in the shadow". The save keeps when it began (`dark.<zone>`); a new cycle begins in the light.
+- What it opens, the dark arc for who did it in every zone before the dragon's great power, comes with that power (PLAN-RPG.md, step 5). Zones 2 to 10 have no village yet, so only zone 1 can be darkened today.
+
+Checked: `VillageTest` (one still standing, the morning in between, the wild as the last to strike: no step; then a step, slowly, once, only in its zone, kept with the save), `CycleTest`; pictures of the real game by day, of the journal and of the map. **Not tested:** by hand, how hard it is to bring twelve people down before the morning.
 
 ## M263 — v6.9.4: the stranger's boot prints lie beside the road, and nobody sends you there
 

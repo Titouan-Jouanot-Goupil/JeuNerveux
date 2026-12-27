@@ -113,6 +113,8 @@ public final class SaveData {
      * {@link #gatesWorld} only. A lair opens nothing: true once its mini boss fell.
      */
     public final boolean[] gateOpen = new boolean[64];
+    /** The calendar when the shadow began to spread over each zone (see DarkPath); -1: never. */
+    public final double[] darkSince = never(Progression.ZONES);
     /** What the player holds of the key of each gate ({@link GateKeys}), by gate id: 1 a whole key. */
     public final double[] keys = new double[64];
     public String gatesWorld = "";
@@ -571,6 +573,9 @@ public final class SaveData {
         for (int i = 0; i < gateOpen.length; i++) {
             gateOpen[i] = "true".equals(props.getProperty("gate." + i));
         }
+        for (int z = 0; z < darkSince.length; z++) {
+            darkSince[z] = props.getProperty("dark." + z) == null ? -1 : doubleOf(props, "dark." + z);
+        }
         String held = props.getProperty("keys");
         if (held != null) {
             GateKeys.read(held, keys);
@@ -849,7 +854,13 @@ public final class SaveData {
         put(props, "discovered", String.join(",", known));
     }
 
-    /** Zones seen, bosses beaten, gates open, keys held. */
+    private static double[] never(int zones) {
+        double[] since = new double[zones];
+        Arrays.fill(since, -1);
+        return since;
+    }
+
+    /** Zones seen, bosses beaten, gates open, zones in the shadow, keys held. */
     private void writeWorld(Properties props) {
         List<String> seen = new ArrayList<>();
         for (int z = 0; z < zoneSeen.length; z++) {
@@ -864,6 +875,11 @@ public final class SaveData {
         for (int i = 0; i < gateOpen.length; i++) {
             if (gateOpen[i]) {
                 put(props, "gate." + i, true);
+            }
+        }
+        for (int z = 0; z < darkSince.length; z++) {
+            if (darkSince[z] >= 0) {
+                put(props, "dark." + z, Math.round(darkSince[z]));
             }
         }
         put(props, "keys", GateKeys.write(keys));

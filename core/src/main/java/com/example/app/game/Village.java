@@ -271,6 +271,14 @@ public final class Village {
                 mode.w.event(r.name() + " is badly hurt, and back in the morning", FALLEN);
             }
         }
+        if (body.killer != null && body.killer.team == Unit.TEAM_PLAYER && isEmpty()) {
+            mode.darkPath().nobodyLeft(mode.zoneAt(camp.fire.x, camp.fire.y));
+        }
+    }
+
+    /** Everyone who lives here lies hurt, the guards too; the animals do not count. */
+    private boolean isEmpty() {
+        return people.stream().noneMatch(v -> v.who != Person.STRANGER && v.isUp());
     }
 
     /** Everyone who lives here now is in the world, whoever left is not. */

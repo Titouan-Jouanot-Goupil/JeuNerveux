@@ -8,6 +8,7 @@ import com.example.app.core.TextStyle;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Building;
+import com.example.app.game.DarkPath;
 import com.example.app.game.Equipment;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Person;
@@ -485,6 +486,60 @@ final class VillageTest {
         w.player.setPosition(w.player.x + 50 * w.ts, w.player.y);
         app.steps(2);
         isTrue("far away the order is forgotten", !mode.village().isAttacked());
+    }
+
+    // ------------------------------------------------------------------ THE DARK PATH
+
+    /** All of them but that many are brought down by that creature. */
+    private void bringDown(Unit by, int but) {
+        List<Village.Villager> up = mode.village().people.stream().filter(Village.Villager::isUp).toList();
+        up.subList(0, up.size() - but).forEach(v -> w.damage(v.body, 1e12, by));
+        app.steps(1);
+    }
+
+    private void nextMorning() {
+        save.calendar += World.DAY_SECONDS;
+        app.steps(2);
+        isTrue("up again", mode.village().people.stream().allMatch(Village.Villager::isUp));
+    }
+
+    @Check("everyone of a village brought down before the morning, the last by the player's side, is a step on the dark path: its zone darkens slowly and for good, once")
+    void darkPath() {
+        DarkPath path = mode.darkPath();
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
+        bringDown(w.player, 1);
+        isTrue("one still stands", path.zones() == 0);
+        nextMorning();
+        bringDown(w.player, 1);
+        same("the morning began it again", 0, path.zones());
+        nextMorning();
+        Unit wolf = w.spawnPack(RAT, w.player.x + 3 * w.ts, w.player.y, 1, 2).members.get(0);
+        bringDown(w.player, 1);
+        bringDown(wolf, 0);
+        same("not when the wild does it", 0, path.zones());
+        nextMorning();
+        bringDown(w.player, 0);
+        isTrue("a step", path.zones() == 1 && path.isDark(0) && !path.isDark(1));
+        String said = app.texts();
+        isTrue("told: " + said, said.contains("Nobody is left standing") && said.contains("1 of " + mode.info().zones));
+        isTrue("slowly", path.around() < 0.05);
+        double since = save.darkSince[0];
+        save.calendar += 120;
+        app.steps(60 * 5);
+        near("half of it", 0.5, path.around(), 0.05);
+        nextMorning();
+        app.steps(60 * 5);
+        near("all of it", 1, path.around(), 1e-9);
+        bringDown(w.player, 0);
+        same("once a zone", since, save.darkSince[0]);
+        same("still one", 1, path.zones());
+        int[] next = mode.entrance(1);
+        w.player.setPosition((next[0] + 0.5) * w.ts, (next[1] + 0.5) * w.ts);
+        app.steps(60 * 5);
+        near("not in the next zone", 0, path.around(), 1e-9);
+        mode.saveRun();
+        near("kept with the save", since, SaveData.peek(3).darkSince[0], 1);
+        same("and only that zone", -1.0, SaveData.peek(3).darkSince[1]);
     }
 
     // ------------------------------------------------------------------ TALKS

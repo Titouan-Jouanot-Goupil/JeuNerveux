@@ -7,6 +7,7 @@ import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.AdventureMode;
+import com.example.app.game.DarkPath;
 import com.example.app.game.Person;
 import com.example.app.game.Quests;
 import com.example.app.game.Shown;
@@ -41,6 +42,10 @@ final class JournalPanel {
         Ui.panel(g, px, py, pw, HIGH);
         Ui.text(g, "Journal", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
         Ui.button(g, app.keyH, px + pw - 104, py + 14, 90, 28, "Close", true, close);
+        DarkPath dark = ((AdventureMode) w.mode).darkPath();
+        if (dark.zones() > 0) {
+            Ui.text(g, dark.told(), px + 36 + g.stringWidth(TextStyle.H1, "Journal"), py + 37, TextStyle.SMALL_BOLD, DarkPath.COLOR);
+        }
         if (known.isEmpty()) {
             Ui.textCentered(g, "No quest yet: talk to the people of the village.", px + pw / 2, py + HIGH / 2, TextStyle.BODY, Ui.TEXT);
             return;

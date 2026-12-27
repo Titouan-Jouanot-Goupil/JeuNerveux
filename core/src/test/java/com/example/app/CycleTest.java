@@ -39,6 +39,7 @@ final class CycleTest {
         }
         save.gateOpen[2] = true;
         save.keys[3] = 0.5;
+        save.darkSince[0] = 5;
         w.bots.get(0).beatenByYou = true;
         w.level = 70;
         save.cycleWon = dragonBeaten;
@@ -72,6 +73,7 @@ final class CycleTest {
             isTrue("gate of zone " + (z + 1), !next.host.tileM.isGateOpen(z));
         }
         same("the player's keys", 0.0, save.keys[3]);
+        same("no zone in the shadow", -1.0, save.darkSince[0]);
     }
 
     @Check("what falls once the run is over is no part of the next cycle: no boss beaten, no lair, no key")
