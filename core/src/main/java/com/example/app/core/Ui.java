@@ -27,6 +27,8 @@ public final class Ui {
     public static Rgb ESSENCE = Rgb.of(140, 220, 255);
     public static Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
             BUTTON_DISABLED = Rgb.of(40, 42, 48), BUTTON_EDGE = Rgb.of(110, 110, 120), BAR_EDGE = Rgb.of(0, 0, 0, 160);
+    /** A key that several controls have. */
+    public static Rgb KEY_SHARED = Rgb.of(200, 45, 35);
     /** The HUD's bars, slots and army text. */
     public static Rgb HEALTH, HEALTH_BACK, XP, XP_BACK, DASH, ARMY, HERO_OK, HERO_HURT, SLOT;
     /** The abilities' colours: Rally, War Cry, Spirit Bolt. */
@@ -52,6 +54,7 @@ public final class Ui {
         BUTTON_EDGE = UiFile.color("color.button_edge", Rgb.of(110, 110, 120));
         BAR_EDGE = UiFile.color("color.bar_edge", Rgb.of(0, 0, 0, 160));
         SHADOW = UiFile.color("color.text_shadow", Rgb.of(0, 0, 0, 170));
+        KEY_SHARED = UiFile.color("color.key_shared", Rgb.of(200, 45, 35));
         restyleHud();
     }
 
@@ -255,12 +258,24 @@ public final class Ui {
         return button(g, in, x, y, w, h, label, TEXT, enabled);
     }
 
+    /** The same, filled with a colour of its own. */
+    public static boolean filledButton(Gfx g, Input in, int x, int y, int w, int h, String label, Rgb fill) {
+        return button(g, in, new int[]{x, y, w, h}, label, TEXT, fill);
+    }
+
     private static boolean button(Gfx g, Input in, int x, int y, int w, int h, String label, Rgb color, boolean enabled) {
+        return button(g, in, new int[]{x, y, w, h}, label, enabled ? color : MUTED, enabled ? BUTTON : null);
+    }
+
+    /** In that place (x, y, width, height); filled with nothing: it cannot be clicked. */
+    private static boolean button(Gfx g, Input in, int[] at, String label, Rgb color, Rgb fill) {
+        int x = at[0], y = at[1], w = at[2], h = at[3];
+        boolean enabled = fill != null;
         int more = slack(in, h);
         boolean on = enabled && hover(in, x - more, y - more, w + 2 * more, h + 2 * more);
         // A finger leaves its place behind it: the button is lit while it is tapped, not until the next tap
         boolean hover = on && (!in.touch || in.pointer.clicked());
-        g.setColor(!enabled ? BUTTON_DISABLED : (hover ? BUTTON_HOVER : BUTTON));
+        g.setColor(!enabled ? BUTTON_DISABLED : (hover ? BUTTON_HOVER : fill));
         g.fillRoundRect(x, y, w, h, 10, 10);
         g.setStroke(2f);
         g.setColor(hover ? GOLD : BUTTON_EDGE);
@@ -272,7 +287,7 @@ public final class Ui {
             label = fit(g, label, font, w - 8);
         }
         g.setFont(font);
-        g.setColor(enabled ? color : MUTED);
+        g.setColor(color);
         g.drawString(label, x + (w - g.stringWidth(label)) / 2, y + (h + g.ascent(font) - g.descent(font)) / 2);
         if (hover && in.pointer.clicked()) {
             in.pointer.consumeClick();

@@ -8,6 +8,8 @@ import com.example.app.utils.SafeFile;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 
@@ -89,26 +91,22 @@ public final class Keybinds {
         return keys[a.ordinal()][slot];
     }
 
-    /**
-     * Put a key in a slot (0 clears it). A key belongs to one action only: it is removed from any other slot.
-     * Returns the action it was taken from, or null.
-     */
-    public static Action bind(Action a, int slot, int code) {
-        Action stolen = null;
-        if (code != 0) {
-            for (Action o : Action.values()) {
-                for (int s = 0; s < SLOTS; s++) {
-                    if (keys[o.ordinal()][s] == code && (o != a || s != slot)) {
-                        keys[o.ordinal()][s] = 0;
-                        if (o != a) {
-                            stolen = o;
-                        }
-                    }
-                }
-            }
+    /** Put a key in a slot (0 clears it). Other actions that have it keep it ({@link #sharing}); the same action has it once. */
+    public static void bind(Action a, int slot, int code) {
+        int[] own = keys[a.ordinal()];
+        for (int s = 0; s < SLOTS; s++) {
+            own[s] = own[s] == code ? 0 : own[s];
         }
-        keys[a.ordinal()][slot] = code;
-        return stolen;
+        own[slot] = code;
+    }
+
+    /** The other actions that have that key too: pressed, it does them all. */
+    public static List<Action> sharing(Action a, int code) {
+        return code == 0 ? List.of() : Arrays.stream(Action.values()).filter(o -> o != a && has(o, code)).toList();
+    }
+
+    private static boolean has(Action a, int code) {
+        return Arrays.stream(keys[a.ordinal()]).anyMatch(k -> k == code);
     }
 
     /** Keys of an action for help texts: "Z / W / Up". */

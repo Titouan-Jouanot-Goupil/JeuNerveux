@@ -144,6 +144,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M263 | v6.9.4 | The stranger's prints lie beside the road, found by exploring | Done |
 | M264 | v6.9.5 | The dark path: a village left with nobody standing | Done |
 | M265 | v6.9.6 | The elites live in enclosures | Done |
+| M266 | v6.9.7 | A key that several controls have stays with all of them, in red | Done |
+
+## M266 — v6.9.7: a key that several controls have stays with all of them, in red
+
+The user: "instead of removing the key of the control that has the same key as the one we selectionned, make the keys red so that we can see controls that has the same keys".
+
+- Giving a control a key that another one has no longer takes it from the other. The key does both, and stands on red ground in each of them (colour `color.key_shared`). Right after the choice the panel names the others; later a line says what red means.
+- A control still has the same key only once: chosen again for another of its places, it moves there.
+- In a small window the names of the controls now stand level with their keys.
+
+Checked: `ControlsTest` (both keep the key, both are red, until one gets another; the default keys share none); a picture of the real panel in the smallest window.
+
+**Not tested:** by hand.
 
 ## M265 — v6.9.6: the elites live in enclosures
 
