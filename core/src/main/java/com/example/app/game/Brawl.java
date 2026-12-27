@@ -349,7 +349,7 @@ public final class Brawl {
             f.busy = 0;
         }
         for (Brawler u : side) {
-            if (u.alive() && !u.ranged && u.target != null && u.target.alive()) {
+            if (u.alive() && !u.ranged && !u.hero && u.target != null && u.target.alive()) {
                 u.target.busy++;
             }
         }
@@ -418,7 +418,7 @@ public final class Brawl {
             u.specialCd = Behaviors.BOSS_SUMMON_COOLDOWN;
             int n = Math.min(Behaviors.BOSS_SUMMONS_AT_ONCE + (u.enraged ? 1 : 0), Behaviors.BOSS_SUMMONS_MAX - u.summons);
             for (int k = 0; k < n; k++) {
-                Brawler c = animal(u.summonType, u.wild, 1, false, 1);
+                Brawler c = animal(u.summonType, u.wild, u.type.helperMul(u.wild || u.hero), false, 1);
                 c.summoner = u;
                 c.life = u.wild ? Behaviors.WILD_SUMMON_LIFE : Behaviors.TAMED_SUMMON_LIFE;
                 u.summons++;
@@ -539,11 +539,11 @@ public final class Brawl {
         return false;
     }
 
-    /** Melee attackers prefer a target with a free slot; the shaman is only reached when few guards are left. */
+    /** Melee attackers need a target with a free slot, but for heroes, who strike over the others; the shaman is only reached when few guards are left. */
     private Brawler pickTarget(Brawler u, List<Brawler> foes, long guards) {
         List<Brawler> free = new ArrayList<>();
         for (Brawler f : foes) {
-            if (f.alive() && (u.ranged || f.busy < f.slots) && (guards < 3 || !f.shaman)) {
+            if (f.alive() && (u.ranged || u.hero || f.busy < f.slots) && (guards < 3 || !f.shaman)) {
                 free.add(f);
             }
         }
@@ -556,7 +556,7 @@ public final class Brawl {
             free.removeIf(f -> f.maxHp > low * 1.001);
         }
         Brawler t = free.get(rnd.nextInt(free.size()));
-        if (!u.ranged) {
+        if (!u.ranged && !u.hero) {
             t.busy++;
         }
         return t;

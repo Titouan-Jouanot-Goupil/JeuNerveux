@@ -39,6 +39,11 @@ public final class Progression {
         return Math.pow(ratio, 1 / 1.5);
     }
 
+    /** Power ratio of this many rungs: the other way round of {@link #rungsOf}. */
+    public static double powerOfRungs(double rungs) {
+        return Math.pow(2, rungs);
+    }
+
     /** Rungs of a power ratio (log2). */
     public static double rungsOf(double powerRatio) {
         return Math.log(powerRatio) / Math.log(2);

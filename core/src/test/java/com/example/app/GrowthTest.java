@@ -32,7 +32,7 @@ final class GrowthTest {
         }
     }
 
-    @Check("a zone's boss is stronger than each of its mini bosses, wild and tamed")
+    @Check("a zone's boss is stronger than each of its mini bosses, wild and as a hero")
     void bossAboveMinis() {
         for (int z = 0; z < Progression.ZONES; z++) {
             AnimalType boss = null;
@@ -44,9 +44,8 @@ final class GrowthTest {
             for (AnimalType mini : AnimalType.miniBossesOf(z)) {
                 isTrue(boss.id + " over " + mini.id,
                         Progression.power(boss.hp, boss.dmg / boss.atk) > Progression.power(mini.hp, mini.dmg / mini.atk));
-                isTrue(boss.id + " tamed over " + mini.id,
-                        Progression.power(boss.tamedHp, boss.tamedDmg / boss.atk) > Progression.power(mini.tamedHp,
-                                mini.tamedDmg / mini.atk));
+                isTrue(boss.id + "'s hero over " + mini.id + "'s",
+                        Progression.power(boss.heroHp, boss.heroDmg / boss.atk) > Progression.power(mini.heroHp, mini.heroDmg / mini.atk));
             }
         }
     }

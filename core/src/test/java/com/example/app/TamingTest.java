@@ -50,20 +50,25 @@ final class TamingTest {
         near("4 ranks", 0.7, joined(world(save), AnimalType.MOUSE), 0.045);
     }
 
-    @Check("elites, mini bosses and bosses always join, without a charge of the Taming Bell, and even a full army makes room")
+    @Check("elites, mini bosses and bosses always join, without a charge of the Taming Bell; a full army makes room for any elite, and for a mini boss or a boss when it holds a weaker creature")
     void strongOnes() {
         World w = world(SaveData.create(0));
         w.sureTames = 3;
+        AnimalType strongest = AnimalType.strongestOf(0);
         while (!w.army.isFull()) {
-            w.addStartingMinion(AnimalType.BEAR);
+            w.addStartingMinion(strongest);
         }
         int full = w.army.minions.size();
+        isTrue("nobody said it yet", w.events.stream().noneMatch(e -> e.text().contains("lone wolf")));
+        isTrue("no weaker mini boss in the place of the strongest species", w.tryCapture(beaten(w, AnimalType.miniBossesOf(0).get(0))) == null);
         for (AnimalType t : AnimalType.values()) {
-            if (t.alwaysTamed) {
+            if (t.alwaysTamed && (t.isElite() || t.zone > 0)) {
+                w.army.minions.forEach(u -> u.dmg = 0);      // any other is stronger
                 isTrue(t.id + " joins", w.tryCapture(beaten(w, t)) != null);
                 same("the army with " + t.id, full, w.army.minions.size());
             }
         }
+        same("the player is told once why a mini boss is worth its hero", 1L, w.events.stream().filter(e -> e.text().contains("lone wolf")).count());
         same("charges", 3, w.sureTames);
         for (AnimalType t : AnimalType.values()) {
             same(t.id + " is sure to join", t.boss || AnimalType.elites().contains(t), t.alwaysTamed);

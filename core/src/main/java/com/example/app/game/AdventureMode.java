@@ -1285,7 +1285,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** The player's side beat the boss of that zone for the first time in this cycle. */
     void onZoneWon(int zone) {
         SaveData save = SaveData.get();
-        exploration.bossFell(zone);
+        exploration.won(zone, info.boss[zone], w.time);
         if (zone == info.zones - 1) {
             // The cycle is won; the run goes on and the next cycle starts when it ends
             w.addEssence(300);

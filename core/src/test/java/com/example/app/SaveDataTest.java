@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.Arrays;
 
 import static com.example.app.Checks.isTrue;
+import static com.example.app.Checks.near;
 import static com.example.app.Checks.same;
 
 final class SaveDataTest {
@@ -98,6 +99,21 @@ final class SaveDataTest {
             System.setProperty("jn.saves", saves);
             System.setProperty("user.home", home);
         }
+    }
+
+    @Check("in a save from before the balance changed, the army's creatures have their species' strength of today, with the wounds they had")
+    void beforeTheBalance() throws IOException {
+        SaveData s = SaveData.create(SLOT);
+        AnimalType boss = AnimalType.bossOfZone(0);
+        s.run = new SaveData.RunState();
+        s.run.minions.add(new SaveData.Minion(boss, false, 1, 1e6, 1e5, 1.1, 90, 0.5));
+        isTrue("saved", s.save());
+        near("kept as it is today", 1e6, SaveData.peek(SLOT).run.minions.get(0).baseHp(), 1);
+        damage(Files.readString(file).replaceFirst("(?m)^balance=.*$", "balance=" + (SaveData.BALANCE - 1)));
+        SaveData.Minion now = SaveData.peek(SLOT).run.minions.get(0);
+        near("health", boss.tamedHp, now.baseHp(), 1e-6);
+        near("damage", boss.tamedDmg, now.baseDmg(), 1e-6);
+        near("wounds", 0.5, now.hpRatio(), 1e-9);
     }
 
     @Check("in a save from before the keys, the gates of the bosses the player or a rival beat are still open")

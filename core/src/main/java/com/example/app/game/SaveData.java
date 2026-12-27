@@ -43,11 +43,11 @@ public final class SaveData {
      * their zone's best species and zones 3-10 tuned to the user's sandbox (zones 1-2): army copies moved (4.20.0),
      * 10 = zones 1-2 tuned for rival bots to clear both in under 2 hours: Rat King and Alpha Fox copies x0.56 (4.20.21),
      * 11 = zones 3-10 x3 a species and Leadership past its 3rd rank cheaper (4.20.55): Leadership ranks stay, the essence paid above the new
-     * prices comes back.
+     * prices comes back, 12 = army copies of mini bosses and bosses weaker than their zone's strongest species.
      * Older saves get their removed upgrades
      * refunded and their tamed creatures the current species stats.
      */
-    public static final int BALANCE = 11;
+    public static final int BALANCE = 12;
     /** Last key written, last line of the file: a file cut short between two lines has {@link #ENDS} without it (older saves have neither). */
     private static final String ENDS = " (ends with #end)", END = "#end";
 

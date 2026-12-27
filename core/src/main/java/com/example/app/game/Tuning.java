@@ -200,7 +200,7 @@ public final class Tuning {
             u.dmg *= rd;
             u.atkInterval *= t.atk / before[ATTACK_SPEED];
             u.speed *= t.speed / before[SPEED];
-            u.reach *= t.reach / before[REACH];
+            u.reach += (t.reach - before[REACH]) * w.ts;       // a hero keeps its longer reach
             if (t.size != before[SIZE]) {
                 // From the species' own size, so that many small steps never drift; split copies stay smaller than it
                 double old = before[SIZE] * (k == 0 ? 1 : t.tamedSize() / t.size) * (k == 4 ? HeroRoster.SIZE_MUL : 1);

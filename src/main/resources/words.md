@@ -47,6 +47,7 @@ reads the code.
 | Family | The species of a class. Each creature of it with you, heroes too, makes the class stronger, up to 12. | `ClassBonus.family` |
 | Training | What a Hunter's shooters learn from the wild shooters their party beats. The shaman's level is its limit. | `Build.training` |
 | Hero | A copy of a species that you keep for good, with a gold crown. Kills of that species unlock it, then raise its level. | `HeroRoster` |
+| Lone wolf | What a mini boss or a boss is: at its best as the only one of its species. In the army it holds back; as a hero it gives all its strength. | `armyShare` |
 | Deployed | A hero that walks with you: five at most, chosen at a camp hut. | `heroes.deployed` |
 | Companions | The creatures a run starts with. A camp upgrade brings more of them. | `Upgrade.COMPANIONS` |
 | Ability | What the shaman calls out: Rally, War Cry, Spirit Bolt. | `Abilities` |

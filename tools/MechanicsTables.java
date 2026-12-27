@@ -83,6 +83,10 @@ public final class MechanicsTables {
         return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
     }
 
+    private static double heroPower(AnimalType t) {
+        return Progression.power(t.heroHp, t.heroDmg / t.atk);
+    }
+
     private static double wildPower(AnimalType t) {
         return Progression.power(t.hp, t.dmg / t.atk);
     }
@@ -114,14 +118,14 @@ public final class MechanicsTables {
     }
 
     private static List<String> guards() {
-        List<String> rows = table("| Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | First win before the pace |");
+        List<String> rows = table("| Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | Hero's power | First win before the pace |");
         for (int z = 0; z < Progression.ZONES; z++) {
             double top = tamedPower(AnimalType.strongestOf(z));
             for (AnimalType.Kind k : new AnimalType.Kind[]{AnimalType.Kind.ELITE, AnimalType.Kind.MINIBOSS, AnimalType.Kind.BOSS}) {
                 for (AnimalType t : guardsOf(z, k)) {
-                    rows.add(f("| %d | %s | %s | %s | %s | %s | %s | %s |", z + 1, t.displayName,
+                    rows.add(f("| %d | %s | %s | %s | %s | %s | %s | %s | %s |", z + 1, t.displayName,
                             k == AnimalType.Kind.ELITE ? "elite" : k == AnimalType.Kind.MINIBOSS ? "mini boss" : "**boss**", Text.num(t.hp),
-                            Text.num(t.dmg), times(wildPower(t) / top), times(tamedPower(t) / top), t.win > 0
+                            Text.num(t.dmg), times(wildPower(t) / top), times(tamedPower(t) / top), times(heroPower(t) / top), t.win > 0
                                     ? f("%.0f%%", t.win * 100) : "-"));
                 }
             }

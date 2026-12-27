@@ -14,6 +14,7 @@ import com.example.app.game.Phoenix;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
+import com.example.app.game.ZoneReveal;
 import com.example.app.world.WorldInfo;
 
 import java.lang.reflect.Proxy;
@@ -208,6 +209,27 @@ final class MapTest {
         isTrue("glimpsed", w.fog.isGlimpsedTile(far[0], far[1]));
         isTrue("not explored", !w.fog.isExploredTile(far[0], far[1]));
         isTrue("the next zone stays dark", !w.fog.isGlimpsedTile(other[0], other[1]));
+    }
+
+    @Check("the small map shows it: the whole zone, its fog lifting from the boss outwards, then the shaman again")
+    void fogOfAZoneWon() throws InterruptedException {
+        AdventureMode mode = (AdventureMode) w.mode;
+        waitForZones();
+        w.player.setPosition((mode.info().boss[0][0] + 4) * w.ts, mode.info().boss[0][1] * w.ts);
+        app.steps(60);
+        isTrue("nothing before", mode.exploration().reveal(w.time) == null);
+        Unit boss = w.units.stream().filter(u -> u.type != null && u.type.isZoneBoss() && !u.dead).findFirst().orElseThrow();
+        w.damage(boss, 2 * boss.maxHp, w.player);
+        app.steps(1);
+        ZoneReveal shown = mode.exploration().reveal(w.time);
+        same("all of its dark is still there", 1.0, shown.left(w.time));
+        app.steps(60 * 2);
+        double left = shown.left(w.time);
+        isTrue("some is gone: " + left, left > 0.05 && left < 0.95);
+        app.steps(60 * 2);
+        same("then none", 0.0, shown.left(w.time));
+        app.steps((int) (60 * ZoneReveal.SECONDS));
+        isTrue("over", mode.exploration().reveal(w.time) == null);
     }
 
     private void waitForZones() throws InterruptedException {

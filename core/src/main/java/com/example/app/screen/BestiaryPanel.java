@@ -278,7 +278,7 @@ public final class BestiaryPanel {
                         + String.format(Locale.ROOT, "%.1f", t.reach)
                 + " tiles, speed " + String.format(Locale.ROOT, "%.1f", t.speed), x, dy, TextStyle.SMALL, Ui.TEXT);
         int lx = state(g, x, dy + 18, t.boss && !t.isLegend() ? "Wild (gate guard)" : "Wild", t.hp, t.dmg, WILD_TEXT);
-        lx = state(g, lx, dy + 18, t.boss ? "Army copy" : "In your army", t.tamedHp, t.tamedDmg, ARMY_TEXT);
+        lx = state(g, lx, dy + 18, t.boss ? "In your army (a lone wolf)" : "In your army", t.tamedHp, t.tamedDmg, ARMY_TEXT);
         double mul = w.heroes.statMul(t);
         state(g, lx, dy + 18, w.heroes.isUnlocked(t) ? "Hero level " + w.heroes.level(t)
                 : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",

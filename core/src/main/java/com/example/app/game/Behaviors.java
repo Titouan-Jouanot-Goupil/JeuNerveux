@@ -455,8 +455,9 @@ public final class Behaviors {
         u.attackAnimTimer = 0.3;
         int n = Math.min(count, maxAlive - u.summons);
         boolean wild = u.team == Unit.TEAM_WILD;
+        double mul = u.type.helperMul(wild || u.hero);
         for (int i = 0; i < n; i++) {
-            spawnHelper(u, type, type.size, wild ? type.hp : type.tamedHp, wild ? type.dmg : type.tamedDmg,
+            spawnHelper(u, type, type.size, (wild ? type.hp : type.tamedHp) * mul, (wild ? type.dmg : type.tamedDmg) * mul,
                     wild ? WILD_SUMMON_LIFE : TAMED_SUMMON_LIFE, SUMMON_REWARD);
         }
         w.effects.ring(u.x, u.y, 4, ts * 1.6, Rgb.of(190, 140, 255), 0.5);

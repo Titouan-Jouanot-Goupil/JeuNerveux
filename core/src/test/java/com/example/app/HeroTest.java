@@ -44,6 +44,19 @@ final class HeroTest {
         same("no other hero", 2.0, java.util.Arrays.stream(w.heroes.kills).sum());
     }
 
+    @Check("a hero, the player's or a rival's, strikes a tile and a half farther than its species: over the army around the foe")
+    void reach() {
+        w.heroes.kills[t.ordinal()] = 1e6;
+        isTrue("deployed", w.heroes.deploy(t));
+        app.steps(1);
+        Unit hero = w.units.stream().filter(u -> u.hero && !u.dead).findFirst().orElseThrow(), foe = w.spawnPack(AnimalType.WOLF, w.player.x, w.player.y, 1, 10).members.get(0);
+        near("reach", (t.reach + 1.5) * w.ts, hero.reach, 1e-9);
+        near("a rival's", hero.reach, HeroRoster.hero(t, 3, w.ts).reach, 1e-9);
+        foe.setPosition(hero.x + hero.radius + foe.radius + (t.reach + 1.4) * w.ts, hero.y);
+        isTrue("in its reach", hero.inReach(foe));
+        isTrue("not in its species'", !w.addStartingMinion(t).inReach(foe));
+    }
+
     @Check("five heroes fight at the same time, not one more, and one taken out makes room")
     void five() {
         AnimalType[] known = java.util.Arrays.stream(AnimalType.values()).filter(s -> !s.boss).limit(7).toArray(AnimalType[]::new);

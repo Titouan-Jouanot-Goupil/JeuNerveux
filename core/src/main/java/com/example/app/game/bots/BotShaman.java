@@ -336,8 +336,13 @@ public class BotShaman {
         return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
     }
 
+    /** Power of a hero of species t just unlocked, without gear. */
+    static double newHeroPower(AnimalType t) {
+        return Progression.power(t.heroHp, t.heroDmg / t.atk);
+    }
+
     double heroPower(AnimalType t) {
-        return tamedPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()])) * trainedPower(t);
+        return newHeroPower(t) * Progression.powerOfStatMul(HeroRoster.growth(t, heroKills[t.ordinal()])) * trainedPower(t);
     }
 
     /** Fights it takes on (paper and live): their Σhp × Σdps at most this share of its own (about 45% hp lost). */
@@ -460,7 +465,7 @@ public class BotShaman {
         double ref = Progression.expectedArmy(lvl, z) * tamedPower(AnimalType.strongestOf(z))
                 + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanHpMul(lvl), AdventureMode.SHAMAN_DMG / 0.6);
         for (AnimalType h : heroes) {
-            ref += tamedPower(h);
+            ref += newHeroPower(h);
         }
         return ref;
     }
@@ -1401,7 +1406,7 @@ public class BotShaman {
         w.joinWhereItFell(m, victim, unit);
         if (army.minions.size() >= armyCap()) {
             Unit weakest = army.weakest();
-            if (weakest == null || (!always && Army.power(weakest) >= Army.power(m))) {
+            if (weakest == null || !victim.type.isElite() && Army.power(weakest) >= Army.power(m)) {
                 return;
             }
             removeUnit(weakest);
@@ -1920,12 +1925,7 @@ public class BotShaman {
         if (unit == null) {
             return;
         }
-        Unit h = new Unit(t, team, w.ts);
-        h.hero = true;
-        h.setSize(t.tamedSize() * HeroRoster.SIZE_MUL, w.ts);
-        h.speed = t.speed * HeroRoster.SPEED_MUL;
-        h.baseMaxHp = t.heroHp;     // the army copy unless tuned by hand (Tuning)
-        h.baseDmg = t.heroDmg;
+        Unit h = HeroRoster.hero(t, team, w.ts);
         h.maxHp = h.hp = t.heroHp;
         applyHeroStats(h, t);
         h.hp = h.maxHp;

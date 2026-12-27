@@ -39,12 +39,19 @@ public final class AnimalType {
      * ELITE_COPY_MAX times the power of its strongest regular species (spread evenly, weakest elite first): strong, never
      * stronger than the best species; its mini bosses MINI_COPY times SPECIAL_ANCHOR times its strongest regular species (one
      * value per mini boss, weakest first); its boss BOSS_COPY times its strongest mini boss (zone 10, no mini boss: x
-     * SPECIAL_ANCHOR).
+     * SPECIAL_ANCHOR). A mini boss or a boss is that strong as a hero only: its army copy is held to ARMY_MINI or ARMY_BOSS.
      */
     public static final double ELITE_COPY_MIN = 0.5, ELITE_COPY_MAX = 1, BOSS_COPY = 3;
     /** Anchor of the mini bosses' and bosses' copies: this many times the zone's strongest species. */
     public static final double SPECIAL_ANCHOR = 4;
     public static final double[] MINI_COPY = {2.5, 3.5};
+    /**
+     * Power on the ladder of a mini boss's or a boss's army copy, times its zone's strongest regular species. In the game (an army
+     * of 12 or 24 against the zone's boss) a copy is worth less than one of that species: the best army is the zone's strongest
+     * species, and a mini boss or a boss is worth its hero. With copies as strong as the heroes, an army of them beat a boss 3 to
+     * 10 times as strong; with room for a single one of them around the boss, still 1.1 to 4.
+     */
+    public static final double ARMY_MINI = 0.75, ARMY_BOSS = 1;
     /**
      * Pace of the game: the wild power of every elite, mini boss and boss of zone z is multiplied by GUARD_POWER[z] (army
      * copies and heroes unchanged; health and damage x its 2/3 power each). Measured on rival bots, who take a boss when its
@@ -55,7 +62,10 @@ public final class AnimalType {
      * good. Declared before the static block, which lays the species out.
      */
     public static final double[] GUARD_POWER = {0.15, 0.4, 2.4, 2, 2.8, 4.8, 4.6, 4.5, 6.3, 7.5};
-    /** False while `tools.BalanceSim` tunes the guards to its odds, which GUARD_POWER then moves: the tune leaves the pace as it is. */
+    /**
+     * False while `tools.BalanceSim` tunes the guards to its odds, which GUARD_POWER then moves: the tune leaves the pace as it is. The
+     * army copies are then as strong as the heroes, whose strength it tunes with them.
+     */
     public static boolean guardPace = true;
     /**
      * Wild state of mini bosses and bosses: fix_wild (tuned by BalanceSim) times the copy's health and damage, and this many
@@ -138,11 +148,13 @@ public final class AnimalType {
     /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
     public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
     /**
-     * Hero stats when just unlocked: its army copy's ladder stats times the hand tuning (Tuning.HERO_*); the same as tamedHp /
-     * tamedDmg unless tuned. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
+     * Hero stats when just unlocked: its ladder stats times the hand tuning (Tuning.HERO_*); the same as tamedHp /
+     * tamedDmg unless tuned, but for mini bosses and bosses, weaker in the army. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
      */
     public double heroHp, heroDmg;
     private double baseWildHp, baseWildDmg, baseTamedHp, baseTamedDmg;
+    /** Its army copy's health and damage, as a share of its new hero's: 1 but for mini bosses and bosses (ARMY_MINI, ARMY_BOSS). */
+    private double armyShare = 1;
     /** Hand tuning (Tuning, debug panel Tune tab): ten multipliers (Tuning.NAMES), and a wild pack size (0 = none). */
     public final double[] tune = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
     public int tunePackMin, tunePackMax;
@@ -256,6 +268,8 @@ public final class AnimalType {
             baseWildHp *= g;
             baseWildDmg *= g;
         }
+        double held = kind == Kind.MINIBOSS ? ARMY_MINI : kind == Kind.BOSS ? ARMY_BOSS : 0;
+        armyShare = held > 0 && guardPace ? Progression.statMulOfPower(held / Progression.powerOfRungs(rung - rewardRung)) : 1;
         applyTuning();
         rewards(rewardRung);
     }
@@ -270,6 +284,7 @@ public final class AnimalType {
         baseWildDmg = ref.baseWildDmg * LEGEND_DMG * fixWild;
         baseTamedHp = ref.baseTamedHp * LEGEND_HP * fixTamed;
         baseTamedDmg = ref.baseTamedDmg * LEGEND_DMG * fixTamed;
+        armyShare = ref.armyShare;
         applyTuning();
         rewards(Progression.topRung(ref.zone));
     }
@@ -278,8 +293,8 @@ public final class AnimalType {
     private void applyTuning() {
         hp = baseWildHp * Tuning.mul(this, Tuning.WILD_HP);
         dmg = baseWildDmg * Tuning.mul(this, Tuning.WILD_DMG);
-        tamedHp = baseTamedHp * Tuning.mul(this, Tuning.ARMY_HP);
-        tamedDmg = baseTamedDmg * Tuning.mul(this, Tuning.ARMY_DMG);
+        tamedHp = baseTamedHp * armyShare * Tuning.mul(this, Tuning.ARMY_HP);
+        tamedDmg = baseTamedDmg * armyShare * Tuning.mul(this, Tuning.ARMY_DMG);
         heroHp = baseTamedHp * Tuning.mul(this, Tuning.HERO_HP);
         heroDmg = baseTamedDmg * Tuning.mul(this, Tuning.HERO_DMG);
         // The same for the three states
@@ -640,6 +655,11 @@ public final class AnimalType {
             case LEGEND -> "Legend";
             default -> "";
         };
+    }
+
+    /** Health and damage of those it calls, times their own: an army copy's are held back as much as itself, or an army of them would bring another. */
+    double helperMul(boolean wildOrHero) {
+        return wildOrHero ? 1 : armyShare;
     }
 
     /** Size of a tamed copy (army, hero): bosses and mini bosses shrink to a creature's size. */

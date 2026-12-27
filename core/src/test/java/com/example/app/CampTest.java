@@ -216,6 +216,8 @@ final class CampTest {
     @Check("whom the bosses of the army call outside stays outside when the shaman goes into the village; whom the one with him calls in there stays with it")
     void summons() {
         Unit king = w.addStartingMinion(KING), mother = w.addStartingMinion(AnimalType.byId("hive_mother"));
+        king.maxHp *= 4;
+        king.hp = king.maxHp;
         isTrue("the king is the strongest", Army.power(king) > Army.power(mother));
         pass(12);
         walk(EAST);

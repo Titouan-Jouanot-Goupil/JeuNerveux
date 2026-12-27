@@ -96,7 +96,7 @@ final class Growth {
         boolean unlocked = b.heroUnlocked(t);
         int from = unlocked ? HeroRoster.killsForLevel(t, level) : 0;
         int to = unlocked ? HeroRoster.killsForLevel(t, level + 1) : HeroRoster.killsToUnlock(t);
-        double then = BotShaman.tamedPower(t) * HeroRoster.strength(unlocked ? level + 1 : 0);
+        double then = BotShaman.newHeroPower(t) * HeroRoster.strength(unlocked ? level + 1 : 0);
         return Math.max(0, then - (b.deployed.contains(t) ? b.heroPower(t) : weakestHero())) * b.gearPowerMul() / (to - from);
     }
 

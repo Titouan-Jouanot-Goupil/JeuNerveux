@@ -279,7 +279,7 @@ public final class Hud {
 
     /** News of the rival shamans: the last lines, bottom right above the minimap, fading after 8 s. */
     private static void drawEvents(Gfx g, World w) {
-        int y = Minimap.of(w).isWorldMap() ? 120 : w.host.screenHeight - 232;
+        int y = Minimap.of(w).isWorldMap() ? 120 : w.host.screenHeight - 52 - Minimap.of(w).side(w);
         List<World.Event> list = new ArrayList<>(w.events);
         for (int i = list.size() - 1; i >= 0; i--) {
             World.Event e = list.get(i);

@@ -41,6 +41,9 @@ public final class Minimap {
 
     private static final int SMALL = 180;
     private static final int LOCAL_TILES = 320;
+    /** Its side while it shows a zone just won, and as a share of the screen's height at most. */
+    private static final int WON = 340;
+    private static final double WON_SHARE = 0.5;
     private static final Rgb ARMY = Rgb.of(90, 255, 120);
     private static final Rgb HERO = Rgb.of(255, 215, 60);
     private static final Rgb BOSS = Rgb.of(255, 50, 50);
@@ -524,6 +527,33 @@ public final class Minimap {
         }
     }
 
+    /** The zone just won, while the small map shows it. */
+    private static ZoneReveal won(World w) {
+        return w.mode instanceof AdventureMode adv && Shown.is("show.map_zone_won", w) ? adv.exploration().reveal(w.time) : null;
+    }
+
+    /** The side of the small map, pixels: larger while it shows a zone just won. */
+    int side(World w) {
+        ZoneReveal won = mode == 0 ? won(w) : null;
+        return SMALL + (won == null ? 0 : (int) (won.open(w.time) * Math.max(0, Math.min(WON, w.host.screenHeight * WON_SHARE) - SMALL)));
+    }
+
+    /** The part of the world the small map shows {first column, first row, columns, rows}: all of it when it is small, or around the shaman. */
+    private static double[] aroundShaman(World w) {
+        var tm = w.host.tileM;
+        if (Math.max(tm.getMaxWorldCol(), tm.getMaxWorldRow()) <= LOCAL_TILES || w.player == null) {
+            return new double[]{0, 0, tm.getMaxWorldCol(), tm.getMaxWorldRow()};
+        }
+        return inside(w, new double[]{w.player.x / w.ts - LOCAL_TILES / 2.0, w.player.y / w.ts - LOCAL_TILES / 2.0, LOCAL_TILES, LOCAL_TILES});
+    }
+
+    /** That part of the world, cut and pushed so that it does not go past the world's edges. */
+    private static double[] inside(World w, double[] part) {
+        double cols = w.host.tileM.getMaxWorldCol(), rows = w.host.tileM.getMaxWorldRow();
+        double width = Math.min(cols, part[2]), height = Math.min(rows, part[3]);
+        return new double[]{Math.max(0, Math.min(cols - width, part[0])), Math.max(0, Math.min(rows - height, part[1])), width, height};
+    }
+
     public void draw(Gfx g, World w) {
         var tm = w.host.tileM;
         if (mode == 2 || tm.getMaxWorldCol() == 0) {
@@ -535,15 +565,10 @@ public final class Minimap {
             drawWorldMap(g, w);
             return;
         }
-        // Source rectangle (in tiles) shown in the minimap
-        double srcX = 0, srcY = 0, srcW = tm.getMaxWorldCol(), srcH = tm.getMaxWorldRow();
-        if (Math.max(tm.getMaxWorldCol(), tm.getMaxWorldRow()) > LOCAL_TILES && w.player != null) {
-            srcW = LOCAL_TILES;
-            srcH = LOCAL_TILES;
-            srcX = Math.max(0, Math.min(tm.getMaxWorldCol() - srcW, w.player.x / w.ts - srcW / 2));
-            srcY = Math.max(0, Math.min(tm.getMaxWorldRow() - srcH, w.player.y / w.ts - srcH / 2));
-        }
-        double scale = Math.min(SMALL / srcW, SMALL / srcH);
+        ZoneReveal won = won(w);
+        double[] part = won == null ? aroundShaman(w) : inside(w, won.window(aroundShaman(w), w.time));
+        double srcX = part[0], srcY = part[1], srcW = part[2], srcH = part[3];
+        double scale = Math.min(side(w) / srcW, side(w) / srcH);
         int tpp = tilesPerPixel(w), dw = (int) (srcW * scale), dh = (int) (srcH * scale);
         int x0 = w.host.screenWidth - dw - 12, y0 = w.host.screenHeight - dh - 34;
         g.setColor(Ui.PANEL);
@@ -581,6 +606,9 @@ public final class Minimap {
         }
         if (showAll()) {
             drawAllUnits(g, w, x0, y0, scale, srcX, srcY, false);
+        }
+        if (won != null) {
+            won.draw(g, x0 - srcX * scale, y0 - srcY * scale, scale, w.time);
         }
         g.setColor(VIEW);
         g.drawRect(v.x(w.camera.getCameraWorldX()), v.y(w.camera.getCameraWorldY()),

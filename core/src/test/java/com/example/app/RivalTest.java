@@ -12,6 +12,7 @@ import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.RivalSave;
 import com.example.app.world.WorldInfo;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -226,29 +227,33 @@ final class RivalTest {
         isTrue("with mice against strong ones, none", guardItWants() == null);
     }
 
-    @Check("a rival counts the creatures a fight costs: it does not trade an army of a mini boss's copies for one more of them")
+    @Check("a rival counts the creatures a fight costs: it pays them for a mini boss's hero, not for one more copy of it")
     void countsWhatAFightCosts() {
-        guards(5, 1.8);      // an army of the zone's strongest species beats them without heroes
+        guards(5, 1);        // an army without mini bosses' heroes beats them with ease
         b.zone = 5;
         b.level = Progression.entryLevel(6);
         for (Upgrade u : Upgrade.values()) {
             b.ranks[u.ordinal()] = u.maxRank;       // nothing left to buy at a camp
         }
+        AnimalType yak = AnimalType.byId("rockhide_yak");      // no copy of a guard of the zone is stronger
+        List<AnimalType> learnt = new ArrayList<>(AnimalType.elitesOf(5));
+        b.stored.addAll(Collections.nCopies(b.armyCap(), yak));
+        learnt.add(AnimalType.strongestOf(5));
+        learnt.forEach(t -> b.heroKills[t.ordinal()] = 1_000_000);
+        b.deployHeroes();
         for (AnimalType mini : AnimalType.miniBossesOf(5)) {
             int[] spot = b.adv.guardSpot(5, mini);
             b.x = (spot[1] + 0.5) * w.ts;       // even beside it
             b.y = (spot[2] + 2) * w.ts;
             b.stored.clear();
-            b.stored.addAll(Collections.nCopies(b.armyCap(), AnimalType.strongestOf(5)));
-            b.heroKills[mini.ordinal()] = 1_000_000;    // its hero has nothing left to learn
-            b.deployHeroes();
+            b.stored.addAll(Collections.nCopies(b.armyCap(), yak));
             AnimalType next = guardItWants();
-            isTrue("with an army of trolls, a mini boss, not " + next, next != null && next.isMiniBoss());
-            b.stored.clear();
-            b.stored.addAll(Collections.nCopies(b.armyCap(), mini));
-            next = guardItWants();
+            isTrue("a mini boss whose hero it has not, not " + next, next != null && next.isMiniBoss());
+            AnimalType.miniBossesOf(5).forEach(t -> b.heroKills[t.ordinal()] = 1_000_000);       // nothing left to learn from them
             isTrue("its odds are good: " + b.fightOdds(mini), b.fightOdds(mini) > 0.9);
-            isTrue("with its copies, not " + next, next == null || next.isElite());
+            next = guardItWants();
+            isTrue("with their heroes, not " + next, next == null || next.isElite());
+            AnimalType.miniBossesOf(5).forEach(t -> b.heroKills[t.ordinal()] = 0);
         }
     }
 

@@ -64,6 +64,8 @@ public class HeroRoster {
 
     public static final double SIZE_MUL = 1.3;
     public static final double SPEED_MUL = 1.1;
+    /** A hero strikes this many tiles farther than its species: over the army, which stands around the foe. */
+    public static final double REACH = 1.5;
 
     private static final Rgb GOLD = Rgb.of(255, 215, 60);
     private static final TextStyle HERO_UNLOCKED = TextStyle.bold(20), HERO_LEVEL = TextStyle.bold(16);
@@ -252,16 +254,23 @@ public class HeroRoster {
         }
     }
 
+    /** A hero of this species, before its level counts: bigger, quicker and with a longer reach than its army copy. */
+    public static Unit hero(AnimalType t, int team, int tileSize) {
+        Unit h = new Unit(t, team, tileSize);
+        h.hero = true;
+        h.setSize(t.tamedSize() * SIZE_MUL, tileSize);
+        h.baseMaxHp = t.heroHp;     // the army copy unless tuned by hand (Tuning)
+        h.baseDmg = t.heroDmg;
+        h.speed = t.speed * SPEED_MUL;
+        h.reach += REACH * tileSize;
+        return h;
+    }
+
     private void spawn(AnimalType t) {
         if (w.player == null || w.player.dead) {
             return;
         }
-        Unit h = new Unit(t, Unit.TEAM_PLAYER, w.ts);
-        h.hero = true;
-        h.setSize(t.tamedSize() * SIZE_MUL, w.ts);
-        h.baseMaxHp = t.heroHp;     // the army copy unless tuned by hand (Tuning)
-        h.baseDmg = t.heroDmg;
-        h.speed = t.speed * SPEED_MUL;
+        Unit h = hero(t, Unit.TEAM_PLAYER, w.ts);
         h.maxHp = 1;
         h.hp = 1;
         applyStats(h, t);

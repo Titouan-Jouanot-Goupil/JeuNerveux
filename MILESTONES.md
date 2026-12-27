@@ -140,6 +140,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M259 | v6.9.0 | A rival's army rests at the camp too, only who rests is healed; no easy mode any more | Done |
 | M260 | v6.9.1 | The class is chosen with Brannoc, a ! on the maps for a new quest, sharper faces in the talks | Done |
 | M261 | v6.9.2 | A colour for each kind of reward: normal, rare, epic, legendary, potions, powers | Done |
+| M262 | v6.9.3 | Lone wolves, and a beaten boss's zone unfolds on the map | Done |
+
+## M262 — v6.9.3: mini bosses and bosses are lone wolves, and a beaten boss's zone unfolds on the map
+
+From the user's list of 2026-12-27: "I want a little animation when we kill the boss of a zone and semi-discovers the full zone in the map".
+
+Also: "Make mini bosses and bosses bigger so that fewer can hit at once when they are in our army so that the stongest normal specie of a zone is the best way to beat the boss, also make heroes have a longer range so MINI bosses are good as heroes and worse than normal strongest species when in army". Their reason, given the same day: "they are lone wolves and they are better when they are the only one of their specie, also converting creatures into heroes gives their full potential".
+
+- **Lone wolves:** an army copy of a mini boss or a boss is now worth less than one of the zone's strongest species; its hero keeps all its strength. The bestiary, words.md and a news line, once, say why.
+- **Why not by size:** measured first, with 12 creatures against the zone's boss. Before, an army of a mini boss's copies beat a boss 2.6 to 5.9 times as strong as the strongest species' army did, one of a boss's copies 6.6 to 9.7 times. With room for a single one around the boss at a time, still 1.1 to 2 and 2 to 4.5 times. Now 0.4 to 0.8 (mini bosses) and 0.65 to 1 (bosses).
+- **Heroes** strike 1.5 tiles farther than their species, over the army. One mini boss's hero makes an army of 12 1.3 to 1.7 times as strong, a boss's 1.6 to 2.5.
+- A full army takes a mini boss or a boss only when it is stronger than its weakest creature: coming back for its hero would ruin the army otherwise. Elites still always join. Rivals follow the same rules.
+- Creatures already in a saved army take today's strength of their species.
+- **ZoneReveal:** when you beat a zone's boss for the first time, the small map opens on the whole zone, its fog lifts from the boss's place outwards with a golden edge, the elites' and mini bosses' marks come out one after the other, then the map goes back to you. Under six seconds, and the game goes on meanwhile. Only the parts that were dark are covered.
+- The news lines step up while the map is larger.
+- `show.map_zone_won` in ui.properties, group "Journal", turns it off. With the map hidden or the world map open nothing shows.
+
+Checked: `MapTest` (the fog is all there at first, partly gone after two seconds, gone after four, then over); pictures of the real game in zones 1 and 5; `SpeciesTest` (in each zone, twelve of the strongest species beat a stronger boss than twelve copies of a mini boss or of the boss), `HeroTest`, `TamingTest`, `SaveDataTest`, `RivalTest`. **Not tested:** on a phone; how long the zones last now, measured next.
 
 ## M261 — v6.9.2: a colour for each kind of reward
 

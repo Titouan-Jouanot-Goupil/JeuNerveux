@@ -21,6 +21,7 @@ public final class Exploration {
     private boolean caughtUp;
     private int countedAt = -1;
     private double explored, glimpsed;
+    private ZoneReveal reveal;
 
     Exploration(FogMap fog, WorldInfo info) {
         this.fog = fog;
@@ -58,8 +59,24 @@ public final class Exploration {
         }
     }
 
+    /** The player beat the boss of zone z, who stood on that tile: its whole zone is glimpsed, and the map shows it. */
+    void won(int z, int[] boss, double time) {
+        if (cells != null) {
+            reveal = new ZoneReveal(fog, cells, z, boss, time);
+        }
+        bossFell(z);
+    }
+
+    /** What the small map shows of a zone just won, or null. */
+    public ZoneReveal reveal(double time) {
+        if (reveal != null && reveal.isOver(time)) {
+            reveal = null;
+        }
+        return reveal;
+    }
+
     /** The boss of zone z fell: its whole zone is glimpsed. */
-    void bossFell(int z) {
+    private void bossFell(int z) {
         ZoneCells c = cells;
         if (c == null) {
             return;      // still read: update() does it as soon as it is known

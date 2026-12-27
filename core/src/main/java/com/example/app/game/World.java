@@ -2219,9 +2219,9 @@ public class World {
         joinWhereItFell(m, victim, player);
 
         if (army.isFull()) {
-            // A full army swaps out its weakest creature for a stronger one, its class's family counting for more; an elite or a boss's army copy always gets in
+            // A full army swaps out its weakest creature for a stronger one, its class's family counting for more; an elite always gets in
             Unit weakest = army.least(bonus::worth);
-            if (weakest == null || (!always && bonus.worth(weakest) >= bonus.worth(m))) {
+            if (weakest == null || !victim.type.isElite() && bonus.worth(weakest) >= bonus.worth(m)) {
                 return null;
             }
             removeUnit(weakest);
@@ -2238,6 +2238,9 @@ public class World {
         }
         stats.captures++;
         tamed[m.type.ordinal()]++;
+        if (bossKind && SaveData.get().remembered.add("lone_wolf")) {
+            event(m.type.displayName + " is a lone wolf: only as a hero does it give all its strength", Rgb.of(255, 205, 90));
+        }
         effects.ring(m.x, m.y, 4, ts, Rgb.of(120, 255, 140), 0.45);
         return m;
     }
