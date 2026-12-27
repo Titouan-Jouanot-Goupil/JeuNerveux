@@ -75,7 +75,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - 6.9.8: a rival's army finds its way to its shaman by the same path-finding as the player's.
   - 6.9.9: in an army a mini boss or a boss is a little stronger than its zone's best ordinary species (1.05 to 1.3 times in real fights), one value each.
   - **Zone 3 waits for the user**: "no i will test it myself before any changements" (2026-12-27). Leave its guards alone until they say.
-  - The pace of 6.9.6, measured both ways and not tuned again: the dragon after 21.1 to 23.7 hours in a team, 22.3 to 24.3 alone. Zones 8 and 10 are too short (README-LARGE.md); to tune with the user's word once the shooters of step 2 are in.
+  - The pace of 6.9.9, measured both ways and not tuned again: the dragon after 17.3 to 20.5 hours in a team, 21.3 to 22.4 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the shooters of step 2 are in.
   - Written into the plan only: more shooters (step 2; it is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).

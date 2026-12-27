@@ -464,10 +464,12 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 5.31.0, guards tuned to divided kills, 27 rivals who ally, median | 41 | 65 | 101 | 106 | 117 | 141 | 180 | 160 | 265 | 284 |
 | The same, rivals far from the player (9 rivals) | 13 | 43 | 168 | 131 | 181 | 238 | 272 | 162 | 191 | 133 |
 | 6.9.2, not tuned again, 3 rivals alone, median | 33 | 39 | 113 | 104 | 89 | 130 | 129 | 129 | 270 | 313 |
-| **Now (6.9.6, lone wolves and enclosures, not tuned again), 9 rivals who ally, median** | 46 | 64 | 114 | 128 | 151 | 176 | 188 | 98 | 254 | 173 |
-| **The same, 3 rivals alone, median** | 30 | 48 | 155 | 117 | 133 | 93 | 198 | 136 | 268 | 153 |
+| 6.9.6, lone wolves and enclosures, not tuned again, 9 rivals who ally, median | 46 | 64 | 114 | 128 | 151 | 176 | 188 | 98 | 254 | 173 |
+| The same, 3 rivals alone, median | 30 | 48 | 155 | 117 | 133 | 93 | 198 | 136 | 268 | 153 |
+| **Now (6.9.9, bosses stronger in an army, not tuned again), 9 rivals who ally, median** | 31 | 41 | 119 | 106 | 159 | 111 | 121 | 158 | 130 | 157 |
+| **The same, 3 rivals alone, median** | 24 | 44 | 133 | 117 | 106 | 140 | 223 | 112 | 224 | 239 |
 
-6.9.6: all beat the dragon, after 21.1 to 23.7 hours in a team and 22.3 to 24.3 alone. Zones 8 and 10 are now shorter than the zones before them, both ways; zone 10 took twice as long before the lone wolves. More shooters
+6.9.9: all beat the dragon, after 17.3 to 20.5 hours in a team and 21.3 to 22.4 alone (6.9.6: 21.1 to 23.7 and 22.3 to 24.3). In a team zones 6 to 10 are now well under their targets, zone 9 half as long as before; alone only zone 8 is much too short. More shooters
 (PLAN-RPG.md, step 2) will move the pace again, so the guards are to be tuned once after them.
 
 5.31.0: all of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,

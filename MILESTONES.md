@@ -163,6 +163,18 @@ Measured in the game itself, an army of copies against an army as large of the z
 | A full army (6 in zone 1 to 30 in zone 10) | 1.05 to 1.29, 1.14 in the middle | 0.90 to 1.72, 1.24 in the middle |
 | About half of it | 0.76 to 1.24, 0.95 in the middle | 0.86 to 1.57, 1.22 in the middle |
 
+**The pace of 6.9.9** (`dragon.sh`, seeds 9101 to 9103, medians in minutes; all beat the dragon, no exception; nothing tuned):
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | Dragon at |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Target | 30 | 55 | 95 | 105 | 120 | 145 | 175 | 205 | 240 | 270 | 24 h |
+| 9 rivals who ally | 31 | 41 | 119 | 106 | 159 | 111 | 121 | 158 | 130 | 157 | 17.3 to 20.5 h |
+| The same, 6.9.6 | 46 | 64 | 114 | 128 | 151 | 176 | 188 | 98 | 254 | 173 | 21.1 to 23.7 h |
+| 3 rivals alone | 24 | 44 | 133 | 117 | 106 | 140 | 223 | 112 | 224 | 239 | 21.3 to 22.4 h |
+| The same, 6.9.6 | 30 | 48 | 155 | 117 | 133 | 93 | 198 | 136 | 268 | 153 | 22.3 to 24.3 h |
+
+In a team the game is about 3 hours shorter than on 6.9.6 (19.0 hours in the middle), zones 6 to 10 well under their targets. Which of 6.9.8 and 6.9.9 does it was not measured apart. To tune with the user's word, once more shooters are in.
+
 Checked: `LoneWolfTest`, which fights it out in the game in zones 1, 3 and 7 (it failed with the old value of a single mini boss), and the heroes of all zones. The rule of 6.9.3 that wanted them weaker is replaced.
 
 **Not tested:** by hand; armies that mix them with ordinary species.
@@ -175,7 +187,7 @@ The user: "Why the army of other rivals doesn't have the a* algorithme that help
 - **Large creatures of a rival pass where one tile is open**, as yours do: only yours did, and the largest heroes of a rival would have stayed behind.
 - Rivals far from you still travel without their army on the ground, as before.
 
-Checked: `FollowTest`: a rival's twelve, the largest species among them, come round rocks and water at three places, with no jump (12 jumps before the change); the largest hero of any shaman passes a gap of one tile, a wild creature as large does not. Repeated 300 times with other luck.
+Checked: `FollowTest`: a rival's twelve, the largest species among them, come round rocks and water at three places, with no jump (12 jumps before the change); the largest hero of any shaman passes a gap of one tile, a wild creature as large does not. Repeated 300 times with other luck. No slower: with six rivals and their armies beside a player who runs round rocks, a step of the rules takes 1.0 ms, 1.1 ms before.
 
 **Not tested:** by hand.
 

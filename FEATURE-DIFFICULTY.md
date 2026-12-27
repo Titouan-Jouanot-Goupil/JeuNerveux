@@ -13,6 +13,8 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-27 (6.9.9, army copies of mini bosses and bosses a little stronger than the best species, rivals' armies on the shared path; guards not touched; seeds 9101-9103). In a team, 9 rivals: 31, 41, 119, 106, 159, 111, 121, 158, 130, 157 min, the dragon at 17.3 to 20.5 h.
+  Alone, 3 rivals: 24, 44, 133, 117, 106, 140, 223, 112, 224, 239 min, 21.3 to 22.4 h. Zone 3 waits for the user's own test before any change.
 - 2026-12-27 (6.9.6, lone wolves and enclosures, guards of 5.31.0 not touched; seeds 9101-9103). In a team, 9 rivals: 46, 64, 114, 128, 151, 176, 188, 98, 254, 173 min, the dragon at 21.1-23.7 h. Alone, 3 rivals: 30, 48, 155, 117, 133, 93, 198,
   136, 268, 153 min, 22.3-24.3 h. Alone on 6.9.2: 33, 39, 113, 104, 89, 130, 129, 129, 270, 313 min, 21.8-23.0 h. 6.9.3 without the enclosures: team 40, 57, 90, 137, 151, 131, 184, 134, 178, 124 (19.9-23.0 h), alone 27, 45, 138, 138, 136, 145,
   286, 144, 270, 137 (23.1-24.5 h). Zone 10 halved with the lone wolves; likely cause, not isolated: heroes reach 1.5 times further. Next: guards of zones 8 and 10 up, once the shooters of step 2 are in.
