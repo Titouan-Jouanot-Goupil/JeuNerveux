@@ -619,7 +619,7 @@ those they only joined.
 Mercenary, beat a rival, beat them all, win an Honorable's challenge. Progress: first boss, every boss, zone 5, zone 10, 100
 creatures tamed, every species, 10 heroes, the whole island seen (even darkened), the whole island explored (97% of its land: the rest is deep
 in the mountains), a hero at level 20, the Phoenix, the Dragon. Feats: a boss before any rival, a boss
-with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a rival that began in zone 5 or later.
+with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before any rival.
 
 ## How it is tuned
 

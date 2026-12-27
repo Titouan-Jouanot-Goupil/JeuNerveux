@@ -97,14 +97,15 @@ public final class Ui {
 
     /** The text, cut with "..." so that it fits in maxWidth pixels. */
     public static String fit(Gfx g, String text, TextStyle font, int maxWidth) {
+        text = Lang.tell(text);
         if (g.stringWidth(font, text) <= maxWidth) {
             return text;
         }
         String s = text;
-        while (s.length() > 1 && g.stringWidth(font, s + "...") > maxWidth) {
+        while (s.length() > 1 && g.stringWidth(font, Lang.asIs(s + "...")) > maxWidth) {
             s = s.substring(0, s.length() - 1);
         }
-        return s.strip() + "...";
+        return Lang.asIs(s.strip() + "...");
     }
 
     /**
@@ -125,6 +126,7 @@ public final class Ui {
      * font); a wider font (libGDX's pixel font) writes it on two lines around y, each cut with "..." if needed.
      */
     public static void textCenteredFit(Gfx g, String text, int cx, int y, int maxWidth, TextStyle font, Rgb color) {
+        text = Lang.tell(text);
         if (g.stringWidth(font, text) <= maxWidth) {
             textCentered(g, text, cx, y, font, color);
             return;
@@ -138,6 +140,7 @@ public final class Ui {
 
     /** Text from x with its baseline at y, kept within maxWidth: as {@link #text} when it fits, else as textCenteredFit. */
     public static void textFit(Gfx g, String text, int x, int y, int maxWidth, TextStyle font, Rgb color) {
+        text = Lang.tell(text);
         if (g.stringWidth(font, text) <= maxWidth) {
             text(g, text, x, y, font, color);
             return;
@@ -153,28 +156,28 @@ public final class Ui {
     private static String[] twoLines(Gfx g, String text, TextStyle font) {
         int best = -1, bestW = Integer.MAX_VALUE;
         for (int i = text.indexOf(' '); i > 0; i = text.indexOf(' ', i + 1)) {
-            int w = Math.max(g.stringWidth(font, text.substring(0, i)), g.stringWidth(font, text.substring(i + 1)));
+            int w = Math.max(g.stringWidth(font, Lang.asIs(text.substring(0, i))), g.stringWidth(font, Lang.asIs(text.substring(i + 1))));
             if (w < bestW) {
                 bestW = w;
                 best = i;
             }
         }
-        return best < 0 ? new String[]{text} : new String[]{text.substring(0, best), text.substring(best + 1).strip()};
+        return best < 0 ? new String[]{text} : new String[]{Lang.asIs(text.substring(0, best)), Lang.asIs(text.substring(best + 1).strip())};
     }
 
     /** The text in as many lines as it takes, cut at its spaces, none wider than maxWidth. */
     public static List<String> wrap(Gfx g, String text, TextStyle font, int maxWidth) {
         List<String> lines = new ArrayList<>();
         String line = "";
-        for (String word : text.split(" ")) {
+        for (String word : Lang.tell(text).split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (!line.isEmpty() && g.stringWidth(font, longer) > maxWidth) {
-                lines.add(line);
+            if (!line.isEmpty() && g.stringWidth(font, Lang.asIs(longer)) > maxWidth) {
+                lines.add(Lang.asIs(line));
                 longer = word;
             }
             line = longer;
         }
-        lines.add(line);
+        lines.add(Lang.asIs(line));
         return lines;
     }
 

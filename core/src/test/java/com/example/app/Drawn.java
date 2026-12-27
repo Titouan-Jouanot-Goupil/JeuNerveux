@@ -2,6 +2,7 @@ package com.example.app;
 
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Lang;
 import com.example.app.core.Motion;
 import com.example.app.core.Sprite;
 import com.example.app.game.AnimalType;
@@ -41,10 +42,13 @@ final class Drawn {
         }
         if (method.getReturnType() != void.class) {
             return method.getReturnType() != int.class ? null : method.getName().equals("ascent") ? (Object) tall
-                    : method.getName().equals("stringWidth") ? wide * ((String) with[with.length - 1]).length() : 0;
+                    : method.getName().equals("stringWidth") ? wide * Lang.tell((String) with[with.length - 1]).length() : 0;
         }
         if (with != null && with[with.length - 1] instanceof Gfx.Land land) {
             land.draw((int) with[0], (int) with[1]);
+        }
+        if (method.getName().equals("drawString")) {
+            with[0] = Lang.tell((String) with[0]);
         }
         calls.add(method.getName() + words(with));
         return null;

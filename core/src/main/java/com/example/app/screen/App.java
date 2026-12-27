@@ -10,6 +10,7 @@ import com.example.app.debug.AutoPilot;
 import com.example.app.debug.LiveFiles;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.GameMode;
+import com.example.app.game.Language;
 import com.example.app.game.Minimap;
 import com.example.app.game.World;
 import com.example.app.handler.Keyboard;
@@ -93,6 +94,7 @@ public abstract class App implements Host.Display {
 
     /** The title screen and the autopilot (-Djn.autopilot): the platform calls it once its own parts are made. */
     protected void begin() {
+        Language.load();
         screen = new TitleScreen(this);
         autoPilot = AutoPilot.fromProperties(this);
         if (autoPilot == null) {

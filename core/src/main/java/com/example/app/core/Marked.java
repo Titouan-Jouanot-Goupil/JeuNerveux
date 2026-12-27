@@ -24,7 +24,7 @@ public final class Marked {
         String line = "";
         for (String word : text.split(" ")) {
             String longer = line.isEmpty() ? word : line + " " + word;
-            if (!line.isEmpty() && g.stringWidth(font, plain(longer)) > maxWidth) {
+            if (!line.isEmpty() && g.stringWidth(font, Lang.asIs(plain(longer))) > maxWidth) {
                 lines.add(new Line(line, important));
                 important ^= stars(line) % 2 != 0;
                 longer = word;
@@ -60,7 +60,7 @@ public final class Marked {
         boolean important = line.important;
         for (String piece : line.text.split("\\*", -1)) {
             if (!piece.isEmpty()) {
-                Ui.text(g, piece, x, y, font, important ? marked : color);
+                Ui.text(g, Lang.asIs(piece), x, y, font, important ? marked : color);
                 x += g.stringWidth(font, piece);
             }
             important = !important;

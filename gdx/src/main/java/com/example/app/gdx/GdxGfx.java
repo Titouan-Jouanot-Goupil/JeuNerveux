@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.EarClippingTriangulator;
 import com.badlogic.gdx.utils.ShortArray;
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Lang;
 import com.example.app.core.Pixels;
 import com.example.app.core.Rgb;
 import com.example.app.core.Sprite;
@@ -624,22 +625,27 @@ final class GdxGfx implements Gfx {
 
     // ------------------------------------------------------------------ text and sprites
 
+    /** As the player reads it; the font has no picture of the space that keeps two words together. */
+    private static String told(String text) {
+        return Lang.tell(text).replace('\u00A0', ' ');
+    }
+
     @Override
     public void drawString(String text, int x, int y) {
         BitmapFont f = fonts.of(font);
         f.setColor(cr, cg, cb, ca * alpha);
-        f.draw(batch, text, x, y - fonts.ascent(font));
+        f.draw(batch, told(text), x, y - fonts.ascent(font));
     }
 
     @Override
     public int stringWidth(String text) {
-        layout.setText(fonts.of(font), text);
+        layout.setText(fonts.of(font), told(text));
         return Math.round(layout.width);
     }
 
     @Override
     public int stringWidth(TextStyle f, String text) {
-        layout.setText(fonts.of(f), text);
+        layout.setText(fonts.of(f), told(text));
         return Math.round(layout.width);
     }
 

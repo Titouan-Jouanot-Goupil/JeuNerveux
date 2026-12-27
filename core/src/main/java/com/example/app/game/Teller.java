@@ -1,6 +1,7 @@
 package com.example.app.game;
 
 import com.example.app.core.Action;
+import com.example.app.core.Lang;
 
 import java.util.List;
 import java.util.Locale;
@@ -77,9 +78,9 @@ final class Teller {
         Matcher m = HOLE.matcher(text);
         StringBuffer told = new StringBuffer();       // the only way Android before 14 has
         while (m.find()) {
-            m.appendReplacement(told, Matcher.quoteReplacement(filled(m.group(1), m.group())));
+            m.appendReplacement(told, Matcher.quoteReplacement(Lang.tell(filled(m.group(1), m.group()))));
         }
-        return m.appendTail(told).toString();
+        return Lang.asIs(m.appendTail(told).toString());
     }
 
     private String filled(String hole, String written) {

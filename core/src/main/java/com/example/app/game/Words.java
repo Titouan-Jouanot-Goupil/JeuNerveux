@@ -1,5 +1,6 @@
 package com.example.app.game;
 
+import com.example.app.core.Lang;
 import com.example.app.utils.FileUtils;
 
 import java.io.IOException;
@@ -26,10 +27,10 @@ public final class Words {
     private Words() {
     }
 
-    /** The pages, read once; none if the file cannot be read. */
+    /** The pages in the player's language, read once; none if the file cannot be read. */
     public static synchronized List<Page> pages() {
         if (pages == null) {
-            try (InputStream in = FileUtils.loadFile(FILE)) {
+            try (InputStream in = FileUtils.loadFile(Language.now().folder, FILE)) {
                 pages = parse(FileUtils.text(in));
             } catch (IOException e) {
                 System.err.println("The game's words cannot be read: " + e);
@@ -39,16 +40,21 @@ public final class Words {
         return pages;
     }
 
+    /** They are read again: the language is another. */
+    static synchronized void speak() {
+        pages = null;
+    }
+
     private static List<Page> parse(String text) {
         List<Page> all = new ArrayList<>();
         List<Entry> entries = null;
         for (String line : text.split("\\R")) {
             if (line.startsWith("## ")) {
                 entries = new ArrayList<>();
-                all.add(new Page(line.substring(3).trim(), entries));
-            } else if (line.startsWith("| ") && entries != null && !line.startsWith("| Word |")) {
+                all.add(new Page(Lang.own(line.substring(3).trim()), entries));
+            } else if (line.startsWith("| ") && entries != null && !line.matches("\\| (Word|Mot) \\|.*")) {
                 String[] cells = line.split("\\|");
-                entries.add(new Entry(cells[1].trim(), cells[2].trim()));
+                entries.add(new Entry(Lang.own(cells[1].trim()), Lang.own(cells[2].trim())));
             }
         }
         return all;

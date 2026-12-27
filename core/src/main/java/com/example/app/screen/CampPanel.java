@@ -51,7 +51,7 @@ public final class CampPanel {
             Ui.text(g, title, x + 10, y + 20, TextStyle.SMALL_BOLD, z < 0 ? Ui.TEXT : Rank.ofPiece(z).color());
             if (effects) {
                 int tx = x + 18 + g.stringWidth(TextStyle.SMALL_BOLD, title);
-                Ui.text(g, Ui.fit(g, describe(k, z, lv), TextStyle.SMALL, pipX - 10 - tx), tx, y + 20, TextStyle.SMALL, Ui.MUTED);
+                Ui.textFit(g, describe(k, z, lv), tx, y + 19, pipX - 10 - tx, TextStyle.SMALL, Ui.MUTED);
             }
             if (z >= 0) {
                 Ui.text(g, "Lv " + lv + "/" + Equipment.MAX_LEVEL, pipX, y + 20, TextStyle.SMALL_BOLD, lv >= Equipment.MAX_LEVEL

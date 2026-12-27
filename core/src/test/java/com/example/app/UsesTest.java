@@ -38,6 +38,7 @@ final class UsesTest {
     void allExplained() {
         app.press(Keys.VK_ESCAPE);
         app.clickOn("Guide");
+        app.clickOn("Potions");       // it opens on the page read last
         String guide = app.texts();
         app.clickOn("Powers");
         guide = (guide + app.texts()).replaceAll(" -?\\d+ -?\\d+\n", " ");

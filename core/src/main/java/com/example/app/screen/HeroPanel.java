@@ -78,7 +78,7 @@ public final class HeroPanel {
         if (Shown.is("show.hero_hint", w)) {
             hint(g, w, app.screenWidth / 2, py + 58, pw - 20);
         }
-        page = tabs.draw(app, g, px, pw, py + 70, 62, page, z -> "Z" + (z + 1) + unlockedIn(r, z));
+        page = tabs.draw(app, g, px, pw, py + 70, 68, page, z -> "Z" + (z + 1) + unlockedIn(r, z));
         int known = tabs.known[page];
         Ui.textCentered(g, known > 0 ? WorldBuilder.BIOME_NAMES[page] + "  -  " + known + " species found" + (show.numbers ? "    D defense  S strength  P penetration" : "")
                 : "No species found yet: defeat a creature to learn about its kind", app.screenWidth / 2, py + 114,

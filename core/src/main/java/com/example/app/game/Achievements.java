@@ -20,11 +20,11 @@ public final class Achievements {
     public enum Id {
         // Rival shamans
         TRAITOR_ALLY("Dangerous friends", "Ally with a Traitor."),
-        BETRAYED("Saw it coming", "A Traitor ally breaks your alliance and attacks you."),
+        BETRAYED("Saw it coming", "A Traitor ally turns on you."),
         HIRED("Sword for hire", "Hire a Mercenary."),
         RIVAL_DOWN("Rival down", "Defeat a rival shaman."),
-        LAST_STANDING("Last shaman standing", "Defeat every rival shaman of a save at least once."),
-        HONOUR("Honour satisfied", "Beat an Honorable shaman in its own challenge."),
+        LAST_STANDING("Last shaman standing", "Defeat every rival shaman of a save."),
+        HONOUR("Honour satisfied", "Win an Honorable shaman's challenge."),
         // Progress
         FIRST_BOSS("First blood", "Beat your first zone boss."),
         ALL_BOSSES("Lord of the ten lands", "Beat every zone boss of a save."),
@@ -40,11 +40,11 @@ public final class Achievements {
         PHOENIX("Ashes to ashes", "Defeat the Ashborn Phoenix."),
         DRAGON("Dragonslayer", "Defeat the Ember Dragon."),
         // Feats
-        FIRST_TO_BOSS("First to the boss", "Beat a zone boss before any rival shaman does."),
-        NO_HEROES("No heroes needed", "Beat a zone boss with no hero in your army."),
-        LONE_SHAMAN("Lone shaman", "Reach level 10 in a save with no rivals."),
+        FIRST_TO_BOSS("First to the boss", "Beat a zone boss before any rival."),
+        NO_HEROES("No heroes needed", "Beat a zone boss without any hero."),
+        LONE_SHAMAN("Lone shaman", "Reach level 10 with no rivals."),
         RICH("Golden paws", "Own 10 000 gold at once."),
-        RACE("Race against the clock", "Beat the Ember Dragon before any rival does.");
+        RACE("Race against the clock", "Be the first to beat the Ember Dragon.");
 
         public final String title, description;
 

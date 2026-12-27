@@ -288,12 +288,13 @@ All of it asked by the user, 2026-12-25, after playing. The parts marked [idea] 
 - The wild, bosses and rivals at war with you can attack the village too. The great destruction (step 6) can then burn it for good without new rules [idea].
 - Not kept when the game is closed: who fell stands again [idea].
 
-### 6.9.0 to 6.9.9: the user's lists of 2026-12-27
+### 6.9.0 to 6.11.0: the user's lists of 2026-12-27
 
 The user's words are in FEATURE-RPG.md, "The user's answers". Built: no Easy difficulty any more, a rival's army rests at the village's camp too, who rests there heals and nobody else, Brannoc offers the class after the training, a "!" on
 the maps where a quest waits, sharper faces in the talks, a color for each rank of reward, mini bosses and bosses worth more as heroes than in an army ("lone wolves"), heroes who reach further, the map that opens when a zone's boss falls,
 the stranger's prints beside the road, the first step of the dark path, enclosures for the elites. Then, on a second list: a key that several controls have stays with all of them, in red, the rivals'
-armies find their way as the player's does, and in an army mini bosses and bosses are a little stronger than their zone's best ordinary species.
+armies find their way as the player's does, and in an army mini bosses and bosses are a little stronger than their zone's best ordinary species. Then, on a third: every rival starts in zone 1, potions and
+powers explained in the game, defense and penetration, and the whole game in French. Whatever is built from here is written in both languages.
 
 Kept for the steps they belong to: as many species for each class (step 2), houses one enters, any number of quests, lairs for bosses (step 3), the dark arc (step 5).
 

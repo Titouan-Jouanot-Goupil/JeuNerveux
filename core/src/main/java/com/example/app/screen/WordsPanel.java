@@ -8,6 +8,7 @@ import com.example.app.game.Uses;
 import com.example.app.game.Words;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /** The guide: what one drinks, uses up or calls out, then how the game calls things, a page a subject. Opened from the title screen and the pause menu. */
 final class WordsPanel {
@@ -40,11 +41,12 @@ final class WordsPanel {
     }
 
     private static void tabs(App app, Gfx g, List<Words.Page> pages, int x, int y, int w) {
-        int n = USES.size() + pages.size(), tabW = (w - (n - 1) * GAP) / n;
+        List<String> titles = Stream.concat(USES.stream(), pages.stream().map(Words.Page::title)).toList();
+        int n = titles.size(), room = (w - (n - 1) * GAP - titles.stream().mapToInt(t -> g.stringWidth(TextStyle.BODY_BOLD, t)).sum()) / n;
         for (int i = 0; i < n; i++) {
-            int to = i;
-            String title = i < USES.size() ? USES.get(i) : pages.get(i - USES.size()).title();
-            Ui.button(g, app.keyH, x + i * (tabW + GAP), y, tabW, TAB_H, title, i != page, () -> page = to);
+            int to = i, wide = g.stringWidth(TextStyle.BODY_BOLD, titles.get(i)) + room;       // each as wide as its word asks
+            Ui.button(g, app.keyH, x, y, wide, TAB_H, titles.get(i), i != page, () -> page = to);
+            x += wide + GAP;
         }
     }
 

@@ -408,6 +408,7 @@ public final class Hud {
     private static void order(Gfx g, World w, int row, int width, String label, Rgb frame, Runnable does) {
         boolean touch = w.host.input.touch;
         int x = 14, high = touch ? 42 : 28, y = w.host.screenHeight - (touch ? 56 + row * 50 : 82 + row * 34);
+        width = Math.max(width, g.stringWidth(TextStyle.BODY_BOLD, label) + 16);
         Ui.button(g, w.host.input, x, y, width, high, label, true, does);
         if (frame != null) {
             g.setColor(frame);

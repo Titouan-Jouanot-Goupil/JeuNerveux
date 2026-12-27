@@ -1,6 +1,5 @@
 package com.example.app;
 
-import com.example.app.core.Gfx;
 import com.example.app.core.UiFile;
 import com.example.app.handler.Keyboard;
 import com.example.app.handler.Mouse;
@@ -16,7 +15,6 @@ import com.example.app.screen.PlayScreen;
 import com.example.app.screen.Screen;
 
 import java.io.File;
-import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -156,15 +154,12 @@ final class HeadlessApp extends App {
         mouseH.injectClick();
         steps(1);
         if (shown instanceof PlayScreen run) {
-            run.drawMenus(NOWHERE);
+            run.drawMenus(new Drawn().gfx);
         } else {
-            shown.draw(NOWHERE);
+            shown.draw(new Drawn().gfx);
         }
         steps(1);
     }
-
-    private static final Gfx NOWHERE = (Gfx) Proxy.newProxyInstance(Gfx.class.getClassLoader(), new Class<?>[]{Gfx.class},
-            (picture, method, arguments) -> method.getReturnType() == int.class ? 0 : null);
 
     boolean over() {
         return over;

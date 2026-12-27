@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.10.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.11.0.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -146,7 +146,7 @@ first, which deletes the saves. The Play Store would want a key of its own.
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.10.1.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.11.0.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -163,6 +163,7 @@ table are for tests.
 | `-Djn.fullscreen=true` | Starts in fullscreen (F11 switches back) |
 | `-Djn.bots=false` | No rival shamans |
 | `-Djn.dev=true` | Debug mode available (F12, F10); set by `gradlew run` |
+| `-Djn.language=french` | The language, whatever was chosen on the title screen |
 | `-Djn.saves=<folder>` | Another saves folder: slots, explored maps, records, keys |
 | `-Djn.ui=`, `-Djn.balance=`, `-Djn.creatures=<file>` | Another `ui.properties`, `balance.properties`, `creatures.csv` |
 | `-Djn.maps=<folder>`, `-Djn.world=<file>` | The maps folder and world picture watched for live saves |
@@ -442,6 +443,23 @@ Up to five rivals share a save, one a personality, chosen when it is made (`game
   [story.properties](src/main/resources/story.properties)); on a computer the mouse over one of them on the screen says the same (rule `show.hud_explain`), and the first
   potion of a save is told. Then **the game's words** (species, elite, boss, rival, run, cycle...), one list, [words.md](src/main/resources/words.md) (`game/Words`). A new thing gets its word there, and screens, documents and code keep to it.
 
+### Languages
+
+English and French, chosen by the button at the top right of the title screen (`game/Language`, kept in `language.properties`). The code says everything in English; what is drawn is told in the player's language as it is
+measured and drawn (`core/Lang`), so no rule and no screen knows which one it is. The debug panel and the logs stay in English. The French is in `src/main/resources/fr`:
+
+| File | Holds |
+|---|---|
+| `texts.txt` | A line a text, `English => French`. `{}` in the English is anything, told in its turn, `{#}` a number; `{0}`, `{1}` put them in the French, `{le 0}`, `{du 0}`, `{au 0}`, `{un 0}` with the name's article |
+| `names.txt` | Species, places, gear, items, with their article: `Mole = une Taupe` |
+| `story.properties` | What people say, by the keys of the English one; an answer holds its words only, what it does is read in the English |
+| `words.md` | The guide's words, the same pages with as many rows |
+
+- **A new text needs its French line**, in the same commit. A text without one stays in English and the console names it once: `[LANG] not told in the player's language: ...`. `LangTest` fails for one on a screen it opens, and for one that is cut there.
+- The longest text that knows it wins; general ones (`{}: {}`) stand last in the file. A text of several is cut at two spaces and at the end of its sentences.
+- French is longer: a small letter takes 8 pixels of the view, a button of 100 pixels holds 11.
+- To play in it without choosing: `-Djn.language=french`. A third language: a folder of its own and a line in `Language`.
+
 ### Balance
 
 The aim: the Ember Dragon beaten in about **24 hours** of play, an easy start, each zone harder than the one before. Two
@@ -466,10 +484,12 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | 6.9.2, not tuned again, 3 rivals alone, median | 33 | 39 | 113 | 104 | 89 | 130 | 129 | 129 | 270 | 313 |
 | 6.9.6, lone wolves and enclosures, not tuned again, 9 rivals who ally, median | 46 | 64 | 114 | 128 | 151 | 176 | 188 | 98 | 254 | 173 |
 | The same, 3 rivals alone, median | 30 | 48 | 155 | 117 | 133 | 93 | 198 | 136 | 268 | 153 |
-| **Now (6.9.9, bosses stronger in an army, not tuned again), 9 rivals who ally, median** | 31 | 41 | 119 | 106 | 159 | 111 | 121 | 158 | 130 | 157 |
-| **The same, 3 rivals alone, median** | 24 | 44 | 133 | 117 | 106 | 140 | 223 | 112 | 224 | 239 |
+| 6.9.9, bosses stronger in an army, not tuned again, 9 rivals who ally, median | 31 | 41 | 119 | 106 | 159 | 111 | 121 | 158 | 130 | 157 |
+| The same, 3 rivals alone, median | 24 | 44 | 133 | 117 | 106 | 140 | 223 | 112 | 224 | 239 |
+| **Now (6.10.0, defense and penetration, not tuned again), 9 rivals who ally, median** | 39 | 48 | 98 | 107 | 170 | 121 | 160 | 134 | 144 | 147 |
+| **The same, 3 rivals alone, median** | 26 | 50 | 132 | 104 | 126 | 185 | 234 | 117 | 245 | 146 |
 
-6.9.9: all beat the dragon, after 17.3 to 20.5 hours in a team and 21.3 to 22.4 alone (6.9.6: 21.1 to 23.7 and 22.3 to 24.3). In a team zones 6 to 10 are now well under their targets, zone 9 half as long as before; alone only zone 8 is much too short. New species for every class
+6.10.0: all beat the dragon, after 17.7 to 21.9 hours in a team and 22.1 to 22.6 alone, as in 6.9.9 but for luck (17.3 to 20.5 and 21.3 to 22.4; 6.9.6: 21.1 to 23.7 and 22.3 to 24.3). In a team zones 6 to 10 are well under their targets; alone zones 8 and 10 are too short. New species for every class
 (PLAN-RPG.md, step 2) will move the pace again, so the guards are to be tuned once after them.
 
 5.31.0: all of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,
@@ -541,7 +561,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.10.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -666,6 +686,7 @@ every 60 s, on "Save and quit" and when the window closes.
 | `achievements.properties` | The date each achievement was earned |
 | `keys.properties` | The key mapping (Java key codes, up to 3 an action) |
 | `graphics.properties` | The graphics options: `full` or `light` each |
+| `language.properties` | The language: `english` or `french` |
 
 - Saves of older versions are read and brought up to date when loaded (`game/SaveData`, field `balance`).
 - `<user home>/.myapp/theDarkCultsHope/worlds/` holds the built world and can be deleted at any time.
@@ -740,7 +761,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.10.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -748,7 +769,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, four stats, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.10.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.11.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -809,7 +830,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.10.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.11.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -905,7 +926,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.10.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

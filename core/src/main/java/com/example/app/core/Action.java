@@ -18,7 +18,7 @@ public enum Action {
     ITEM_3("Calming Incense (item 6)", "Incense"),
     INTERACT("Trade with merchants", "Trade"),
     TALK("Talk"),
-    RIVALS("Army: attack rival shamans or not"),
+    RIVALS("Army: attack rivals or not"),
     LEADERBOARD("Rival shamans (at a camp hut)", "Rivals"),
     HEROES("Hero panel", "Heroes"),
     CAMP("Camp upgrades (at a camp hut)", "Camp"),
@@ -26,7 +26,7 @@ public enum Action {
     MAP("Minimap / world map", "Map"),
     MAP_ZOOM_IN("World map: zoom in"),
     MAP_ZOOM_OUT("World map: zoom out"),
-    PAUSE("Pause / back (Esc always works)", "Pause"),
+    PAUSE("Pause / back (or always Esc)", "Pause"),
     MUSIC("Music on / off"),
     FULLSCREEN("Fullscreen on / off"),
     CLASS("Your class", "Class"),
@@ -34,7 +34,7 @@ public enum Action {
     JOURNAL("Journal (your quests)", "Journal"),
     NEXT_QUEST("Follow your next quest"),
     WILD("Army: attack the wild or not"),
-    VILLAGE("Army: attack the village or not");
+    VILLAGE("Army: attack a village or not");
 
     public final String label;
     /** Its name on the button of a touch screen. */

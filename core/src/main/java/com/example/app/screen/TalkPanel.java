@@ -2,6 +2,7 @@ package com.example.app.screen;
 
 import com.example.app.core.Action;
 import com.example.app.core.Gfx;
+import com.example.app.core.Lang;
 import com.example.app.core.Marked;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
@@ -77,7 +78,7 @@ public final class TalkPanel {
         g.setColor(Ui.ROW_SEE);
         g.fillRoundRect(px + 16, py + 128, pw - 32, 62, 10, 10);
         if (replyFrom == b) {
-            Marked.paragraph(g, "\"" + reply + "\"", px + 28, py + 152, pw - 56, 24, TextStyle.STORY, b.color, Ui.GOLD);
+            Marked.paragraph(g, "\"" + Lang.tell(reply) + "\"", px + 28, py + 152, pw - 56, 24, TextStyle.STORY, b.color, Ui.GOLD);
         }
 
         int y = py + 200;
@@ -146,7 +147,7 @@ public final class TalkPanel {
         }
         if (Shown.is("show.talk_personality", w)) {
             Ui.text(g, b.personality.displayName, px + 22, py + 72, TextStyle.BODY_BOLD, b.personality.color);
-            Ui.text(g, Ui.fit(g, b.personality.described(dip.difficulty), TextStyle.SMALL, pw - 44), px + 22, py + 92, TextStyle.SMALL, Ui.MUTED);
+            Ui.textFit(g, b.personality.described(dip.difficulty), px + 22, py + 92, pw - 44, TextStyle.SMALL, Ui.MUTED);
         }
         if (Shown.is("show.talk_power", w)) {
             double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);

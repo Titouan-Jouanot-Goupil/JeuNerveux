@@ -66,7 +66,7 @@ final class GdxFonts {
         p.hinting = FreeTypeFontGenerator.Hinting.None;
         p.minFilter = Texture.TextureFilter.Nearest;
         p.magFilter = Texture.TextureFilter.Nearest;
-        p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "éèêàâçùûôîïëœÉÈÀÇ’…•×—–";
+        p.characters = FreeTypeFontGenerator.DEFAULT_CHARS + "éèêàâçùûôîïëœÉÈÊÀÂÇÙÛÔÎÏËŒ«»’…•×—–";
         // The letters packed on pictures of their own, then each one's used part copied into the texture pages
         PixmapPacker packer = new PixmapPacker(512, 512, Pixmap.Format.RGBA8888, 1, false);
         p.packer = packer;

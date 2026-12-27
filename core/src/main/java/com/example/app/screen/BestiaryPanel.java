@@ -152,7 +152,7 @@ public final class BestiaryPanel {
     private void columns() {
         int x0 = px + 14;
         col = full ? new int[]{x0, x0 + 34, x0 + 160, x0 + 186, x0 + 352, x0 + 408, x0 + 550, x0 + 606, 0, x0 + 462, x0 + 500}
-                : army ? new int[]{x0, x0 + 34, x0 + 196, x0 + 240, x0 + 306, x0 + 438, x0 + 596, x0 + 660, x0 + 172, x0 + 366, x0 + 514}
+                : army ? new int[]{x0, x0 + 34, x0 + 196, x0 + (classShown ? 286 : 240), x0 + 336, x0 + 456, x0 + 600, x0 + 664, x0 + 216, x0 + 392, x0 + 526}
                 : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510, x0 + 250, 0, 0};
         if (!powerShown) {
             col[LEVEL] = col[POWER];

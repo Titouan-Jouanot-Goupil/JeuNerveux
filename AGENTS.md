@@ -22,6 +22,7 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 - A fixed bug gets a test that failed before the fix; so does a new rule: a method with `@Check("the rule")` in a class
   named `...Test`.
 - Comments say why, in plain words, without version numbers. Rules never name a screen or a debug tool.
+- A new text of the game gets its French line in the same commit (README-LARGE.md, "Languages").
 - A failure is never silent: a save that cannot be written is told to the player.
 - "AUDIT DUE" in the check's output: tell the user, and see README-LARGE.md, "Quality".
 

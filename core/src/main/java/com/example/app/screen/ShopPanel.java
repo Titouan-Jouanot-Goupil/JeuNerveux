@@ -52,15 +52,15 @@ public final class ShopPanel {
         int rowH = 58, pw = 720, ph = 128 + (items.size() + pieces) * rowH + 44;
         int px = (sw - pw) / 2, py = Math.max(10, (sh - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
-        Ui.text(g, "The " + Merchants.NAMES[flock], px + 20, py + 38, TextStyle.H1, Merchants.COLORS[flock]);
+        String gold = Shown.is("show.shop_gold", world) ? "Gold  " + (int) save.gold : "", name = "The " + Merchants.NAMES[flock];
+        TextStyle large = Ui.fitting(g, name, pw - 60 - g.stringWidth(TextStyle.H2, gold), TextStyle.H1, TextStyle.H2);
+        Ui.text(g, name, px + 20, py + 38, large, Merchants.COLORS[flock]);
         if (Shown.is("show.shop_hint", world)) {
             String wares = items.isEmpty() ? "They sell" : "They sell " + Merchants.WARES[flock] + " and";
             Ui.textFit(g, wares + " the armor and staff of the zone they roost in, for gold. Gear is kept for good.", px + 22, py + 62,
                     pw - 44, TextStyle.SMALL, Ui.MUTED);
         }
-        if (Shown.is("show.shop_gold", world)) {
-            Ui.textRight(g, "Gold  " + (int) save.gold, px + pw - 20, py + 38, TextStyle.H2, Ui.GOLD);
-        }
+        Ui.textRight(g, gold, px + pw - 20, py + 38, TextStyle.H2, Ui.GOLD);
         boolean effects = Shown.is("show.shop_effects", world), owned = Shown.is("show.shop_owned", world);
 
         int y = py + 78;
@@ -143,7 +143,7 @@ public final class ShopPanel {
         g.fillRoundRect(x, y, rw, rowH - 6, 8, 8);
         Ui.text(g, Equipment.name(k, z), x + 10, y + 22, TextStyle.BODY_BOLD, Rank.ofPiece(z).color());
         if (Shown.is("show.shop_effects", world)) {
-            Ui.text(g, Ui.fit(g, pieceEffect(k, z), TextStyle.SMALL, rw - 146), x + 10, y + 42, TextStyle.SMALL, Ui.MUTED);
+            Ui.textFit(g, pieceEffect(k, z), x + 10, y + 41, rw - 146, TextStyle.SMALL, Ui.MUTED);
         }
         String state;
         if (e.zone(k) == z) {

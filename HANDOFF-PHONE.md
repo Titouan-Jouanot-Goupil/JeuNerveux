@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.10.1, 2026-12-27)
+# Handoff: where The Dark Cult's Hope stands (after 6.11.0, 2026-12-27)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -62,7 +62,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   user's word on their own phone.
 - **6.8.7 and 6.8.8**: slanted paths wave the same on every side, and as much as the horizontal ones (two pictures the user sent from their phone: first too wavy on one side, then too straight).
 - **Pushed on 2026-12-26**, on the user's word ("Push them"): `rpg` and `phone`, both at 6.8.8; then the plan's additions of that day, documents only ("You can push").
-- **6.9.0 to 6.10.1, the user's lists of 2026-12-27** (their words in FEATURE-RPG.md, "The user's answers"; each version in MILESTONES.md, M259 to M272). **Not pushed yet: ask first.**
+- **6.9.0 to 6.11.0, the user's lists of 2026-12-27** (their words in FEATURE-RPG.md, "The user's answers"; each version in MILESTONES.md, M259 to M273). **Not pushed yet: ask first.**
   - 6.9.0: no Easy difficulty; a rival's army rests at the village's camp; who rests there heals, not the creature that walks with you nor those you call.
   - 6.9.1: Brannoc offers the class after the training; a "!" on the maps where a new quest waits; sharper faces in the talks.
   - 6.9.2: a color for each rank of reward (normal, rare, epic, legendary), for potions and for powers.
@@ -78,7 +78,9 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - 6.9.10: their screen settings are the game's own, so health, damage and heals show in numbers; every rival starts in zone 1, no choice of it any more.
   - 6.9.11: a guide to potions, items, abilities and powers, and a card over each on the screen.
   - 6.10.0: defense and penetration for every living creature; health and strength stay small numbers, the fights as they were (MECHANICS.md, "Health, defense, strength and penetration").
-  - The pace of 6.9.9, measured both ways and not tuned again: the dragon after 17.3 to 20.5 hours in a team, 21.3 to 22.4 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
+  - 6.10.1: the stranger's prints leave the road for good.
+  - 6.11.0: the whole game in French, chosen at the top right of the title screen. **Every new text needs its French line from now on** (README-LARGE.md, "Languages"). To ask: does the French read well to them?
+  - The pace of 6.10.0, measured both ways and not tuned again: the dragon after 17.7 to 21.9 hours in a team, 22.1 to 22.6 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
   - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).

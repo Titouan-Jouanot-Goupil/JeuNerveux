@@ -142,8 +142,9 @@ public class SaveSlotsScreen implements Screen {
         int furthest = s.furthestZone(zones);
         String line2 = "Zone " + (furthest + 1) + ": " + zoneName(s, furthest)
                 + "   Bosses " + s.bossesDefeated() + "/" + zones
-                + "   Species " + s.discoveredCount()
-                + "   Essence " + s.essence;
+                + "   Species " + s.discoveredCount();
+        String more = line2 + "   Essence " + s.essence;
+        line2 = g.stringWidth(TextStyle.SMALL, more) <= textW ? more : line2;       // left out rather than cut
         Ui.text(g, Ui.fit(g, line2, TextStyle.SMALL, textW), tx, y + 40, TextStyle.SMALL, Ui.TEXT);
         String line3 = "Played " + RunStats.formatDuration(s.playTime) + "   Runs " + s.runs
                 + (s.lastPlayed > 0 ? "   Last played " + DATE.format(new Date(s.lastPlayed)) : "");

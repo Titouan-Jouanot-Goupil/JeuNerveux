@@ -151,6 +151,23 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M270 | v6.9.11 | A guide to potions, items, abilities and powers | Done |
 | M271 | v6.10.0 | Defense and penetration: health and strength stay small numbers | Done |
 | M272 | v6.10.1 | The stranger's prints leave the road for good | Done |
+| M273 | v6.11.0 | The whole game in French, chosen on the title screen | Done |
+
+## M273 — v6.11.0: the whole game in French
+
+Asked by the user: "We will need a first version in french soon too (just a full traduction of the game in french)", and, asked how: "The whole game in French first, with a choice of language in the menu."
+
+- A button at the top right of the title screen changes the language at once, and it is kept for every save (`language.properties`). English stays the first one. If the choice cannot be written, the title screen says so.
+- In French: every screen and menu, the guide, the achievements, the news, the names of the 153 species, of zones, gear and items, and everything people say: talks, quests, the stranger, the rivals. A name takes its article ("le Roi des rats", "la Reine des frelons", "l'Hydre des marais").
+- The texts are files, in `src/main/resources/fr`; no rule changed. How a text is found and added: README-LARGE.md, "Languages".
+- What stays in English: the debug panel (F12), its overlays and the logs.
+- Longer words needed room, which English uses too: the bestiary's names have a wider column, the guide's tabs are as wide as their word, long lines of the camp, the shop and a rival's character go on two lines instead of being cut, a merchant's name no longer runs into the gold, a save's line leaves out its essence when there is no room for it. Three controls and seven achievements that were cut in English say it shorter.
+
+Checked: `LangTest`, 11 rules: no English left and no text cut on every screen of the title, an adventure, its menus, shops and rivals and in the endless mode, every name has its French, the story's French has the same lines, holes and important words, the language is kept. A tool of the bench measured every screen in both languages: no text over another, past its panel or cut. The whole suite in English (407 rules) and once in French to look for untold texts: only the debug panel's are left. Pictures in the hidden window, and on the virtual phone: title, guide, controls, graphics, saves, a run, its menu, pause, bestiary, journal, in French. That found that Android refuses a search pattern with a lone closing brace, where the app would have stopped in French: mended before the build, with a rule in `PhoneTest`.
+
+The pace since defense and penetration, measured both ways: the dragon after 17.7 to 21.9 hours for rivals in a team (17.3 to 20.5 before) and 22.1 to 22.6 for a lone one (21.3 to 22.4 before): the same but for luck.
+
+Not tested: the French read by somebody else than who wrote it, a long game in French, the user's own phone, the tests' panel in French.
 
 ## M272 — v6.10.1: the stranger's prints leave the road for good
 

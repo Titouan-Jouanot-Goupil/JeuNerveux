@@ -101,7 +101,7 @@ public class CampScreen implements Screen {
             // Rank pips (narrower for upgrades with many ranks)
             int pipX = x + 420;
             if (effects) {
-                Ui.text(g, Ui.fit(g, u.description, TextStyle.SMALL, pipX - 6 - (x + 116)), x + 116, y + 20, TextStyle.SMALL, Ui.MUTED);
+                Ui.textFit(g, u.description, x + 116, y + 19, pipX - 6 - (x + 116), TextStyle.SMALL, Ui.MUTED);
             }
             int step = Math.min(15, 170 / Math.max(1, u.maxRank)), pip = Math.max(3, step - 3);
             for (int i = 0; i < u.maxRank; i++) {

@@ -9,8 +9,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import static com.example.app.Checks.isTrue;
@@ -32,35 +34,52 @@ final class PhoneTest {
 
     @Check("neither the rules nor what draws them make a call that Android 8 lacks (getFirst, readAllBytes...)")
     void newCalls() throws Exception {
-        Path rules = Path.of(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-        List<String> wrong = new ArrayList<>();
-        isTrue("the rules' classes were read", read(rules, wrong) > 100);
-        Path drawing = rules.resolve("../../../../../gdx/build/classes/java/main").normalize();
-        if (Files.isDirectory(drawing)) {       // built with the game, not with the rules alone
-            isTrue("the drawing's classes were read", read(drawing, wrong) > 10);
-        }
-        same("calls", List.of(), wrong);
+        same("calls", List.of(), wrong(table -> calls(table).stream().filter(call -> {
+            String[] c = call.split("[.(]");
+            return LISTS.contains(c[0]) && NEW_CALLS.contains(c[1]) || LATER.contains(call);
+        }).toList()));
     }
 
-    /** Adds the calls Android 8 lacks; how many classes there are. */
-    private static int read(Path classes, List<String> wrong) throws IOException {
+    @Check("no search pattern leaves a closing brace on its own: Android refuses the whole pattern, Java does not")
+    void loneBraces() throws Exception {
+        same("patterns", List.of(), wrong(table -> Arrays.stream(table.texts).filter(text -> text != null && isLoneBrace(text)).toList()));
+        isTrue("found", isLoneBrace("\\{(#?)}") && !isLoneBrace("\\{([^}]*)\\}") && !isLoneBrace("\\{\\p{L}{2,}\\}"));
+    }
+
+    /** A pattern is known by its escaped opening brace; braces of a set and those that open and close say nothing wrong. */
+    private static boolean isLoneBrace(String text) {
+        return text.contains("\\{") && text.replaceAll("\\\\[^pP]", "").replaceAll("\\[[^\\]]*\\]", "").replaceAll("\\{[^}]*\\}", "").contains("}");
+    }
+
+    /** What that finds in the classes of the rules and of the drawing, each with its class. */
+    private static List<String> wrong(Function<Table, List<String>> finds) throws Exception {
+        Path rules = Path.of(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+        List<String> wrong = new ArrayList<>();
+        isTrue("the rules' classes were read", read(rules, finds, wrong) > 100);
+        Path drawing = rules.resolve("../../../../../gdx/build/classes/java/main").normalize();
+        if (Files.isDirectory(drawing)) {       // built with the game, not with the rules alone
+            isTrue("the drawing's classes were read", read(drawing, finds, wrong) > 10);
+        }
+        return wrong;
+    }
+
+    /** Adds what is found in the classes of that folder; how many classes there are. */
+    private static int read(Path classes, Function<Table, List<String>> finds, List<String> wrong) throws IOException {
         int read = 0;
         try (Stream<Path> files = Files.walk(classes)) {
             for (Path f : files.filter(f -> f.toString().endsWith(".class")).toList()) {
                 read++;
-                for (String call : calls(Files.readAllBytes(f))) {
-                    String[] c = call.split("[.(]");
-                    if (LISTS.contains(c[0]) && NEW_CALLS.contains(c[1]) || LATER.contains(call)) {
-                        wrong.add(classes.relativize(f) + " calls " + call);
-                    }
-                }
+                finds.apply(table(Files.readAllBytes(f))).forEach(found -> wrong.add(classes.relativize(f) + ": " + found));
             }
         }
         return read;
     }
 
-    /** Every method a class calls, as owner.name(what it takes)what it gives. */
-    private static List<String> calls(byte[] file) throws IOException {
+    /** A class file's table of names: its texts, and what the other entries point at. */
+    private record Table(String[] texts, int[][] entries) {
+    }
+
+    private static Table table(byte[] file) throws IOException {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(file));
         in.skipBytes(8);
         int size = in.readUnsignedShort();
@@ -81,6 +100,13 @@ final class PhoneTest {
                 default -> in.skipBytes(4);
             }
         }
+        return new Table(texts, entries);
+    }
+
+    /** Every method a class calls, as owner.name(what it takes)what it gives. */
+    private static List<String> calls(Table table) {
+        String[] texts = table.texts;
+        int[][] entries = table.entries;
         List<String> all = new ArrayList<>();
         for (int[] e : entries) {
             if (e != null && (e[0] == METHOD || e[0] == INTERFACE_METHOD)) {

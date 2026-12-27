@@ -9,6 +9,7 @@ import com.example.app.core.Ui;
 import com.example.app.debug.DevKeys;
 import com.example.app.game.Achievements;
 import com.example.app.game.EndlessMode;
+import com.example.app.game.Language;
 import com.example.app.game.Records;
 import com.example.app.game.TitleMode;
 import com.example.app.game.World;
@@ -31,6 +32,8 @@ public class TitleScreen implements Screen {
     private final ControlsPanel controls = new ControlsPanel();
     private final GraphicsPanel graphics = new GraphicsPanel();
     private boolean achievements, words;
+    /** The language just chosen could be written down. */
+    private boolean languageKept = true;
 
     public TitleScreen(App app) {
         this.app = app;
@@ -70,6 +73,7 @@ public class TitleScreen implements Screen {
         }
         Ui.dim(g, app.screenWidth, app.screenHeight, 110);
 
+        drawLanguage(g);
         int cx = app.screenWidth / 2;
         Ui.textCentered(g, GameVersion.NAME, cx, 120, TextStyle.TITLE, Ui.GOLD);
         Ui.textCentered(g, "Tame the wild. Lead the pack.", cx, 158, TextStyle.BODY, Ui.TEXT);
@@ -117,5 +121,14 @@ public class TitleScreen implements Screen {
         Ui.button(g, app.keyH, x, y, bw, bh, WORDS, true, () -> words = true);
         y += step;
         Ui.button(g, app.keyH, x, y, bw, bh, "Quit", true, app::quit);
+    }
+
+    /** In the corner, the other language by its own name: whoever cannot read this one finds it. */
+    private void drawLanguage(Gfx g) {
+        int width = 120, x = app.screenWidth - 16 - width;
+        Ui.button(g, app.keyH, x, 14, width, 30, Language.now().other().label, true, () -> languageKept = Language.now().other().choose());
+        if (!languageKept) {
+            Ui.textRight(g, "The language could not be saved: is the disk full?", x + width, 60, TextStyle.SMALL_BOLD, Rgb.of(235, 90, 80));
+        }
     }
 }
