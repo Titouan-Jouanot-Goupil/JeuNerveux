@@ -157,6 +157,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M276 | v6.12.0 | 99 of each potion, what the rivals are, quests one can do only once | Done |
 | M277 | v6.13.0 | A light installer for Windows, in French if wanted | Done |
 | M278 | v6.14.0 | Brannoc's better offer is lit, and waits | Done |
+| M279 | v6.14.1 | Brannoc gives 50 essence either way | Done |
+
+## M279 — v6.14.1: Brannoc gives 50 essence either way
+
+Asked by the user: "The solution is to give 50 essence in both case and dobt giving essence the second time if we choosed not to give the hive mother first".
+
+- Bringing the Hive Mother is worth 50 essence, whether she is left to Brannoc or kept. Left to him: the level of the staff too.
+- Who kept her and gives her later has the level of the staff, no essence again, and nothing to give back any more (6.14.0 asked for the 50). So both ways bring the same in the end, and the lit answer is the better one at once.
+- He says before the choice that the 50 essence is for either answer. The deed `pay` of 6.14.0 is gone from `story.properties`.
+
+Checked: `QuestTest`, both rules changed (the same essence either way; later the level alone, once); `LangTest`, `VillageTest`. Pictures of the offer and of what it brings, hidden window. The whole suite.
+
+Not tested: on the phone, with a save of the user's.
 
 ## M278 — v6.14.0: Brannoc's better offer is lit, and waits
 

@@ -430,7 +430,7 @@ final class QuestTest {
         }
     }
 
-    @Check("the Hive Mother can be left to the Trainer for a level of the staff, and is seen there; or kept, for something else")
+    @Check("the Hive Mother can be left to the Trainer for a level of the staff, or kept; the same essence for bringing her, either way")
     void hive() {
         for (boolean give : new boolean[]{true, false}) {
             begin(SaveData.create(3), 0);
@@ -441,21 +441,22 @@ final class QuestTest {
             accept("hive");
             isTrue("it leads to her lair", quests.places().size() == 1);
             doIt("hive");
+            double essence = w.essenceEarned;
             if (give) {
                 isTrue("given", ask(Person.TRAINER, "give:hive_mother"));
                 isTrue("she left the army", w.army.minions.stream().noneMatch(u -> u.type == HIVE) && w.units.stream().noneMatch(u -> u.type == HIVE));
                 same("a level of the staff", 1, save.equipment.level(Equipment.Kind.STAFF));
             } else {
-                double essence = w.essenceEarned;
                 isTrue("kept", ask(Person.TRAINER, "+kept_hive"));
                 isTrue("she stays", w.army.minions.stream().anyMatch(u -> u.type == HIVE));
-                isTrue("something else", save.equipment.level(Equipment.Kind.STAFF) == 0 && w.essenceEarned > essence);
+                same("the staff as it was", 0, save.equipment.level(Equipment.Kind.STAFF));
             }
+            near("the essence", 50 * w.essenceMul, w.essenceEarned - essence, 1e-9);
             same("done", Stage.DONE, quests.stage("hive"));
         }
     }
 
-    @Check("who kept the Hive Mother can still leave her to the Trainer while she follows: the same level of the staff, against the essence got for keeping her, and once")
+    @Check("who kept the Hive Mother can still leave her to the Trainer while she follows: the same level of the staff, no essence a second time, and once")
     void hiveLater() {
         accept("trials");
         doIt("trials");
@@ -464,10 +465,6 @@ final class QuestTest {
         doIt("hive");
         isTrue("kept", ask(Person.TRAINER, "+kept_hive"));
         int essence = w.essenceAtHut(save);
-        w.essenceEarned = 0;
-        Talk poor = Talking.leadTo(mode, Person.TRAINER, "give:hive_mother");
-        isTrue("not without the essence", !poor.answers().get(Talking.at(poor, "give:hive_mother")).may());
-        save.essence = essence;
         Unit she = w.army.minions.stream().filter(u -> u.type == HIVE).findFirst().orElseThrow();
         w.removeUnit(she);
         isTrue("nothing said of her once she is gone", Talking.leadTo(mode, Person.TRAINER, "give:hive_mother") == null);
@@ -475,7 +472,7 @@ final class QuestTest {
         isTrue("one can still train", Talking.leadTo(mode, Person.TRAINER, "try:hunter") != null);
         isTrue("given after all", ask(Person.TRAINER, "give:hive_mother"));
         same("a level of the staff", 1, save.equipment.level(Equipment.Kind.STAFF));
-        same("the essence given back", essence - 50, w.essenceAtHut(save));
+        same("no essence again, none to pay", essence, w.essenceAtHut(save));
         isTrue("she lives in the village", save.remembered.contains("gave_hive") && !save.remembered.contains("kept_hive") && w.army.minions.stream().noneMatch(u -> u.type == HIVE));
         lead(HIVE, 1);
         isTrue("only once", Talking.leadTo(mode, Person.TRAINER, "give:hive_mother") == null);

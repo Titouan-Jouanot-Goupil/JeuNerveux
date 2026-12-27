@@ -59,7 +59,6 @@ final class Deeds {
             case "finish" -> Quests.all().contains(which) ? sure(() -> mode.quests().finish(which)) : null;
             case "gold" -> which.matches("\\d+") ? sure(() -> earn(Integer.parseInt(which), 0)) : null;
             case "essence" -> which.matches("\\d+") ? sure(() -> earn(0, Integer.parseInt(which))) : null;
-            case "pay" -> which.matches("\\d+") ? new Deed(() -> w.essenceAtHut(save) >= Integer.parseInt(which), () -> pay(Integer.parseInt(which))) : null;
             case "give" -> AnimalType.byId(which) != null ? new Deed(() -> oneOf(AnimalType.byId(which)) != null, () -> w.removeUnit(oneOf(AnimalType.byId(which)))) : null;
             case "item" -> Item.named(which) != null ? sure(() -> receive(Item.named(which))) : null;
             default -> null;
@@ -93,11 +92,6 @@ final class Deeds {
         w.addGold(gold);
         w.addEssence(essence);
         received(gold > 0 ? gold + " gold" : essence + " essence", gold > 0 ? Rank.GOLD : Rank.ESSENCE);
-    }
-
-    private void pay(int essence) {
-        w.spendRunEssence(save, essence);
-        save.essence -= essence;
     }
 
     /** Told in the colour of what it is worth. */

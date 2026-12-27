@@ -341,7 +341,7 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 | Three friends | Elder | 3 tamed creatures with you | 100 gold, 40 essence |
 | Three nights | Elder, after Three friends | Beat the elite that frightens the village, another in another save | A level of staff or armor, 60 essence |
 | Brannoc's fights | Trainer | Win one fight of each class | Staff, armor (a level more, or zone 1's piece for who has none) or 200 gold. Then he asks for the first class, free |
-| A real beast | Trainer, after his fights | The Hive Mother with you | Give her: a level of the staff. Keep her: 50 essence; she can still be given later, while she follows, for the level of the staff against 50 essence |
+| A real beast | Trainer, after his fights | The Hive Mother with you | 50 essence, whether she is given or kept. Give her: a level of the staff too, at once or later while she follows; no essence a second time |
 | Button | Keeper, from the second talk | Find the rabbit, about 24 tiles from the village, and walk it home | A Taming Bell, 30 essence |
 | Boots in the mud | Nobody: found beside the second zone's road, in its first third | Follow the prints, 14 tiles along the road, then 45 to 65 tiles to a fire at least 18 tiles from it | Meeting the stranger. Then, at the Elder's, say nothing: 40 essence; warn her: a level of staff or armor, 60 essence |
 | The cult's hopes | The stranger, by the fire; not on Abomination | An answer | Help: a level of the staff and of the armor, 250 gold. Refuse: 40 essence |
