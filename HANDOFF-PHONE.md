@@ -42,7 +42,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   game's: leaderboard anywhere, no army columns in the bestiary, health and attack on the heroes' cards. Before, those three edits were only on their computer, never in a build. To ask after they played: are the guards too weak, are the visits too many?
 - **6.7.1, on `phone`**: `gradlew gameExe` makes the game an .exe with its own Java (`build/exe/TheDarkCultsHope`). 6.7.2 gives it and the
   window an icon (the shaman's head) and zips it at the root to give away. The game itself is that of 6.7.0; no new app was made. The user thinks of sharing the final game this way; told to them:
-  try it on another computer first, Windows warns since it is not signed, the licence is MIT.
+  try it on another computer first, Windows warns since it is not signed, the licence was MIT up to 6.14.1, all rights reserved since.
 - **6.7.3, on `phone`**: `gradlew gameInstaller` makes an installer. On a PC without Java the user had opened the .exe inside the zip, which cannot work. WiX 3.14.1 is unpacked in `WiX\3.14.1` in the user's home
   (they agreed to the download). **Settled:** "Windows works on a pc without java" (the user, 2026-12-26).
 - **6.8.0, on `rpg` and `phone`**: the user found the phone version good and had `phone` merged into `rpg` (2026-12-26): both branches are the same from here. New: the army rests at a guarded camp outside the village while its shaman is inside,
@@ -91,7 +91,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - The pace of 6.10.0, measured both ways and not tuned again: the dragon after 17.7 to 21.9 hours in a team, 22.1 to 22.6 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
   - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
-- **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
+- **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; those left are at the end of PLAN-RPG.md, some found on 2026-12-27 by reading the plan against itself).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
   six in the editors, some thirty in the rules, the rivals, the screens and the sound (MILESTONES.md, M232 to M234). No balance changed. 237 rule tests, 180 before.
 - **5.31.0**: the game tuned to the 24-hour curve again, now that allies divide their kills: rivals near you beat the dragon after 20.5 to 26.7 hours, 24.3 in the
@@ -168,7 +168,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **5.4.32** makes zone 6's rock solid, closes a gap beside the side gate between zones 2 and 6, and tunes zones 8 to 10 again.
 - **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
   (`tools/hooks`, turned on for this PC). The audit of 5.13.0 (2026-12-23: 15.1 on average) had its bugs
-  fixed in 5.14.0 to 5.15.2, but for what waits below; that of 5.31.0 in 5.31.1 to 5.31.3. The next is due since M244 (6.6.0): ask the user.
+  fixed in 5.14.0 to 5.15.2, but for what waits below; that of 5.31.0 in 5.31.1 to 5.31.3. That of 6.14.1 (2026-12-27: 14.7 as found) changed nothing in the code: its bugs wait for the user's word.
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) came with 6.6.0.
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
   rivals that start again with each cycle, one menu at a time, rule tests and a check on GitHub, dead code out, the giant methods cut into
@@ -198,7 +198,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | The dragon beaten far away | An allied rival who beats the Ember Dragon in your zone while you are far wins your cycle too, as #60 shares every kill. Keep it? |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |
 | The phone app | On their own phone: is it fast enough (Menu, Graphics, "Slow phone" otherwise), does it sound right, are the letters and buttons large enough, are the buttons in the right places? |
-| Audit | Due: ten milestones since the last one (README-LARGE.md, "Quality") |
+| Audit | Done on 6.14.1 (`AUDIT.md`, in the main folder, not in git): nothing serious, nine medium bugs, about 25 small ones. Which ones to fix? Should a mini boss always join a full army, as the texts promise, or only when it is stronger than the weakest there, as today? |
 
 The user closes the issues themselves. `BalanceSim tune` still leaves zones 1-2 alone (`Tuning.SANDBOX_ZONES`) although they may now
 be tuned: change it before the next tune they ask for.

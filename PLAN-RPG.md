@@ -1,8 +1,9 @@
 # The plan of the RPG: The Dark Cult's Hope
 
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
-This file says in which order, FEATURE-RPG.md says what and why. **Built: 6.0.0**, Warrior and Hunter, 6.0.1 and 6.0.2, the phoenix
-that is reborn at once and easier to beat, 6.1.0, the first powers, 6.2.0, the village, 6.3.0, the journal and the first quests, 6.4.0, the stranger, 6.5.0, the user's first remarks, and up to 6.9.6, their lists of the days after: **step 1 is whole, and waits for the user's judgement**.
+This file says in which order, FEATURE-RPG.md says what and why. Read again whole on 2026-12-27 against the game (6.14.1), the user's decisions and itself.
+
+**Built: step 1**, the base (6.0.0 to 6.4.0), then all that the user asked for while playing it, up to 6.14.1 (the table of step 1). It waits for one word of theirs: go on with step 2, change, or stop ("How to judge it").
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -28,8 +29,8 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
 |---|---|---|
 | **1. The base** | Zones 1 and 2 as an RPG: two builds, their first powers, a village, quests. **You say if it is fun** | Medium |
 | 2. The four builds | Every build playable from zone 1 to the dragon; **your gear is your class, bosses teach powers**; rivals use them too | Very large |
-| 3. The island's people | Three cities and six little villages, quests, characters and loot in the ten zones, gear earned from quests | Very large |
-| 4. The Cult of the Shadow | The rivals become the cult: trade with them or fight them, and the first kill cannot be undone | Medium |
+| 3. The island's people | A city or a little village in each of the ten zones, with the shaman's hut in it, houses one enters, lairs for the bosses, quests that rivals do too, the tutorials | Very large |
+| 4. The Cult of the Shadow | The rivals become the cult, all five in every game: trade with them or fight them, and a kill that is seen turns them all against you | Medium |
 | 5. The great powers | The powers of the dragon and of the phoenix, the ground that breaks, the cult beaten for good, or the world destroyed by you | Large |
 | 6. The great destruction | Losing the race becomes a second story | Medium |
 | 7. The corrupted world | The second cycle: the cult of the light, the dark phoenix, the pure dragon; **the legacy of the old shaman and its pet** | Very large |
@@ -47,6 +48,13 @@ Each step ends with a game that can be played and kept if the work stops there. 
   gameplay but same odd of winning as long as we play well our class".
 - **Texts, quests and powers live in files** that can be changed without touching the code, as the creatures do today.
 - Every new rule has its test, every step its milestone, and the pace is measured with whole games before the user is asked to play.
+- **What the user asked for on the way holds for all that comes:**
+  - Every text in English and in French at once; in French the wild is "la faune".
+  - The same game on the phone: each new thing works with fingers, and a phone can hold it (memory, letters, buttons).
+  - Rivals live by the player's rules, without cheats: the Elder says so, and it must stay true.
+  - Talks one story at a time, three answers at most; an answer that brings more is lit; a "!" on the maps where a quest waits.
+  - What can be done only once says so first, and who misses it does not leave with nothing.
+  - Each tuning is made and tested twice, a rival alone and rivals who ally. Tuned once, at the end of a step; until then the pace is only measured [idea], since steps 2, 3 and 4 each change it.
 
 ## Step 1: the base
 
@@ -67,10 +75,14 @@ Five parts, five versions. The game can be played after each one, so a bad idea 
 | 6.2.0, **built** | The village and its four people | Talking, trying a class with the Trainer |
 | 6.3.0, **built** | The journal, quests 1 to 4, and the lost rabbit | Zone 1 as an RPG |
 | 6.4.0, **built** | Quests 5 and 6, the stranger | The whole base |
-| 6.5.0, **built** | What the user found while playing 6.4 | **The version to judge** |
+| 6.5.0, **built** | What the user found while playing 6.4 | Clearer talks, a village that defends itself |
 | 6.6.0 to 6.7.3, **built** | The phone app, roads and livelier guards, a Windows installer | The same on a phone |
 | 6.8.0, **built** [user] | The army rests at a camp outside the village | Walking in with your strongest creature |
-| 6.8.1 and 6.8.2, **built** [user] | The army finds its way to you on foot, calmer paths; whom its bosses call stays out of the village | An army that keeps up with you |
+| 6.8.1 to 6.8.8, **built** [user] | The army finds its way to you on foot, calmer paths, any direction on the phone; whom its bosses call stays out of the village | An army that keeps up with you |
+| 6.9.0 to 6.9.11, **built** [user] | No Easy mode, the class offered by Brannoc, colors of rewards, lone wolves, the prints beside the road, the dark path's first step, enclosures, every rival from zone 1, the guide | The same zones, livelier |
+| 6.10.0 and 6.10.1, **built** [user] | Defense and penetration, for every living creature | Numbers one can read |
+| 6.11.0 to 6.11.2, **built** [user] | The whole game in French, a full screen that stays | The same in French |
+| 6.12.0 to 6.14.1, **built** [user] | 99 potions of each kind, what the rivals are, quests one can miss, a light Windows installer, Brannoc's two offers | **The version to judge** |
 
 ### 6.0.0: Warrior and Hunter
 
@@ -238,7 +250,7 @@ The journal opens with [J], which is free today. The quest you follow shows on t
 
 - Quests 1 to 4 as in the table, and a fifth for the Keeper: the rabbit Button ran away [user, "finding a lost creature"]. All names and texts are proposals, in `story.properties` [idea].
 - Quest 2 is the Trainer's two fights of 6.2.0, with a reward: staff, armor or 200 gold.
-- Quest 3 can be lost from 12 minutes of play after it is accepted [idea]: time enough to look at the three altars and beat one elite, not to forget it.
+- Quest 3 can be lost from 12 minutes of play after it is accepted [idea], 20 since 6.12.0: time enough to look at the three enclosures (altars then) and beat one elite, not to forget it.
 - A quest in progress goes on in the next cycle, and one that is done stays done: the village has no second set of quests yet.
 
 **As 6.4.0 was built:**
@@ -288,13 +300,14 @@ All of it asked by the user, 2026-12-25, after playing. The parts marked [idea] 
 - The wild, bosses and rivals at war with you can attack the village too. The great destruction (step 6) can then burn it for good without new rules [idea].
 - Not kept when the game is closed: who fell stands again [idea].
 
-### 6.9.0 to 6.11.0: the user's lists of 2026-12-27
+### 6.9.0 to 6.14.1: the user's lists of 2026-12-27
 
 The user's words are in FEATURE-RPG.md, "The user's answers". Built: no Easy difficulty any more, a rival's army rests at the village's camp too, who rests there heals and nobody else, Brannoc offers the class after the training, a "!" on
 the maps where a quest waits, sharper faces in the talks, a color for each rank of reward, mini bosses and bosses worth more as heroes than in an army ("lone wolves"), heroes who reach further, the map that opens when a zone's boss falls,
 the stranger's prints beside the road, the first step of the dark path, enclosures for the elites. Then, on a second list: a key that several controls have stays with all of them, in red, the rivals'
 armies find their way as the player's does, and in an army mini bosses and bosses are a little stronger than their zone's best ordinary species. Then, on a third: every rival starts in zone 1, potions and
-powers explained in the game, defense and penetration, and the whole game in French. Whatever is built from here is written in both languages.
+powers explained in the game, defense and penetration, and the whole game in French. Whatever is built from here is written in both languages. Last, one by one: 99 potions of each kind, Maren who tells what the rivals are, quests that say when
+they can be missed, a light installer for Windows, and the Hive Mother given to Brannoc at once or later.
 
 Kept for the steps they belong to: as many species for each class (step 2), houses one enters, any number of quests, lairs for bosses (step 3), the dark arc (step 5).
 
@@ -312,7 +325,7 @@ village. A Hunter who goes on finds nothing to lead in zone 3: that is step 2.
 
 ### How to judge it
 
-- **In a quarter of an hour:** two games ready to load [idea], one as a Warrior and one as a Hunter, both at the start of zone 2. Fight the same packs with each.
+- **In a quarter of an hour:** two games ready to load [idea, not made: to ask for], one as a Warrior and one as a Hunter, both at the start of zone 2. Fight the same packs with each.
 - **In an evening:** a new game, from the village to the Alpha Fox.
 
 Then four questions:
@@ -427,8 +440,7 @@ very powerful (one projectile may hit several time the same creature."
   twice the damage of a plain arrow (1 + 0.6 + 0.36 + 0.22 = 2.2) to a boss, for 6 seconds out of 40. To be measured.
 - **The Warrior needs a pair as good** [idea], or the odds are no longer the same: Taunt makes all the foes near strike the line, Thorns hurts those who strike it; together, the more foes
   the better.
-- What exists already: arrows go through one foe, never the same one twice, and healing sparks turn toward their ally. Today arrows pierce by themselves from 4 shooters on: this becomes the
-  power, and 4 shooters give something else (shooting on the way back, for instance).
+- Built in 6.1.0, one power at a time: arrows no longer pierce by themselves, that is the power; 4 shooters shoot on the way back instead. Both powers at once, and an arrow that turns round to hit again, wait for zone 7's gear.
 - Rivals who are Hunters use them too, so the player must be able to escape them: a homing arrow turns slowly, and a dash shakes it off [idea].
 
 How the class follows from it, all [idea]:
@@ -441,7 +453,8 @@ How the class follows from it, all [idea]:
   for a pair of powers. A quest says before it is accepted which class its gear is for.
 - Each zone's merchants sell one staff and one armor for each class, where they sell one of each today. The names and pictures change, the ladder of strength stays.
 - **To change class you change gear**, at a camp hut, for nothing: **the pieces you take off are kept, with their levels** [user, 2026-12-25]. The essence price and the choice in the class menu (C) go away; the menu then only says what your gear gives.
-- **No gear, no class:** a new game starts without one. The Trainer lends a first staff of each (quest 2 of step 1), so that both are tried before gold is spent.
+- **No gear, no class:** a new game starts without one. The Trainer lends a first staff of each (quest 2 of step 1), so that both are tried before gold is spent. Since 6.9.1 he then offers the first class, free: here he gives the staff of the class one
+  chooses instead [idea], and a level of "the staff" as a reward is one of the staff worn.
 - A Hunter's training is kept when another staff is taken, and counts again with a bow staff.
 - Rivals buy the gear of the class that suits their personality, so their class can be seen on them.
 - **The staff and the armor worn are seen on the player** [user, 2026-12-26: "I will also want to see on the player his different staffs and armoire visually"]. Today the shaman looks the same from the first day to the dragon.
@@ -473,13 +486,15 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   | 1 Whisper Meadow | The village of today; it **becomes a city later in the development**, once the others are built, and stands **in the middle of the zone** then [user]. Also the place of the tutorials and of the story's first lines [user] |
 
   This replaces "zones 1, 4, 6 and 9 only". One long story goes through them all [idea].
-- **Any number of quests, as long as the ideas are good** [user, 2026-12-27]: "Cities will be huge thus there can be a lot of quests", "but villages will have less". This replaces 3 to 5 in a village and 5 to 7 in a city. Zone 1 has 7 in a game (6 from its
-  people, and the stranger's offer, or his ambush on Abomination). No quest is written to reach a count: an idea that is not good is left out. So many must not all be "kill ten", nor cost the player the race: both are measured, zone after zone, as the last line of this step says.
+- **Any number of quests, as long as the ideas are good** [user, 2026-12-27]: "Cities will be huge thus there can be a lot of quests", "but villages will have less". This replaces 3 to 5 in a village and 5 to 7 in a city. Zone 1 has 7 in a game (5 from its
+  people, the boots in the mud that one comes upon, and the stranger's offer, or the ambush on Abomination). No quest is written to reach a count: an idea that is not good is left out. So many must not all be "kill ten", nor cost the player the race: both are measured, zone after zone, as the last line of this step says.
 - **Where the cities stand:** the one of zone 6 "in the big empty area", the great western loop of the Howling Peaks [user]: its widest spot without a road is at 149, 200 on `world.png`. Near 626, 623 in zone 4 and 860, 632 in zone 9 there is as much
   room [idea]. These spots were looked for with a village in mind: whether something "huge" fits is to be measured first.
 - **Zone 1's city is in the middle of the zone** [user, 2026-12-26: "this way we encounter some creatures before bumping into the city"]. The middle is measured at 420, 1496, beside **the crossroads at 453, 1496**, where the road parts for the Rat King and for the Old Grey
   Badger's side gate: a good place for it [idea]. It is 263 tiles on foot from the start, a minute without a fight. Within 60 tiles all is meadow, without water, 13% of it trees and rocks to clear; the Hive Mother's lair is 102 tiles away, the altars 123 and more.
-- **A new game or a new cycle starts in the shaman's old house** [user, 2026-12-26], where one starts today: "the shaman likes to live far from the population". So nobody lives around it any more once the city stands. The first beasts are met on the way, and the first people in the city.
+- **A new game or a new cycle starts in the shaman's old house** [user, 2026-12-26], where one starts today: "the shaman likes to live far from the population". The first beasts are met on the way, and the first people in the city.
+  - **Today's village stands right around that house**, so it moves to the middle of the zone before anything else of this step [idea]: still the little village of today, which becomes the city last. Otherwise there would be neither an old house far from the
+    population nor a way to walk for the tutorial, until the end of the step.
   - No pack appears close to the house, as today, and it heals like a camp hut [idea]: the start stays easy.
   - In the corrupted world it is one of the first signs of who the old shaman was: the house stands there, empty, with their things [idea] (step 7).
 - **Zone 1 is also where the game is learnt and its story begins** [user, 2026-12-26: "zone 1 will be used too at the start for tutoriels and the first lines of the history to understand the world"].
@@ -495,7 +510,7 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   - Discovered means walked in through a gate; the hut of the furthest zone is taken, and an earlier one can be chosen, as with the waystones today [idea].
   - So each place is near its road, and seen from it [idea]. The rivals find and use the huts by the same rule [idea], live and on paper: their pace changes, and is measured before and after.
 - **A village is mostly writing**, since the files of step 1 take it; the code knows one village an island and has to learn several. A city is new work: walls, more houses, a camp at each gate.
-- **An order** [idea]: one little village first (zone 2, right after the first), then the first city, then the rest, and zone 1's city at the end.
+- **An order** [idea]: today's village to the middle of zone 1, with the old house and the tutorial; one more little village (zone 2); then the first city, the rest, and zone 1's city at the end.
 - **Fences for villages, walls for cities** [user, 2026-12-25]. Zone 1 has its fence (6.5.0). A city has stone walls, gates that shut at night and more guards [idea]. Everywhere guards hit as hard as the strongest ordinary species of their zone, and only a crowd of it brings one down [user].
 - **Your army rests at a camp outside** [user, 2026-12-26: "your army should not go in the village / city, your army rests at a little army camp outside the village / city when you are in"]. Only your strongest creature, hero or not,
   walks in with you; guards watch over the others; the order to attack brings them all in. **One camp for a village, one at each gate for a city**, since cities "are meant to be huge" [user]. A camp lies along the fence or the walls, far
@@ -506,7 +521,7 @@ To settle before it is built: how much half a class gives, so that mixing is wor
   - Only the creature that walks with you comes in, if it is small enough [idea]. Rivals enter too, or a house would be a place to hide from them [idea].
   - The room is the same piece of work as a lair's corridor below: a place away from the island, with a door. Built once, used by both.
 - **Lairs for mini bosses and bosses** [user, 2026-12-27: "Mini bosses and bosses will live in caves or castles or mansions or lakes or anything that can be entered like an house, we will have to kill some of the best species of the zone in the corridor before reaching the mini boss / boss"].
-  - The elites have their enclosures since 6.9.6, open to the sky; a lair has a door, a corridor and a hall. Their altars go with the first lairs.
+  - The elites have their enclosures since 6.9.6, open to the sky; a lair has a door, a corridor and a hall. The altars of the mini bosses and bosses go as their lairs come.
   - Each fits its beast and its zone [idea]: burrows and an old mill in the meadow, a sunken hall in the swamp, a tomb in the dunes, a mine in the canyon, a castle in the peaks, an ice cave in the tundra, a crystal cave in the grotto, a forge in the ashes, the dragon's own mountain.
   - **To measure first**: the corridor's fights come before each boss, so each boss costs more time, rivals too, near you and on paper. The curve of 24 hours is tuned again, with a rival alone and in a team.
   - The corridor opens again with the boss: once it is cleared, calling the boss back does not fill it again, or farming a boss 60 times would be a chore [idea].
@@ -529,6 +544,8 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 Decided by the user, in FEATURE-RPG.md "Relations with the cult":
 
 - No alliance with them. While unsuspecting they sell, buy and fight beside you. Attacked, they are hostile for a while.
+  - **What it does to the race, seen on 2026-12-27, to settle with the user before this step** ("To settle"): you are then always alone, while they may still ally with each other. Measured in 6.10.0, rivals who ally beat the dragon after 17.7 to 21.9 hours, a lone one after
+    22.1 to 22.6: against five allied members a lone player who plays as well as they do loses the race nearly every time. And Normal would no longer differ from Hard, where today you have no ally and they always ally.
 - Self-defence never counts, chasing included while they are hostile.
 - **A member killed in a fight you started makes the cult your enemy until the cycle ends, but only as the news travels** [user, 2026-12-25]: "every members of the cult are not aware instantly : they have to
   warn each other". And only if someone saw: a member who was there goes and tells the others, one after the other. The one killed comes back and has forgotten. **With no witness, a kill has no consequence.**
@@ -556,8 +573,8 @@ Decided by the user, in FEATURE-RPG.md "Relations with the cult":
 To build with it: where the cult stands, always shown ("The cult has reached zone 7"); ways to slow it (beat members, steal keys, set them against each
 other); for each personality, the better world it hopes for (see "The name, and the two cults").
 
-**What it changes in today's rules**: alliances with rivals go away for the player. The rules of issues
-#60, #62 and #63 then serve the members among themselves, and players in step 8. Abomination keeps no mercy [user].
+**What it changes in today's rules**: alliances with rivals go away for the player, and the Mercenary one hires with them (understood). The rules of issues
+#60, #62 and #63 then serve the members among themselves (if they still ally, see above), and players in step 8. What a Traitor or a Mercenary does without an alliance has to be written again [idea]. Abomination keeps no mercy [user].
 
 ## Step 5: the great powers
 
@@ -601,7 +618,7 @@ the great power of th3 dragon."
   great attacks are shown on the ground before they fall, and one can run away. To be measured: challenging, not too hard.
 - The cult has a real answer now: the phoenix's power. So the end is no formality: beat its members before one of them kills the phoenix, or kill the phoenix first yourself [idea].
 - **A great power is kept until the world is destroyed** [user, 2026-12-25]: "The great power is kept even after having killed the cult : you can choose to play freely and destroy the world. Until the world is
-  destroyed and a new cycle starts." Each great attack has to recharge [idea].
+  destroyed and a new cycle starts." Each great attack has to recharge [idea]. Since 2026-12-27 only who walked the dark path can destroy it, just below; the others play freely in the saved world.
 - **The dark arc must be earned** [user, 2026-12-27]: "you can enter in the dark arc only if you have killed everyone in every zone before having the great power of the dragon : if you haven't killed everyone before, the great power forbid you from destroying villages and cities, otherwise the great
   power allow you to destroy everything".
   - The steps on the way are built (6.9.5, `DarkPath`): once a zone, a village left with nobody standing before the morning darkens its zone for good, and the journal counts them, "1 of 10 zones". Zones 2 to 10 wait for their villages (step 3).
@@ -610,11 +627,11 @@ the great power of th3 dragon."
   - The cult needs none of it: it destroys the world when it wins the race, as before [idea].
   - People could tell what they saw [idea]: today they talk the next day as if nothing had happened. Old Maren first, then prices, then doors that shut as more zones darken.
 - **Broken ground never comes back, and everything can be destroyed** [user, 2026-12-25]: huts, gates and villages too, with their people and their quests. Only the first camp hut and its village hold until the
-  final choice, and all of them for who did not walk the dark path to its end (above). This replaces the ground restored after a little while.
+  final choice, and all of them for who did not walk the dark path to its end (above). From step 3 on these are two places: the old house, where one comes back when no other hut is left, and zone 1's city. Both hold [idea]. This replaces the ground restored after a little while.
   - **Broken ground is tiles drawn broken, and still walked on** [user, 2026-12-25]: "Broken ground are broken-styled tiles, still walkable". So nobody is ever locked out of a zone. Each ground needs its broken
     drawing.
   - The marks are kept with the save, and the slow computer setting shows fewer effects.
-- **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves. If they do, they become the
+- **Issue #64, "World destruction"** [user]: with the dragon's power the players can destroy the whole world themselves, once all ten zones are dark (above). If they do, they become the
   **Dark Cult**, hoping that nothing bad will follow, and a new cycle starts as if the cult had won.
 - **It burns who does it** [user, 2026-12-25]: "There is no gods : the great power burnt with you when you became evil and is sealed in the old body of the old shaman." So the price comes in the next
   cycle: see "The legacy", step 7.
@@ -625,6 +642,8 @@ the great power of th3 dragon."
 
 - The cult takes the dragon's power first: zones fall from 9 to 1, about 45 minutes each [user, 2026-12-25], each after a ritual that can be stopped, which wins time.
 - The way back: hunt the phoenix, take its power, stop the cult.
+- **If another member killed the awake phoenix first, there would be no way back.** So the cult does not hunt it in this step: it has what it wants, and only stands in your way [idea].
+- **Huts fall with their zone**: one then comes back at the nearest one still standing, the old house at the last [idea]. Zone 10 counts as lost from the start ("already considered wasted" [user]), its little village with it [idea].
 - **While the cult holds the dragon's power, its holder can kill you for good** (step 5): before you have the phoenix's, meet it only to flee.
 - **A cheap test before anything else**: a save where the cult has just killed the dragon, one zone that falls. Tense or stressful? If stressful, it is changed
   before the rest is built.
@@ -634,7 +653,7 @@ the great power of th3 dragon."
 
 ## Step 7: the corrupted world
 
-- Reached when zone 1 falls, **or when the players destroyed the world themselves** (#64), or from the menu after a victory ("What if the shadow had won?")
+- Reached when zone 1 falls, **or when the players destroyed the world themselves** (#64, for who walked the dark path), or from the menu after a victory ("What if the shadow had won?")
   [user, 2026-12-25]: the corrupted world then starts with your legacy, and the saved world stays as it is.
 - So a victory no longer starts a harder cycle by itself, as today: you go on playing in the saved world [user].
 - The story, with the twist of #64 [user]: it was centuries ago. The old shaman died of old age, **or burnt with the great power if they destroyed the world** [user, 2026-12-25]; you are someone new, who wants to restore the world the ancient
@@ -649,7 +668,7 @@ Decided by the user, 2026-12-25:
 | How a cycle ends | The next one |
 |---|---|
 | The world is destroyed, by the cult or by you, or you are killed by a great power | The corrupted world |
-| The world is saved | You play freely. The corrupted world waits in the menu, or until you destroy this one |
+| The world is saved | You play freely. The corrupted world waits in the menu, or, for who walked the dark path, until you destroy this one |
 | Corrupted world: the cult kills the sleeping dragon | **The long night**: the corrupted world again, a little darker, with your legacy, until someone wakes the dragon |
 | Corrupted world: the pure dragon wakes | You play freely in the light. **Then the first story again, in the restored world, harder**, with your legacy and a new pet: the two worlds take turns |
 
@@ -672,7 +691,7 @@ real pet : it is always with you (like a sixth heroe) and it grows with your lev
 
 - Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss: the Ember Dragon for who beat it three
   times. A reason to fight it again before the cycle ends.
-- **Always with you**, beside the five heroes and outside the army's limit [user].
+- **Always with you**, beside the five heroes and outside the army's limit [user]. So it is the one that walks into villages and houses with you, instead of the strongest creature of the first cycle [idea].
 - **It never dies** [user, 2026-12-25]: "a pet never die it retreats to the camp until its fine again". With no health left it leaves the fight, unhurt on the way, for the nearest camp hut that is
   open. It rests there, where you can go and see it, and runs back to you by itself once healed: about a minute, less if you come to the hut [idea].
 - **It grows with your level, not with kills** [user]. So it is never left behind, whatever the species: its strength follows the strongest species met at your level, as a Hunter's training does
@@ -731,6 +750,7 @@ become as strong as you: it has to reach the dragon before you wake it.**
 - They learn powers from the bosses as you do, corrupted ones too. After a zone or two, what you have more than they is mostly the pet and the gold.
 - **Never** a hidden help when they are behind, nor a higher level at the start: rivals start again with each cycle [user] and play by your rules. The help of the second point is the one exception, seen by
   all, and you can take it away.
+- **To look at again with the user**: two days later they said that rivals "habe no cheats and behave like a true player" (2026-12-27). To keep both [idea], the help is a law of that world and not of the cult: the corrupted leave alone whoever does not carry the light, and only the cult of the light carries it.
 - **Why it is needed**: with today's rules they cannot catch up, since you keep the zone 10 gear (measured above).
 - To measure once corrupted zones exist: the real lead after the first one, how much easier taming must be for them, and that a member reaches the dragon at about the time you do.
 
@@ -757,8 +777,9 @@ burnt cult of the shadow."
 - **The cult of the light is the people of the ruins** [user, 2026-12-25]: the few who still live there give the quests and tell the old story. They do not race: you are its only shaman, with your friends in
   step 8.
 - The cult of the light, the corrupted zones and species, the dark phoenix, the ritual, the pure dragon, the light that comes back zone by zone.
+- **Quests begin anew in each of the two worlds** [idea]: today one that is done stays done in the next cycle, so the third cycle, "the first story again", would have no story left. The corrupted world has its own, and its huts are in the ruins where the cult of the light lives.
 - **Everything is drawn anew** [user, 2026-12-25]: each corrupted zone and each corrupted species has a drawing of its own, not today's in other colours. The largest part of the whole plan by far: ten zones and
-  about 150 species.
+  over 150 species (153 today), 170 or more with those of step 2: a reason to change today's species there rather than only add.
 - So one corrupted zone is drawn first, with its species, and shown to the user before the nine others [idea].
 
 ## Step 8: several players
@@ -789,18 +810,18 @@ All 62 were read. 60 are closed; two are open.
 
 ## To settle
 
-The user answered every question open on 2026-12-25; the answers are in the steps above. What is left, each asked when its step starts:
+The user answered every question open on 2026-12-25; the answers are in the steps above. What is left, each asked when its step starts (those of steps 4 to 7 about alliances, huts, the phoenix and quests were found on 2026-12-27, reading the plan against itself):
 
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
-| 1 | The quests' rewards, now that charms come later | A level of the staff or armor for quests 3, 4 and 6 |
-| 1 | Which quest can be lost | Quest 3 only |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | 3 | Charms, still wanted? | Asked again |
 | 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
-| 3 | When does zone 1's village become a city? | Last, when the three cities and the six villages stand |
-| 3 | When are the tutorials and the first lines of the story built? | At the beginning of step 3, with the old house: they need neither the city nor its walls. They could also come sooner, as a small version of their own |
+| 2 | How does every class get as many species? | About 3 of each class in every zone: 25 to 30 of today's change their way of fighting, 10 to 20 are new |
+| 2 | Does Taunt get a use of its own? | Yes: shooters, flyers and healers that hear it come within reach of the line |
+| 3 | When does zone 1's village become a city? | Last, when the three cities and the six villages stand; it moves to the middle of the zone first |
+| 3 | When are the tutorials and the first lines of the story built? | At the beginning of step 3, once the village has moved away from the old house: they need neither the city nor its walls |
 | 3 | Are the tutorials shown again in another new game? | No: once learnt on this computer or phone, only from the menu |
 | 3 | When do the huts leave the waystones? | All at once, when every zone has its village or city: until then a zone without one keeps its waystone |
 | 3 | Which hut after a fall, when several are found? | The one of the furthest zone; another can be chosen before the run |
@@ -808,10 +829,16 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | 3 | Do rivals fight the corridor of a lair too? | Yes, near you as you do, on paper with the time it takes |
 | 3 | More kinds of rewards than the ranks, potions and powers of 6.9.2? | Four more, each with its color and sign: quest objects, keys and maps, materials (for the Smith), and what the cult has corrupted (step 7) |
 | 5 | Must every one of the ten zones be darkened in the same cycle? | Yes, a new cycle begins in the light |
+| 4 | **Who allies with whom, once you can no longer ally with a rival?** (step 4) | On Normal nobody: members fight side by side as they do with you, so everybody races alone and the race is even. On Hard and Abomination they unite against you, which is what makes these harder |
+| 4 | Rivals' small differences: potions that heal 40% instead of 25%, half the health back at a new level | The player's own rules, with the pace measured again: "no cheats" |
 | 4 | When does a new game always have the five members? | With step 4. It needs nothing else of it, so it could come sooner, with the pace measured again |
 | 4 | How does one see a rival's class (step 2) under the cloak? | By the staff: the lamp hangs from it, and its head is that of the class and of the zone |
 | 4 | Do the rivals wear the cloak from the first day? | Yes, before one knows what it means; the word "cult" comes with the stranger, as today |
+| 5 | What still stands until the final choice? | The old house and zone 1's city |
+| 6 | Does the cult hunt the phoenix too, once it has the dragon's power? | No |
 | 7 | How the third cycle starts | In the pause menu, when you choose |
+| 7 | Do quests begin anew in a new cycle? | Yes, from this step on; until then one that is done stays done |
+| 7 | How does the corrupted world help the cult without a cheat? | The corrupted leave alone whoever does not carry the light |
 | 8 | Do friends share what a kill brings, as allies do today (issues #60 and #63)? | Gentler than for allies |
 
 - The names of the people and the quests' texts are shown to the user before they are written into the game.

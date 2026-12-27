@@ -957,9 +957,9 @@ limits that better code allows; it never raises one.
 **The audit.** Numbers cannot judge everything, so `check` prints AUDIT DUE ten milestones after the last one (`audited-milestone` in the
 limits file). Then ask the user, and:
 
-1. Give a note out of 20 to the same ten aspects. At 5.31.3 (5.13.0): architecture 15 (15), code noodles 15 (15), readability 14 (14),
-   duplication and dead code 16 (16), bugs 16 (13), robustness 16 (15), tests 16 (13), performance 18 (18), build and repository 16 (16),
-   documentation 16 (16).
+1. Give a note out of 20 to the same ten aspects. At 6.14.1 as found (5.31.0 as found, then 5.31.3 once its bugs were fixed): architecture 15 (15,
+   15), code noodles 14 (14, 15), readability 13 (14, 14), duplication and dead code 16 (16, 16), bugs 13 (13, 16), robustness 15 (15, 16),
+   tests 14 (14, 16), performance 17 (18, 18), build and repository 15 (16, 16), documentation 15 (15, 16).
 2. Measure before judging (`quality`, `tools/bench`), and have the changes since the last audit read by a reviewer who did not write them.
 3. Say why each note moved, and check each serious finding by running the game or a test. Fix nothing before the user has read it.
 4. Tighten the limits and write the new `audited-milestone`.
@@ -999,4 +999,4 @@ limits file). Then ask the user, and:
 | [FEATURE-RPG.md](FEATURE-RPG.md) | The design of the RPG: what the user said and decided, and the ideas |
 | [docs/looks](docs/looks/README.md) | Designs kept for later: the player in each zone's gear, the cult's members |
 | [docs/archive](docs/archive/README.md) | Handoffs of finished work, the log of versions 1 to 4 |
-| [LICENSE](LICENSE) | The game's licence (MIT); those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar, and for the phone app in `android/licenses` and in the app |
+| [LICENSE](LICENSE) | The game's licence: all rights reserved, MIT up to 6.14.1; those of its libraries are in `desktop-gdx/src/main/resources/licenses` and in the jar, and for the phone app in `android/licenses` and in the app |

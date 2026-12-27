@@ -390,6 +390,8 @@ Asked about every open point, in eleven groups. In the user's words where they w
 
 6.0.0 to 6.5.0 are built: the first powers in 6.1.0, the village in 6.2.0, the journal and five quests in 6.3.0, the stranger in 6.4.0, the user's first remarks in 6.5.0 (clearer talks, fence and guards, people who can be brought down). 6.8.0 (2026-12-26) keeps the army out of the village: it rests at a guarded camp along the fence, and the strongest creature of heroes and army walks in with its shaman. Step 1 is whole: next, the user plays and judges (four questions in PLAN-RPG.md, "How to judge it"). The questions left are at the end of PLAN-RPG.md.
 
+6.9.0 to 6.14.1 (2026-12-27) are the user's lists, in their words above; the versions are in PLAN-RPG.md, step 1.
+
 # Full conversation (redundant informations)
 
 What will it take to make this game a RPG ? Is it far from this type of game ?
