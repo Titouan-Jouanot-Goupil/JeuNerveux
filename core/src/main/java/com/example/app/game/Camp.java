@@ -45,6 +45,13 @@ public final class Camp {
         return true;
     }
 
+    /** The first class, which is free, chosen anywhere: with the one who trains shamans. */
+    static void chooseFirst(World run, ShamanClass c) {
+        run.become(c);
+        run.mode.saveRun();
+        System.out.println("[CLASS] the shaman is a " + c.displayName + ", its first class");
+    }
+
     public static boolean canBecome(World run, SaveData save, ShamanClass c) {
         return run.mode.canChangeHeroes() && c != save.build.shamanClass() && run.essenceAtHut(save) >= save.build.price();
     }

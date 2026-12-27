@@ -3,14 +3,18 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.core.Keys;
 import com.example.app.core.UiFile;
+import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Army;
 import com.example.app.game.Build;
 import com.example.app.game.Camp;
 import com.example.app.game.ClassBonus;
+import com.example.app.game.Person;
 import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
 import com.example.app.game.ShamanClass;
+import com.example.app.game.Story;
+import com.example.app.game.Talk;
 import com.example.app.game.Unit;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
@@ -155,6 +159,28 @@ final class ClassTest {
         isTrue("paid", Camp.become(w, save, ShamanClass.WARRIOR));
         same("the essence left", 5, save.essence);
         same("a Warrior", ShamanClass.WARRIOR, save.build.shamanClass());
+    }
+
+    @Check("who trains the shaman offers the first class once both trainings are won, far from any hut and for nothing, and never a second one")
+    void choosingWithTheTrainer() {
+        AdventureMode mode = (AdventureMode) w.mode;
+        isTrue("not before", !Talking.ask(mode, Person.TRAINER, "class:warrior"));
+        isTrue("the trainings", Talking.ask(mode, Person.TRAINER, "accept:trials"));
+        save.remembered.addAll(List.of("won_warrior", "won_hunter"));
+        app.steps(2);
+        same("offered right after the reward", "class:warrior", afterTheReward(mode));
+        isTrue("a Warrior", Talking.ask(mode, Person.TRAINER, "class:warrior"));
+        same("the class", ShamanClass.WARRIOR, save.build.shamanClass());
+        same("free", 0, save.essence);
+        isTrue("not a second one", Talking.leadTo(mode, Person.TRAINER, "class:hunter") == null);
+        isTrue("the hut is told", Story.text("talk.trainer.chosen_warrior").contains("{key:CLASS}"));
+    }
+
+    /** What the first answer does once the reward is taken. */
+    private static String afterTheReward(AdventureMode mode) {
+        Talk talk = Talking.leadTo(mode, Person.TRAINER, "finish:trials");
+        talk.answer(Talking.at(talk, "finish:trials"));
+        return talk.answers().get(0).line().does().get(0);
     }
 
     @Check("the class and the training are saved, and kept after a death and in the next cycle")

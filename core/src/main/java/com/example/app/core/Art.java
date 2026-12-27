@@ -24,6 +24,8 @@ public interface Art {
     /** Then, of those who walk ({@link Person#walks}), a round of steps: from the first one, so many. */
     int VILLAGER_WALK = VILLAGER_POSES, VILLAGER_STEPS = 4;
 
+    int PORTRAIT = 116;
+
     /** A creature, facing left or right, about px x px, one of the pictures of its {@link #motion}. */
     Sprite animal(AnimalType type, boolean left, int variant, int px, int frame);
 
@@ -49,6 +51,9 @@ public interface Art {
 
     /** One of the village, standing, in one of the poses above. */
     Sprite villager(Person who, int pose, boolean left);
+
+    /** The head and shoulders of one of them, seen from near: {@link #PORTRAIT} dots wide and high. */
+    Sprite portrait(Person who);
 
     /** Something built in the village. */
     Sprite building(Building what);

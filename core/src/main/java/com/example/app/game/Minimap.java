@@ -574,6 +574,7 @@ public final class Minimap {
         }
         if (w.mode instanceof AdventureMode adv) {
             drawHuts(g, adv, v, 3);
+            drawNewQuests(g, w, adv, v);
             if (w.player != null && marksMerchants) {
                 drawFlyers(g, w, adv, v);
             }
@@ -620,6 +621,14 @@ public final class Minimap {
     private void drawHuts(Gfx g, AdventureMode adv, View v, int size) {
         for (double[] h : marksHuts ? adv.huts() : List.<double[]>of()) {
             drawHutMark(g, v.x(h[0]), v.y(h[1]), size);
+        }
+    }
+
+    /** A ! over a village of a zone the player knows, while somebody there has a quest to give. */
+    private static void drawNewQuests(Gfx g, World w, AdventureMode adv, View v) {
+        double[] hut = adv.huts().get(0);
+        if (Shown.is("show.map_new_quests", w) && adv.village().calls() && SaveData.get().zoneSeen[Math.max(0, adv.zoneAt(hut[0], hut[1]))]) {
+            Ui.textCentered(g, "!", v.x(hut[0]), v.y(hut[1]) - 8, TextStyle.H2, QUEST);
         }
     }
 
@@ -696,6 +705,7 @@ public final class Minimap {
             drawSpots(g, w, ox, oy, scale, true);
             if (w.mode instanceof AdventureMode adv) {
                 drawHuts(g, adv, v, 4);
+                drawNewQuests(g, w, adv, v);
                 if (marksMerchants) {
                     drawRoosts(g, adv.merchants(), ox, oy, scale);
                 }

@@ -5,6 +5,7 @@ import com.example.app.core.Motion;
 import com.example.app.creature.Gait;
 import com.example.app.creature.Moment;
 import com.example.app.creature.Moves;
+import com.example.app.creature.Villager;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Behaviors;
 import com.example.app.game.Building;
@@ -241,6 +242,7 @@ public final class AtlasBake {
         for (Person who : Person.values()) {
             int size = 3 * canvas((int) Math.round(who.size * TS));
             moving(Art.VILLAGER_POSES + (who.walks() ? Art.VILLAGER_STEPS : 0), i -> "v|" + who + "|" + i, i -> CreatureArt.villager(who, i, size));
+            add("vf|" + who, Villager.portrait(who.id(), Art.PORTRAIT), 1);
         }
         for (Building b : Building.values()) {
             add("b|" + b, building(b), 1);

@@ -316,7 +316,7 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 |---|---|---|---|
 | Three friends | Elder | 3 tamed creatures with you | 100 gold, 40 essence |
 | Three nights | Elder, after Three friends | Beat the elite that frightens the village, another in another save | A level of staff or armor, 60 essence |
-| Brannoc's fights | Trainer | Win one fight of each class | Staff, armor (a level more, or zone 1's piece for who has none) or 200 gold |
+| Brannoc's fights | Trainer | Win one fight of each class | Staff, armor (a level more, or zone 1's piece for who has none) or 200 gold. Then he asks for the first class, free |
 | A real beast | Trainer, after his fights | The Hive Mother with you | Give her: a level of the staff. Keep her: 50 essence |
 | Button | Keeper, from the second talk | Find the rabbit, about 24 tiles from the village, and walk it home | A Taming Bell, 30 essence |
 | Boots in the mud | Elder, after Three friends and the Rat King | Follow the prints from the first gate, 80 to 105 tiles, to a fire off the road | Say nothing: 40 essence. Warn her: a level of staff or armor, 60 essence |

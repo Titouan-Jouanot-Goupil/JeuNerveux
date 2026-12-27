@@ -5,7 +5,6 @@ import com.example.app.core.Art;
 import com.example.app.core.Gfx;
 import com.example.app.core.Keys;
 import com.example.app.core.Marked;
-import com.example.app.core.Sprite;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.Shown;
@@ -21,7 +20,7 @@ import java.util.List;
  */
 final class PeoplePanel {
 
-    private static final int WIDE = 748, FACE = 116, LINE = 24, LINES = 5, ANSWER = 40, GAP = 6;
+    private static final int WIDE = 748, FACE = Art.PORTRAIT, LINE = 24, LINES = 5, ANSWER = 40, GAP = 6;
 
     /** The talk shown and how many pages what is said now takes, as last drawn. */
     private static int pages = 1;
@@ -98,12 +97,9 @@ final class PeoplePanel {
         }
     }
 
-    /** Twice as large: the head and the shoulders. */
     private static void drawFace(Gfx g, Talk talk, int x, int y) {
-        Sprite face = g.art().villager(talk.who, Art.VILLAGER_REST, false);
         g.setColor(Ui.ROW_SEE);
         g.fillRoundRect(x, y, FACE, FACE, 10, 10);
-        int half = FACE / 2, middle = face.getWidth() / 2, from = Math.max(0, middle - half / 2 - 4);
-        g.drawImage(face, x, y, x + FACE, y + FACE, from, 0, from + half, half);
+        g.drawImage(g.art().portrait(talk.who), x, y, FACE, FACE);
     }
 }

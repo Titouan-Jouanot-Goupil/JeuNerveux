@@ -9,6 +9,7 @@ import com.example.app.game.Exploration;
 import com.example.app.game.FogMap;
 import com.example.app.game.Minimap;
 import com.example.app.game.ModeHud;
+import com.example.app.game.Person;
 import com.example.app.game.Phoenix;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
@@ -105,6 +106,32 @@ final class MapTest {
         same("zone 1 entered", (long) landmarks(0), hints(worldMap()));
         darken();
         same("no zone entered", 0L, hints(worldMap()));
+    }
+
+    @Check("both maps show a ! at the village while somebody there has a quest to give, no longer once all are given")
+    void newQuests() {
+        AdventureMode mode = (AdventureMode) w.mode;
+        double[] hut = mode.huts().get(0);
+        w.player.setPosition(hut[0] + w.ts, hut[1] + w.ts);
+        app.steps(2);
+        same("the world map", 1L, news(worldMap()));
+        same("the minimap", 1L, news(minimap()));
+        isTrue("given", Talking.ask(mode, Person.ELDER, "accept:friends") && Talking.ask(mode, Person.TRAINER, "accept:trials") && Talking.ask(mode, Person.KEEPER, "accept:button"));
+        app.steps(2);
+        same("all given", 0L, news(worldMap()));
+        same("nor here", 0L, news(minimap()));
+    }
+
+    private Drawn minimap() {
+        Drawn drawn = new Drawn();
+        Minimap map = Minimap.of(w);
+        map.closeWorldMap();
+        map.draw(drawn.gfx, w);
+        return drawn;
+    }
+
+    private static long news(Drawn drawn) {
+        return drawn.calls.stream().filter(c -> c.startsWith("drawString ! ")).count() / 2;     // the mark and its shadow
     }
 
     @Check("where the maps mark each kind of point is the UI file's choice: nothing in the dark, or every zone's")

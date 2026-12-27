@@ -18,8 +18,13 @@ public final class Villager {
 
     private static final int LEATHER = 0x6E4A2C, BOOT = 0x4A3220, IRON = 0x9AA0A8;
 
+    /** The part of the picture a portrait shows: its left, its top and its side, in shares of the picture. */
+    private static final double LEFT = 0.25, TOP = 0.045, SIDE = 0.56;
+
     private final Plate p;
     private final int pose;
+    /** Seen from near: an eye has a lid, an iris and a brow, where from afar there is room for a dot. */
+    private boolean near;
     /** How far the upper body stands above its rest. */
     private final double rise;
 
@@ -31,17 +36,28 @@ public final class Villager {
     }
 
     public static BufferedImage draw(String who, int squares, int pose) {
-        Villager v = new Villager(squares, pose);
+        return new Villager(squares, pose).drawn(who);
+    }
+
+    /** The head and the shoulders, on squares x squares: drawn for that size, not made larger. */
+    public static BufferedImage portrait(String who, int squares) {
+        int all = (int) Math.round(squares / SIDE);
+        Villager v = new Villager(all, Art.VILLAGER_REST);
+        v.near = true;
+        return v.drawn(who).getSubimage((int) (LEFT * all), (int) (TOP * all), squares, squares);
+    }
+
+    private BufferedImage drawn(String who) {
         switch (who) {
-            case "elder" -> v.elder();
-            case "trainer" -> v.trainer();
-            case "smith" -> v.smith();
-            case "keeper" -> v.keeper();
-            case "guard" -> v.guard();
-            case "stranger" -> v.stranger();
+            case "elder" -> elder();
+            case "trainer" -> trainer();
+            case "smith" -> smith();
+            case "keeper" -> keeper();
+            case "guard" -> guard();
+            case "stranger" -> stranger();
             default -> throw new IllegalArgumentException("no picture of " + who);
         }
-        return v.p.image();
+        return p.image();
     }
 
     /** Where the near hand is: at rest, up or down. */
@@ -96,11 +112,24 @@ public final class Villager {
         p.part(oval(x - r * 0.30, y + r * 0.12, r * 0.20, r * 0.27), skin.soft());
         if (pose == Art.VILLAGER_DOWN) {
             p.mark(tube(x + r * 0.38, y - r * 0.02, 0.5 / p.n, x + r * 0.78, y - r * 0.02, 0.5 / p.n), Tones.of(eye), -1);
+        } else if (near) {
+            eye(x + r * 0.56, y - r * 0.05, r, skin, eye);
         } else {
             p.flat(oval(x + r * 0.58, y - r * 0.06, p.least(r * 0.20, 0.8), p.least(r * 0.24, 0.9)), 0xF6F0E4);
             p.square(x + r * 0.68, y - r * 0.04, eye);
         }
         p.mark(tube(x + r * 0.45, y + r * 0.60, 0.5 / p.n, x + r * 0.85, y + r * 0.56, 0.5 / p.n), Tones.of(0x7A3A30), -1);
+    }
+
+    private void eye(double x, double y, double r, Skin skin, int color) {
+        p.flat(oval(x, y, r * 0.19, r * 0.14), 0xF6F0E4);
+        p.flat(oval(x + r * 0.05, y + r * 0.005, r * 0.105, r * 0.125), color);
+        p.flat(oval(x + r * 0.06, y + r * 0.01, r * 0.05, r * 0.06), 0x140E14);
+        p.square(x + r * 0.02, y - r * 0.05, 0xFFFFFF);
+        p.mark(tube(x - r * 0.20, y - r * 0.04, 0.8 / p.n, x + r * 0.02, y - r * 0.16, 1.0 / p.n, x + r * 0.22, y - r * 0.05, 0.8 / p.n), Tones.of(0x2A1A18), -1);
+        p.mark(tube(x - r * 0.16, y + r * 0.13, 0.5 / p.n, x + r * 0.16, y + r * 0.13, 0.5 / p.n), skin.tones(), -1);
+        p.mark(tube(x - r * 0.22, y - r * 0.30, 1.0 / p.n, x + r * 0.04, y - r * 0.38, 1.3 / p.n, x + r * 0.26, y - r * 0.30, 0.8 / p.n), Tones.of(0x3A2620), -1);
+        p.square(x + r * 0.42, y + r * 0.36, 0x5A3028);      // the nostril
     }
 
     // ---------------------------------------------------------------- each of them

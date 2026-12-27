@@ -138,6 +138,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M257 | v6.8.7 | Slanted paths as calm on every side as on the calmest | Done |
 | M258 | v6.8.8 | Slanted paths wave as much as the horizontal ones | Done |
 | M259 | v6.9.0 | A rival's army rests at the camp too, only who rests is healed; no easy mode any more | Done |
+| M260 | v6.9.1 | The class is chosen with Brannoc, a ! on the maps for a new quest, sharper faces in the talks | Done |
+
+## M260 — v6.9.1: the class chosen with Brannoc, a ! on the maps, sharper faces in the talks
+
+From the user's list of 2026-12-27.
+
+- **Brannoc asks which class one is** right after the reward of his two trainings, free, and says that it can be changed at the hut. Who does not know yet is told where the first, free choice waits. Before, one had to come back to him to be sent
+  to the hut.
+- **A ! on both maps over a village where somebody has a new quest** (`show.map_new_quests` in ui.properties), in the zones the player has been to.
+- **The faces beside the words are drawn for their size**, 116 dots instead of 29 made larger, the head filling the frame, with an iris, a lid and a brow where the little figure has a dot (`Villager.portrait`).
+- A rule about a rival at war in the village failed one time in three since 6.9.0, by its own scene: the player was not in the village, and wild packs came by. It passes twenty times out of twenty.
+
+Checked: rules in `ClassTest` and `MapTest`; pictures of the real game, of the talk and of both maps. **Not tested:** on a phone.
 
 ## M259 — v6.9.0: every army rests outside, no easy mode
 

@@ -198,13 +198,14 @@ final class FightRulesTest {
         BotShaman b = w.bots.get(0);
         Unit bear = add(AnimalType.BEAR, b.team, elder.x() + w.ts, elder.y());
         bear.bot = b;
-        bear.dmg = 1e6;
-        b.unit.maxHp = b.unit.hp = bear.maxHp = bear.hp = 1e12;
+        bear.dmg = 0.5 * AnimalType.strongestOf(0).hp;     // a guard has ten times that health: time to strike back
+        b.unit.maxHp = b.unit.hp = bear.maxHp = bear.hp = w.player.maxHp = w.player.baseMaxHp = 1e12;
         double[] hp = new double[2];
         for (int war = 0; war < 2; war++) {
-            for (int i = 0; i < 180; i++) {
+            for (int i = 0; i < 180 + 600 * war; i++) {        // in peace the bear leaves the village: it comes back first
+                new ArrayList<>(w.packs).forEach(w::removePack);
                 b.unit.setPosition(elder.x() + 2 * w.ts, elder.y() + w.ts);
-                w.player.setPosition(elder.x() - 2 * w.ts, elder.y() + w.ts);
+                w.player.setPosition(elder.x() - 5 * w.ts, elder.y() + 5 * w.ts);
                 w.player.hp = w.player.maxHp;
                 app.steps(1);
             }

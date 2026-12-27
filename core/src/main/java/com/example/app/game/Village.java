@@ -199,6 +199,11 @@ public final class Village {
         return people.stream().filter(v -> v.who == p).findFirst().orElse(null);
     }
 
+    /** Somebody who lives here has a new quest for the shaman. */
+    boolean calls() {
+        return people.stream().anyMatch(v -> v.who != Person.STRANGER && v.isUp() && mode.quests().calls(v.who, Quests.Stage.NEW));
+    }
+
     /** Who is close enough to the shaman to talk with, or null; nobody interrupts a fight of the Trainer's, nor talks with who attacks the village. */
     public Villager near(Unit shaman) {
         if (shaman == null || shaman.dead || trial != null || attacked || watch.isAngryAt(Unit.TEAM_PLAYER)) {

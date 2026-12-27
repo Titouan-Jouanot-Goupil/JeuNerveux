@@ -28,11 +28,17 @@ final class Deeds {
                 "make:staff", make(Equipment.Kind.STAFF), "make:armor", make(Equipment.Kind.ARMOR),
                 "try:warrior", sure(() -> mode.village().tryClass(ShamanClass.WARRIOR)),
                 "try:hunter", sure(() -> mode.village().tryClass(ShamanClass.HUNTER)),
+                "class:warrior", first(ShamanClass.WARRIOR), "class:hunter", first(ShamanClass.HUNTER),
                 "gift:staff", sure(() -> gift(Equipment.Kind.STAFF)), "gift:armor", sure(() -> gift(Equipment.Kind.ARMOR)));
     }
 
     private static Deed sure(Runnable does) {
         return new Deed(() -> true, does);
+    }
+
+    /** The shaman's first class, free as at a hut. */
+    private Deed first(ShamanClass c) {
+        return new Deed(() -> save.build.shamanClass() == null, () -> Camp.chooseFirst(w, c));
     }
 
     static Equipment.Kind kind(String name) {

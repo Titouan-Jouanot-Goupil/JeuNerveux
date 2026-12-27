@@ -59,6 +59,7 @@ final class GdxArt implements Art {
     private Sprite hut;
     private final Sprite[][][] people = new Sprite[Person.values().length][VILLAGER_POSES + VILLAGER_STEPS][];
     private final Map<Building, Sprite> buildings = new EnumMap<>(Building.class);
+    private final Map<Person, Sprite> portraits = new EnumMap<>(Person.class);
     /** How the tiles show and meet, and their pictures by {@link #tileName}. */
     private TileDress dress;
     private final LongMap<TextureRegion> tiles = new LongMap<>();
@@ -363,6 +364,11 @@ final class GdxArt implements Art {
             people[who.ordinal()][pose] = made;
         }
         return made[left ? 1 : 0];
+    }
+
+    @Override
+    public Sprite portrait(Person who) {
+        return portraits.computeIfAbsent(who, p -> pair("vf|" + p, false)[0]);
     }
 
     @Override
