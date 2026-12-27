@@ -60,6 +60,8 @@ final class GdxGame extends ApplicationAdapter {
     private final String news;
     /** quit(): the window closes with no save of the run. */
     private boolean quitting;
+    /** The window covers the whole screen ({@link #setFullscreen}). */
+    private boolean fullscreen;
     /** The lines shown once an error has stopped the game ({@link #stopped}), or null. */
     private String[] crash;
 
@@ -334,15 +336,17 @@ final class GdxGame extends ApplicationAdapter {
         batch.end();
     }
 
-    /** F11 and -Djn.fullscreen: the whole screen the window is on, at its own mode (no mode change), or back to the window. */
+    /**
+     * F11 and -Djn.fullscreen: a window without borders over the whole screen it is on, or the game's own window again. Not the system's
+     * full screen, which puts the game away in the taskbar as soon as another window takes the keyboard.
+     */
     private void setFullscreen(boolean full) {
-        if (full) {
-            com.badlogic.gdx.Graphics.DisplayMode m = Gdx.graphics.getDisplayMode(Gdx.graphics.getMonitor());
-            if (Gdx.graphics.setFullscreenMode(m)) {
-                System.out.println("[WINDOW] fullscreen " + m.width + "x" + m.height);
-            }
-        } else if (Gdx.graphics.setWindowedMode(WIDTH, HEIGHT)) {
-            System.out.println("[WINDOW] windowed " + WIDTH + "x" + HEIGHT);
+        com.badlogic.gdx.Graphics.DisplayMode screen = Gdx.graphics.getDisplayMode(Gdx.graphics.getMonitor());
+        int w = full ? screen.width : WIDTH, h = full ? screen.height : HEIGHT;
+        Gdx.graphics.setUndecorated(full);
+        if (Gdx.graphics.setWindowedMode(w, h)) {
+            fullscreen = full;
+            System.out.println("[WINDOW] " + (full ? "fullscreen " : "windowed ") + w + "x" + h);
         }
     }
 
@@ -427,7 +431,7 @@ final class GdxGame extends ApplicationAdapter {
 
         @Override
         protected void toggleFullscreen() {
-            setFullscreen(!Gdx.graphics.isFullscreen());
+            setFullscreen(!fullscreen);
         }
 
         @Override

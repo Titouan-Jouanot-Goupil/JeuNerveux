@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.11.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.11.2.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -146,7 +146,7 @@ first, which deletes the saves. The Play Store would want a key of its own.
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.11.1.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.11.2.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -561,7 +561,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.2.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -623,7 +623,8 @@ deleted and the build fails. `gameExe` packs that jar with a Java runtime into `
   libGDX draws a whole frame, HUD included, in about 5 draw calls.
 - The game runs in fixed steps of 1/60 s, more of them a picture when the computer is late ("Slow computers"); with a seed a run replays
   exactly at any speed.
-- Fullscreen: the frame is drawn at 768 x 576, then scaled to the screen with black bars (sharp at a whole scale, smoothed
+- Fullscreen: a window without borders over the whole screen, not the system's own full screen, which puts the game away in the taskbar when
+  another window takes the keyboard. The frame is drawn at 768 x 576, then scaled to the screen with black bars (sharp at a whole scale, smoothed
   otherwise).
 - Units look for targets 4 times a second, staggered, through the spatial grid, with a line-of-sight check over tiles.
 - Measured on the bench: about 1 500 frames a second without a cap; steady 60 with 24 live rivals and 520 units, worst frame
@@ -761,7 +762,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.2.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -769,7 +770,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, four stats, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.11.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.11.2.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -830,7 +831,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.11.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.11.2.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -926,7 +927,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.11.2.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

@@ -153,6 +153,18 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M272 | v6.10.1 | The stranger's prints leave the road for good | Done |
 | M273 | v6.11.0 | The whole game in French, chosen on the title screen | Done |
 | M274 | v6.11.1 | In French the wild is "la faune" | Done |
+| M275 | v6.11.2 | The full screen stays when another window takes the keyboard | Done |
+
+## M275 — v6.11.2: the full screen stays
+
+Asked by the user: "the full screen of Windows seems bugged", and, asked what goes wrong: "F11 dont make the game stay full screen".
+
+- The system's own full screen puts the game away in the taskbar as soon as another window takes the keyboard: a notification, a recorder, a tool that streams the screen. F11 now gives a window without borders over the whole screen, which stays where it is. Alt+Tab leaves the game behind the other window and no longer changes the screen.
+- A window that changes its size can lose the key that is still held, and the keyboard then sends it again: that was a second F11, back to the small window. One press counts once.
+
+Checked: the real window on a desktop of its own that nobody sees, F11 sent as the keyboard sends it. Before: 1920 x 1080, then in the taskbar as soon as another window took the keyboard. After: it stays at 1920 x 1080, the next F11 brings the small window back in the middle, and an F11 held while the window loses the keyboard for a moment changes nothing. `ControlsTest`: a new rule for the key, which failed before. The whole suite.
+
+Not tested: a real press on the user's own screen, two screens, Linux and macOS.
 
 ## M274 — v6.11.1: in French the wild is "la faune"
 

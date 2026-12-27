@@ -72,6 +72,12 @@ public abstract class App implements Host.Display {
     private Screen nextScreen;
     private boolean showDebug;
     private boolean musicOn = true;
+    /**
+     * A window that changes its size can lose the keyboard for a moment, and with it the key that is still held: the next sign of that key is
+     * not a second press, and must not switch the window back.
+     */
+    private static final double SWITCH_SECONDS = 1;
+    private double sinceSwitch = SWITCH_SECONDS;
     private final Soundtrack soundtrack = new Soundtrack();
     /** What the platform was last told to play; null: silence. */
     private Track playing;
@@ -171,7 +177,9 @@ public abstract class App implements Host.Display {
         if (keyH.isPressed(Keys.VK_F3) && !keyH.capturing) {
             showDebug = !showDebug;
         }
-        if (keyH.isPressed(Action.FULLSCREEN) && !keyH.capturing) {
+        sinceSwitch += STEP;
+        if (keyH.isPressed(Action.FULLSCREEN) && !keyH.capturing && sinceSwitch > SWITCH_SECONDS) {
+            sinceSwitch = 0;
             toggleFullscreen();
         }
         // Not while a key or a text is being typed (debug panel, controls), like F11

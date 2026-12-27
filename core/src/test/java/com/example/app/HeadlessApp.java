@@ -26,6 +26,8 @@ final class HeadlessApp extends App {
     /** What the loudspeaker was told to play, in order; null: silence. */
     final List<Track> played = new ArrayList<>();
     private Screen shown;
+    /** How many times the window went to the full screen or back. */
+    int switches;
     /** How wide each letter of the screens is, in pixels: 0 unless a test is about what fits. */
     int letters;
 
@@ -182,6 +184,7 @@ final class HeadlessApp extends App {
 
     @Override
     protected void toggleFullscreen() {
+        switches++;
     }
 
     @Override

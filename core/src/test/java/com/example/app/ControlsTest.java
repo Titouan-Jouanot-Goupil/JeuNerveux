@@ -85,4 +85,21 @@ final class ControlsTest {
         isTrue("no two controls begin with the same key", Arrays.stream(Action.values())
                 .allMatch(a -> Keybinds.sharing(a, Keybinds.firstKey(a)).isEmpty()));
     }
+
+    @Check("one press of F11 switches the full screen once, even when the window loses the key for a moment; the next press switches back")
+    void fullScreen() {
+        app.keyH.press(Keys.VK_F11);
+        app.steps(3);
+        same("switched", 1, app.switches);
+        app.keyH.release(Keys.VK_F11);         // the window let go of it, the finger did not
+        app.steps(20);
+        app.keyH.press(Keys.VK_F11);
+        app.steps(120);
+        same("still full", 1, app.switches);
+        app.keyH.release(Keys.VK_F11);
+        app.steps(3);
+        app.keyH.press(Keys.VK_F11);
+        app.steps(3);
+        same("back", 2, app.switches);
+    }
 }
