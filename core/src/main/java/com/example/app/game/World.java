@@ -805,7 +805,7 @@ public class World {
     private static final double HUNT_SECONDS = 40, HUNT_RETRY = 8;
 
     public boolean isHungry(WildPack pack) {
-        return pack != null && !pack.hunting && time - pack.fedAt >= HUNGER_SECONDS && mode.wildInfighting();
+        return pack != null && !pack.hunting && !pack.shutIn && time - pack.fedAt >= HUNGER_SECONDS && mode.wildInfighting();
     }
 
     /** Choose and follow a hungry pack's prey; a guard back at its spot gets its leash again. */

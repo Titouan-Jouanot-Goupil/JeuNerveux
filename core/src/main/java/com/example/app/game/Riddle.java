@@ -7,13 +7,13 @@ import java.util.List;
 
 /**
  * The Elder's riddle: one of the first zone's elites frightens the village. What it did tells which, once one has seen what each leaves around
- * its altar. The one quest that can be lost: after a while, a rival who beats it first has the thanks.
+ * its enclosure. The one quest that can be lost: after a while, a rival who beats it first has the thanks.
  */
 public final class Riddle {
 
     static final String QUEST = "riddle";
     private static final String SOLVED = "riddle_solved", TRACE = "trace_";
-    /** What an elite leaves lies this far around its altar (tiles): seen before it comes at the shaman. */
+    /** What an elite leaves lies this far around the middle of its enclosure (tiles): seen before it comes at the shaman. */
     static final double TRACE_TILES = 9;
 
     private final AdventureMode mode;
@@ -21,7 +21,7 @@ public final class Riddle {
     private final Quests quests;
     private final SaveData save = SaveData.get();
     private final List<AnimalType> elites = new ArrayList<>();
-    private final List<int[]> altars = new ArrayList<>();
+    private final List<int[]> enclosures = new ArrayList<>();
 
     Riddle(AdventureMode mode, Quests quests) {
         this.mode = mode;
@@ -32,7 +32,7 @@ public final class Riddle {
             AnimalType elite = mode.spotEliteOf(0, k);
             if (elite != null && !elites.contains(elite) && Story.has("riddle." + elite.id + ".did")) {
                 elites.add(elite);
-                altars.add(spots[k]);
+                enclosures.add(spots[k]);
             }
         }
     }
@@ -56,13 +56,13 @@ public final class Riddle {
         return quests.stage(QUEST) == Quests.Stage.OPEN;
     }
 
-    /** What lies around an altar is seen when the shaman comes near. */
+    /** What lies around an enclosure is seen when the shaman comes near. */
     void update() {
         if (!goesOn() || w.player == null || w.player.dead) {
             return;
         }
-        for (int i = 0; i < altars.size(); i++) {
-            int[] at = altars.get(i);
+        for (int i = 0; i < enclosures.size(); i++) {
+            int[] at = enclosures.get(i);
             boolean near = w.player.distanceTo((at[0] + 0.5) * w.ts, (at[1] + 0.5) * w.ts) < TRACE_TILES * w.ts;
             if (near && quests.remember(TRACE + elites.get(i).id)) {
                 mode.bannerAfter("A trace", trace(i), 7);
@@ -74,7 +74,7 @@ public final class Riddle {
         return Story.text("riddle." + elites.get(i).id + ".trace");
     }
 
-    /** What the village tells, then what was seen around the altars. */
+    /** What the village tells, then what was seen around the enclosures. */
     List<String> notes() {
         List<String> notes = new ArrayList<>(List.of(did()));
         for (int i = 0; i < elites.size(); i++) {
@@ -85,11 +85,11 @@ public final class Riddle {
         return notes;
     }
 
-    /** The altars nobody looked at yet; all of them again once each was seen, to choose one. */
-    List<double[]> altarsLeft() {
+    /** The enclosures nobody looked at yet; all of them again once each was seen, to choose one. */
+    List<double[]> enclosuresLeft() {
         List<double[]> left = new ArrayList<>(), all = new ArrayList<>();
-        for (int i = 0; i < altars.size(); i++) {
-            double[] at = {(altars.get(i)[0] + 0.5) * w.ts, (altars.get(i)[1] + 0.5) * w.ts};
+        for (int i = 0; i < enclosures.size(); i++) {
+            double[] at = {(enclosures.get(i)[0] + 0.5) * w.ts, (enclosures.get(i)[1] + 0.5) * w.ts};
             all.add(at);
             if (!save.remembered.contains(TRACE + elites.get(i).id)) {
                 left.add(at);

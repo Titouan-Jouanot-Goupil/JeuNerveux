@@ -289,10 +289,10 @@ final class QuestTest {
         isTrue("another", culprit() != first);
     }
 
-    @Check("what a beast left is seen around its altar, once the riddle is accepted; only the beast that came to the village solves it")
+    @Check("what a beast left is seen around its enclosure, once the riddle is accepted; only the beast that came to the village solves it")
     void riddle() {
-        int[] altar = mode.info().eliteSpotsOf(0)[0];
-        double x = (altar[0] + 6.5) * w.ts, y = (altar[1] + 0.5) * w.ts;
+        int[] middle = mode.info().eliteSpotsOf(0)[0];
+        double x = (middle[0] + 8.5) * w.ts, y = (middle[1] + 0.5) * w.ts;
         w.player.setPosition(x, y);
         app.steps(2);
         walkTo(Person.ELDER);
@@ -303,10 +303,10 @@ final class QuestTest {
         beat(culprit());
         accept("riddle");
         same("what was beaten before does not count", Stage.OPEN, quests.stage("riddle"));
-        same("three altars", 3, quests.places().size());
+        same("three enclosures", 3, quests.places().size());
         w.player.setPosition(x, y);
         app.steps(2);
-        same("seen from beside the altar", 2, quests.notes("riddle").size());
+        same("seen from outside", 2, quests.notes("riddle").size());
         same("two left to look at", 2, quests.places().size());
         beat(another());
         same("not that one", Stage.OPEN, quests.stage("riddle"));

@@ -340,14 +340,36 @@ final class WorldLand {
                     continue;
                 }
                 int i = idx(c, r);
-                if (tcls[i] == CLS_WALL || tcls[i] == CLS_GATE || tzone[i] == (byte) 255) {
-                    continue;
-                }
-                obstacle[i] = 0;
-                if (TileRegistry.isSolid(ground[i] & 255)) {
-                    ground[i] = (byte) STYLE[tbiome[i]].ground();
+                if (tzone[i] != (byte) 255) {
+                    clear(i);
                 }
             }
+        }
+    }
+
+    /** Nothing stands on that tile any more, and one walks on it. */
+    void clear(int i) {
+        if (tcls[i] != CLS_WALL && tcls[i] != CLS_GATE) {
+            obstacle[i] = 0;
+            if (TileRegistry.isSolid(ground[i] & 255)) {
+                ground[i] = (byte) STYLE[tbiome[i]].ground();
+            }
+        }
+    }
+
+    /** What grows or stands along the zone's borders stands on that tile too; not on a road, and where one cannot walk already nothing changes. */
+    void wallOff(int i) {
+        if (!road[i] && walkableClosed(i)) {
+            obstacle[i] = (byte) STYLE[tbiome[i]].wall();
+            decor[i] = 0;
+        }
+        grown[i] = false;
+    }
+
+    /** Old bones lie on that tile, open ground. */
+    void leaveBones(int i) {
+        if (walkableClosed(i) && !road[i]) {
+            decor[i] = BONES;
         }
     }
 

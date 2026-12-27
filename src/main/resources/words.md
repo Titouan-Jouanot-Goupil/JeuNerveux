@@ -29,7 +29,7 @@ reads the code.
 | Species | What a creature is: a Mouse, a Bog Slime, the Rat King. Each has its line in the bestiary. | `AnimalType`, `creatures.csv` |
 | Regular species | A species that roams its zone in packs. | `AnimalType` |
 | Pack | Wild creatures that live and fight together, behind their leader. | `WildPack` |
-| Elite | A stronger species, three in each zone. It waits alone at its altar; some roam at night. | `isElite` |
+| Elite | A stronger species, three in each zone. It lives alone in its enclosure; some roam at night. | `isElite` |
 | Mini boss | The guard of a side gate or of a lair, with its escort. Each has one place on the island, never two. | a guard, `isMiniBoss` |
 | Boss | The strongest species of a zone, at the gate to the next one. Ten zones, ten bosses. | `isZoneBoss` |
 | Escort | The creatures that come with a boss or a mini boss. | `escort` |
@@ -71,7 +71,8 @@ reads the code.
 | Side gate | A short cut between two zones, with a key of its own. | `sideGates` |
 | Key | What opens a gate. The zone's boss gives it, or the mini boss of a side gate; allies who beat it together get an equal part each. | `GateKeys` |
 | Lair | The place of a mini boss that keeps no gate, off the road. | `lairs` |
-| Altar | Where an elite, a mini boss or a boss stands. | an elite spot, a guard's place |
+| Altar | Where a mini boss or a boss stands. | a guard's place |
+| Enclosure | Where an elite lives: a clearing shut in by its zone's trees, rocks or crystals, with a way in between two skulls. The elite never leaves it. | `Enclosures`, an elite spot |
 | Ring | The circle around a boss's or a mini boss's altar. Beaten, it comes back later, or at once if you stay in its ring. | `BossCall` |
 | Camp hut | A house where a shaman heals, buys upgrades and changes heroes. One at the start, one at each waystone. | `atCampHut` |
 | Dark path | What the player walks by leaving nobody standing in a zone's village before the morning. One step a zone, which stays in the shadow. | `DarkPath` |
@@ -83,7 +84,7 @@ reads the code.
 
 | Word | What it is | In the code |
 |---|---|---|
-| Interest point | What the maps mark: gates and altars. Merchants, birds, are marked only once seen. | `Landmarks` |
+| Interest point | What the maps mark: gates, enclosures and altars. Merchants, birds, are marked only once seen. | `Landmarks` |
 | Explored | Clear land: you have been near. | `Exploration`, `explored` |
 | Glimpsed | Darkened land: seen from afar, or its zone's boss is beaten. | `Exploration`, `glimpsed` |
 | Unknown | Black land. An interest point there is a question mark. | `anywhere` |

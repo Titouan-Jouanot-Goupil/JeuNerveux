@@ -10,7 +10,7 @@ public final class SpotShrinesRenderer {
     private SpotShrinesRenderer() {
     }
 
-    private static final Rgb[] RUNE = {Rgb.of(255, 215, 90), Rgb.of(255, 150, 60), Rgb.of(255, 70, 50)};
+    private static final Rgb MINI_RUNE = Rgb.of(255, 150, 60), BOSS_RUNE = Rgb.of(255, 70, 50);
 
     private static final Rgb STONE_BODY = Rgb.of(128, 128, 136), STONE_LIGHT = Rgb.of(165, 165, 172),
             STONE_DARK = Rgb.of(78, 78, 88), SHADOW = Rgb.of(0, 0, 0, 70);
@@ -38,8 +38,8 @@ public final class SpotShrinesRenderer {
 
     /** A standing stone (a pillar for a boss), foot at (x, y), with a rune that glows. */
     private static void drawStone(Gfx g2, int x, int y, int ts, int tier, double time) {
-        int sw = (int) (ts * (tier == SpotShrines.ELITE ? 0.42 : tier == SpotShrines.MINI ? 0.5 : 0.56));
-        int sh = (int) (ts * (tier == SpotShrines.ELITE ? 0.75 : tier == SpotShrines.MINI ? 1.05 : 1.45));
+        int sw = (int) (ts * (tier == SpotShrines.MINI ? 0.5 : 0.56));
+        int sh = (int) (ts * (tier == SpotShrines.MINI ? 1.05 : 1.45));
         g2.setColor(SHADOW);
         g2.fillOval(x - sw * 3 / 4, y - sw / 4, sw * 3 / 2, sw / 2);
         int left = x - sw / 2, top = y - sh;
@@ -57,7 +57,7 @@ public final class SpotShrinesRenderer {
         }
         // The rune: a small zig-zag, its glow pulsing
         double pulse = 0.55 + 0.45 * Math.sin(time * 2.2);
-        Rgb c = RUNE[tier];
+        Rgb c = tier == SpotShrines.MINI ? MINI_RUNE : BOSS_RUNE;
         g2.setColor(c.red(), c.green(), c.blue(), (int) (60 * pulse));
         g2.fillOval(x - sw / 2, y - sh / 2 - sw / 2, sw, sw);
         g2.setColor(c.red(), c.green(), c.blue(), (int) (130 + 120 * pulse));

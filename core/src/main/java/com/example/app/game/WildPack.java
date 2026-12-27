@@ -30,6 +30,8 @@ public class WildPack {
     public boolean hunting;   // endless waves: chase the player anywhere, never leash
     /** Walks around and has no leash (false for a boss and its escort, which guard their gate, and for the elite of a spot). */
     public boolean roams;
+    /** The elite of a spot lives in an enclosure: it never leaves it to hunt. */
+    public boolean shutIn;
     /** Spot the leader walks to (when hasRoamGoal) and seconds before the next pick. */
     public double roamX, roamY, roamTimer;
     public boolean hasRoamGoal;

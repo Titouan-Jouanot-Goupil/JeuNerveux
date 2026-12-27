@@ -143,6 +143,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M262 | v6.9.3 | Lone wolves, and a beaten boss's zone unfolds on the map | Done |
 | M263 | v6.9.4 | The stranger's prints lie beside the road, found by exploring | Done |
 | M264 | v6.9.5 | The dark path: a village left with nobody standing | Done |
+| M265 | v6.9.6 | The elites live in enclosures | Done |
+
+## M265 — v6.9.6: the elites live in enclosures
+
+From the user's list: "Altars will be replaced by enclosed areas, by fences, by walls or by natural barriers to keep the elites from exiting (for the role play)".
+
+- **`world.Enclosures`:** each of the 30 elite spots is a clearing 6 tiles around, shut in by what grows or stands along its zone's borders (trees, pines, dead trees, mesas, rock, ice, crystals, basalt), with a way in, four tiles wide, on the side that is the shortest walk from the road. Bones lie inside, two skulls on poles mark the way in; the rune stones are gone. The barrier is made of solid tiles: nobody walks, sees or shoots through it. Where it would cut ground off, it opens there too.
+- **The elite stays in:** it no longer leaves to hunt when hungry, and turns back at the way out (6.5 tiles; it was 7, in the open).
+- No elite moved: the enclosures are laid once all the places are chosen. The island is built again at the first start (a few seconds); the explored map, the gates and the saves stay.
+- The riddle of Old Maren says "three rings of trees" instead of "three altars".
+- Mini bosses and bosses keep their altars until they get their lairs (PLAN-RPG.md).
+
+Checked: `WorldTest` (all 30: shut in, open inside, reached on foot from the road, no ground lost), `PacksTest` (it follows a shaman to the way out and no further, and does not hunt), the riddle; pictures of the real game in zones 1, 5 and 8. **Not tested:** the pace (measured next, a rival alone and three in a team); by hand; the time the island takes to build on a phone.
 
 ## M264 — v6.9.5: the dark path: a village left with nobody standing darkens its zone
 

@@ -74,6 +74,31 @@ final class WorldTest {
         }
     }
 
+    @Check("each elite lives behind trees or rocks, with a way in from its zone's road, and they shut off no other ground")
+    void enclosures() {
+        for (int z = 0; z < info.zones; z++) {
+            boolean[] reached = onFoot(roadOf(z));
+            same("enclosures of zone " + (z + 1), 3, info.eliteSpotsOf(z).length);
+            for (int[] spot : info.eliteSpotsOf(z)) {
+                String where = "zone " + (z + 1) + ", " + spot[0] + "," + spot[1];
+                isTrue("a way in: " + where, reached[spot[0] + spot[1] * info.cols]);
+                int barrier = 0, shut = 0, wide = 0, lost = 0;
+                for (int i = 0; i < 25 * 25; i++) {
+                    int tile = spot[0] + i % 25 - 12 + (spot[1] + i / 25 - 12) * info.cols;
+                    double away = Math.hypot(i % 25 - 12, i / 25 - 12);
+                    boolean wall = solid(tile);
+                    barrier += away > 6 && away <= 7.4 ? 1 : 0;
+                    shut += away > 6 && away <= 7.4 && wall ? 1 : 0;
+                    wide += away <= 6 && !wall ? 1 : 0;
+                    lost += away > 7.4 && away < 9 && !wall && at(ZONE, tile) == z && !reached[tile] ? 1 : 0;
+                }
+                isTrue("shut in, " + shut + " of " + barrier + " tiles: " + where, shut >= barrier / 2 && shut < barrier - 4);
+                same("open inside: " + where, 113, wide);
+                isTrue(lost + " tiles around it nobody reaches: " + where, lost < 6);
+            }
+        }
+    }
+
     @Check("with the gates shut, no zone leads to another on foot")
     void gatesAreTheOnlyWays() {
         for (int z = 0; z < info.zones; z++) {

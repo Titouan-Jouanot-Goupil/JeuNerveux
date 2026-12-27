@@ -73,7 +73,7 @@ public final class Quests {
             String goal = text(q, "goal"), where = text(q, "where"), after = text(q, "after");
             check(wrong, q + ".from", from(q) != null || text(q, "from").equals("found"));
             check(wrong, q + ".goal", goal.matches("army:\\d+|words:[a-z_0-9,]+|answer:") || goal.startsWith("with:") && AnimalType.byId(goal.substring(5)) != null);
-            check(wrong, q + ".where", where.isEmpty() || where.matches("altars|pet|tracks|camp") || Person.of(where) != null
+            check(wrong, q + ".where", where.isEmpty() || where.matches("enclosures|pet|tracks|camp") || Person.of(where) != null
                     || where.startsWith("guard:") && AnimalType.byId(where.substring(6)) != null);
             check(wrong, q + ".after", conditions(after).stream().allMatch(teller::knowsCondition));
         }
@@ -276,8 +276,8 @@ public final class Quests {
     }
 
     private List<double[]> placesOf(String where) {
-        if (where.equals("altars")) {
-            return riddle.altarsLeft();
+        if (where.equals("enclosures")) {
+            return riddle.enclosuresLeft();
         }
         if (where.equals("pet")) {
             return pet.isLost() ? List.of(new double[]{pet.x(), pet.y()}) : person(Person.KEEPER);

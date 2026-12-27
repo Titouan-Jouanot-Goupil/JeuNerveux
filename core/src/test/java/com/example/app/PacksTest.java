@@ -122,6 +122,48 @@ final class PacksTest {
         isTrue("on its spot", it.distanceTo(guard.homeX, guard.homeY) < 3 * w.ts);
     }
 
+    @Check("an elite stays in its enclosure: hungry, or after a shaman who walks away through the way in")
+    void eliteStays() {
+        int[] spot = mode.info().eliteSpotsOf(0)[0];
+        double homeX = (spot[0] + 0.5) * w.ts, homeY = (spot[1] + 0.8) * w.ts;
+        w.player.setPosition(homeX, homeY - 3 * w.ts);
+        app.steps(60);
+        Unit elite = mode.spotEliteUnit(0);
+        mine.add(elite);
+        w.time += World.HUNGER_SECONDS;
+        isTrue("it does not hunt", !w.isHungry(elite.pack));
+        seconds(2);
+        isTrue("it goes for him", elite.pack.angryAtPlayer);
+        double[] out = wayOut(spot);
+        double farthest = 0;
+        for (int i = 0; i < 600; i++) {
+            double away = Math.min(12, 2 + i / 30.0);
+            w.player.setPosition(homeX + out[0] * away * w.ts, homeY + out[1] * away * w.ts);
+            seconds(1 / 60.0);
+            farthest = Math.max(farthest, elite.distanceTo(homeX, homeY) / w.ts);
+        }
+        isTrue("as far as the way out, not " + farthest + " tiles", farthest > 5 && farthest < 7.6);
+        seconds(4);
+        isTrue("back inside", elite.distanceTo(homeX, homeY) < 3 * w.ts && !elite.pack.angryAtPlayer);
+    }
+
+    /** The way one walks out of it straight from its middle. */
+    private double[] wayOut(int[] spot) {
+        for (int i = 0; i < 72; i++) {
+            double[] to = {Math.cos(i * Math.PI / 36), Math.sin(i * Math.PI / 36)};
+            boolean open = true;
+            for (double d = 2; d < 13; d += 0.25) {
+                for (int side = -1; side <= 1; side++) {
+                    open &= !w.host.tileM.isSolidTile((int) (spot[0] + 0.5 + d * to[0] - side * to[1]), (int) (spot[1] + 0.8 + d * to[1] + side * to[0]));
+                }
+            }
+            if (open) {
+                return to;
+            }
+        }
+        throw new AssertionError("no way out");
+    }
+
     @Check("a charge goes on until it hits, however long its target runs")
     void chargeWithoutLimit() {
         AnimalType charger = Arrays.stream(AnimalType.values()).filter(t -> !t.boss && "charger".equals(t.behavior)).findFirst().orElseThrow();

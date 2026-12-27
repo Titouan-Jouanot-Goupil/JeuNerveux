@@ -36,6 +36,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     /** Spawn table of each zone (creatures.csv, weighted). */
     private static List<AnimalType>[] ZONE_POOLS = zonePools();
     private static final double BOSS_LEASH_TILES = 7;
+    /** An elite goes no further than the way out of its enclosure. */
+    private static final double ELITE_LEASH_TILES = 6.5;
     public static final double SHAMAN_HP = 100, SHAMAN_DMG = 12;
     /** No elite pack in the first quarter of a zone's road (its entrance), where the shaman arrives. */
     public static final double ELITE_MIN_PROGRESS = 0.25;
@@ -1087,8 +1089,9 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         if (elite == null) {
             return null;
         }
-        WildPack pack = w.spawnPack(elite, x, y, 1, BOSS_LEASH_TILES);
+        WildPack pack = w.spawnPack(elite, x, y, 1, ELITE_LEASH_TILES);
         pack.roams = false;
+        pack.shutIn = true;
         pack.zone = zone;
         return pack.members.get(0);
     }

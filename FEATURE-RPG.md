@@ -321,7 +321,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | The first village | Elder, Trainer, Smith, and a child or an animal keeper |
 | Other villages | A few zones only: "Zones 4, 6 (in the big empty area) and 9". Zone 6's is in the great western loop: "I was thinking of the The western loop too" |
 | Cities (2026-12-26) | Those three are cities: "Earlier i choosed in which zones will live the cities. The other zones will have little vilages like the one existing in zone 1. Zone 1's village will become a city later in the développement." |
-| Quests of each (2026-12-26) | "between 3 and 5 quests in a village and between 5 and 7 quests in a city" |
+| Quests of each (2026-12-26) | "between 3 and 5 quests in a village and between 5 and 7 quests in a city". Any number since 2026-12-27, below |
 | Rivals and quests (2026-12-26) | "Why not making rivals do the quests too ? We are in a rpg and every shaman can do the quests. Some quests can be done by only the first shaman though (a few)" |
 | Zone 1's city (2026-12-26) | "the city will be in the middle of the zone, this way we encounter some creatures before bumping into the city" |
 | Huts (2026-12-26) | "The shaman's hut is at the city and at the villages of each zones. We respawn at our hut if we discovered it, the first spawn (when we start a new game or cycle) is at the actual place we spawn." |
@@ -343,6 +343,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | A rival's army (2026-12-27) | "I just saw a rivals entering the village and its army didn't go to the resting point." |
 | Who has a quest (2026-12-27) | "If a npc is waiting at a village / city to give us a quest we should see it on the map with a \"!\"" |
 | Boss, hero or army (2026-12-27) | "Make mini bosses and bosses bigger so that fewer can hit at once when they are in our army so that the stongest normal specie of a zone is the best way to beat the boss, also make heroes have a longer range so MINI bosses are good as heroes and worse than normal strongest species when in army. Or another way is to keep the same visual sizes but changing the hitbox of species so that they fit what i want." |
+| Why bosses are weaker in an army (2026-12-27) | "The justification behind reducing the power of army version of mini bosses and bosses is that they are lone wolves (its an expression) and they are better when they are the only one of their specie, also converting créatures into heroes gives their full potential" |
 | A boss falls (2026-12-27) | "I want a little animation when we kill the boss of a zone and semi-discovers the full zone in the map" |
 | The stranger's tracks (2026-12-27) | "make sure the feet traces becomes next to the road that way we can't miss them when explorijng the world (we are often on the road), the stranger quest is no longer given by the elder, we bump into this quest naturally by exploring the game." |
 | Killing a village (2026-12-27) | "Killing everyone in a village or a city before the morning (when they regenerate) should do something, like leading you toward the dark path and making the zone darker because of the corruption you spread slowly by killing everyone (this works one time per zone), you can enter in the dark arc only if you have killed everyone in every zone before having the great power of the dragon : if you haven't killed everyone before, the great power forbid you from destroying villages and cities, otherwise the great power allow you to destroy everything" |
@@ -351,7 +352,7 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Fighting beside a member | Shared, as allies share today |
 | Killing a member | Enemies until the cycle ends, "but every members of the cult are not aware instantly : they have to warn each other". Only if someone saw. The one killed forgets |
 | Leaving the cult | One or two members can be convinced |
-| Easy | "The cult waits for you and the mode is called history, not easy", then: Story |
+| Easy | "The cult waits for you and the mode is called history, not easy", then: Story. Since 2026-12-27 there is no easy mode, above |
 | No rivals | No longer: at least one member. Since 2026-12-26 always all five: "the cult is always in the game, so we have no choice to have them all 5 in our game" |
 | Awake phoenix | Its old strength |
 | How long a great power lasts | "The great power is kept even after having killed the cult : you can choose to play freely and destroy the world. Until the world is destroyed and a new cycle starts." |

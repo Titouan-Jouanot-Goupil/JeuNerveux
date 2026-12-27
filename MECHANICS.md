@@ -69,7 +69,7 @@ On screen a species has a fixed size, from x0.8 (its zone's weakest) to x1.2 (it
 
 | Kind | Per zone | Where | Hero after |
 |---|---|---|---|
-| **Elite** | 3 | At its elite spot, a clearing 40-60 tiles off the road past the zone's first quarter. Also 1 pack in 50 **at night** (Adventure) | 3 defeats |
+| **Elite** | 3 | In its enclosure, 40-60 tiles off the road past the zone's first quarter: a clearing 6 tiles around, shut in by the zone's own trees, rocks or crystals, with a way in on the side one comes from the road. It never leaves it, not even hungry: 6.5 tiles from the middle it turns back and heals. Also 1 pack in 50 **at night** (Adventure) | 3 defeats |
 | **Mini boss** | 2 (zones 1-9; 3 in zone 4, which has three side gates) | At a side gate, whose key it gives, or in a lair off the road | 3 defeats |
 | **Zone boss** | 1 | At the gate to the next zone, whose key it gives | 3 defeats |
 
@@ -328,7 +328,7 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 | An ambush | Abomination only, instead of the offer | Beat the rival who waited for you, there or anywhere | A level of staff or armor, 250 gold, 60 essence |
 
 - **Only Three nights can be lost:** to a rival, not an ally, who beats that elite more than 12 minutes of play after you accepted it (`quest.riddle.minutes`).
-- What an elite leaves is seen within 9 tiles of its altar. A win from before the quest does not count: the elite comes back after 5 minutes.
+- What an elite leaves is seen within 9 tiles of the middle of its enclosure: from just outside. A win from before the quest does not count: the elite comes back after 5 minutes.
 - **The dark path**: the first time everyone of a zone's village lies hurt at once, before the morning brings them back, and the last of them fell to your side, a shadow spreads over that zone in 4 minutes and stays: it is darker there, by day and by night. The guards count, those of the army's camp too; the animals do not. Once a zone; the journal and the map tell which. A new cycle begins in the light. Today only zone 1 has a village.
 - **The price of helping the stranger**, 10 minutes of play later (`quest.offer.minutes`): every rival who is no ally gains a level, and the Smith asks 25% more, unless you told the Elder before.
 - The stranger is the rival farthest from the fire who is no ally, settled when you come within 18 tiles; on Abomination, the one whose level is nearest to yours.
