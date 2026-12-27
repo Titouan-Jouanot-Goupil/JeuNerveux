@@ -19,8 +19,6 @@ public final class ArmyCamp {
     private static final int WIDE = 4, HIGH = 3;
     /** Between it and the fence, at least and at most (tiles). */
     private static final int YARD = 2, BESIDE = 3;
-    /** A rival this near to the fire leads its army round the village (tiles). */
-    private static final double NEAR = 45;
     /** Where the guards stand, from the fire (tiles). */
     private static final double[][] POSTS = {{-3.4, 0.8}, {3.4, 0.8}};
     /** Where they walk to and look around, from the fire (tiles). */
@@ -112,11 +110,11 @@ public final class ArmyCamp {
     /** The shamans go in and out; attacked: the player's whole army goes in, on his order. A rival at war with him brings its own in to fight him there. */
     void update(boolean attacked) {
         boolean cameIn = player.update(fence, attacked);
-        player.lead(fire);
+        player.ways.update(fire);
         for (BotShaman b : w.bots) {
             Visit v = visitOf(b);
             v.update(fence, player.isInside() && w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER));
-            v.lead(fire);
+            v.ways.update(fire);
         }
         if (cameIn && !told && player.own().stream().anyMatch(this::waits)) {
             told = true;
@@ -168,11 +166,9 @@ public final class ArmyCamp {
         return waits(u) ? fire : visitOf(u).shaman();
     }
 
-    /** How a creature that follows that one finds its way; null: straight on, as a rival's do far from the village. */
+    /** How a creature that waits finds its way here; null: it does not wait, and goes to its shaman. */
     ArmyWay ways(Unit u) {
-        Visit v = visitOf(u);
-        boolean near = v.shaman() != null && v.shaman().distanceTo(fire) < NEAR * w.ts;
-        return waits(u) || u.bot != null && near ? v.ways : null;
+        return waits(u) ? visitOf(u).ways : null;
     }
 
     /** All who wait stand here at once: at the start of a run, and after a fight of the Trainer's. */

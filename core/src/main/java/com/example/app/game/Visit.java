@@ -16,7 +16,7 @@ final class Visit {
     private boolean inside, attacks;
     /** The one that goes in with him. */
     private Unit companion;
-    /** How his side reaches its places at the camp, and a rival's also its shaman near the village. */
+    /** How those who wait reach their places at the camp. */
     final ArmyWay ways;
 
     Visit(World w, BotShaman bot) {
@@ -45,10 +45,6 @@ final class Visit {
         return inside && !was;
     }
 
-    /** Once a step: the paths of his side lead to him, or to the fire of the camp while it waits there. */
-    void lead(Unit fire) {
-        ways.update(inside && !attacks ? fire : shaman());
-    }
 
     /** Its shaman is in the village. */
     boolean isInside() {

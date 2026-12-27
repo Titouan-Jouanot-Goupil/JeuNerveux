@@ -145,6 +145,19 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M264 | v6.9.5 | The dark path: a village left with nobody standing | Done |
 | M265 | v6.9.6 | The elites live in enclosures | Done |
 | M266 | v6.9.7 | A key that several controls have stays with all of them, in red | Done |
+| M267 | v6.9.8 | The rivals' armies find their way as the player's does | Done |
+
+## M267 — v6.9.8: the rivals' armies find their way as the player's does
+
+The user: "Why the army of other rivals doesn't have the a* algorithme that help them follow their shaman ?" Because it was built for the player's army alone (6.8.1), then given to the rivals around the village only (6.9.0). Elsewhere a rival's creatures walked straight at their shaman, stopped at rocks and water, and jumped to it once 20 tiles behind.
+
+- **One path a side** (`game.ArmyWays`): every rival near you leads its army round rocks and water by the player's own rules. Nobody jumps any more, but who has no way at all. They hurry as much as yours when they are far behind.
+- **Large creatures of a rival pass where one tile is open**, as yours do: only yours did, and the largest heroes of a rival would have stayed behind.
+- Rivals far from you still travel without their army on the ground, as before.
+
+Checked: `FollowTest`: a rival's twelve, the largest species among them, come round rocks and water at three places, with no jump (12 jumps before the change); the largest hero of any shaman passes a gap of one tile, a wild creature as large does not. Repeated 300 times with other luck.
+
+**Not tested:** by hand.
 
 ## M266 — v6.9.7: a key that several controls have stays with all of them, in red
 

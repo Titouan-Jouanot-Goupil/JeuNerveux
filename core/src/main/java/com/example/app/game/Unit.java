@@ -66,7 +66,7 @@ public class Unit {
     public Unit lastAttacker;
     public WildPack pack;
     public int slot;
-    /** Of the player's creatures: where it goes first on its way to its place ({@link ArmyWay}; null: straight on), and when it looks again. */
+    /** Of a shaman's creatures: where it goes first on its way to its place ({@link ArmyWay}; null: straight on), and when it looks again. */
     double[] via;
     double looks;
     /** It is in a narrow place on that way, where its friends do not push it aside. */

@@ -373,11 +373,13 @@ or a tamed healer (every 2.4 s, 5% of the wounded one's health + half the healer
 
 ### How the army follows
 
+The player's army and each rival's follow their shaman by the same rules; below, "you" is any of them. Each side has its own paths (`ArmyWays`).
+
 - Each creature and hero has its place around you and walks straight to it when it can (`ArmyWay`, looked at 4 times a second). Beside you, within 4 tiles, it need not reach the very place.
 - For all who cannot, one path is searched, from you to the farthest of them, and all take it (`SharedPath`): twice a second at most, only when you moved to another tile or somebody stands off it, up to 80 tiles around you all. Those who fly have a second one, over water.
 - Its pace: 0.9 times yours at least, 1.2 more than 1.5 tiles from its place, 1.6 more than 8 tiles from it.
 - However large, it passes where one tile is open. In such a place those on the path do not push each other.
-- Nobody jumps to you, but who has no way at all and is over 20 tiles away, and who is left more than 80 tiles behind, where nothing moves. Rivals' creatures have no path: they jump past 20 tiles.
+- Nobody jumps to you, but who has no way at all and is over 20 tiles away, and who is left more than 80 tiles behind, where nothing moves.
 
 ## Heroes
 

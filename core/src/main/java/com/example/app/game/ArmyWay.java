@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * How the player's creatures reach the one they follow: their shaman, or the fire of their camp. Who can walk straight to its place does. For all the others
+ * How the creatures of one shaman reach the one they follow: their shaman, or the fire of their camp. Who can walk straight to its place does. For all the others
  * together one path is searched, for the farthest of them, and they all take it ({@link SharedPath}); those who fly have one of their own, over water.
  */
 final class ArmyWay {

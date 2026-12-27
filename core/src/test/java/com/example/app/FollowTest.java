@@ -3,6 +3,7 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Army;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.NearPath;
 import com.example.app.game.SaveData;
@@ -10,6 +11,7 @@ import com.example.app.game.SharedPath;
 import com.example.app.game.Unit;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
+import com.example.app.game.bots.BotShaman;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -18,12 +20,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
 
-/** How the player's army finds its way to its shaman. */
+/** How an army finds its way to its shaman, the player's and a rival's. */
 final class FollowTest {
 
     // ------------------------------------------------------------------ THE PATH
@@ -78,23 +81,37 @@ final class FollowTest {
     private final HeadlessApp app;
     private final World w;
     private final AdventureMode mode;
+    /** The rival whose army it is; null: the player's. */
+    private final BotShaman rival;
     private final Map<Unit, double[]> before = new HashMap<>();
     /** Who moved over three tiles in one step; less than that is a crowd that pushes itself apart. */
     private int jumps;
 
     FollowTest() {
+        this(0);
+    }
+
+    private FollowTest(int rivals) {
         SaveData save = SaveData.create(3);
-        save.bots.setProperty("bots.count", "0");
+        save.bots.setProperty("bots.count", "" + rivals);
+        save.bots.setProperty("bots.personalities", "KIND");
+        save.bots.setProperty("bots.maxStartZone", "1");
         app = HeadlessApp.adventure(save);
         w = app.world();
         mode = (AdventureMode) w.mode;
+        rival = rivals == 0 ? null : w.bots.get(0);
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
         w.army.cap = 30;
         new ArrayList<>(w.army.minions).forEach(w::removeUnit);
     }
 
     private List<Unit> all() {
-        return Stream.concat(w.army.heroes.stream(), w.army.minions.stream()).toList();
+        Army army = rival == null ? w.army : rival.army;
+        return Stream.concat(army.heroes.stream(), army.minions.stream()).toList();
+    }
+
+    private Unit shaman() {
+        return rival == null ? w.player : rival.unit;
     }
 
     private double[] middle(int col, int row) {
@@ -110,15 +127,18 @@ final class FollowTest {
         all().stream().filter(u -> u.flying && all().size() > 1)
                 .forEach(u -> u.setPosition(shaman[0] + further * (army[0] - shaman[0]), shaman[1] + further * (army[1] - shaman[1])));
         w.player.setPosition(shaman[0], shaman[1]);
+        shaman().setPosition(shaman[0], shaman[1]);
         before.clear();
         jumps = 0;
     }
 
     /** That many seconds without anybody of the wild, or until the whole army is that near (tiles). */
     private void pass(double seconds, double near) {
-        for (int i = 0; i < seconds * 60 && !all().stream().allMatch(u -> u.distanceTo(w.player) < near * w.ts); i++) {
+        double[] stays = {shaman().x, shaman().y};
+        for (int i = 0; i < seconds * 60 && !all().stream().allMatch(u -> u.distanceTo(shaman()) < near * w.ts); i++) {
             new ArrayList<WildPack>(w.packs).forEach(w::removePack);
             app.steps(1);
+            shaman().setPosition(stays[0], stays[1]);       // a rival would walk on, to its prey
             for (Unit u : all()) {
                 double[] was = before.put(u, new double[]{u.x, u.y});
                 jumps += was != null && Math.hypot(was[0] - u.x, was[1] - u.y) > 3 * w.ts ? 1 : 0;
@@ -127,7 +147,7 @@ final class FollowTest {
     }
 
     private String behind() {
-        return all().stream().filter(u -> u.distanceTo(w.player) >= 6 * w.ts).map(u -> u.type.id).collect(Collectors.joining(" "));
+        return all().stream().filter(u -> u.distanceTo(shaman()) >= 6 * w.ts).map(u -> u.type.id).collect(Collectors.joining(" "));
     }
 
     /** Thirty of a zone, who walk and who fly, and the five largest heroes. */
@@ -156,6 +176,62 @@ final class FollowTest {
             same("still behind in zone " + (p[0] + 1), "", behind());
             same("jumps", 0, jumps);
         }
+    }
+
+    @Check("a rival's army finds its way round them to its own shaman as well, the largest creatures too, and jumps no more than the player's")
+    void rivalComes() {
+        new FollowTest(1).comesToRival();
+    }
+
+    private void comesToRival() {
+        List<AnimalType> kinds = AnimalType.ofZone(2).stream().filter(t -> !t.boss).toList();
+        for (int[] p : new int[][]{{751, 1223, 702, 1263}, {675, 1018, 667, 1052}, {1420, 1327, 1404, 1386}}) {
+            double[] there = middle(p[2], p[3]);
+            w.player.setPosition(there[0], there[1]);
+            if (rival.unit == null) {
+                app.steps(90);                                          // before that no rival stands in the world
+                rival.stored.clear();
+                IntStream.range(0, 9).forEach(i -> rival.stored.add(kinds.get(i % kinds.size())));
+                Stream.of(AnimalType.values()).sorted(Comparator.comparingDouble(t -> -t.tamedSize())).limit(3).forEach(rival.stored::add);
+            }
+            rival.x = there[0];
+            rival.y = there[1];
+            if (rival.unit == null) {
+                app.steps(1);
+                rival.unit.baseMaxHp = rival.unit.maxHp = rival.unit.hp = 1e12;
+            }
+            rival.unit.setPosition(there[0], there[1]);
+            apart(middle(p[0], p[1]), there);
+            same("its whole army", 12, all().size());
+            all().forEach(u -> before.put(u, new double[]{u.x, u.y}));      // the first step counts: so few hardly push each other
+            isTrue("no straight way", !w.clearLine(all().get(0).x, all().get(0).y, rival.unit.x, rival.unit.y));
+            pass(40, 6);
+            same("still behind", "", behind());
+            same("jumps", 0, jumps);
+        }
+    }
+
+    @Check("the largest hero of any shaman passes where one tile is open, a rival's as well as the player's; a wild creature that large does not")
+    void gap() {
+        int col = 0, row = 1300;
+        for (int i = 0; !isGap(col, row); i++) {
+            isTrue("a gap between two rocks, else the island changed", i < 400 * 400);
+            col = 1200 + i % 400;
+            row = 1100 + i / 400;
+        }
+        AnimalType largest = Stream.of(AnimalType.values()).filter(t -> !new Unit(t, 0, w.ts).flying).max(Comparator.comparingDouble(AnimalType::tamedSize)).orElseThrow();
+        double[] there = middle(col, row);
+        for (int team : new int[]{Unit.TEAM_PLAYER, Unit.TEAM_WILD, Unit.TEAM_WILD + 1}) {
+            Unit u = new Unit(largest, team, w.ts);
+            u.setSize(largest.tamedSize() * HeroRoster.SIZE_MUL, w.ts);
+            same("in the way, team " + team, team == Unit.TEAM_WILD, w.isBlocked(there[0], there[1], u));
+        }
+    }
+
+    /** One open tile between a rock on its left and one on its right. */
+    private boolean isGap(int col, int row) {
+        return app.tileM.isSolidGround(col - 1, row) && app.tileM.isSolidGround(col + 1, row) && !app.tileM.isSolidTile(col, row)
+                && !app.tileM.isSolidTile(col, row - 1);
     }
 
     @Check("no creature is caught between two rocks that touch by a corner: it goes round them")

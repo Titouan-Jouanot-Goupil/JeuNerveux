@@ -99,7 +99,7 @@ public class World {
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
     private static final double FAR_BEHIND = 8;             // the player's creatures run faster than him this far from their place
     /** How the player's army reaches him. */
-    private final ArmyWay toShaman = new ArmyWay(this);
+    private final ArmyWays toShaman = new ArmyWays(this);
     public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
     public static final double CHASE_TILES = 11.0;          // pack keeps chasing this far from its target
     public static final double HUNT_TILES = 60.0;           // endless waves hunt you anywhere
@@ -470,11 +470,7 @@ public class World {
     /** Every creature near a simulation centre decides who it fights and where it walks. */
     private void think(double dt) {
         countSideDamage();
-        toShaman.update(player);
-        if (player != null) {
-            toShaman.fetch(army.minions, player);
-            toShaman.fetch(army.heroes, player);
-        }
+        toShaman.update();
         for (int i = 0; i < units.size(); i++) {
             Unit u = units.get(i);
             if (u.dead || u.isPlayer || u.isVillager() || !u.active) {
@@ -716,9 +712,6 @@ public class World {
                         : nearestVisibleIn(u, engage, strikeMask(u.team), player, MINION_LEASH_TILES * ts);
             }
             u.target = facing(u, u.target);
-            if (isLost(u, player, camp)) {
-                bring(u, player);
-            }
         }
 
         if (camp != null && u.target != null && camp.leaves(u, u.target)) {
@@ -748,11 +741,6 @@ public class World {
         return camp != null ? camp.leaderOf(u) : u.bot != null ? u.bot.unit : player;
     }
 
-    /** Far behind, a rival's creature is brought to it: it has no path of its own, but around the village. */
-    private boolean isLost(Unit u, Unit leader, ArmyCamp camp) {
-        return u.bot != null && u.distanceTo(leader) > ts * 20 && (camp == null || camp.ways(u) == null);
-    }
-
     /** A shooter of a shaman whose army shoots backwards: it goes with him when he walks away from its target, and shoots on. */
     private boolean goesBack(Unit u, Unit t, Unit shaman) {
         return u.kind == Behaviors.RANGED && shaman.moveX * (t.x - shaman.x) + shaman.moveY * (t.y - shaman.y) < 0
@@ -771,18 +759,19 @@ public class World {
     /** To its place around the shaman. */
     private void keepFormation(Unit u, Unit shaman) {
         Army.slotOffset(u.slot, ts, tmp);
-        double[] place = {shaman.x + tmp[0], shaman.y + tmp[1]}, first = place;
+        double[] place = {shaman.x + tmp[0], shaman.y + tmp[1]};
         ArmyCamp camp = mode.village() == null ? null : mode.village().camp;
-        ArmyWay ways = camp == null ? null : camp.ways(u);
-        if (u.bot == null || ways != null) {
-            place = camp == null ? place : camp.place(u, place[0], place[1]);
-            first = (ways == null ? toShaman : ways).first(u, shaman, place);
+        ArmyWay toCamp = null;
+        if (camp != null) {
+            place = camp.place(u, place[0], place[1]);
+            toCamp = camp.ways(u);
         }
+        double[] first = (toCamp != null ? toCamp : toShaman.of(u.bot)).first(u, shaman, place);
         double d = u.distanceTo(place[0], place[1]) / ts;
         if (d > 0.4) {
             u.moveToward(first[0], first[1]);
             // Catch up with the shaman when lagging behind
-            double catchUp = Math.min(2.2, 0.8 + d / 3), pace = u.bot == null && d > FAR_BEHIND ? 1.6 : d > 1.5 ? 1.2 : 0.9;
+            double catchUp = Math.min(2.2, 0.8 + d / 3), pace = d > FAR_BEHIND ? 1.6 : d > 1.5 ? 1.2 : 0.9;
             u.moveSpeedMul = Math.max(catchUp, shaman.effectiveSpeed() / Math.max(1, u.speed) * pace);
         } else {
             u.stop();
@@ -1398,12 +1387,13 @@ public class World {
         return true;
     }
 
-    /** The player's creatures all pass where one tile is open, the largest heroes too: half as wide at most (tiles). */
+    /** The creatures of a shaman all pass where one tile is open, the largest heroes too: half as wide at most (tiles). */
     private static final double SQUEEZED = 0.4;
 
     /** Foot box (width ~ radius*1.6, height ~ radius*0.8) against blocking tiles. */
     public boolean isBlocked(double x, double y, Unit u) {
-        double hw = u.team == Unit.TEAM_PLAYER ? Math.min(u.radius * 0.8, SQUEEZED * ts) : u.radius * 0.8;
+        boolean tamed = !u.isVillager() && (u.team != Unit.TEAM_WILD || u.lent);
+        double hw = tamed ? Math.min(u.radius * 0.8, SQUEEZED * ts) : u.radius * 0.8;
         double top = y - hw;
         var tm = host.tileM;
         if (u.flying || (partyFlight && u.team == Unit.TEAM_PLAYER)) {
