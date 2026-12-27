@@ -180,7 +180,7 @@ Asked by the user on 2026-12-27: "add possibility to have more potions : 99 max"
 - The answer to the stranger cannot be changed either: the stranger says so, and the journal, with the reminder that nothing hurries.
 - The other quests wait as long as one likes, as before.
 
-Checked: `GoldTest`, `QuestTest` and `LangTest` have five new rules: 99 are carried and kept by the save; what Maren says and that the riddle can still be accepted from there; the journal's words before, at the start of the race and after, and none without rivals; the part of the reward, once; what the journal says of every quest ends above its buttons in both languages (the first wording did not: seen on the pictures, then by the rule). The whole suite. Pictures of the talk, the journal and the shop in both languages, hidden window; every text measured again.
+Checked: `GoldTest`, `QuestTest` and `LangTest` have five new rules: 99 are carried and kept by the save; what Maren says and that the riddle can still be accepted from there; the journal's words before, at the start of the race and after, and none without rivals; the part of the reward, once; what the journal says of every quest ends above its buttons in both languages (the first wording did not: seen on the pictures, then by the rule). The whole suite. Pictures, hidden window: the talk in both languages, the journal in French during the race, the three slots with 99. The shop with a full stock was only measured, not seen.
 
 Not tested: a race lost in a real game, the phone. Not measured: how much easier the late bosses are with 99 healing draughts, which can be drunk one after the other.
 
