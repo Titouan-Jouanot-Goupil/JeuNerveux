@@ -1,13 +1,17 @@
 package com.example.app.game;
 
+import com.example.app.game.bots.BotShaman;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 
 /**
- * Where the player's army waits while its shaman is in the village: a fire and tents along the fence, far from its gates, with two guards of its own.
- * Only the strongest creature of all, hero or not, walks in with him. The others are healed there as at a camp hut, and fight nobody as long as
- * a guard stands to defend them. On his order to attack the village they all go in.
+ * Where a shaman's army waits while he is in the village, the player's as well as a rival's: a fire and tents along the fence, far from its gates, with
+ * two guards of its own. Only his strongest creature, hero or not, walks in with him ({@link Visit}). The others are healed there as at a camp hut, and
+ * fight nobody as long as a guard stands to defend them. When he attacks the village they all go in.
  */
 public final class ArmyCamp {
 
@@ -15,6 +19,8 @@ public final class ArmyCamp {
     private static final int WIDE = 4, HIGH = 3;
     /** Between it and the fence, at least and at most (tiles). */
     private static final int YARD = 2, BESIDE = 3;
+    /** A rival this near to the fire leads its army round the village (tiles). */
+    private static final double NEAR = 45;
     /** Where the guards stand, from the fire (tiles). */
     private static final double[][] POSTS = {{-3.4, 0.8}, {3.4, 0.8}};
     /** Where they walk to and look around, from the fire (tiles). */
@@ -29,16 +35,14 @@ public final class ArmyCamp {
     public final Unit fire;
     public final List<Village.Place> places = new ArrayList<>();
     final List<Guard> guards = new ArrayList<>();
-    /** The one that goes in with the shaman. */
-    private Unit companion;
-    private boolean shamanIn, attacked, told;
-    /** How the others reach their places here. */
-    final ArmyWay ways;
+    private final Visit player;
+    private final Map<BotShaman, Visit> rivals = new HashMap<>();
+    private boolean told;
 
     ArmyCamp(World w, Fence fence) {
         this.w = w;
         this.fence = fence;
-        ways = new ArmyWay(w);
+        player = new Visit(w, null);
         fire = Unit.villager(1, false, w.ts);
         double[] at = ground();
         fire.setPosition(at[0], at[1]);
@@ -105,40 +109,34 @@ public final class ArmyCamp {
 
     // ------------------------------------------------------------------ WHO WAITS
 
-    /** The shaman goes in and out; attacked: his whole army goes in, on his order. */
+    /** The shamans go in and out; attacked: the player's whole army goes in, on his order. A rival at war with him brings its own in to fight him there. */
     void update(boolean attacked) {
-        this.attacked = attacked;
-        boolean was = shamanIn;
-        Unit p = w.player;
-        shamanIn = p != null && !p.dead && !attacked && w.host.tileM.hasFence() && fence.isIn(p.x, p.y, was ? 1 : 0);
-        companion = strongest();
-        ways.update(fire);
-        if (shamanIn && !was && !told && own().anyMatch(this::waits)) {
+        boolean cameIn = player.update(fence, attacked);
+        player.lead(fire);
+        for (BotShaman b : w.bots) {
+            Visit v = visitOf(b);
+            v.update(fence, player.isInside() && w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER));
+            v.lead(fire);
+        }
+        if (cameIn && !told && player.own().stream().anyMatch(this::waits)) {
             told = true;
-            w.event("Your army rests at its camp, " + companion.type.displayName + " walks with you", Village.KIND);
+            w.event("Your army rests at its camp, " + player.companion().type.displayName + " walks with you", Village.KIND);
         }
     }
 
-    private Stream<Unit> own() {
-        return Stream.concat(w.army.heroes.stream(), w.army.minions.stream()).filter(u -> !u.dead);
+    private Visit visitOf(BotShaman b) {
+        return rivals.computeIfAbsent(b, one -> new Visit(w, one));
     }
 
-    private Unit strongest() {
-        Unit best = null;
-        double most = -1;
-        for (Unit u : own().toList()) {
-            double power = Army.power(u);
-            if (power > most) {
-                most = power;
-                best = u;
-            }
-        }
-        return best;
+    /** That of its side. */
+    private Visit visitOf(Unit u) {
+        return u.bot != null ? visitOf(u.bot) : player;
     }
 
     /** It is to be here, not in the village with its shaman. */
     public boolean waits(Unit u) {
-        return shamanIn && u != companion && !u.lent && !isCalledIn(u) && u.team == Unit.TEAM_PLAYER && !u.isPlayer;
+        Visit v = visitOf(u);
+        return v.leavesOut(u) && !isCalledIn(u);
     }
 
     /** The companion called it for a moment in there, in a fight; whom anybody called before, outside, stays outside. */
@@ -151,21 +149,37 @@ public final class ArmyCamp {
         return waits(u) && guards.stream().anyMatch(Guard::isUp);
     }
 
-    /** It is healed as at a camp hut. */
-    boolean heals(Unit u) {
-        return waits(u) && isIn(u.x, u.y, 1);
+    /**
+     * It is healed as at a camp hut: who waits here, or who sits here with its shaman. Who is in the village with him is not, nor who attacks it.
+     * Null: the village has no say, far from it.
+     */
+    Boolean heals(Unit u) {
+        Visit v = visitOf(u);
+        if (u.team != v.team || v.shaman() == null || v.shaman().dead || u == v.shaman()) {
+            return null;
+        }
+        Unit p = v.shaman();
+        boolean sitsHere = isIn(p.x, p.y, 0);
+        return !v.isInside() && !sitsHere ? null : !u.lent && isIn(u.x, u.y, 1) && (sitsHere || waits(u));
     }
 
-    /** Whom a creature of the player's stands around. */
+    /** Whom a creature of a shaman's stands around. */
     Unit leaderOf(Unit u) {
-        return waits(u) ? fire : w.player;
+        return waits(u) ? fire : visitOf(u).shaman();
+    }
+
+    /** How a creature that follows that one finds its way; null: straight on, as a rival's do far from the village. */
+    ArmyWay ways(Unit u) {
+        Visit v = visitOf(u);
+        boolean near = v.shaman() != null && v.shaman().distanceTo(fire) < NEAR * w.ts;
+        return waits(u) || u.bot != null && near ? v.ways : null;
     }
 
     /** All who wait stand here at once: at the start of a run, and after a fight of the Trainer's. */
     void gather() {
         update(false);
         double[] place = new double[2];
-        for (Unit u : own().filter(this::waits).toList()) {
+        for (Unit u : player.own().stream().filter(this::waits).toList()) {
             Army.slotOffset(u.slot, w.ts, place);
             boolean blocked = w.isBlocked(fire.x + place[0], fire.y + place[1], u);
             u.setPosition(fire.x + (blocked ? 0 : place[0]), fire.y + (blocked ? 0 : place[1]));
@@ -176,7 +190,8 @@ public final class ArmyCamp {
 
     /** It has no business in the village now. */
     private boolean keepsOut(Unit u) {
-        return shamanIn ? waits(u) : !attacked && !u.lent && w.host.tileM.hasFence();
+        Visit v = visitOf(u);
+        return v.isInside() ? waits(u) : !v.attacks() && !u.lent && w.host.tileM.hasFence();
     }
 
     /** Where it stands instead of there: before the fence, unless it may go in; who is in there with the shaman keeps to his side of it. */
@@ -184,8 +199,9 @@ public final class ArmyCamp {
         if (keepsOut(u)) {
             return fence.outOf(x, y);
         }
-        boolean beyond = shamanIn && !fence.isIn(x, y, 0);
-        return beyond ? new double[]{2 * w.player.x - x, 2 * w.player.y - y} : new double[]{x, y};
+        Visit v = visitOf(u);
+        boolean beyond = v.isInside() && !v.attacks() && !fence.isIn(x, y, 0);
+        return beyond ? new double[]{2 * v.shaman().x - x, 2 * v.shaman().y - y} : new double[]{x, y};
     }
 
     /** Where it goes first when it is still in the village and has no business there: out through a gate, off the fence. Null: it is out, or may stay. */

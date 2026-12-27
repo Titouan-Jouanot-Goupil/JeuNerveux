@@ -19,7 +19,7 @@ reads the code.
 | Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you, and each keeps a part of its strength only. | `Diplomacy`, `Allies` |
 | Enemy | A shaman your party can fight: after a hit, a challenge, a war or a betrayal. | `Diplomacy` |
 | Level | How far a shaman is: it brings health and a larger army. | `World.level` |
-| Difficulty | How the rivals treat you: Easy, Normal, Hard or Abomination. The creatures are the same in all four. | `Difficulty` |
+| Difficulty | How the rivals treat you: Normal, Hard or Abomination. The creatures are the same in all three. | `Difficulty` |
 
 ## Creatures
 

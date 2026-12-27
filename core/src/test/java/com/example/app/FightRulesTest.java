@@ -191,7 +191,7 @@ final class FightRulesTest {
         return false;
     }
 
-    @Check("the creatures of a rival leave the village in peace but while he is at war with the player; then its guards strike them")
+    @Check("the creatures of a rival leave the village in peace but while he is at war with the player and finds him there; then its guards strike them")
     void rivalsAndTheVillage() {
         Village village = ((AdventureMode) w.mode).village();
         Village.Villager elder = village.of(Person.ELDER);
@@ -204,6 +204,7 @@ final class FightRulesTest {
         for (int war = 0; war < 2; war++) {
             for (int i = 0; i < 180; i++) {
                 b.unit.setPosition(elder.x() + 2 * w.ts, elder.y() + w.ts);
+                w.player.setPosition(elder.x() - 2 * w.ts, elder.y() + w.ts);
                 w.player.hp = w.player.maxHp;
                 app.steps(1);
             }

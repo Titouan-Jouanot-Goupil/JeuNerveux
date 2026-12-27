@@ -1,6 +1,6 @@
 #!/bin/bash
 # player.sh <snapshot> <minutes> <difficulty> <seeds...>: whole games played by the autopilot's "play" mode (the rivals' brain on the player's
-# shaman) with 3 live rivals, on EASY, NORMAL, HARD or ABOMINATION, one game a seed at once, until he beats the dragon or <minutes> of
+# shaman) with 3 live rivals, on NORMAL, HARD or ABOMINATION, one game a seed at once, until he beats the dragon or <minutes> of
 # your time. Then the minutes at which he beat each boss, and his deaths. Before it: CLASS=WARRIOR or HUNTER, his class (none without);
 # LAST=1 ends each game at the boss of that zone, counted from 0 (9 without). Logs: build/bench/logs/player<class>-<snapshot>-<difficulty>-<seed>.log
 D="$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))"; P="$(cd "$D/../.." && (pwd -W 2>/dev/null || pwd))"; S="${BENCH:-$P/build/bench}"

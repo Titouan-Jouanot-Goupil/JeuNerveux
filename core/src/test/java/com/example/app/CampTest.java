@@ -278,6 +278,44 @@ final class CampTest {
         isTrue("beaten by the army", second.dead && second.lastAttacker != null && second.lastAttacker.team == Unit.TEAM_PLAYER);
     }
 
+    /** What each of them got back in two seconds, of its health; nobody of the wild around. */
+    private double[] healed(Unit... those) {
+        for (Unit u : those) {
+            u.hp = 0.3 * u.maxHp;
+        }
+        pass(2);
+        return Stream.of(those).mapToDouble(u -> u.hpRatio() - 0.3).toArray();
+    }
+
+    @Check("in the village only who rests at the camp is healed: not the creature that walks in with the shaman, nor those he calls in to attack; beside the fire with him all are")
+    void onlyWhoRests() {
+        army(4, 1);
+        w.army.minions.forEach(u -> {
+            u.baseMaxHp = u.maxHp = u.hp = 1e9;                        // nobody falls, no guard either
+            u.baseDmg = u.dmg = u.type == MOLE ? 2 : 1;
+        });
+        pass(12);
+        Unit rat = w.army.minions.get(0), mole = w.army.minions.get(4);
+        double[] hut = mode.huts().getFirst();
+        w.player.setPosition(hut[0] + w.ts, hut[1] + w.ts);
+        w.player.hp = 0.3 * w.player.maxHp;
+        double[] back = healed(rat, mole);
+        near("who rests", 0.2, back[0], 0.02);
+        near("who walks with him, beside the hut", 0, back[1], 1e-9);
+        isTrue("the shaman, by his hut", w.player.hpRatio() > 0.45);
+        app.press(Keys.VK_K);
+        pass(9);
+        isTrue("called in", isInVillage(rat));
+        w.player.setPosition(hut[0] + w.ts, hut[1] + w.ts);
+        near("who attacks", 0, Math.max(0, healed(rat, mole)[0]), 1e-9);
+        app.press(Keys.VK_K);
+        w.player.setPosition(camp.fire.x, camp.fire.y + 1.5 * w.ts);
+        pass(20);
+        back = healed(rat, mole);
+        near("around the fire with him", 0.2, back[0], 0.02);
+        near("the strongest one too", 0.2, back[1], 0.02);
+    }
+
     @Check("the wild around the village brings nobody of a weak army down that waits at its camp, nor a guard there")
     void isSafe() {
         for (int i = 0; i < 6; i++) {

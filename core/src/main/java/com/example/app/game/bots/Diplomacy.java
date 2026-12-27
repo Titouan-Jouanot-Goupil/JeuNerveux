@@ -159,9 +159,9 @@ public final class Diplomacy {
         return valid(a, b) && !allied(a, b) && (hostileUntil[a][b] > w.time || grudge[a][b] || grudge[b][a]);
     }
 
-    /** Side a may start a fight with side b, or go on with one: on Easy no rival with the player, on Hard no rival with another. */
+    /** Side a may start a fight with side b, or go on with one: on Hard no rival with another. */
     private boolean mayAttack(int a, int b) {
-        return a == Unit.TEAM_PLAYER || (b == Unit.TEAM_PLAYER ? difficulty != Difficulty.EASY : !difficulty.rivalsUnited());
+        return a == Unit.TEAM_PLAYER || b == Unit.TEAM_PLAYER || !difficulty.rivalsUnited();
     }
 
     /** Rival b goes for the shaman of that side: it has creatures, and about its foe's power (on Abomination, whatever the player's). */
@@ -775,10 +775,7 @@ public final class Diplomacy {
     /** Whether bot b accepts an alliance with side o. */
     public boolean accepts(BotShaman b, int o) {
         int t = b.team;
-        if (o == Unit.TEAM_PLAYER && difficulty != Difficulty.NORMAL) {
-            return difficulty == Difficulty.EASY;
-        }
-        if (hostile(t, o) || refuseUntil[t][o] > w.time || avoids(t, o)) {
+        if (o == Unit.TEAM_PLAYER && difficulty.rivalsUnited() || hostile(t, o) || refuseUntil[t][o] > w.time || avoids(t, o)) {
             return false;
         }
         BotShaman ob = w.botOfTeam(o);

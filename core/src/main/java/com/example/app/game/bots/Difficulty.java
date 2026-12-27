@@ -6,7 +6,6 @@ import java.util.Properties;
 
 /** How a save's rivals treat the player and each other, chosen with the save. No creature is stronger for it. */
 public enum Difficulty {
-    EASY("Easy", "Rivals never attack you, and always accept an alliance with you.", Rgb.of(120, 220, 140)),
     NORMAL("Normal", "Each rival follows its personality: some become your allies, some attack you, and they fight each other.",
             Rgb.of(90, 160, 255)),
     HARD("Hard", "Rivals never ally with you. They never fight each other: they ally whenever they meet.",
@@ -25,7 +24,7 @@ public enum Difficulty {
         this.color = color;
     }
 
-    /** The difficulty of a save's rivals: Normal when the save says none, as those made before there was a choice. */
+    /** The difficulty of a save's rivals: Normal when the save says none, as those made before there was a choice, or Easy, which there was once. */
     public static Difficulty of(Properties bots) {
         String name = System.getProperty("jn.difficulty", bots.getProperty(KEY, NORMAL.name()));
         for (Difficulty d : values()) {
@@ -33,7 +32,9 @@ public enum Difficulty {
                 return d;
             }
         }
-        System.err.println("Unknown difficulty in the save, played as Normal: " + name);
+        if (!name.trim().equals("EASY")) {
+            System.err.println("Unknown difficulty in the save, played as Normal: " + name);
+        }
         return NORMAL;
     }
 

@@ -567,7 +567,8 @@ public class World {
             }
             u.tick(dt);
             if (u.hp < u.maxHp) {
-                heal(u, dt, u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team] || village != null && village.camp.heals(u));
+                Boolean byVillage = village == null ? null : village.camp.heals(u);
+                heal(u, dt, byVillage != null ? byVillage : u.team >= 0 && u.team < hutHeal.length && hutHeal[u.team]);
             }
             Unit t = u.target;
             if (u != player && t != null && !t.dead && u.atkTimer <= 0 && !u.isDown() && u.inReach(t) && hasLineOfSight(u, t)) {
@@ -691,13 +692,13 @@ public class World {
 
     /** Creatures and heroes: fight enemies near the shaman, otherwise keep formation. */
     private void followerBehaviour(Unit u, double dt) {
-        Village village = u.bot != null ? null : mode.village();
-        Unit player = u.bot != null ? u.bot.unit : village != null ? village.camp.leaderOf(u) : this.player;
+        ArmyCamp camp = mode.village() == null ? null : mode.village().camp;
+        Unit player = leaderOf(u, camp);
         if (player == null || player.dead) {
             u.stop();
             return;
         }
-        if (village != null && village.camp.rests(u)) {
+        if (camp != null && camp.rests(u)) {
             u.target = null;
             keepFormation(u, player);
             return;
@@ -715,13 +716,12 @@ public class World {
                         : nearestVisibleIn(u, engage, strikeMask(u.team), player, MINION_LEASH_TILES * ts);
             }
             u.target = facing(u, u.target);
-            // A rival's creatures have no path of their own
-            if (u.bot != null && u.distanceTo(player) > ts * 20) {
+            if (isLost(u, player, camp)) {
                 bring(u, player);
             }
         }
 
-        if (village != null && u.target != null && village.camp.leaves(u, u.target)) {
+        if (camp != null && u.target != null && camp.leaves(u, u.target)) {
             u.target = null;
         }
         Unit t = u.target;
@@ -743,6 +743,16 @@ public class World {
         keepFormation(u, player);
     }
 
+    /** Whom it stands around: its shaman, or the fire of the camp outside the village. */
+    private Unit leaderOf(Unit u, ArmyCamp camp) {
+        return camp != null ? camp.leaderOf(u) : u.bot != null ? u.bot.unit : player;
+    }
+
+    /** Far behind, a rival's creature is brought to it: it has no path of its own, but around the village. */
+    private boolean isLost(Unit u, Unit leader, ArmyCamp camp) {
+        return u.bot != null && u.distanceTo(leader) > ts * 20 && (camp == null || camp.ways(u) == null);
+    }
+
     /** A shooter of a shaman whose army shoots backwards: it goes with him when he walks away from its target, and shoots on. */
     private boolean goesBack(Unit u, Unit t, Unit shaman) {
         return u.kind == Behaviors.RANGED && shaman.moveX * (t.x - shaman.x) + shaman.moveY * (t.y - shaman.y) < 0
@@ -762,10 +772,11 @@ public class World {
     private void keepFormation(Unit u, Unit shaman) {
         Army.slotOffset(u.slot, ts, tmp);
         double[] place = {shaman.x + tmp[0], shaman.y + tmp[1]}, first = place;
-        if (u.bot == null) {
-            ArmyCamp camp = mode.village() == null ? null : mode.village().camp;
+        ArmyCamp camp = mode.village() == null ? null : mode.village().camp;
+        ArmyWay ways = camp == null ? null : camp.ways(u);
+        if (u.bot == null || ways != null) {
             place = camp == null ? place : camp.place(u, place[0], place[1]);
-            first = (shaman == player ? toShaman : camp.ways).first(u, shaman, place);
+            first = (ways == null ? toShaman : ways).first(u, shaman, place);
         }
         double d = u.distanceTo(place[0], place[1]) / ts;
         if (d > 0.4) {

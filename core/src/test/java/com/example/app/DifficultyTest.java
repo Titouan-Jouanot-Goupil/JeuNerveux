@@ -14,6 +14,7 @@ import com.example.app.game.bots.Personality;
 import com.example.app.game.bots.RivalSave;
 
 import java.util.Collections;
+import java.util.List;
 import java.util.Properties;
 
 import static com.example.app.Checks.isTrue;
@@ -27,14 +28,13 @@ final class DifficultyTest {
     private World w;
     private Diplomacy d;
 
-    @Check("what a rival is said to do, and its first words, promise no help where rivals never ally with the player, nor an attack on Easy")
+    @Check("what a rival is said to do, and its first words, promise no help where rivals never ally with the player")
     void wordsKept() {
         for (Personality p : Personality.values()) {
             for (Difficulty hard : new Difficulty[]{Difficulty.HARD, Difficulty.ABOMINATION}) {
                 String said = p.described(hard) + p.greeting(hard);
                 isTrue(hard + " " + p + ": " + said, !said.matches(".*([Aa]lliance|truce|hire it|Hello|Looking).*"));
             }
-            isTrue("Easy " + p, !p.described(Difficulty.EASY).matches(".*(any shaman|the attacker).*"));
         }
     }
 
@@ -68,24 +68,28 @@ final class DifficultyTest {
         }
     }
 
-    @Check("easy: no rival ever attacks the player, not even a Traitor allied to him or a Vengeful he hit")
-    void easyNeverAttacks() {
-        play(Difficulty.EASY, 10);
+    @Check("a new game offers Normal, Hard and Abomination; a save begun on Easy goes on as Normal")
+    void noEasyMode() {
+        same("offered", List.of(Difficulty.NORMAL, Difficulty.HARD, Difficulty.ABOMINATION), List.of(Difficulty.values()));
+        Properties old = new Properties();
+        old.setProperty("bots.difficulty", "EASY");
+        same("goes on", Difficulty.NORMAL, Difficulty.of(old));
+    }
+
+    @Check("normal: a rival the player hit defends itself and leaves it there after a while, all but a Vengeful")
+    void defendsItself() {
+        play(Difficulty.NORMAL, 10);
         for (BotShaman b : w.bots) {
-            meet(b);
-            isTrue(b.personality + " starts no fight", !d.hostile(b.team, ME) && d.challengeOf(b.team) != ME);
             d.onAttack(ME, b.team);
             isTrue(b.personality + " defends itself", d.hostile(b.team, ME));
-            d.onAttack(b.team, ME);
             w.time += Diplomacy.DEFEND_SECONDS + 1;
-            isTrue(b.personality + " leaves it there", !d.hostile(b.team, ME));
-            away(b);
+            same(b.personality + " goes on", b.personality == Personality.VENGEFUL, d.hostile(b.team, ME));
         }
     }
 
-    @Check("easy: a Traitor allied to a weaker player neither betrays him nor earns him the betrayal's achievement")
-    void easyTraitorStays() {
-        play(Difficulty.EASY, 10);
+    @Check("normal: a Traitor allied to a far weaker player betrays him, which is an achievement")
+    void traitorBetrays() {
+        play(Difficulty.NORMAL, 10);
         HeadlessApp.noAchievements();
         BotShaman traitor = w.bots.stream().filter(b -> b.personality == Personality.TRAITOR).findFirst().orElseThrow();
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 100;
@@ -97,21 +101,8 @@ final class DifficultyTest {
             d.update(1);
         }
         isTrue("far stronger than him", d.power(traitor.team) > 1.5 * d.power(ME));
-        isTrue("allied all the same", d.allied(traitor.team, ME));
-        isTrue("never betrayed", !Achievements.get().has(Achievements.Id.BETRAYED));
-    }
-
-    @Check("easy: every rival accepts an alliance with the player, in the middle of a fight too")
-    void easyAlwaysAllies() {
-        play(Difficulty.EASY, 10);
-        for (BotShaman b : w.bots) {
-            d.onAttack(ME, b.team);
-            d.playerOffersAlliance(b);
-            isTrue(b.personality + " accepts", d.allied(b.team, ME));
-            meet(b);
-            isTrue(b.personality + " does not betray him", !d.hostile(b.team, ME));
-            away(b);
-        }
+        isTrue("no ally any more", !d.allied(traitor.team, ME));
+        isTrue("betrayed", Achievements.get().has(Achievements.Id.BETRAYED));
     }
 
     @Check("hard: no rival allies with the player, offers it or can be hired")

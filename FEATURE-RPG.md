@@ -330,6 +330,22 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | The rivals' look (2026-12-26) | "The design of the rivals will have to change to fit their cult. The design of the stranger was good for it." The lamp: "Yes one color per personality for the lamp" |
 | The player's look (2026-12-26) | "I will also want to see on the player his different staffs and armoire visually." Then: "The visual is for later, keep the designs" ([docs/looks](docs/looks/README.md)) |
 | Tuning, also alone (2026-12-26) | "You have to test tuning with only one rival too because the player can be alone and even forced to be alone if his relations with rivals are bad" |
+| No easy mode (2026-12-27) | "You will remove the easy difficulty and keep the other ones because easy doesn't fit the end game (when you have to kill the cult and this one must defend)". Replaces Story |
+| Colors of rewards (2026-12-27) | "Rewards from quests and earned objects, ... should have different colors wether it is normal, rare, epic, legendary, potions or powers for now. (propose other categories of objects / rewards)" |
+| Faces in talks (2026-12-27) | "The pictures of the npcs while talking to you should have a better resolution. (the ones displayed next to the text)" |
+| Choosing a class (2026-12-27) | "Brannoc should lead us to choose a class when we have finished training, we should have the choice at this time, then it says that we can change at our hut." |
+| Too few shooters (2026-12-27) | "Today there is no enough species of ranged type (but this will corrected later) that's why i use only warrior now." |
+| Houses (2026-12-27) | "Later i would want houses to be really useful, thus we can enter them and encounter more npcs." |
+| Quests of each, again (2026-12-27) | "Cities will be huge thus there can be a lot of quests (change the old thing i saidf about the number of quests : any number per village / city as long as we have good ideas but villages will have less)" |
+| Altars (2026-12-27) | "Altars will be replaced by enclosed areas, by fences, by walls or by natural barriers to keep the elites from exiting (for the role play)" |
+| Lairs (2026-12-27) | "Mini bosses and bosses will live in caves or castles or mansions or lakes or anything that can be entered like an house, we will have to kill some of the best species of the zone in the corridor before reaching the mini boss / boss" |
+| Who heals at the camp (2026-12-27) | "When we are in a city / village, resting army should heal. But only the ones that rests, the pet or the ones we call to kill npcs should not still heal." |
+| A rival's army (2026-12-27) | "I just saw a rivals entering the village and its army didn't go to the resting point." |
+| Who has a quest (2026-12-27) | "If a npc is waiting at a village / city to give us a quest we should see it on the map with a \"!\"" |
+| Boss, hero or army (2026-12-27) | "Make mini bosses and bosses bigger so that fewer can hit at once when they are in our army so that the stongest normal specie of a zone is the best way to beat the boss, also make heroes have a longer range so MINI bosses are good as heroes and worse than normal strongest species when in army. Or another way is to keep the same visual sizes but changing the hitbox of species so that they fit what i want." |
+| A boss falls (2026-12-27) | "I want a little animation when we kill the boss of a zone and semi-discovers the full zone in the map" |
+| The stranger's tracks (2026-12-27) | "make sure the feet traces becomes next to the road that way we can't miss them when explorijng the world (we are often on the road), the stranger quest is no longer given by the elder, we bump into this quest naturally by exploring the game." |
+| Killing a village (2026-12-27) | "Killing everyone in a village or a city before the morning (when they regenerate) should do something, like leading you toward the dark path and making the zone darker because of the corruption you spread slowly by killing everyone (this works one time per zone), you can enter in the dark arc only if you have killed everyone in every zone before having the great power of the dragon : if you haven't killed everyone before, the great power forbid you from destroying villages and cities, otherwise the great power allow you to destroy everything" |
 | Making things from materials | Later, with the Smith |
 | Helping the stranger | A price later |
 | Fighting beside a member | Shared, as allies share today |

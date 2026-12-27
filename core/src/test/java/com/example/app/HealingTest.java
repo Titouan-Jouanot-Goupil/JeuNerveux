@@ -25,15 +25,16 @@ final class HealingTest {
     HealingTest() {
         SaveData save = SaveData.create(5);
         save.bots.setProperty("bots.count", "0");
+        save.bossDefeated[0] = save.gateOpen[0] = true;        // a second hut, far from the village
         app = HeadlessApp.adventure(save);
         w = app.world();
         w.player.baseMaxHp = w.player.maxHp = HEALTH;
         fromHut(30);
     }
 
-    /** The shaman that many tiles from the first camp hut. */
+    /** The shaman that many tiles from the second zone's camp hut. */
     private void fromHut(double tiles) {
-        double[] hut = ((AdventureMode) w.mode).huts().get(0);
+        double[] hut = ((AdventureMode) w.mode).huts().getLast();
         w.player.setPosition(hut[0] + tiles * w.ts, hut[1]);
     }
 

@@ -200,7 +200,7 @@ species with the heroes due there beats it the first time in the simulator, befo
 | Healing | Effect |
 |---|---|
 | Out of combat | 1.5% of his health a second, after 7 s without a fight |
-| Camp hut within 4 tiles | 10% a second for him, his army and his heroes, in a fight or not |
+| Camp hut within 4 tiles | 10% a second for him, his army and his heroes, in a fight or not; in a village for him only ([the army's camp](#the-armys-camp) heals the others) |
 | Potion | 25%, him only. Dropped by 3.5% of kills (+2% a rank of Herbalism), 3 by a boss; stays 30 s on the ground |
 | **Rally** (ability 1, every 30 s) | 15% for him, 25% for the army and heroes |
 
@@ -295,13 +295,15 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 
 ### The army's camp
 
-- **Your army does not go into the village** (`ArmyCamp`). While you are inside the fence it waits at its camp: a fire, three tents and a banner on 9 x 7 tiles of open ground, 2 to 3 tiles outside the fence, where that is the farthest from the gates: on
+- **Your army does not go into the village, nor does a rival's** (`ArmyCamp`, a `Visit` for each shaman). While you are inside the fence it waits at its camp: a fire, three tents and a banner on 9 x 7 tiles of open ground, 2 to 3 tiles outside the fence, where that is the farthest from the gates: on
   this island the north-east corner, 13 tiles from both.
 - **One creature walks in with you**, the strongest of your heroes and your army together (health x attack, as everywhere). Whom your bosses and other summoners called outside stays outside, the companion's too;
   whom the companion calls in a fight in the village stays with it for its 18 s. The creatures the Trainer lends go in with you.
-- Who waits is healed as at a camp hut, and fights nobody while one of the camp's two guards stands. These two walk about in the camp and run at any wild one within 2 tiles of it, up to 6 when it attacks. With both down the army defends itself.
+- Who waits is healed as at a camp hut, 10% a second, and so is everybody when the shaman sits at the camp too. In the village only he is healed: not the creature with him, nor an army called in to attack.
+- Who waits fights nobody while one of the camp's two guards stands. These two walk about in the camp and run at any wild one within 2 tiles of it, up to 6 when it attacks. With both down the army defends itself.
   Measured with the weakest army, 6 Mice, 30 times 15 minutes: one or two attacks in 15 minutes, one Mouse lost in all, no guard down.
 - Out of a gate everybody joins you on foot, round the fence, never through the village ([how](#how-the-army-follows)). Creatures "with you" for a quest are all of them, those at the camp too.
+- A rival at war with you brings its whole army in when it goes after you there; else it does as you do.
 - **K** calls the whole army in; when the order ends it goes back, and guards who are still angry leave it alone there.
 - A run that goes on in the village, and the end of a fight of the Trainer's, find the army at its camp at once.
 - Rivals' armies follow their shaman anywhere.
@@ -544,7 +546,6 @@ rivals.
 
 | Difficulty | You | Between them |
 |---|---|---|
-| Easy | Never attacked, not even by a Traitor ally; hit, they only defend themselves. Any of them accepts an alliance, always | By personality |
 | Normal | By personality | By personality |
 | Hard | No alliance, no Mercenary to hire; they attack by personality | Never a fight; allied whenever two meet (20 tiles), as long as they stay together and 5 minutes more |
 | Abomination | Hostile everywhere; one with creatures that sees you (20 tiles) comes to kill you, however strong you are; no truce, not even where a new run starts | As Hard |

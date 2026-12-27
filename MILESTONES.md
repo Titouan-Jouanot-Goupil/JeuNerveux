@@ -137,6 +137,21 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M256 | v6.8.6 | On the phone, the shaman walks at any angle | Done |
 | M257 | v6.8.7 | Slanted paths as calm on every side as on the calmest | Done |
 | M258 | v6.8.8 | Slanted paths wave as much as the horizontal ones | Done |
+| M259 | v6.9.0 | A rival's army rests at the camp too, only who rests is healed; no easy mode any more | Done |
+
+## M259 — v6.9.0: every army rests outside, no easy mode
+
+From the user's list of 2026-12-27 (their words: FEATURE-RPG.md, "The user's answers"): "I just saw a rivals entering the village and its army didn't go to the resting point", "resting army should heal. But only the ones that
+rests, the pet or the ones we call to kill npcs should not still heal", "You will remove the easy difficulty".
+
+- **A rival's army rests at the camp too.** The camp only knew the player's side; it now keeps a `Visit` for each shaman. A rival goes in with its strongest creature, the others go round the fence to the fire on foot, are healed there and
+  join it again outside. A rival at war with the player still comes in with its whole army when it goes after them there.
+- **In the village the camp hut heals the shaman only**: not the creature that walks in with him, nor an army called in to attack. Around the camp's fire everybody is healed: who waits there, and all when the shaman sits there with them. That
+  last part is the AI's addition, so that the strongest creature, which never waits, can be healed somewhere in zone 1.
+- **Normal, Hard and Abomination are left.** A save begun on Easy goes on as Normal. The plan's Story mode is dropped with it.
+
+Checked: `RivalCampTest` (new) and a new rule in `CampTest`, both failing before; the rule on camp huts is now tried at a hut without a village.
+**Not tested:** played by hand.
 
 ## M258 — v6.8.8: slanted paths wave like the horizontal ones
 
