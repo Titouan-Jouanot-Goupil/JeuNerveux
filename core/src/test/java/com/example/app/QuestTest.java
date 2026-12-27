@@ -72,12 +72,22 @@ final class QuestTest {
     }
 
     private void accept(String quest) {
+        if (Quests.from(quest) == null) {
+            w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e9;
+            isTrue(quest + " is found on the road", Talking.walkUntilFound(app, quest, 1) > 0);
+            return;
+        }
         isTrue(quest + " can be accepted", ask(Quests.from(quest), "accept:" + quest));
         same(quest + " goes on", quest.equals("friends") || quest.equals("trials") ? quests.stage(quest) : Stage.OPEN, quests.stage(quest));
         same("followed", quest, quests.followed());
     }
 
     private void handIn(String quest) {
+        if (Quests.from(quest) == null) {
+            same(quest + " is over by itself", Stage.DONE, quests.stage(quest));
+            isTrue("the Elder hears something of it", ask(Person.ELDER, "+told_tracks"));
+            return;
+        }
         same(quest + " is ready", Stage.READY, quests.stage(quest));
         isTrue(quest + " can be handed in", ask(Quests.from(quest), "finish:" + quest));
         same(quest + " is done", Stage.DONE, quests.stage(quest));
@@ -214,20 +224,20 @@ final class QuestTest {
 
     @Check("a quest that could be had waits until the one of the same person that goes on is over")
     void nextOneWaits() {
-        accept("friends");
-        lead(MOLE, 3);
-        handIn("friends");
-        accept("riddle");
-        save.bossDefeated[0] = true;
-        same("the other one waits", Stage.HIDDEN, quests.stage("tracks"));
-        beat(culprit());
-        handIn("riddle");
-        same("now it can be had", Stage.NEW, quests.stage("tracks"));
+        accept("trials");
+        same("another person's can be had", Stage.NEW, quests.stage("friends"));
+        doIt("trials");
+        same("the other one waits", Stage.HIDDEN, quests.stage("hive"));
+        handIn("trials");
+        same("now it can be had", Stage.NEW, quests.stage("hive"));
     }
 
     /** What that quest's giver says while it goes on: a text of its own that ends in "_left". */
     private void onlyThat(String quest) {
         Person giver = Quests.from(quest);
+        if (giver == null) {
+            return;
+        }
         isTrue(quest + ": what is left of it, " + mode.talkTo(giver), mode.talkTo(giver).toString().contains("_left "));
         isTrue("no other one of theirs is to be had", all().stream().noneMatch(q -> Quests.from(q) == giver && quests.stage(q) == Stage.NEW));
         for (String other : all()) {

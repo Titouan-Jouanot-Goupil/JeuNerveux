@@ -804,6 +804,11 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         return null;
     }
 
+    /** The tile {col, row} that far along the road of zone z (0 where it comes in, 1 where it goes out), or null without one. */
+    int[] roadTile(int z, double progress) {
+        return road == null ? null : road.point(z, progress);
+    }
+
     /** How far a tile is from the road of zone z (tiles), infinitely when the island has none. */
     double tilesFromRoad(int z, int col, int row) {
         if (road == null) {

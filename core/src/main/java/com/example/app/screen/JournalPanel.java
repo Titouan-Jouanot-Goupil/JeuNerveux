@@ -7,6 +7,7 @@ import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.AdventureMode;
+import com.example.app.game.Person;
 import com.example.app.game.Quests;
 import com.example.app.game.Shown;
 import com.example.app.game.World;
@@ -85,8 +86,10 @@ final class JournalPanel {
     private static void details(App app, Gfx g, World w, Quests quests, String q, int x, int y, int width, int bottom) {
         Quests.Stage stage = quests.stage(q);
         Ui.text(g, Quests.name(q), x, y, TextStyle.STORY, Ui.WHITE);
-        String of = Quests.from(q).displayName();
-        Ui.text(g, stage == Quests.Stage.DONE ? of + ", done" : stage == Quests.Stage.LOST ? of + ", lost" : of, x, y + 20, TextStyle.SMALL_BOLD, Quests.from(q).color);
+        Person giver = Quests.from(q);
+        String of = giver == null ? "Found on the way" : giver.displayName();
+        Ui.text(g, stage == Quests.Stage.DONE ? of + ", done" : stage == Quests.Stage.LOST ? of + ", lost" : of, x, y + 20, TextStyle.SMALL_BOLD,
+                giver == null ? Ui.MUTED : giver.color);
         List<String> found = Shown.is("show.journal_notes", w) ? quests.notes(q) : List.of();
         int line = y + 48;
         if (notes && !found.isEmpty()) {

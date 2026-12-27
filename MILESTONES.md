@@ -141,6 +141,18 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M260 | v6.9.1 | The class is chosen with Brannoc, a ! on the maps for a new quest, sharper faces in the talks | Done |
 | M261 | v6.9.2 | A colour for each kind of reward: normal, rare, epic, legendary, potions, powers | Done |
 | M262 | v6.9.3 | Lone wolves, and a beaten boss's zone unfolds on the map | Done |
+| M263 | v6.9.4 | The stranger's prints lie beside the road, found by exploring | Done |
+
+## M263 — v6.9.4: the stranger's boot prints lie beside the road, and nobody sends you there
+
+From the user's list: "For the stranger quest, make sure the feet traces becomes next to the road that way we can't miss them when explorijng the world (we are often on the road), the stranger quest is no longer given by the elder, we bump into this quest naturally by exploring the game".
+
+- **Trail:** the prints now begin in the first third of the second zone's road, go beside it for 14 tiles, then leave it for a fire 45 to 65 tiles of walking away, at least 18 tiles from the road. Before, they started at the gate and Old Maren had to send you.
+- **The quest begins by itself** six tiles from the prints, with a banner, and is over when you have met whoever made them. The journal says "Found on the way". In the story's file, `from = found` does that for any quest: later ones can be found the same way.
+- **Old Maren** does not know of the prints. Once you have met the stranger she smells the smoke in your coat, or you bring it up yourself while a quest of hers goes on: warn her, confess, or lie, as before. On Abomination she sees that you were attacked.
+- A game where the quest was already accepted goes on; its prints are at the new place.
+
+Checked: `StrangerTest` (six saves: walking the road of the second zone always finds the quest, and talking to the Elder never does), `QuestTest`, each played six times; pictures of the real game at three places of the trail. **Not tested:** on a phone.
 
 ## M262 — v6.9.3: mini bosses and bosses are lone wolves, and a beaten boss's zone unfolds on the map
 

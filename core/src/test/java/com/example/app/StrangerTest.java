@@ -32,17 +32,16 @@ final class StrangerTest {
         begin(3, Difficulty.NORMAL);
     }
 
-    /** A new game where the tracks can be followed, its rivals far from them. */
+    /** A new game where the tracks were found, its rivals far from them. */
     private void begin(int rivals, Difficulty difficulty) {
         save = SaveData.create(3);
         save.bots.setProperty("bots.count", String.valueOf(rivals));
         difficulty.choose(save.bots);
         save.bossDefeated[0] = true;
         play();
-        rivalsAway();
         lead();
-        isTrue("friends", ask(Person.ELDER, "accept:friends") && ask(Person.ELDER, "finish:friends"));
-        isTrue("tracks", ask(Person.ELDER, "accept:tracks"));
+        rivalsAway();
+        isTrue("found", Talking.walkUntilFound(app, "tracks", 1) > 0);
     }
 
     private void play() {
@@ -98,7 +97,7 @@ final class StrangerTest {
         follow();
         isTrue("it is there", mode.village().of(Person.STRANGER) != null);
         isTrue("it speaks", ask(Person.STRANGER, "accept:offer"));
-        same("met", Stage.READY, mode.quests().stage("tracks"));
+        same("met", Stage.DONE, mode.quests().stage("tracks"));
         same("an offer", Stage.OPEN, mode.quests().stage("offer"));
     }
 
@@ -113,11 +112,27 @@ final class StrangerTest {
 
     // ------------------------------------------------------------------ THE TRACKS
 
-    @Check("the prints lead from the second zone's entrance, over ground one can walk, to a fire away from the road and the altars, the same all along a save")
+    @Check("nobody gives the quest: whoever walks along the second zone's road comes upon the prints, in every save, and it begins; not from another zone, nor by talking")
+    void foundOnTheWay() {
+        for (int i = 0; i < 10; i++) {
+            save = SaveData.create(3);
+            save.created += 1000L * i;
+            save.bots.setProperty("bots.count", "0");
+            play();
+            app.steps(5);
+            same("there to be found", Stage.NEW, mode.quests().stage("tracks"));
+            isTrue("the Elder knows nothing of it", Talking.leadTo(mode, Person.ELDER, "accept:tracks") == null);
+            double tiles = Talking.walkUntilFound(app, "tracks", 1);
+            isTrue("found after " + tiles + " tiles on the road", tiles > 0);
+            same("followed", "tracks", mode.quests().followed());
+            isTrue("nobody in sight yet", !atFire());
+        }
+    }
+
+    @Check("the prints go beside the second zone's road for a while, then over ground one can walk to a fire away from the road and the altars, the same all along a save")
     void tracks() {
-        int[] entrance = mode.entrance(1);
         double[] first = mode.quests().places().get(0);
-        isTrue("from the entrance", Math.hypot(first[0] / w.ts - entrance[0], first[1] / w.ts - entrance[1]) < 3);
+        isTrue("within sight of the road", Math.hypot(first[0] - w.player.x, first[1] - w.player.y) < 9 * w.ts);
         double walked = 0;
         double[] at = first;
         for (int i = 0; i < 300 && !atFire(); i++) {
@@ -131,7 +146,8 @@ final class StrangerTest {
             at = to;
         }
         Village.Villager v = mode.village().of(Person.STRANGER);
-        isTrue("somebody at the end, after a walk", v != null && walked > 40);
+        isTrue("somebody at the end", v != null);
+        isTrue("after a walk of " + walked + " tiles", walked > 15);       // it is seen from 18 tiles
         for (int[] altar : mode.info().eliteSpotsOf(1)) {
             isTrue("away from the altars", Math.hypot(v.x() / w.ts - altar[0], v.y() / w.ts - altar[1]) > 12);
         }
@@ -196,9 +212,9 @@ final class StrangerTest {
         same("once", before[0] + 1, w.bots.get(0).level);
         price = save.equipment.nextLevelPrice(STAFF);
         isTrue("a quarter more", pays((int) Math.ceil(price * 1.25)));
-        isTrue("nothing for a warning", Talking.leadTo(mode, Person.ELDER, "+warned_village") == null);
         app.steps(900);
         isTrue("the Elder knows", ask(Person.ELDER, "+told_knows"));
+        isTrue("nothing for a warning", Talking.leadTo(mode, Person.ELDER, "+warned_village") == null);
         isTrue("the quest is not done twice", !app.texts().contains("Quest done"));
     }
 

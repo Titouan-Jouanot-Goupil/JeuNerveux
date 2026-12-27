@@ -8,8 +8,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * The one whose boots walked by the village at night: a member of the cult, by a fire of the second zone, with an offer whose price comes
- * later. It is one of the save's rivals, and only a visitor in a game without any. On Abomination there is no offer: it attacks.
+ * The one whose boot prints leave the second zone's road: a member of the cult, by a fire, with an offer whose price comes later. It is one of the save's rivals, and only a visitor in a game without any. On Abomination there is no offer: it attacks.
  */
 public final class Stranger {
 
@@ -25,7 +24,7 @@ public final class Stranger {
     private final World w;
     private final Quests quests;
     private final SaveData save = SaveData.get();
-    /** Looked for once somebody follows it. */
+    /** Looked for once somebody can come upon it. */
     private Trail trail;
 
     Stranger(AdventureMode mode, Quests quests) {
@@ -83,14 +82,23 @@ public final class Stranger {
 
     // ------------------------------------------------------------------ WHERE
 
-    /** Its prints are looked for, or its offer waits for an answer. */
-    private boolean isAwaited() {
-        return quests.stage(TRACKS) == Quests.Stage.OPEN || quests.stage(OFFER) == Quests.Stage.OPEN;
+    /** Nobody noticed its prints yet. */
+    private boolean isUnnoticed() {
+        return quests.stage(TRACKS) == Quests.Stage.NEW;
     }
 
-    /** The prints, while they lead to somebody; null else. */
+    /** It has not been met, or its offer waits for an answer. */
+    private boolean isAwaited() {
+        return isUnnoticed() || quests.stage(TRACKS) == Quests.Stage.OPEN || quests.stage(OFFER) == Quests.Stage.OPEN;
+    }
+
+    private boolean isShamanInItsZone() {
+        return w.player != null && w.host.tileM.zoneAt((int) (w.player.x / w.ts), (int) (w.player.y / w.ts)) == Trail.ZONE;
+    }
+
+    /** The prints, while they lead to somebody; null else, and as long as nobody can come upon them. */
     Trail trail() {
-        if (!isAwaited()) {
+        if (!isAwaited() || isUnnoticed() && !isShamanInItsZone()) {
             return null;
         }
         if (trail == null) {
@@ -106,6 +114,10 @@ public final class Stranger {
         if (to == null || w.player == null || w.player.dead) {
             mode.village().people.remove(here);
             return;
+        }
+        if (isUnnoticed() && to.isNoticedBy(w.player)) {
+            quests.accept(TRACKS);
+            mode.banner(Quests.name(TRACKS), Story.text("quest.tracks.found"), 4);
         }
         to.update(w.player);
         double tiles = w.player.distanceTo(to.end().x(), to.end().y()) / w.ts;

@@ -56,7 +56,7 @@ public final class Quests {
         return text(quest, "name");
     }
 
-    /** Who gives it, and hears that it is done. */
+    /** Who gives it, and hears that it is done; null: nobody, the shaman comes upon it, and it is over once its goal is reached. */
     public static Person from(String quest) {
         return Person.of(text(quest, "from"));
     }
@@ -71,7 +71,7 @@ public final class Quests {
                 }
             }
             String goal = text(q, "goal"), where = text(q, "where"), after = text(q, "after");
-            check(wrong, q + ".from", from(q) != null);
+            check(wrong, q + ".from", from(q) != null || text(q, "from").equals("found"));
             check(wrong, q + ".goal", goal.matches("army:\\d+|words:[a-z_0-9,]+|answer:") || goal.startsWith("with:") && AnimalType.byId(goal.substring(5)) != null);
             check(wrong, q + ".where", where.isEmpty() || where.matches("altars|pet|tracks|camp") || Person.of(where) != null
                     || where.startsWith("guard:") && AnimalType.byId(where.substring(6)) != null);
@@ -91,7 +91,8 @@ public final class Quests {
     public Stage stage(String quest) {
         QuestLog.State s = log.state(quest);
         if (s == null) {
-            return quest.equals(nextOf(from(quest))) ? Stage.NEW : Stage.HIDDEN;
+            boolean toBeHad = from(quest) == null ? isTime(quest) : quest.equals(nextOf(from(quest)));
+            return toBeHad ? Stage.NEW : Stage.HIDDEN;
         }
         if (s != QuestLog.State.OPEN) {
             return s == QuestLog.State.DONE ? Stage.DONE : Stage.LOST;
@@ -104,7 +105,12 @@ public final class Quests {
     private String nextOf(Person giver) {
         List<String> theirs = all().stream().filter(q -> from(q) == giver && log.state(q) != QuestLog.State.DONE && log.state(q) != QuestLog.State.LOST).toList();
         boolean busy = theirs.stream().anyMatch(q -> log.state(q) == QuestLog.State.OPEN);
-        return busy ? null : theirs.stream().filter(q -> teller.hold(conditions(text(q, "after")))).findFirst().orElse(null);
+        return busy ? null : theirs.stream().filter(this::isTime).findFirst().orElse(null);
+    }
+
+    /** What must come before it is there. */
+    private boolean isTime(String quest) {
+        return teller.hold(conditions(text(quest, "after")));
     }
 
     private static List<String> conditions(String after) {
@@ -241,7 +247,9 @@ public final class Quests {
         stranger.update();
         for (String q : log.accepted()) {
             boolean ready = stage(q) == Stage.READY;
-            if (ready && !toldReady.contains(q)) {
+            if (ready && from(q) == null) {
+                finish(q);
+            } else if (ready && !toldReady.contains(q)) {
                 toldReady.add(q);
                 mode.bannerAfter(name(q), Marked.plain(now(q)), 4);
                 w.effects.ring(w.player.x, w.player.y, 6, w.ts * 2, Palette.GOLD, 0.6);

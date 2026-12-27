@@ -6,24 +6,28 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Boot prints from the second zone's entrance to a fire off its road: a way that can be walked, found in the land itself, so that it stands
- * on any island. The same all along a save, another in another one.
+ * Boot prints beside the second zone's road, which leave it for a fire away from it: who walks along the road cannot miss them. A way that can
+ * be walked, found in the land itself, so that it stands on any island. The same all along a save, another in another one.
  */
 final class Trail {
 
     static final int ZONE = 1;
-    /** Tiles walked from the entrance to the fire, at least and at most. */
-    private static final int NEAR = 80, FAR = 105;
-    /** The fire burns this far from the road and from every altar (tiles), so that nobody finds it by chance. */
-    private static final double OFF_ROAD = 12, OFF_ALTARS = 16;
-    /** Prints are this many tiles of the way apart, and are seen from this near (tiles). */
+    /** They begin this far along the zone's road (a share of it), or up to that much farther. */
+    private static final double FIRST = 0.1, SPREAD = 0.2;
+    /** They go beside the road, this far from its middle (tiles), for that many tiles; then they leave it. */
+    private static final double BESIDE = 2.5, STILL_BESIDE = 5, ALONG = 14;
+    /** Tiles walked from the road to the fire, at least and at most. */
+    private static final int NEAR = 45, FAR = 65;
+    /** The fire burns this far from the road, from where they leave it and from every altar (tiles): only the prints lead to it. */
+    private static final double OFF_ROAD = 18, AWAY = 28, OFF_ALTARS = 16;
+    /** Prints are this many tiles of the way apart, are seen from this near, and noticed from that near (tiles). */
     private static final int APART = 1;
-    private static final double SEEN_TILES = 8;
+    private static final double SEEN_TILES = 8, NOTICED_TILES = 6;
     private static final int[] DC = {1, -1, 0, 0, 1, 1, -1, -1}, DR = {0, 0, 1, -1, 1, -1, 1, -1};
 
     /** One print: where (pixels) and which way it goes. */
@@ -39,35 +43,70 @@ final class Trail {
     Trail(AdventureMode mode) {
         this.mode = mode;
         ts = mode.w.ts;
-        int[] from = mode.entrance(ZONE);
+        long chosen = SaveData.get().created / 1000;
+        int[] road = mode.roadTile(ZONE, FIRST + SPREAD * (chosen % 10) / 10);
+        int[] from = road == null ? null : beside(road);
         if (from != null) {
-            lay(wayFrom(from));
+            Map<Long, long[]> besideRoad = walk(key(from[0], from[1]), 4 * (int) ALONG, this::isBeside);
+            long leaves = besideRoad.keySet().stream().filter(at -> isFarther(at, from)).findFirst().orElse(key(from[0], from[1]));
+            Map<Long, long[]> away = walk(leaves, FAR, this::open);
+            List<Long> fires = away.keySet().stream().filter(at -> away.get(at)[1] >= NEAR && Math.hypot(col(at) - col(leaves), row(at) - row(leaves)) >= AWAY && isHidden(col(at), row(at))).toList();
+            if (!fires.isEmpty()) {
+                List<int[]> way = back(besideRoad, leaves);
+                way.addAll(back(away, fires.get((int) Math.floorMod(chosen, (long) fires.size()))));
+                lay(way);
+            }
         }
     }
 
-    /** The tiles {col, row} walked from there to where the fire burns, or none. */
-    private List<int[]> wayFrom(int[] from) {
-        Map<Long, long[]> cameFrom = new HashMap<>();
-        List<Long> fires = new ArrayList<>();
-        Deque<Long> next = new ArrayDeque<>(List.of(key(from[0], from[1])));
-        cameFrom.put(next.peek(), new long[]{-1, 0});
+    /** The nearest tile beside that one of the road, or null. */
+    private int[] beside(int[] road) {
+        int[] best = null;
+        for (int row = road[1] - 6; row <= road[1] + 6; row++) {
+            for (int col = road[0] - 6; col <= road[0] + 6; col++) {
+                double d = Math.hypot(col - road[0], row - road[1]);
+                if (isBeside(col, row) && (best == null || d < Math.hypot(best[0] - road[0], best[1] - road[1]))) {
+                    best = new int[]{col, row};
+                }
+            }
+        }
+        return best;
+    }
+
+    private boolean isBeside(int col, int row) {
+        double tiles = open(col, row) ? mode.tilesFromRoad(ZONE, col, row) : 0;
+        return tiles >= BESIDE && tiles <= STILL_BESIDE;
+    }
+
+    /** That tile is far enough along the road from there, on the way to the next zone. */
+    private boolean isFarther(long at, int[] from) {
+        return Math.hypot(col(at) - from[0], row(at) - from[1]) >= ALONG && mode.roadProgress(ZONE, col(at), row(at)) > mode.roadProgress(ZONE, from[0], from[1]);
+    }
+
+    /** Ground the way may take. */
+    private interface Ground {
+        boolean takes(int col, int row);
+    }
+
+    /** Every tile walked to from there over such ground, the nearest first, with the tile before it and the steps to it. */
+    private Map<Long, long[]> walk(long from, int most, Ground ground) {
+        Map<Long, long[]> cameFrom = new LinkedHashMap<>();
+        Deque<Long> next = new ArrayDeque<>(List.of(from));
+        cameFrom.put(from, new long[]{-1, 0});
         while (!next.isEmpty()) {
             long at = next.poll();
             int col = col(at), row = row(at);
             long steps = cameFrom.get(at)[1];
-            if (steps >= NEAR && isHidden(col, row)) {
-                fires.add(at);
-            }
-            for (int k = 0; steps < FAR && k < 8; k++) {
+            for (int k = 0; steps < most && k < 8; k++) {
                 int dc = DC[k], dr = DR[k];
                 long to = key(col + dc, row + dr);
-                if (!cameFrom.containsKey(to) && open(col + dc, row + dr) && (dc == 0 || dr == 0 || open(col + dc, row) && open(col, row + dr))) {
+                if (!cameFrom.containsKey(to) && ground.takes(col + dc, row + dr) && (dc == 0 || dr == 0 || open(col + dc, row) && open(col, row + dr))) {
                     cameFrom.put(to, new long[]{at, steps + 1});
                     next.add(to);
                 }
             }
         }
-        return fires.isEmpty() ? List.of() : back(cameFrom, fires.get((int) Math.floorMod(SaveData.get().created / 1000, (long) fires.size())));
+        return cameFrom;
     }
 
     private static List<int[]> back(Map<Long, long[]> cameFrom, long fire) {
@@ -132,6 +171,11 @@ final class Trail {
         return prints.isEmpty() ? null : prints.get(prints.size() - 1);
     }
 
+    /** The shaman is near enough to notice them. */
+    boolean isNoticedBy(Unit shaman) {
+        return prints.stream().anyMatch(p -> shaman.distanceTo(p.x, p.y) < NOTICED_TILES * ts);
+    }
+
     /** The shaman walks along it. */
     void update(Unit shaman) {
         for (int i = prints.size() - 1; i > followed; i--) {
@@ -142,7 +186,7 @@ final class Trail {
         }
     }
 
-    /** As far as it was followed; the entrance at first. */
+    /** As far as it was followed. */
     Print last() {
         return prints.isEmpty() ? null : prints.get(followed);
     }

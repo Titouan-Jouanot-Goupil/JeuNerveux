@@ -2,12 +2,43 @@ package com.example.app;
 
 import com.example.app.game.AdventureMode;
 import com.example.app.game.Person;
+import com.example.app.game.Quests;
 import com.example.app.game.Talk;
+import com.example.app.game.World;
 
-/** Talks led for the tests by what an answer does, whatever the texts say. */
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+
+/** Talks led for the tests by what an answer does, whatever the texts say, and walks along the road. */
 final class Talking {
 
     private Talking() {
+    }
+
+    /** The shaman walks along the road of that zone from where it comes in, until that quest is found; the tiles walked, or -1 at its end. */
+    static double walkUntilFound(HeadlessApp app, String quest, int zone) {
+        World w = app.world();
+        AdventureMode mode = (AdventureMode) w.mode;
+        double tiles = 0;
+        try {
+            for (String line : Files.readAllLines(mode.info().dir.resolve("road.txt"))) {
+                String[] at = line.split(",");
+                int col = Integer.parseInt(at[0].trim()), row = Integer.parseInt(at[1].trim());
+                if (w.host.tileM.zoneAt(col, row) == zone) {
+                    double x = (col + 0.5) * w.ts, y = (row + 0.5) * w.ts;
+                    tiles += tiles == 0 ? 1 : w.player.distanceTo(x, y) / w.ts;
+                    w.player.setPosition(x, y);
+                    app.steps(1);
+                    if (mode.quests().stage(quest) == Quests.Stage.OPEN) {
+                        return tiles;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return -1;
     }
 
     /** A talk with that one, led to where an answer does that; null when there is no way to it. */
