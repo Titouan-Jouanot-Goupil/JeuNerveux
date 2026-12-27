@@ -51,6 +51,10 @@ public abstract class GameMode {
     void onVillagerDeath(Unit victim) {
     }
 
+    /** A potion lies on the ground for the player. */
+    void onPotion() {
+    }
+
     public void onPlayerDeath() {
     }
 

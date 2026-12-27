@@ -1,7 +1,7 @@
 # The game's words
 
 How things are called in The Dark Cult's Hope: on screen, in the documents and between us. One thing, one word. The game shows this list too
-("The game's words" on the title screen, "Words" in the pause menu): it reads this very file, all but the last column, which is for whoever
+(the guide, on the title screen and in the pause menu): it reads this very file, all but the last column, which is for whoever
 reads the code.
 
 ## Shamans
@@ -36,7 +36,7 @@ reads the code.
 | Ember Dragon | The boss of the last zone. Beating it before the rivals do is the goal of the adventure. | `ember_dragon` |
 | Ashborn Phoenix | A legend that flies from islet to islet. A secret to find, not the goal. | `Phoenix` |
 
-## Army, heroes
+## Army
 
 | Word | What it is | In the code |
 |---|---|---|

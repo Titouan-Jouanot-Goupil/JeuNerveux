@@ -1705,6 +1705,7 @@ public class World {
         Unit at = whereItFell(v, player);
         for (int i = 0; i < drops; i++) {
             pickups.add(new Pickup(at.x + (i - drops / 2) * ts * 0.6, at.y));
+            mode.onPotion();
         }
     }
 

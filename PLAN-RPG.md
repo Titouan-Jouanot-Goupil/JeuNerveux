@@ -783,7 +783,7 @@ All 62 were read. 60 are closed; two are open.
 | #54, #51 | Rivals that seem lost spoil the race: a member of the cult always shows what it is after |
 | #53, #60, #63 | Alliances were reworked three times: they serve the cult and the players later, nothing is thrown away |
 | #52 | Difficulties: three since 6.9.0, Easy is gone [user, 2026-12-27] |
-| #43, #47 to #49 | Few numbers on the screen: quests and builds are told in words, numbers stay behind F10 |
+| #43, #47 to #49 | Quests and builds are told in words; since 2026-12-27 health, damage and heals show in numbers (the user's settings) |
 | #2 | Making things from materials: step 3, with the Smith |
 
 ## To settle

@@ -1,9 +1,9 @@
 package com.example.app;
 
 import com.example.app.Checks.Check;
-import com.example.app.core.DevMode;
 import com.example.app.core.Keys;
 import com.example.app.core.Text;
+import com.example.app.core.UiFile;
 import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
@@ -22,6 +22,7 @@ import com.example.app.game.bots.BotShaman;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.example.app.Checks.isTrue;
@@ -247,8 +248,8 @@ final class FightRulesTest {
         same("one death", 1.0, w.stats.kills);
     }
 
-    @Check("no damage, heal or health number on screen in play, only with the debug overlays")
-    void noNumbers() {
+    @Check("health, damage and heals show in numbers in play, and not where their rules say never")
+    void numbers() {
         Unit wolf = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 2 * w.ts, w.player.y);
         wolf.baseMaxHp = wolf.maxHp = wolf.hp = 1e18;      // the bear beside it hits hard
         w.heroes.kills[AnimalType.BEAR.ordinal()] = 100;
@@ -256,10 +257,10 @@ final class FightRulesTest {
         app.steps(1);
         Unit hero = w.heroes.unitOf(AnimalType.BEAR);
         hero.baseMaxHp = hero.maxHp = hero.hp = 3e18;
-        DevMode.unlock();
         try {
-            for (boolean overlays : new boolean[]{false, true}) {
-                DevMode.overlays = overlays;
+            for (boolean shown : new boolean[]{true, false}) {
+                UiFile.apply(shown ? Map.of() : Map.of("show.damage_numbers", "never", "show.heal_numbers", "never", "show.health_numbers", "never"));
+                w.effects.clear();
                 w.damage(wolf, 1234, w.player);
                 w.damage(w.player, 2345, wolf);
                 w.pickups.add(new Pickup(w.player.x, w.player.y));
@@ -270,24 +271,24 @@ final class FightRulesTest {
                 String text = drawn.calls.stream().filter(c -> c.startsWith("drawString")).collect(Collectors.joining("\n"));
                 for (String number : new String[]{Text.num(1234), "-" + Text.num(2345), "+" + Text.num(w.player.maxHp * Pickup.SELF_HEAL),
                         Text.num(w.player.maxHp), Text.num(hero.maxHp)}) {
-                    same(number + (overlays ? " with" : " without") + " the overlays", overlays, text.contains(number));
+                    same(number + (shown ? " as the game is" : " with rules that say never"), shown, text.contains(number));
                 }
             }
         } finally {
-            DevMode.overlays = false;
+            UiFile.apply(Map.of());
         }
     }
 
-    @Check("a healer heals the wounded of its army, and how much shows only with the debug overlays")
+    @Check("a healer heals the wounded of its army, and how much shows, but where its rule says never")
     void healer() {
         app.villageAway();
         AnimalType type = Arrays.stream(AnimalType.values()).filter(t -> t.behavior.equals("healer")).findFirst().orElseThrow();
         minion(type);
         Unit bear = minion(AnimalType.BEAR);
-        DevMode.unlock();
         try {
-            for (boolean overlays : new boolean[]{false, true}) {
-                DevMode.overlays = overlays;
+            for (boolean shown : new boolean[]{true, false}) {
+                UiFile.apply(shown ? Map.of() : Map.of("show.heal_numbers", "never"));
+                app.steps(180);       // what was said before is gone
                 bear.hp = bear.maxHp * 0.3;
                 boolean said = false;
                 for (int i = 0; i < 40; i++) {
@@ -297,10 +298,10 @@ final class FightRulesTest {
                     said |= drawn.calls.stream().anyMatch(c -> c.matches("drawString \\+[0-9].*"));
                 }
                 isTrue("healed", bear.hp > bear.maxHp * 0.3);
-                same("said" + (overlays ? " with" : " without") + " the overlays", overlays, said);
+                same(shown ? "said" : "not said", shown, said);
             }
         } finally {
-            DevMode.overlays = false;
+            UiFile.apply(Map.of());
         }
     }
 

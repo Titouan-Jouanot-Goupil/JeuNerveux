@@ -4,17 +4,21 @@ import com.example.app.core.Gfx;
 import com.example.app.core.Rgb;
 import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
+import com.example.app.game.Uses;
 import com.example.app.game.Words;
 
 import java.util.List;
 
-/** How the game calls things, a page a subject. Opened from the title screen and the pause menu. */
+/** The guide: what one drinks, uses up or calls out, then how the game calls things, a page a subject. Opened from the title screen and the pause menu. */
 final class WordsPanel {
 
-    private static final int WIDTH = 740, HEIGHT = 552, WORD_W = 170, TAB_H = 26, GAP = 4, LINE_H = 14;
+    private static final int WIDTH = 740, HEIGHT = 552, WORD_W = 170, USE_X = 44, TAB_H = 26, GAP = 4, LINE_H = 14;
     private static final Rgb ROW = Rgb.of(36, 42, 58, 120);
 
-    /** The page shown, kept from one opening to the next. */
+    private static final String TITLE = "Guide";
+    private static final List<String> USES = List.of("Potions", "Powers");
+
+    /** The page shown, kept from one opening to the next: the potions, the powers, then those of the words. */
     private static int page;
 
     private WordsPanel() {
@@ -23,22 +27,45 @@ final class WordsPanel {
     static void draw(App app, Gfx g, Runnable close) {
         int px = (app.screenWidth - WIDTH) / 2, py = (app.screenHeight - HEIGHT) / 2, w = WIDTH - 28;
         Ui.panel(g, px, py, WIDTH, HEIGHT, Ui.PANEL);
-        Ui.text(g, "The game's words", px + 20, py + 36, TextStyle.H1, Ui.GOLD);
+        Ui.text(g, TITLE, px + 20, py + 36, TextStyle.H1, Ui.GOLD);
         List<Words.Page> pages = Words.pages();
-        if (pages.isEmpty()) {
-            Ui.text(g, "The list cannot be read.", px + 20, py + 80, TextStyle.BODY, Ui.TEXT);
-        } else {
-            tabs(app, g, pages, px + 14, py + 50, w);
-            entries(g, pages.get(page).entries(), px + 14, py + 50 + TAB_H + 10, w);
+        tabs(app, g, pages, px + 14, py + 50, w);
+        int top = py + 50 + TAB_H + 10;
+        switch (page) {
+            case 0 -> uses(g, Uses.carried(app.keyH), px + 14, top, w);
+            case 1 -> uses(g, Uses.powers(app.keyH), px + 14, top, w);
+            default -> entries(g, pages.get(page - USES.size()).entries(), px + 14, top, w);
         }
         Ui.button(g, app.keyH, px + WIDTH - 120, py + 8, 106, 34, "Close", true, close);
     }
 
     private static void tabs(App app, Gfx g, List<Words.Page> pages, int x, int y, int w) {
-        int tabW = (w - (pages.size() - 1) * GAP) / pages.size();
-        for (int i = 0; i < pages.size(); i++) {
+        int n = USES.size() + pages.size(), tabW = (w - (n - 1) * GAP) / n;
+        for (int i = 0; i < n; i++) {
             int to = i;
-            Ui.button(g, app.keyH, x + i * (tabW + GAP), y, tabW, TAB_H, pages.get(i).title(), i != page, () -> page = to);
+            String title = i < USES.size() ? USES.get(i) : pages.get(i - USES.size()).title();
+            Ui.button(g, app.keyH, x + i * (tabW + GAP), y, tabW, TAB_H, title, i != page, () -> page = to);
+        }
+    }
+
+    private static void uses(Gfx g, List<Uses.Use> all, int x, int y, int w) {
+        for (Uses.Use u : all) {
+            List<String> how = Ui.wrap(g, u.how(), TextStyle.SMALL, w - WORD_W - 14), does = Ui.wrap(g, u.does(), TextStyle.SMALL, w - USE_X - 14);
+            int h = (how.size() + does.size()) * LINE_H + 11;
+            g.setColor(ROW);
+            g.fillRoundRect(x, y, w, h, 8, 8);
+            u.picture().draw(g, x + 22, y + h / 2, u.color());
+            Ui.text(g, u.name(), x + USE_X, y + 16, TextStyle.SMALL_BOLD, u.color());
+            lines(g, how, x + WORD_W, y + 16, Ui.MUTED);
+            lines(g, does, x + USE_X, y + 16 + how.size() * LINE_H, Ui.TEXT);
+            y += h + 6;
+        }
+    }
+
+    private static void lines(Gfx g, List<String> lines, int x, int y, Rgb color) {
+        for (String line : lines) {
+            Ui.text(g, line, x, y, TextStyle.SMALL, color);
+            y += LINE_H;
         }
     }
 
@@ -49,9 +76,7 @@ final class WordsPanel {
             g.setColor(ROW);
             g.fillRoundRect(x, y, w, h, 8, 8);
             Ui.text(g, Ui.fit(g, e.word(), TextStyle.SMALL_BOLD, WORD_W - 14), x + 10, y + 16, TextStyle.SMALL_BOLD, Ui.GOLD);
-            for (int i = 0; i < lines.size(); i++) {
-                Ui.text(g, lines.get(i), x + WORD_W, y + 16 + i * LINE_H, TextStyle.SMALL, Ui.TEXT);
-            }
+            lines(g, lines, x + WORD_W, y + 16, Ui.TEXT);
             y += h + 3;
         }
     }

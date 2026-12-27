@@ -18,7 +18,7 @@ import com.example.app.utils.GameVersion;
 
 public class TitleScreen implements Screen {
 
-    private static final String WORDS = "The game's words";
+    private static final String WORDS = "Guide";
 
     private final App app;
     private final World world;

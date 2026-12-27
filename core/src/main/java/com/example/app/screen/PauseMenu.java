@@ -12,7 +12,7 @@ import com.example.app.game.Shown;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 
-/** The pause menu of a run: resume, save and quit, controls, graphics, achievements, end the run, rivals, the game's words. */
+/** The pause menu of a run: resume, save and quit, controls, graphics, achievements, end the run, rivals, the guide. */
 final class PauseMenu {
 
     private static final int BUTTON_H = 44, STEP = 56, WIDTH = 300, GAP = 6;
@@ -122,7 +122,7 @@ final class PauseMenu {
             button(g, x, y, left, "Rival shamans" + app.keyH.after(Action.LEADERBOARD), true, run::showLeaderboard);
         }
         if (right > 0) {
-            button(g, x + WIDTH - right, y, right, rivals ? "Words" : "The game's words", true, run::showWords);
+            button(g, x + WIDTH - right, y, right, "Guide", true, run::showWords);
         }
     }
 

@@ -20,6 +20,11 @@ public final class PickupRenderer {
         int sy = (int) self.y - camY - (int) (Math.abs(Math.sin(time * 3)) * 4);
         g2.setColor(0, 0, 0, 60);
         g2.fillOval(sx - 7, (int) self.y - camY - 2, 14, 5);
+        flask(g2, sx, sy);
+    }
+
+    /** The flask alone, standing there. */
+    static void flask(Gfx g2, int sx, int sy) {
         g2.setColor(POTION);
         g2.fillOval(sx - 7, sy - 14, 14, 14);
         g2.setColor(GLASS);

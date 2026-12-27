@@ -379,6 +379,9 @@ public class PlayScreen implements Screen {
                 Hud.draw(g, world);
             }
             ModeHud.drawHud(world.mode, g);
+            if (world.mode.showHud()) {
+                Hud.drawCard(g, world);
+            }
             g.setClip(clip);
         }
         double speed = DebugFlags.gameSpeed;

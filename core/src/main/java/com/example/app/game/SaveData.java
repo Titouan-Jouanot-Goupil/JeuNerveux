@@ -84,6 +84,8 @@ public final class SaveData {
     public int gearRefund;
     /** Seconds of Adventure play on the season calendar (across runs). */
     public double calendar;
+    /** The player was told what a potion is, at the first one. */
+    public boolean toldOfPotions;
     /** Roosts seen (bit = flock) during the season {@link #roostSeason} (absolute season number). */
     public int roostSeen;
     public long roostSeason = -1;
@@ -584,6 +586,7 @@ public final class SaveData {
         }
         gatesWorld = props.getProperty("gates.world", "");
         calendar = doubleOf(props, "calendar");
+        toldOfPotions = Boolean.parseBoolean(props.getProperty("told.potions"));
         roostSeen = intOf(props, "roosts.seen");
         roostSeason = props.getProperty("roosts.season") == null ? -1 : longOf(props, "roosts.season");
     }
@@ -799,6 +802,7 @@ public final class SaveData {
         put(props, "gold", Math.floor(gold));
         put(props, "totalGold", Math.round(totalGold));
         put(props, "calendar", Math.round(calendar));
+        put(props, "told.potions", toldOfPotions);
         put(props, "roosts.seen", roostSeen);
         put(props, "roosts.season", roostSeason);
         for (Item it : Item.values()) {

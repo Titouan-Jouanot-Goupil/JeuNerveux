@@ -1179,6 +1179,17 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         bannerRewards = List.of();
     }
 
+    /** The first potion of a save is explained, once. */
+    @Override
+    void onPotion() {
+        SaveData save = SaveData.get();
+        if (!save.toldOfPotions) {
+            save.toldOfPotions = true;
+            bannerAfter(Story.text("use.potion.first"), Uses.potionShort(), 6);
+            save.saveSoon();
+        }
+    }
+
     /** What was just received, under the news of what it is for. */
     void showRewards(List<Rank.Reward> rewards) {
         if (bannerTimer <= 0) {

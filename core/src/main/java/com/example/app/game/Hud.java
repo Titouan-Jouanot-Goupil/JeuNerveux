@@ -3,6 +3,7 @@ package com.example.app.game;
 import com.example.app.core.Action;
 import com.example.app.core.Art;
 import com.example.app.core.Gfx;
+import com.example.app.core.Input;
 import com.example.app.core.Rgb;
 import com.example.app.core.Text;
 import com.example.app.core.TextStyle;
@@ -170,15 +171,41 @@ public final class Hud {
         }
     }
 
+    /** What the item, the ability or the power under the mouse does, over all the rest. A finger points at nothing. */
+    public static void drawCard(Gfx g, World w) {
+        Input in = w.host.input;
+        if (in.touch || !Shown.is("show.hud_explain", w)) {
+            return;
+        }
+        int bottom = w.host.screenHeight - 14, first = (w.host.screenWidth - slotsWidth(w)) / 2;
+        for (int i = 0; i < slots(w) && Shown.is("show.hud_abilities", w); i++) {
+            int x = first + i * (SLOT + SLOT_GAP);
+            if (Ui.hover(in, x, bottom - SLOT, SLOT, SLOT)) {
+                Uses.card(g, w, i < Abilities.COUNT ? Uses.ability(in, i) : Uses.power(in, w.bonus.build().power()), x + SLOT / 2, bottom - SLOT);
+            }
+        }
+        for (int i = 0; i < Item.SLOTS && w.mode.hasEconomy() && Shown.is("show.hud_items", w); i++) {
+            int x = itemsX(w) + i * (ITEM + ITEM_GAP);
+            if (Ui.hover(in, x, bottom - ITEM, ITEM, ITEM)) {
+                Uses.card(g, w, Uses.item(in, i), x + ITEM / 2, bottom - ITEM);
+            }
+        }
+    }
+
+    private static final int ITEM = 40, ITEM_GAP = 6;
+
+    /** Left of the first item, whose slots stand left of the abilities. */
+    private static int itemsX(World w) {
+        return (w.host.screenWidth - slotsWidth(w)) / 2 - 16 - Item.SLOTS * ITEM - (Item.SLOTS - 1) * ITEM_GAP;
+    }
+
     private static final Action[] KEYS = {Action.RALLY, Action.WAR_CRY, Action.SPIRIT_BOLT};
     private static final Rgb GOLD_DARK = Rgb.of(150, 110, 20);
     public static final Rgb[] ITEM_COLORS = {Rgb.of(255, 110, 140), Rgb.of(255, 210, 110), Rgb.of(190, 160, 255)};
 
     /** Consumable slots (keys 4, 5, 6) left of the abilities: count carried, and what is running. */
     private static void drawItems(Gfx g, World w, SaveData save) {
-        int size = 40, gap = 6;
-        int abilitiesLeft = (w.host.screenWidth - slotsWidth(w)) / 2;
-        int x0 = abilitiesLeft - 16 - Item.SLOTS * size - (Item.SLOTS - 1) * gap;
+        int size = ITEM, gap = ITEM_GAP, x0 = itemsX(w);
         int y0 = w.host.screenHeight - size - 14;
         Action[] keys = {Action.ITEM_1, Action.ITEM_2, Action.ITEM_3};
         for (int i = 0; i < Item.SLOTS; i++) {

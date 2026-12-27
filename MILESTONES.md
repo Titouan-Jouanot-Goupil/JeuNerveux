@@ -148,6 +148,18 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M267 | v6.9.8 | The rivals' armies find their way as the player's does | Done |
 | M268 | v6.9.9 | In an army, mini bosses and bosses are a little stronger than their zone's best ordinary species | Done |
 | M269 | v6.9.10 | The user's screen settings are the game's own; every rival starts in zone 1 | Done |
+| M270 | v6.9.11 | A guide to potions, items, abilities and powers | Done |
+
+## M270 — v6.9.11: a guide to potions, items, abilities and powers
+
+The user: "Add explanation in game on consumables : potions, powers".
+
+- **The guide** ("The game's words" until now), on the title screen and in the pause menu, opens on two new pages. Potions: the potion that beaten creatures leave, the three items and the three abilities; Powers: the four powers. Each says what it does, in numbers taken from the rules, where it comes from, its key, how long it lasts and when it is ready again. The pages of words follow.
+- **Over its place on the screen**: with the mouse on an item, an ability or the power, a card says the same (rule `show.hud_explain`). A phone has no mouse: there the guide alone.
+- **The first potion** of a save is told on the screen: "Walk over it: +25% health". Once, kept in the save; a save from before is told once too.
+- The words are in `story.properties` ("use."), the numbers are filled in.
+
+Checked: `UsesTest` (everything is in the guide, no hole in a text; the card, its rule, no card for a finger; the first potion told once), the whole suite; pictures of the real game: both pages, the card, the title screen, the pause menu. Not tried on a phone.
 
 ## M269 — v6.9.10: the user's screen settings are the game's own; every rival starts in zone 1
 
@@ -156,6 +168,8 @@ The user: "I updated what is shown using the editor ui, make these settings the 
 - **What shows** (`ui.properties`, and `Shown.DEFAULTS` for a game without that file): health, damage and heals in numbers, the shaman's hit in the staffs' shop, and what a species is worth in an army in the bestiary; how many of a species were tamed shows with F10 only. This ends the rule of 2026-12-15, "no number without F10", at the user's own choice.
 - **Rivals:** a new game no longer asks how far they may start: all begin in zone 1 at level 1 with nothing, in a new cycle too. A rival already on its way in a save goes on where it is. `-Djn.botStartZones` still has one begin further on, for the measures.
 - **The achievement "Race against the clock"** asked for a rival who had begun in zone 5 or later, which no longer happens: it is now for beating the Ember Dragon before any rival does.
+
+Two older rules of `FightRulesTest` said that no number shows without F10: they now hold the new one (mended with 6.9.11).
 
 Checked: new rules in `CycleTest` (six games of five rivals, an older save's setting among them), `AlliesTest` (the race) and `ShownTest` (the same with the file and without it); the whole suite. The measures of the pace already had every rival start in zone 1, so nothing changes in them. Not played by hand.
 

@@ -33,6 +33,15 @@ public final class Story {
         return TEXTS.getOrDefault(key, key);
     }
 
+    /** The same, with these in the places {0}, {1}... */
+    public static String text(String key, String... with) {
+        String text = text(key);
+        for (int i = 0; i < with.length; i++) {
+            text = text.replace("{" + i + "}", with[i]);
+        }
+        return text;
+    }
+
     /** The keys that start like this. */
     static List<String> keys(String start) {
         return TEXTS.keySet().stream().filter(k -> k.startsWith(start)).sorted().toList();
