@@ -27,7 +27,6 @@ final class DiplomacyTest {
         save.gold = 1_000_000;
         save.bots.setProperty("bots.personalities", personalities);
         save.bots.setProperty("bots.count", String.valueOf(personalities.split(",").length));
-        save.bots.setProperty("bots.maxStartZone", "1");
         return save;
     }
 

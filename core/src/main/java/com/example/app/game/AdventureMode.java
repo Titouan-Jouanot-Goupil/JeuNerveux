@@ -571,21 +571,13 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         rest.removeAll(pick);
         Collections.shuffle(rest, rnd);
         pick.addAll(rest);
-        // How far a new rival may first appear: chosen at new game (1 to 9); older saves zone 5
-        int maxStart = BotShaman.DEFAULT_MAX_START_ZONE;
-        try {
-            maxStart = Integer.parseInt(save.bots.getProperty("bots.maxStartZone", String.valueOf(maxStart)).trim());
-        } catch (NumberFormatException e) {
-            // keep the default
-        }
-        maxStart = Math.max(1, Math.min(BotShaman.MAX_START_ZONE, maxStart));
         String[] names = BotShaman.pickNames(rnd, count);
         for (int i = 0; i < count; i++) {
             BotShaman b = RivalSave.load(w, this, i, save.bots);
             if (b == null) {
-                b = RivalSave.again(w, this, i, save.bots, rnd, maxStart);
+                b = RivalSave.again(w, this, i, save.bots, rnd);
                 if (b == null) {
-                    b = BotShaman.create(w, this, i, pick.get(i), rnd, maxStart);
+                    b = BotShaman.create(w, this, i, pick.get(i), rnd);
                     b.name = names[i];
                 }
                 System.out.printf("[BOT] %s (%s) first appears in zone %d at tile %d,%d (start %d,%d), level %d, %d heroes, army %d%n", b.name, b.personality.displayName,

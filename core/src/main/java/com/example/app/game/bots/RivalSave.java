@@ -103,12 +103,12 @@ public final class RivalSave {
     // ------------------------------------------------------------------ reading
 
     /** Rival `index` of the cycle before, created anew: the same name and personality, from its start. Null when the save has none. */
-    public static BotShaman again(World w, AdventureMode adv, int index, Properties p, Random rnd, int maxStartZone) {
+    public static BotShaman again(World w, AdventureMode adv, int index, Properties p, Random rnd) {
         String k = key(index), name = p.getProperty(k + "name");
         if (name == null) {
             return null;
         }
-        BotShaman b = BotShaman.create(w, adv, index, Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE), rnd, maxStartZone);
+        BotShaman b = BotShaman.create(w, adv, index, Personality.byName(p.getProperty(k + "personality"), Personality.HONORABLE), rnd);
         b.name = name;
         b.beatenByYou = Boolean.parseBoolean(p.getProperty(k + "byYou", "false"));
         return b;

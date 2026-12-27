@@ -32,7 +32,6 @@ final class RivalTest {
         SaveData save = SaveData.create(4);
         save.bots.setProperty("bots.personalities", "KIND");
         save.bots.setProperty("bots.count", "1");
-        save.bots.setProperty("bots.maxStartZone", "1");
         app = HeadlessApp.adventure(save);
         w = app.world();
         b = w.bots.get(0);

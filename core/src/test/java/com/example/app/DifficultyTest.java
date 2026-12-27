@@ -42,7 +42,6 @@ final class DifficultyTest {
     private void play(Difficulty difficulty, int bears) {
         SaveData save = SaveData.create(6);
         save.bots.setProperty("bots.count", "5");
-        save.bots.setProperty("bots.maxStartZone", "1");
         difficulty.choose(save.bots);
         w = HeadlessApp.adventure(save).world();
         d = w.diplomacy;

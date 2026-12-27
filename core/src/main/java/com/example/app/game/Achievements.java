@@ -44,7 +44,7 @@ public final class Achievements {
         NO_HEROES("No heroes needed", "Beat a zone boss with no hero in your army."),
         LONE_SHAMAN("Lone shaman", "Reach level 10 in a save with no rivals."),
         RICH("Golden paws", "Own 10 000 gold at once."),
-        RACE("Race against the clock", "Beat the Dragon first; a rival began in zone 5+.");
+        RACE("Race against the clock", "Beat the Ember Dragon before any rival does.");
 
         public final String title, description;
 
@@ -200,12 +200,7 @@ public final class Achievements {
         }
         if (z == adv.info().zones - 1) {
             unlock(w, Id.DRAGON);
-            // A rival that first appeared in zone 5 or further and has not beaten the dragon yet
-            boolean lateRival = false;
-            for (BotShaman b : w.bots) {
-                lateRival |= b.homeZone >= Math.min(4, adv.info().zones - 1) && b.homeZone > 0;
-            }
-            if (lateRival && !botFirst) {
+            if (!w.bots.isEmpty() && !botFirst) {
                 unlock(w, Id.RACE);
             }
         }

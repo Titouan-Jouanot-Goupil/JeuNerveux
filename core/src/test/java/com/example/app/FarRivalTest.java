@@ -35,7 +35,6 @@ final class FarRivalTest {
         save.gold = 1_000_000;
         save.bots.setProperty("bots.personalities", who);
         save.bots.setProperty("bots.count", String.valueOf(who.split(",").length));
-        save.bots.setProperty("bots.maxStartZone", "1");
         save.bots.setProperty("bots.alwaysReal", String.valueOf(real));
         app = HeadlessApp.adventure(save);
         w = app.world();

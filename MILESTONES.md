@@ -147,6 +147,17 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M266 | v6.9.7 | A key that several controls have stays with all of them, in red | Done |
 | M267 | v6.9.8 | The rivals' armies find their way as the player's does | Done |
 | M268 | v6.9.9 | In an army, mini bosses and bosses are a little stronger than their zone's best ordinary species | Done |
+| M269 | v6.9.10 | The user's screen settings are the game's own; every rival starts in zone 1 | Done |
+
+## M269 — v6.9.10: the user's screen settings are the game's own; every rival starts in zone 1
+
+The user: "I updated what is shown using the editor ui, make these settings the new base seetings", and "rivals (now the cult of the shadow) will spawn at zone 1 like us (we can't choose their max zone spawn anymore)".
+
+- **What shows** (`ui.properties`, and `Shown.DEFAULTS` for a game without that file): health, damage and heals in numbers, the shaman's hit in the staffs' shop, and what a species is worth in an army in the bestiary; how many of a species were tamed shows with F10 only. This ends the rule of 2026-12-15, "no number without F10", at the user's own choice.
+- **Rivals:** a new game no longer asks how far they may start: all begin in zone 1 at level 1 with nothing, in a new cycle too. A rival already on its way in a save goes on where it is. `-Djn.botStartZones` still has one begin further on, for the measures.
+- **The achievement "Race against the clock"** asked for a rival who had begun in zone 5 or later, which no longer happens: it is now for beating the Ember Dragon before any rival does.
+
+Checked: new rules in `CycleTest` (six games of five rivals, an older save's setting among them), `AlliesTest` (the race) and `ShownTest` (the same with the file and without it); the whole suite. The measures of the pace already had every rival start in zone 1, so nothing changes in them. Not played by hand.
 
 ## M268 — v6.9.9: in an army, mini bosses and bosses are a little stronger than their zone's best ordinary species
 

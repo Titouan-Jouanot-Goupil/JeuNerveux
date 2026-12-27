@@ -30,7 +30,6 @@ final class AutoPlayTest {
         SaveData save = SaveData.create(4);
         save.bots.setProperty("bots.personalities", "KIND");
         save.bots.setProperty("bots.count", "1");
-        save.bots.setProperty("bots.maxStartZone", "1");
         return HeadlessApp.adventure(save);
     }
 

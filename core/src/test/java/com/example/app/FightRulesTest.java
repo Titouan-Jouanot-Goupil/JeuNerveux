@@ -38,7 +38,6 @@ final class FightRulesTest {
         SaveData save = SaveData.create(3);
         save.bots.setProperty("bots.personalities", "HONORABLE");
         save.bots.setProperty("bots.count", "1");
-        save.bots.setProperty("bots.maxStartZone", "1");
         save.bots.setProperty("bots.alwaysReal", "true");
         app = HeadlessApp.adventure(save);
         w = app.world();

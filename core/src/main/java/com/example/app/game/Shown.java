@@ -33,12 +33,11 @@ public final class Shown {
         put("always", "leaderboard", "leaderboard_personality", "leaderboard_level", "leaderboard_zone", "leaderboard_bosses", "leaderboard_kills",
                 "leaderboard_rivals", "leaderboard_deaths", "leaderboard_relation");
         put("f10", "leaderboard_power");
-        put("always", "bestiary_menu", "bestiary_class", "bestiary_level", "bestiary_killed", "bestiary_tamed");
-        put("f10", "bestiary_army", "bestiary_wild", "bestiary_details");
+        put("always", "bestiary_menu", "bestiary_class", "bestiary_level", "bestiary_killed", "bestiary_army");
+        put("f10", "bestiary_tamed", "bestiary_wild", "bestiary_details");
         put("f10|f12", "bestiary_strength");
         put("always", "heroes_menu", "hero_level", "hero_kills", "hero_stats", "hero_state", "hero_kind", "hero_class", "hero_locked", "hero_hint");
-        put("always", "shop_gold", "shop_effects", "shop_owned", "shop_hint");
-        put("f10", "shop_staff_damage");
+        put("always", "shop_gold", "shop_effects", "shop_owned", "shop_hint", "shop_staff_damage");
         put("always", "camp_essence", "camp_gold", "camp_effects", "camp_hint");
         put("always", "class_menu", "class_essence", "class_hint", "class_family", "class_training", "class_species", "class_powers");
         put("always", "talk_level", "talk_personality", "talk_power", "talk_relation", "talk_hint");
@@ -56,13 +55,11 @@ public final class Shown {
             DEFAULTS.put("map." + kind, "explored|glimpsed|entered");
         }
         // Over the creatures and the rival shamans
-        put("always", "creature_bars", "rival_names", "rival_bubbles", "rival_relation");
-        put("f10", "damage_numbers", "heal_numbers");
+        put("always", "creature_bars", "rival_names", "rival_bubbles", "rival_relation", "damage_numbers", "heal_numbers");
         // The HUD's parts (when no menu is open), the stats panel's lines among them
         put("always", "hud_stats", "hud_level", "hud_class", "hud_army", "hud_kills", "hud_day", "hud_gold", "hud_heroes", "hud_gate_keys",
                 "hud_cycle", "hud_abilities", "hud_power", "hud_items", "hud_dash", "hud_rivals_button", "hud_wild_button", "hud_village_button", "hud_minimap", "hud_news", "hud_keys", "hud_prompts", "hud_banners",
-                "hud_boss_bar", "hud_boss_timer", "hud_wave");
-        put("f10", "health_numbers");
+                "hud_boss_bar", "hud_boss_timer", "hud_wave", "health_numbers");
     }
 
     private static void put(String rule, String... parts) {

@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.9.9.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.9.10.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -146,7 +146,7 @@ first, which deletes the saves. The Play Store would want a key of its own.
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.9.9.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.9.10.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -398,8 +398,7 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
 
 ### Rival shamans (Adventure)
 
-Up to five rivals share a save, one a personality, chosen when it is made (`game/bots`). They start at level 1, or one time in two (never a Traitor)
-in a later zone with its gear, and hunt, tame, buy, fight bosses and travel by the player's rules. How they fight, choose and ally is in
+Up to five rivals share a save, one a personality, chosen when it is made (`game/bots`). They start at level 1 in zone 1, as the player does, and hunt, tame, buy, fight bosses and travel by the player's rules. How they fight, choose and ally is in
 [MECHANICS.md](MECHANICS.md#rival-shamans); what was tried and measured on the way in [FEATURE-LIVE-BOTS.md](FEATURE-LIVE-BOTS.md).
 
 - **Live or on paper.** Near you (24 tiles, kept until 32) a rival is a real shaman with its army, driven by `BotBrain` every 0.4 s
@@ -434,8 +433,8 @@ in a later zone with its gear, and hunt, tame, buy, fight bosses and travel by t
 
 - The menus over the game are see-through, one at a time, and hide the HUD. The heroes, bestiary and leaderboard keep the game
   running; pause, shop, talk and camp upgrades stop it.
-- **No number without the debug overlays (F10)**: damage, heals, health and attack values, the power column and the species' wild
-  strength show only then.
+- **Numbers:** damage, heals and health show in play, and the bestiary says what a species is worth in an army. The power column, the species' wild strength
+  and how many were tamed show with the debug overlays (F10) only.
 - When each menu opens, and when each of its parts, of the HUD and of the maps' marks shows, is a rule of `ui.properties`
   (`game.Shown`), a tab per menu in the UI editor. A new part gets its rule in both: a test compares them.
 - 23 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
@@ -541,7 +540,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.9.9.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.9.10.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -678,8 +677,8 @@ Every tool used to build and test the game, inside the game, in Adventure and En
 - **On** with `.\gradlew.bat run` or `-Djn.dev=true`. In a shipped jar, **Ctrl+Alt+Shift+D on the title screen** unlocks it for
   the session.
 - **F12** opens the panel, over the pause menu too, which moves aside: Escape first, and nothing can kill you while you set the game
-  speed. Without the pause the game keeps running. **F10** shows the overlays and every number: damage, heals, health values, the
-  whole bestiary; the maps then show every living creature. With the mode off, nothing changes in play.
+  speed. Without the pause the game keeps running. **F10** shows the overlays and every number, the
+  whole bestiary among them; the maps then show every living creature. With the mode off, nothing changes in play.
 
 | Tab | What it does |
 |---|---|
@@ -740,7 +739,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.9.9.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.9.10.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -748,7 +747,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, health and damage, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.9.9.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.9.10.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -809,7 +808,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.9.9.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.9.10.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -905,7 +904,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.9.9.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.9.10.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

@@ -45,8 +45,6 @@ public class SaveSlotsScreen implements Screen {
     /** The difficulty of the new game, chosen first; then its rivals. */
     private Difficulty difficulty = Difficulty.NORMAL;
     private boolean difficultyChosen;
-    /** Furthest zone a rival may first appear in (1 = all start with you, up to 9). */
-    private int maxStartZone = BotShaman.DEFAULT_MAX_START_ZONE;
     /** Full reality: rivals are always live units, even far from you (heavier for the PC). */
     private boolean alwaysReal;
 
@@ -213,10 +211,10 @@ public class SaveSlotsScreen implements Screen {
         var all = Personality.values();
         int w = app.screenWidth, h = app.screenHeight;
         Ui.dim(g, w, h, 150);
-        int pw = CHOICE_W, ph = 120 + all.length * CHOICE_H + 144, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
+        int pw = CHOICE_W, ph = 120 + all.length * CHOICE_H + 106, px = (w - pw) / 2, py = Math.max(8, (h - ph) / 2);
         Ui.panel(g, px, py, pw, ph);
         Ui.textCentered(g, "Your rivals", w / 2, py + 36, TextStyle.H2, Ui.GOLD);
-        Ui.textCenteredFit(g, "Rival shamans share this world: choose as many as you like, one per personality.", w / 2, py + 60,
+        Ui.textCenteredFit(g, "They start in zone 1, as you do: choose as many as you like, one per personality.", w / 2, py + 60,
                 pw - 24, TextStyle.SMALL, Ui.TEXT);
         int count = 0;
         for (boolean c : chosen) {
@@ -232,15 +230,8 @@ public class SaveSlotsScreen implements Screen {
         }
         Ui.textCentered(g, count == 0 ? "No rivals: you play alone"
                 : count + (count == 1 ? " rival" : " rivals"), w / 2, y + 16, TextStyle.SMALL_BOLD, count > 0 ? Ui.GOLD : Ui.MUTED);
-        // Where they may first appear: some rivals (not a Traitor, half of them) start further on, geared for their zone
-        int ry = y + 30, minus = w / 2 - 250, plus = w / 2 + 214;
-        Ui.button(g, app.keyH, minus, ry, 36, 30, "<", maxStartZone > 1, () -> maxStartZone--);
-        Ui.button(g, app.keyH, plus, ry, 36, 30, ">", maxStartZone < BotShaman.MAX_START_ZONE, () -> maxStartZone++);
-        Ui.textCentered(g, maxStartZone == 1 ? "Every rival starts in zone 1, with you"
-                : "Some rivals may start further on: up to zone " + maxStartZone, w / 2, ry + 20, TextStyle.SMALL_BOLD,
-                        maxStartZone > 1 ? Ui.GOLD : Ui.MUTED);
         // Far from you: played on paper, or really (full reality)
-        Ui.button(g, app.keyH, w / 2 - 250, ry + 38, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
+        Ui.button(g, app.keyH, w / 2 - 250, y + 30, 500, 30, alwaysReal ? "Rivals far from you: full reality (heavier for the PC)"
                 : "Rivals far from you: played on paper (light)", true, () -> alwaysReal = !alwaysReal);
         int bw = 150, bh = 38, by = py + ph - 52;
         Ui.button(g, app.keyH, w / 2 - bw - 10, by, bw, bh, "Back", true, this::back);
@@ -253,7 +244,6 @@ public class SaveSlotsScreen implements Screen {
         difficulty = Difficulty.NORMAL;
         difficultyChosen = false;
         Arrays.fill(chosen, false);
-        maxStartZone = BotShaman.DEFAULT_MAX_START_ZONE;
         alwaysReal = false;
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < chosen.length; i++) {
@@ -279,7 +269,6 @@ public class SaveSlotsScreen implements Screen {
         SaveData s = SaveData.create(picking);
         s.bots.setProperty("bots.personalities", names.toString());
         s.bots.setProperty("bots.count", String.valueOf(count));
-        s.bots.setProperty("bots.maxStartZone", String.valueOf(maxStartZone));
         s.bots.setProperty("bots.alwaysReal", String.valueOf(alwaysReal));
         difficulty.choose(s.bots);
         s.save();

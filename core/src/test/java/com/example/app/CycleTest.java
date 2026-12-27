@@ -22,7 +22,6 @@ final class CycleTest {
         SaveData save = SaveData.create(4);
         save.bots.setProperty("bots.personalities", "TRAITOR,KIND");
         save.bots.setProperty("bots.count", "2");
-        save.bots.setProperty("bots.maxStartZone", "1");
         return save;
     }
 
@@ -48,6 +47,21 @@ final class CycleTest {
         adventure.keys().open(adventure.info().gates.get(0), w.bots.get(1));     // a rival at a gate while the end shows
         app.steps(4 * 60);
         return HeadlessApp.adventure(save).world();
+    }
+
+    @Check("in a new game every rival starts in zone 1, at level 1 and with nothing, whatever an older save had asked for")
+    void rivalsStartWithThePlayer() {
+        for (int game = 0; game < 6; game++) {
+            SaveData save = SaveData.create(4);
+            save.bots.setProperty("bots.count", String.valueOf(BotShaman.MAX));
+            save.bots.setProperty("bots.maxStartZone", "9");
+            World w = HeadlessApp.adventure(save).world();
+            same("rivals", BotShaman.MAX, w.bots.size());
+            for (BotShaman b : w.bots) {
+                same(b.personality + " in game " + game, "zone 0, home 0, level 1, no hero", "zone " + b.zone + ", home " + b.homeZone + ", level " + b.level
+                        + (b.deployed.isEmpty() ? ", no hero" : ", heroes"));
+            }
+        }
     }
 
     @Check("in a new cycle the rivals start again: same names and characters, level 1, no boss beaten, gates shut")

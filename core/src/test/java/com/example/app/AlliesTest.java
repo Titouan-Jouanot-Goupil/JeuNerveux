@@ -35,7 +35,6 @@ final class AlliesTest {
     AlliesTest() {
         save.bots.setProperty("bots.personalities", "KIND,VENGEFUL");
         save.bots.setProperty("bots.count", "2");
-        save.bots.setProperty("bots.maxStartZone", "1");
         app = HeadlessApp.adventure(save);
         w = app.world();
         b = w.bots.get(0);
@@ -319,6 +318,21 @@ final class AlliesTest {
         allyBeatsTheBoss();
         isTrue("first to it", Achievements.get().has(Achievements.Id.FIRST_TO_BOSS));
         isTrue("without a hero", Achievements.get().has(Achievements.Id.NO_HEROES));
+    }
+
+    @Check("who beats the Ember Dragon before every rival has won the race, and only then")
+    void theRace() {
+        for (boolean late : new boolean[]{true, false}) {
+            HeadlessApp.noAchievements();
+            AdventureMode mode = farAlly();
+            int last = mode.info().zones - 1;
+            b.bossBeaten[last] = false;
+            c.bossBeaten[last] = late;
+            save.bossDefeated[last] = false;
+            mode.guards().onPaper(AnimalType.bossOfZone(last), b);
+            isTrue("beaten", Achievements.get().has(Achievements.Id.DRAGON));
+            same("the race", !late, Achievements.get().has(Achievements.Id.RACE));
+        }
     }
 
     /** The player's ally in his zone, far from him: on paper. */

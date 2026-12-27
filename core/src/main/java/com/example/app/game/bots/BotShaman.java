@@ -61,8 +61,6 @@ public class BotShaman {
 
     /** At most one bot per personality (5); saves made before 4.7.0 have 3. */
     public static final int MAX = Personality.values().length, DEFAULT_COUNT = 3;
-    /** Furthest zone (1-based) a new rival may first appear in: chosen at new game, 1 to 9; 5 before. */
-    public static final int DEFAULT_MAX_START_ZONE = 5, MAX_START_ZONE = 9;
     public static final double MATERIALIZE_TILES = 24, DEMATERIALIZE_TILES = 32;
     /** A fallen bot is back this long after its death (10 s, was 60). */
     public static final double RESPAWN_SECONDS = 10;
@@ -78,8 +76,6 @@ public class BotShaman {
     static final double FARM_FIGHT_SECONDS = 7, BOSS_FIGHT_SECONDS = 30;
     /** Walking speed on paper (pixels a second, the shaman walks 215 on open ground). */
     public static final double FAR_SPEED = 150;
-    /** Chance that a bot of a new save (not a Traitor) first appears in a later zone than the first, geared for it. */
-    public static final double LATE_START_CHANCE = 0.5;
     public static final Rgb[] COLORS = {Rgb.of(80, 170, 255), Rgb.of(255, 150, 50), Rgb.of(225, 90, 210),
             Rgb.of(70, 215, 200), Rgb.of(160, 130, 255)};
     private static final String[] NAMES = {"Brakka", "Ysolde", "Tamsin", "Orrik", "Vela", "Kesh", "Morrow", "Ilsa",
@@ -160,11 +156,10 @@ public class BotShaman {
     }
 
     /**
-     * A new bot with this personality: at the world's start, level 1, or (not a Traitor, LATE_START_CHANCE) first appearing in
-     * zones 2 to maxStartZone, geared for its zone. maxStartZone (1 to 9) is chosen at new game: 1 keeps every rival in zone 1
-     * with the player.
+     * A new rival with this personality: at the world's start, level 1, as the player. To measure a later zone, -Djn.botStartZones has it
+     * begin there instead, geared for it.
      */
-    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, Random rnd, int maxStartZone) {
+    public static BotShaman create(World w, AdventureMode adv, int index, Personality p, Random rnd) {
         BotShaman b = new BotShaman(w, adv, index);
         b.personality = p;
         b.name = NAMES[rnd.nextInt(NAMES.length)];
@@ -174,15 +169,10 @@ public class BotShaman {
             b.dare = lo * Math.pow(hi / lo, new Random(System.nanoTime() + index).nextDouble());
             System.out.printf(Locale.ROOT, "[DARE] %s takes special fights from ratio %.2f%n", b.name, b.dare);
         }
-        // A bot that never attacks on sight may first appear further on (zones 2 to maxStartZone), geared for that zone; a
-        // Traitor always starts in zone 1 from zero, like the player
-        int zones = adv.info().zones;
         String[] forced = System.getProperty("jn.botStartZones", "").split(",");
-        int start = index < forced.length && !forced[index].isBlank() ? Math.max(1, Integer.parseInt(forced[index].trim())) - 1
-                : p != Personality.TRAITOR && Math.min(maxStartZone, zones) > 1 && rnd.nextDouble() < LATE_START_CHANCE
-                ? 1 + rnd.nextInt(Math.min(maxStartZone, zones) - 1) : 0;
-        if (start > 0 && p != Personality.TRAITOR) {
-            b.gearFor(Math.min(start, zones - 1), rnd);
+        int start = index < forced.length && !forced[index].isBlank() ? Integer.parseInt(forced[index].trim()) - 1 : 0;
+        if (start > 0) {
+            b.gearFor(Math.min(start, adv.info().zones - 1), rnd);
         } else {
             b.respawnAt(0);
             b.level = 1;

@@ -337,6 +337,11 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Too few shooters (2026-12-27) | "Today there is no enough species of ranged type (but this will corrected later) that's why i use only warrior now." |
 | As many species for each class (2026-12-27) | "In the plan you have written to put more ranged species, but the real goal is to have roughly the same amount of species of every classes in every zones to make every classes playable everywhere and have roughly the same odds." |
 | Taunt (2026-12-27) | "what is the particularity of the warrior's taut power, does it makes a difference in fights ?" Measured: PLAN-RPG.md, step 2 |
+| French (2026-12-27) | "We will need a first version in french soon too (just a full traduction of the game in french)". After the new stats |
+| Where rivals start (2026-12-27) | "Also rivals (now the cult of the shadow) will spawn at zone 1 like us (we can't choose their max zone spawn anymore)" |
+| Defense and penetration (2026-12-27) | "The quantity of life explode : the max life is way too large. We need a solution to make it not append : add some stats -> defense, penetration for every living creature. This way damage and health will explode less. Ask me about these new stats, also i propose a new way to calculate the power : power = squareroot(health*defense)*strength*penetration." Asked, they chose: points, where 10 points of penetration above the defense double the damage; each species its own mix, and attacks that pierce; raised by the gear |
+| Explanations (2026-12-27) | "Add explanation in game on consumables : potions, powers" |
+| Numbers on screen (2026-12-27) | "I updated what is shown using the editor ui, make these settings the new base seetings": health, damage and heals show in numbers |
 | Houses (2026-12-27) | "Later i would want houses to be really useful, thus we can enter them and encounter more npcs." |
 | Quests of each, again (2026-12-27) | "Cities will be huge thus there can be a lot of quests (change the old thing i saidf about the number of quests : any number per village / city as long as we have good ideas but villages will have less)" |
 | Altars (2026-12-27) | "Altars will be replaced by enclosed areas, by fences, by walls or by natural barriers to keep the elites from exiting (for the role play)" |
