@@ -469,7 +469,7 @@ boss (`AnimalType.GUARD_POWER`). They are measured with rivals playing whole gam
 | **Now (6.9.9, bosses stronger in an army, not tuned again), 9 rivals who ally, median** | 31 | 41 | 119 | 106 | 159 | 111 | 121 | 158 | 130 | 157 |
 | **The same, 3 rivals alone, median** | 24 | 44 | 133 | 117 | 106 | 140 | 223 | 112 | 224 | 239 |
 
-6.9.9: all beat the dragon, after 17.3 to 20.5 hours in a team and 21.3 to 22.4 alone (6.9.6: 21.1 to 23.7 and 22.3 to 24.3). In a team zones 6 to 10 are now well under their targets, zone 9 half as long as before; alone only zone 8 is much too short. More shooters
+6.9.9: all beat the dragon, after 17.3 to 20.5 hours in a team and 21.3 to 22.4 alone (6.9.6: 21.1 to 23.7 and 22.3 to 24.3). In a team zones 6 to 10 are now well under their targets, zone 9 half as long as before; alone only zone 8 is much too short. New species for every class
 (PLAN-RPG.md, step 2) will move the pace again, so the guards are to be tuned once after them.
 
 5.31.0: all of them beat the dragon; near the player every zone lasts longer than the one before, but for zone 8. Rivals near the player beat the dragon after 20.5 to 26.7 hours, 24.3 in the middle; those far from the player, worked out on paper,

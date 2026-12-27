@@ -52,7 +52,7 @@ Missing, most important first [idea]:
 - [user, 2026-12-25] "Earl gear cant have many powers equiped at once but late ones can (the combinaison of powers comes later so)".
 - [user, 2026-12-25] "You learn powers through Killing bosses". So bosses teach the powers, and the gear says how many work at once.
 - [user, question] Should the families be evenly spread? Answer [idea]: no, but **each build needs one good species to farm in every
-  zone**.
+  zone**. Settled otherwise by the user on 2026-12-27: yes, roughly as many of every class in every zone.
 
 The 93 regular species today, by behavior (counted in `creatures.csv`):
 
@@ -335,6 +335,8 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Faces in talks (2026-12-27) | "The pictures of the npcs while talking to you should have a better resolution. (the ones displayed next to the text)" |
 | Choosing a class (2026-12-27) | "Brannoc should lead us to choose a class when we have finished training, we should have the choice at this time, then it says that we can change at our hut." |
 | Too few shooters (2026-12-27) | "Today there is no enough species of ranged type (but this will corrected later) that's why i use only warrior now." |
+| As many species for each class (2026-12-27) | "In the plan you have written to put more ranged species, but the real goal is to have roughly the same amount of species of every classes in every zones to make every classes playable everywhere and have roughly the same odds." |
+| Taunt (2026-12-27) | "what is the particularity of the warrior's taut power, does it makes a difference in fights ?" Measured: PLAN-RPG.md, step 2 |
 | Houses (2026-12-27) | "Later i would want houses to be really useful, thus we can enter them and encounter more npcs." |
 | Quests of each, again (2026-12-27) | "Cities will be huge thus there can be a lot of quests (change the old thing i saidf about the number of quests : any number per village / city as long as we have good ideas but villages will have less)" |
 | Altars (2026-12-27) | "Altars will be replaced by enclosed areas, by fences, by walls or by natural barriers to keep the elites from exiting (for the role play)" |

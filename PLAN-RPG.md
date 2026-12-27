@@ -295,7 +295,7 @@ the maps where a quest waits, sharper faces in the talks, a color for each rank 
 the stranger's prints beside the road, the first step of the dark path, enclosures for the elites. Then, on a second list: a key that several controls have stays with all of them, in red, the rivals'
 armies find their way as the player's does, and in an army mini bosses and bosses are a little stronger than their zone's best ordinary species.
 
-Kept for the steps they belong to: more shooters (step 2), houses one enters, any number of quests, lairs for bosses (step 3), the dark arc (step 5).
+Kept for the steps they belong to: as many species for each class (step 2), houses one enters, any number of quests, lairs for bosses (step 3), the dark arc (step 5).
 
 ### What is not in it
 
@@ -325,7 +325,31 @@ Go on, change step 1, or stop: `Incremental` is still there.
 
 ## Step 2: the four builds
 
-**What it must repair first** [user, 2026-12-27]: "Today there is no enough species of ranged type (but this will corrected later) that's why i use only warrior now." So the new shooters come before the rest of this step.
+**What it must repair first** [user, 2026-12-27]: "Today there is no enough species of ranged type (but this will corrected later) that's why i use only warrior now." So the species come before the rest of this step.
+
+### As many species for each class, in every zone
+
+**The goal** [user, 2026-12-27]: "the real goal is to have roughly the same amount of species of every classes in every zones to make every classes playable everywhere and have roughly the same odds." It
+replaces "one good species to farm per build and per zone", and goes further than adding shooters.
+
+The ordinary species that live in each zone today (counted in `creatures.csv`; a venomous one also counts for the Witch):
+
+| Zone | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Warrior | 7 | 8 | 6 | 7 | 9 | 8 | 6 | 5 | 5 | 5 |
+| Hunter | 1 | 2 | 0 | 2 | 1 | 1 | 1 | 1 | 1 | 1 |
+| Sky caller | 2 | 1 | 2 | 1 | 3 | 1 | 2 | 1 | 2 | 2 |
+| Witch | 1 | 2 | 8 | 4 | 3 | 0 | 3 | 4 | 4 | 4 |
+
+- **The number alone does not give the same odds**: the strongest ordinary species of all ten zones is a Warrior's (Mole, Stag, Crocodile, Sandworm, Rock Golem, Troll, Mammoth, Crystal Golem, Magma Golem,
+  Obsidian Knight). So each class also needs one of its own among the strongest of each zone, close to the others in strength [idea], and packs of each class met as often [idea].
+- Once each class has its strong species, the Hunter's training may no longer be needed [idea].
+- **Two ways to get there, to settle with the user:**
+  - *Change some, add some* [idea, recommended]: about 3 species of each class in every zone. 25 to 30 of today's close fighters fight another way (a lizardman who throws spears, a hedgehog that
+    shoots its quills), and 10 to 20 species are new. The zones stay as full as today.
+  - *Only add*: 38 new species for 3 of each other class everywhere, and the Warrior would still have about twice as many; about 140 for equal numbers.
+- **How it is checked** [idea]: a test counts each class's species in each zone; an army of each class fights each zone's guards, and wins about as often as the others; whole games with each class, a rival alone and
+  in a team, the dragon within 15% of the same time.
 
 ### Your gear is your class
 
@@ -355,6 +379,11 @@ Two at once from zone 7 on: decided by the user, 2026-12-25.
 | Sky caller | **Gust**: the wind lifts the foes near, which can neither walk nor strike | **Dive**: your flyers climb out of reach, then all fall on one foe | They fall on foes who hang in the air and cannot strike back |
 | Witch | **Plague**: what your army hits is poisoned, and the poison passes on when the foe dies | **Last breath**: your creatures that fall explode | Each blast spreads the poison, each poisoned foe that dies explodes too: a chain |
 
+- **Taunt is mostly a shield today** (measured 2026-12-27, after the user asked whether it makes a difference). From 4 close fighters on, foes already turn on the army by themselves, so calling them changes nothing: 0 to 1% of
+  their damage reaches the shaman, with it or without. Only the 30% less damage counts. A Warrior's army then beats a pack with 9 to 25% more health and damage in zones 1 to 5, 2 to 10% in zones 6 to 10, where fights last a minute
+  and Taunt 8 seconds. Thorns gives 16 to 36%, then 1 to 9%, and ends early fights twice as fast.
+- **To make Taunt a power of its own** [idea]: the shooters, flyers and healers that hear it leave their place and come within reach of the line. The Warrior's weak point is "slow to kill what flies or shoots", and there will be many
+  more of them in every zone.
 - **Early, the choice is which of the powers you know to take**, at a camp hut, for the foes you are about to meet. Late, it is when to use them, alone or together.
 - Each power is learnt well by itself before the two are combined, and late gear is worth waiting for.
 - What to do well with each: the Warrior stands where the most foes come, the Hunter lines them up, the Sky caller chooses the moment to strike, the Witch lets the right creatures fall. Later
@@ -425,8 +454,7 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 ### The builds
 
 - **The Sky caller** (flyers: fast, hit and run) and **the Witch** (poison, blasts, healers, splitters, summoners: wins by effects), each with its own bonuses.
-- **One good species to farm per build and per zone.** New species where there is none [user, 2026-12-25]: one or two shooters in zone 3; a flyer in
-  zone 8, where only an old bat lives. The creature designer makes them.
+- **As many species for each class in every zone** [user, 2026-12-27], see the start of this step. New shooters in zone 3 and a flyer in zone 8, asked for on 2026-12-25, are part of it. The creature designer makes them.
 - A species of two families (a venomous melee one) counts for both [user, 2026-12-25].
 - **A new species pushes up all those after it**, since each is stronger than the one before. So all the new ones come together, before the tuning.
 - **Rivals choose a build** by personality and use it, live and on paper.

@@ -75,8 +75,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - 6.9.8: a rival's army finds its way to its shaman by the same path-finding as the player's.
   - 6.9.9: in an army a mini boss or a boss is a little stronger than its zone's best ordinary species (1.05 to 1.3 times in real fights), one value each.
   - **Zone 3 waits for the user**: "no i will test it myself before any changements" (2026-12-27). Leave its guards alone until they say.
-  - The pace of 6.9.9, measured both ways and not tuned again: the dragon after 17.3 to 20.5 hours in a team, 21.3 to 22.4 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the shooters of step 2 are in.
-  - Written into the plan only: more shooters (step 2; it is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
+  - The pace of 6.9.9, measured both ways and not tuned again: the dragon after 17.3 to 20.5 hours in a team, 21.3 to 22.4 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
+  - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; the six left are at the end of PLAN-RPG.md).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":
@@ -170,7 +170,8 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | What | Detail |
 |---|---|
 | 6.0.0, to play | Does being a Warrior or a Hunter change the way they fight? Is one of them dull or too weak? |
-| Shooters in zone 3 | It has none but its boss, so a Hunter's training stops there; zone 1 has only the squirrel. New species, or shooters among those of zone 3? Settled: new species, with step 2 of the plan |
+| Species for each class | The goal is settled: roughly as many of every class in every zone (PLAN-RPG.md, step 2). How: change the way of fighting of some of today's close fighters and add some, or only add? |
+| Taunt | Mostly a shield today, since foes turn on a Warrior's army by themselves (measured, PLAN-RPG.md, step 2). Give it a use of its own? |
 | The classes' numbers | First guesses, measured in zones 1 and 2 only: [MECHANICS.md](MECHANICS.md#classes) |
 | The curve | Tuned on rivals (5.31.0). Is the start easy for the user? Zone 1's elites, mini bosses and boss are 3 times as strong as until 5.26, 5 times weaker than in 5.27 to 5.30 |
 | Sand Wyrm | A first try beats it in 39% of simulated fights, not 26%, since zone 4 has one more mini boss to make a hero of. `fix_wild` 0.485 gives 26% back |
