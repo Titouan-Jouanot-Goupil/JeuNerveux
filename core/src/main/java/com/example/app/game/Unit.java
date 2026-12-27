@@ -41,8 +41,11 @@ public class Unit {
     boolean backwards;
 
     // STATS
+    /** Its health and the strength of its blows (dmg); see {@link Points} for what they are worth. */
     public double maxHp, hp, dmg, atkInterval, speed, reach, radius;
-    public double baseMaxHp, baseDmg;     // stats before level / hero scaling
+    public double baseMaxHp, baseDmg;     // before what its level, its shaman's gear or the cycle add
+    /** Its defense and penetration, and those it has of itself. */
+    public Points points = Points.NONE, ownPoints = Points.NONE;
     public int px;                    // sprite size in pixels
     public boolean elite, hero, boss;
     /** Of a fight of the Trainer's, on either side: gone with it. */
@@ -143,10 +146,7 @@ public class Unit {
         if (type != null) {
             // Tamed creatures (army, heroes) have their own strength correction, see AnimalType.fixTamed
             boolean tamed = team != TEAM_WILD;
-            maxHp = tamed ? type.tamedHp : type.hp;
-            dmg = tamed ? type.tamedDmg : type.dmg;
-            baseMaxHp = maxHp;
-            baseDmg = dmg;
+            is(tamed ? type.tamedStats() : type.wildStats());
             atkInterval = type.atk;
             speed = type.speed;
             reach = type.reach * tileSize;
@@ -155,7 +155,6 @@ public class Unit {
             // A tamed boss or mini boss shrinks to a creature's size (its army copy and its hero)
             setSize(tamed ? type.tamedSize() : type.size, tileSize);
         }
-        hp = maxHp;
         thinkTimer = Math.random() * 0.3;
         animTime = Math.random() * 10;
         steps = new Steps(animTime);
@@ -209,12 +208,59 @@ public class Unit {
         radius = px * 0.28;
     }
 
-    /** Apply multipliers to the base stats, keeping the current health ratio. */
-    public void rescale(double hpMul, double dmgMul) {
+    /** What it has of itself; it stands unhurt. */
+    public void is(Stats own) {
+        points = ownPoints = new Points(own.defense(), own.penetration());
+        baseMaxHp = maxHp = hp = own.health();
+        baseDmg = dmg = own.strength();
+    }
+
+    /** That tough and with blows of that force of itself, its own defense and penetration kept; it stands unhurt. */
+    public void measures(double toughness, double force) {
+        is(Stats.of(toughness, force, ownPoints));
+    }
+
+    /** What makes it as tough as it is of itself, before its gear and the like: its health and its defense. */
+    public double ownToughness() {
+        return baseMaxHp * ownPoints.hard;
+    }
+
+    public double ownForce() {
+        return baseDmg * ownPoints.sharp;
+    }
+
+    /** This many times as tough and as hard a hitter as it is of itself; the share of its health it has left stays. */
+    public void rescale(double toughness, double force) {
+        rescale(toughness, force, Points.NONE);
+    }
+
+    /** The same, so much of it in points. */
+    public void rescale(double toughness, double force, Points more) {
         double ratio = maxHp > 0 ? hp / maxHp : 1;
-        maxHp = baseMaxHp * hpMul;
+        points = ownPoints.plus(more);
+        maxHp = baseMaxHp * toughness / more.hard;
         hp = maxHp * ratio;
-        dmg = baseDmg * dmgMul;
+        dmg = baseDmg * force / more.sharp;
+    }
+
+    /** The health it has now, as if it had no defense. */
+    public double toughness() {
+        return hp * points.hard;
+    }
+
+    /** The same, unhurt. */
+    public double maxToughness() {
+        return maxHp * points.hard;
+    }
+
+    /** The strength of its blows as if it had no penetration, without what a War Cry adds. */
+    public double force() {
+        return dmg * points.sharp;
+    }
+
+    /** What a blow, or a heal, of that force is in its own health. */
+    public double felt(double force) {
+        return force / points.hard;
     }
 
     public void setPosition(double x, double y) {
@@ -277,8 +323,9 @@ public class Unit {
         moveY = 0;
     }
 
-    public double effectiveDamage() {
-        return dmg * buffDmgMul;
+    /** The force of its blow now. */
+    public double blow() {
+        return force() * buffDmgMul;
     }
 
     /** Seconds a creature thrown down lies there, and seconds after it got up in which it cannot be thrown down again. */

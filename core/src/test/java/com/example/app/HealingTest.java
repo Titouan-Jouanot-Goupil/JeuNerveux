@@ -136,17 +136,17 @@ final class HealingTest {
     void warCry() {
         Unit m = minion();
         app.steps(1);
-        double blow = m.effectiveDamage();
+        double blow = m.blow();
         w.abilities.unlocked[Abilities.WAR_CRY] = false;
         isTrue("locked", !w.abilities.use(Abilities.WAR_CRY));
         w.abilities.unlocked[Abilities.WAR_CRY] = true;
         isTrue("cried", w.abilities.use(Abilities.WAR_CRY));
-        near("its blows", 1.5, m.effectiveDamage() / blow, 1e-9);
+        near("its blows", 1.5, m.blow() / blow, 1e-9);
         near("its pace", 1.2, m.buffSpeedMul, 1e-9);
         app.steps(59 * 6);
-        near("until the end", 1.5, m.effectiveDamage() / blow, 1e-9);
+        near("until the end", 1.5, m.blow() / blow, 1e-9);
         app.steps(10);
-        near("then as before", blow, m.effectiveDamage(), 1e-9);
+        near("then as before", blow, m.blow(), 1e-9);
     }
 
     @Check("Spirit Bolt takes a tenth of the shaman's own health from every enemy within three tiles, whatever theirs, and from nobody else")
@@ -164,8 +164,8 @@ final class HealingTest {
         }
         w.abilities.unlocked[Abilities.SPIRIT_BOLT] = true;
         isTrue("cast", w.abilities.use(Abilities.SPIRIT_BOLT));
-        near("a creature", HEALTH - w.player.maxHp / 10, close.hp, 1);
-        near("a boss as much", HEALTH - w.player.maxHp / 10, boss.hp, 1);
+        near("a creature", HEALTH - w.player.maxToughness() / 10 / close.points.hard, close.hp, 1);
+        near("a boss as much", HEALTH - w.player.maxToughness() / 10 / boss.points.hard, boss.hp, 1);
         near("out of reach", HEALTH, far.hp, 1e-6);
         near("its own creature", HEALTH, m.hp, 1e-6);
         near("itself", w.player.maxHp, w.player.hp, 1e-6);

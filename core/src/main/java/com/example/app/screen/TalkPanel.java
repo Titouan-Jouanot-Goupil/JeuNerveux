@@ -129,13 +129,13 @@ public final class TalkPanel {
             job = -1;
             return "Job: guard you";
         }
-        return "Job: hunt " + target.name + " (" + target.personality.displayName + ", strength " + Text.num(w.diplomacy.power(job)) + ")";
+        return "Job: hunt " + target.name + " (" + target.personality.displayName + ", total power " + Text.num(w.diplomacy.power(job)) + ")";
     }
 
     /** What an alliance brings and costs, with this rival as it is now. */
     private static String allianceHint(World w, BotShaman b) {
         long kept = Math.round(w.allies.powerKeptWith(Unit.TEAM_PLAYER, b.team) * 100);
-        return "In one zone, allies share gains and keep " + kept + "% of their strength. Who hurts a beast most tames it.";
+        return "In one zone, allies share gains and keep " + kept + "% of their total power. Who hurts a beast most tames it.";
     }
 
     /** Who it is: its level and zone, personality, power against yours, relation with you; each by its rule (Shown). */
@@ -150,7 +150,7 @@ public final class TalkPanel {
         }
         if (Shown.is("show.talk_power", w)) {
             double theirs = dip.power(b.team), mine = dip.power(Unit.TEAM_PLAYER);
-            Ui.text(g, "Strength " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
+            Ui.text(g, "Total power " + Text.num(theirs) + "   (yours " + Text.num(mine) + ")", px + 22, py + 118, TextStyle.SMALL_BOLD,
                     theirs > mine ? Rgb.of(240, 120, 100) : Rgb.of(140, 220, 140));
         }
         if (Shown.is("show.talk_relation", w)) {

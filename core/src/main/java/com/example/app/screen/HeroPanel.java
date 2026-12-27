@@ -12,6 +12,7 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.ShamanClass;
 import com.example.app.game.Shown;
+import com.example.app.game.Stats;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
@@ -79,7 +80,7 @@ public final class HeroPanel {
         }
         page = tabs.draw(app, g, px, pw, py + 70, 62, page, z -> "Z" + (z + 1) + unlockedIn(r, z));
         int known = tabs.known[page];
-        Ui.textCentered(g, known > 0 ? WorldBuilder.BIOME_NAMES[page] + "  -  " + known + " species found"
+        Ui.textCentered(g, known > 0 ? WorldBuilder.BIOME_NAMES[page] + "  -  " + known + " species found" + (show.numbers ? "    D defense  S strength  P penetration" : "")
                 : "No species found yet: defeat a creature to learn about its kind", app.screenWidth / 2, py + 114,
                         TextStyle.BODY_BOLD, known > 0 ? Ui.TEXT : Ui.MUTED);
 
@@ -194,8 +195,8 @@ public final class HeroPanel {
     }
 
     /**
-     * A fallen hero: the seconds before it comes back; the others: the class they follow best. With show.hero_stats its health and attack: on the field as
-     * they are now (staff, buffs), in reserve as it would be deployed.
+     * A fallen hero: the seconds before it comes back; the others: the class they follow best. With show.hero_stats its health and other stats: on the field
+     * as they are now (gear, buffs), in reserve as it would be deployed.
      */
     private static void healthLines(Gfx g, HeroRoster r, AnimalType t, int x, int cy, int width, CardRules show) {
         Unit u = r.unitOf(t);
@@ -210,12 +211,13 @@ public final class HeroPanel {
             line(g, "HP ", Text.num(Math.max(0, u.hp)) + "/" + Text.num(u.maxHp), x, cy + 62, width,
                     ratio > 0.5 ? HP_OK : ratio > 0.25 ? HP_HURT : HP_LOW);
         } else if (show.numbers) {
-            line(g, "HP ", Text.num(r.heroHp(t)), x, cy + 62, width, Ui.TEXT);
+            line(g, "HP ", Text.num(r.stats(t).health()), x, cy + 62, width, Ui.TEXT);
         } else if (show.ofClass && ShamanClass.of(t) != null) {
             Ui.text(g, ShamanClass.of(t).displayName, x, cy + 62, TextStyle.SMALL, ShamanClass.of(t).color);
         }
         if (show.numbers) {
-            line(g, "Atk ", Text.num(onField ? u.effectiveDamage() : r.heroDmg(t)), x, cy + 76, width, Ui.TEXT);
+            // Under the portrait, over the whole card
+            Ui.text(g, Ui.fit(g, (onField ? Stats.of(u) : r.stats(t)).letters(), TextStyle.SMALL, CARD_W - 10), x - 48, cy + 77, TextStyle.SMALL, Ui.TEXT);
         }
     }
 

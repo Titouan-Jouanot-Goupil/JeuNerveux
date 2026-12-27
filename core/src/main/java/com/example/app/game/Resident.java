@@ -49,10 +49,10 @@ class Resident {
 
     private void comeIn(World w) {
         AnimalType strongest = AnimalType.strongestOf(Math.max(0, w.host.tileM.zoneAt((int) (body.x / w.ts), (int) (body.y / w.ts))));
-        body.baseMaxHp = strongest.hp * (guard ? GUARD_HEALTH : HEALTH);
-        body.baseDmg = guard ? strongest.dmg : 0;
+        body.ownPoints = strongest.wildPoints;
+        body.measures(strongest.toughness * (guard ? GUARD_HEALTH : HEALTH), guard ? strongest.force : 0);
         body.atkInterval = guard ? strongest.atk : 1;
-        body.rescale(w.enemyMul, w.enemyMul);
+        body.rescale(w.enemyMul, w.enemyMul, Points.grown(w.enemyMul));
         body.hp = body.maxHp;
         body.poisonTime = 0;
         body.dead = false;

@@ -91,9 +91,9 @@ final class Watch {
 
     private void strike(Guard g) {
         Unit foe = g.foe;
-        double blow = g.body.effectiveDamage();
+        double blow = g.body.blow();
         g.body.atkTimer = g.body.atkInterval;
-        w.damage(foe, foe.isFought() ? Math.max(0, Math.min(blow, foe.hp - 1)) : blow, g.body);
+        w.damage(foe, foe.isFought() ? Math.max(0, Math.min(blow, foe.toughness() - 1)) : blow, g.body);
         w.effects.ring(foe.x, foe.y - foe.px * 0.3, 2, foe.px * 0.4, Palette.WHITE, 0.2);
     }
 }

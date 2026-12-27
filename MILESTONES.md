@@ -149,6 +149,24 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M268 | v6.9.9 | In an army, mini bosses and bosses are a little stronger than their zone's best ordinary species | Done |
 | M269 | v6.9.10 | The user's screen settings are the game's own; every rival starts in zone 1 | Done |
 | M270 | v6.9.11 | A guide to potions, items, abilities and powers | Done |
+| M271 | v6.10.0 | Defense and penetration: health and strength stay small numbers | Done |
+
+## M271 — v6.10.0: defense and penetration; health and strength stay small numbers
+
+The user: "The quantity of life explode : the max life is way too large. We need a solution to make it not append : add some stats -> defense, penetration for every living creature. This way damage and health will explode less. Ask me about these new stats, also i propose a new way to calculate the power : power = squareroot(health*defense)*strength*penetration." Asked, they chose points, a mix of its own for each species with attacks that pierce, and gear that raises them.
+
+- **A blow** takes strength x 2^((penetration - defense) / 10) health: 10 points of penetration above the defense double it, 10 below halve it. Every creature, shaman, guard and villager has the four stats (`Points`, `Stats`). The power is the user's formula, with defense and penetration counted as what they multiply by.
+- **The numbers:** the most health there is went from 5.5 x 10^30 to 66 000, a wild Ember Dragon's (861 defense, 476 strength, 869 penetration). A tamed Mole has 60 health, an Obsidian Knight 4107.
+- **The same fights:** what a creature withstands and how hard it hits did not change, only how it is written. Nothing was tuned again; a save keeps its creatures as they were.
+- **Each species its own mix** (column `shell` of `creatures.csv`): golems, knights, beetles and scaly beasts have more defense and less health, bears, trolls, mammoths and slimes the reverse. Venom and Piercing go through half of a shell, 1.41 times as much against a golem.
+- **Bosses are mostly health.** The user, seeing the first pictures: "Isn't it odd that a boss has less health than its weakest specie in the same zone ? (Im thinking if the rat king)". A boss now has more health than any ordinary species of its zone, wild, tamed or a hero (a tamed Rat King 94, a Hedgehog 77); an elite or a mini boss more than the weakest.
+- **Gear:** an armor gives defense and a staff penetration, half of what each brings; the other half stays health and strength. The shaman's levels still make him tougher, most of it now defense.
+- **On the screen:** the four stats in the bestiary, on the heroes' cards, in the shop, at the camp and, for the shaman, under his health (rule `show.hud_points`). The number that holds all four is called total power, for a power is what a boss teaches. The words are explained in the guide.
+- The simulator counts shells for venom too.
+
+Checked: `PointsTest` (8 rules), Piercing against a shell in `PowerTest`, the whole suite (393 rules). Before the shells, seeded games of 6.9.11 and of the new scale were compared step by step: the same fights, 5 games of 7 to the last figure (the 15 minutes at full speed among them), the two others but for the rounding of the comparison itself. Pictures of the real game: bestiary (with F10 too), heroes, camp, health panel. Not looked at: the shop's lines, a phone.
+
+A correction: 6.9.10 went in with two failing rules of `FightRulesTest`, because its check was cut short by a time limit; 6.9.11 mended them, and no commit is run under a time limit any more.
 
 ## M270 — v6.9.11: a guide to potions, items, abilities and powers
 

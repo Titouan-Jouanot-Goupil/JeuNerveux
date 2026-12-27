@@ -17,10 +17,10 @@ final class GrowthTest {
     void regularSpecies() {
         for (AnimalType t : AnimalType.values()) {
             if (t.isRegular()) {
-                near(t.id + " tamed health", 1, t.tamedHp / t.hp, 1e-9);
-                near(t.id + " tamed damage", 1, t.tamedDmg / t.dmg, 1e-9);
-                near(t.id + " hero health", 1, t.heroHp / t.hp, 1e-9);
-                near(t.id + " hero damage", 1, t.heroDmg / t.dmg, 1e-9);
+                near(t.id + " tamed health", 1, t.tamedToughness / t.toughness, 1e-9);
+                near(t.id + " tamed damage", 1, t.tamedForce / t.force, 1e-9);
+                near(t.id + " hero health", 1, t.heroToughness / t.toughness, 1e-9);
+                near(t.id + " hero damage", 1, t.heroForce / t.force, 1e-9);
             }
         }
     }
@@ -43,9 +43,9 @@ final class GrowthTest {
             }
             for (AnimalType mini : AnimalType.miniBossesOf(z)) {
                 isTrue(boss.id + " over " + mini.id,
-                        Progression.power(boss.hp, boss.dmg / boss.atk) > Progression.power(mini.hp, mini.dmg / mini.atk));
+                        boss.power() > mini.power());
                 isTrue(boss.id + "'s hero over " + mini.id + "'s",
-                        Progression.power(boss.heroHp, boss.heroDmg / boss.atk) > Progression.power(mini.heroHp, mini.heroDmg / mini.atk));
+                        Progression.power(boss.heroToughness, boss.heroForce / boss.atk) > Progression.power(mini.heroToughness, mini.heroForce / mini.atk));
             }
         }
     }

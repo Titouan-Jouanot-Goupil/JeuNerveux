@@ -9,9 +9,10 @@ import java.util.Properties;
  *   later zone's piece replaces the one worn; it starts at level 0, a bit above the old one at level 20.</li>
  *   <li>20 levels a piece, bought with gold at a camp hut.</li>
  *   <li>Army bonus of zone z's piece: {@link #armyBonus}, +2% bought in zone 1 up to +100% for zone 10's at level 20. The armor
- *   gives it to the army's health and twice that to the shaman's ("Twice the army's %"); the staff to the army's damage.</li>
- *   <li>The staff gives the shaman a fixed damage per level: at level 20 he hits like one tamed creature of the zone's
- *   strongest species ("Like 1 creature"), {@link #staffDamage}.</li>
+ *   makes the army that much tougher and the shaman twice as much ("Twice the army's %"); the staff makes the army's blows that much harder. Half of a
+ *   bonus is health or strength, the other half defense or penetration ("Armor gives defense, the staff gives penetration").</li>
+ *   <li>The staff adds to the shaman's hit at each level: at level 20 he hits like one tamed creature of the zone's
+ *   strongest species ("Like 1 creature"), {@link #staffForce}.</li>
  *   <li>A piece and its 20 levels cost about 2 hours of that zone's gold ("About 2 hours").</li>
  * </ul>
  * A pure bonus, like the gear before it: no wild creature or boss is made stronger for it. Rivals buy them too.
@@ -59,38 +60,68 @@ public final class Equipment {
     }
 
     /** Damage of a tamed creature of zone z's strongest species (what zone z's staff gives at level 20). */
-    public static double creatureDamage(int z) {
+    public static double creatureForce(int z) {
         AnimalType t = AnimalType.strongestOf(Math.max(0, z));
-        return t == null ? 0 : t.tamedDmg;
+        return t == null ? 0 : t.tamedForce;
     }
 
     /**
      * Damage zone z's staff adds to the shaman's hit at this level: the same step every level, from just above the staff
      * before at level 20 to one tamed creature of the zone's strongest species at level 20.
      */
-    public static double staffDamage(int z, int level) {
+    public static double staffForce(int z, int level) {
         if (z < 0) {
             return 0;
         }
-        double low = z == 0 ? 0 : creatureDamage(z - 1), high = creatureDamage(z);
+        double low = z == 0 ? 0 : creatureForce(z - 1), high = creatureForce(z);
         return low + (high - low) * (Math.min(MAX_LEVEL, level) + 1) / (MAX_LEVEL + 1);
     }
 
-    public double armyHpMul() {
+    /** What a bonus gives in health or strength, 0.41 for +41%: half of it, the other half being points ({@link #pointsOf}). */
+    public static double shareOf(double bonus) {
+        return Math.sqrt(1 + bonus) - 1;
+    }
+
+    /** What a bonus gives in defense or penetration. */
+    public static double pointsOf(double bonus) {
+        return Points.of(1 + bonus) / 2;
+    }
+
+    /** Strength and penetration of the shaman with zone z's staff at this level. */
+    public static Stats staffStats(int z, int level) {
+        double hit = AdventureMode.SHAMAN_DMG + staffForce(z, level);
+        return Stats.of(0, hit, new Points(0, Points.in(hit / AdventureMode.SHAMAN_DMG)));
+    }
+
+    /** What the armor and the staff give the army in points: half of their bonus. The other half is health and strength. */
+    public Points armyPoints() {
+        return new Points(pointsOf(armyBonus(armorZone, armorLevel)), pointsOf(armyBonus(staffZone, staffLevel)));
+    }
+
+    /**
+     * The defense and the penetration of a shaman of that level: what makes him tougher at each level is mostly defense, as in the species he
+     * meets, and his staff lets him go through theirs. His armor gives him twice the army's bonus, half of it in points too.
+     */
+    public Points shamanPoints(int level) {
+        double armor = pointsOf(SHAMAN_ARMOR * armyBonus(armorZone, armorLevel));
+        return new Points(Points.in(Progression.shamanToughness(level)) + armor, Points.in(shamanForce() / AdventureMode.SHAMAN_DMG));
+    }
+
+    public double armyToughness() {
         return 1 + armyBonus(armorZone, armorLevel);
     }
 
-    public double armyDmgMul() {
+    public double armyForce() {
         return 1 + armyBonus(staffZone, staffLevel);
     }
 
-    public double shamanHpMul() {
+    public double shamanToughness() {
         return 1 + SHAMAN_ARMOR * armyBonus(armorZone, armorLevel);
     }
 
     /** The shaman's hit: his 12, plus the staff's damage. */
-    public double shamanDamage() {
-        return AdventureMode.SHAMAN_DMG + staffDamage(staffZone, staffLevel);
+    public double shamanForce() {
+        return AdventureMode.SHAMAN_DMG + staffForce(staffZone, staffLevel);
     }
 
     /** Gold for zone z's piece (either kind). */

@@ -204,7 +204,7 @@ final class MapTest {
         Unit boss = w.units.stream().filter(u -> u.type != null && u.type.isZoneBoss() && !u.dead).findFirst().orElseThrow();
         int[] far = info.eliteSpotsOf(0)[0], other = info.boss[1];
         isTrue("dark before", !w.fog.isGlimpsedTile(far[0], far[1]) && !w.fog.isGlimpsedTile(other[0], other[1]));
-        w.damage(boss, 2 * boss.maxHp, w.player);
+        w.damage(boss, 2 * boss.maxToughness(), w.player);
         app.steps(1);
         isTrue("glimpsed", w.fog.isGlimpsedTile(far[0], far[1]));
         isTrue("not explored", !w.fog.isExploredTile(far[0], far[1]));
@@ -219,7 +219,7 @@ final class MapTest {
         app.steps(60);
         isTrue("nothing before", mode.exploration().reveal(w.time) == null);
         Unit boss = w.units.stream().filter(u -> u.type != null && u.type.isZoneBoss() && !u.dead).findFirst().orElseThrow();
-        w.damage(boss, 2 * boss.maxHp, w.player);
+        w.damage(boss, 2 * boss.maxToughness(), w.player);
         app.steps(1);
         ZoneReveal shown = mode.exploration().reveal(w.time);
         same("all of its dark is still there", 1.0, shown.left(w.time));

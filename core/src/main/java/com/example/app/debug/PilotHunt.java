@@ -144,7 +144,7 @@ final class PilotHunt {
                 continue;
             }
             int n = u.pack != null ? Math.max(1, u.pack.members.size()) : 1;
-            double packPower = u.maxHp * u.dmg * n * n;
+            double packPower = u.maxToughness() * u.force() * n * n;
             double danger = 4 * packPower / Math.max(1, power);
             double score = w.player.distanceTo(u) * (1 + danger);
             if (score < bestScore) {
@@ -157,14 +157,14 @@ final class PilotHunt {
 
     /** Strength of the army (total health x total damage), to stay away from packs that would wipe it. */
     private static double armyPower(World w) {
-        double hp = w.player.maxHp * 0.25, dmg = w.player.dmg;      // the shaman stays behind his army
+        double hp = w.player.maxToughness() * 0.25, dmg = w.player.force();      // the shaman stays behind his army
         for (Unit m : w.army.minions) {
-            hp += m.maxHp;
-            dmg += m.dmg;
+            hp += m.maxToughness();
+            dmg += m.force();
         }
         for (Unit h : w.army.heroes) {
-            hp += h.maxHp;
-            dmg += h.dmg;
+            hp += h.maxToughness();
+            dmg += h.force();
         }
         return hp * dmg;
     }

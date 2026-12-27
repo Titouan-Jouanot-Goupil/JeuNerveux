@@ -68,8 +68,8 @@ final class LoneWolfTest {
         clear();
         AnimalType kind = AnimalType.bossOfZone(species.zone);
         Unit boss = w.spawnPack(kind, ground[0], ground[1], 1, 10).leader();
-        boss.maxHp = boss.hp = kind.hp * strong;
-        boss.dmg = boss.baseDmg = kind.dmg * strong;
+        boss.maxHp = boss.hp = kind.wildStats().health() * strong;
+        boss.dmg = boss.baseDmg = kind.wildStats().strength() * strong;
         List<Unit> army = new ArrayList<>();
         for (int i = 0; i < many; i++) {
             Unit u = new Unit(species, Unit.TEAM_PLAYER, w.ts);
@@ -126,9 +126,9 @@ final class LoneWolfTest {
         for (int z = 0; z < Progression.ZONES; z++) {
             AnimalType best = AnimalType.strongestOf(z);
             for (AnimalType t : big(z)) {
-                double hero = Progression.power(t.heroHp, t.heroDmg / t.atk);
-                isTrue(t.id + "'s hero", hero > 3 * Progression.power(best.heroHp, best.heroDmg / best.atk));
-                isTrue(t.id + "'s copy", hero > 3 * Progression.power(t.tamedHp, t.tamedDmg / t.atk));
+                double hero = Progression.power(t.heroToughness, t.heroForce / t.atk);
+                isTrue(t.id + "'s hero", hero > 3 * Progression.power(best.heroToughness, best.heroForce / best.atk));
+                isTrue(t.id + "'s copy", hero > 3 * Progression.power(t.tamedToughness, t.tamedForce / t.atk));
             }
         }
     }

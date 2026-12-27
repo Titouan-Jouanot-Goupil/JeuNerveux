@@ -20,10 +20,10 @@ final class SpeciesTest {
     @Check("every species has health, damage and speed")
     void numbers() {
         for (AnimalType t : AnimalType.values()) {
-            isTrue(t.id + " health", t.hp > 0 && Double.isFinite(t.hp));
-            isTrue(t.id + " damage", t.dmg > 0 && Double.isFinite(t.dmg));
+            isTrue(t.id + " health", t.toughness > 0 && Double.isFinite(t.toughness));
+            isTrue(t.id + " damage", t.force > 0 && Double.isFinite(t.force));
             isTrue(t.id + " speed", t.speed > 0 && t.atk > 0);
-            isTrue(t.id + " tamed", t.tamedHp > 0 && t.tamedDmg > 0);
+            isTrue(t.id + " tamed", t.tamedToughness > 0 && t.tamedForce > 0);
         }
     }
 
@@ -34,7 +34,7 @@ final class SpeciesTest {
             double strongest = 0, weakest = Double.MAX_VALUE;
             for (AnimalType t : AnimalType.values()) {
                 if (t.zone == z && !t.boss && !t.isElite()) {
-                    double p = Progression.power(t.hp, t.dmg / t.atk);
+                    double p = Progression.power(t.toughness, t.force / t.atk);
                     strongest = Math.max(strongest, p);
                     weakest = Math.min(weakest, p);
                 }

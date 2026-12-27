@@ -258,7 +258,7 @@ final class CampTest {
         hurt.hp = 0.3 * hurt.maxHp;
         pass(4);
         near("healed", 0.7, hurt.hpRatio(), 0.03);
-        Unit foe = wild(camp.fire.x + w.ts, camp.fire.y + 2.2 * w.ts, 5 * MOLE.hp);
+        Unit foe = wild(camp.fire.x + w.ts, camp.fire.y + 2.2 * w.ts, 5 * MOLE.wildStats().health());
         boolean armyFights = false, byGuard = false;
         for (int i = 0; i < 60 * 30 && !foe.dead; i++) {
             app.steps(1);
@@ -272,7 +272,7 @@ final class CampTest {
                 w.damage(v.body, 1e15, null);
             }
         }
-        Unit second = wild(camp.fire.x + w.ts, camp.fire.y + 2.2 * w.ts, RAT.hp);
+        Unit second = wild(camp.fire.x + w.ts, camp.fire.y + 2.2 * w.ts, RAT.wildStats().health());
         second.dmg = 0;
         for (int i = 0; i < 60 * 40 && !second.dead; i++) {
             app.steps(1);

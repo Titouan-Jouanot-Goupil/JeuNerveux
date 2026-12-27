@@ -247,17 +247,17 @@ final class VillageTest {
         mode.village().people.removeIf(v -> v.who() == Person.GUARD && v != one);
         app.steps(1);
         Unit target = beside(one, RAT);
-        target.baseMaxHp = target.maxHp = target.hp = strongest.dmg * 2.5;
+        target.baseMaxHp = target.maxHp = target.hp = target.felt(strongest.force) * 2.5;
         double essence = w.essenceEarned, gold = w.stats.gold, xp = w.xp, before = target.hp;
         for (int i = 0; i < 120 && target.hp >= before; i++) {
             app.steps(1);
         }
-        near("one blow", strongest.dmg, before - target.hp, strongest.dmg * 0.02);
+        near("one blow", strongest.force, (before - target.hp) * target.points.hard, strongest.force * 0.02);
         app.steps(600);
         isTrue("brought down", target.dead);
         isTrue("nobody's gain", essence == w.essenceEarned && gold == w.stats.gold && xp == w.xp && w.army.minions.isEmpty());
         Unit fought = beside(one, RAT);
-        fought.baseMaxHp = fought.maxHp = fought.hp = strongest.dmg * 2.5;
+        fought.baseMaxHp = fought.maxHp = fought.hp = fought.felt(strongest.force) * 2.5;
         w.damage(fought, 10, w.player);
         app.steps(600);
         isTrue("still up for the shaman", !fought.dead && fought.hp < fought.maxHp / 2);
@@ -446,7 +446,7 @@ final class VillageTest {
         Village.Villager elder = mode.village().of(Person.ELDER);
         isTrue("forty of them", standsUpTo(elder, 40, 30));
         var quest = mode.quests().stage("friends");
-        w.damage(elder.body, elder.body.maxHp * 2, beside(elder, AnimalType.bossOfZone(9)));
+        w.damage(elder.body, elder.body.maxToughness() * 2, beside(elder, AnimalType.bossOfZone(9)));
         w.units.stream().filter(u -> u.type == AnimalType.bossOfZone(9)).toList().forEach(w::takeOut);
         app.steps(1);
         isTrue("badly hurt", !elder.isUp());
@@ -463,7 +463,7 @@ final class VillageTest {
     void orderAgainstTheVillage() {
         w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e12;
         Village.Villager one = guard();
-        w.player.dmg = one.body.maxHp / 50;
+        w.player.dmg = one.body.maxToughness() / w.player.points.sharp / 50;
         double[] in = {(mode.info().startCol + 0.5) * w.ts - one.x(), (mode.info().startRow + 0.5) * w.ts - one.y()};
         w.player.setPosition(one.x() + in[0] / Math.hypot(in[0], in[1]) * 1.5 * w.ts, one.y() + in[1] / Math.hypot(in[0], in[1]) * 1.5 * w.ts);
         isTrue("on open ground", !w.isBlocked(w.player.x, w.player.y, w.player));
@@ -479,7 +479,7 @@ final class VillageTest {
         app.steps(30);
         double hp = w.player.hp;
         app.steps(60 * 25);
-        isTrue("at most twenty seconds longer", w.player.hp >= hp - 20 * AnimalType.strongestOf(0).dmg * guards().size());
+        isTrue("at most twenty seconds longer", w.player.hp >= hp - 20 * w.player.felt(AnimalType.strongestOf(0).force) * guards().size());
         standBy(Person.ELDER);
         isTrue("forgotten", mode.village().near(w.player) != null);
         app.press(Keys.VK_K);
@@ -699,7 +699,7 @@ final class VillageTest {
         ask(Person.SMITH, "raise:staff");
         same("a level more", 1, save.equipment.level(Equipment.Kind.STAFF));
         near("at the camp hut's price", 5, save.gold, 1e-9);
-        isTrue("worn at once", w.minionDmgMul() > 1);
+        isTrue("worn at once", w.minionForce() > 1);
 
         save.gold = 1e9;
         isTrue("not of a land it has not seen", leadTo(Person.SMITH, "make:staff") == null);

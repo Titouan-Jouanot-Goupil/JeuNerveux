@@ -101,8 +101,8 @@ final class TamingTest {
             w.sureTames = 1;
             for (AnimalType t : new AnimalType[]{AnimalType.WOLF, AnimalType.elites().get(0), AnimalType.bossOfZone(0)}) {
                 Unit m = w.tryCapture(beaten(w, t));
-                near(t.id + " health", t.tamedHp * w.minionHpMul(), m.maxHp, 1e-6);
-                near(t.id + " damage", t.tamedDmg * w.minionDmgMul(), m.dmg, 1e-6);
+                near(t.id + " health", t.tamedToughness * w.minionToughness(), m.maxToughness(), m.maxToughness() * 1e-9);
+                near(t.id + " damage", t.tamedForce * w.minionForce(), m.force(), m.force() * 1e-9);
                 near(t.id + " is not wounded", m.maxHp, m.hp, 1e-9);
             }
         }

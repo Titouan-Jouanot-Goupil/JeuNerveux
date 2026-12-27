@@ -159,7 +159,7 @@ public class World {
     // XP curve: packs of the level's weakest species needed per level (5 at level 1, +12.5 per level, at most 75).
     // A species below the shaman's level gives half the XP per level of difference, so the shaman stays near the
     // level of the species he can beat: one level above them takes minutes, two levels above is a long grind.
-    // Levels only raise the shaman's health (Progression.shamanHpMul) and the army size, never the army's strength.
+    // Levels only raise the shaman's health (Progression.shamanToughness) and the army size, never the army's strength.
     public static final double PACKS_FIRST_LEVEL = 5, PACKS_PER_LEVEL_GROWTH = 12.5, PACKS_PER_LEVEL_MAX = 75;
     /** XP of a species below the shaman's level: times this for each level of difference. */
     public static final double XP_BELOW_LEVEL = 0.5;
@@ -336,7 +336,7 @@ public class World {
         double x = pack.homeX, y = pack.homeY;
         for (int i = 0; i < count; i++) {
             Unit u = new Unit(type, Unit.TEAM_WILD, ts);
-            u.rescale(enemyMul, enemyMul);
+            u.rescale(enemyMul, enemyMul, Points.grown(enemyMul));
             u.hp = u.maxHp;
             double angle = Math.random() * Math.PI * 2;
             double r = (pack.members.isEmpty()) ? 0 : ts * (0.6 + Math.random() * (0.8 + u.px / (double) ts));
@@ -856,7 +856,7 @@ public class World {
         double hp = 0, power = 0;
         for (Unit m : pack.members) {
             if (!m.dead) {
-                hp += m.hp;
+                hp += m.toughness();
                 power += hp * damagePerSecond(m);
             }
         }
@@ -889,7 +889,7 @@ public class World {
 
     /** Damage a second of one creature: its hits (War Cry while it lasts) and the poison they leave. */
     private static double damagePerSecond(Unit u) {
-        double hit = u.effectiveDamage();
+        double hit = u.blow();
         return hit / u.atkInterval + (u.type != null && u.type.has("venom") ? hit * Behaviors.POISON_SHARE : 0);
     }
 
@@ -904,7 +904,7 @@ public class World {
             boolean bolt = u == player ? abilities.unlocked[Abilities.SPIRIT_BOLT]
                     : u.bot != null && u == u.bot.unit && u.bot.rank(Upgrade.SPIRIT_BOLT) > 0;
             if (bolt) {
-                sideDps[u.team] += u.maxHp * Abilities.BOLT_SHAMAN_HP_SHARE / Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
+                sideDps[u.team] += u.maxToughness() * Abilities.BOLT_SHAMAN_HP_SHARE / Abilities.COOLDOWN[Abilities.SPIRIT_BOLT];
             }
         }
         for (int team = 0; team < Diplomacy.TEAMS; team++) {
@@ -931,7 +931,7 @@ public class World {
                 dps += m.dead ? 0 : damagePerSecond(m);
             }
         }
-        return dps < u.maxHp * FIGHT_REGEN;
+        return dps < u.maxToughness() * FIGHT_REGEN;
     }
 
     /** The sides the wild creature u notices: the village, and every shaman's side but those it ignores. */
@@ -941,7 +941,7 @@ public class World {
             return mask;
         }
         for (int t = 0; t < Diplomacy.TEAMS; t++) {
-            if ((mask >> t & 1) != 0 && sideDps[t] < u.maxHp * FIGHT_REGEN) {
+            if ((mask >> t & 1) != 0 && sideDps[t] < u.maxToughness() * FIGHT_REGEN) {
                 mask ^= 1 << t;
             }
         }
@@ -1499,7 +1499,7 @@ public class World {
     /** That creature of the player's side with its armor, its staff and its class's training. */
     void strengthen(Unit m) {
         double trained = bonus.build().trained(m.type, level);
-        m.rescale(minionHpMul() * trained, minionDmgMul() * trained);
+        m.rescale(minionToughness() * trained, minionForce() * trained, equipment.armyPoints().plus(Points.grown(trained)));
     }
 
     // ------------------------------------------------------------------ COMBAT
@@ -1510,8 +1510,8 @@ public class World {
         if (behaviors.onAttack(attacker, victim)) {
             return;
         }
-        damage(victim, attacker.effectiveDamage(), attacker);
-        behaviors.onHit(attacker, victim, attacker.effectiveDamage());
+        damage(victim, attacker.blow(), attacker);
+        behaviors.onHit(attacker, victim, attacker.blow());
         if (attacker.boss) {
             // Bosses cleave: hit up to two more enemies around the main target
             grid.query(victim.x, victim.y, ts * 1.2, victim.team, scratch);
@@ -1521,32 +1521,32 @@ public class World {
                     continue;       // a guard hunting another species spares its escort and itself
                 }
                 if (o != victim && extra < 2 && !spares(attacker.team, o)) {
-                    damage(o, attacker.effectiveDamage() * 0.6, attacker);
+                    damage(o, attacker.blow() * 0.6, attacker);
                     extra++;
                 }
             }
         }
     }
 
-    /** A blow: what it hits may bite back. */
-    public void damage(Unit victim, double amount, Unit attacker) {
+    /** A blow of that force: what it hits may bite back. */
+    public void damage(Unit victim, double force, Unit attacker) {
         boolean stood = !victim.dead;
-        hurt(victim, amount, attacker);
+        hurt(victim, force, attacker);
         if (stood && attacker != null && !attacker.dead && attacker.team != victim.team && !victim.isPlayer && bonusOf(victim.team).power.isOn(Power.THORNS)) {
             // As hard as its own attack, for a whole blow; a part of one brings that part
-            double blow = Math.min(1, amount / Math.max(1e-9, attacker.effectiveDamage()));
-            hurt(attacker, victim.effectiveDamage() * Power.thornsShare * blow, victim);
+            double blow = Math.min(1, force / Math.max(1e-9, attacker.blow()));
+            hurt(attacker, victim.blow() * Power.thornsShare * blow, victim);
         }
     }
 
-    /** Health lost: a blow, what it brings back, or venom. */
-    void hurt(Unit victim, double amount, Unit attacker) {
+    /** Health lost to that force: a blow, what it brings back, or venom. */
+    void hurt(Unit victim, double force, Unit attacker) {
         if (victim.dead || victim == player && (dashTimer > 0 || DebugFlags.god)
                 || victim.bot != null && victim == victim.bot.unit && victim.bot.dashTimer > 0) {   // a bot shaman dashing
             return;
         }
         // Allies keep a share of their power only: they deal less, and their health holds less
-        amount *= (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team) * bonusOf(victim.team).damageTaken();
+        double amount = victim.felt(force) * (attacker == null ? 1 : allies.strength(attacker.team)) / allies.strength(victim.team) * bonusOf(victim.team).damageTaken();
         if (victim.isVillager()) {
             mode.onVillagerHurt(attacker);
         } else if (victim.team == Unit.TEAM_WILD && attacker != null && attacker.team != Unit.TEAM_WILD && !attacker.isVillager()) {
@@ -1873,10 +1873,7 @@ public class World {
         }
         Unit m = new Unit(s.type(), Unit.TEAM_PLAYER, ts);
         m.setSize(s.size(), ts);
-        m.baseMaxHp = s.baseHp();
-        m.baseDmg = s.baseDmg();
-        m.maxHp = 1;
-        m.hp = 1;
+        m.measures(s.toughness(), s.force());
         strengthen(m);
         m.hp = Math.max(1, m.maxHp * s.hpRatio());
         if (!m.type.boss) {     // a boss's copy saved while enraged comes back calm, at its species' pace
@@ -1958,13 +1955,13 @@ public class World {
      * Health multiplier of minions and heroes: levels never make the army stronger, only the shaman's armor does (heroes also
      * level up with their kills, see {@link HeroRoster#levelOf}).
      */
-    public double minionHpMul() {
-        return equipment.armyHpMul();
+    public double minionToughness() {
+        return equipment.armyToughness();
     }
 
     /** Damage multiplier of minions and heroes: the shaman's staff. */
-    public double minionDmgMul() {
-        return equipment.armyDmgMul();
+    public double minionForce() {
+        return equipment.armyForce();
     }
 
     /** Debug panel: the shaman gets this level, up or down, with full health and no experience towards the next. */
@@ -1995,8 +1992,7 @@ public class World {
         if (player == null) {
             return;
         }
-        double staff = equipment.shamanDamage() / AdventureMode.SHAMAN_DMG;
-        player.rescale(Progression.shamanHpMul(level) * hpUpgradeMul * equipment.shamanHpMul() * bonus.shamanHealth(), staff * DebugFlags.shamanAttack);
+        player.rescale(Progression.shamanToughness(level) * hpUpgradeMul * equipment.shamanToughness() * bonus.shamanHealth(), equipment.shamanForce() / AdventureMode.SHAMAN_DMG * DebugFlags.shamanAttack, equipment.shamanPoints(level));
     }
 
     /**
@@ -2015,7 +2011,7 @@ public class World {
         if (player != null) {
             System.out.printf(Locale.ROOT,
                     "[GEAR] army and heroes health x%.2f damage x%.2f, shaman health %.0f damage %.0f, speed x%.2f, night light x%.0f, flight %s%n",
-                    minionHpMul(), minionDmgMul(), player.maxHp, player.dmg, partySpeedMul, lanternMul, partyFlight);
+                    minionToughness(), minionForce(), player.maxHp, player.dmg, partySpeedMul, lanternMul, partyFlight);
         }
     }
 
@@ -2197,10 +2193,7 @@ public class World {
             m.setSize(victim.px / (double) ts, ts);     // split copies stay small (a tamed boss shrinks, see Unit)
         }
         // Keeps the split share of the wild creature, with the tamed strength correction (a boss: its army copy)
-        m.baseMaxHp = victim.baseMaxHp * victim.type.tamedHp / victim.type.hp;
-        m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
-        m.maxHp = 1;
-        m.hp = 1;
+        m.measures(victim.ownToughness() * victim.type.tamedToughness / victim.type.toughness, victim.ownForce() * victim.type.tamedForce / victim.type.force);
         strengthen(m);
         m.hp = m.maxHp;
         if (!bossKind) {

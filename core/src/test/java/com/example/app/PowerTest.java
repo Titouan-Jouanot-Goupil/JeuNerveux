@@ -5,6 +5,7 @@ import com.example.app.core.Keys;
 import com.example.app.core.UiFile;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Points;
 import com.example.app.game.Power;
 import com.example.app.game.SaveData;
 import com.example.app.game.ShamanClass;
@@ -88,7 +89,7 @@ final class PowerTest {
         Unit boss = w.units.stream().filter(u -> !u.dead && u.team == Unit.TEAM_WILD && u.type == AnimalType.bossOfZone(zone)).findFirst().orElseThrow();
         w.player.setPosition(boss.x + tiles * w.ts, boss.y);
         List<Unit> army = List.copyOf(w.army.minions);
-        w.damage(boss, 2 * boss.maxHp, w.player);
+        w.damage(boss, 2 * boss.maxToughness(), w.player);
         app.steps(1);
         w.army.minions.stream().filter(u -> !army.contains(u)).toList().forEach(w::removeUnit);
         for (WildPack p : new ArrayList<>(w.packs)) {
@@ -269,13 +270,29 @@ final class PowerTest {
         List<Unit> foes = List.of(foe(BOAR, 2.2, 0), foe(BOAR, 3.4, 0), foe(BOAR, 4.6, 0));
         app.steps(1);
         double[] without = shot(archer, foes, 60);
-        near("the first", archer.dmg, without[0], archer.dmg * 0.02);
+        double blow = foes.get(0).felt(archer.force());
+        near("the first", blow, without[0], blow * 0.02);
         near("behind it", 0, without[1] + without[2], 1e-6);
         callOut(Power.PIERCING);
         double[] with = shot(archer, foes, 60);
         for (int i = 0; i < 3; i++) {
-            near("foe " + (i + 1), archer.dmg, with[i], archer.dmg * 0.02);
+            near("foe " + (i + 1), blow, with[i], blow * 0.02);
         }
+    }
+
+    @Check("a piercing shot goes through half of a shell, and hits as hard as another where there is none")
+    void piercingAShell() {
+        w.become(ShamanClass.HUNTER);
+        harmless();
+        Unit archer = follower(ARCHER, 0);
+        archer.maxHp = archer.hp = 1e15;
+        List<Unit> foes = List.of(foe(AnimalType.byId("rock_golem"), 2.2, 0));
+        app.steps(1);
+        double without = shot(archer, foes, 60)[0];
+        callOut(Power.PIERCING);
+        double shell = AnimalType.byId("rock_golem").shell;
+        isTrue("a golem has a shell", shell > 0);
+        near("5 points of 10", without * Points.factor(shell / 2), shot(archer, foes, 60)[0], without * 0.05);
     }
 
     @Check("while Homing lasts a shot turns after a foe that ran aside, and takes another when its own has fallen; without it, it misses")
@@ -332,7 +349,7 @@ final class PowerTest {
     void taunt() {
         w.become(ShamanClass.WARRIOR);
         Unit mole = follower(MOLE, 3), boar = foe(BOAR, -1, 0);
-        boar.baseMaxHp = boar.maxHp = boar.hp = 5000;      // few enough for this party to be worth a fight
+        boar.baseMaxHp = boar.maxHp = boar.hp = boar.felt(5000);      // few enough for this party to be worth a fight
         w.damage(boar, 1, w.player);
         stands(boar, 30);
         same("without it: the shaman, one mole holds no line", w.player, boar.target);
@@ -366,17 +383,18 @@ final class PowerTest {
         Unit mole = follower(MOLE, 3), archer = foe(ARCHER, 30, 0);
         app.steps(1);
         archer.hp = archer.maxHp;
-        w.damage(mole, archer.effectiveDamage(), archer);
+        w.damage(mole, archer.blow(), archer);
         near("without it", 0, lost(archer), 1e-6);
         callOut(Power.THORNS);
         archer.hp = archer.maxHp;
-        w.damage(mole, archer.effectiveDamage(), archer);
-        near("bitten back", mole.effectiveDamage(), lost(archer), 0.2);
+        w.damage(mole, archer.blow(), archer);
+        double bite = archer.felt(mole.blow());
+        near("bitten back", bite, lost(archer), 0.2);
         archer.hp = archer.maxHp;
-        w.damage(mole, archer.effectiveDamage() / 4, archer);
-        near("a quarter of a blow", mole.effectiveDamage() / 4, lost(archer), 0.2);
+        w.damage(mole, archer.blow() / 4, archer);
+        near("a quarter of a blow", bite / 4, lost(archer), 0.2);
         archer.hp = archer.maxHp;
-        w.damage(w.player, archer.effectiveDamage(), archer);
+        w.damage(w.player, archer.blow(), archer);
         near("the shaman", 0, lost(archer), 0.2);
         mole.poisonDps = 10;
         mole.poisonTime = 3;

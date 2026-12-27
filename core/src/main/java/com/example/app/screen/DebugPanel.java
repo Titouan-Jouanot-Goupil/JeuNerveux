@@ -16,6 +16,7 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Progression;
 import com.example.app.game.SaveData;
+import com.example.app.game.Stats;
 import com.example.app.game.Tuning;
 import com.example.app.game.Unit;
 import com.example.app.game.Upgrade;
@@ -341,7 +342,7 @@ public final class DebugPanel {
         y += 34;
         boolean unlocked = t != null && w.heroes.isUnlocked(t);
         int level = unlocked ? w.heroes.level(t) : 0;
-        Ui.text(g, t == null ? "Hero level" : "Hero " + t.displayName + (unlocked ? String.format(Locale.ROOT, ": level %d, strength x%.1f",
+        Ui.text(g, t == null ? "Hero level" : "Hero " + t.displayName + (unlocked ? String.format(Locale.ROOT, ": level %d, power x%.1f",
                 level, HeroRoster.strength(level)) : ": locked"), r.x, y + 12, TextStyle.SMALL_BOLD, unlocked ? Ui.GOLD : Ui.TEXT);
         y += 18;
         int hw = (r.w - 5 * 4) / 6, max = HeroRoster.MAX_LEVEL;
@@ -367,7 +368,7 @@ public final class DebugPanel {
         int y = speciesList(app, g, r, r.y, Math.max(4, (r.h - 200) / 20), false);
         AnimalType t = selected >= 0 ? AnimalType.values()[selected] : null;
         label(g, t == null ? "Click a species." : "Selected: " + t.displayName + String.format(Locale.ROOT,
-                "  (wild %s hp, %s dmg)", Text.num(t.hp), Text.num(t.dmg)), r.x, y + 4);
+                "  (wild %s hp, %s)", Text.num(t.wildStats().health()), t.wildStats().line("  ").toLowerCase(Locale.ROOT)), r.x, y + 4);
         y += 14;
         int third = (r.w - 16) / 3;
         if (button(app, g, r.x, y, 40, "-")) {
@@ -509,17 +510,17 @@ public final class DebugPanel {
 
     /** Wild, army copy and hero rows: health and damage cells (click to pick), power against `top`, the zone's strongest species. */
     private static void statCells(App app, Gfx g, AnimalType t, AnimalType top, Rect r, int y) {
-        double ref = Progression.power(top.tamedHp, top.tamedDmg / top.atk);
-        double[] hps = {t.hp, t.tamedHp, t.heroHp}, dmgs = {t.dmg, t.tamedDmg, t.heroDmg};
+        double ref = Progression.power(top.tamedToughness, top.tamedForce / top.atk);
+        Stats[] states = {t.wildStats(), t.tamedStats(), t.heroStats()};
         int c0 = r.x + 74, cw = 104;
         Ui.text(g, "Health", c0 + 4, y - 4, TextStyle.SMALL, Ui.MUTED);
-        Ui.text(g, "Damage", c0 + cw + 8, y - 4, TextStyle.SMALL, Ui.MUTED);
-        Ui.textRight(g, "Strength", r.x + r.w - 4, y - 4, TextStyle.SMALL, Ui.MUTED);
+        Ui.text(g, "Strength", c0 + cw + 8, y - 4, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, "Power", r.x + r.w - 4, y - 4, TextStyle.SMALL, Ui.MUTED);
         for (int v = 0; v < 3; v++) {
             Ui.text(g, VARIANTS[v], r.x, y + 16, TextStyle.SMALL_BOLD, Ui.TEXT);
-            statCell(app, g, t, v * 2, hps[v], c0, y, cw);
-            statCell(app, g, t, v * 2 + 1, dmgs[v], c0 + cw + 4, y, cw);
-            double p = Progression.power(hps[v], dmgs[v] / t.atk) / ref;
+            statCell(app, g, t, v * 2, states[v].health(), c0, y, cw);
+            statCell(app, g, t, v * 2 + 1, states[v].strength(), c0 + cw + 4, y, cw);
+            double p = states[v].power(t.atk) / ref;
             Ui.textRight(g, String.format(Locale.ROOT, p >= 100 ? "x%.0f" : "x%.2f", p), r.x + r.w - 4, y + 15, TextStyle.SMALL, Ui.TEXT);
             y += 26;
         }
@@ -542,12 +543,12 @@ public final class DebugPanel {
     private static int tuneButtons(App app, Gfx g, World w, AnimalType t, AnimalType top, Rect r, int y) {
         int half = (r.w - 8) / 2;
         label(g, tuneBody ? "The same for the wild one, the army copy and the hero."
-                : "Strength against the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
+                : "Power against the army copy of " + top.displayName + ", the zone's strongest", r.x, y + 6);
         y += 14;
         if (!tuneBody) {
             tuneBoth = toggle(app, g, r.x, y, half, "Both together", tuneBoth);
         }
-        if (button(app, g, tuneBody ? r.x : r.x + half + 8, y, tuneBody ? r.w : half, tuneBody ? "Back to health and damage"
+        if (button(app, g, tuneBody ? r.x : r.x + half + 8, y, tuneBody ? r.w : half, tuneBody ? "Back to health and strength"
                 : "Speeds, reach, size...")) {
             tuneBody = !tuneBody;
             tuneCell = tuneBody ? Tuning.ATTACK_SPEED : Tuning.WILD_HP;
@@ -824,7 +825,7 @@ public final class DebugPanel {
             label(g, "   " + b.name + " (" + b.personality.displayName + ") "
                     + (b.unit != null ? "here" : b.dead ? "fallen" : "far") + ", lv " + b.level + ", zone " + (b.zone + 1)
                     + ", army " + b.armySize() + "/" + b.armyCap(), r.x, y + 12);
-            label(g, "   strength " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + Text.whole(b.kills) + ", deaths "
+            label(g, "   power " + Text.num(b.power()) + ", essence " + Text.num(b.essence) + ", kills " + Text.whole(b.kills) + ", deaths "
                     + b.deaths + ": " + (b.dead ? "back in " + (int) b.respawnTimer + " s" : b.goal), r.x, y + 28);
             y += 36;
             boolean hostile = w.diplomacy.hostile(b.team, Unit.TEAM_PLAYER);

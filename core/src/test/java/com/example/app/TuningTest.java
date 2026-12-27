@@ -30,7 +30,7 @@ final class TuningTest {
     private static String everySpecies() {
         StringBuilder all = new StringBuilder();
         for (AnimalType t : AnimalType.values()) {
-            all.append(Arrays.toString(new double[]{t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg, t.atk, t.speed, t.reach, t.size, t.packMin, t.packMax}));
+            all.append(Arrays.toString(new double[]{t.toughness, t.force, t.tamedToughness, t.tamedForce, t.heroToughness, t.heroForce, t.atk, t.speed, t.reach, t.size, t.packMin, t.packMax}));
         }
         return all.toString();
     }

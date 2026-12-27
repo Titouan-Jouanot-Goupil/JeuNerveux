@@ -27,8 +27,8 @@ final class HeroTest {
 
     private void kill(Unit killer) {
         Unit u = w.spawnPack(t, w.player.x + 3 * w.ts, w.player.y, 1, 10).members.get(0);
-        w.damage(u, 2 * u.maxHp, killer);
-        w.damage(u, 2 * u.maxHp, killer);     // two blows in the same step
+        w.damage(u, 2 * u.maxToughness(), killer);
+        w.damage(u, 2 * u.maxToughness(), killer);     // two blows in the same step
         app.steps(1);
     }
 
@@ -77,17 +77,17 @@ final class HeroTest {
         isTrue("sent", w.heroes.deploy(t));
         app.steps(1);
         Unit h = w.heroes.unitOf(t);
-        near("fresh", t.heroHp * w.minionHpMul(), h.maxHp, 1e-6);
+        near("fresh", t.heroToughness * w.minionToughness(), h.maxToughness(), h.maxToughness() * 1e-9);
         h.hp = h.maxHp / 2;
         w.heroes.onKill(t, 1);
         same("level", 1, w.heroes.level(t));
         double mul = Math.pow(HeroRoster.strength(1), 2 / 3.0);
-        near("health", t.heroHp * w.minionHpMul() * mul, h.maxHp, 1e-6);
-        near("damage", t.heroDmg * w.minionDmgMul() * mul, h.dmg, 1e-6);
+        near("health", t.heroToughness * w.minionToughness() * mul, h.maxToughness(), h.maxToughness() * 1e-9);
+        near("damage", t.heroForce * w.minionForce() * mul, h.force(), h.force() * 1e-9);
         near("half healthy still", 0.5, h.hp / h.maxHp, 1e-9);
         while (w.heroes.level(t) < 20) {
             w.heroes.onKill(t, 1);
         }
-        near("x9 strength", 9, Math.pow(h.maxHp / (t.heroHp * w.minionHpMul()), 1.5), 1e-6);
+        near("x9 strength", 9, Math.pow(h.maxToughness() / (t.heroToughness * w.minionToughness()), 1.5), 1e-6);
     }
 }

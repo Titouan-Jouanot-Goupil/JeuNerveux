@@ -9,9 +9,11 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.game.AnimalType;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.Points;
 import com.example.app.game.Progression;
 import com.example.app.game.ShamanClass;
 import com.example.app.game.Shown;
+import com.example.app.game.Stats;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 import com.example.app.world.WorldBuilder;
@@ -23,9 +25,9 @@ import java.util.Locale;
 /**
  * Overlay (key B): the species defeated at least once, one page per zone (regular species, then elites, mini bosses and the
  * boss). Each line has its level (the shaman's level it matches, coloured against his) and how many were killed and tamed; its
- * health and damage once in your army only at a camp hut or with F10. With the debug mode's F10 everything it had before: the
- * wild stats (the creature you fight), the pack size, and the three states (wild, army, hero) of the hovered line. Strength
- * (debug mode only) is the power compared with the weakest species of the zone. When each column shows is a rule of
+ * stats once in your army. With the debug mode's F10 everything it had before: the
+ * wild stats (the creature you fight), the pack size, and the three states (wild, army, hero) of the hovered line. Power
+ * (debug mode only) is set against compared with the weakest species of the zone. When each column shows is a rule of
  * ui.properties (Shown). The game keeps running while it is open.
  */
 public final class BestiaryPanel {
@@ -39,21 +41,23 @@ public final class BestiaryPanel {
     private static final TextStyle TINY = TextStyle.plain(10);
     private static int page = -1;
 
-    /** The columns: a creature's picture, name, level, strength, health and damage in your army, killed, tamed, the class it follows best. */
-    private static final int ICON = 0, NAME = 1, LEVEL = 2, STRENGTH = 3, HEALTH = 4, DAMAGE = 5, KILLED = 6, TAMED = 7, CLASS = 8;
-    private static final String[] HEADS = {"", "Species", "Lv", "Strength", "Health", "Damage", "Killed", "Tamed", "Class"};
+    /** The columns: a creature's picture, name, level, power, its stats in your army, killed, tamed, the class it follows best. */
+    private static final int ICON = 0, NAME = 1, LEVEL = 2, POWER = 3, HEALTH = 4, STRENGTH = 5, KILLED = 6, TAMED = 7, CLASS = 8, DEFENSE = 9, PENETRATION = 10;
+    private static final String[] HEADS = {"", "Species", "Lv", "Power", "Health", "Strength", "Killed", "Tamed", "Class", "Defense", "Penetr."};
+    /** The same with F10, where the wild creature's stats stand beside them. */
+    private static final String[] SHORT_HEADS = {"", "Species", "Lv", "Power", "Health", "Str.", "Killed", "Tamed", "Class", "Def.", "Pen."};
 
     private final App app;
     private final Gfx g;
     private final World w;
     private final ZoneTabs tabs;
     /** Its rules (Shown): full shows the wild stats and the pack size, and brings the army stats; details, the hovered species'. */
-    private final boolean full, army, strengthShown, levelShown, killedShown, tamedShown, detailsShown, classShown;
+    private final boolean full, army, powerShown, levelShown, killedShown, tamedShown, detailsShown, classShown;
     private final int px, py, pw, ph;
     private final List<AnimalType> list = new ArrayList<>();
     private int rowH;
     private int[] col;
-    private int wildHp, wildDmg, packX, wildX, wildW, armyX, armyW;
+    private int wildHp, wildStrength, packX, wildX, wildW, armyX, armyW;
 
     private BestiaryPanel(App app, Gfx g, World w) {
         this.app = app;
@@ -68,14 +72,14 @@ public final class BestiaryPanel {
         // Strength (power vs the zone's weakest species) is for debugging only: shown while the debug panel (F12) or the
         // overlays (F10) are on (the debug mode is always available with gradlew run, so it showed all the time). Without it Lv
         // takes its place and the names get the room
-        strengthShown = Shown.is("show.bestiary_strength", w);
+        powerShown = Shown.is("show.bestiary_strength", w);
         levelShown = Shown.is("show.bestiary_level", w);
         killedShown = Shown.is("show.bestiary_killed", w);
         tamedShown = Shown.is("show.bestiary_tamed", w);
         detailsShown = Shown.is("show.bestiary_details", w);
         // The debug columns need its room
-        classShown = !full && !strengthShown && w.mode.hasEconomy() && Shown.is("show.bestiary_class", w);
-        pw = full ? 748 : 620;
+        classShown = !full && !powerShown && w.mode.hasEconomy() && Shown.is("show.bestiary_class", w);
+        pw = army ? 748 : 620;
         ph = tall() ? 556 : 540;
         px = (app.screenWidth - pw) / 2;
         py = (app.screenHeight - ph) / 2;
@@ -147,29 +151,29 @@ public final class BestiaryPanel {
      */
     private void columns() {
         int x0 = px + 14;
-        col = full ? new int[]{x0, x0 + 34, x0 + 172, x0 + 208, x0 + 408, x0 + 468, x0 + 590, x0 + 650, 0}
-                : army ? new int[]{x0, x0 + 34, x0 + 206, x0 + 252, x0 + 330, x0 + 410, x0 + 496, x0 + 552, x0 + 180}
-                : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510, x0 + 250};
-        if (!strengthShown) {
-            col[LEVEL] = col[STRENGTH];
+        col = full ? new int[]{x0, x0 + 34, x0 + 160, x0 + 186, x0 + 352, x0 + 408, x0 + 550, x0 + 606, 0, x0 + 462, x0 + 500}
+                : army ? new int[]{x0, x0 + 34, x0 + 196, x0 + 240, x0 + 306, x0 + 438, x0 + 596, x0 + 660, x0 + 172, x0 + 366, x0 + 514}
+                : new int[]{x0, x0 + 34, x0 + 284, x0 + 330, 0, 0, x0 + 420, x0 + 510, x0 + 250, 0, 0};
+        if (!powerShown) {
+            col[LEVEL] = col[POWER];
         }
         if (!killedShown) {
             col[TAMED] = col[KILLED];
         }
-        wildHp = x0 + 268;
-        wildDmg = x0 + 328;
-        packX = x0 + 540;
+        wildHp = x0 + 240;
+        wildStrength = x0 + 296;
+        packX = x0 + 660;
         wildX = wildHp - 8;
-        wildW = col[HEALTH] - 22 - wildX;
+        wildW = col[HEALTH] - 14 - wildX;
         armyX = col[HEALTH] - 8;
-        armyW = (full ? packX : col[KILLED]) - 22 - armyX;
+        armyW = (full ? col[DEFENSE] : col[KILLED]) - 14 - armyX;
     }
 
     private void heads(int y) {
         if (full) {
-            groupHeader(g, wildX, y - 40, wildW, "WILD", "the one you fight", WILD_HEAD, WILD_TEXT);
+            groupHeader(g, wildX, y - 40, wildW, "WILD", "you fight it", WILD_HEAD, WILD_TEXT);
             Ui.text(g, "Health", wildHp, y, TextStyle.SMALL_BOLD, WILD_TEXT);
-            Ui.text(g, "Damage", wildDmg, y, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Ui.text(g, "Str.", wildStrength, y, TextStyle.SMALL_BOLD, WILD_TEXT);
             Ui.text(g, "Pack", packX, y, TextStyle.SMALL_BOLD, Ui.GOLD);
         }
         if (army) {
@@ -177,16 +181,25 @@ public final class BestiaryPanel {
         }
         for (int i = NAME; i < HEADS.length; i++) {
             if (shows(i)) {
-                Ui.text(g, HEADS[i], col[i], y, TextStyle.SMALL_BOLD, i == HEALTH || i == DAMAGE ? ARMY_TEXT : Ui.GOLD);
+                Ui.text(g, (full ? SHORT_HEADS : HEADS)[i], col[i], y, TextStyle.SMALL_BOLD, statColor(i));
             }
         }
+    }
+
+    /** Of a heading and what stands under it: the army's stats in green, but the two that are the wild ones' too. */
+    private Rgb statColor(int column) {
+        return switch (column) {
+            case HEALTH, STRENGTH -> ARMY_TEXT;
+            case DEFENSE, PENETRATION -> full ? Ui.TEXT : ARMY_TEXT;
+            default -> Ui.GOLD;
+        };
     }
 
     private boolean shows(int column) {
         return switch (column) {
             case LEVEL -> levelShown;
-            case STRENGTH -> strengthShown;
-            case HEALTH, DAMAGE -> army;
+            case POWER -> powerShown;
+            case HEALTH, DEFENSE, STRENGTH, PENETRATION -> army;
             case KILLED -> killedShown;
             case TAMED -> tamedShown;
             case CLASS -> classShown;
@@ -220,20 +233,24 @@ public final class BestiaryPanel {
             int lv = w.levelOf(t);
             Ui.text(g, String.valueOf(lv), col[LEVEL], ty, TextStyle.SMALL_BOLD, levelColor(lv, w.level));
         }
-        if (strengthShown) {
-            double strength = strength(t, Progression.baseRung(page));
-            Ui.text(g, "x" + (strength < 10 ? String.format(Locale.ROOT, "%.1f", strength) : Text.num(strength)), col[STRENGTH],
-                    ty, TextStyle.SMALL_BOLD, strengthColor(Math.log(strength) / Math.log(2), page));
+        if (powerShown) {
+            double power = power(t, Progression.baseRung(page));
+            Ui.text(g, "x" + (power < 10 ? String.format(Locale.ROOT, "%.1f", power) : Text.num(power)), col[POWER],
+                    ty, TextStyle.SMALL_BOLD, powerColor(Math.log(power) / Math.log(2), page));
         }
         if (full) {
-            Ui.text(g, Text.num(t.hp), wildHp, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
-            Ui.text(g, Text.num(t.dmg), wildDmg, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Stats wild = t.wildStats();
+            Ui.text(g, Text.num(wild.health()), wildHp, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
+            Ui.text(g, Stats.told(wild.strength()), wildStrength, ty, TextStyle.SMALL_BOLD, WILD_TEXT);
             Ui.text(g, t.packMin == t.packMax ? String.valueOf(t.packMin)
                     : t.packMin + "-" + t.packMax, packX, ty, TextStyle.SMALL, Ui.TEXT);
         }
         if (army) {
-            Ui.text(g, Text.num(t.tamedHp), col[HEALTH], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
-            Ui.text(g, Text.num(t.tamedDmg), col[DAMAGE], ty, TextStyle.SMALL_BOLD, ARMY_TEXT);
+            Stats tamed = t.tamedStats();
+            stat(HEALTH, Text.num(tamed.health()), ty);
+            stat(DEFENSE, Points.told(tamed.defense()), ty);
+            stat(STRENGTH, Stats.told(tamed.strength()), ty);
+            stat(PENETRATION, Points.told(tamed.penetration()), ty);
         }
         if (killedShown) {
             Ui.text(g, String.valueOf(Text.whole(w.heroes.kills[t.ordinal()])), col[KILLED], ty, TextStyle.SMALL, w.heroes.isUnlocked(t)
@@ -245,6 +262,10 @@ public final class BestiaryPanel {
         return hover;
     }
 
+    private void stat(int column, String value, int ty) {
+        Ui.text(g, value, col[column], ty, TextStyle.SMALL_BOLD, statColor(column));
+    }
+
     /** What the states (with F10) and the colours of the names mean. */
     private void legend() {
         int x = px + 16, bottom = py + ph;
@@ -252,7 +273,7 @@ public final class BestiaryPanel {
             Ui.text(g, Ui.fit(g, "Wild: the creature you meet and fight.  In your army: the same species once you have tamed it.", TextStyle.SMALL, pw - 32), x, bottom - 62, TextStyle.SMALL, Ui.TEXT);
             Ui.text(g, Ui.fit(g, "Bosses: wild = the gate guard, army = the far weaker copy you get each time you beat it.  Lv: vs yours.", TextStyle.SMALL, pw - 32), x, bottom - 44, TextStyle.SMALL, Ui.MUTED);
         }
-        String s = strengthShown ? "Strength: against the zone's weakest species.  Names: " : "Names: ";
+        String s = powerShown ? "Power: against the zone's weakest species.  Names: " : "Names: ";
         Ui.text(g, s, x, bottom - 26, TextStyle.SMALL, Ui.MUTED);
         x += g.stringWidth(TextStyle.SMALL, s);
         x = name(x, bottom - 26, "elite", AnimalType.elites().get(0));
@@ -277,12 +298,10 @@ public final class BestiaryPanel {
                 + "   attack every " + String.format(Locale.ROOT, "%.1f s", t.atk) + ", reach "
                         + String.format(Locale.ROOT, "%.1f", t.reach)
                 + " tiles, speed " + String.format(Locale.ROOT, "%.1f", t.speed), x, dy, TextStyle.SMALL, Ui.TEXT);
-        int lx = state(g, x, dy + 18, t.boss && !t.isLegend() ? "Wild (gate guard)" : "Wild", t.hp, t.dmg, WILD_TEXT);
-        lx = state(g, lx, dy + 18, t.boss ? "In your army (a lone wolf)" : "In your army", t.tamedHp, t.tamedDmg, ARMY_TEXT);
-        double mul = w.heroes.statMul(t);
-        state(g, lx, dy + 18, w.heroes.isUnlocked(t) ? "Hero level " + w.heroes.level(t)
-                : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)",
-                t.heroHp * mul, t.heroDmg * mul, Ui.GOLD);
+        int lx = state(g, x, dy + 18, "Wild", t.wildStats(), WILD_TEXT);
+        state(g, lx, dy + 18, t.boss ? "Army (a lone wolf)" : "Army", t.tamedStats(), ARMY_TEXT);
+        lx = state(g, x, dy + 36, w.heroes.isUnlocked(t) ? "Hero level " + w.heroes.level(t)
+                : "Hero (after " + HeroRoster.killsToUnlock(t) + " kills)", w.heroes.stats(t), Ui.GOLD);
         String where = t.isLegend() ? "Flies between the islets of the sea, rises from its ashes once per fight and again after its death, always tamed when defeated"
                 : t.boss ? (t.isZoneBoss() ? "Guards zone " + zones + "'s gate, always tamed when defeated"
                         : "Guards a side gate of zone " + zones + ", always tamed when defeated")
@@ -291,12 +310,12 @@ public final class BestiaryPanel {
         Ui.text(g, where + "   Level " + w.levelOf(t) + "   XP " + Text.num(t.xp)
                 + (w.levelOf(t) < w.level
                 ? " (x" + String.format(Locale.ROOT, "%.2f", World.xpLevelMul(w.levelOf(t), w.level)) + ": below your level)"
-                : ""), x, dy + 36, TextStyle.SMALL, Ui.MUTED);
+                : ""), lx, dy + 36, TextStyle.SMALL, Ui.MUTED);
     }
 
-    /** "Label health X damage Y" in the state's color; returns where the next one starts. */
-    private static int state(Gfx g, int x, int y, String label, double hp, double dmg, Rgb c) {
-        String s = label + ": " + Text.num(hp) + " health, " + Text.num(dmg) + " damage";
+    /** "Label: 1159 hp  D 597  S 128  P 597" in the state's color; returns where the next one starts. */
+    private static int state(Gfx g, int x, int y, String label, Stats stats, Rgb c) {
+        String s = label + ": " + Text.num(stats.health()) + " hp  " + stats.letters();
         Ui.text(g, s, x, y, TextStyle.SMALL_BOLD, c);
         return x + g.stringWidth(TextStyle.SMALL_BOLD, s) + 18;
     }
@@ -316,10 +335,10 @@ public final class BestiaryPanel {
     }
 
     /**
-     * Power (sqrt(health) x damage per second) of the wild species compared with the zone's weakest one: doubles per rung for
+     * Power (sqrt(toughness) x force per second) of the wild species compared with the zone's weakest one: doubles per rung for
      * regular species (every role has the same power on a rung); elites, mini bosses and bosses from their actual stats.
      */
-    private static double strength(AnimalType t, double base) {
+    private static double power(AnimalType t, double base) {
         if (t.isRegular()) {
             return Math.pow(2, t.rung - base);
         }
@@ -329,7 +348,7 @@ public final class BestiaryPanel {
     }
 
     /** Colour of a strength: green for the zone's weakest species, red from its strongest one up (by rungs). */
-    private static Rgb strengthColor(double rel, int zone) {
+    private static Rgb powerColor(double rel, int zone) {
         double r = Math.max(0, Math.min(1, rel / Math.max(1e-6, Progression.topRung(zone) - Progression.baseRung(zone))));
         return Rgb.of((int) (140 + 115 * r), (int) (220 - 120 * r), (int) (140 - 70 * r));
     }

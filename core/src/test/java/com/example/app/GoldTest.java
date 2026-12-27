@@ -82,7 +82,7 @@ final class GoldTest {
     void betterEachZone() {
         for (int z = 1; z < Equipment.ZONES; z++) {
             isTrue("army, zone " + (z + 1), Equipment.armyBonus(z, 0) > Equipment.armyBonus(z - 1, Equipment.MAX_LEVEL));
-            isTrue("staff, zone " + (z + 1), Equipment.staffDamage(z, 0) > Equipment.staffDamage(z - 1, Equipment.MAX_LEVEL));
+            isTrue("staff, zone " + (z + 1), Equipment.staffForce(z, 0) > Equipment.staffForce(z - 1, Equipment.MAX_LEVEL));
         }
         near("the last", 1, Equipment.armyBonus(Equipment.ZONES - 1, Equipment.MAX_LEVEL), 1e-9);
     }
@@ -90,15 +90,15 @@ final class GoldTest {
     @Check("a piece is worn as soon as it is bought: the armor for the army's health and twice that for the shaman's, the staff for their blows")
     void worn() {
         Unit m = w.addStartingMinion(AnimalType.WOLF);
-        double army = m.maxHp, blow = m.dmg, shaman = w.player.maxHp;
+        double army = m.maxToughness(), blow = m.force(), shaman = w.player.maxToughness();
         save.gold = 1e9;
         isTrue("armor", Shop.buyPiece(w, save, Kind.ARMOR, 1));
-        near("the army", army * 1.12, m.maxHp, 1e-6);
-        near("the shaman", shaman * 1.24, w.player.maxHp, 1e-6);
-        near("blows as before", blow, m.dmg, 1e-9);
+        near("the army", army * 1.12, m.maxToughness(), army * 1e-9);
+        near("the shaman", shaman * 1.24, w.player.maxToughness(), shaman * 1e-9);
+        near("blows as before", blow, m.force(), blow * 1e-9);
         isTrue("staff", Shop.buyPiece(w, save, Kind.STAFF, 1));
-        near("the army's blows", blow * 1.12, m.dmg, 1e-6);
-        near("the shaman's", AdventureMode.SHAMAN_DMG + Equipment.staffDamage(1, 0), w.player.dmg, 1e-6);
+        near("the army's blows", blow * 1.12, m.force(), blow * 1e-9);
+        near("the shaman's", AdventureMode.SHAMAN_DMG + Equipment.staffForce(1, 0), w.player.force(), 1e-6);
     }
 
     @Check("a rank of the camp is paid with Spirit Essence, dearer each time, and never without enough")

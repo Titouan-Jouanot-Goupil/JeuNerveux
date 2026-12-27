@@ -57,7 +57,7 @@ public final class DevTools {
         int n = 0;
         for (Unit u : new ArrayList<>(w.units)) {
             if (!u.dead && u.team == Unit.TEAM_WILD && u.distanceTo(w.player) < tiles * w.ts) {
-                w.damage(u, u.hp + 1, w.player);
+                w.damage(u, u.toughness() * 2 + 1, w.player);
                 n++;
             }
         }
@@ -96,7 +96,7 @@ public final class DevTools {
         int n = 0;
         for (Unit u : new ArrayList<>(heroes ? w.army.heroes : w.army.minions)) {
             if (!u.dead) {
-                w.damage(u, u.hp + 1, null);
+                w.damage(u, u.toughness() * 2 + 1, null);
                 n++;
             }
         }
@@ -147,14 +147,14 @@ public final class DevTools {
             return;
         }
         List<Brawl.Fighter> side = new ArrayList<>();
-        side.add(new Brawl.Fighter(null, false, w.player.maxHp, w.player.dmg, w.player.atkInterval));
+        side.add(new Brawl.Fighter(null, false, w.player.maxToughness(), w.player.force(), w.player.atkInterval));
         int heroes = 0;
         for (Unit u : w.army.minions) {
-            side.add(new Brawl.Fighter(u.type, false, u.maxHp, u.dmg, u.atkInterval));
+            side.add(new Brawl.Fighter(u.type, false, u.maxToughness(), u.force(), u.atkInterval));
         }
         for (Unit u : w.army.heroes) {
             if (!u.dead) {
-                side.add(new Brawl.Fighter(u.type, true, u.maxHp, u.dmg, u.atkInterval));
+                side.add(new Brawl.Fighter(u.type, true, u.maxToughness(), u.force(), u.atkInterval));
                 heroes++;
             }
         }

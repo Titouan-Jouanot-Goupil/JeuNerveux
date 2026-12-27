@@ -108,11 +108,11 @@ final class SaveDataTest {
         s.run = new SaveData.RunState();
         s.run.minions.add(new SaveData.Minion(boss, false, 1, 1e6, 1e5, 1.1, 90, 0.5));
         isTrue("saved", s.save());
-        near("kept as it is today", 1e6, SaveData.peek(SLOT).run.minions.get(0).baseHp(), 1);
+        near("kept as it is today", 1e6, SaveData.peek(SLOT).run.minions.get(0).toughness(), 1);
         damage(Files.readString(file).replaceFirst("(?m)^balance=.*$", "balance=" + (SaveData.BALANCE - 1)));
         SaveData.Minion now = SaveData.peek(SLOT).run.minions.get(0);
-        near("health", boss.tamedHp, now.baseHp(), 1e-6);
-        near("damage", boss.tamedDmg, now.baseDmg(), 1e-6);
+        near("health", boss.tamedToughness, now.toughness(), 1e-6);
+        near("damage", boss.tamedForce, now.force(), 1e-6);
         near("wounds", 0.5, now.hpRatio(), 1e-9);
     }
 

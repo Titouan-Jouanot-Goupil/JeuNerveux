@@ -6,6 +6,8 @@ import com.example.app.creature.Moves;
 import com.example.app.game.AnimalType;
 import com.example.app.game.CreatureArt;
 import com.example.app.game.HeroRoster;
+import com.example.app.game.Points;
+import com.example.app.game.Stats;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
 
@@ -82,10 +84,12 @@ public final class CreatureLooks {
         StringBuilder motion = new StringBuilder();
         moves.text().forEach((k, v) -> motion.append(k).append(" = ").append(v).append("\n"));
         moves.landmarks().forEach((k, v) -> motion.append(k).append(" = ").append(v).append("\n"));
+        Stats wild = t.wildStats(), tamed = t.tamedStats();
         String text = motion + "view.Wild = " + size(t, t.size) + "\nview.Army = " + size(t, t.tamedSize()) + "\nview.Hero = " + size(t, hero)
                 + "\nview.Panel = " + 3 * AtlasBake.canvas(44) + "\nview.Icon = " + 3 * AtlasBake.canvas(18)
-                + "\ninfo = " + String.format(Locale.ROOT, "%s, level %d. Wild: %s health, %s damage. In the army: %s health, %s damage.",
-                t.kind.name().toLowerCase(Locale.ROOT), t.level(), Text.num(t.hp), Text.num(t.dmg), Text.num(t.tamedHp), Text.num(t.tamedDmg))
+                + "\ninfo = " + String.format(Locale.ROOT, "%s, level %d. Defense %s, penetration %s. Wild: %s health, %s strength. In the army: %s health, %s strength.",
+                t.kind.name().toLowerCase(Locale.ROOT), t.level(), Points.told(wild.defense()), Points.told(wild.penetration()), Text.num(wild.health()),
+                Text.num(wild.strength()), Text.num(tamed.health()), Text.num(tamed.strength()))
                 + "\n";
         Files.writeString(folder.resolve(t.id + ".properties"), text, StandardCharsets.UTF_8);
     }

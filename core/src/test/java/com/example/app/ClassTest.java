@@ -53,7 +53,7 @@ final class ClassTest {
     /** One that is weak enough for a party to be noticed, and hurts nobody. */
     private Unit wild(AnimalType t, double tiles) {
         Unit u = foe(t, tiles);
-        u.baseMaxHp = u.maxHp = u.hp = t.hp;
+        u.baseMaxHp = u.maxHp = u.hp = t.wildStats().health();
         u.dmg = 0;
         return u;
     }
@@ -94,7 +94,7 @@ final class ClassTest {
     }
 
     private static double lost(Unit u) {
-        return u.maxHp - u.hp;
+        return u.maxToughness() - u.toughness();
     }
 
     private Unit beaten(AnimalType t) {
@@ -122,7 +122,7 @@ final class ClassTest {
         for (int i = 0; i < n; i++) {
             Unit u = foe(t, 2);
             app.steps(1);
-            w.damage(u, 2 * u.hp, w.player);
+            w.damage(u, 2 * u.toughness(), w.player);
             app.steps(1);
             w.level = level;
             w.xp = 0;
@@ -247,9 +247,9 @@ final class ClassTest {
             near(pair[0] + " moles", 1000 * (1 - 0.015 * pair[1]), lost(w.player), 1e-3);
         }
         Unit mole = w.army.minions.get(0);
-        double before = mole.hp;
+        double before = mole.toughness();
         w.damage(mole, 1e12, null);
-        near("a creature of its party", 0.82e12, before - mole.hp, 1e6);
+        near("a creature of its party", 0.82e12, before - mole.toughness(), 1e6);
         army(ShamanClass.WARRIOR, SQUIRREL, 5, 3);
         same("squirrels", 1.0, w.bonus.damageTaken());
         army(ShamanClass.HUNTER, MOLE, 5, 3);
@@ -313,7 +313,7 @@ final class ClassTest {
             army(ShamanClass.WARRIOR, BOAR, n, 0);
             Unit archer = foe(ARCHER, 4);       // it steps back, so that they dash again and again
             archer.speed = 150;
-            archer.baseMaxHp = archer.maxHp = 10 * ARCHER.hp;      // few enough for the boars to be worth a fight
+            archer.baseMaxHp = archer.maxHp = 10 * ARCHER.wildStats().health();      // few enough for the boars to be worth a fight
             for (Unit m : w.army.minions) {
                 m.speed = 120;
                 m.specialTimer = 0.6 * m.slot;
@@ -428,7 +428,7 @@ final class ClassTest {
         }
         isTrue("in between", Progression.strongestJoinedRung(6) > Progression.topRung(0) && Progression.strongestJoinedRung(6) < Progression.strongestJoinedRung(7));
         noArmy();
-        double mole = Army.power(w.addStartingMinion(MOLE)), wild = Progression.power(SQUIRREL.tamedHp, SQUIRREL.tamedDmg / SQUIRREL.atk);
+        double mole = Army.power(w.addStartingMinion(MOLE)), wild = Progression.power(SQUIRREL.tamedToughness, SQUIRREL.tamedForce / SQUIRREL.atk);
         double squirrel = Army.power(w.addStartingMinion(SQUIRREL));
         isTrue("much more than its own", squirrel > 2 * wild);
         near("of a mole's", 0.85, squirrel / mole, 0.12);
@@ -448,12 +448,12 @@ final class ClassTest {
         w.heroes.kills[SQUIRREL.ordinal()] = 60;
         w.heroes.deploy(SQUIRREL);
         app.steps(1);
-        double creature = m.maxHp, hero = w.heroes.unitOf(SQUIRREL).maxHp;
+        double creature = m.maxToughness(), hero = w.heroes.unitOf(SQUIRREL).maxToughness();
         int level = w.heroes.level(SQUIRREL);
         beat(ARCHER, 6);
-        isTrue("the creature", m.maxHp > 1.2 * creature);
+        isTrue("the creature", m.maxToughness() > 1.2 * creature);
         same("no hero level gained", level, w.heroes.level(SQUIRREL));
-        near("the hero as much", m.maxHp / creature, w.heroes.unitOf(SQUIRREL).maxHp / hero, 1e-6);
+        near("the hero as much", m.maxToughness() / creature, w.heroes.unitOf(SQUIRREL).maxToughness() / hero, 1e-6);
     }
 
     @Check("a full army keeps a creature of the family until one five times stronger comes")
@@ -499,7 +499,7 @@ final class ClassTest {
     }
 
     private static double tamedPower(AnimalType t) {
-        return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
+        return Progression.power(t.tamedToughness, t.tamedForce / t.atk);
     }
 
     // ------------------------------------------------------------------ THE SCREENS

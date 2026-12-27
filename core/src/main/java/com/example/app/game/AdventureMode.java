@@ -248,7 +248,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         List<SaveData.Minion> back = r.minions;
         if (back.size() > w.army.cap) { // a save from before the limit of 20: the strongest stay
             back = back.stream().sorted(Comparator.comparingDouble(
-                    (SaveData.Minion m) -> -Progression.power(m.baseHp(), m.baseDmg() / m.atkInterval()))).limit(w.army.cap).toList();
+                    (SaveData.Minion m) -> -Progression.power(m.toughness(), m.force() / m.atkInterval()))).limit(w.army.cap).toList();
             System.out.println("[RESUME] army of " + r.minions.size() + " cut to its " + back.size() + " strongest");
         }
         for (SaveData.Minion m : back) {
@@ -728,7 +728,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         r.heroesUnlocked = w.stats.heroesUnlocked;
         for (Unit m : village.ownCreatures()) {
             if ((!m.dead || trial() != null) && m.type != null) {
-                r.minions.add(new SaveData.Minion(m.type, false, m.px / (double) w.ts, m.baseMaxHp, m.baseDmg,
+                r.minions.add(new SaveData.Minion(m.type, false, m.px / (double) w.ts, m.ownToughness(), m.ownForce(),
                         m.atkInterval, m.speed, m.hp / m.maxHp));
             }
         }

@@ -55,7 +55,7 @@ final class MenuTest {
         drawn.tall = 12;
         TalkPanel.draw(app, drawn.gfx, w, w.bots.get(0), () -> { });
         int answer = below(drawn, "Challenge"), gold = below(drawn, "Gold "), first = below(drawn, "In one zone");
-        int second = below(drawn, "strength. Who"), leave = below(drawn, "Leave");
+        int second = below(drawn, "power. Who"), leave = below(drawn, "Leave");
         String lines = answer + ", " + gold + ", " + first + ", " + second + ", " + leave;
         isTrue("their lines: " + lines, gold >= answer + 18 && first >= gold + 11 && second >= first + 11 && leave >= second + 18);
     }

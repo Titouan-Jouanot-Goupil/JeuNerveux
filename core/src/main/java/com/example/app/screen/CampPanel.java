@@ -6,8 +6,8 @@ import com.example.app.core.TextStyle;
 import com.example.app.core.Ui;
 import com.example.app.core.Action;
 import com.example.app.game.Camp;
-import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
+import com.example.app.game.Points;
 import com.example.app.game.Rank;
 import com.example.app.game.SaveData;
 import com.example.app.game.Shown;
@@ -73,19 +73,21 @@ public final class CampPanel {
         flashUntil = System.nanoTime() / 1e9 + 1.5;
     }
 
-    /** What the piece worn gives now (after its name), without health or damage numbers (UI-10, UI-11). */
+    /** What the piece worn gives now (after its name). */
     static String describe(Equipment.Kind k, int z, int lv) {
         if (z < 0) {
             return "none yet: the birds sell one in every zone";
         }
-        int army = (int) Math.round(100 * Equipment.armyBonus(z, lv));
+        double bonus = Equipment.armyBonus(z, lv);
         if (k == Equipment.Kind.ARMOR) {
-            return "shaman +" + Math.round(Equipment.SHAMAN_ARMOR * army) + "%, army +" + army + "% health";
+            return "army +" + given(bonus, "hp", "def") + ", shaman +" + given(Equipment.SHAMAN_ARMOR * bonus, "hp", "def");
         }
-        AnimalType best = AnimalType.strongestOf(z);
-        int share = (int) Math.round(100 * Equipment.staffDamage(z, lv) / Math.max(1e-9, Equipment.creatureDamage(z)));
-        String name = best == null ? "creature" : best.displayName;
-        return "army +" + army + "% damage, shaman hits " + share + "% of " + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name;
+        int share = (int) Math.round(100 * Equipment.staffForce(z, lv) / Math.max(1e-9, Equipment.creatureForce(z)));
+        return "army +" + given(bonus, "str", "pen") + ", you hit " + share + "% of " + ShopPanel.strongest(z);
+    }
+
+    private static String given(double bonus, String share, String points) {
+        return Math.round(100 * Equipment.shareOf(bonus)) + "% " + share + " +" + Points.told(Equipment.pointsOf(bonus)) + " " + points;
     }
 
     public static void draw(App app, Gfx g, World world, Runnable close) {

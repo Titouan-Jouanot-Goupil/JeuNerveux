@@ -79,7 +79,7 @@ final class BotDodge {
             double left = c.distanceTo(u) - c.reach - c.radius - u.radius, speed = c.effectiveSpeed() * Behaviors.DASH_SPEED;
             boolean charge = c.charging && c.target == u && left < speed * BLOW_NEAR;
             if (!c.dead && (charge || c.fuse >= 0 && c.fuse < BLOW_NEAR && inBlast(w, u, c))
-                    && c.effectiveDamage() * (charge ? Behaviors.DASH_DMG : 1) > u.hp * BLOW_HURTS) {
+                    && c.blow() * (charge ? Behaviors.DASH_DMG : 1) > u.toughness() * BLOW_HURTS) {
                 return c;
             }
         }
@@ -113,7 +113,7 @@ final class BotDodge {
             double hx = rx + wx * t, hy = ry + wy * t;
             double r = Math.max(u.radius + p.radius + 6, ts * 0.45) + ts * DODGE_MARGIN;
             if (hx * hx + hy * hy < r * r) {
-                sum += p.damage;
+                sum += p.force;
             }
         }
         return sum;

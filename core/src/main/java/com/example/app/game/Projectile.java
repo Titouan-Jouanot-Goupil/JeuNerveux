@@ -27,7 +27,8 @@ public final class Projectile {
     public final int team;            // team of the shooter: hits the other team
     public final Unit source;
     public Unit target;
-    public final double damage;
+    /** How hard it hits, or heals. */
+    public final double force;
     public final boolean venom, heal;
     public final Rgb color;
     public final double radius;
@@ -37,11 +38,11 @@ public final class Projectile {
     /** The foes it went through, which it no longer hits. */
     private final List<Unit> passed = new ArrayList<>(0);
 
-    public Projectile(Unit source, Unit target, double damage, double speed, Rgb color, double radius, boolean venom, boolean heal) {
+    public Projectile(Unit source, Unit target, double force, double speed, Rgb color, double radius, boolean venom, boolean heal) {
         this.source = source;
         this.target = target;
         this.team = source.team;
-        this.damage = damage;
+        this.force = force;
         this.color = color;
         this.radius = radius;
         this.venom = venom;
@@ -85,6 +86,11 @@ public final class Projectile {
     /** This shot will go through every foe it hits. */
     void pierce() {
         pierces = true;
+    }
+
+    /** How hard it hits that foe: a piercing one goes through part of a shell. */
+    double forceOn(Unit hit) {
+        return pierces ? force * Behaviors.throughShell(hit) : force;
     }
 
     /** This shot will turn toward its foe as long as it flies, which is longer than one that flies straight. */

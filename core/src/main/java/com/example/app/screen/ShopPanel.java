@@ -11,10 +11,12 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
 import com.example.app.game.Item;
 import com.example.app.game.Merchants;
+import com.example.app.game.Points;
 import com.example.app.game.Rank;
 import com.example.app.game.SaveData;
 import com.example.app.game.Shop;
 import com.example.app.game.Shown;
+import com.example.app.game.Stats;
 import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 
@@ -111,20 +113,28 @@ public final class ShopPanel {
         Ui.text(g, state, x, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
     }
 
-    /** What zone z's piece does from level 0 to 20, without any health or damage number (UI-10, UI-11; F10 shows them). */
+    /** What zone z's piece does from level 0 to 20. */
     public static String pieceEffect(Equipment.Kind k, int z) {
-        int lo = (int) Math.round(100 * Equipment.armyBonus(z, 0)),
-                hi = (int) Math.round(100 * Equipment.armyBonus(z, Equipment.MAX_LEVEL));
+        double lo = Equipment.armyBonus(z, 0), hi = Equipment.armyBonus(z, Equipment.MAX_LEVEL);
         if (k == Equipment.Kind.ARMOR) {
-            return "Shaman +" + Math.round(Equipment.SHAMAN_ARMOR * lo) + "-" + Math.round(Equipment.SHAMAN_ARMOR * hi)
-                    + "% health, army and heroes +" + lo + "-" + hi + "%";
+            return "Army: +" + range(lo, hi, "hp", "def") + ". Shaman: +" + range(Equipment.SHAMAN_ARMOR * lo, Equipment.SHAMAN_ARMOR * hi, "hp", "def");
         }
+        Stats best = Equipment.staffStats(z, Equipment.MAX_LEVEL);
+        return "Army: +" + range(lo, hi, "str", "pen") + ". Shaman, level " + Equipment.MAX_LEVEL + ": like "
+                + strongest(z) + (Shown.is("show.shop_staff_damage", null) ? " (" + Stats.told(best.strength()) + ", pen " + Points.told(best.penetration()) + ")" : "");
+    }
+
+    /** "35-41% hp +4.3-5 def": what bonuses from lo to hi give. */
+    private static String range(double lo, double hi, String share, String points) {
+        return Math.round(100 * Equipment.shareOf(lo)) + "-" + Math.round(100 * Equipment.shareOf(hi)) + "% " + share + " +"
+                + Points.told(Equipment.pointsOf(lo)) + "-" + Points.told(Equipment.pointsOf(hi)) + " " + points;
+    }
+
+    /** "a Mole": zone z's strongest species, whose tamed ones hit as hard as its staff at its last level. */
+    static String strongest(int z) {
         AnimalType best = AnimalType.strongestOf(z);
         String name = best == null ? "creature" : best.displayName;
-        String hit = "at level " + Equipment.MAX_LEVEL + " the shaman hits like "
-                + ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name
-                + (Shown.is("show.shop_staff_damage", null) ? " (" + Text.num(Equipment.staffDamage(z, Equipment.MAX_LEVEL)) + ")" : "");
-        return "Army and heroes +" + lo + "-" + hi + "% damage; " + hit;
+        return ("AEIOU".indexOf(name.charAt(0)) >= 0 ? "an " : "a ") + name;
     }
 
     private static void pieceRow(App app, Gfx g, World world, SaveData save, Equipment.Kind k, int z, int x, int y, int rw, int rowH) {

@@ -47,9 +47,9 @@ final class GuardsTest {
             }
         }
         isTrue("it stands there", guard != null);
-        near("its health", guard.type.hp, guard.maxHp, guard.type.hp * 1e-6);
-        near("its damage", guard.type.dmg, guard.dmg, guard.type.dmg * 1e-6);
-        w.damage(guard, 2 * guard.maxHp, w.player);
+        near("its health", guard.type.wildStats().health(), guard.maxHp, guard.type.wildStats().health() * 1e-6);
+        near("its damage", guard.type.wildStats().strength(), guard.dmg, guard.type.wildStats().strength() * 1e-6);
+        w.damage(guard, 2 * guard.maxToughness(), w.player);
         app.steps(2);
         isTrue("it fell", guard.dead);
         return guard.type;

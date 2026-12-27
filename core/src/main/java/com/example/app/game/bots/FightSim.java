@@ -16,7 +16,7 @@ import java.util.Arrays;
 final class FightSim {
 
     static final int MAX = 64;
-    /** Its creatures (and heroes) and the foes: health and damage per second. */
+    /** Its creatures (and heroes) and the foes: how tough each is and its force a second ({@link com.example.app.game.Points}). */
     final double[] myHp = new double[MAX], myDps = new double[MAX], myPow = new double[MAX], foeHp = new double[MAX],
             foeDps = new double[MAX];
     /** Health a foe gets back a second while it fights (World.FIGHT_REGEN). */
@@ -53,9 +53,9 @@ final class FightSim {
     void addFoe(Unit u) {
         if (foes < MAX && u.hp > 0) {
             foeType[foes] = u.type;
-            foeHp[foes] = u.hp;
-            foeDps[foes] = u.dmg / u.atkInterval;
-            foeRegen[foes] = u.type != null ? u.maxHp * World.FIGHT_REGEN : 0;
+            foeHp[foes] = u.toughness();
+            foeDps[foes] = u.force() / u.atkInterval;
+            foeRegen[foes] = u.type != null ? u.maxToughness() * World.FIGHT_REGEN : 0;
             foes++;
         }
     }
@@ -98,7 +98,7 @@ final class FightSim {
             }
             for (int i = 0; i < foes; i++) {
                 if (!foeDead[i] && foeRegen[i] > 0) {
-                    fh[i] = Math.min(Math.max(foeHp[i], foeType[i].hp), fh[i] + foeRegen[i] * dt);
+                    fh[i] = Math.min(Math.max(foeHp[i], foeType[i].toughness), fh[i] + foeRegen[i] * dt);
                 }
             }
             // Theirs: the weakest creature first, its shaman once none is left

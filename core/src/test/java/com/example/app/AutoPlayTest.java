@@ -88,7 +88,7 @@ final class AutoPlayTest {
             app.steps(1);
             w.level = 1;
             w.xp = 0;
-            w.damage(u, 2 * u.hp, w.player);
+            w.damage(u, 2 * u.toughness(), w.player);
             app.steps(1);
         }
         w.level = 1;

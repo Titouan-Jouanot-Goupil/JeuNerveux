@@ -40,7 +40,7 @@ final class BossTest {
     }
 
     private static void beat(HeadlessApp app, Unit boss) {
-        app.world().damage(boss, 2 * boss.maxHp, app.world().player);
+        app.world().damage(boss, 2 * boss.maxToughness(), app.world().player);
         app.steps(1);
     }
 
@@ -52,8 +52,8 @@ final class BossTest {
         for (int defeats = 0; defeats < 4; defeats++) {
             Unit b = visit(app, 0);
             isTrue("there after " + defeats + " defeats", b != null && b.type == t);
-            near("health", t.hp, b.maxHp, 1e-6);
-            near("damage", t.dmg, b.dmg, 1e-9);
+            near("health", t.wildStats().health(), b.maxHp, 1e-6);
+            near("strength", t.wildStats().strength(), b.dmg, 1e-9);
             near("attack", t.atk, b.atkInterval, 1e-9);
             near("speed", t.speed, b.speed, 1e-9);
             beat(app, b);
@@ -72,12 +72,12 @@ final class BossTest {
             save.cycle = cycle;
             HeadlessApp app = alone(save);
             Unit b = visit(app, 0);
-            near("a boss's health", b.type.hp * (1 + 0.5 * cycle), b.maxHp, 1e-6);
-            near("a boss's damage", b.type.dmg * (1 + 0.5 * cycle), b.dmg, 1e-6);
+            near("a boss's health", b.type.toughness * (1 + 0.5 * cycle), b.maxToughness(), b.maxToughness() * 1e-9);
+            near("a boss's damage", b.type.force * (1 + 0.5 * cycle), b.force(), b.force() * 1e-9);
             app.world().level = 90;       // no level gained, which brings essence too
             double before = app.world().essenceEarned;
             Unit wolf = app.world().spawnPack(AnimalType.WOLF, app.world().player.x, app.world().player.y, 1, 10).members.get(0);
-            near("a wolf's health", wolf.type.hp * (1 + 0.5 * cycle), wolf.maxHp, 1e-6);
+            near("a wolf's health", wolf.type.toughness * (1 + 0.5 * cycle), wolf.maxToughness(), wolf.maxToughness() * 1e-9);
             beat(app, wolf);
             near("a wolf's essence", wolf.type.essence * (1 + 0.25 * cycle), app.world().essenceEarned - before, 1e-6);
         }

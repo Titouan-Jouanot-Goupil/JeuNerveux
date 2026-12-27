@@ -198,8 +198,9 @@ final class FightRulesTest {
         BotShaman b = w.bots.get(0);
         Unit bear = add(AnimalType.BEAR, b.team, elder.x() + w.ts, elder.y());
         bear.bot = b;
-        bear.dmg = 0.5 * AnimalType.strongestOf(0).hp;     // a guard has ten times that health: time to strike back
-        b.unit.maxHp = b.unit.hp = bear.maxHp = bear.hp = w.player.maxHp = w.player.baseMaxHp = 1e12;
+        bear.dmg = 0.5 * AnimalType.strongestOf(0).toughness / bear.points.sharp;     // a guard has ten times that health: time to strike back
+        b.unit.maxHp = b.unit.hp = w.player.maxHp = w.player.baseMaxHp = 1e12;
+        bear.maxHp = bear.hp = bear.felt(1e12);
         double[] hp = new double[2];
         for (int war = 0; war < 2; war++) {
             for (int i = 0; i < 180 + 600 * war; i++) {        // in peace the bear leaves the village: it comes back first
@@ -237,11 +238,11 @@ final class FightRulesTest {
     void blows() {
         Unit wolf = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 3 * w.ts, w.player.y);
         double full = wolf.maxHp;
-        w.damage(wolf, full / 4, w.player);
+        w.damage(wolf, wolf.toughness() / 4, w.player);
         near("three quarters left", 0.75, wolf.hp / full, 1e-9);
-        w.damage(wolf, wolf.hp * 0.999, w.player);
+        w.damage(wolf, wolf.toughness() * 0.999, w.player);
         isTrue("alive by a hair", !wolf.dead);
-        w.damage(wolf, wolf.hp, w.player);
+        w.damage(wolf, wolf.toughness(), w.player);
         isTrue("dead", wolf.dead);
         w.damage(wolf, 1, w.player);
         app.steps(1);
@@ -261,8 +262,8 @@ final class FightRulesTest {
             for (boolean shown : new boolean[]{true, false}) {
                 UiFile.apply(shown ? Map.of() : Map.of("show.damage_numbers", "never", "show.heal_numbers", "never", "show.health_numbers", "never"));
                 w.effects.clear();
-                w.damage(wolf, 1234, w.player);
-                w.damage(w.player, 2345, wolf);
+                w.damage(wolf, 1234 * wolf.points.hard, w.player);
+                w.damage(w.player, 2345 * w.player.points.hard, wolf);
                 w.pickups.add(new Pickup(w.player.x, w.player.y));
                 app.steps(1);
                 Drawn drawn = new Drawn();
@@ -374,10 +375,10 @@ final class FightRulesTest {
     void rebirth() {
         Unit bird = add(AnimalType.byId(Phoenix.ID), Unit.TEAM_WILD, w.player.x + 20 * w.ts, w.player.y);
         app.steps(1);
-        w.damage(bird, 2 * bird.hp, w.player);
+        w.damage(bird, 2 * bird.toughness(), w.player);
         isTrue("it lives", !bird.dead && bird.reborn);
         near("half its health", 0.5, bird.hp / bird.maxHp, 1e-9);
-        w.damage(bird, 2 * bird.hp, w.player);
+        w.damage(bird, 2 * bird.toughness(), w.player);
         isTrue("dead", bird.dead);
     }
 
@@ -443,7 +444,7 @@ final class FightRulesTest {
         w.heroes.kills[t.ordinal()] = 100;
         isTrue("sent", w.heroes.deploy(t));
         app.steps(1);
-        w.damage(w.heroes.unitOf(t), 2 * w.heroes.unitOf(t).maxHp, null);
+        w.damage(w.heroes.unitOf(t), 2 * w.heroes.unitOf(t).maxToughness(), null);
         app.steps(1);
         w.heroes.recall(t);
         isTrue("sent again", w.heroes.deploy(t));

@@ -34,7 +34,7 @@ public final class Hud {
 
     /** The lines of the stats panel under the health bar: its rule (Shown), the pixels it takes. */
     private enum Line {
-        LEVEL("show.hud_level", 24), CLASS("show.hud_class", 21), ARMY("show.hud_army", 22), KILLS("show.hud_kills", 21), DAY("show.hud_day", 18), GOLD("show.hud_gold", 18);
+        STATS("show.hud_points", 18), LEVEL("show.hud_level", 24), CLASS("show.hud_class", 21), ARMY("show.hud_army", 22), KILLS("show.hud_kills", 21), DAY("show.hud_day", 18), GOLD("show.hud_gold", 18);
 
         private final String rule;
         private final int height;
@@ -453,6 +453,8 @@ public final class Hud {
     /** A line of the stats panel, from x + 10 to right, its text standing on y. */
     private static void drawLine(Gfx g, World w, Line line, int x, int y, int right) {
         switch (line) {
+            // The first line's text is a small one: nearer the health bar than the level would stand
+            case STATS -> Ui.text(g, Stats.of(w.player).line("   "), x + 10, y - 4, TextStyle.SMALL_BOLD, Ui.TEXT);
             case LEVEL -> {
                 Ui.text(g, "Lv " + w.level, x + 10, y, TextStyle.BODY_BOLD, Ui.GOLD);
                 Ui.bar(g, x + 62, y - 11, right - x - 62, 12, w.xp / w.xpForNext(), Ui.XP, Ui.XP_BACK);

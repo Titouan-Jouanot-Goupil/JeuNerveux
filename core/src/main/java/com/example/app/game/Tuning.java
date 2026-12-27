@@ -171,7 +171,7 @@ public final class Tuning {
 
     /** Every stat the tuning changes, in the order of NAMES (attack speed: the seconds between attacks). */
     static double[] stats(AnimalType t) {
-        return new double[]{t.hp, t.dmg, t.tamedHp, t.tamedDmg, t.heroHp, t.heroDmg, t.atk, t.speed, t.reach, t.size};
+        return new double[]{t.toughness, t.force, t.tamedToughness, t.tamedForce, t.heroToughness, t.heroForce, t.atk, t.speed, t.reach, t.size};
     }
 
     private static void rescaleLive(World w, AnimalType t, double[] before) {
@@ -190,8 +190,11 @@ public final class Tuning {
                 continue;
             }
             int k = u.hero ? 4 : u.team != Unit.TEAM_WILD ? 2 : 0;
-            double now = k == 0 ? t.hp : k == 2 ? t.tamedHp : t.heroHp, nowDmg = k == 0 ? t.dmg : k == 2 ? t.tamedDmg : t.heroDmg;
-            double rh = before[k] > 0 ? now / before[k] : 1, rd = before[k + 1] > 0 ? nowDmg / before[k + 1] : 1;
+            double now = k == 0 ? t.toughness : k == 2 ? t.tamedToughness : t.heroToughness, nowDmg = k == 0 ? t.force : k == 2 ? t.tamedForce : t.heroForce;
+            Points were = u.ownPoints, are = k == 0 ? t.wildPoints : k == 2 ? t.tamedPoints : t.heroPoints;
+            double rh = (before[k] > 0 ? now / before[k] : 1) * were.hard / are.hard, rd = (before[k + 1] > 0 ? nowDmg / before[k + 1] : 1) * were.sharp / are.sharp;
+            u.ownPoints = are;
+            u.points = new Points(u.points.defense + are.defense - were.defense, u.points.penetration + are.penetration - were.penetration);
             double ratio = u.maxHp > 0 ? u.hp / u.maxHp : 1;
             u.baseMaxHp *= rh;
             u.maxHp *= rh;
@@ -211,8 +214,8 @@ public final class Tuning {
         }
         if (tag != null) {
             System.out.printf(Locale.ROOT,
-                    "%s %s: wild %s / %s, army %s / %s, hero %s / %s (health / damage), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
-                    tag, t.id, num(t.hp), num(t.dmg), num(t.tamedHp), num(t.tamedDmg), num(t.heroHp), num(t.heroDmg), t.atk,
+                    "%s %s: wild %s / %s, army %s / %s, hero %s / %s (toughness / force), attack every %.2f s, speed %.0f, reach %.2f, size %.2f, x%s; pack %d-%d; %d alive rescaled%n",
+                    tag, t.id, num(t.toughness), num(t.force), num(t.tamedToughness), num(t.tamedForce), num(t.heroToughness), num(t.heroForce), t.atk,
                             t.speed, t.reach, t.size,
                     String.join(" ", Arrays.stream(t.tune).mapToObj(m -> String.format(Locale.ROOT, "%.3g", m)).toList()),
                     t.packMin, t.packMax, n);

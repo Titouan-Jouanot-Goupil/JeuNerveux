@@ -266,7 +266,7 @@ public final class BotBrain {
     /** The pack within SACRIFICE_TILES that kills its shaman fastest, if within SACRIFICE_KILL seconds (no boss). */
     private WildPack killerPack(World w, Unit u) {
         WildPack best = null;
-        double bestDps = u.hp / SACRIFICE_KILL;
+        double bestDps = u.toughness() / SACRIFICE_KILL;
         for (WildPack p : w.packs) {
             Unit l = p.leader();
             if (l == null || l.boss || p.returning || l.distanceTo(u) > w.ts * SACRIFICE_TILES) {
@@ -275,7 +275,7 @@ public final class BotBrain {
             double dps = 0;
             for (Unit m : p.members) {
                 if (!m.dead) {
-                    dps += m.effectiveDamage() / m.atkInterval;
+                    dps += m.blow() / m.atkInterval;
                 }
             }
             if (dps > bestDps) {
@@ -468,14 +468,14 @@ public final class BotBrain {
      */
     private boolean stepBack(World w, Unit u) {
         double incoming = alone() ? 0 : incomingDps(w, u);
-        if (incoming <= 0 || u.hp / incoming >= 6 && u.hpRatio() >= 0.6) {
+        if (incoming <= 0 || u.toughness() / incoming >= 6 && u.hpRatio() >= 0.6) {
             return false;
         }
         double[] p = behindArmy(w, u);
         if (p == null) {
             return false;
         }
-        if (u.hp / incoming < 1.5 && b.dashCooldown <= 0) {
+        if (u.toughness() / incoming < 1.5 && b.dashCooldown <= 0) {
             dash();
         }
         go(p[0], p[1], w.ts * 0.4, Act.STEP_BACK, null);
@@ -555,7 +555,7 @@ public final class BotBrain {
         // With an army its shaman stays just behind it (the way a player plays), alone it fights in reach. Half a tile behind
         // its reach, so its whole army is in reach of the foe: creatures engage hostiles within 5.5 tiles of themselves and its
         // rear ranks stood out of the fight. Hurt, 2 tiles.
-        double back = near.effectiveDamage() > u.hp * HARD_HIT ? STAND_HARD_TILES : u.hpRatio() > 0.7 ? STAND_TILES : STAND_HURT_TILES;
+        double back = near.blow() > u.toughness() * HARD_HIT ? STAND_HARD_TILES : u.hpRatio() > 0.7 ? STAND_TILES : STAND_HURT_TILES;
         go(near.x, near.y, alone() ? u.reach : u.reach + ts * back, Act.FIGHT, null);
         return true;
     }
@@ -1138,16 +1138,16 @@ public final class BotBrain {
         sim.clear();
         for (Unit m : b.army.minions) {
             if (!m.dead) {
-                sim.addMine(m.hp * lasts, m.dmg / m.atkInterval * speed, Army.power(m), false);
+                sim.addMine(m.toughness() * lasts, m.force() / m.atkInterval * speed, Army.power(m), false);
             }
         }
         for (Unit h : b.army.heroes) {
             if (!h.dead) {
-                sim.addMine(h.hp * lasts, h.dmg / h.atkInterval * speed, Army.power(h), true);
+                sim.addMine(h.toughness() * lasts, h.force() / h.atkInterval * speed, Army.power(h), true);
             }
         }
-        sim.shamanHp = u.hp * lasts;
-        sim.shamanDps = sim.mine == 0 ? u.dmg / u.atkInterval * speed : 0;
+        sim.shamanHp = u.toughness() * lasts;
+        sim.shamanDps = sim.mine == 0 ? u.force() / u.atkInterval * speed : 0;
     }
 
     /**
@@ -1166,7 +1166,7 @@ public final class BotBrain {
             }
         }
         sim.run();
-        if (!sim.won || sim.shamanLoss > u.hp * 0.3 || sim.lost > Math.max(1, n * 0.4)) {
+        if (!sim.won || sim.shamanLoss > u.toughness() * 0.3 || sim.lost > Math.max(1, n * 0.4)) {
             return Double.NaN;
         }
         double lostPower = 0;
@@ -1371,8 +1371,8 @@ public final class BotBrain {
         }
 
         void add(Unit c, double k) {
-            double kept = b.w.allies.strength(c.team), d = c.dmg / c.atkInterval * kept;
-            hp += c.hp * k * kept;
+            double kept = b.w.allies.strength(c.team), d = c.force() / c.atkInterval * kept;
+            hp += c.toughness() * k * kept;
             dps += d * k;
             maxDps = Math.max(maxDps, d);
             int kind = c.type == null ? -1 : Behaviors.kindOf(c.type);
@@ -1425,7 +1425,7 @@ public final class BotBrain {
         double dps = 0;
         for (Unit c : scratch) {
             if (!c.dead && c.target == u && c.distanceTo(u) <= c.reach + u.radius + w.ts * 0.6) {
-                dps += c.dmg / c.atkInterval;
+                dps += c.force() / c.atkInterval;
             }
         }
         return dps;
@@ -1603,12 +1603,12 @@ public final class BotBrain {
     private double armyHealth() {
         double hp = 0, max = 0;
         for (Unit m : b.army.minions) {
-            hp += m.dead ? 0 : m.hp;
-            max += m.dead ? 0 : m.maxHp;
+            hp += m.dead ? 0 : m.toughness();
+            max += m.dead ? 0 : m.maxToughness();
         }
         for (Unit h : b.army.heroes) {
-            hp += h.dead ? 0 : h.hp;
-            max += h.dead ? 0 : h.maxHp;
+            hp += h.dead ? 0 : h.toughness();
+            max += h.dead ? 0 : h.maxToughness();
         }
         return max <= 0 ? 1 : hp / max;
     }

@@ -216,11 +216,11 @@ public final class Behaviors {
             if (u.inReach(t) && !u.dashHit) {
                 u.dashHit = true;
                 u.charging = false;
-                double dmg = u.effectiveDamage() * DASH_DMG;
-                w.damage(t, dmg, u);
-                onHit(u, t, dmg);
+                double force = u.blow() * DASH_DMG;
+                w.damage(t, force, u);
+                onHit(u, t, force);
                 if (u.boss) {
-                    blastAround(u, t.x, t.y, ts * 1.5, dmg * 0.6, t, BOSS_CHARGE_TARGETS);
+                    blastAround(u, t.x, t.y, ts * 1.5, force * 0.6, t, BOSS_CHARGE_TARGETS);
                 }
                 if (w.bonusOf(u.team).knocksDown() && !t.dead && t.throwDown()) {
                     w.effects.text(t.x, t.y - t.px, "Down!", Palette.WHITE);
@@ -252,7 +252,7 @@ public final class Behaviors {
             u.healTimer = HEAL_COOLDOWN;
             u.attackAnimTimer = 0.2;
             u.facingLeft = best.x < u.x;
-            double amount = Math.min(best.maxHp * HEAL_MAX_SHARE + u.effectiveDamage() * HEAL_DMG_MUL, best.maxHp * HEAL_CAP);
+            double amount = Math.min(best.maxToughness() * HEAL_MAX_SHARE + u.blow() * HEAL_DMG_MUL, best.maxToughness() * HEAL_CAP);
             projectiles.add(new Projectile(u, best, amount, ts * PROJECTILE_SPEED, HEAL_COLOR, ts * 0.12, false, true));
         }
     }
@@ -260,7 +260,7 @@ public final class Behaviors {
     private void slam(Unit u) {
         u.specialTimer = SLAM_COOLDOWN;
         u.attackAnimTimer = 0.3;
-        blastAround(u, u.x, u.y, ts * SLAM_TILES, u.effectiveDamage() * SLAM_DMG, null, SLAM_TARGETS);
+        blastAround(u, u.x, u.y, ts * SLAM_TILES, u.blow() * SLAM_DMG, null, SLAM_TARGETS);
         w.effects.ring(u.x, u.y, 8, ts * SLAM_TILES, Rgb.of(200, 160, 110), 0.5);
     }
 
@@ -293,9 +293,9 @@ public final class Behaviors {
         u.novaTimer = u.enraged ? NOVA_ENRAGED : NOVA_COOLDOWN;
         u.attackAnimTimer = 0.35;
         double r = ts * NOVA_TILES + u.radius;
-        for (Unit v : blastAround(u, u.x, u.y, r, u.effectiveDamage() * NOVA_DMG, null, NOVA_TARGETS)) {
+        for (Unit v : blastAround(u, u.x, u.y, r, u.blow() * NOVA_DMG, null, NOVA_TARGETS)) {
             if (!v.dead) {
-                poison(v, u, u.effectiveDamage() * BURN_SHARE, BURN_TIME);
+                poison(v, u, u.blow() * BURN_SHARE, BURN_TIME);
             }
         }
         w.effects.ring(u.x, u.y, 8, r, FIRE_COLOR, 0.55);
@@ -308,13 +308,13 @@ public final class Behaviors {
         double range = ts * BREATH_TILES + u.radius;
         double hx = u.x, hy = u.y - u.px * 0.3;
         w.grid.queryIn(hx, hy, range, enemies(u), scratch);
-        double dmg = u.effectiveDamage() * BREATH_DMG;
+        double force = u.blow() * BREATH_DMG;
         for (Unit v : new ArrayList<>(scratch)) {
             double a = Math.atan2(v.y - hy, v.x - hx);
             double diff = Math.abs(Math.atan2(Math.sin(a - u.breathAngle), Math.cos(a - u.breathAngle)));
             if (diff <= BREATH_HALF_ANGLE && !v.dead && !w.spares(u.team, v)) {
-                w.damage(v, dmg, u);
-                poison(v, u, u.effectiveDamage() * BURN_SHARE, BURN_TIME);
+                w.damage(v, force, u);
+                poison(v, u, u.blow() * BURN_SHARE, BURN_TIME);
             }
         }
         for (int i = 1; i <= 4; i++) {
@@ -332,18 +332,18 @@ public final class Behaviors {
         }
         switch (a.kind) {
             case RANGED, HEALER -> {
-                double dmg = a.effectiveDamage();
+                double force = a.blow();
                 if (v.type == null) {
                     shamanShots++;
                 }
-                shoot(a, v, dmg, a.boss ? 0.2 : 0.1);
+                shoot(a, v, force, a.boss ? 0.2 : 0.1);
                 if (a.boss && a.type.has("multi")) {
                     // Many heads: extra shots at other enemies
                     w.grid.query(v.x, v.y, ts * 4, v.team, scratch);
                     int extra = 0;
                     for (Unit o : scratch) {
                         if (o != v && !o.dead && extra < 2 && !w.spares(a.team, o)) {
-                            shoot(a, o, dmg * 0.7, 0.16);
+                            shoot(a, o, force * 0.7, 0.16);
                             extra++;
                         }
                     }
@@ -353,7 +353,7 @@ public final class Behaviors {
             case EXPLODER -> {
                 if (a.team != Unit.TEAM_WILD && a.specialTimer > 0) {
                     // Tamed bombers between blasts: weak scratches
-                    w.damage(v, a.effectiveDamage() * 0.3, a);
+                    w.damage(v, a.blow() * 0.3, a);
                     return true;
                 }
                 if (a.fuse < 0) {
@@ -369,10 +369,10 @@ public final class Behaviors {
     }
 
     /** A shot at v, this large (tiles), with what its shaman's power gives a shooter's. */
-    private void shoot(Unit a, Unit v, double dmg, double tiles) {
+    private void shoot(Unit a, Unit v, double force, double tiles) {
         shots++;
         Rgb c = a.kind == HEALER ? Rgb.of(200, 230, 255) : colorOf(a);
-        Projectile shot = new Projectile(a, v, dmg, ts * PROJECTILE_SPEED, c, ts * tiles, a.type.has("venom"), false);
+        Projectile shot = new Projectile(a, v, force, ts * PROJECTILE_SPEED, c, ts * tiles, a.type.has("venom"), false);
         PowerUse power = w.bonusOf(a.team).power;
         if (a.kind == RANGED && power.isOn(Power.PIERCING)) {
             shot.pierce();
@@ -389,10 +389,19 @@ public final class Behaviors {
     }
 
     /** After a successful hit (plain or projectile): venom. */
-    public void onHit(Unit a, Unit v, double dmg) {
+    public void onHit(Unit a, Unit v, double force) {
         if (a != null && a.type != null && a.type.has("venom") && !v.dead) {
-            poison(v, a, dmg * POISON_SHARE, POISON_TIME);
+            envenom(v, a, force);
         }
+    }
+
+    /** The venom of a blow of that force: part of a shell does not stop it. */
+    private void envenom(Unit v, Unit source, double force) {
+        poison(v, source, force * POISON_SHARE * throughShell(v), POISON_TIME);
+    }
+
+    static double throughShell(Unit v) {
+        return v.type == null ? 1 : v.type.throughShell();
     }
 
     private void poison(Unit v, Unit source, double dps, double time) {
@@ -405,18 +414,18 @@ public final class Behaviors {
     private void explode(Unit u) {
         u.fuse = -1;
         double r = ts * BLAST_TILES + u.radius;
-        blastAround(u, u.x, u.y, r, u.effectiveDamage(), null, BLAST_TARGETS);
+        blastAround(u, u.x, u.y, r, u.blow(), null, BLAST_TARGETS);
         w.effects.ring(u.x, u.y, 6, r, BLAST_COLOR, 0.5);
         w.effects.ring(u.x, u.y, 2, r * 0.6, Palette.WHITE, 0.3);
         if (u.team == Unit.TEAM_WILD) {
-            w.damage(u, u.hp + u.maxHp, null);     // gone in the blast: no reward
+            w.damage(u, u.toughness() + u.maxToughness(), null);     // gone in the blast: no reward
         } else {
             u.specialTimer = TAMED_BLAST_COOLDOWN;
         }
     }
 
     /** Damages the `max` nearest enemies of src within radius of (x, y) (rival wild species too, see World.isRival). */
-    private ArrayList<Unit> blastAround(Unit src, double x, double y, double radius, double dmg, Unit skip, int max) {
+    private ArrayList<Unit> blastAround(Unit src, double x, double y, double radius, double force, Unit skip, int max) {
         w.grid.queryIn(x, y, radius, enemies(src), scratch);
         ArrayList<Unit> hit = new ArrayList<>(scratch);
         if (src.team == Unit.TEAM_WILD) {
@@ -434,8 +443,8 @@ public final class Behaviors {
         }
         for (Unit v : hit) {
             if (!v.dead) {
-                w.damage(v, dmg, src);
-                onHit(src, v, dmg);
+                w.damage(v, force, src);
+                onHit(src, v, force);
             }
         }
         return hit;
@@ -457,7 +466,7 @@ public final class Behaviors {
         boolean wild = u.team == Unit.TEAM_WILD;
         double mul = u.type.helperMul(wild || u.hero);
         for (int i = 0; i < n; i++) {
-            spawnHelper(u, type, type.size, (wild ? type.hp : type.tamedHp) * mul, (wild ? type.dmg : type.tamedDmg) * mul,
+            spawnHelper(u, type, type.size, (wild ? type.toughness : type.tamedToughness) * mul, (wild ? type.force : type.tamedForce) * mul,
                     wild ? WILD_SUMMON_LIFE : TAMED_SUMMON_LIFE, SUMMON_REWARD);
         }
         w.effects.ring(u.x, u.y, 4, ts * 1.6, Rgb.of(190, 140, 255), 0.5);
@@ -471,7 +480,7 @@ public final class Behaviors {
         if (v.kind == SPLITTER && !v.splitChild && v.type != null) {
             double size = v.px / (double) ts * SPLIT_SIZE;
             for (int i = 0; i < 2; i++) {
-                Unit c = spawnHelper(v, v.type, size, v.baseMaxHp * SPLIT_HP, v.baseDmg * SPLIT_DMG,
+                Unit c = spawnHelper(v, v.type, size, v.ownToughness() * SPLIT_HP, v.ownForce() * SPLIT_DMG,
                         v.team == Unit.TEAM_WILD ? 0 : TAMED_SUMMON_LIFE, SPLIT_REWARD * v.rewardMul);
                 c.splitChild = true;
                 c.summoner = null;
@@ -481,18 +490,15 @@ public final class Behaviors {
         }
     }
 
-    private Unit spawnHelper(Unit owner, AnimalType type, double sizeTiles, double baseHp, double baseDmg, double life, double reward) {
+    private Unit spawnHelper(Unit owner, AnimalType type, double sizeTiles, double toughness, double force, double life, double reward) {
         Unit u = new Unit(type, owner.team, ts);
         u.setSize(sizeTiles, ts);
-        u.baseMaxHp = baseHp;
-        u.baseDmg = baseDmg;
-        u.maxHp = 1;
-        u.hp = 1;
+        u.measures(toughness, force);
         boolean wild = owner.team == Unit.TEAM_WILD;
         if (owner.bot != null) {
             u.bot = owner.bot;
             u.sideColor = owner.sideColor;
-            u.rescale(owner.bot.minionHpMul(), owner.bot.minionDmgMul());
+            owner.bot.strengthen(u);
         } else {
             helperStrength(u, wild);
         }
@@ -522,7 +528,7 @@ public final class Behaviors {
     /** As strong as the wild creatures of this cycle, or as the player's own. */
     private void helperStrength(Unit u, boolean wild) {
         if (wild) {
-            u.rescale(w.enemyMul, w.enemyMul);
+            u.rescale(w.enemyMul, w.enemyMul, Points.grown(w.enemyMul));
         } else {
             w.strengthen(u);
         }
@@ -613,9 +619,9 @@ public final class Behaviors {
         if (hit.type == null) {
             shamanHits++;
         }
-        w.damage(hit, p.damage, p.source);
+        w.damage(hit, p.forceOn(hit), p.source);
         if (p.venom) {
-            poison(hit, p.source, p.damage * POISON_SHARE, POISON_TIME);
+            envenom(hit, p.source, p.force);
         }
         return !p.goesThrough(hit);
     }
@@ -629,9 +635,9 @@ public final class Behaviors {
         if (!reached(p, a)) {
             return false;
         }
-        a.hp = Math.min(a.maxHp, a.hp + p.damage);
+        a.hp = Math.min(a.maxHp, a.hp + a.felt(p.force));
         if (Shown.is("show.heal_numbers", w)) {
-            w.effects.text(a.x, a.y - a.px, "+" + Text.num(p.damage), HEAL_COLOR);
+            w.effects.text(a.x, a.y - a.px, "+" + Text.num(a.felt(p.force)), HEAL_COLOR);
         }
         return true;
     }

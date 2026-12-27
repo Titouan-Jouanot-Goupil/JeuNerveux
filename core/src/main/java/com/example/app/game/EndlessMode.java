@@ -150,7 +150,7 @@ public class EndlessMode extends GameMode {
                 p.aggro = true;
                 double mul = w.enemyMul * Progression.rungMul(rung - 1 - Progression.topRung(boss.zone)) * armyShare;
                 for (Unit u : p.members) {
-                    u.rescale(mul, mul);
+                    u.rescale(mul, mul, Points.grown(mul));
                     u.hp = u.maxHp;
                 }
             }

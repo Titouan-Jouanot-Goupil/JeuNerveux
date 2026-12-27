@@ -179,7 +179,7 @@ final class MusicTest {
         app.steps(120);
         same("the boss of the third zone", Track.boss(2), last(app));
         Unit boss = w.units.stream().filter(u -> !u.dead && u.type != null && u.type.isZoneBoss()).findFirst().orElseThrow();
-        w.damage(boss, 2 * boss.maxHp, w.player);
+        w.damage(boss, 2 * boss.maxToughness(), w.player);
         app.steps(240);
         same("a moment after its fall", Track.boss(2), last(app));
         app.steps(180);

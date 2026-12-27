@@ -82,12 +82,12 @@ final class PhoenixTest {
     @Check("the wild phoenix is a third as strong as the Ember Dragon and pays twice as much; tamed, it is about as strong as the dragon")
     void aThirdOfTheDragon() {
         AnimalType bird = phoenix.type, dragon = AnimalType.byId("ember_dragon");
-        near("its health", 1 / 3.0, bird.hp / dragon.hp, 0.03);
-        near("its hits", 1 / 3.0, bird.dmg / dragon.dmg, 0.03);
+        near("its health", 1 / 3.0, bird.toughness / dragon.toughness, 0.03);
+        near("its hits", 1 / 3.0, bird.force / dragon.force, 0.03);
         near("its gold", 2, bird.gold / dragon.gold, 1e-9);
         near("its essence", 2, bird.essence / dragon.essence, 1e-9);
-        near("its health once tamed", 1, bird.tamedHp / dragon.tamedHp, 0.1);
-        near("its hits once tamed", 1, bird.tamedDmg / dragon.tamedDmg, 0.1);
+        near("its health once tamed", 1, bird.tamedToughness / dragon.tamedToughness, 0.1);
+        near("its hits once tamed", 1, bird.tamedForce / dragon.tamedForce, 0.1);
     }
 
     /** The phoenix as a creature of the world, the shaman beside it, nobody else in the fight. */
@@ -102,8 +102,8 @@ final class PhoenixTest {
 
     /** Struck down twice: it rises once from its ashes in each fight. */
     private void kill(Unit bird) {
-        w.damage(bird, 2 * bird.hp, w.player);
-        w.damage(bird, 2 * bird.hp, w.player);
+        w.damage(bird, 2 * bird.toughness(), w.player);
+        w.damage(bird, 2 * bird.toughness(), w.player);
         isTrue("dead", bird.dead);
         app.steps(1);
     }

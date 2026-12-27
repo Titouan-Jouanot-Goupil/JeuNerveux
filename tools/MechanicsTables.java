@@ -3,7 +3,9 @@ import com.example.app.game.AnimalType;
 import com.example.app.game.Equipment;
 import com.example.app.game.HeroRoster;
 import com.example.app.game.Item;
+import com.example.app.game.Points;
 import com.example.app.game.Progression;
+import com.example.app.game.Stats;
 import com.example.app.game.Upgrade;
 import com.example.app.game.World;
 import com.example.app.world.WorldBuilder;
@@ -80,25 +82,34 @@ public final class MechanicsTables {
     }
 
     private static double tamedPower(AnimalType t) {
-        return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
+        return Progression.power(t.tamedToughness, t.tamedForce / t.atk);
     }
 
     private static double heroPower(AnimalType t) {
-        return Progression.power(t.heroHp, t.heroDmg / t.atk);
+        return Progression.power(t.heroToughness, t.heroForce / t.atk);
     }
 
     private static double wildPower(AnimalType t) {
-        return Progression.power(t.hp, t.dmg / t.atk);
+        return t.power();
+    }
+
+    /** "839 hp, 38 def, 92 str, 38 pen". */
+    private static String told(Stats s) {
+        return Text.num(s.health()) + " hp, " + Points.told(s.defense()) + " def, " + hit(s) + " pen";
+    }
+
+    private static String hit(Stats s) {
+        return Stats.told(s.strength()) + " str, " + Points.told(s.penetration());
     }
 
     private static List<String> zones() {
-        List<String> rows = table("| Zone | Species | Step | Shaman's level | Weakest | Strongest | Its health / hit in your army | Guards' pace |");
+        List<String> rows = table("| Zone | Species | Step | Shaman's level | Weakest | Strongest | Its stats in your army | Guards' pace |");
         for (int z = 0; z < Progression.ZONES; z++) {
             List<AnimalType> n = AnimalType.natives(z);
             AnimalType top = AnimalType.strongestOf(z);
-            rows.add(f("| %d %s | %d | %s | %d - %d | %s | %s | %s / %s | %s |", z + 1, WorldBuilder.BIOME_NAMES[z], n.size(),
+            rows.add(f("| %d %s | %d | %s | %d - %d | %s | %s | %s | %s |", z + 1, WorldBuilder.BIOME_NAMES[z], n.size(),
                     times(Progression.zoneStep(z)), Progression.entryLevel(z), Progression.entryLevel(z + 1) - 1, n.get(0).displayName,
-                    top.displayName, Text.num(top.tamedHp), Text.num(top.tamedDmg), times(AnimalType.GUARD_POWER[z])));
+                    top.displayName, told(top.tamedStats()), times(AnimalType.GUARD_POWER[z])));
         }
         return rows;
     }
@@ -118,14 +129,14 @@ public final class MechanicsTables {
     }
 
     private static List<String> guards() {
-        List<String> rows = table("| Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | Hero's power | First win before the pace |");
+        List<String> rows = table("| Zone | Guard | Kind | Wild stats | Health in your army | Wild power | Army copy's power | Hero's power | First win before the pace |");
         for (int z = 0; z < Progression.ZONES; z++) {
             double top = tamedPower(AnimalType.strongestOf(z));
             for (AnimalType.Kind k : new AnimalType.Kind[]{AnimalType.Kind.ELITE, AnimalType.Kind.MINIBOSS, AnimalType.Kind.BOSS}) {
                 for (AnimalType t : guardsOf(z, k)) {
                     rows.add(f("| %d | %s | %s | %s | %s | %s | %s | %s | %s |", z + 1, t.displayName,
-                            k == AnimalType.Kind.ELITE ? "elite" : k == AnimalType.Kind.MINIBOSS ? "mini boss" : "**boss**", Text.num(t.hp),
-                            Text.num(t.dmg), times(wildPower(t) / top), times(tamedPower(t) / top), times(heroPower(t) / top), t.win > 0
+                            k == AnimalType.Kind.ELITE ? "elite" : k == AnimalType.Kind.MINIBOSS ? "mini boss" : "**boss**", told(t.wildStats()),
+                            Text.num(t.tamedStats().health()), times(wildPower(t) / top), times(tamedPower(t) / top), times(heroPower(t) / top), t.win > 0
                                     ? f("%.0f%%", t.win * 100) : "-"));
                 }
             }
@@ -134,9 +145,10 @@ public final class MechanicsTables {
     }
 
     private static List<String> health() {
-        List<String> rows = table("| Level | Shaman's health | Species of that level | Hits of one of them to kill him |");
+        List<String> rows = table("| Level | Shaman's health, defense | Species of that level | Hits of one of them to kill him |");
         for (int level = 1; level <= Progression.ZONES * Progression.LEVELS_PER_ZONE; level++) {
-            double hp = 100 * Progression.shamanHpMul(level);
+            double hp = 100 * Progression.shamanToughness(level);
+            Stats shaman = Stats.of(hp, 0, new Equipment().shamanPoints(level));
             List<AnimalType> same = new ArrayList<>();
             for (AnimalType t : AnimalType.ladder()) {
                 if ((int) Math.floor(Progression.levelAtRung(t.rung) + 1e-6) == level) {
@@ -147,9 +159,9 @@ public final class MechanicsTables {
                 continue;
             }
             AnimalType a = same.get(0), b = same.get(same.size() - 1);
-            int most = same.stream().mapToInt(t -> (int) Math.ceil(hp / t.dmg)).max().orElse(0);
-            int least = same.stream().mapToInt(t -> (int) Math.ceil(hp / t.dmg)).min().orElse(0);
-            rows.add(f("| %d | %s | %s | %s |", level, Text.num(hp), a == b ? a.displayName : a.displayName + " - " + b.displayName,
+            int most = same.stream().mapToInt(t -> (int) Math.ceil(hp / t.force)).max().orElse(0);
+            int least = same.stream().mapToInt(t -> (int) Math.ceil(hp / t.force)).min().orElse(0);
+            rows.add(f("| %d | %s | %s | %s |", level, Text.num(shaman.health()) + ", " + Points.told(shaman.defense()), a == b ? a.displayName : a.displayName + " - " + b.displayName,
                     least == most ? "" + least : least + " to " + most));
         }
         return rows;
@@ -209,17 +221,17 @@ public final class MechanicsTables {
     }
 
     private static List<String> gear() {
-        List<String> rows = table("| Zone | Armor, staff | Each costs | Its 20 levels | Army bonus, level 0 to 20 | Shaman's hit with the staff, level 0 to 20 |");
+        List<String> rows = table("| Zone | Armor, staff | Each costs | Its 20 levels | Army health or strength, level 0 to 20 | Army defense or penetration | Shaman's strength, penetration with the staff |");
         for (int z = 0; z < Equipment.ZONES; z++) {
             long levels = 0;
             for (int l = 1; l <= Equipment.MAX_LEVEL; l++) {
                 levels += Equipment.levelPrice(z, l);
             }
-            rows.add(f("| %d | %s, %s | %s gold | %s gold | +%.0f%% to +%.0f%% | %s to %s |", z + 1, Equipment.ARMOR_NAMES[z],
+            double low = Equipment.armyBonus(z, 0), high = Equipment.armyBonus(z, Equipment.MAX_LEVEL);
+            rows.add(f("| %d | %s, %s | %s gold | %s gold | +%.0f%% to +%.0f%% | +%s to +%s | %s to %s |", z + 1, Equipment.ARMOR_NAMES[z],
                     Equipment.STAFF_NAMES[z],
-                    Text.num(Equipment.buyPrice(z)), Text.num(levels), 100 * Equipment.armyBonus(z, 0),
-                            100 * Equipment.armyBonus(z, Equipment.MAX_LEVEL),
-                    Text.num(12 + Equipment.staffDamage(z, 0)), Text.num(12 + Equipment.staffDamage(z, Equipment.MAX_LEVEL))));
+                    Text.num(Equipment.buyPrice(z)), Text.num(levels), 100 * Equipment.shareOf(low), 100 * Equipment.shareOf(high),
+                    Points.told(Equipment.pointsOf(low)), Points.told(Equipment.pointsOf(high)), hit(Equipment.staffStats(z, 0)), hit(Equipment.staffStats(z, Equipment.MAX_LEVEL))));
         }
         return rows;
     }

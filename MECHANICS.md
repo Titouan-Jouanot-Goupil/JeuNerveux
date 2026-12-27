@@ -7,38 +7,54 @@ What makes the **shaman**, the **army**, the **heroes** and their enemies strong
 - Why a number is what it is, and what it was before: [MILESTONES.md](MILESTONES.md).
 - Rules live in the package `com.example.app.game` unless noted.
 
-**Contents:** [Species ladder](#the-species-ladder) - [Elites, mini bosses and bosses](#elites-mini-bosses-and-bosses) -
+**Contents:** [The four stats](#health-defense-strength-and-penetration) - [Species ladder](#the-species-ladder) - [Elites, mini bosses and bosses](#elites-mini-bosses-and-bosses) -
 [Shaman](#shaman) - [Classes](#classes) - [Army](#army) - [Heroes](#heroes) - [Levels and rewards](#levels-and-rewards) -
 [Gear and items](#gear-and-items) - [Camp upgrades](#camp-upgrades) - [Wild creatures](#wild-creatures) -
 [Rival shamans](#rival-shamans) - [Achievements](#achievements) - [How it is tuned](#how-it-is-tuned)
+
+## Health, defense, strength and penetration
+
+Every living creature, shaman, guard and villager has four stats (`Points`, `Stats`):
+
+- **A blow** takes `strength x 2^((penetration - defense) / 10)` health: each 10 points of penetration above the defense it meets double it,
+  each 10 below halve it. Heals of the army count the same way.
+- **Toughness** = health x 2^(defense / 10), what a body withstands; **force** = strength x 2^(penetration / 10), how hard a blow lands. All
+  the rules, the rivals and the simulator weigh one creature against another with these two (`Unit.toughness`, `Unit.force`).
+- **Why:** toughness and force grow x1.59 a rung, 10^30 from the first species to the dragon. 92.55% of that growth is points
+  (`Points.SHARE`), so health and strength stay small: nobody has 100 000 health. A fight ends as it did when health alone grew.
+- **Shell** (column `shell` of `creatures.csv`, in points): more defense than its rung gives and less health, or the reverse below 0. Golems,
+  knights, beetles and scaly ones have one; bears, trolls, mammoths, giants and slimes are the reverse. An ordinary blow sees no
+  difference. **Venom and piercing shots go through half of a shell** (`SHELL_PASSED`): 1.41 times as much against a golem's 10 points.
+- **Bosses and mini bosses are mostly health:** a boss has more than any ordinary species of its zone, wild, tamed or a hero.
 
 ## The species ladder
 
 The army's strength comes from **which species** it is made of. To beat a species you need an army of the one just below it,
 so you climb the ladder one capture at a time.
 
-- **Power** of a creature = square root of its health x its damage per second (`Progression.power`).
+- **Total power** of a creature = square root of (health x defense) x strength x penetration x its blows a second, defense and penetration
+  counting as what they multiply by (`Stats.power`): the square root of its toughness times its force per second.
 - Inside a zone, each species has the zone's **step** times the power of the one before it; the zone's weakest species has
   the same step over the strongest of the zone before (`Progression.ZONE_STEPS`).
-- A **rung** is a doubling of the power: health and damage both x1.59. Health = 40 x 1.59^rung, hit = 5 x 1.59^rung, each
+- A **rung** is a doubling of the power: toughness and force both x1.59. Toughness = 40 x 1.59^rung, force = 5 x 1.59^rung, each
   times the role's shape and a correction.
-- The **role** (tank, swarm, assassin...) only moves strength between health and damage. The **correction** (`fix_tamed` in
+- The **role** (tank, swarm, assassin...) only moves power between toughness and force. The **correction** (`fix_tamed` in
   `creatures.csv`) makes up for behaviours: an exploder dies in its blast, a healer lasts longer.
 - A regular species fights in the wild **exactly like its army copy**.
 
 <!-- table: zones -->
-| Zone | Species | Step | Shaman's level | Weakest | Strongest | Its health / hit in your army | Guards' pace |
+| Zone | Species | Step | Shaman's level | Weakest | Strongest | Its stats in your army | Guards' pace |
 |---|---|---|---|---|---|---|---|
-| 1 Whisper Meadow | 10 | x1.6 | 1 - 4 | Mouse | Mole | 839 / 92 | x0.15 |
-| 2 Thornwood Forest | 9 | x1.9 | 5 - 8 | Fox | Stag | 36.6K / 4044 | x0.4 |
-| 3 Mirefen Swamp | 10 | x2.2 | 9 - 12 | Leech | Crocodile | 6.91M / 762K | x2.4 |
-| 4 Sunscorch Dunes | 10 | x2.5 | 13 - 16 | Fire Ant Swarm | Sandworm | 3.09B / 341M | x2 |
-| 5 Redrock Canyon | 10 | x2.8 | 17 - 20 | Coyote | Rock Golem | 5.46T / 219B | x2.8 |
-| 6 Howling Peaks | 8 | x3.1 | 21 - 24 | Wolf | Troll | 2.31Qa / 92.8T | x4.8 |
-| 7 Frostveil Tundra | 10 | x3.3 | 25 - 28 | Snow Owl | Mammoth | 6.35Qi / 255Qa | x4.6 |
-| 8 Glimmer Grotto | 9 | x3.5 | 29 - 32 | Spore Shooter | Crystal Golem | 12.1Sx / 488Qi | x4.5 |
-| 9 Ashen Wastes | 10 | x3.7 | 33 - 36 | Fire Imp | Magma Golem | 74.6Sp / 2.99Sp | x6.3 |
-| 10 Dragon's Maw | 7 | x3.9 | 37 - 40 | Dragon Whelp | Obsidian Knight | 42.5Oc / 1.71Oc | x7.5 |
+| 1 Whisper Meadow | 10 | x1.6 | 1 - 4 | Mouse | Mole | 60 hp, 38 def, 6.6 str, 38 pen | x0.15 |
+| 2 Thornwood Forest | 9 | x1.9 | 5 - 8 | Fox | Stag | 77 hp, 89 def, 8.5 str, 89 pen | x0.4 |
+| 3 Mirefen Swamp | 10 | x2.2 | 9 - 12 | Leech | Crocodile | 80 hp, 164 def, 12 str, 159 pen | x2.4 |
+| 4 Sunscorch Dunes | 10 | x2.5 | 13 - 16 | Fire Ant Swarm | Sandworm | 243 hp, 236 def, 19 str, 241 pen | x2 |
+| 5 Redrock Canyon | 10 | x2.8 | 17 - 20 | Coyote | Rock Golem | 277 hp, 342 def, 22 str, 332 pen | x2.8 |
+| 6 Howling Peaks | 8 | x3.1 | 21 - 24 | Wolf | Troll | 1294 hp, 407 def, 34 str, 413 pen | x4.8 |
+| 7 Frostveil Tundra | 10 | x3.3 | 25 - 28 | Snow Owl | Mammoth | 2292 hp, 513 def, 61 str, 519 pen | x4.6 |
+| 8 Glimmer Grotto | 9 | x3.5 | 29 - 32 | Spore Shooter | Crystal Golem | 1317 hp, 630 def, 106 str, 620 pen | x4.5 |
+| 9 Ashen Wastes | 10 | x3.7 | 33 - 36 | Fire Imp | Magma Golem | 2607 hp, 746 def, 210 str, 736 pen | x6.3 |
+| 10 Dragon's Maw | 7 | x3.9 | 37 - 40 | Dragon Whelp | Obsidian Knight | 4107 hp, 831 def, 330 str, 821 pen | x7.5 |
 <!-- end -->
 
 Big numbers are shortened: K, M, B, T, Qa, Qi, Sx, Sp, Oc, No, Dc, then Ud, Dd, Td, Qad, Qid, Sxd, Spd, Ocd, Nod, Vg.
@@ -80,13 +96,13 @@ before**. Each has three states:
 1. **Army copy**: what you tame. An elite has 0.5 to 1 time the power of the zone's strongest species. Mini bosses and bosses are **lone
    wolves**: at their best as the only one of their species, they hold back in an army. There a copy is a little stronger than one of the zone's
    strongest species: a full army of them beats a boss 1.05 to 1.3 times as strong as an army of that species does. This was measured in the
-   game, one by one (column `army` of `creatures.csv`). The table gives the power their health and damage make: it reads lower for those whose special
+   game, one by one (column `army` of `creatures.csv`). The table gives the power their four stats make: it reads lower for those whose special
    attacks do the rest, and higher for the large ones, who leave each other less room around a foe. Those they call are held back as much. A
    tamed boss is drawn at 55% of its size, with a silver crown.
 2. **Hero**: becoming a hero gives a creature its full potential. A mini boss's hero has 10 or 14 times the power of the zone's strongest
    species, a boss's 3 times that of the strongest mini boss, then a correction for its behaviour; the others start with their copy's
    strength. Then it levels up (see [Heroes](#heroes)).
-3. **Wild**: an elite is its copy. A mini boss has 8 times its hero's health, a boss 10 times, then a correction
+3. **Wild**: an elite is its copy. A mini boss withstands 8 times as much as its hero, a boss 10 times, all of it in health, then a correction
    (`fix_wild`). All are then multiplied by the **guards' pace** of the zone (table above), which sets how long a zone lasts.
 
 Power is compared below with the zone's strongest regular species. "First win before the pace": how often a full army of that
@@ -94,67 +110,67 @@ species with the heroes due there beats it the first time in the simulator, befo
 `creatures.csv`).
 
 <!-- table: guards -->
-| Zone | Guard | Kind | Wild health | Wild hit | Wild power | Army copy's power | Hero's power | First win before the pace |
+| Zone | Guard | Kind | Wild stats | Health in your army | Wild power | Army copy's power | Hero's power | First win before the pace |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Thornback Hare | elite | 129 | 16 | x0.09 | x0.61 | x0.61 | - |
-| 1 | Hornet Queen | elite | 144 | 23 | x0.14 | x0.92 | x0.92 | - |
-| 1 | Meadow Lynx | elite | 97 | 27 | x0.15 | x1 | x1 | - |
-| 1 | Old Grey Badger | mini boss | 2807 | 44 | x0.95 | x0.96 | x4.08 | 49% |
-| 1 | Hive Mother | mini boss | 3002 | 47 | x1.05 | x0.79 | x5.66 | 51% |
-| 1 | Rat King | **boss** | 7920 | 99 | x3.59 | x0.86 | x13 | 32% |
-| 2 | Thorn Wolf | elite | 12.9K | 1620 | x0.32 | x0.79 | x0.79 | - |
-| 2 | Shadow Owl | elite | 12.7K | 2052 | x0.4 | x1 | x1 | - |
-| 2 | Bark Golem | elite | 23.5K | 947 | x0.17 | x0.43 | x0.43 | - |
-| 2 | Elder Stag | mini boss | 357K | 5579 | x4.7 | x1.3 | x7.86 | 34% |
-| 2 | Goblin Chief | mini boss | 409K | 6397 | x5.77 | x1.25 | x9.86 | 35% |
-| 2 | Alpha Fox | **boss** | 795K | 9941 | x12 | x1.22 | x17 | 24% |
-| 3 | Venom Eel | elite | 5.96M | 1.67M | x3.06 | x1.28 | x1.28 | - |
-| 3 | Gloom Moth | elite | 7.65M | 1.22M | x2.26 | x0.94 | x0.94 | - |
-| 3 | Snapjaw Turtle | elite | 13.2M | 530K | x0.89 | x0.37 | x0.37 | - |
-| 3 | Mire Ogre | mini boss | 248M | 3.88M | x33 | x0.93 | x3.66 | 44% |
-| 3 | Leech Mother | mini boss | 243M | 3.79M | x32 | x0.53 | x5.05 | 46% |
-| 3 | Bog Hydra | **boss** | 474M | 5.93M | x70 | x1.05 | x21 | 24% |
-| 4 | Mirage Djinn | elite | 4.25B | 836M | x2.16 | x1.08 | x1.08 | - |
-| 4 | Sun Scarab | elite | 5.33B | 214M | x0.76 | x0.38 | x0.38 | - |
-| 4 | Dune Stalker | elite | 2.62B | 739M | x3 | x1.5 | x1.5 | - |
-| 4 | Bandit King | mini boss | 124B | 1.94B | x40 | x1.02 | x5.41 | 45% |
-| 4 | Sandstorm Scorpion | mini boss | 96.0B | 1.50B | x27 | x0.86 | x4.62 | 46% |
-| 4 | Dune Sphinx | mini boss | 128B | 2.00B | x41 | x0.48 | x7.57 | 41% |
-| 4 | Sand Wyrm | **boss** | 224B | 2.80B | x76 | x1.08 | x24 | 39% |
-| 5 | Copperback Lizard | elite | 4.46T | 558B | x3.32 | x1.19 | x1.19 | - |
-| 5 | Thunder Hawk | elite | 4.03T | 648B | x3.66 | x1.31 | x1.31 | - |
-| 5 | Cliff Ogre | elite | 4.98T | 549B | x2.59 | x0.92 | x0.92 | - |
-| 5 | Goblin Warlord | mini boss | 145T | 2.26T | x63 | x0.53 | x6.42 | 47% |
-| 5 | Stone Ram | mini boss | 141T | 2.21T | x61 | x1.03 | x9.72 | 44% |
-| 5 | Canyon Behemoth | **boss** | 282T | 3.52T | x136 | x1.23 | x29 | 23% |
-| 6 | Wind Spirit | elite | 4.84Qa | 952T | x12 | x2.52 | x2.52 | - |
-| 6 | Storm Griffin | elite | 4.19Qa | 674T | x14 | x2.95 | x2.95 | - |
-| 6 | Rockhide Yak | elite | 7.19Qa | 288T | x5.49 | x1.14 | x1.14 | - |
-| 6 | Harpy Queen | mini boss | 107Qa | 1.68Qa | x146 | x0.83 | x7.9 | 44% |
-| 6 | Avalanche Troll | mini boss | 97.5Qa | 1.52Qa | x126 | x0.72 | x6 | 43% |
-| 6 | Wolf Alpha | **boss** | 201Qa | 2.51Qa | x299 | x0.71 | x27 | 22% |
-| 7 | Ice Serpent | elite | 6.07Qi | 1.70Qi | x11 | x2.31 | x2.31 | - |
-| 7 | Aurora Stag | elite | 10.5Qi | 1.16Qi | x6.35 | x1.38 | x1.38 | - |
-| 7 | Frost Giant | elite | 14.1Qi | 568Qa | x3.32 | x0.72 | x0.72 | - |
-| 7 | Ice Wyrm | mini boss | 294Qi | 4.60Qi | x145 | x0.93 | x7.23 | 42% |
-| 7 | Yeti Chieftain | mini boss | 305Qi | 4.77Qi | x154 | x0.68 | x9.37 | 48% |
-| 7 | Frost Mammoth | **boss** | 538Qi | 6.72Qi | x287 | x0.89 | x31 | 23% |
-| 8 | Lantern Wisp | elite | 10.9Sx | 1.02Sx | x1.74 | x0.39 | x0.39 | - |
-| 8 | Amethyst Spider | elite | 15.7Sx | 4.42Sx | x17 | x3.73 | x3.73 | - |
-| 8 | Cave Basilisk | elite | 26.1Sx | 2.87Sx | x9.37 | x2.08 | x2.08 | - |
-| 8 | Myconid Elder | mini boss | 608Sx | 9.50Sx | x163 | x0.55 | x6.31 | 46% |
-| 8 | Deep Worm | mini boss | 625Sx | 9.78Sx | x170 | x0.63 | x9.59 | 42% |
-| 8 | Crystal Queen | **boss** | 984Sx | 12.3Sx | x268 | x0.7 | x18 | 25% |
-| 9 | Cinder Wraith | elite | 173Sp | 33.9Sp | x14 | x2.22 | x2.22 | - |
-| 9 | Ember Lynx | elite | 123Sp | 34.8Sp | x24 | x3.86 | x3.86 | - |
-| 9 | Slag Brute | elite | 175Sp | 19.3Sp | x11 | x1.7 | x1.7 | - |
-| 9 | Hellhound Alpha | mini boss | 4.67Oc | 73.0Sp | x228 | x0.76 | x6.84 | 43% |
-| 9 | Fire Giant | mini boss | 4.45Oc | 69.6Sp | x212 | x0.67 | x6.06 | 42% |
-| 9 | Magma Titan | **boss** | 7.89Oc | 98.6Sp | x400 | x0.95 | x18 | 23% |
-| 10 | Dragon Priest | elite | 109Oc | 10.2Oc | x8.32 | x1.11 | x1.11 | - |
-| 10 | Lava Drake | elite | 186Oc | 29.9Oc | x53 | x7.07 | x7.07 | - |
-| 10 | Kobold Warlord | elite | 229Oc | 25.3Oc | x37 | x4.97 | x4.97 | - |
-| 10 | Ember Dragon | **boss** | 5.50No | 68.7Oc | x540 | x1.12 | x9.61 | 22% |
+| 1 | Thornback Hare | elite | 37 hp, 18 def, 5.7 str, 15 pen | 43 | x0.09 | x0.61 | x0.61 | - |
+| 1 | Hornet Queen | elite | 44 hp, 17 def, 6.6 str, 18 pen | 48 | x0.14 | x0.92 | x0.92 | - |
+| 1 | Meadow Lynx | elite | 45 hp, 11 def, 6.4 str, 21 pen | 49 | x0.15 | x1 | x1 | - |
+| 1 | Old Grey Badger | mini boss | 463 hp, 26 def, 3.6 str, 36 pen | 63 | x0.95 | x0.96 | x4.08 | 49% |
+| 1 | Hive Mother | mini boss | 495 hp, 26 def, 3.6 str, 37 pen | 63 | x1.05 | x0.79 | x5.66 | 51% |
+| 1 | Rat King | **boss** | 924 hp, 31 def, 3.1 str, 50 pen | 94 | x3.59 | x0.86 | x13 | 32% |
+| 2 | Thorn Wolf | elite | 72 hp, 75 def, 8.9 str, 75 pen | 76 | x0.32 | x0.79 | x0.79 | - |
+| 2 | Shadow Owl | elite | 57 hp, 78 def, 9.2 str, 78 pen | 61 | x0.4 | x1 | x1 | - |
+| 2 | Bark Golem | elite | 49 hp, 89 def, 3.5 str, 81 pen | 52 | x0.17 | x0.43 | x0.43 | - |
+| 2 | Elder Stag | mini boss | 801 hp, 88 def, 7.2 str, 96 pen | 98 | x4.7 | x1.3 | x7.86 | 34% |
+| 2 | Goblin Chief | mini boss | 746 hp, 91 def, 6.7 str, 99 pen | 95 | x5.77 | x1.25 | x9.86 | 35% |
+| 2 | Alpha Fox | **boss** | 1553 hp, 90 def, 4.9 str, 110 pen | 153 | x12 | x1.22 | x17 | 24% |
+| 3 | Venom Eel | elite | 85 hp, 161 def, 24 str, 161 pen | 82 | x3.06 | x1.28 | x1.28 | - |
+| 3 | Gloom Moth | elite | 88 hp, 164 def, 14 str, 164 pen | 86 | x2.26 | x0.94 | x0.94 | - |
+| 3 | Snapjaw Turtle | elite | 71 hp, 175 def, 5 str, 167 pen | 69 | x0.89 | x0.37 | x0.37 | - |
+| 3 | Mire Ogre | mini boss | 1017 hp, 179 def, 7.4 str, 190 pen | 107 | x33 | x0.93 | x3.66 | 44% |
+| 3 | Leech Mother | mini boss | 1065 hp, 178 def, 7.2 str, 190 pen | 111 | x32 | x0.53 | x5.05 | 46% |
+| 3 | Bog Hydra | **boss** | 1941 hp, 179 def, 9.2 str, 193 pen | 165 | x70 | x1.05 | x21 | 24% |
+| 4 | Mirage Djinn | elite | 237 hp, 241 def, 47 str, 241 pen | 226 | x2.16 | x1.08 | x1.08 | - |
+| 4 | Sun Scarab | elite | 138 hp, 252 def, 9.7 str, 244 pen | 132 | x0.76 | x0.38 | x0.38 | - |
+| 4 | Dune Stalker | elite | 146 hp, 241 def, 27 str, 247 pen | 140 | x3 | x1.5 | x1.5 | - |
+| 4 | Bandit King | mini boss | 2288 hp, 257 def, 15 str, 270 pen | 264 | x40 | x1.02 | x5.41 | 45% |
+| 4 | Sandstorm Scorpion | mini boss | 1162 hp, 263 def, 10 str, 271 pen | 135 | x27 | x0.86 | x4.62 | 46% |
+| 4 | Dune Sphinx | mini boss | 2528 hp, 256 def, 15 str, 270 pen | 258 | x41 | x0.48 | x7.57 | 41% |
+| 4 | Sand Wyrm | **boss** | 5072 hp, 254 def, 16 str, 274 pen | 444 | x76 | x1.08 | x24 | 39% |
+| 5 | Copperback Lizard | elite | 243 hp, 341 def, 46 str, 335 pen | 228 | x3.32 | x1.19 | x1.19 | - |
+| 5 | Thunder Hawk | elite | 252 hp, 339 def, 40 str, 339 pen | 253 | x3.66 | x1.31 | x1.31 | - |
+| 5 | Cliff Ogre | elite | 383 hp, 336 def, 28 str, 342 pen | 385 | x2.59 | x0.92 | x0.92 | - |
+| 5 | Goblin Warlord | mini boss | 1971 hp, 361 def, 25 str, 364 pen | 200 | x63 | x0.53 | x6.42 | 47% |
+| 5 | Stone Ram | mini boss | 1928 hp, 361 def, 26 str, 363 pen | 207 | x61 | x1.03 | x9.72 | 44% |
+| 5 | Canyon Behemoth | **boss** | 8803 hp, 349 def, 28 str, 369 pen | 753 | x136 | x1.23 | x29 | 23% |
+| 6 | Wind Spirit | elite | 1029 hp, 421 def, 202 str, 421 pen | 954 | x12 | x2.52 | x2.52 | - |
+| 6 | Storm Griffin | elite | 723 hp, 424 def, 116 str, 424 pen | 671 | x14 | x2.95 | x2.95 | - |
+| 6 | Rockhide Yak | elite | 1328 hp, 423 def, 40 str, 427 pen | 1232 | x5.49 | x1.14 | x1.14 | - |
+| 6 | Harpy Queen | mini boss | 8661 hp, 435 def, 48 str, 450 pen | 895 | x146 | x0.83 | x7.9 | 44% |
+| 6 | Avalanche Troll | mini boss | 9009 hp, 433 def, 33 str, 454 pen | 876 | x126 | x0.72 | x6 | 43% |
+| 6 | Wolf Alpha | **boss** | 18.5K hp, 433 def, 41 str, 458 pen | 1510 | x299 | x0.71 | x27 | 22% |
+| 7 | Ice Serpent | elite | 890 hp, 526 def, 234 str, 527 pen | 850 | x11 | x2.31 | x2.31 | - |
+| 7 | Aurora Stag | elite | 1170 hp, 530 def, 129 str, 530 pen | 1116 | x6.35 | x1.38 | x1.38 | - |
+| 7 | Frost Giant | elite | 1804 hp, 528 def, 51 str, 533 pen | 1722 | x3.32 | x0.72 | x0.72 | - |
+| 7 | Ice Wyrm | mini boss | 8178 hp, 550 def, 79 str, 557 pen | 796 | x145 | x0.93 | x7.23 | 42% |
+| 7 | Yeti Chieftain | mini boss | 15.8K hp, 541 def, 76 str, 558 pen | 1588 | x154 | x0.68 | x9.37 | 48% |
+| 7 | Frost Mammoth | **boss** | 34.3K hp, 538 def, 81 str, 562 pen | 2706 | x287 | x0.89 | x31 | 23% |
+| 8 | Lantern Wisp | elite | 1466 hp, 627 def, 137 str, 627 pen | 1324 | x1.74 | x0.39 | x0.39 | - |
+| 8 | Amethyst Spider | elite | 1207 hp, 635 def, 480 str, 630 pen | 1090 | x17 | x3.73 | x3.73 | - |
+| 8 | Cave Basilisk | elite | 1625 hp, 638 def, 254 str, 633 pen | 1468 | x9.37 | x2.08 | x2.08 | - |
+| 8 | Myconid Elder | mini boss | 16.4K hp, 650 def, 129 str, 660 pen | 1703 | x163 | x0.55 | x6.31 | 46% |
+| 8 | Deep Worm | mini boss | 15.8K hp, 651 def, 133 str, 660 pen | 1626 | x170 | x0.63 | x9.59 | 42% |
+| 8 | Crystal Queen | **boss** | 30.6K hp, 648 def, 103 str, 667 pen | 2472 | x268 | x0.7 | x18 | 25% |
+| 9 | Cinder Wraith | elite | 6043 hp, 746 def, 1187 str, 746 pen | 5370 | x14 | x2.22 | x2.22 | - |
+| 9 | Ember Lynx | elite | 3517 hp, 749 def, 989 str, 749 pen | 3126 | x24 | x3.86 | x3.86 | - |
+| 9 | Slag Brute | elite | 2164 hp, 761 def, 416 str, 753 pen | 2061 | x11 | x1.7 | x1.7 | - |
+| 9 | Hellhound Alpha | mini boss | 20.4K hp, 776 def, 259 str, 779 pen | 2092 | x228 | x0.76 | x6.84 | 43% |
+| 9 | Fire Giant | mini boss | 20.8K hp, 775 def, 201 str, 782 pen | 2065 | x212 | x0.67 | x6.06 | 42% |
+| 9 | Magma Titan | **boss** | 39.5K hp, 774 def, 201 str, 787 pen | 3217 | x400 | x0.95 | x18 | 23% |
+| 10 | Dragon Priest | elite | 9180 hp, 833 def, 861 str, 833 pen | 8343 | x8.32 | x1.11 | x1.11 | - |
+| 10 | Lava Drake | elite | 8998 hp, 841 def, 2045 str, 836 pen | 8177 | x53 | x7.07 | x7.07 | - |
+| 10 | Kobold Warlord | elite | 9000 hp, 844 def, 1404 str, 839 pen | 8180 | x37 | x4.97 | x4.97 | - |
+| 10 | Ember Dragon | **boss** | 66.3K hp, 861 def, 476 str, 869 pen | 5263 | x540 | x1.12 | x9.61 | 22% |
 <!-- end -->
 
 - **Healing:** 1% of their health a second in a fight, 10% out of one (no target and 2 s without a hit).
@@ -165,8 +181,8 @@ species with the heroes due there beats it the first time in the simulator, befo
 - **Keys** (`GateKeys`): a boss gives the key of the gate to the next zone, a mini boss that of its side gate (a lair and the dragon keep none).
   n allies in the same zone get 1/n of it each, so they beat it n times. A shaman within 3 tiles of the shut gate with a whole key opens it, for
   everyone and for good; every key of that gate, whole or not, is then gone. A death keeps the keys, a new cycle does not.
-- **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies +50%
-  health and damage a cycle, rewards +25% (the rivals' too), bosses, waystones and rivals start again.
+- **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies 1.5
+  times as tough and as hard a cycle (part of it in points), rewards +25% (the rivals' too), bosses, waystones and rivals start again.
 - **Ashborn Phoenix**, a legend: flies between the islets of the sea, with a third of the dragon's health and hits, a flame nova every
   8 s and one rebirth at half health; tamed, it is about as strong as the dragon. Twice the dragon's rewards. Reborn where it fell 3 seconds
   after its death, so that it can be hunted again and again; left alone, it flies on to another islet.
@@ -177,28 +193,29 @@ species with the heroes due there beats it the first time in the simulator, befo
 
 ### Health
 
-- **Level:** his health follows the creatures of the level before his; levels 1 and 2 share 100 (`Progression.shamanHpMul`).
+- **Level:** what he withstands follows the creatures of the level before his; levels 1 and 2 share 100 health (`Progression.shamanToughness`). As
+  theirs, most of it is defense.
 - **Vitality** (camp): +12% a rank. **Armor:** see [Gear](#gear-and-items). A level up heals him fully.
 
 <!-- table: health -->
-| Level | Shaman's health | Species of that level | Hits of one of them to kill him |
+| Level | Shaman's health, defense | Species of that level | Hits of one of them to kill him |
 |---|---|---|---|
-| 1 | 100 | Mouse - Sparrow | 10 to 20 |
-| 2 | 100 | Frog - Rabbit | 5 to 8 |
-| 3 | 225 | Squirrel - Hedgehog | 5 to 8 |
-| 4 | 507 | Beetle - Mole | 6 to 13 |
-| 5 | 1143 | Fox - Forest Sprite | 5 to 9 |
-| 6 | 2574 | Goblin Archer - Wildcat | 3 to 4 |
-| 7 | 6907 | Badger - Boar | 5 to 10 |
-| 8 | 18.5K | Forest Spider - Stag | 5 to 7 |
-| 9 | 49.7K | Leech - Toad | 3 to 9 |
-| 13 | 7.33M | Fire Ant Swarm - Cactling | 1 to 6 |
-| 17 | 2.88B | Coyote - Bat | 1 to 5 |
-| 21 | 2.44T | Wolf - Mountain Goat | 1 to 4 |
-| 25 | 1.32Qa | Snow Owl - Penguin | 1 to 4 |
-| 29 | 2.43Qi | Spore Shooter - Spore Imp | 1 to 2 |
-| 33 | 5.18Sx | Fire Imp - Ash Wolf | 1 to 2 |
-| 37 | 24.3Sp | Dragon Whelp - Kobold Spearman | 1 to 2 |
+| 1 | 100, 0 | Mouse - Sparrow | 10 to 20 |
+| 2 | 100, 0 | Frog - Rabbit | 5 to 8 |
+| 3 | 106, 11 | Squirrel - Hedgehog | 5 to 8 |
+| 4 | 113, 22 | Beetle - Mole | 6 to 13 |
+| 5 | 120, 33 | Fox - Forest Sprite | 5 to 9 |
+| 6 | 127, 43 | Goblin Archer - Wildcat | 3 to 4 |
+| 7 | 137, 57 | Badger - Boar | 5 to 10 |
+| 8 | 148, 70 | Forest Spider - Stag | 5 to 7 |
+| 9 | 159, 83 | Leech - Toad | 3 to 9 |
+| 13 | 230, 150 | Fire Ant Swarm - Cactling | 1 to 6 |
+| 17 | 360, 229 | Coyote - Bat | 1 to 5 |
+| 21 | 594, 319 | Wolf - Mountain Goat | 1 to 4 |
+| 25 | 949, 403 | Snow Owl - Penguin | 1 to 4 |
+| 29 | 1662, 504 | Spore Shooter - Spore Imp | 1 to 2 |
+| 33 | 2943, 606 | Fire Imp - Ash Wolf | 1 to 2 |
+| 37 | 5525, 719 | Dragon Whelp - Kobold Spearman | 1 to 2 |
 <!-- end -->
 
 (No Vitality, no armor.)
@@ -213,7 +230,8 @@ species with the heroes due there beats it the first time in the simulator, befo
 ### Damage and movement
 
 - Levels never raise his damage. His **staff** does (see [Gear](#gear-and-items)).
-- **Spirit Bolt** (ability 3, every 16 s): every enemy within 3 tiles takes 10% of the shaman's own maximum health.
+- **Spirit Bolt** (ability 3, every 16 s): every enemy within 3 tiles takes a blow whose strength is 10% of the shaman's own maximum health,
+  its penetration his own defense.
 - **Dash:** 0.2 s at 3.2 times his speed, unhurt, every 4 s. **Swiftness:** +5% speed, -8% dash wait a rank.
 - Shots fly straight to where he is heading: a change of course makes them miss.
 - His class may give him more health or a quicker walk: see [Classes](#classes).
@@ -238,7 +256,7 @@ Endless has none, and neither have the rivals yet.
 - Heroes count like the creatures of the army. Flyers, healers, exploders, splitters, summoners and the dragon belong to no family.
 - **Thrown down:** 1.5 s without a move or an attack, then 4 s when it cannot be thrown down again. Bosses, mini bosses and shamans stay on their feet.
 - **A full army** lets a creature of the family go only for one that is 5 times stronger, others as always for any stronger one. Trained strength counts.
-- A Warrior's creatures keep their own health and damage.
+- A Warrior's creatures keep their own stats.
 
 ### The Hunter's training
 
@@ -445,23 +463,23 @@ Bought with gold from four flocks of merchant birds that change zones each seaso
 stronger to make up for them. Rivals buy armor and staffs too.
 
 **Armor and staff.** One of each is worn. A flock sells those of the zone it roosts in; a later zone's piece replaces the worn
-one at level 0; levels are bought at a camp hut. The armor gives the bonus to the army's and heroes' health and twice that to
-the shaman's. The staff gives it to the army's and heroes' damage and raises the shaman's own hit: at level 20 he hits like
-one tamed creature of the zone's strongest species.
+one at level 0; levels are bought at a camp hut. The armor makes the army and the heroes tougher, half in health and half in
+**defense**, and the shaman twice as much. The staff makes them hit harder, half in strength and half in **penetration**, and raises the shaman's own hit:
+at level 20 he hits like one tamed creature of the zone's strongest species.
 
 <!-- table: gear -->
-| Zone | Armor, staff | Each costs | Its 20 levels | Army bonus, level 0 to 20 | Shaman's hit with the staff, level 0 to 20 |
-|---|---|---|---|---|---|
-| 1 | Woven Grass Vest, Willow Stick | 600 gold | 1805 gold | +2% to +10% | 16 to 104 |
-| 2 | Bark Jerkin, Thorn Staff | 960 gold | 2895 gold | +12% to +20% | 293 to 4056 |
-| 3 | Reed Scale Coat, Bogwood Staff | 1540 gold | 4600 gold | +22% to +30% | 40.1K to 762K |
-| 4 | Sandhide Robe, Sunbleached Staff | 2460 gold | 7390 gold | +32% to +40% | 16.9M to 341M |
-| 5 | Redstone Mail, Canyon Totem | 3930 gold | 11.8K gold | +42% to +50% | 10.7B to 219B |
-| 6 | Wolfpelt Cloak, Stormpeak Staff | 6290 gold | 18.8K gold | +52% to +60% | 4.63T to 92.8T |
-| 7 | Frostweave Mantle, Rime Staff | 10.0K gold | 30.1K gold | +62% to +70% | 12.2Qa to 255Qa |
-| 8 | Crystal Plate, Glimmer Rod | 16.1K gold | 48.3K gold | +72% to +80% | 23.4Qi to 488Qi |
-| 9 | Cinder Hauberk, Ember Staff | 25.7K gold | 77.3K gold | +82% to +90% | 143Sx to 2.99Sp |
-| 10 | Dragonscale Armor, Dragonbone Staff | 41.2K gold | 123K gold | +92% to +100% | 84.3Sp to 1.71Oc |
+| Zone | Armor, staff | Each costs | Its 20 levels | Army health or strength, level 0 to 20 | Army defense or penetration | Shaman's strength, penetration with the staff |
+|---|---|---|---|---|---|---|
+| 1 | Woven Grass Vest, Willow Stick | 600 gold | 1805 gold | +1% to +5% | +0.1 to +0.7 | 12 str, 4.2 to 14 str, 29 |
+| 2 | Bark Jerkin, Thorn Staff | 960 gold | 2895 gold | +6% to +10% | +0.8 to +1.3 | 15 str, 43 to 19 str, 78 |
+| 3 | Reed Scale Coat, Bogwood Staff | 1540 gold | 4600 gold | +10% to +14% | +1.4 to +1.9 | 22 str, 108 to 27 str, 148 |
+| 4 | Sandhide Robe, Sunbleached Staff | 2460 gold | 7390 gold | +15% to +18% | +2 to +2.4 | 34 str, 189 to 43 str, 229 |
+| 5 | Redstone Mail, Canyon Totem | 3930 gold | 11.8K gold | +19% to +22% | +2.5 to +2.9 | 56 str, 275 to 70 str, 316 |
+| 6 | Wolfpelt Cloak, Stormpeak Staff | 6290 gold | 18.8K gold | +23% to +26% | +3 to +3.4 | 88 str, 356 to 109 str, 396 |
+| 7 | Frostweave Mantle, Rime Staff | 10.0K gold | 30.1K gold | +27% to +30% | +3.5 to +3.8 | 158 str, 461 to 198 str, 502 |
+| 8 | Crystal Plate, Glimmer Rod | 16.1K gold | 48.3K gold | +31% to +34% | +3.9 to +4.2 | 277 str, 562 to 347 str, 603 |
+| 9 | Cinder Hauberk, Ember Staff | 25.7K gold | 77.3K gold | +35% to +38% | +4.3 to +4.6 | 530 str, 679 to 664 str, 719 |
+| 10 | Dragonscale Armor, Dragonbone Staff | 41.2K gold | 123K gold | +39% to +41% | +4.7 to +5 | 852 str, 764 to 1066 str, 804 |
 <!-- end -->
 
 | Other | Effect |
@@ -610,7 +628,7 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before a 
   23.9 to 28.1, 25.1 in the middle. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
 - **Alone and in a team:** each tuning is tested with both, since allies divide their kills and fight at a part of their power. The times above are a team's; a rival alone is still to be measured with these guards.
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
-- **By hand:** the debug panel's Tune tab (F12) multiplies the health, damage, attack speed, speed, reach, size and pack of a
+- **By hand:** the debug panel's Tune tab (F12) multiplies the toughness, force, attack speed, speed, reach, size and pack of a
   species, each on its own; kept in `tuning.csv`, on top of everything above.
 - **The simulator** (`tools.BalanceSim`) fights on paper with the game's own rules (`Brawl`). `tune` sets the packs, elites, mini
   bosses and bosses of zones 3-10 to the win rates measured in zones 1-2, which it leaves as they are; then the guards' pace

@@ -254,8 +254,18 @@ public class BotShaman {
         return World.armyCap(level, rank(Upgrade.LEADERSHIP));
     }
 
-    public double shamanMaxHp() {
-        return AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * rank(Upgrade.VITALITY)) * equipment.shamanHpMul();
+    public double shamanToughness() {
+        return AdventureMode.SHAMAN_HP * Progression.shamanToughness(level) * (1 + 0.12 * rank(Upgrade.VITALITY)) * equipment.shamanToughness();
+    }
+
+    /** Its live shaman as its level, its ranks and its gear make him; the share of his health he has left stays. */
+    private void measureShaman() {
+        unit.rescale(shamanToughness() / AdventureMode.SHAMAN_HP, shamanForce() / AdventureMode.SHAMAN_DMG, equipment.shamanPoints(level));
+    }
+
+    /** A creature of its army with its armor and its staff. */
+    public void strengthen(Unit m) {
+        m.rescale(minionToughness(), minionForce(), equipment.armyPoints());
     }
 
     private double shamanSpeed() {
@@ -263,21 +273,21 @@ public class BotShaman {
     }
 
     /** Its shaman's hit: 12, plus its staff. */
-    public double shamanDmg() {
-        return equipment.shamanDamage();
+    public double shamanForce() {
+        return equipment.shamanForce();
     }
 
-    public double minionHpMul() {
-        return equipment.armyHpMul();
+    public double minionToughness() {
+        return equipment.armyToughness();
     }
 
-    public double minionDmgMul() {
-        return equipment.armyDmgMul();
+    public double minionForce() {
+        return equipment.armyForce();
     }
 
-    /** Power of a creature or hero on paper x its armor and staff (power = sqrt(health) x damage). */
+    /** Power of a creature or hero on paper x its armor and staff (power = sqrt(toughness) x force). */
     double gearPowerMul() {
-        return Math.sqrt(minionHpMul()) * minionDmgMul();
+        return Math.sqrt(minionToughness()) * minionForce();
     }
 
     public double captureChance() {
@@ -323,12 +333,12 @@ public class BotShaman {
     }
 
     static double tamedPower(AnimalType t) {
-        return Progression.power(t.tamedHp, t.tamedDmg / t.atk);
+        return Progression.power(t.tamedToughness, t.tamedForce / t.atk);
     }
 
     /** Power of a hero of species t just unlocked, without gear. */
     static double newHeroPower(AnimalType t) {
-        return Progression.power(t.heroHp, t.heroDmg / t.atk);
+        return Progression.power(t.heroToughness, t.heroForce / t.atk);
     }
 
     double heroPower(AnimalType t) {
@@ -355,28 +365,28 @@ public class BotShaman {
     public double[] side() {
         double hp = 0, dps = 0;
         if (unit != null) {
-            hp += unit.hp;
-            dps += unit.dmg / unit.atkInterval;
+            hp += unit.toughness();
+            dps += unit.force() / unit.atkInterval;
             for (Unit m : army.minions) {
-                hp += m.dead ? 0 : m.hp;
-                dps += m.dead ? 0 : m.dmg / m.atkInterval;
+                hp += m.dead ? 0 : m.toughness();
+                dps += m.dead ? 0 : m.force() / m.atkInterval;
             }
             for (Unit h : army.heroes) {
-                hp += h.dead ? 0 : h.hp;
-                dps += h.dead ? 0 : h.dmg / h.atkInterval;
+                hp += h.dead ? 0 : h.toughness();
+                dps += h.dead ? 0 : h.force() / h.atkInterval;
             }
         } else {
-            hp += shamanMaxHp();
-            dps += shamanDmg() / SHAMAN_ATK_SECONDS;
-            double hm = minionHpMul(), dm = minionDmgMul();
+            hp += shamanToughness();
+            dps += shamanForce() / SHAMAN_ATK_SECONDS;
+            double hm = minionToughness(), dm = minionForce();
             for (AnimalType t : stored) {
-                hp += t.tamedHp * hm;
-                dps += t.tamedDmg / t.atk * dm;
+                hp += t.tamedToughness * hm;
+                dps += t.tamedForce / t.atk * dm;
             }
             for (AnimalType t : deployed) {
                 double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
-                hp += t.heroHp * g * hm;
-                dps += t.heroDmg / t.atk * g * dm;
+                hp += t.heroToughness * g * hm;
+                dps += t.heroForce / t.atk * g * dm;
             }
         }
         double kept = w.allies.strength(team);
@@ -385,7 +395,7 @@ public class BotShaman {
 
     /** Fight ratio of this health and damage a second against n wild creatures of species t, as strong as this cycle makes them. */
     private double packRatio(double hp, double dps, AnimalType t, double n) {
-        return fightRatio(hp, dps, t.hp * w.enemyMul * n, t.dmg * w.enemyMul / t.atk * n);
+        return fightRatio(hp, dps, t.toughness * w.enemyMul * n, t.force * w.enemyMul / t.atk * n);
     }
 
     /** Fight ratio of its side (paper army) against a wild pack of n creatures of species t. */
@@ -414,7 +424,7 @@ public class BotShaman {
     private static final double SHAMAN_ATK_SECONDS = 0.6;
 
     double shamanPower() {
-        return Progression.power(shamanMaxHp(), shamanDmg() / SHAMAN_ATK_SECONDS);
+        return Progression.power(shamanToughness(), shamanForce() / SHAMAN_ATK_SECONDS);
     }
 
     /** Total power: the shaman, the army and the heroes (live units when present, the paper army when far). */
@@ -453,7 +463,7 @@ public class BotShaman {
     static double refPower(int z, List<AnimalType> heroes) {
         int lvl = Progression.entryLevel(z + 1);
         double ref = Progression.expectedArmy(lvl, z) * tamedPower(AnimalType.strongestOf(z))
-                + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanHpMul(lvl), AdventureMode.SHAMAN_DMG / 0.6);
+                + Progression.power(AdventureMode.SHAMAN_HP * Progression.shamanToughness(lvl), AdventureMode.SHAMAN_DMG / 0.6);
         for (AnimalType h : heroes) {
             ref += newHeroPower(h);
         }
@@ -607,30 +617,30 @@ public class BotShaman {
      */
     private static void addSide(List<Brawl.Fighter> side, Unit shaman, Army army, double kept, ClassBonus bonus) {
         double lasts = kept / bonus.damageTaken(), speed = bonus.attackSpeed();
-        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.hp) * lasts, shaman.dmg * kept, shaman.atkInterval / speed));
+        side.add(new Brawl.Fighter(null, false, Math.max(1, shaman.toughness()) * lasts, shaman.force() * kept, shaman.atkInterval / speed));
         for (Unit m : army.minions) {
             if (!m.dead) {
-                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.hp) * lasts, m.dmg * kept, m.atkInterval / speed));
+                side.add(new Brawl.Fighter(m.type, false, Math.max(1, m.toughness()) * lasts, m.force() * kept, m.atkInterval / speed));
             }
         }
         for (Unit h : army.heroes) {
             if (!h.dead) {
-                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.hp) * lasts, h.dmg * kept, h.atkInterval / speed));
+                side.add(new Brawl.Fighter(h.type, true, Math.max(1, h.toughness()) * lasts, h.force() * kept, h.atkInterval / speed));
             }
         }
     }
 
     /** Its side on paper: its shaman first, then its creatures and the heroes that are not down, rested. */
     private void addPaperSide(List<Brawl.Fighter> side) {
-        double kept = w.allies.strength(team), hm = minionHpMul() * kept, dm = minionDmgMul() * kept;
-        side.add(new Brawl.Fighter(null, false, shamanMaxHp() * kept, shamanDmg() * kept, SHAMAN_ATK_SECONDS));
+        double kept = w.allies.strength(team), hm = minionToughness() * kept, dm = minionForce() * kept;
+        side.add(new Brawl.Fighter(null, false, shamanToughness() * kept, shamanForce() * kept, SHAMAN_ATK_SECONDS));
         for (AnimalType t : stored) {
-            side.add(new Brawl.Fighter(t, false, t.tamedHp * hm, t.tamedDmg * dm, t.atk));
+            side.add(new Brawl.Fighter(t, false, t.tamedToughness * hm, t.tamedForce * dm, t.atk));
         }
         for (AnimalType t : deployed) {
             if (heroRespawn[t.ordinal()] <= 0) {
                 double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
-                side.add(new Brawl.Fighter(t, true, t.heroHp * g * hm, t.heroDmg * g * dm, t.atk));
+                side.add(new Brawl.Fighter(t, true, t.heroToughness * g * hm, t.heroForce * g * dm, t.atk));
             }
         }
     }
@@ -781,7 +791,7 @@ public class BotShaman {
             return "set=";
         }
         StringBuilder s = new StringBuilder("set=");
-        s.append(String.format(Locale.ROOT, "S:%d:%.0f:%.0f:%.1f:%d:%d", level, unit.maxHp, unit.hp, unit.dmg,
+        s.append(String.format(Locale.ROOT, "S:%d:%.0f:%.0f:%.1f:%d:%d", level, unit.maxToughness(), unit.toughness(), unit.force(),
                 rank(Upgrade.WAR_CRY), rank(Upgrade.SPIRIT_BOLT)));
         for (Unit m : army.minions) {
             s.append(unitTag("M", m));
@@ -799,7 +809,7 @@ public class BotShaman {
 
     private static String unitTag(String side, Unit u) {
         return String.format(Locale.ROOT, "|%s:%s:%.0f:%.0f:%.2f", side, u.type == null ? "shaman"
-                : u.type.id, u.maxHp, Math.max(0, u.hp), u.dmg);
+                : u.type.id, u.maxToughness(), Math.max(0, u.toughness()), u.force());
     }
 
     /** Live, every thought: the fight noted ends when the foe falls, or after 20 s with it over 25 tiles away. */
@@ -999,15 +1009,15 @@ public class BotShaman {
         if (z <= 0) {
             return true;
         }
-        double hp = shamanMaxHp(), dps = shamanDmg() / 0.6;
+        double hp = shamanToughness(), dps = shamanForce() / 0.6;
         if (unit != null) {
             for (Unit m : army.minions) {
-                hp += m.dead ? 0 : m.maxHp;
-                dps += m.dead ? 0 : m.dmg / m.atkInterval;
+                hp += m.dead ? 0 : m.maxToughness();
+                dps += m.dead ? 0 : m.force() / m.atkInterval;
             }
             for (Unit h : army.heroes) {
-                hp += h.dead ? 0 : h.maxHp;
-                dps += h.dead ? 0 : h.dmg / h.atkInterval;
+                hp += h.dead ? 0 : h.maxToughness();
+                dps += h.dead ? 0 : h.force() / h.atkInterval;
             }
             hp *= w.allies.strength(team);
             dps *= w.allies.strength(team);
@@ -1086,8 +1096,7 @@ public class BotShaman {
             army.cap = armyCap();
             if (unit != null) {
                 double r = unit.hpRatio();
-                unit.baseMaxHp = shamanMaxHp();
-                unit.maxHp = unit.baseMaxHp;
+                measureShaman();
                 unit.hp = Math.max(1, unit.maxHp * Math.max(r, 0.5));
                 w.effects.text(unit.x, unit.y - unit.px - 8, name + " level " + level, color, Effects.MEDIUM, 1.5);
             }
@@ -1146,10 +1155,7 @@ public class BotShaman {
         army.cap = armyCap();
         if (unit != null) {
             unit.speed = shamanSpeed();
-            unit.baseMaxHp = shamanMaxHp();
-            double r = unit.hpRatio();
-            unit.maxHp = unit.baseMaxHp;
-            unit.hp = unit.maxHp * r;
+            measureShaman();
         }
     }
 
@@ -1240,15 +1246,10 @@ public class BotShaman {
         if (unit == null) {
             return;
         }
-        double r = unit.hpRatio();
-        unit.baseMaxHp = shamanMaxHp();
-        unit.maxHp = unit.baseMaxHp;
-        unit.hp = unit.maxHp * r;
-        unit.baseDmg = shamanDmg();
-        unit.dmg = unit.baseDmg;
+        measureShaman();
         for (Unit m : army.minions) {
             if (!m.dead) {
-                m.rescale(minionHpMul(), minionDmgMul());
+                strengthen(m);
             }
         }
         for (Unit h : army.heroes) {
@@ -1383,11 +1384,8 @@ public class BotShaman {
         if (!bossKind) {
             m.setSize(victim.px / (double) w.ts, w.ts);
         }
-        m.baseMaxHp = victim.baseMaxHp * victim.type.tamedHp / victim.type.hp;
-        m.baseDmg = victim.baseDmg * victim.type.tamedDmg / victim.type.dmg;
-        m.maxHp = 1;
-        m.hp = 1;
-        m.rescale(minionHpMul(), minionDmgMul());
+        m.measures(victim.ownToughness() * victim.type.tamedToughness / victim.type.toughness, victim.ownForce() * victim.type.tamedForce / victim.type.force);
+        strengthen(m);
         m.hp = m.maxHp;
         if (!bossKind) {
             m.atkInterval = victim.atkInterval;
@@ -1810,11 +1808,8 @@ public class BotShaman {
         Unit s = new Unit(null, team, w.ts);
         s.setSize(1.6, w.ts);
         s.radius = w.ts * 0.32;
-        s.baseMaxHp = shamanMaxHp();
-        s.baseDmg = shamanDmg();          // With its staff
-        s.maxHp = s.baseMaxHp;
-        s.hp = s.maxHp;
-        s.dmg = shamanDmg();
+        s.baseMaxHp = s.maxHp = s.hp = AdventureMode.SHAMAN_HP;
+        s.baseDmg = AdventureMode.SHAMAN_DMG;
         s.atkInterval = SHAMAN_ATK_SECONDS;
         s.speed = shamanSpeed();
         s.reach = w.ts * 1.0;
@@ -1823,13 +1818,14 @@ public class BotShaman {
         double[] spot = walkableNear(x, y, s);
         s.setPosition(spot[0], spot[1]);
         unit = s;
+        measureShaman();
         w.addUnit(s);
         army.minions.clear();
         army.heroes.clear();
         army.cap = armyCap();
         for (AnimalType t : stored) {
             Unit m = new Unit(t, team, w.ts);
-            m.rescale(minionHpMul(), minionDmgMul());
+            strengthen(m);
             m.hp = m.maxHp;
             double a = Math.random() * Math.PI * 2;
             m.setPosition(s.x + Math.cos(a) * w.ts, s.y + Math.sin(a) * w.ts * 0.6);
@@ -1864,7 +1860,7 @@ public class BotShaman {
     List<AnimalType> carried() {
         List<AnimalType> carried = new ArrayList<>(stored), halves = new ArrayList<>();
         for (Unit m : army.minions) {
-            if (m.baseMaxHp > m.type.tamedHp * 0.5 || halves.remove(m.type)) {
+            if (m.ownToughness() > m.type.tamedToughness * 0.5 || halves.remove(m.type)) {
                 carried.add(m.type);
             } else {
                 halves.add(m.type);
@@ -1908,7 +1904,7 @@ public class BotShaman {
     /** Health and damage of one of its heroes: the hero's base x its level x this bot's gear. */
     private void applyHeroStats(Unit h, AnimalType t) {
         double g = HeroRoster.growth(t, heroKills[t.ordinal()]);
-        h.rescale(g * minionHpMul(), g * minionDmgMul());
+        h.rescale(g * minionToughness(), g * minionForce(), equipment.armyPoints());
     }
 
     private void spawnHero(AnimalType t) {
@@ -1916,7 +1912,6 @@ public class BotShaman {
             return;
         }
         Unit h = HeroRoster.hero(t, team, w.ts);
-        h.maxHp = h.hp = t.heroHp;
         applyHeroStats(h, t);
         h.hp = h.maxHp;
         h.bot = this;

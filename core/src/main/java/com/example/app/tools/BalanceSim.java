@@ -78,7 +78,7 @@ public final class BalanceSim {
 
     /** The shaman at a level with a Vitality rank; War Cry and Spirit Bolt when 20 minutes of zone campZone buy them. */
     private static Brawler shaman(int level, int vitality, int campZone) {
-        double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level) * (1 + 0.12 * vitality);
+        double hp = AdventureMode.SHAMAN_HP * Progression.shamanToughness(level) * (1 + 0.12 * vitality);
         return Brawl.shaman(hp, AdventureMode.SHAMAN_DMG, Progression.campRank(Upgrade.WAR_CRY, campZone) > 0,
                 Progression.campRank(Upgrade.SPIRIT_BOLT, campZone) > 0);
     }
@@ -560,12 +560,12 @@ public final class BalanceSim {
         return Math.sqrt(lo * hi);
     }
 
-    /** Power (sqrt(health) x damage per second) of a species' wild state, army copy, or hero after `kills` kills. */
+    /** Power (sqrt(toughness) x force per second) of a species' wild state, army copy, or hero after `kills` kills. */
     private static double power(AnimalType t, String state, int kills) {
         return switch (state) {
-            case "wild" -> Progression.power(t.hp, t.dmg / t.atk);
-            case "tamed" -> Progression.power(t.tamedHp, t.tamedDmg / t.atk);
-            default -> Progression.power(t.heroHp, t.heroDmg / t.atk) * Progression.powerOfStatMul(HeroRoster.growth(t, kills));
+            case "wild" -> t.power();
+            case "tamed" -> Progression.power(t.tamedToughness, t.tamedForce / t.atk);
+            default -> Progression.power(t.heroToughness, t.heroForce / t.atk) * Progression.powerOfStatMul(HeroRoster.growth(t, kills));
         };
     }
 
@@ -1484,7 +1484,7 @@ public final class BalanceSim {
             System.out.printf(Locale.ROOT, "| %.2f | %s | %d | %s | %s | %s | %d | %d | %d-%d | %s %s | %s |%n", t.rung,
                     t.displayName, t.zone + 1,
                     last == null ? "-" : String.format(Locale.ROOT, "x%.2f", Math.pow(2, t.rung - last.rung)),
-                    Text.num(t.hp), Text.num(t.dmg),
+                    Text.num(t.toughness), Text.num(t.force),
                     e[0], prev == null ? 0 : e[1], t.packMin, t.packMax, prev == null ? "shaman alone" : prev.displayName, w1, target);
             last = t;
         }
@@ -1496,7 +1496,7 @@ public final class BalanceSim {
             double strongest = power(AnimalType.strongestOf(t.zone), "tamed", 0);
             System.out.printf(Locale.ROOT, "| %d | %s | x%.1f | x%.1f | %s | %s | %s | %s | %s |%n", t.zone + 1, t.displayName,
                     power(t, "tamed", 0) / strongest, power(t, "wild", 0) / power(t, "tamed", 0),
-                    Text.num(t.hp), Text.num(t.dmg), pct(eliteWin(t, 1, TRIALS)),
+                    Text.num(t.toughness), Text.num(t.force), pct(eliteWin(t, 1, TRIALS)),
                     pct(eliteWin(t, 1, TRIALS, AnimalType.weakestOf(t.zone))), sandbox(t) ? "sandbox" : pct(eliteTarget(t)));
         }
 
@@ -1545,7 +1545,7 @@ public final class BalanceSim {
         System.out.println("| Level | Shaman HP | Species of that level | Hits they need | Species one level above | Hits they need |");
         System.out.println("|---|---|---|---|---|---|");
         for (int level = 1; level <= 41; level += level < 8 ? 1 : 4) {
-            double hp = AdventureMode.SHAMAN_HP * Progression.shamanHpMul(level);
+            double hp = AdventureMode.SHAMAN_HP * Progression.shamanToughness(level);
             System.out.printf(Locale.ROOT, "| %d | %s | %s | %s |%n", level, Text.num(hp), hitsOf(level, hp), hitsOf(level + 1, hp));
         }
     }
@@ -1562,7 +1562,7 @@ public final class BalanceSim {
         if (lo == null) {
             return "- | -";
         }
-        double most = hp / Math.max(lo.dmg, 1e-9), least = hp / Math.max(hi.dmg, 1e-9);
+        double most = hp / Math.max(lo.force, 1e-9), least = hp / Math.max(hi.force, 1e-9);
         return lo.displayName + (lo == hi ? "" : " - " + hi.displayName) + " | "
                 + String.format(Locale.ROOT, "%.0f to %.0f", Math.max(most, least), Math.min(most, least));
     }

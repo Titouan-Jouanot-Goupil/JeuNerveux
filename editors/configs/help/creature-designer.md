@@ -26,7 +26,7 @@
   same step than the strongest of the zone before.
 - So its **strength** is not a number to type: **Weaker** and **Stronger**, in the Numbers beside its painting, move its row. A creature
   more in a zone makes all those after it stronger, in that zone and the next ones: after adding one, the balance is worth a new tuning.
-- The **role** shapes the strength (more health or more damage); every role has the same power on the same rung.
+- The **role** shapes the power (withstands more or hits harder); every role has the same power on the same rung.
 - **behavior** is how it fights, **aggressive** whether it attacks on sight, **pack** how many together (min-max, 1 to 10), **weight** how
   often it is met in its zones.
 - **body**, the four colours, **features**, **size** and **tint** give the look the game draws itself; `venom` in the features also poisons.
@@ -36,8 +36,11 @@
   them unless you tune by hand.
 - **army**, for a mini boss or a boss: how strong one is in your army, times the zone's strongest ordinary species. Large bodies leave less
   room around a foe, so about 1 to 3 on paper makes it a little stronger than that species in a fight. Its hero does not change.
-- **Check** runs the game's species report on the table as it is: each species' rung, level, health and damage in the
-  wild and in the army, and warnings. It needs a `TheDarkCultsHope-*.jar` in the project folder (`.\gradlew.bat gameJar`).
+- **shell**: defense above that of its place on the ladder, in points, with as much less health; below 0 the reverse. An ordinary blow sees no difference; venom
+  and piercing shots go through half of it. Golems, knights and scaly beasts have 3 to 10; bears and trolls are at -4 to -6. A boss needs more
+  health than every ordinary species of its zone, so its shell is far below 0: a test of the game says so when it is not.
+- **Check** runs the game's species report on the table as it is: each species' rung, level, health, defense, strength and
+  penetration in the wild and in the army, and warnings. It needs a `TheDarkCultsHope-*.jar` in the project folder (`.\gradlew.bat gameJar`).
 
 ## Spawn numbers (balance.properties)
 - How many packs live around the shaman and how far they appear and leave; the roaming elites at night in Adventure;

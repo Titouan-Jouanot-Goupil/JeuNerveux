@@ -7,7 +7,7 @@ import java.util.Arrays;
  * simulator.
  * <ul>
  *   <li>Every species sits on a <b>rung</b>, a measure of power: one rung up doubles it. Power is {@link #power}: the
- *   square root of the health times the damage per second, so health and damage both grow by {@link #RUNG_STAT} per
+ *   square root of the toughness (health and defense) times the force per second (strength and penetration, see {@link Points}), so both grow by {@link #RUNG_STAT} per
  *   rung (each role keeps its own split, see AnimalType).</li>
  *   <li>4.16.0, the user's new ladder: inside a zone each species is a little stronger than the one before it ({@link
  *   #stepPower}; one step a zone, {@link #zoneStep}, x1.6 in zone 1 to x3.9 in zone 10); the zone's weakest species is the same
@@ -21,7 +21,7 @@ public final class Progression {
 
     public static final int LEVELS_PER_ZONE = 4;
     public static final int ZONES = 10;
-    /** Hp and damage gained per rung: sqrt(m) x m = 2, so the power (sqrt(health) x damage per second) doubles. */
+    /** Hp and damage gained per rung: sqrt(m) x m = 2, so the power (sqrt(toughness) x force per second) doubles. */
     public static final double RUNG_STAT = Math.pow(2, 2.0 / 3);
 
     /** Power of a creature: the square root of its health times its damage per second. */
@@ -241,7 +241,7 @@ public final class Progression {
      * Shaman health multiplier of a level: it follows the creatures' damage one level behind (levels 1 and 2 share the base
      * health).
      */
-    public static double shamanHpMul(int level) {
+    public static double shamanToughness(int level) {
         return rungMul(rungAtLevel(level - HP_LAG));
     }
 

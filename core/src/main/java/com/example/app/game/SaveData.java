@@ -168,11 +168,11 @@ public final class SaveData {
     }
 
     /** A tamed creature of a saved run. */
-    public record Minion(AnimalType type, boolean elite, double size, double baseHp, double baseDmg,
+    public record Minion(AnimalType type, boolean elite, double size, double toughness, double force,
                          double atkInterval, double speed, double hpRatio) {
         /** A creature with the current stats of its species (saves made before the species ladder). */
         static Minion of(AnimalType t, double hpRatio) {
-            return new Minion(t, false, t.tamedSize(), t.tamedHp, t.tamedDmg, t.atk, t.speed, hpRatio);
+            return new Minion(t, false, t.tamedSize(), t.tamedToughness, t.tamedForce, t.atk, t.speed, hpRatio);
         }
     }
 
@@ -924,7 +924,7 @@ public final class SaveData {
         for (int i = 0; i < r.minions.size(); i++) {
             Minion m = r.minions.get(i);
             put(props, "run.minion." + i, String.join(";", m.type().name(), m.elite() ? "1" : "0",
-                    String.valueOf(m.size()), String.valueOf(m.baseHp()), String.valueOf(m.baseDmg()),
+                    String.valueOf(m.size()), String.valueOf(m.toughness()), String.valueOf(m.force()),
                     String.valueOf(m.atkInterval()), String.valueOf(m.speed()), String.valueOf(m.hpRatio())));
         }
     }

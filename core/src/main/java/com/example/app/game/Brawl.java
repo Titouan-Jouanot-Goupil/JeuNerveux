@@ -23,6 +23,7 @@ public final class Brawl {
     public static final class Brawler {
         public AnimalType type;
         public String name;
+        /** How tough it is (what it has left, unhurt) and the force of its blows ({@link Points}), and the seconds between them. */
         public double hp, maxHp, dmg, atk;
         public int slots;
         public boolean boss, shaman, hero, wild;
@@ -107,8 +108,8 @@ public final class Brawl {
         u.wild = wild;
         u.hero = hero;
         double m = mul * (hero ? heroPower : 1);
-        u.maxHp = u.hp = (wild ? t.hp : hero ? t.heroHp : t.tamedHp) * m;
-        u.dmg = (wild ? t.dmg : hero ? t.heroDmg : t.tamedDmg) * m;
+        u.maxHp = u.hp = (wild ? t.toughness : hero ? t.heroToughness : t.tamedToughness) * m;
+        u.dmg = (wild ? t.force : hero ? t.heroForce : t.tamedForce) * m;
         u.atk = t.atk;
         u.boss = t.boss;
         u.legend = t.isLegend() && wild;
@@ -165,7 +166,7 @@ public final class Brawl {
         return boss.summonType() != null ? boss.summonType() : boss.baseType();
     }
 
-    /** A fighter of winChance: its species (null: the shaman), and its full health, damage and seconds between attacks in the game. */
+    /** A fighter of winChance: its species (null: the shaman), its full toughness, its force and the seconds between its attacks in the game. */
     public record Fighter(AnimalType type, boolean hero, double maxHp, double dmg, double atk) {
     }
 
@@ -457,7 +458,8 @@ public final class Brawl {
     }
 
     private void strike(Brawler u, List<Brawler> foes) {
-        double dmg = u.dmg * (u.venom ? 1.5 : 1) * (u.buff > 0 ? Abilities.WAR_CRY_DMG : 1);
+        double venom = u.venom ? 0.5 * (u.target.type == null ? 1 : u.target.type.throughShell()) : 0;
+        double dmg = u.dmg * (1 + venom) * (u.buff > 0 ? Abilities.WAR_CRY_DMG : 1);
         boolean charge = u.charger && !u.charged;
         if (charge) {
             u.charged = true;

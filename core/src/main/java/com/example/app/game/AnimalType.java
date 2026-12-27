@@ -70,10 +70,12 @@ public final class AnimalType {
     public static final double LEGEND_HP = 1.3, LEGEND_DMG = 1.2, LEGEND_REWARD = 2;
     /** Tamed bosses and mini bosses (army copy and hero) are drawn at this share of their wild size. */
     public static final double BOSS_TAMED_SIZE = 0.55;
+    /** The share of a shell that venom and piercing shots go through. */
+    private static final double SHELL_PASSED = 0.5;
 
     /**
      * Role profile: hp, damage, seconds between attacks, speed, reach (tiles). Hp and damage are rescaled to the same
-     * power (sqrt(health) x damage per second): a tank puts it into health, an assassin or a bomber into damage.
+     * power (sqrt(toughness) x force per second): a tank puts it into toughness, an assassin or a bomber into force.
      */
     private record Role(double hp, double dmg, double atk, double speed, double reach) {
         double power() {
@@ -138,14 +140,19 @@ public final class AnimalType {
     private double hpShape, dmgShape;
     /** Its row of creatures.csv as read (trimmed): a live save copies a species only when its row changed. */
     private String row;
-    /** Set by the ladder once every species is loaded: wild hp and damage, and the tamed ones (see fixWild). */
-    public double rung, hp, dmg, tamedHp, tamedDmg, xp, essence;
+    /** Set by the ladder once every species is loaded: how tough it is and how hard it hits, in the wild and tamed (see fixWild). */
+    public double rung, toughness, force, tamedToughness, tamedForce, xp, essence;
     /**
-     * Hero stats when just unlocked: its ladder stats times the hand tuning (Tuning.HERO_*); the same as tamedHp /
-     * tamedDmg unless tuned, but for mini bosses and bosses, weaker in the army. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
+     * Its defense and penetration as a hero, in an army, in the wild: its toughness and force are health and strength with these. The three are
+     * the same but for a mini boss or a boss, a guard in the wild and a lone wolf in an army, and for an elite (the pace of the game).
      */
-    public double heroHp, heroDmg;
-    private double baseWildHp, baseWildDmg, baseTamedHp, baseTamedDmg;
+    public Points heroPoints = Points.NONE, tamedPoints = Points.NONE, wildPoints = Points.NONE;
+    /**
+     * Hero stats when just unlocked: its ladder stats times the hand tuning (Tuning.HERO_*); the same as tamedToughness /
+     * tamedForce unless tuned, but for mini bosses and bosses, weaker in the army. Untuned ladder stats (base*) are kept so a tuning change recomputes them.
+     */
+    public double heroToughness, heroForce;
+    private double baseWildToughness, baseWildForce, baseTamedToughness, baseTamedForce;
     /** Its army copy's health and damage, as a share of its new hero's: 1 but for mini bosses and bosses ({@link #army}). */
     private double armyShare = 1;
     /** Hand tuning (Tuning, debug panel Tune tab): ten multipliers (Tuning.NAMES), and a wild pack size (0 = none). */
@@ -176,6 +183,8 @@ public final class AnimalType {
      * heroes, an army of them beat a boss 3 to 10 times as strong.
      */
     public double army;
+    /** Defense above (or below) that of its rung, in points (CSV column shell): its health is less (or more) by as much. */
+    public double shell;
     public boolean aggressive;
     /** Zone boss or mini boss: boss behaviors (cleave, slam, enrage), a crown, always tamed when killed. */
     public boolean boss;
@@ -227,13 +236,14 @@ public final class AnimalType {
         wildHp = parseOr(opt(f, 21), 1);
         win = parseOr(opt(f, 22), 0);
         army = parseOr(opt(f, 23), 1);
+        shell = parseOr(opt(f, 24), 0);
         String k = opt(f, 20);
         kind = k != null ? Kind.valueOf(k.toUpperCase(Locale.ROOT)) : role.equals("boss") ? Kind.BOSS : Kind.REGULAR;
         boss = kind == Kind.BOSS || kind == Kind.MINIBOSS || kind == Kind.LEGEND;
         alwaysTamed = boss || kind == Kind.ELITE;
 
         Role r = ROLES.getOrDefault(role, ROLES.get("skirmisher"));
-        // Same power for every role: only the split between health and damage changes
+        // Same power for every role: only the split between toughness and force changes
         double shape = boss ? 1 : Progression.statMulOfPower(ROLES.get("skirmisher").power() / r.power());
         hpShape = r.hp() * shape;
         dmgShape = r.dmg() * shape;
@@ -251,27 +261,56 @@ public final class AnimalType {
     private void place(double rung, double rewardRung) {
         this.rung = rung;
         double mul = Progression.rungMul(rung);
-        baseTamedHp = BASE_HP * mul * hpShape * fixTamed;
-        baseTamedDmg = BASE_DMG * mul * dmgShape * fixTamed;
+        baseTamedToughness = BASE_HP * mul * hpShape * fixTamed;
+        baseTamedForce = BASE_DMG * mul * dmgShape * fixTamed;
         if (kind == Kind.REGULAR || kind == Kind.ELITE) {
             // A regular species or an elite fights in the wild exactly like its army copy (fix_wild and wild_hp no longer count
             // for them); an elite's wild state is GUARD_POWER times it (the pace of the game)
-            baseWildHp = baseTamedHp;
-            baseWildDmg = baseTamedDmg;
+            baseWildToughness = baseTamedToughness;
+            baseWildForce = baseTamedForce;
         } else {
-            double tank = kind == Kind.BOSS ? BOSS_TANK : MINI_TANK;
-            baseWildHp = BASE_HP * mul * hpShape * fixWild * tank * wildHp;
-            baseWildDmg = BASE_DMG * mul * dmgShape * fixWild;
+            baseWildToughness = BASE_HP * mul * hpShape * fixWild * tank() * wildHp;
+            baseWildForce = BASE_DMG * mul * dmgShape * fixWild;
         }
         if (kind != Kind.REGULAR && guardPace) {
             double g = Progression.statMulOfPower(GUARD_POWER[Math.min(zone, GUARD_POWER.length - 1)]);
-            baseWildHp *= g;
-            baseWildDmg *= g;
+            baseWildToughness *= g;
+            baseWildForce *= g;
         }
         boolean held = guardPace && (kind == Kind.MINIBOSS || kind == Kind.BOSS);
         armyShare = held ? Progression.statMulOfPower(army / Progression.powerOfRungs(rung - rewardRung)) : 1;
+        placePoints();
         applyTuning();
         rewards(rewardRung);
+    }
+
+    /** How many times the health of its copy a guard has in the wild, to stand alone against an army. */
+    private double tank() {
+        return switch (kind) {
+            case BOSS, LEGEND -> BOSS_TANK;
+            case MINIBOSS -> MINI_TANK;
+            default -> 1;
+        };
+    }
+
+    /**
+     * Its defense and penetration, whole numbers: those of its rung, and its shell; then what a guard has more, and a lone wolf less. What lets
+     * a guard stand alone stays health: a boss is seen to have much of it.
+     */
+    private void placePoints() {
+        double ofRung = Points.in(Progression.rungMul(rung)), held = Points.in(armyShare);
+        heroPoints = wholePoints(ofRung, ofRung);
+        tamedPoints = wholePoints(ofRung + held, ofRung + held);
+        wildPoints = wholePoints(ofRung + Points.in(baseWildToughness / tank() / baseTamedToughness), ofRung + Points.in(baseWildForce / baseTamedForce));
+    }
+
+    private Points wholePoints(double defense, double penetration) {
+        return new Points(Math.max(0, Math.round(defense) + shell), Math.max(0, Math.round(penetration)));
+    }
+
+    /** How many times harder a blow lands that goes through half of its shell, as venom and piercing shots do; 1 without a shell. */
+    public double throughShell() {
+        return Points.factor(Math.max(0, shell) * SHELL_PASSED);
     }
 
     /**
@@ -280,23 +319,24 @@ public final class AnimalType {
      */
     private void placeLegend(AnimalType ref) {
         rung = ref.rung;
-        baseWildHp = ref.baseWildHp * LEGEND_HP * fixWild;
-        baseWildDmg = ref.baseWildDmg * LEGEND_DMG * fixWild;
-        baseTamedHp = ref.baseTamedHp * LEGEND_HP * fixTamed;
-        baseTamedDmg = ref.baseTamedDmg * LEGEND_DMG * fixTamed;
+        baseWildToughness = ref.baseWildToughness * LEGEND_HP * fixWild;
+        baseWildForce = ref.baseWildForce * LEGEND_DMG * fixWild;
+        baseTamedToughness = ref.baseTamedToughness * LEGEND_HP * fixTamed;
+        baseTamedForce = ref.baseTamedForce * LEGEND_DMG * fixTamed;
         armyShare = ref.armyShare;
+        placePoints();
         applyTuning();
         rewards(Progression.topRung(ref.zone));
     }
 
     /** Ladder stats times the hand tuning (Tuning): wild, army copy and hero, each on its own. */
     private void applyTuning() {
-        hp = baseWildHp * Tuning.mul(this, Tuning.WILD_HP);
-        dmg = baseWildDmg * Tuning.mul(this, Tuning.WILD_DMG);
-        tamedHp = baseTamedHp * armyShare * Tuning.mul(this, Tuning.ARMY_HP);
-        tamedDmg = baseTamedDmg * armyShare * Tuning.mul(this, Tuning.ARMY_DMG);
-        heroHp = baseTamedHp * Tuning.mul(this, Tuning.HERO_HP);
-        heroDmg = baseTamedDmg * Tuning.mul(this, Tuning.HERO_DMG);
+        toughness = baseWildToughness * Tuning.mul(this, Tuning.WILD_HP);
+        force = baseWildForce * Tuning.mul(this, Tuning.WILD_DMG);
+        tamedToughness = baseTamedToughness * armyShare * Tuning.mul(this, Tuning.ARMY_HP);
+        tamedForce = baseTamedForce * armyShare * Tuning.mul(this, Tuning.ARMY_DMG);
+        heroToughness = baseTamedToughness * Tuning.mul(this, Tuning.HERO_HP);
+        heroForce = baseTamedForce * Tuning.mul(this, Tuning.HERO_DMG);
         // The same for the three states
         atk = baseAtk / Tuning.mul(this, Tuning.ATTACK_SPEED);
         speed = baseSpeed * Tuning.mul(this, Tuning.SPEED);
@@ -523,6 +563,7 @@ public final class AnimalType {
         wildHp = f.wildHp;
         win = f.win;
         army = f.army;
+        shell = f.shell;
         kind = f.kind;
         boss = f.boss;
         alwaysTamed = f.alwaysTamed;
@@ -841,14 +882,27 @@ public final class AnimalType {
         return packMin + (int) (Math.random() * (packMax - packMin + 1));
     }
 
-    /** Power of the wild creature: sqrt(health) x damage per second (Progression.power). */
+    /** What the wild one, the army copy and the hero (before its level) have. */
+    public Stats wildStats() {
+        return Stats.of(toughness, force, wildPoints);
+    }
+
+    public Stats tamedStats() {
+        return Stats.of(tamedToughness, tamedForce, tamedPoints);
+    }
+
+    public Stats heroStats() {
+        return Stats.of(heroToughness, heroForce, heroPoints);
+    }
+
+    /** Power of the wild creature: sqrt(toughness) x force per second (Progression.power). */
     public double power() {
-        return Progression.power(hp, dmg / atk);
+        return Progression.power(toughness, force / atk);
     }
 
     /**
      * Ladder position of the wild creature: its rung for regular species; for elites, mini bosses and bosses (whose rung is
-     * their army copy's) the rung a regular species as strong (sqrt(health) x damage per second) would sit on.
+     * their army copy's) the rung a regular species as strong (sqrt(toughness) x force per second) would sit on.
      */
     public double wildRung() {
         if (isRegular()) {

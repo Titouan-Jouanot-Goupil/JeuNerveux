@@ -180,10 +180,10 @@ final class AlliesTest {
             v.setPosition(ally.x, ally.y);
             w.addUnit(v);
             // Allies deal a share of their blows: far from the last of its health
-            w.damage(v, v.maxHp * 0.3, mine ? w.player : ally);
-            w.damage(v, v.maxHp * 0.1, mine ? ally : w.player);
+            w.damage(v, v.maxToughness() * 0.3, mine ? w.player : ally);
+            w.damage(v, v.maxToughness() * 0.1, mine ? ally : w.player);
             isTrue("still stands", !v.dead);
-            w.damage(v, v.hp * 0.9, mine ? w.player : ally);
+            w.damage(v, v.toughness() * 0.9, mine ? w.player : ally);
             w.damage(v, 1e12, last ? w.player : ally);
             app.steps(1);
             same("the player's, mine " + mine + ", last blow " + last, mine ? 1 : 0, elites(w.army.minions, elite));
@@ -490,13 +490,13 @@ final class AlliesTest {
         near("and no more than it is dealt", 1000, hurt(ME, null), 1e-6);
     }
 
-    /** What a blow of 1000 takes from a creature of that side. */
+    /** What a blow of 1000 takes from a creature of that side, its defense left out. */
     private double hurt(int team, Unit attacker) {
         Unit v = new Unit(AnimalType.BEAR, team, w.ts);
         v.setPosition(w.player.x, w.player.y);
-        v.hp = v.maxHp = 1e6;
+        v.hp = v.maxHp = v.felt(1e6);
         w.damage(v, 1000, attacker);
-        return 1e6 - v.hp;
+        return 1e6 - v.toughness();
     }
 
     @Check("thirds of a key add up to a whole one, and show as fractions")

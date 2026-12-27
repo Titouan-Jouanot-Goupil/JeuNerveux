@@ -96,11 +96,11 @@ public final class Abilities {
             }
             case SPIRIT_BOLT -> {
                 double radius = BOLT_RADIUS_TILES * w.ts;
-                double dmg = p.maxHp * BOLT_SHAMAN_HP_SHARE;
+                double force = p.maxToughness() * BOLT_SHAMAN_HP_SHARE;
                 w.grid.queryIn(p.x, p.y, radius, w.strikeMask(p.team), scratch);
                 for (Unit u : scratch) {
                     if (w.hasLineOfSight(p, u)) {
-                        w.damage(u, dmg, p);
+                        w.damage(u, force, p);
                     }
                 }
                 w.effects.ring(p.x, p.y, 6, radius, BOLT, 0.45);

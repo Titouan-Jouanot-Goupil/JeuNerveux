@@ -2,6 +2,8 @@ package com.example.app.tools;
 
 import com.example.app.core.Text;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Points;
+import com.example.app.game.Stats;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -33,8 +35,8 @@ public final class SpeciesReport {
             System.exit(1);
             return;
         }
-        System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5s %5s %10s %9s %10s %9s %6s %4s%n",
-                "id", "kind", "zones", "rung", "level", "wild hp", "wild dmg", "army hp", "army dmg", "pack", "wt");
+        System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5s %5s  %-23s  %-23s %6s %4s%n",
+                "id", "kind", "zones", "rung", "level", "wild hp  def  str  pen", "army hp  def  str  pen", "pack", "wt");
         Set<String> ids = new HashSet<>();
         int warnings = 0;
         for (AnimalType t : all) {
@@ -45,9 +47,8 @@ public final class SpeciesReport {
             for (int k : t.zones) {
                 z.append(z.length() == 0 ? "" : "|").append(k);
             }
-            System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5.1f %5d %10s %9s %10s %9s %6s %4d%n",
-                    t.id, t.kind.name().toLowerCase(Locale.ROOT), z, t.rung, t.level(), Text.num(t.hp), Text.num(t.dmg),
-                            Text.num(t.tamedHp), Text.num(t.tamedDmg),
+            System.out.printf(Locale.ROOT, "%-18s %-8s %-6s %5.1f %5d  %-23s  %-23s %6s %4d%n",
+                    t.id, t.kind.name().toLowerCase(Locale.ROOT), z, t.rung, t.level(), told(t.wildStats()), told(t.tamedStats()),
                     t.packMin + "-" + t.packMax, t.weight);
         }
         for (AnimalType t : all) {
@@ -57,7 +58,7 @@ public final class SpeciesReport {
                     warnings++;
                 }
             }
-            if (t.hp <= 0 || t.dmg <= 0 || Double.isNaN(t.hp) || Double.isNaN(t.dmg)) {
+            if (t.toughness <= 0 || t.force <= 0 || Double.isNaN(t.toughness) || Double.isNaN(t.force)) {
                 System.out.println("WARNING: " + t.id + " has no health or damage");
                 warnings++;
             }
@@ -67,5 +68,9 @@ public final class SpeciesReport {
             warnings++;
         }
         System.out.println(all.length + " species, " + warnings + " warnings");
+    }
+
+    private static String told(Stats s) {
+        return String.format(Locale.ROOT, "%7s %4s %4s %4s", Text.num(s.health()), Points.told(s.defense()), Stats.told(s.strength()), Points.told(s.penetration()));
     }
 }

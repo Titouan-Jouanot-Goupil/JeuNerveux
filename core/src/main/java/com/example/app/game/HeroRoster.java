@@ -110,14 +110,15 @@ public class HeroRoster {
         return growth(t, kills[t.ordinal()]) * w.bonus.build().trained(t, w.level);
     }
 
-    /** Health this hero has when it is deployed, full: its hero base, its level and the shaman's armor (as {@link #spawn}). */
-    public double heroHp(AnimalType t) {
-        return t.heroHp * w.minionHpMul() * statMul(t);
+    /** What this hero has when it is deployed, unhurt: its hero base, its level, the shaman's armor and staff (as {@link #spawn}). */
+    public Stats stats(AnimalType t) {
+        double mul = statMul(t);
+        return Stats.of(t.heroToughness * w.minionToughness() * mul, t.heroForce * w.minionForce() * mul, t.heroPoints.plus(more(t)));
     }
 
-    /** Damage of one hit of this hero when it is deployed: its hero base, its level and the shaman's staff, without buffs. */
-    public double heroDmg(AnimalType t) {
-        return t.heroDmg * w.minionDmgMul() * statMul(t);
+    /** The points its shaman's gear and training add. */
+    private Points more(AnimalType t) {
+        return w.equipment.armyPoints().plus(Points.grown(w.bonus.build().trained(t, w.level)));
     }
 
     /** Total kills of its species a hero of t needs to reach this level (0 to MAX_LEVEL). */
@@ -259,8 +260,7 @@ public class HeroRoster {
         Unit h = new Unit(t, team, tileSize);
         h.hero = true;
         h.setSize(t.tamedSize() * SIZE_MUL, tileSize);
-        h.baseMaxHp = t.heroHp;     // the army copy unless tuned by hand (Tuning)
-        h.baseDmg = t.heroDmg;
+        h.is(t.heroStats());     // the army copy unless tuned by hand (Tuning)
         h.speed = t.speed * SPEED_MUL;
         h.reach += REACH * tileSize;
         return h;
@@ -271,12 +271,10 @@ public class HeroRoster {
             return;
         }
         Unit h = hero(t, Unit.TEAM_PLAYER, w.ts);
-        h.maxHp = 1;
-        h.hp = 1;
         applyStats(h, t);
         h.hp = h.maxHp;
-        System.out.printf(Locale.ROOT, "[HERO] %s level %d, x%.2f (%.1f kills): health %.0f, damage %.1f (hero base %.0f, %.1f)%n", t.id,
-                level(t), statMul(t), kills[t.ordinal()], h.maxHp, h.dmg, t.heroHp, t.heroDmg);
+        System.out.printf(Locale.ROOT, "[HERO] %s level %d, x%.2f (%.1f kills): health %.0f, defense %.0f, strength %.1f, penetration %.0f%n", t.id,
+                level(t), statMul(t), kills[t.ordinal()], h.maxHp, h.points.defense, h.dmg, h.points.penetration);
         double angle = Math.random() * Math.PI * 2;
         h.setPosition(w.player.x + Math.cos(angle) * w.ts, w.player.y + Math.sin(angle) * w.ts * 0.6);
         if (w.isBlocked(h.x, h.y, h)) {
@@ -292,7 +290,7 @@ public class HeroRoster {
     /** Recompute a hero's stats from its level (the shaman's level does not count). */
     public void applyStats(Unit h, AnimalType t) {
         double mul = statMul(t);
-        h.rescale(w.minionHpMul() * mul, w.minionDmgMul() * mul);
+        h.rescale(w.minionToughness() * mul, w.minionForce() * mul, more(t));
     }
 
     public void refreshAll() {

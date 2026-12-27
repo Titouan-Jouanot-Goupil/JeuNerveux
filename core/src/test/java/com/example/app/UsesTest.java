@@ -78,7 +78,7 @@ final class UsesTest {
         w.addUnit(boss);
         app.steps(1);
         w.pickups.clear();
-        w.damage(boss, 2 * boss.maxHp, w.player);
+        w.damage(boss, 2 * boss.maxToughness(), w.player);
         app.steps(1);
         isTrue("potions", !w.pickups.isEmpty());
         StringBuilder told = new StringBuilder();
