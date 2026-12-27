@@ -127,11 +127,16 @@ final class HeadlessApp extends App {
     /** What the screen shown writes, line by line. */
     String texts() {
         StringBuilder all = new StringBuilder();
+        drawn().calls.stream().filter(c -> c.startsWith("drawString ")).forEach(c -> all.append(c.substring(11)).append('\n'));
+        return all.toString();
+    }
+
+    /** The screen as it is now, call by call. */
+    Drawn drawn() {
         Drawn drawn = new Drawn();
         drawn.wide = letters;
         shown.draw(drawn.gfx);
-        drawn.calls.stream().filter(c -> c.startsWith("drawString ")).forEach(c -> all.append(c.substring(11)).append('\n'));
-        return all.toString();
+        return drawn;
     }
 
     /** A click on the button with this text, the first there is. */

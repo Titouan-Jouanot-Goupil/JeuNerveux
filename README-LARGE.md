@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.12.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.13.0.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -85,19 +85,27 @@ The same jar as a program with its own Java, for players who have none:
 .\gradlew.bat gameExe
 ```
 
-It makes the folder `build/exe/TheDarkCultsHope` (about 175 MB) with `TheDarkCultsHope.exe`, `app` (the jar) and `runtime` (Java), and the same folder zipped at the root,
-`TheDarkCultsHope-<version>-windows.zip` (about 80 MB, not kept in git). The .exe needs the two others beside it: started from inside the zip, it stops with "Error opening ... TheDarkCultsHope.cfg".
+It makes the folder `build/exe/TheDarkCultsHope` (about 70 MB) with `TheDarkCultsHope.exe`, `app` (the jar) and `runtime` (Java), and the same folder zipped at the root,
+`TheDarkCultsHope-<version>-windows.zip` (about 28 MB, not kept in git). The .exe needs the two others beside it: started from inside the zip, it stops with "Error opening ... TheDarkCultsHope.cfg".
 Building again replaces both. The saves are the usual ones, in the user's home.
 
 - The packing tool, `jpackage`, comes with a full JDK 21 and not with IntelliJ's own Java. `gameExe` looks at the Java that runs Gradle, at `JAVA_HOME`, then in `.jdks` in
   the user's home, where IntelliJ puts the JDKs it downloads. `JAVA_HOME` can stay as it is.
+- It is light: of the jar's libraries only those of the system it is built on, and of Java only the two modules the game uses (`java.base`, `jdk.unsupported`). A new library that needs another one has to be added to
+  `--add-modules` in `desktop-gdx/build.gradle`: the program would stop with "ClassNotFoundException" or "NoClassDefFoundError".
 - The game takes along the files of the folder it is built in: a `tuning.csv` or a changed `ui.properties` goes to the players too.
 - It builds for the system it runs on: an .exe only on Windows. The .exe is not signed, so Windows may warn about an unknown publisher on another computer.
 
-For players, the same as an installer: one file, nothing to unpack, `TheDarkCultsHope-<version>-setup.exe` at the root (about 80 MB, a minute to build with the rest):
+For players, the same as an installer: one file, nothing to unpack, `TheDarkCultsHope-<version>-setup.exe` at the root (about 30 MB, a minute to build with the rest):
 
 ```powershell
 .\gradlew.bat gameInstaller
+```
+
+In French the first time it is opened, `TheDarkCultsHope-<version>-setup-french.exe`; the player can still change it on the title screen, and a language already chosen on that computer stays:
+
+```powershell
+.\gradlew.bat gameInstaller -Pfirst=french
 ```
 
 - It installs for the player alone, in `AppData\Local\TheDarkCultsHope` or a folder they choose, so Windows asks for no administrator; a shortcut on the desktop and one in the Start menu. It is
@@ -146,7 +154,7 @@ first, which deletes the saves. The Play Store would want a key of its own.
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.12.0.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.13.0.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -164,6 +172,7 @@ table are for tests.
 | `-Djn.bots=false` | No rival shamans |
 | `-Djn.dev=true` | Debug mode available (F12, F10); set by `gradlew run` |
 | `-Djn.language=french` | The language, whatever was chosen on the title screen |
+| `-Djn.first=french` | The language as long as the player has not chosen one; the French installer has it |
 | `-Djn.saves=<folder>` | Another saves folder: slots, explored maps, records, keys |
 | `-Djn.ui=`, `-Djn.balance=`, `-Djn.creatures=<file>` | Another `ui.properties`, `balance.properties`, `creatures.csv` |
 | `-Djn.maps=<folder>`, `-Djn.world=<file>` | The maps folder and world picture watched for live saves |
@@ -561,7 +570,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.12.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.13.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -762,7 +771,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.12.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.13.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -770,7 +779,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, four stats, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.12.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.13.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -831,7 +840,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.12.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.13.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -927,7 +936,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.12.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.13.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

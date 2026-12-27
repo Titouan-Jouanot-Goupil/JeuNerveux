@@ -42,11 +42,14 @@ public enum Language {
         return SaveData.dir().resolve(FILE);
     }
 
-    /** The language kept: English when there is none, or for a wrong word. */
+    /**
+     * The language kept. When the player has not chosen yet, the one the program was packed with (-Djn.first, desktop-gdx/build.gradle), else
+     * English; English too for a wrong word.
+     */
     public static void load() {
         Language kept = ENGLISH;
         try {
-            String word = System.getProperty("jn.language", SafeFile.properties(file()).getProperty(KEY, "")).trim();
+            String word = System.getProperty("jn.language", SafeFile.properties(file()).getProperty(KEY, System.getProperty("jn.first", ""))).trim();
             for (Language l : values()) {
                 kept = l.name().equalsIgnoreCase(word) ? l : kept;
             }

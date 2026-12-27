@@ -238,6 +238,30 @@ final class LangTest {
         });
     }
 
+    @Check("in French what the key opens at a merchant flock stays inside its box, clear of the small map")
+    void flockHint() {
+        HeadlessApp app = HeadlessApp.adventure(SaveData.create(3));
+        app.letters = LETTER;
+        World w = app.world();
+        Merchants birds = ((AdventureMode) w.mode).merchants();
+        inFrench(() -> {
+            for (int f = 0; f < Merchants.NAMES.length; f++) {
+                w.player.setPosition(birds.x(f) + w.ts, birds.y(f) + w.ts);
+                app.steps(1);
+                List<String> calls = app.drawn().calls;
+                int hint = 0;
+                while (!calls.get(hint).startsWith("drawString ") || !calls.get(hint).contains("Commercer avec")) {
+                    hint++;
+                }
+                int[] said = across(app, "Commercer avec");
+                String[] box = calls.subList(0, hint).stream().filter(c -> c.startsWith("drawRoundRect ")).reduce((a, b) -> b).orElseThrow().split(" ");
+                int from = Integer.parseInt(box[1]), to = from + Integer.parseInt(box[3]);
+                isTrue(Merchants.NAMES[f] + " from " + said[0] + " to " + said[1] + ", in " + from + " to " + to, said[0] - 8 >= from && said[1] + 8 <= to);
+                isTrue("clear of the map", to <= app.screenWidth - 196);
+            }
+        });
+    }
+
     /** Every answer of everyone is seen, the first one given. */
     private void people(HeadlessApp app, AdventureMode mode) {
         for (Person p : Person.values()) {
@@ -463,6 +487,24 @@ final class LangTest {
             Language.load();
             same("a wrong word", Language.ENGLISH, Language.now());
         } finally {
+            Files.deleteIfExists(file);
+            Language.ENGLISH.speak();
+        }
+    }
+
+    @Check("a game packed in French opens in French until the player chooses, and then keeps what they chose")
+    void packedIn() throws IOException {
+        Path file = SaveData.dir().resolve("language.properties");
+        System.setProperty("jn.first", "french");
+        try {
+            Files.deleteIfExists(file);
+            Language.load();
+            same("nothing chosen yet", Language.FRENCH, Language.now());
+            isTrue("kept", Language.ENGLISH.choose());
+            Language.load();
+            same("chosen", Language.ENGLISH, Language.now());
+        } finally {
+            System.clearProperty("jn.first");
             Files.deleteIfExists(file);
             Language.ENGLISH.speak();
         }

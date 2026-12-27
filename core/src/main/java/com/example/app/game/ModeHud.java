@@ -90,8 +90,7 @@ public final class ModeHud {
         int y = self.w.host.screenHeight - (self.w.host.input.touch ? 44 : 118);      // over the abilities, that a touch screen has beside
         if (flock >= 0) {
             String prompt = self.w.host.input.before(Action.INTERACT) + "Trade with the " + Merchants.NAMES[flock];
-            Ui.panel(g, cx - 170, y, 340, 30);
-            Ui.textCentered(g, prompt, cx, y + 20, TextStyle.BODY_BOLD, Merchants.COLORS[flock]);
+            drawHint(g, cx, y, List.of(prompt), Merchants.COLORS[flock]);
         } else if (self.atCampHut()) {
             drawHutPrompt(self.w, g, cx, y);
         }
@@ -101,14 +100,18 @@ public final class ModeHud {
     private static void drawHutPrompt(World w, Gfx g, int cx, int y) {
         String camp = w.host.input.before(Action.CAMP) + "Camp upgrades", rest = besideCamp(w), whole = rest + camp;
         boolean two = !rest.isEmpty() && g.stringWidth(TextStyle.BODY_BOLD, whole) + 28 > w.host.screenWidth - 2 * BESIDE;
-        List<String> lines = two ? List.of(rest.strip(), camp) : List.of(whole);
+        drawHint(g, cx, y, two ? List.of(rest.strip(), camp) : List.of(whole), Rgb.of(140, 220, 140));
+    }
+
+    /** These lines in a box as wide as they need, the last one at that height. */
+    private static void drawHint(Gfx g, int cx, int y, List<String> lines, Rgb color) {
         int width = 340, line = 18, top = y - (lines.size() - 1) * line;
         for (String text : lines) {
-            width = Math.max(width, g.stringWidth(TextStyle.BODY_BOLD, text) + 28);
+            width = Math.max(width, g.stringWidth(TextStyle.BODY_BOLD, text) + 20);
         }
         Ui.panel(g, cx - width / 2, top, width, 30 + y - top);
         for (int i = 0; i < lines.size(); i++) {
-            Ui.textCentered(g, lines.get(i), cx, top + 20 + i * line, TextStyle.BODY_BOLD, Rgb.of(140, 220, 140));
+            Ui.textCentered(g, lines.get(i), cx, top + 20 + i * line, TextStyle.BODY_BOLD, color);
         }
     }
 

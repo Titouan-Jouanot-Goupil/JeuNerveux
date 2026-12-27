@@ -102,19 +102,44 @@ def packer = {
     return new File(home, "bin/$program")
 }
 def exeFolder = rootProject.layout.buildDirectory.dir('exe')
+
+// What the program does not need is left out, so that it is small enough to send: the jar's libraries for other systems, and of Java all that
+// the game does not use (it is built with Java's base module alone; LWJGL and libGDX also want jdk.unsupported)
+def lightJar = tasks.register('lightJar', Jar) {
+    description = 'The game\'s jar with the libraries of this system only, for the program with its own Java.'
+    def whole = tasks.named('gameJar').flatMap { it.archiveFile }
+    dependsOn 'gameJar'
+    from { zipTree(whole) }
+    if (windows) {
+        exclude 'linux/**', 'macos/**', 'windows/x86/**', 'META-INF/linux/**', 'META-INF/macos/**', 'META-INF/windows/x86/**', 'META-INF/windows/arm64/**',
+                '*.so', '*.dylib', 'gdx.dll', 'gdx-freetype.dll'
+    }
+    includeEmptyDirs = false
+    exclude 'META-INF/MANIFEST.MF'
+    manifest = tasks.named('gameJar').get().manifest
+    archiveFileName = "TheDarkCultsHope-${rootProject.version}.jar"
+    destinationDirectory = layout.buildDirectory.dir('exe-in')
+    entryCompression = ZipEntryCompression.STORED       // the zip and the installer press everything together, which is smaller than twice
+    doFirst {
+        delete fileTree(destinationDirectory)       // jpackage takes along all it finds beside the jar
+    }
+}
+// gradlew gameInstaller -Pfirst=french: it opens in French the first time, instead of English. The player changes it on the title screen
+def firstLanguage = providers.gradleProperty('first').getOrElse('english')
+if (!(firstLanguage in ['english', 'french'])) {
+    throw new GradleException("-Pfirst=$firstLanguage: the game speaks english and french")
+}
 def packGame = tasks.register('packGame', Exec) {
     description = 'Packs the game\'s jar with a Java of its own, in build/exe at the root.'
-    dependsOn 'gameJar'
-    def jar = tasks.named('gameJar').flatMap { it.archiveFile }
-    def input = layout.buildDirectory.dir('exe-in').get().asFile, output = exeFolder.get().asFile
+    dependsOn lightJar
+    def jar = lightJar.flatMap { it.archiveFile }
+    def output = exeFolder.get().asFile
     doFirst {
-        delete input, output       // jpackage writes over nothing, and takes along all it finds beside the jar
-        copy {
-            from jar
-            into input
-        }
-        commandLine packer(), '--type', 'app-image', '--name', 'TheDarkCultsHope', '--app-version', rootProject.version, '--input', input,
-                '--main-jar', jar.get().asFile.name, '--dest', output
+        delete output       // jpackage writes over nothing
+        commandLine packer(), '--type', 'app-image', '--name', 'TheDarkCultsHope', '--app-version', rootProject.version, '--input', jar.get().asFile.parentFile,
+                '--main-jar', jar.get().asFile.name, '--dest', output, '--add-modules', 'java.base,jdk.unsupported',
+                '--jlink-options', '--strip-native-commands --strip-debug --no-header-files --no-man-pages --compress zip-0',
+                '--java-options', "-Djn.first=$firstLanguage"
         if (windows) {
             args '--icon', file('icon.ico')       // drawn by tools.AppIcon
         }
@@ -154,7 +179,7 @@ tasks.register('gameInstaller', Exec) {
     group = 'build'
     dependsOn 'gameExe'
     def output = rootProject.layout.buildDirectory.dir('installer').get().asFile
-    def setup = rootProject.file("TheDarkCultsHope-${rootProject.version}-setup.exe")
+    def setup = rootProject.file("TheDarkCultsHope-${rootProject.version}-setup${firstLanguage == 'english' ? '' : "-$firstLanguage"}.exe")
     doFirst {
         if (!windows) {
             throw new GradleException('The installer is for Windows, and only Windows can make it')
@@ -170,7 +195,7 @@ tasks.register('gameInstaller', Exec) {
     }
     doLast {
         java.nio.file.Files.move(output.listFiles()[0].toPath(), setup.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-        logger.lifecycle("The installer: ${setup}")
+        logger.lifecycle("The installer: ${setup}, ${String.format('%.1f', setup.length() / 1048576d)} MB, opens in ${firstLanguage}")
     }
 }
 

@@ -155,6 +155,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M274 | v6.11.1 | In French the wild is "la faune" | Done |
 | M275 | v6.11.2 | The full screen stays when another window takes the keyboard | Done |
 | M276 | v6.12.0 | 99 of each potion, what the rivals are, quests one can do only once | Done |
+| M277 | v6.13.0 | A light installer for Windows, in French if wanted | Done |
+
+## M277 — v6.13.0: a light installer for Windows, in French if wanted
+
+Asked by the user: "Send me the french Light version for windows". The installer weighed 79 MB (82.7 million bytes), too much to be sent to a phone or by most mails.
+
+- The program with its own Java, its zip and its installer leave out what the game does not use: the libraries for Linux, macOS and 32-bit Windows, and all of Java but `java.base` and `jdk.unsupported`. The installer is 30 MB, the zip 28 MB, the folder 70 MB (it was 175).
+- `gradlew gameInstaller -Pfirst=french` makes one that opens in French as long as the player has chosen nothing. The title screen still changes it, and what was chosen stays.
+- The jar for every system is unchanged.
+- On the way: in French the hint to trade with the Storm Albatrosses was wider than its box; the box now takes the width of its words.
+
+Checked: `LangTest`, a new rule for the first language and one for that hint, which failed before. The installer unpacked without installing it: the same upgrade number as before, older versions are removed first, the shortcuts and the folder as before; the program in it, started with its own light Java in a hidden window, opens in French with nothing chosen and plays: village, talk, journal, shop. The whole suite.
+
+Not tested: a real installation, an update over an installed version, its sound heard by somebody, a computer without Java for this light one (the big one of 6.7.3 worked there).
 
 ## M276 — v6.12.0: 99 of each potion, what the rivals are, quests one can do only once
 
