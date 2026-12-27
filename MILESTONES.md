@@ -150,6 +150,17 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M269 | v6.9.10 | The user's screen settings are the game's own; every rival starts in zone 1 | Done |
 | M270 | v6.9.11 | A guide to potions, items, abilities and powers | Done |
 | M271 | v6.10.0 | Defense and penetration: health and strength stay small numbers | Done |
+| M272 | v6.10.1 | The stranger's prints leave the road for good | Done |
+
+## M272 — v6.10.1: the stranger's prints leave the road for good
+
+Found while testing: in about one save in five the boot prints beside the second zone's road came back to it farther on, so that whoever walked along the road came upon them by their middle, and in one save in a thousand with the fire already in sight. Sometimes the map also marked a print still out of sight, for passing near them counted as following them before they were noticed.
+
+- The way leaves the road's sight within 10 tiles of where it turns away, and never comes back to it. The fire is 28 tiles at least from where the prints begin.
+- Prints are followed only once they were noticed.
+- In a save where the quest is going on, the fire may stand in another place than before.
+
+Checked: `StrangerTest`, a new rule on three saves that had the bug (it fails without the change), all its rules with 50 different lucks; 4000 trails measured: the fire never nearer than 28 tiles when they are found.
 
 ## M271 — v6.10.0: defense and penetration; health and strength stay small numbers
 

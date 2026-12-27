@@ -119,7 +119,9 @@ public final class Stranger {
             quests.accept(TRACKS);
             mode.banner(Quests.name(TRACKS), Story.text("quest.tracks.found"), 4);
         }
-        to.update(w.player);
+        if (!isUnnoticed()) {
+            to.update(w.player);
+        }
         double tiles = w.player.distanceTo(to.end().x(), to.end().y()) / w.ts;
         if (tiles < SETTLED_TILES) {
             settle();

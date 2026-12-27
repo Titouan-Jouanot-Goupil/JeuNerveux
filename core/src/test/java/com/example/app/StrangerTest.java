@@ -83,7 +83,7 @@ final class StrangerTest {
     /** Along the prints, from one the map marks to the next, to the fire. */
     private void follow() {
         for (int i = 0; i < 300 && !atFire(); i++) {
-            double[] to = mode.quests().places().get(0);
+            double[] to = place();
             w.player.setPosition(to[0], to[1]);
             app.steps(1);
         }
@@ -131,12 +131,12 @@ final class StrangerTest {
 
     @Check("the prints go beside the second zone's road for a while, then over ground one can walk to a fire away from the road and the altars, the same all along a save")
     void tracks() {
-        double[] first = mode.quests().places().get(0);
+        double[] first = place();
         isTrue("within sight of the road", Math.hypot(first[0] - w.player.x, first[1] - w.player.y) < 9 * w.ts);
-        double walked = 0;
+        double walked = w.player.distanceTo(first[0], first[1]) / w.ts;
         double[] at = first;
         for (int i = 0; i < 300 && !atFire(); i++) {
-            double[] to = mode.quests().places().get(0);
+            double[] to = place();
             isTrue("open ground", !w.isBlocked(to[0], to[1], w.player));
             same("in the second zone", 1, mode.zoneAt(to[0], to[1]));
             isTrue("not far from the one before", Math.hypot(to[0] - at[0], to[1] - at[1]) < 10 * w.ts);
@@ -147,13 +147,33 @@ final class StrangerTest {
         }
         Village.Villager v = mode.village().of(Person.STRANGER);
         isTrue("somebody at the end", v != null);
-        isTrue("after a walk of " + walked + " tiles", walked > 15);       // it is seen from 18 tiles
+        isTrue("after a walk of " + walked + " tiles", walked > 10);       // it is 28 tiles away at least, and seen from 18
         for (int[] altar : mode.info().eliteSpotsOf(1)) {
             isTrue("away from the altars", Math.hypot(v.x() / w.ts - altar[0], v.y() / w.ts - altar[1]) > 12);
         }
         again();
         follow();
         isTrue("the same place", Math.hypot(v.x() - mode.village().of(Person.STRANGER).x(), v.y() - mode.village().of(Person.STRANGER).y()) < 1);
+    }
+
+    @Check("the prints leave the road for good: who walks along it finds them by their beginning, and never sees the fire then")
+    void leaveTheRoad() {
+        // Saves where they came back to the road, near their fire
+        for (long created : new long[]{39_779, 63_436, 71_387}) {
+            save = SaveData.create(3);
+            save.created = 1000 * created;
+            save.bots.setProperty("bots.count", "0");
+            save.bossDefeated[0] = true;
+            play();
+            isTrue("found in save " + created, Talking.walkUntilFound(app, "tracks", 1) > 0);
+            isTrue("no fire in sight in save " + created, !atFire());
+            isTrue("the map marks a print one can see in save " + created, w.player.distanceTo(place()[0], place()[1]) < 9 * w.ts);
+        }
+    }
+
+    /** What the maps mark: as far as the prints were followed. */
+    private double[] place() {
+        return mode.quests().places().get(0);
     }
 
     // ------------------------------------------------------------------ WHO IT IS

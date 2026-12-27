@@ -21,9 +21,11 @@ final class Trail {
     private static final double FIRST = 0.1, SPREAD = 0.2;
     /** They go beside the road, this far from its middle (tiles), for that many tiles; then they leave it. */
     private static final double BESIDE = 2.5, STILL_BESIDE = 5, ALONG = 14;
+    /** This near the place where they leave it they may still be seen from the road (tiles). */
+    private static final double LEAVING = 10;
     /** Tiles walked from the road to the fire, at least and at most. */
     private static final int NEAR = 45, FAR = 65;
-    /** The fire burns this far from the road, from where they leave it and from every altar (tiles): only the prints lead to it. */
+    /** The fire burns this far from the road, from where they begin and leave it, and from every altar (tiles): only the prints lead to it. */
     private static final double OFF_ROAD = 18, AWAY = 28, OFF_ALTARS = 16;
     /** Prints are this many tiles of the way apart, are seen from this near, and noticed from that near (tiles). */
     private static final int APART = 1;
@@ -49,8 +51,8 @@ final class Trail {
         if (from != null) {
             Map<Long, long[]> besideRoad = walk(key(from[0], from[1]), 4 * (int) ALONG, this::isBeside);
             long leaves = besideRoad.keySet().stream().filter(at -> isFarther(at, from)).findFirst().orElse(key(from[0], from[1]));
-            Map<Long, long[]> away = walk(leaves, FAR, this::open);
-            List<Long> fires = away.keySet().stream().filter(at -> away.get(at)[1] >= NEAR && Math.hypot(col(at) - col(leaves), row(at) - row(leaves)) >= AWAY && isHidden(col(at), row(at))).toList();
+            Map<Long, long[]> away = walk(leaves, FAR, (col, row) -> isOffRoad(col, row, leaves));
+            List<Long> fires = away.keySet().stream().filter(at -> away.get(at)[1] >= NEAR && isAway(at, leaves) && isAway(at, key(from[0], from[1])) && isHidden(col(at), row(at))).toList();
             if (!fires.isEmpty()) {
                 List<int[]> way = back(besideRoad, leaves);
                 way.addAll(back(away, fires.get((int) Math.floorMod(chosen, (long) fires.size()))));
@@ -76,6 +78,16 @@ final class Trail {
     private boolean isBeside(int col, int row) {
         double tiles = open(col, row) ? mode.tilesFromRoad(ZONE, col, row) : 0;
         return tiles >= BESIDE && tiles <= STILL_BESIDE;
+    }
+
+    /** Out of sight of who walks along the road, but where they leave it: come upon farther on, they would be found by their end. */
+    private boolean isOffRoad(int col, int row, long leaves) {
+        return open(col, row) && (Math.hypot(col - col(leaves), row - row(leaves)) <= LEAVING || mode.tilesFromRoad(ZONE, col, row) > NOTICED_TILES);
+    }
+
+    /** Nobody who stands there sees a fire on that tile. */
+    private static boolean isAway(long fire, long from) {
+        return Math.hypot(col(fire) - col(from), row(fire) - row(from)) >= AWAY;
     }
 
     /** That tile is far enough along the road from there, on the way to the next zone. */
