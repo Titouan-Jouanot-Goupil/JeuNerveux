@@ -2,6 +2,7 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.core.Keys;
+import com.example.app.core.Ui;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.Building;
@@ -451,6 +452,70 @@ final class QuestTest {
                 isTrue("something else", save.equipment.level(Equipment.Kind.STAFF) == 0 && w.essenceEarned > essence);
             }
             same("done", Stage.DONE, quests.stage("hive"));
+        }
+    }
+
+    @Check("who kept the Hive Mother can still leave her to the Trainer while she follows: the same level of the staff, against the essence got for keeping her, and once")
+    void hiveLater() {
+        accept("trials");
+        doIt("trials");
+        isTrue("the staff chosen", ask(Person.TRAINER, "gift:staff"));
+        accept("hive");
+        doIt("hive");
+        isTrue("kept", ask(Person.TRAINER, "+kept_hive"));
+        int essence = w.essenceAtHut(save);
+        w.essenceEarned = 0;
+        Talk poor = Talking.leadTo(mode, Person.TRAINER, "give:hive_mother");
+        isTrue("not without the essence", !poor.answers().get(Talking.at(poor, "give:hive_mother")).may());
+        save.essence = essence;
+        Unit she = w.army.minions.stream().filter(u -> u.type == HIVE).findFirst().orElseThrow();
+        w.removeUnit(she);
+        isTrue("nothing said of her once she is gone", Talking.leadTo(mode, Person.TRAINER, "give:hive_mother") == null);
+        lead(HIVE, 1);
+        isTrue("one can still train", Talking.leadTo(mode, Person.TRAINER, "try:hunter") != null);
+        isTrue("given after all", ask(Person.TRAINER, "give:hive_mother"));
+        same("a level of the staff", 1, save.equipment.level(Equipment.Kind.STAFF));
+        same("the essence given back", essence - 50, w.essenceAtHut(save));
+        isTrue("she lives in the village", save.remembered.contains("gave_hive") && !save.remembered.contains("kept_hive") && w.army.minions.stream().noneMatch(u -> u.type == HIVE));
+        lead(HIVE, 1);
+        isTrue("only once", Talking.leadTo(mode, Person.TRAINER, "give:hive_mother") == null);
+    }
+
+    /** Beside the Trainer, the talk opened and read to its answers: whether this one is written in gold. */
+    private boolean inGold(String answer) {
+        var he = mode.village().of(Person.TRAINER);
+        w.player.setPosition(he.x() + w.ts, he.y());
+        app.steps(1);
+        app.press(Keys.VK_T);
+        for (int i = 0; i < 9 && app.texts().contains("continue ("); i++) {
+            app.press(Keys.VK_1);
+        }
+        List<String> calls = app.drawn().calls;
+        int said = 0;
+        while (!calls.get(said).startsWith("drawString ") || !calls.get(said).contains(answer)) {
+            said++;
+        }
+        String color = calls.subList(0, said).stream().filter(c -> c.startsWith("setColor ")).reduce((a, b) -> b).orElseThrow();
+        app.press(Keys.VK_ESCAPE);
+        same("the talk is over", "NONE", app.menu());
+        return color.contains(Ui.GOLD.toString());
+    }
+
+    @Check("of the Trainer's two offers the one that brings more is lit in gold, now and later: the Hive Mother left to him")
+    void best() {
+        accept("trials");
+        doIt("trials");
+        ask(Person.TRAINER, "gift:staff");
+        accept("hive");
+        doIt("hive");
+        for (String then : new String[]{"+kept_hive", ""}) {
+            Talk talk = Talking.leadTo(mode, Person.TRAINER, "give:hive_mother");
+            for (Talk.Answer a : talk.answers()) {
+                same(a.text() + " is lit", a.line().does().contains("give:hive_mother"), a.best());
+                isTrue("no star is shown", !a.text().contains("*"));
+                same(a.text() + " in gold", a.best(), inGold(a.text()));
+            }
+            isTrue("then", then.isEmpty() || ask(Person.TRAINER, then));
         }
     }
 

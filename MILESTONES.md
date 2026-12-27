@@ -156,6 +156,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M275 | v6.11.2 | The full screen stays when another window takes the keyboard | Done |
 | M276 | v6.12.0 | 99 of each potion, what the rivals are, quests one can do only once | Done |
 | M277 | v6.13.0 | A light installer for Windows, in French if wanted | Done |
+| M278 | v6.14.0 | Brannoc's better offer is lit, and waits | Done |
+
+## M278 — v6.14.0: Brannoc's better offer is lit, and waits
+
+Asked by the user: "For the quest for brannoc : we can choose at the end to let him have the hive mother or not, highlight the answer that gives the more rewards : giving the mother, not keeping it", then "Or allow us to give it afterward". Both are there.
+
+- The answer "She stays with you" is lit in gold: words, edge and ground. Until now the other one was the coloured one, since essence has a colour and a first staff has none.
+- Who kept her can still give her, while she follows: Brannoc speaks of it first, and one can still train from there. The same level of the staff, against the 50 essence got for keeping her: else keeping her first would always bring more than the lit answer.
+- It works in a game where she was kept before this version. He says before the choice that his offer will wait.
+- In `story.properties`: an answer between stars is lit, the condition `with:<species>`, the deed `pay:<essence>`. Its colour is `color.button_best`, in the UI editor with the other buttons.
+
+Checked: `QuestTest`, two new rules (which answer is lit, now and later, also as drawn: it failed without the change; given later: the level, the essence, once, not without her nor without the essence); `LangTest`: the same answer is lit in both languages. Pictures of both offers in both languages, hidden window. The whole suite.
+
+Not tested: on the phone, with a save of the user's.
 
 ## M277 — v6.13.0: a light installer for Windows, in French if wanted
 

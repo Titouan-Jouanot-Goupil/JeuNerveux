@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.13.0, 2026-12-27)
+# Handoff: where The Dark Cult's Hope stands (after 6.14.0, 2026-12-27)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -85,6 +85,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - 6.12.0: 99 of each potion; Maren tells that the rivals are like other players, with no cheats (her words must stay true); a quest that can be had only once says so, and who loses the riddle keeps its essence. Not pushed yet.
     To watch: a draught costs 40 gold in every zone and there is no wait between two, so 99 of them may make the late bosses easy. Nothing changed there: the user's word first.
   - 6.13.0: the Windows program and its installer are light (30 MB instead of 79), and `gradlew gameInstaller -Pfirst=french` makes one that opens in French. The user asked for "the french Light version for windows"; sent to them. Not pushed yet.
+  - 6.14.0: at Brannoc's, the answer that brings more (the Hive Mother left to him) is lit in gold; who kept her can still give her later, against the 50 essence. Not pushed yet.
   - The pace of 6.10.0, measured both ways and not tuned again: the dragon after 17.7 to 21.9 hours in a team, 22.1 to 22.6 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
   - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.

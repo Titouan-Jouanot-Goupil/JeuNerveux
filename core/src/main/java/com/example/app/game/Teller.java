@@ -55,6 +55,7 @@ final class Teller {
             case "class" -> which.equals("none") ? save.build.shamanClass() == null : save.build.shamanClass() == ShamanClass.named(which.toUpperCase(Locale.ROOT));
             case "worn" -> save.equipment.has(Deeds.kind(which));
             case "made" -> deeds.smithZone(Deeds.kind(which)) >= 0;
+            case "with" -> deeds.oneOf(AnimalType.byId(which)) != null;
             case "quest" -> mode.quests().stage(which.substring(0, which.indexOf(':'))).name().equalsIgnoreCase(which.substring(which.indexOf(':') + 1));
             case "over" -> List.of(Quests.Stage.DONE, Quests.Stage.LOST).contains(mode.quests().stage(which));
             default -> switch (which) {
@@ -67,7 +68,7 @@ final class Teller {
 
     boolean knowsCondition(String condition) {
         String c = condition.startsWith("!") ? condition.substring(1) : condition;
-        return WORD.matcher(c).matches() || c.matches("beat:([1-9]|10)|class:(none|warrior|hunter)|(worn|made):(staff|armor)|quest:(" + String.join("|", Quests.all())
+        return WORD.matcher(c).matches() || c.startsWith("with:") && AnimalType.byId(c.substring(5)) != null || c.matches("beat:([1-9]|10)|class:(none|warrior|hunter)|(worn|made):(staff|armor)|quest:(" + String.join("|", Quests.all())
                 + "):(new|open|ready|done|lost)|over:(" + String.join("|", Quests.all()) + ")");
     }
 

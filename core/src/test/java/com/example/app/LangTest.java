@@ -440,7 +440,8 @@ final class LangTest {
             same(key + ": its stars", 0L, said.chars().filter(c -> c == '*').count() % 2);
             if (key.matches("talk\\..*\\.\\d")) {
                 isTrue(key + " has words only", !said.matches(".*[>\\[\\]].*"));
-                was = was.replaceFirst("\\s*>.*", "");
+                was = was.replaceFirst("\\s*>.*", "").replaceFirst("^\\[[^\\]]*\\]\\s*", "");
+                same(key + ": the best answer in both", was.startsWith("*"), said.startsWith("*"));
             }
             same(key + ": its holes", holesOf(was), holesOf(said));
         }

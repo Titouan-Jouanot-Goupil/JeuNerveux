@@ -26,7 +26,7 @@ public final class Ui {
     public static Rgb ROW_SEE = Rgb.of(36, 42, 58, 120);
     public static Rgb ESSENCE = Rgb.of(140, 220, 255);
     public static Rgb BUTTON = Rgb.of(52, 60, 78), BUTTON_HOVER = Rgb.of(78, 92, 120),
-            BUTTON_DISABLED = Rgb.of(40, 42, 48), BUTTON_EDGE = Rgb.of(110, 110, 120), BAR_EDGE = Rgb.of(0, 0, 0, 160);
+            BUTTON_DISABLED = Rgb.of(40, 42, 48), BUTTON_EDGE = Rgb.of(110, 110, 120), BUTTON_BEST = Rgb.of(96, 76, 28), BAR_EDGE = Rgb.of(0, 0, 0, 160);
     /** A key that several controls have. */
     public static Rgb KEY_SHARED = Rgb.of(200, 45, 35);
     /** The HUD's bars, slots and army text. */
@@ -52,6 +52,7 @@ public final class Ui {
         BUTTON_HOVER = UiFile.color("color.button_hover", Rgb.of(78, 92, 120));
         BUTTON_DISABLED = UiFile.color("color.button_disabled", Rgb.of(40, 42, 48));
         BUTTON_EDGE = UiFile.color("color.button_edge", Rgb.of(110, 110, 120));
+        BUTTON_BEST = UiFile.color("color.button_best", Rgb.of(96, 76, 28));
         BAR_EDGE = UiFile.color("color.bar_edge", Rgb.of(0, 0, 0, 160));
         SHADOW = UiFile.color("color.text_shadow", Rgb.of(0, 0, 0, 170));
         KEY_SHARED = UiFile.color("color.key_shared", Rgb.of(200, 45, 35));
@@ -264,6 +265,17 @@ public final class Ui {
     /** The same, filled with a colour of its own. */
     public static boolean filledButton(Gfx g, Input in, int x, int y, int w, int h, String label, Rgb fill) {
         return button(g, in, new int[]{x, y, w, h}, label, TEXT, fill);
+    }
+
+    /** The one to prefer among several: its words and its edge in gold, on a ground of its own. */
+    public static void bestButton(Gfx g, Input in, int x, int y, int w, int h, String label, boolean enabled, Runnable does) {
+        boolean clicked = button(g, in, new int[]{x, y, w, h}, label, enabled ? GOLD : MUTED, enabled ? BUTTON_BEST : null);
+        g.setStroke(3f);
+        g.setColor(enabled ? GOLD : BUTTON_EDGE);
+        g.drawRoundRect(x, y, w, h, 10, 10);
+        if (clicked) {
+            in.later(does);
+        }
     }
 
     private static boolean button(Gfx g, Input in, int x, int y, int w, int h, String label, Rgb color, boolean enabled) {

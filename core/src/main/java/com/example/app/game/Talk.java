@@ -34,8 +34,16 @@ public final class Talk {
         }
     }
 
-    /** An answer the shaman can give; one it cannot now (not enough gold) shows, but does nothing. worth: what the first thing it brings is, or null. */
+    /**
+     * An answer the shaman can give; one it cannot now (not enough gold) shows, but does nothing. worth: what the first thing it brings is, or
+     * null.
+     */
     public record Answer(String text, boolean may, Line line, Rank worth) {
+
+        /** Between stars in the file: the one that brings more than the others, to be seen at once. */
+        public boolean best() {
+            return line.text.startsWith("*");
+        }
     }
 
     public final Person who;
