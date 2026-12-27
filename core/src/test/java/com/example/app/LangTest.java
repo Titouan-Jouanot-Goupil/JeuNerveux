@@ -210,6 +210,31 @@ final class LangTest {
         });
     }
 
+    /** Where that text begins on the screen, then where it ends. */
+    private static int[] across(HeadlessApp app, String text) {
+        String line = app.texts().lines().filter(l -> l.contains(text)).findFirst().orElseThrow();
+        String[] words = line.split(" ");
+        int x = Integer.parseInt(words[words.length - 2]);
+        return new int[]{x, x + LETTER * line.substring(0, line.lastIndexOf(' ', line.lastIndexOf(' ') - 1)).length()};
+    }
+
+    @Check("in French what the keys open at a hut stays clear of the orders to the army")
+    void hutHint() {
+        SaveData save = SaveData.create(3);
+        save.bots.setProperty("bots.count", "0");
+        HeadlessApp app = HeadlessApp.adventure(save);
+        app.letters = LETTER;
+        app.steps(1);
+        inFrench(() -> {
+            int order = across(app, "Attaquer la faune")[1] + 8;
+            for (String opens : new String[]{"Choisir une classe", "Améliorer le camp"}) {
+                int[] hint = across(app, opens);
+                isTrue(opens + " from " + hint[0] + ", the order to " + order, hint[0] - 14 >= order);
+                isTrue(opens + " to " + hint[1], hint[1] + 14 <= app.screenWidth - 196);
+            }
+        });
+    }
+
     /** Every answer of everyone is seen, the first one given. */
     private void people(HeadlessApp app, AdventureMode mode) {
         for (Person p : Person.values()) {

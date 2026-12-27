@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.11.0, 2026-12-27)
+# Handoff: where The Dark Cult's Hope stands (after 6.11.1, 2026-12-27)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -80,6 +80,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - 6.10.0: defense and penetration for every living creature; health and strength stay small numbers, the fights as they were (MECHANICS.md, "Health, defense, strength and penetration").
   - 6.10.1: the stranger's prints leave the road for good.
   - 6.11.0: the whole game in French, chosen at the top right of the title screen. **Every new text needs its French line from now on** (README-LARGE.md, "Languages"). To ask: does the French read well to them?
+  - 6.11.1: in French the wild is "la faune", as the user prefers, never "les sauvages". **Not pushed yet: ask first.**
   - The pace of 6.10.0, measured both ways and not tuned again: the dragon after 17.7 to 21.9 hours in a team, 22.1 to 22.6 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
   - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.

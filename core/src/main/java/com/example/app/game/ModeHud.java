@@ -93,15 +93,30 @@ public final class ModeHud {
             Ui.panel(g, cx - 170, y, 340, 30);
             Ui.textCentered(g, prompt, cx, y + 20, TextStyle.BODY_BOLD, Merchants.COLORS[flock]);
         } else if (self.atCampHut()) {
-            String prompt = hutPrompt(self.w);
-            int width = Math.max(340, g.stringWidth(TextStyle.BODY_BOLD, prompt) + 28);
-            Ui.panel(g, cx - width / 2, y, width, 30);
-            Ui.textCentered(g, prompt, cx, y + 20, TextStyle.BODY_BOLD, Rgb.of(140, 220, 140));
+            drawHutPrompt(self.w, g, cx, y);
         }
     }
 
-    private static String hutPrompt(World w) {
-        String prompt = w.host.input.before(Action.CAMP) + "Camp upgrades";
+    /** What the keys open at a hut: on one line if it stays clear of the orders on the left and of the small map, else the camp under the rest. */
+    private static void drawHutPrompt(World w, Gfx g, int cx, int y) {
+        String camp = w.host.input.before(Action.CAMP) + "Camp upgrades", rest = besideCamp(w), whole = rest + camp;
+        boolean two = !rest.isEmpty() && g.stringWidth(TextStyle.BODY_BOLD, whole) + 28 > w.host.screenWidth - 2 * BESIDE;
+        List<String> lines = two ? List.of(rest.strip(), camp) : List.of(whole);
+        int width = 340, line = 18, top = y - (lines.size() - 1) * line;
+        for (String text : lines) {
+            width = Math.max(width, g.stringWidth(TextStyle.BODY_BOLD, text) + 28);
+        }
+        Ui.panel(g, cx - width / 2, top, width, 30 + y - top);
+        for (int i = 0; i < lines.size(); i++) {
+            Ui.textCentered(g, lines.get(i), cx, top + 20 + i * line, TextStyle.BODY_BOLD, Rgb.of(140, 220, 140));
+        }
+    }
+
+    /** What the orders take at the left of the screen, and the small map at its right. */
+    private static final int BESIDE = 200;
+
+    private static String besideCamp(World w) {
+        String prompt = "";
         if (Shown.is("show.class_menu", w)) {
             prompt = w.host.input.before(Action.CLASS) + (w.bonus.build().shamanClass() == null ? "Choose your class" : w.bonus.build().hasToChoose() ? "Choose your power" : "Class") + "   " + prompt;
         }

@@ -152,6 +152,20 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M271 | v6.10.0 | Defense and penetration: health and strength stay small numbers | Done |
 | M272 | v6.10.1 | The stranger's prints leave the road for good | Done |
 | M273 | v6.11.0 | The whole game in French, chosen on the title screen | Done |
+| M274 | v6.11.1 | In French the wild is "la faune" | Done |
+
+## M274 — v6.11.1: in French the wild is "la faune"
+
+Asked by the user: "In french i would prefer "La faune" rather than "Les sauvages"".
+
+- "Attaquer la faune", "Ignorer la faune", "Armée : attaquer la faune", and on the title screen "Apprivoisez la faune. Menez la meute." Brannoc's training says "cinq taupes sauvages". The adjective stays where it tells one creature from a tamed one: "Sauvage" beside "Dans l'armée" in the bestiary, "des meutes sauvages".
+- What the keys open at a hut no longer covers the end of the order to the army on its left: too long for the room between the orders and the small map, it goes on two lines. It was so in French from the start of a game, and in English for who had a hero.
+
+Checked: `LangTest`, 12 rules, a new one for that hint (it fails without the change); every text measured again in both languages; pictures of the title and of a game in French, hidden window; the whole suite, 407 rules and the new one.
+
+Mended on the way, in the tests only: in `ClassTest` the archer of "from eight close fighters a dash throws down what it hits" could kill the shaman, which ended the run and the count, in about one run of twelve. The shaman has endless health there, as in the rule beside it: 60 runs out of 60.
+
+Not tested: the phone.
 
 ## M273 — v6.11.0: the whole game in French
 

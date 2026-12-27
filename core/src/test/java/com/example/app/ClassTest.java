@@ -309,6 +309,7 @@ final class ClassTest {
 
     @Check("from eight close fighters a dash throws down what it hits: it lies still a moment, then stands a few seconds before it can fall again")
     void thrownDown() {
+        w.player.baseMaxHp = w.player.maxHp = w.player.hp = 1e15;       // else the archer may kill the shaman, and the run ends with the count
         for (int n : new int[]{7, 8}) {
             army(ShamanClass.WARRIOR, BOAR, n, 0);
             Unit archer = foe(ARCHER, 4);       // it steps back, so that they dash again and again
