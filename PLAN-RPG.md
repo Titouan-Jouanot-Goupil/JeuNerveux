@@ -23,6 +23,23 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
   one, without lies for an Honorable one, without those who hurt it for a Vengeful one.
 - In this plan, "the cult" alone is always the Cult of the Shadow.
 
+### The story of the world
+
+[user, 2026-12-28; in their words in FEATURE-RPG.md]
+
+1. **Once the world was one**, without zones. Its cities lived from what each brought to the others.
+2. **The dragon came and made the gates.** They cut the world into zones, and the cities from one another.
+3. **The cities that lived from the others fell**; only villages remain there. That is why zones 1, 4, 6 and 9 have a city and the six others a little village (step 3).
+4. **The bosses and mini bosses are the dragon's guards**: it keeps them alive, so one that is beaten is back at its gate.
+5. **The rivals want what you want**: to free every city and every village. But they also want to change **the heart of the world**, and that is what makes it bad. The destruction of the table above is what comes of it (understood).
+
+What follows from it, to build in its step:
+
+- A city that still stands says what it lived without: a dry well, an empty market, a road that ends at a gate; a village stands among the ruins of its city [idea] (step 3).
+- A gate opened brings something back between its two zones: goods at the Seller's, travellers on the road, news of a brother on the other side [idea] (steps 3 and 4). So the player sees that they free the cities, as the cult does when it opens one.
+- The cult's members can be liked for it: the people thank them for a gate they opened [idea] (step 4).
+- Old Maren tells points 1 to 3 in the first lines of the story, somebody of a fallen city point 3, the cult point 5; nobody knows point 4 before a boss is seen to rise [idea].
+
 ## In short
 
 | Step | What you can play at its end | Size |
@@ -61,17 +78,18 @@ Each step ends with a game that can be played and kept if the work stops there. 
 
 ### What still happens by magic
 
-To be emptied before the game is finished. A cause from the story is as good as one that is seen; those marked [idea] wait for the user.
+To be emptied before the game is finished. A cause from the story is as good as one that is seen. The user read this list on 2026-12-28 and changed two rows; the [idea]s left were not refused.
 
 | What | Today | Its real cause | When |
 |---|---|---|---|
 | Old Maren's map | A timer and a message | A rival comes, hurts her and takes it in her house; you can stop them [user] | Step 4 |
 | The rivals a level ahead after it | A level given to each who is no ally | Only who holds the map, and whom they show it to, gains by it: they know the way to the gates [idea] | Step 4 |
 | The village knows that you helped the cult | It knows when the timer ends, though nobody saw you | Somebody saw you by the fire, or a cult member brought down says who told [idea] | Step 4 |
-| Bosses, mini bosses and elites | Back 5 minutes later, out of nothing | They come out of the ground, the sky, the forest [user]; why there is always another one is to be written | The list's version 7 |
+| Bosses and mini bosses | Back 5 minutes later, out of nothing | The dragon keeps them alive, because they are its guards [user, 2026-12-28]; they come out of the ground, the sky, the forest [user] | The list's version 7 |
+| Elites | Back 5 minutes later, out of nothing | They guard nothing: another strong one of the species takes the empty enclosure, and is seen coming [idea] | The list's version 7 |
 | Packs in the open land | They are there when you come near | They come out of dens, woods and water, or walk in from farther [idea] | The list's version 7 |
 | A creature beaten joins you | It fell, then stands beside you | What a shaman does: he heals its spirit; shown at the place where it fell, told by the Elder [idea] | The list's version 7 |
-| Shamans and villagers who fall | A rival is back after 10 s, a villager at 7:00 | Badly hurt, never dead [user]; who carries and heals them can be seen [idea] | Steps 3 and 4 |
+| Shamans and villagers who fall | A rival is back after 10 s, a villager at 7:00 | Badly hurt, never dead: somebody carries and heals them, or they crawl on the ground to their home and their bed, where one can see them since houses can be entered [user, 2026-12-28]. For shamans that takes longer than 10 s: the pace is measured again | Steps 3 and 4 |
 | Potions on the ground | A creature leaves a flask | The Seller buys what creatures carry, or they leave herbs that fill the flask [idea] | The list's versions 3 and 4 |
 
 ## Step 1: the base
@@ -882,6 +900,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
+| 5 | The dragon keeps its guards alive and made the gates: what becomes of both once it has fallen? Today the bosses come back all the same, and the game goes on until the player ends the cycle | The gates fall and the cities find one another again; no guard comes back, those already in an army stay |
+| 7 | The dragon came and cut the world: is the pure dragon the same one, or another whose power it had taken? | Another, who was there first: giving the power back then makes the world one again |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | before 2 | Levels no longer give strength, but a Hunter's training does, by level | The training goes to the Hunter's gear: its staff says how strong a shooter gets, up to today's share |
 | before 2 | Nothing nibbled down, nothing left alone: do small harmless creatures (a mouse) also strike back at a late shaman? | Yes, all of them; only the hostile ones begin |

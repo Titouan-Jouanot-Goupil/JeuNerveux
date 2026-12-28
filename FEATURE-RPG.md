@@ -435,6 +435,12 @@ What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
 
 "One thing to remember : every action should have its real causes and consequences when the game is finished. No things happen by magic in this world unless justified by the story." What still does is listed in PLAN-RPG.md, "What still happens by magic".
 
+### The story of the world, 2026-12-28, in their words
+
+- "One story line : once the world was not separated into zones, but when the dragon came he made up these gates that separate zones and the cities were separated this way. Some cities fell because they relied on some resources the others cities brought them. Only remain villages there. The rivals have the same goel after all : free every city and villages. But they also want to modify the heart of the world and this is bad."
+- Why there is always another boss after one is beaten: "The dragon keep them alive because they are its guards."
+- Who falls: "They were badly hurt, never dead [...]; you could see who carries and heals them or they crawl on the ground until they reach their home and bed (remind that we will be able to enter houses)"
+
 ## Current state
 
 6.0.0 to 6.5.0 are built: the first powers in 6.1.0, the village in 6.2.0, the journal and five quests in 6.3.0, the stranger in 6.4.0, the user's first remarks in 6.5.0 (clearer talks, fence and guards, people who can be brought down). 6.8.0 (2026-12-26) keeps the army out of the village: it rests at a guarded camp along the fence, and the strongest creature of heroes and army walks in with its shaman. Step 1 is whole: next, the user plays and judges (four questions in PLAN-RPG.md, "How to judge it"). The questions left are at the end of PLAN-RPG.md.
