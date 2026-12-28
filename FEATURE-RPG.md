@@ -444,6 +444,7 @@ What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
 - Then, later the same day: "I go back on my decision : yes as today, if someone wants the dragon as heroe they need to beat the cycle three times (new achievement), they can have it in their army. The pure dragon is an older dragon that the cycle one's dragon had stolen its power."
 - Then, replacing the older dragon: "Yes pet too. No another idea for the pure dragon : the pure dragon is the child of the dragon that has fallen in cycle one, it is pure because the great power is not in its body. The great power consumes the body and will of the body it is in."
 - On what the power does to the child: "Really good idea of you : My proposal is to use this. The child wakes and its light restores the world, but over time the power consumes it like its parent. It then becomes the Ember Dragon of the next cycle and makes the gates again, which explains why the two worlds keep taking turns"
+- Only one of each: "there must be only one dragon and one phenix at once in the game. Wether the dragon is in your army or as heroe or in the wild, same for the phenix : it respawns from its ashes and once you make it your heroe there is no wild phenix. To farm the phenix you have to take other heroes."
 - Who falls: "They were badly hurt, never dead [...]; you could see who carries and heals them or they crawl on the ground until they reach their home and bed (remind that we will be able to enter houses)"
 
 ## Current state

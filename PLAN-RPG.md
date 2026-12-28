@@ -48,7 +48,22 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
    - Whoever comes back for the first story again fights the dragon they woke themselves: Old Maren's first lines there can let it be guessed [idea].
    - It is seen coming, not told by a message [idea]: while one plays freely in the light, the dragon's scales darken little by little, and it answers less and less.
 
-What follows from it, to build in its step:
+### Only one dragon and one phoenix
+
+[user, 2026-12-28] "There must be only one dragon and one phenix at once in the game. Wether the dragon is in your army or as heroe or in the wild, same for the phenix : it respawns from its ashes and once you make it your heroe there is no wild phenix. To farm the phenix you have to take other heroes."
+
+| | Wild | With a shaman |
+|---|---|---|
+| **The Ember Dragon** | Until it is beaten in this cycle; then never again before the next one | With who beat it: in the army, or as a hero after three won cycles, never both |
+| **The phoenix** | Beaten, it is reborn from its ashes where it fell, 3 seconds later, as often as one likes | Only as a hero: once chosen, no phoenix flies any more. Choose other heroes and it is wild again, to be hunted |
+
+- So the phoenix no longer joins the army when it is beaten (understood): it would leave nothing to hunt, and its hero takes 3 defeats, 60 for level 20.
+- Today both rules are broken: a beaten phoenix joins the army and flies all the same, and a dragon called back joins again when it is stronger than the weakest creature. An army of 30 dragons, seen in measures, goes away.
+- What it changes for the strongest armies is measured [idea], and a save that holds several of them is told what becomes of them when it is loaded [idea].
+- Built with the list's version 7, together with the guards who stay away.
+
+### What follows from the story, to build in its step
+
 
 - A city that still stands says what it lived without: a dry well, an empty market, a road that ends at a gate; a village stands among the ruins of its city [idea] (step 3).
 - A gate opened brings something back between its two zones: goods at the Seller's, travellers on the road, news of a brother on the other side [idea] (steps 3 and 4). So the player sees that they free the cities, as the cult does when it opens one.
@@ -390,7 +405,7 @@ in the versions below. **How** is [idea] everywhere, unless the user said it.
 | 4. **The Seller** | A fifth person of the village. He sells today's potions and three new ones: one that makes many elites come (near their enclosure they come back like bosses), one that counts two hero kills a kill, one of speed | He opens a shop like the birds'. Lengths and prices measured. The birds keep the finer goods (charts, charms later) | Two hero kills a kill halves an hour of farming: a high price. In cities and villages alike (step 3) |
 | 5. **The auto-trip** | From anywhere to a village or a city: the shaman walks there by itself, along the road, leaves the wild alone, avoids the zones above its level unless there is no other way; time goes twice as fast; it stops if you meet the phoenix, so that you can see it | Chosen on the world map, with the way finder of the rivals (`BotWalk`) and F12's autopilot; any key, or being attacked, gives the hand back | Only zone 1 has a village today: until step 3, also to the checkpoints one has opened [idea]. Twice the speed for everybody, rivals too; a slow phone may not follow: then it goes at the speed it can |
 | 6. **The creatures' pictures** | The patterns of a species slide over its skin as it moves. A tool must find it: a colored dot of the pattern stays at the same distance from the edge of the **skin** (not of the picture) in every picture of an animation | The tool follows marked dots through each animation and lists the species where they move by more than a square. Then the patterns are drawn in the body's own measures (`art`, `Moves`) instead of the picture's | 153 species: the tool in the tests, so that a new species cannot do it again |
-| 7. **How the strong ones come** | Bosses, mini bosses and elites do not appear out of nothing: out of the ground, down from the sky, out of the forest... | One way for each kind of species, about a second and a half, during which it cannot be hit nor hit; its place shows it is coming | Also for the lairs of step 3 |
+| 7. **How the strong ones come** | Bosses, mini bosses and elites do not appear out of nothing: out of the ground, down from the sky, out of the forest... | One way for each kind of species, about a second and a half, during which it cannot be hit nor hit; its place shows it is coming | Also for the lairs of step 3. With it, from the story: the guards who never come back once the dragon has fallen, and the warning; only one dragon and one phoenix; the dragon a hero after three won cycles |
 | 8. **The screen** | A cursor that fits the game; a full screen without black bars, with a wider view and nothing stretched; every button of the phone on the right, since the left thumb holds the stick | The cursor: the shaman's staff head, or a claw. Full screen: the view gets as wide as the screen, up to 21:9, as the phone already does. Phone: the orders and the quest move to the right, above the abilities | More seen at once is more to draw: measured on a slow computer |
 | 9. **The look of the menus** | "Does the current ui fit the game ?" The AI's answer: only half. Creatures and ground are warm, drawn by hand, with fur, wood and stone; the menus are flat dark blue boxes with a thin gold line, as in any program | [idea] Panels as carved wood with a frame of rope and bone, buttons as worn stone that sinks when pressed, titles on a cloth banner, bars as filled horns, a paper background for the journal, the map and the guide; little pictures instead of words where one is enough. First a picture of three looks to choose from, then one menu, then all | The letters stay ("Keep the pixel font"). The UI editor keeps working |
 | 10. **The guide fills up** | Empty at the start; each page comes when you discover the thing | A page opens when it is first met, held, learnt or told; a "!" on the guide's button; known by the save, not by the computer | What one needs at once (moving, fighting) is told by the tutorials of step 3 |
@@ -696,8 +711,8 @@ the great power of th3 dragon."
 - Understood: nothing but the phoenix's power can kill who holds the dragon's. A phoenix killed before that moment gives what it gives today, no power, and comes back.
 - **The phoenix is reborn where it fell, 3 seconds later** [user, 2026-12-25]: "The phenix reborn in place after 3 seconds so it can be Farmed easily and quickly". **Built in 6.0.1**
   ("Now, with 60 kills"). It stays there while it is fought, and flies on once left alone.
-  - Reborn or not, it gives its great power once only, to the first who kills it after the dragon's is taken. The same for the dragon, which comes back as today: after 5 minutes, or 10 seconds in its ring.
-  - A kill pays 6,579 essence and 8,225 gold, twice the dragon's: 4 minutes of the usual hunt in zone 10. Each one also joins the army, as every boss does.
+  - Reborn or not, it gives its great power once only, to the first who kills it after the dragon's is taken. The same for the dragon, which comes back as today: after 5 minutes, or 10 seconds in its ring; no longer once the guards stay away ("The story of the world", 4).
+  - A kill pays 6,579 essence and 8,225 gold, twice the dragon's: 4 minutes of the usual hunt in zone 10. Each one also joins the army today; no longer with "Only one dragon and one phoenix".
   - Its hero is at level 20 after 60 kills, as those of the bosses that can be called back (23 before, when it came back every 5 minutes).
   - **The 3 seconds are not enough for "easily and quickly": its strength is what limits the farming.** Measured in 6.0.1 with the best parties there are (zone 10 gear at level 20, five heroes at level 20,
     30 dragons, or 27 Obsidian Knights and 3 dragons), 3 times each, kills in 5 minutes: 1 to 3 as strong as it is, 2 to 6 at 70% of its health and hit, 2 to 8 at 50%, 6 to 16 at 35%. A party healed at each of
@@ -919,6 +934,11 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
 | 5 | Does the phoenix's great power consume its holder as well? | Yes, more slowly: the phoenix is reborn, which is how it bears it |
+| before the list's version 7 | Is the phoenix one for the whole island, rivals included? | Yes, they live by the same rules: while a rival has it as a hero, none is wild. It is free again when that shaman falls or takes other heroes |
+| before the list's version 7 | The dragon falls in a fight, in somebody's army | It is gone until the next cycle; as a hero it comes back like the others |
+| before the list's version 7 | A new cycle has a wild dragon: what about the dragon one has as a hero? | It is the same one: it can be chosen again once it is beaten in that cycle |
+| 5 | The phoenix is somebody's hero when the dragon's power is taken, and it should wake | It leaves its shaman and is wild, or nobody could stop who holds the dragon's power |
+| 7 | In the corrupted world the pet can be the phoenix or the dragon, where the dark phoenix flies and the pure dragon sleeps | Allowed: the pure dragon is its child, and the dark phoenix another one, born from the ashes that kept the great power. One of each kind still, light and dark |
 | 5 | The dragon made the gates: what becomes of them once it has fallen? | They fall too, and the cities find one another again; the guards already in an army stay |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | before 2 | Levels no longer give strength, but a Hunter's training does, by level | The training goes to the Hunter's gear: its staff says how strong a shooter gets, up to today's share |
