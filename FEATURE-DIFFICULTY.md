@@ -13,6 +13,7 @@
   5.4.18 (FEATURE-LIVE-BOTS.md): same seeds, 30, 54, 94, 109, 120, 156, 186, 176, 199, 308 min, 36 of 36 at 18.1-30.0 h (median 23.6).
 
 ### Current state (Goal 3)
+- 2026-12-28 (6.15.0, the first mini boss or boss of its species always joins a full army, armies far behind at 1.3 times their speed; guards not touched; seeds 11-13, as 6.10.0). In a team, 9 rivals: 36, 47, 94, 97, 144, 110, 173, 130, 155, 213 min, the dragon at 17.8-20.9 h (6.10.0: 17.7-21.9). Alone, 3 rivals: 25, 36, 92, 82, 92, 112, 184, 123, 240, 208 min, 19.8-21.1 h (6.10.0: 26, 50, 132, 104, 126, 185, 234, 117, 245, 146, 22.1-22.6 h). Which of the two changes does it was not isolated.
 - 2026-12-27 (6.9.9, army copies of mini bosses and bosses a little stronger than the best species, rivals' armies on the shared path; guards not touched; seeds 9101-9103). In a team, 9 rivals: 31, 41, 119, 106, 159, 111, 121, 158, 130, 157 min, the dragon at 17.3 to 20.5 h.
   Alone, 3 rivals: 24, 44, 133, 117, 106, 140, 223, 112, 224, 239 min, 21.3 to 22.4 h. Zone 3 waits for the user's own test before any change.
 - 2026-12-27 (6.9.6, lone wolves and enclosures, guards of 5.31.0 not touched; seeds 9101-9103). In a team, 9 rivals: 46, 64, 114, 128, 151, 176, 188, 98, 254, 173 min, the dragon at 21.1-23.7 h. Alone, 3 rivals: 30, 48, 155, 117, 133, 93, 198,

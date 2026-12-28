@@ -191,7 +191,9 @@ From the audit of 6.14.1:
 
 Checked: a new test for each rule above that a test can see (18), run on 6.14.1 too, where they fail, and here, where they pass. The tile painter's test reads the corrected file, so it passes on both. The whole suite. Pictures in a hidden window: the prints, a fight, the stars, the controls.
 
-Not tested: the zip in French, on the phone, with a save of the user's; how the slower armies and the mini bosses change the length of a game is being measured.
+Not tested: the zip in French, on the phone, with a save of the user's.
+
+The pace, measured both ways on the seeds of 6.10.0 (11 to 13), not tuned: in a team the dragon after 17.8 to 20.9 hours (17.7 to 21.9 before), the same but for luck; a lone rival after 19.8 to 21.1 (22.1 to 22.6 before), about 2 hours sooner, zones 3 to 7 shorter. Likely cause, not isolated: mini bosses and bosses that join full armies.
 
 ## M279 — v6.14.1: Brannoc gives 50 essence either way
 
