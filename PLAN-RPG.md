@@ -34,15 +34,18 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
    - **The mini bosses of the lairs, away from the gates, are useless to the dragon, which abandoned them.** One that is beaten walks back to its lair, and the dragon's fall changes nothing for them [user, 2026-12-28].
    - Since step 3 gives bosses a lair too, what counts is the gate: who keeps one is a guard, wherever it sleeps (understood).
    - **The game warns of it before the fight with the dragon** [user, 2026-12-28: "The warning for guards is fine"]: the guards will not come back, and a boss beaten fewer than three times becomes no hero any more.
-   - **The Ember Dragon is no hero any more, nor a pet; the phoenix can be both** [user, 2026-12-28]. Built with the list's version 7, together with the guards who stay away. A save that has the dragon as a hero already: to be told when it is loaded [idea].
+   - **The Ember Dragon, beaten, joins the army as today. It becomes a hero for who has won the cycle three times, which is a new achievement** [user, 2026-12-28; it replaces "not a heroe anymore" of the same day]. Built with the list's version 7. The save counts its won cycles already
+     (`victories`); they count in that save, whichever way each was won [idea].
+   - What follows you is what is left of the dragon without its power, which stays with who brought it down (step 5): that is why it is weaker in an army [idea].
 5. **The rivals want what you want**: to free every city and every village. But they also want to change **the heart of the world**, and that is what makes it bad. The destruction of the table above is what comes of it (understood).
+6. **The pure dragon is an older one**, whose power the dragon of the first cycle had stolen [user, 2026-12-28]. So giving the power back wakes it, and the world can be one again (understood; step 7).
 
 What follows from it, to build in its step:
 
 - A city that still stands says what it lived without: a dry well, an empty market, a road that ends at a gate; a village stands among the ruins of its city [idea] (step 3).
 - A gate opened brings something back between its two zones: goods at the Seller's, travellers on the road, news of a brother on the other side [idea] (steps 3 and 4). So the player sees that they free the cities, as the cult does when it opens one.
 - The cult's members can be liked for it: the people thank them for a gate they opened [idea] (step 4).
-- Old Maren tells points 1 to 3 in the first lines of the story, somebody of a fallen city point 3, the cult point 5; nobody knows point 4 before a boss is seen to rise [idea].
+- Old Maren tells points 1 to 3 in the first lines of the story, somebody of a fallen city point 3, the cult point 5; nobody knows point 4 before a boss is seen to rise, nor point 6 before the second cycle, whose ruins tell it [idea].
 
 ## In short
 
@@ -778,9 +781,9 @@ shaman died long ago, and you find what they left.
 | New, and stronger | A corrupted version of each species, power and piece of gear [user] |
 
 **The pet** [user, 2026-12-25]: "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes." Then: "The pet is a
-real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and phenix is autorized". **Changed by the user on 2026-12-28: "The dragon should not be a heroe anymore, nor a pet. [...] But the phenix can be a heroe, so a pet too."**
+real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and phenix is autorized". **Since 2026-12-28 the dragon is a hero only for who has won the cycle three times** ("The story of the world", 4); the phoenix as before.
 
-- Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss, or the phoenix for who hunted it. The Ember Dragon is no hero, so no pet [user, 2026-12-28].
+- Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss, or the phoenix for who hunted it. The Ember Dragon only after three won cycles [user, 2026-12-28].
   A gate's boss must have been beaten three times before the dragon falls: a reason to go back to one in time.
 - **Always with you**, beside the five heroes and outside the army's limit [user]. So it is the one that walks into villages and houses with you, instead of the strongest creature of the first cycle [idea].
 - **It never dies** [user, 2026-12-25]: "a pet never die it retreats to the camp until its fine again". With no health left it leaves the fight, unhurt on the way, for the nearest camp hut that is
@@ -847,6 +850,8 @@ become as strong as you: it has to reach the dragon before you wake it.**
 
 ### Waking the pure dragon
 
+The pure dragon is older than the Ember Dragon, which had stolen its power [user, 2026-12-28].
+
 [user, 2026-12-25] "You give it back to the pure dragon, and that this is what wakes it for a new cycle from evil ending. In a new cycle from a lose ending you have to take the sealed great power from the
 burnt cult of the shadow."
 
@@ -905,9 +910,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
-| before the list's version 7 | The Ember Dragon is no hero and no pet any more [user, 2026-12-28]; today, beaten, it also joins the army like every boss: does it still? | No: it falls for good, and its power is what one takes from it (step 5) |
+| 7 | The strongest hero becomes the pet of the next cycle: also the Ember Dragon, for who has it as a hero after three won cycles? (On 2026-12-28 first "nor a pet", then a hero again, without a word on the pet) | Yes: whoever won three times has earned it |
 | 5 | The dragon made the gates: what becomes of them once it has fallen? | They fall too, and the cities find one another again; the guards already in an army stay |
-| 7 | The dragon came and cut the world: is the pure dragon the same one, or another whose power it had taken? | Another, who was there first: giving the power back then makes the world one again |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | before 2 | Levels no longer give strength, but a Hunter's training does, by level | The training goes to the Hunter's gear: its staff says how strong a shooter gets, up to today's share |
 | before 2 | Nothing nibbled down, nothing left alone: do small harmless creatures (a mouse) also strike back at a late shaman? | Yes, all of them; only the hostile ones begin |
