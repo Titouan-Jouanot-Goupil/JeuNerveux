@@ -35,6 +35,8 @@ Once per clone, turn on the check before each commit: `git config core.hooksPath
 - **Tune, and test each tuning, twice: with rivals alone and with rivals in a team** (the user's rule: "it changes a lot", and the player can be
   alone, even forced to be when the rivals dislike them). `BOTS=HONORABLE` before `dragon.sh` plays a single rival, without it three
   who ally. Report both; if they are far apart, ask the user before choosing.
+- **Nothing by magic** (the user, 2026-12-28): in the finished game every event has a real cause and real consequences, unless the story justifies it. A stand-in (a timer, a message alone)
+  goes on the list "What still happens by magic" of PLAN-RPG.md.
 - Decided by the user: a boss never grows stronger after a defeat; rivals start again with each cycle; charges have no time limit; health,
   damage and heals are told in numbers (since 2026-12-27; what else shows: `ui.properties`); the built game has no Swing.
 

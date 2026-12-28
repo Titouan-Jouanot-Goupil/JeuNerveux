@@ -46,6 +46,8 @@ Each step ends with a game that can be played and kept if the work stops there. 
 - **Written for "a shaman", never for "the player"**: rivals can then use builds, and several players become possible (step 8).
 - **What makes this game enjoyable** [user, 2026-12-25], and what each version gets a note for: it is "challenging but not too hard", and "different classes gives really different
   gameplay but same odd of winning as long as we play well our class".
+- **Nothing by magic** [user, 2026-12-28]: "every action should have its real causes and consequences when the game is finished. No things happen by magic in this world unless justified by the story." Somebody does it, somewhere, in the time it
+  takes; it can be seen, and stopped where that makes sense; what follows from it is felt. Every new event says in its design who does it, how one can see it, and what it changes. A timer or a message alone is a stand-in: it goes on the list below.
 - **Perfectly straight lines are seldom beautiful** [user, 2026-12-28]: what grows, walks or is built by hand gets a little noise and round corners. Not everything: menus stay straight.
 - **Texts, quests and powers live in files** that can be changed without touching the code, as the creatures do today.
 - Every new rule has its test, every step its milestone, and the pace is measured with whole games before the user is asked to play.
@@ -56,6 +58,21 @@ Each step ends with a game that can be played and kept if the work stops there. 
   - Talks one story at a time, three answers at most; an answer that brings more is lit; a "!" on the maps where a quest waits.
   - What can be done only once says so first, and who misses it does not leave with nothing.
   - Each tuning is made and tested twice, a rival alone and rivals who ally. Tuned once, at the end of a step; until then the pace is only measured [idea], since steps 2, 3 and 4 each change it.
+
+### What still happens by magic
+
+To be emptied before the game is finished. A cause from the story is as good as one that is seen; those marked [idea] wait for the user.
+
+| What | Today | Its real cause | When |
+|---|---|---|---|
+| Old Maren's map | A timer and a message | A rival comes, hurts her and takes it in her house; you can stop them [user] | Step 4 |
+| The rivals a level ahead after it | A level given to each who is no ally | Only who holds the map, and whom they show it to, gains by it: they know the way to the gates [idea] | Step 4 |
+| The village knows that you helped the cult | It knows when the timer ends, though nobody saw you | Somebody saw you by the fire, or a cult member brought down says who told [idea] | Step 4 |
+| Bosses, mini bosses and elites | Back 5 minutes later, out of nothing | They come out of the ground, the sky, the forest [user]; why there is always another one is to be written | The list's version 7 |
+| Packs in the open land | They are there when you come near | They come out of dens, woods and water, or walk in from farther [idea] | The list's version 7 |
+| A creature beaten joins you | It fell, then stands beside you | What a shaman does: he heals its spirit; shown at the place where it fell, told by the Elder [idea] | The list's version 7 |
+| Shamans and villagers who fall | A rival is back after 10 s, a villager at 7:00 | Badly hurt, never dead [user]; who carries and heals them can be seen [idea] | Steps 3 and 4 |
+| Potions on the ground | A creature leaves a flask | The Seller buys what creatures carry, or they leave herbs that fill the flask [idea] | The list's versions 3 and 4 |
 
 ## Step 1: the base
 

@@ -431,6 +431,10 @@ What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
   - "The designs of species are made weirdly : we see their design slide over their skin, like if we were focusing our camera on a zone of a bigger design that never change in the animation (ask if you don't understand), make a tool to detect that : different colored dots of the designs should be at the same distance from the border of the design (the border of the skin, not the border of the 32x32 picture) for every frames of the animation"
 - **Phone:** "For the ui i want every button to be at the right (because at the left we have the joystick and our inch is taken by that, our right inch is free)"
 
+### A rule for the whole world, 2026-12-28, in their words
+
+"One thing to remember : every action should have its real causes and consequences when the game is finished. No things happen by magic in this world unless justified by the story." What still does is listed in PLAN-RPG.md, "What still happens by magic".
+
 ## Current state
 
 6.0.0 to 6.5.0 are built: the first powers in 6.1.0, the village in 6.2.0, the journal and five quests in 6.3.0, the stranger in 6.4.0, the user's first remarks in 6.5.0 (clearer talks, fence and guards, people who can be brought down). 6.8.0 (2026-12-26) keeps the army out of the village: it rests at a guarded camp along the fence, and the strongest creature of heroes and army walks in with its shaman. Step 1 is whole: next, the user plays and judges (four questions in PLAN-RPG.md, "How to judge it"). The questions left are at the end of PLAN-RPG.md.
