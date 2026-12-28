@@ -442,6 +442,7 @@ What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
 - After the dragon's fall: "No, never again, but the mini bosses that waits into their lairs and not near gates are abandoned by the dragon because useless to it. So they appear again by walking to their lairs. When the dragon is fallen they are not affected"
 - The dragon as a hero: "The dragon should not be a heroe anymore, nor a pet. The warning for guards is fine. But the phenix can be a heroe, so a pet too." (It replaces "Dragon and phenix is autorized" of 2026-12-25.)
 - Then, later the same day: "I go back on my decision : yes as today, if someone wants the dragon as heroe they need to beat the cycle three times (new achievement), they can have it in their army. The pure dragon is an older dragon that the cycle one's dragon had stolen its power."
+- Then, replacing the older dragon: "Yes pet too. No another idea for the pure dragon : the pure dragon is the child of the dragon that has fallen in cycle one, it is pure because the great power is not in its body. The great power consumes the body and will of the body it is in."
 - Who falls: "They were badly hurt, never dead [...]; you could see who carries and heals them or they crawl on the ground until they reach their home and bed (remind that we will be able to enter houses)"
 
 ## Current state

@@ -36,9 +36,14 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
    - **The game warns of it before the fight with the dragon** [user, 2026-12-28: "The warning for guards is fine"]: the guards will not come back, and a boss beaten fewer than three times becomes no hero any more.
    - **The Ember Dragon, beaten, joins the army as today. It becomes a hero for who has won the cycle three times, which is a new achievement** [user, 2026-12-28; it replaces "not a heroe anymore" of the same day]. Built with the list's version 7. The save counts its won cycles already
      (`victories`); they count in that save, whichever way each was won [idea].
-   - What follows you is what is left of the dragon without its power, which stays with who brought it down (step 5): that is why it is weaker in an army [idea].
+   - What follows you is the dragon without the great power, which stays with who brought it down (step 5): weaker, but its will is its own again. That is why it joins you [idea].
+   - **As a hero it can also become the pet of the next cycle** [user, 2026-12-28: "Yes pet too"]. In the corrupted world it then meets its own child [idea].
 5. **The rivals want what you want**: to free every city and every village. But they also want to change **the heart of the world**, and that is what makes it bad. The destruction of the table above is what comes of it (understood).
-6. **The pure dragon is an older one**, whose power the dragon of the first cycle had stolen [user, 2026-12-28]. So giving the power back wakes it, and the world can be one again (understood; step 7).
+6. **The pure dragon is the child of the dragon that fell in the first cycle.** It is pure because the great power is not in its body [user, 2026-12-28; it replaces the older dragon whose power was stolen, of the same day].
+7. **A great power consumes the body and the will of the one it is in** [user, 2026-12-28].
+   - It fits what is planned (understood): who destroys the world burns with it, you or the cult (steps 5 and 6), and an old body is all that is left around it (step 7).
+   - The dragon too was once pure; it made the gates when its will was no longer its own [idea].
+   - Who holds a great power sees and feels it: the marks on the body grow, the voice in the talks changes [idea] (step 5). In play it takes nothing away unless the user says so.
 
 What follows from it, to build in its step:
 
@@ -781,7 +786,7 @@ shaman died long ago, and you find what they left.
 | New, and stronger | A corrupted version of each species, power and piece of gear [user] |
 
 **The pet** [user, 2026-12-25]: "Heroes : only the strongest you have earned (killed 3 times), its like a pet from your legacy. Camp upgrades : no. Essence no. Gold yes." Then: "The pet is a
-real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and phenix is autorized". **Since 2026-12-28 the dragon is a hero only for who has won the cycle three times** ("The story of the world", 4); the phoenix as before.
+real pet : it is always with you (like a sixth heroe) and it grows with your level. You can buy gear for it to improve strength and health. Dragon and phenix is autorized". **Since 2026-12-28 the dragon is a hero, and so a pet, only for who has won the cycle three times** ("The story of the world", 4); the phoenix as before.
 
 - Three kills are what an elite, a mini boss or a boss needs today to become a hero (a regular species: 8). The strongest is then nearly always a boss, or the phoenix for who hunted it. The Ember Dragon only after three won cycles [user, 2026-12-28].
   A gate's boss must have been beaten three times before the dragon falls: a reason to go back to one in time.
@@ -850,7 +855,7 @@ become as strong as you: it has to reach the dragon before you wake it.**
 
 ### Waking the pure dragon
 
-The pure dragon is older than the Ember Dragon, which had stolen its power [user, 2026-12-28].
+The pure dragon is the child of the Ember Dragon that fell in the first cycle, pure because the great power is not in its body [user, 2026-12-28]. The power consumes the body and the will of who holds it: what that does to the child once it wakes is in "To settle".
 
 [user, 2026-12-25] "You give it back to the pure dragon, and that this is what wakes it for a new cycle from evil ending. In a new cycle from a lose ending you have to take the sealed great power from the
 burnt cult of the shadow."
@@ -910,7 +915,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
-| 7 | The strongest hero becomes the pet of the next cycle: also the Ember Dragon, for who has it as a hero after three won cycles? (On 2026-12-28 first "nor a pet", then a hero again, without a word on the pet) | Yes: whoever won three times has earned it |
+| 7 | The great power consumes who carries it, and giving it to the pure dragon is what wakes it: what becomes of the child then? | It wakes, its light restores the world, and in time the power consumes it as it did its parent: it is the Ember Dragon of the next first story. So the two worlds take turns for a reason |
+| 5 | Does the phoenix's great power consume its holder as well? | Yes, more slowly: the phoenix is reborn, which is how it bears it |
 | 5 | The dragon made the gates: what becomes of them once it has fallen? | They fall too, and the cities find one another again; the guards already in an army stay |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | before 2 | Levels no longer give strength, but a Hunter's training does, by level | The training goes to the Hunter's gear: its staff says how strong a shooter gets, up to today's share |
