@@ -352,7 +352,7 @@ in the versions below. **How** is [idea] everywhere, unless the user said it.
 | Only gear gives strength, defense, penetration | Order 1 above, then step 2 |
 | The first time one sees the phoenix, or its ashes, Maren has a new quest: to learn more about this legendary creature | Step 3 (quests). It can come sooner, with today's village; it is the way to step 5 |
 | The cult's members serve one cult but do not agree on everything: that is why they sometimes fight | Step 4: it is the reason told in the game, by the stranger and by Maren |
-| To get the Elder's map, a rival must come to the village, hurt her badly (nobody of a village dies: she comes back), then take the map in her house | Step 4, once houses can be entered (step 3). Rivals far from you do it on paper, with the time it takes; you can stop them |
+| To get the Elder's map, a rival must come to the village, hurt her badly (nobody of a village dies: she comes back), then take the map in her house | Step 4, once houses can be entered (step 3). Rivals far from you do it on paper, with the time it takes; you can stop them. All of it in step 4, no simpler version before (the user, 2026-12-28: "In step 4"); until then it is a timer and a message |
 | No leaderboard for players, only for debugging | Step 4, when the rivals become the cult. The key L then goes too |
 | Perfectly straight lines are seldom beautiful: a little noise for prints, fences, rows, borders | Every step: a rule for all that is drawn from now on, not for everything |
 
