@@ -42,8 +42,11 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
 6. **The pure dragon is the child of the dragon that fell in the first cycle.** It is pure because the great power is not in its body [user, 2026-12-28; it replaces the older dragon whose power was stolen, of the same day].
 7. **A great power consumes the body and the will of the one it is in** [user, 2026-12-28].
    - It fits what is planned (understood): who destroys the world burns with it, you or the cult (steps 5 and 6), and an old body is all that is left around it (step 7).
-   - The dragon too was once pure; it made the gates when its will was no longer its own [idea].
    - Who holds a great power sees and feels it: the marks on the body grow, the voice in the talks changes [idea] (step 5). In play it takes nothing away unless the user says so.
+8. **The child becomes the next Ember Dragon** [user, 2026-12-28, of the AI's proposal: "Really good idea"]. Given the great power, it wakes and its light restores the world; in time the power consumes it like its parent, and it makes the gates again. **That is why the two worlds take turns.**
+   - So the Ember Dragon of the first cycle was once pure too, and each one leaves a child (understood).
+   - Whoever comes back for the first story again fights the dragon they woke themselves: Old Maren's first lines there can let it be guessed [idea].
+   - It is seen coming, not told by a message [idea]: while one plays freely in the light, the dragon's scales darken little by little, and it answers less and less.
 
 What follows from it, to build in its step:
 
@@ -855,7 +858,7 @@ become as strong as you: it has to reach the dragon before you wake it.**
 
 ### Waking the pure dragon
 
-The pure dragon is the child of the Ember Dragon that fell in the first cycle, pure because the great power is not in its body [user, 2026-12-28]. The power consumes the body and the will of who holds it: what that does to the child once it wakes is in "To settle".
+The pure dragon is the child of the Ember Dragon that fell in the first cycle, pure because the great power is not in its body [user, 2026-12-28]. The power consumes the body and the will of who holds it: the child wakes, restores the world with its light, and in time becomes the Ember Dragon of the next first story ("The story of the world", 8).
 
 [user, 2026-12-25] "You give it back to the pure dragon, and that this is what wakes it for a new cycle from evil ending. In a new cycle from a lose ending you have to take the sealed great power from the
 burnt cult of the shadow."
@@ -915,7 +918,6 @@ The user answered every question open on 2026-12-25; the answers are in the step
 
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
-| 7 | The great power consumes who carries it, and giving it to the pure dragon is what wakes it: what becomes of the child then? | It wakes, its light restores the world, and in time the power consumes it as it did its parent: it is the Ember Dragon of the next first story. So the two worlds take turns for a reason |
 | 5 | Does the phoenix's great power consume its holder as well? | Yes, more slowly: the phoenix is reborn, which is how it bears it |
 | 5 | The dragon made the gates: what becomes of them once it has fallen? | They fall too, and the cities find one another again; the guards already in an army stay |
 | 2 | How much half a class gives | Half of each bonus, measured |
