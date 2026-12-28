@@ -11,7 +11,7 @@ Les mêmes mots que dans [words.md](../words.md), en français, dans le même or
 | Rival | Un chaman joué par le jeu. Jusqu'à cinq par partie, chacun avec son caractère. |
 | Caractère | Comment un rival traite les autres : bon, traître, honorable, rancunier ou mercenaire. |
 | Groupe | Un chaman, son armée et ses héros. |
-| Classe | Ce qu'un chaman a choisi d'être, à une hutte : Guerrier ou Chasseur. Elle change la façon de combattre de son armée, et se garde après une chute. |
+| Classe | Ce qu'un chaman a choisi d'être, à une hutte ou auprès de l'Entraîneur : Guerrier ou Chasseur. Elle change la façon de combattre de son armée, et se garde après une chute. |
 | Guerrier | La classe qui mène les combattants au corps à corps. L'armée subit moins de dégâts et se tient entre le chaman et les ennemis. |
 | Chasseur | La classe qui mène les tireurs. L'armée attaque plus vite et tire en reculant. |
 | Allié | Un chaman en paix avec vous pour quelques minutes. Dans la même zone, tout ce que rapporte une victoire est partagé, et chacun ne garde qu'une part de sa puissance. |
@@ -73,7 +73,7 @@ Les mêmes mots que dans [words.md](../words.md), en français, dans le même or
 | Garde | Une personne du village avec une épée et un bouclier, qui parcourt ses chemins ou veille sur le camp de l'armée, et combat les bêtes qui entrent, et votre armée si vous attaquez. |
 | Chemin de gravier | Ce qui mène de la hutte à chaque porte d'un village, et hors de ses entrées. |
 | Quête | Ce que demande quelqu'un du village, contre une récompense. Le journal les garde toutes ; une seule est suivie à l'écran et sur les cartes. |
-| Inconnu | Un membre du culte qui attend près d'un feu dans la deuxième zone, avec une offre : l'un des rivaux. |
+| Inconnu | Un membre du culte qui attend près d'un feu dans la deuxième zone, avec une offre : l'un des rivaux, ou un visiteur si aucun ne peut y être. |
 | Journal | La liste de vos quêtes, ce que chacune demande et ce que vous avez appris. |
 | Porte | Le passage d'une zone à la suivante. Un chaman qui a sa clé l'ouvre pour tout le monde, pour de bon. |
 | Porte latérale | Un raccourci entre deux zones, avec sa propre clé. |
@@ -82,9 +82,9 @@ Les mêmes mots que dans [words.md](../words.md), en français, dans le même or
 | Autel | Là où se tient un mini-boss ou un boss. |
 | Enclos | Là où vit une élite : une clairière fermée par les arbres, rochers ou cristaux de sa zone, avec une entrée entre deux crânes. L'élite n'en sort jamais. |
 | Cercle | Le rond autour de l'autel d'un boss ou d'un mini-boss. Battu, il revient plus tard, ou tout de suite si vous restez dans son cercle. |
-| Hutte | Une maison où un chaman se soigne, achète des améliorations et change de héros. Une au départ, une à chaque borne. |
+| Hutte | Une maison où un chaman se soigne, achète des améliorations et change de héros. Une au départ, une à chaque checkpoint. |
 | Chemin sombre | Ce que suit le joueur qui ne laisse personne debout dans le village d'une zone avant le matin. Un pas par zone, qui reste dans l'ombre. |
-| Borne | L'entrée d'une zone où une expédition peut commencer, une fois le boss d'avant battu et la porte ouverte. |
+| Checkpoint | L'entrée d'une zone où une expédition peut commencer, une fois le boss d'avant battu et la porte ouverte. |
 | Perchoir | Là où les oiseaux marchands passent une saison. |
 | Îlot | Une petite île en mer, atteinte avec les Plumes du vent. |
 
@@ -104,7 +104,7 @@ Les mêmes mots que dans [words.md](../words.md), en français, dans le même or
 | Aventure | L'île, de la première zone au Dragon de braise. |
 | Survie sans fin | L'arène, vague après vague, aussi longtemps que vous tenez. |
 | Sauvegarde | Une aventure et tout ce qu'elle garde : camp, héros, portes, rivaux. Six au plus. |
-| Expédition | D'une borne à votre chute, ou jusqu'à ce que vous l'arrêtiez. |
+| Expédition | D'un checkpoint à votre chute, ou jusqu'à ce que vous l'arrêtiez. |
 | Cycle | D'une île neuve à la chute du Dragon de braise. Le suivant est plus dur, et les rivaux recommencent. |
 | Expérience | Ce que rapportent les victoires pour monter de niveau. |
 | Essence | Ce que rapportent les victoires pour acheter des améliorations du camp. |

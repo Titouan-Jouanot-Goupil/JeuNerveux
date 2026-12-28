@@ -250,6 +250,26 @@ public final class Ui {
         return in.touch ? Math.max(0, Math.min(6, (44 - h) / 2)) : 0;
     }
 
+    private static final Rgb STAR_EDGE = Rgb.of(70, 40, 10);
+
+    /** A gold star around (cx, cy), with a dark edge. */
+    public static void star(Gfx g, int cx, int cy, int r) {
+        g.setColor(STAR_EDGE);
+        fillStar(g, cx, cy, r + 2.5);
+        g.setColor(GOLD);
+        fillStar(g, cx, cy, r);
+    }
+
+    private static void fillStar(Gfx g, int cx, int cy, double r) {
+        int[] xs = new int[10], ys = new int[10];
+        for (int i = 0; i < 10; i++) {
+            double a = Math.PI * (i / 5.0 - 0.5), far = i % 2 == 0 ? r : r * 0.45;
+            xs[i] = (int) Math.round(cx + Math.cos(a) * far);
+            ys[i] = (int) Math.round(cy + Math.sin(a) * far);
+        }
+        g.fillPolygon(xs, ys, 10);
+    }
+
     /** A hint about the keys, centred on cx: none on a touch screen. */
     public static void keysHint(Gfx g, Input in, String hint, int cx, int y) {
         if (!in.touch) {

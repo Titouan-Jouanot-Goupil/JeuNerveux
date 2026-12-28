@@ -9,6 +9,7 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 /**
  * Boot prints beside the second zone's road, which leave it for a fire away from it: who walks along the road cannot miss them. A way that can
@@ -29,6 +30,9 @@ final class Trail {
     private static final double OFF_ROAD = 18, AWAY = 28, OFF_ALTARS = 16;
     /** Prints are this many tiles of the way apart, are seen from this near, and noticed from that near (tiles). */
     private static final int APART = 1;
+    /** The way is rounded over this many tiles before and after, and swings up to this far from it (tiles). */
+    private static final int ROUND = 4;
+    private static final double SWING = 0.9;
     private static final double SEEN_TILES = 8, NOTICED_TILES = 6;
     private static final int[] DC = {1, -1, 0, 0, 1, 1, -1, -1}, DR = {0, 0, 1, -1, 1, -1, 1, -1};
 
@@ -56,7 +60,7 @@ final class Trail {
             if (!fires.isEmpty()) {
                 List<int[]> way = back(besideRoad, leaves);
                 way.addAll(back(away, fires.get((int) Math.floorMod(chosen, (long) fires.size()))));
-                lay(way);
+                lay(way, new Random(chosen));
             }
         }
     }
@@ -82,7 +86,8 @@ final class Trail {
 
     /** Out of sight of who walks along the road, but where they leave it: come upon farther on, they would be found by their end. */
     private boolean isOffRoad(int col, int row, long leaves) {
-        return open(col, row) && (Math.hypot(col - col(leaves), row - row(leaves)) <= LEAVING || mode.tilesFromRoad(ZONE, col, row) > NOTICED_TILES);
+        double road = mode.tilesFromRoad(ZONE, col, row);
+        return open(col, row) && (road > NOTICED_TILES || road >= BESIDE && Math.hypot(col - col(leaves), row - row(leaves)) <= LEAVING);
     }
 
     /** Nobody who stands there sees a fire on that tile. */
@@ -169,13 +174,41 @@ final class Trail {
         return altars;
     }
 
-    private void lay(List<int[]> way) {
+    /** A foot on each side of the way, no two steps the same. */
+    private void lay(List<int[]> tiles, Random dice) {
+        List<double[]> way = wander(tiles, dice);
         for (int i = 0; i < way.size(); i += APART) {
-            int[] at = way.get(i), before = way.get(Math.max(0, i - APART)), after = way.get(Math.min(way.size() - 1, i + APART));
+            double[] at = way.get(i), before = way.get(Math.max(0, i - APART)), after = way.get(Math.min(way.size() - 1, i + APART));
             double dx = after[0] - before[0], dy = after[1] - before[1], d = Math.max(1e-9, Math.hypot(dx, dy));
-            double side = i / APART % 2 == 0 ? 0.13 : -0.13;
-            prints.add(new Print((at[0] + 0.5 - dy / d * side) * ts, (at[1] + 0.7 + dx / d * side) * ts, dx / d, dy / d));
+            double side = (i / APART % 2 == 0 ? 1 : -1) * (0.1 + 0.08 * dice.nextDouble()), turned = (dice.nextDouble() - 0.5) * 0.5;
+            double c = Math.cos(turned), s = Math.sin(turned), onward = (dice.nextDouble() - 0.5) * 0.3;
+            prints.add(new Print((at[0] + 0.5 + (dx * onward - dy * side) / d) * ts, (at[1] + 0.7 + (dy * onward + dx * side) / d) * ts, (dx * c - dy * s) / d, (dy * c + dx * s) / d));
         }
+    }
+
+    /**
+     * Nobody walks from the middle of a tile to the middle of the next: the corners are round, and the way swings slowly from side to side. It
+     * begins and ends where it did, and stays on ground that is open.
+     */
+    private List<double[]> wander(List<int[]> tiles, Random dice) {
+        List<double[]> out = new ArrayList<>();
+        double first = dice.nextDouble() * 6, second = dice.nextDouble() * 6;
+        int last = tiles.size() - 1;
+        for (int i = 0; i <= last; i++) {
+            int reach = Math.min(ROUND, Math.min(i, last - i));
+            double x = 0, y = 0;
+            for (int k = i - reach; k <= i + reach; k++) {
+                x += tiles.get(k)[0] / (2.0 * reach + 1);
+                y += tiles.get(k)[1] / (2.0 * reach + 1);
+            }
+            int[] a = tiles.get(i - reach), b = tiles.get(i + reach), own = tiles.get(i);
+            double dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.hypot(dx, dy));
+            double swing = SWING * reach / ROUND * (0.6 * Math.sin(i / 3.1 + first) + 0.4 * Math.sin(i / 1.7 + second));
+            double[] at = {x - dy / d * swing, y + dx / d * swing};
+            boolean isOpen = open((int) Math.round(at[0]), (int) Math.round(at[1])) && mode.tilesFromRoad(ZONE, (int) Math.round(at[0]), (int) Math.round(at[1])) >= BESIDE;
+            out.add(isOpen ? at : new double[]{own[0], own[1]});
+        }
+        return out;
     }
 
     /** Where it ends, or null when no such place was found on this island. */

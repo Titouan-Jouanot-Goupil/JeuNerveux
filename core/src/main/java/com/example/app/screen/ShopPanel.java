@@ -74,7 +74,7 @@ public final class ShopPanel {
             }
             int have = save.count(it);
             if (owned) {
-                drawOwned(g, save, it, have, x + 250, y);
+                drawOwned(app, g, it, have, x + 250, y);
             }
             boolean full = it.kind == Item.Kind.INSTANT ? save.roostSeen == Merchants.ALL_SEEN : have >= it.max;
             int bw = 130, bx = x + rw - bw - 8;
@@ -100,7 +100,7 @@ public final class ShopPanel {
     }
 
     /** What you have of an item: a gear's ranks, how many are carried, the roosts known. */
-    private static void drawOwned(Gfx g, SaveData save, Item it, int have, int x, int y) {
+    private static void drawOwned(App app, Gfx g, Item it, int have, int x, int y) {
         if (it.isGear()) {
             for (int i = 0; i < it.max; i++) {
                 g.setColor(i < have ? PIP_ON : PIP_OFF);
@@ -108,8 +108,8 @@ public final class ShopPanel {
             }
             return;
         }
-        String state = it.kind == Item.Kind.CONSUMABLE ? "Carried " + have + "/" + it.max + "   key " + Keybinds.first(slotAction(it.slot))
-                : save.roostSeen == Merchants.ALL_SEEN ? "All roosts known" : "Once a season";
+        String state = it.kind == Item.Kind.CONSUMABLE ? "Carried " + have + "/" + it.max + (app.keyH.touch ? "" : "   key " + Keybinds.first(slotAction(it.slot)))
+                : SaveData.get().roostSeen == Merchants.ALL_SEEN ? "All roosts known" : "Once a season";
         Ui.text(g, state, x, y + 21, TextStyle.SMALL_BOLD, Ui.TEXT);
     }
 

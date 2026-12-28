@@ -18,6 +18,11 @@ public class Army {
         return minions.size() >= cap;
     }
 
+    /** However full it is, that one gets in: an elite, and the first mini boss or boss of its species. */
+    public boolean alwaysTakes(AnimalType t) {
+        return t.isElite() || t.alwaysTamed && minions.stream().noneMatch(u -> u.type == t);
+    }
+
     public Unit weakest() {
         return least(Army::power);
     }

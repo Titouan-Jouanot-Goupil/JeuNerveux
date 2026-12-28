@@ -60,6 +60,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     private RoadProgress road;
     double bannerTimer;
     String bannerTitle, bannerSub;
+    /** Gold stars after the words under the title: how dangerous a zone is. */
+    int bannerStars;
     /** What came with the news shown, each in its own colour. */
     List<Rank.Reward> bannerRewards = List.of();
 
@@ -706,6 +708,12 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         }
     }
 
+    /** The run and its save are written beside the game, all of it as it is now; without a run, the save alone. */
+    void saveRunSoon() {
+        keepRun();
+        SaveData.get().saveSoon();
+    }
+
     /** Puts the run as it is now in the slot's data, still to be written. False when there is none to keep. */
     private boolean keepRun() {
         if (w.player == null || w.player.dead || w.ending) {
@@ -810,7 +818,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
     }
 
     /** How far a tile is from the road of zone z (tiles), infinitely when the island has none. */
-    double tilesFromRoad(int z, int col, int row) {
+    public double tilesFromRoad(int z, int col, int row) {
         if (road == null) {
             return Double.POSITIVE_INFINITY;
         }
@@ -1095,6 +1103,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             return false;
         }
         spawner.onSpotEliteKilled(s);
+        w.bots.forEach(b -> b.guardLater(victim.type, OpenWorldSpawner.respawnSeconds() + BotShaman.SEEN_FIRST));
         int[] e = spawner.eliteSpots.get(s);
         System.out.printf("[ELITE] zone %d spot %d: %s defeated by %s, back in %.0f s%n", e[0], e[1], victim.type.id, by,
                 OpenWorldSpawner.respawnSeconds());
@@ -1176,6 +1185,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
         bannerTitle = title;
         bannerSub = sub;
         bannerTimer = seconds;
+        bannerStars = 0;
         bannerRewards = List.of();
     }
 
@@ -1232,7 +1242,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             if (zone >= 0 && zone != playerZone) {
                 playerZone = zone;
                 SaveData.get().zoneSeen[Math.min(zone, 15)] = true;
-                banner(info.names[zone], "Danger " + "*".repeat(Math.min(10, zone + 1)), 3);
+                banner(info.names[zone], "Danger", 3);
+                bannerStars = Math.min(10, zone + 1);
             }
             revealAround();
             if (!w.ending) {
@@ -1242,9 +1253,7 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             autosaveTimer -= dt;
             if (autosaveTimer <= 0 && !w.ending) {
                 autosaveTimer = AUTOSAVE;
-                if (keepRun()) {
-                    SaveData.get().saveSoon();
-                }
+                saveRunSoon();
             }
             if (SaveData.writeFailed() != saveFailedTold) {     // whichever save it was: a purchase, a boss, the clock's
                 saveFailedTold = !saveFailedTold;

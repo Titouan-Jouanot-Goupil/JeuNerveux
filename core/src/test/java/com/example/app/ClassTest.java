@@ -22,6 +22,7 @@ import com.example.app.game.World;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.near;
@@ -544,5 +545,23 @@ final class ClassTest {
             isTrue(t.id, b.damageTaken() == 1 && b.attackSpeed() == 1 && b.shamanHealth() == 1 && b.shamanWalk() == 1 && b.taming(t) == 0
                     && !b.holdsTheLine() && !b.knocksDown() && !b.shootsBackwards());
         }
+    }
+
+    @Check("a level gained lets a Hunter's shooters use more of their training at once")
+    void levelOfTraining() {
+        Properties trained = new Properties();
+        trained.setProperty("x.name", "HUNTER");
+        trained.setProperty("x.training", "60");
+        w.become(ShamanClass.HUNTER);
+        save.build.load(trained, "x.");
+        w.setLevel(5);
+        noArmy();
+        Unit m = w.addStartingMinion(SQUIRREL);
+        double before = m.maxToughness();
+        w.gainXp(1e30);
+        double after = m.maxToughness();
+        isTrue("stronger at level " + w.level, after > before);
+        w.become(ShamanClass.HUNTER);
+        near("as much as its level allows", m.maxToughness(), after, after * 1e-9);
     }
 }

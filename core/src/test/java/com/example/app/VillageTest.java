@@ -847,4 +847,15 @@ final class VillageTest {
         isTrue("not now", mode.nearestHutTiles() < 3 && !mode.atCampHut() && !mode.canChangeHeroes());
     }
 
+
+    @Check("the guards bring down a creature that a shaman struck once, then left: it does not stay for ever before the village")
+    void struckAndLeft() {
+        keepAway();
+        Village.Villager one = guard();
+        Unit struck = beside(one, RAT);
+        struck.baseMaxHp = struck.maxHp = struck.hp = struck.felt(AnimalType.strongestOf(0).force) * 2.5;
+        w.damage(struck, 10, w.player);
+        app.steps(60 * 40);
+        isTrue("brought down", struck.dead);
+    }
 }

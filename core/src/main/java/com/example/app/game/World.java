@@ -97,7 +97,7 @@ public class World {
     // Tunables
     public static final double MINION_ENGAGE_TILES = 5.5;   // minions look for enemies this far
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
-    private static final double FAR_BEHIND = 8;             // the player's creatures run faster than him this far from their place
+    private static final double FAR_BEHIND = 8, HURRIES = 1.3;      // this far from its place (tiles) a creature hurries: its own speed, times this
     /** How the player's army reaches him. */
     private final ArmyWays toShaman = new ArmyWays(this);
     public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
@@ -249,7 +249,7 @@ public class World {
     private static final Rgb DISCOVERY_TEXT = Rgb.of(150, 210, 255);
     private static final Rgb POTION_TEXT = Rgb.of(255, 120, 140);
     private static final Rgb DMG_TAKEN = Rgb.of(255, 90, 80);
-    private static final Rgb DMG_DEALT = Rgb.of(255, 245, 210);
+    private static final Rgb DMG_DEALT = Rgb.of(255, 245, 210), DMG_OTHERS = Rgb.of(170, 175, 185);
 
     public World(Host host, GameMode mode) {
         this.host = host;
@@ -770,9 +770,9 @@ public class World {
         double d = u.distanceTo(place[0], place[1]) / ts;
         if (d > 0.4) {
             u.moveToward(first[0], first[1]);
-            // Catch up with the shaman when lagging behind
-            double catchUp = Math.min(2.2, 0.8 + d / 3), pace = d > FAR_BEHIND ? 1.6 : d > 1.5 ? 1.2 : 0.9;
-            u.moveSpeedMul = Math.max(catchUp, shaman.effectiveSpeed() / Math.max(1, u.speed) * pace);
+            // Near him it keeps up with his steps; far behind it walks back at a pace of its own, never at a run
+            double withHim = shaman.effectiveSpeed() / Math.max(1, u.speed) * (d > 1.5 ? 1.2 : 0.9);
+            u.moveSpeedMul = d > FAR_BEHIND ? HURRIES : Math.max(Math.min(HURRIES, 0.8 + d / 3), withHim);
         } else {
             u.stop();
         }
@@ -1469,6 +1469,7 @@ public class World {
     public void become(ShamanClass c) {
         double walked = bonus.shamanWalk();
         bonus.build().become(c);
+        bonus.power.stop();
         if (player != null) {
             player.speed *= bonus.shamanWalk() / walked;
         }
@@ -1550,7 +1551,7 @@ public class World {
         if (victim.isVillager()) {
             mode.onVillagerHurt(attacker);
         } else if (victim.team == Unit.TEAM_WILD && attacker != null && attacker.team != Unit.TEAM_WILD && !attacker.isVillager()) {
-            victim.hurtBy(attacker.team, Math.min(amount, victim.hp));
+            victim.hurtBy(attacker.team, Math.min(amount, victim.hp), time);
         } else if (victim.team == Unit.TEAM_PLAYER && attacker != null && attacker.team == Unit.TEAM_WILD) {
             attacker.strikesPlayer(time);
         }
@@ -1579,16 +1580,17 @@ public class World {
         deaths.add(victim);
     }
 
-    /** No damage value in play, dealt or taken, only with the debug mode's F10 (by default, ui.properties). */
+    /** Every blow in sight says what it took: from the player's side in red, by it in white, among the others in grey. */
     private void showDamage(Unit victim, double amount, Unit attacker) {
-        if (!Shown.is("show.damage_numbers", this)) {
+        boolean seen = player != null && Math.abs(victim.x - player.x) < host.screenWidth && Math.abs(victim.y - player.y) < host.screenHeight;
+        if (!seen || amount <= 0 || !Shown.is("show.damage_numbers", this)) {
             return;
         }
-        if (victim == player) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px, "-" + Text.num(amount), DMG_TAKEN);
-        } else if (attacker != null && attacker == player) {
-            effects.text(victim.x + (Math.random() - 0.5) * 16, victim.y - victim.px * 0.9, Text.num(amount), DMG_DEALT);
-        }
+        boolean own = victim.team == Unit.TEAM_PLAYER;
+        Rgb color = own ? DMG_TAKEN : attacker != null && attacker.team == Unit.TEAM_PLAYER ? DMG_DEALT : DMG_OTHERS;
+        // Beside one another when several blows fall together, without a throw of the dice: what is drawn changes no fight
+        double aside = Math.sin(time * 40 + amount) * 12;
+        effects.text(victim.x + aside, victim.y - victim.px * (own ? 1 : 0.9), (own ? "-" : "") + Text.num(amount), color);
     }
 
     /** A hit is answered: its pack gets angry, its side becomes hostile, and it fights back when it had no target. */
@@ -1603,7 +1605,8 @@ public class World {
         if (attacker != null && attacker.team != victim.team && attacker.team != Unit.TEAM_WILD && victim.team != Unit.TEAM_WILD) {
             diplomacy.onAttack(attacker.team, victim.team);
         }
-        if (victim.target == null && attacker != null && !victim.isPlayer && !ignored && mayFight(victim, attacker)) {
+        boolean rests = mode.village() != null && mode.village().camp.rests(victim);
+        if (victim.target == null && attacker != null && !victim.isPlayer && !ignored && !rests && mayFight(victim, attacker)) {
             victim.target = attacker;
         }
     }
@@ -1946,6 +1949,7 @@ public class World {
             refreshPlayerStats();
             player.hp = player.maxHp;
             updateArmyCap();
+            refreshArmy();      // of its training a class gives no more than the level allows
             effects.text(player.x, player.y - player.px - 10, "LEVEL " + level + "!", LEVEL_TEXT, Effects.LARGE, 1.8);
             effects.ring(player.x, player.y, 6, ts * 2.5, LEVEL_TEXT, 0.6);
         }
@@ -1974,6 +1978,7 @@ public class World {
             player.hp = player.maxHp;
         }
         updateArmyCap();
+        refreshArmy();
     }
 
     /** Debug panel: the game speed is at 0: nothing moves, but what the panel adds appears. */
@@ -2203,12 +2208,15 @@ public class World {
         joinWhereItFell(m, victim, player);
 
         if (army.isFull()) {
-            // A full army swaps out its weakest creature for a stronger one, its class's family counting for more; an elite always gets in
+            // A full army swaps out its weakest creature for a stronger one, its class's family counting for more; who always joins gets in
             Unit weakest = army.least(bonus::worth);
-            if (weakest == null || !victim.type.isElite() && bonus.worth(weakest) >= bonus.worth(m)) {
+            if (weakest == null || !army.alwaysTakes(victim.type) && bonus.worth(weakest) >= bonus.worth(m)) {
                 return null;
             }
             removeUnit(weakest);
+            if (always) {
+                event(victim.type.displayName + " joins you, " + weakest.type.displayName + " leaves: your army was full", Rgb.of(255, 205, 90));
+            }
             effects.ring(weakest.x, weakest.y, 4, ts * 0.8, Palette.LIGHT_GRAY, 0.4);
         }
         if (bell) {

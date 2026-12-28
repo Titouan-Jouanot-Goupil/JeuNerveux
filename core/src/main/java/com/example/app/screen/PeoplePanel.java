@@ -20,7 +20,9 @@ import java.util.List;
  */
 final class PeoplePanel {
 
-    private static final int WIDE = 748, FACE = Art.PORTRAIT, LINE = 24, LINES = 5, ANSWER = 40, GAP = 6;
+    private static final int WIDE = 748, FACE = Art.PORTRAIT, LINE = 24, LINES = 5, GAP = 8;
+    /** Under the height that takes larger letters: the long answers would not have them, and those of one talk are read together. */
+    private static final int ANSWER = 38;
 
     /** The talk shown and how many pages what is said now takes, as last drawn. */
     private static int pages = 1;

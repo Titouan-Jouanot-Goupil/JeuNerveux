@@ -235,6 +235,7 @@ public final class Achievements {
             SafeFile.write(SaveData.dir().resolve(FILE), true,
                     out -> earned.store(out, GameVersion.NAME + " achievements (earned once for every save)"));
         } catch (Exception e) {
+            SaveData.wrote(false);
             System.err.println("Could not write the achievements: " + e);
         }
     }

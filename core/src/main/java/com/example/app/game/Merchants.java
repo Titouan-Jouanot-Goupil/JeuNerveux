@@ -20,6 +20,8 @@ public final class Merchants {
     public static final int[][] ROUTES = {{0, 2, 1, 3}, {2, 4, 5, 3}, {5, 7, 6, 4}, {7, 9, 8, 6}};
     public static final Rgb[] COLORS = {Rgb.of(230, 120, 60), Rgb.of(255, 190, 70), Rgb.of(170, 200, 235), Rgb.of(196, 140, 240)};
     public static final int FLOCKS = 4, ON_GROUND = 5, IN_FLIGHT = 7;
+    /** The flock of the first zones is on the maps wherever it is. */
+    static final int ALWAYS_KNOWN = 0;
     /** SaveData.roostSeen when every flock's roost is known this season (a Roost Chart). */
     public static final int ALL_SEEN = (1 << FLOCKS) - 1;
     public static final double FLIGHT_TILES = 8, TRADE_TILES = 3, SEEN_TILES = 12, ALTITUDE_TILES = 3.5;

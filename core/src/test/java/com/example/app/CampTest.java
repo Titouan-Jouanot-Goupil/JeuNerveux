@@ -374,4 +374,27 @@ final class CampTest {
         same("all of it", 4, again.army.size());
         same("at its camp at once", 3L, again.army.minions.stream().filter(u -> there.isIn(u.x, u.y, 0)).count());
     }
+
+    @Check("a creature far behind its shaman comes back at 1.3 times its own speed, no faster")
+    void farBehind() {
+        walk(FURTHER);
+        app.villageAway();
+        army(1, 0);
+        Unit rat = w.army.minions.get(0);
+        app.steps(60);
+        double x = w.player.x, y = w.player.y;
+        for (int side = 0; side < 8; side++) {
+            double at = side * Math.PI / 4, toX = x + Math.cos(at) * 12 * w.ts, toY = y + Math.sin(at) * 12 * w.ts;
+            if (!w.isBlocked(toX, toY, rat)) {
+                rat.setPosition(toX, toY);
+            }
+        }
+        double fastest = 0;
+        for (int i = 0; i < 60 && rat.distanceTo(w.player) > 9 * w.ts; i++) {
+            double fromX = rat.x, fromY = rat.y;
+            app.steps(1);
+            fastest = Math.max(fastest, Math.hypot(rat.x - fromX, rat.y - fromY) * 60);
+        }
+        near("its pace", 1.3 * rat.speed, fastest, 0.02 * rat.speed);
+    }
 }

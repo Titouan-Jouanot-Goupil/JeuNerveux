@@ -242,10 +242,20 @@ public class EndlessMode extends GameMode {
     @Override
     public void onRunEnd(boolean victory) {
         // Endless keeps nothing but its records
-        Records r = Records.get();
+        Records.get().endlessRuns++;
         w.stats.score = score();
-        r.endlessRuns++;
-        r.endlessBestScore = Math.max(r.endlessBestScore, w.stats.score);
+        keepRecord();
+    }
+
+    /** A phone may end the game while the player is away: a record of this run is written before that. */
+    
+    public void setAside() {
+        keepRecord();
+    }
+
+    private void keepRecord() {
+        Records r = Records.get();
+        r.endlessBestScore = Math.max(r.endlessBestScore, score());
         r.endlessBestWave = Math.max(r.endlessBestWave, wave);
         r.save();
     }

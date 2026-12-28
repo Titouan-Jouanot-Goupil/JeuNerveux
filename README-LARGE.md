@@ -33,7 +33,7 @@ Two independent modes:
 |---|---|
 | Language | Java 21 (records, switch expressions) |
 | Graphics, input, sound | libGDX 1.14.2 (OpenGL; LWJGL3 on computers, its Android part on phones), module `gdx`; pixel font Press Start 2P (FreeType) |
-| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 25 pages of 1024 x 1024 |
+| Sprites | Pixel art drawn by code with Java AWT at build time only (module `art`), or painted by hand, baked into an atlas of 27 pages of 1024 x 1024 |
 | Music | 23 chiptunes written as text (`src/main/resources/music`), played by `com.example.app.music` |
 | Storage | DEFLATE-compressed world regions and explored maps, Java `Properties` save slots |
 | Editors | Java 21 and Swing, module `editors`, with no game class |
@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.14.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.15.0.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -154,7 +154,7 @@ first, which deletes the saves. The Play Store would want a key of its own.
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.14.1.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.15.0.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -224,7 +224,7 @@ table are for tests.
 | `-Djn.botPersonalities=<list>`, `-Djn.botStartZones=<list>` | For new rivals: `TRAITOR,KIND`; zones `3,1,1` |
 | `-Djn.botsMode=real\|paper\|auto` | Always live units, always on paper, or as the save says |
 | `-Djn.watchBot=<index>`, `-Djn.botTrace=<index>` | The camera follows that rival; a `[TRACE]` line a second for it |
-| `-Djn.difficulty=<EASY, NORMAL, HARD or ABOMINATION>` | Every save plays at that difficulty |
+| `-Djn.difficulty=<NORMAL, HARD or ABOMINATION>` | Every save plays at that difficulty |
 | `-Djn.farPacks=<n>` | Packs a minute a rival farms on paper (0.5) |
 | `-Djn.farGuards=<n>` | How much longer an elite or a mini boss takes a rival on paper than it counts on (2) |
 | `-Djn.liveRatio=`, `-Djn.passiveRatio=`, `-Djn.retreatAt=<r>` | Fight ratio a live rival takes (0.6), for a calm pack alone (0.65), from which it falls back (1.2) |
@@ -325,7 +325,7 @@ The numbers behind this section are in [MECHANICS.md](MECHANICS.md). In the code
   keeps it) or the one expected there if higher, with your Companions only.
 - **Camp huts** stand at the start and at every opened waystone. Within 4 tiles: heroes are deployed and recalled (H), upgrades
   and gear levels bought (U, with this run's essence first), and the whole party heals 10% a second.
-- **Abilities:** Rally heals and strengthens the party, War Cry gives +50% damage for 6 s, Spirit Bolt hits everything around you.
+- **Abilities:** Rally heals the party, War Cry gives +50% damage for 6 s, Spirit Bolt hits everything around you.
   The last two are bought at the camp (free in Endless).
 - **Spirit Essence** comes from every kill, level and victory, and is kept whatever happens to the run.
 - **Cycles:** beating the Ember Dragon wins the cycle, and the run goes on. When it ends, the next cycle starts: enemies +50%,
@@ -570,7 +570,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.14.1.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.15.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -623,7 +623,7 @@ deleted and the build fails. `gameExe` packs that jar with a Java runtime into `
   becomes a piece of one mass, moved about, with one more where four tiles meet, and pieces fade into each other instead of having an outline.
   A place always looks the same. A tile painted in the tile painter stays in its square, as painted; so does the brick wall of the classic
   maps, which has no ground under it. The files `tiles/tree.png`... are what the editors show (`tools.TileGenerator` writes them).
-- **New tiles** (`tile.TileFile`): `new.*` lines of `tiles.properties`, ids from 41. `world.WorldShares` gives each its percent of a zone in
+- **New tiles** (`tile.TileFile`): `new.*` lines of `tiles.properties`, ids from 42 (0 to 41 are the game's, `Tiles.java`). `world.WorldShares` gives each its percent of a zone in
   place of tiles of the same kind, after everything else is placed: walking, roads, gates and bosses stay, and so do the saves. Without
   a `zone.*` line the island is the same to the byte.
 - Every picture comes from the sprite atlas baked at build time. A creature is stored with one dot a square (32 squares a tile) and
@@ -771,7 +771,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.14.1.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.15.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -779,7 +779,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, four stats, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.14.1.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.15.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -840,7 +840,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.14.1.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.15.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -936,7 +936,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.14.1.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.15.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

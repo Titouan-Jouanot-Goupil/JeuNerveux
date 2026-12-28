@@ -62,7 +62,11 @@ public final class ModeHud {
             g.setAlpha(alpha);
             Ui.textCentered(g, self.bannerTitle, cx, 130,
                     Ui.fitting(g, self.bannerTitle, self.w.host.screenWidth - 40, TextStyle.H1, TextStyle.H2), Ui.GOLD);
-            Ui.textCentered(g, self.bannerSub, cx, 158,
+            int stars = self.bannerStars * STAR_STEP;
+            for (int i = 0; i < self.bannerStars; i++) {
+                Ui.star(g, cx + g.stringWidth(TextStyle.BODY_BOLD, self.bannerSub) / 2 - stars / 2 + STAR_STEP + i * STAR_STEP, 151, 9);
+            }
+            Ui.textCentered(g, self.bannerSub, cx - stars / 2, 158,
                     Ui.fitting(g, self.bannerSub, self.w.host.screenWidth - 40, TextStyle.BODY_BOLD, TextStyle.SMALL_BOLD), Ui.TEXT);
             drawRewards(self.bannerRewards, g, cx, self.bannerSub.isEmpty() ? 158 : 184, self.w.host.screenWidth - 40);
             g.setComposite(old);
@@ -83,6 +87,9 @@ public final class ModeHud {
             drawCycle(self, g, y);
         }
     }
+
+    /** From one gold star to the next. */
+    private static final int STAR_STEP = 20;
 
     /** What a key does here: trade with the merchants close by, else what a camp hut is for. */
     private static void drawPrompt(AdventureMode self, Gfx g, int cx) {

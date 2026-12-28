@@ -15,6 +15,7 @@ import com.example.app.game.SaveData;
 import com.example.app.game.Story;
 import com.example.app.game.Talk;
 import com.example.app.game.Unit;
+import com.example.app.game.Upgrade;
 import com.example.app.game.Village;
 import com.example.app.game.WildPack;
 import com.example.app.game.World;
@@ -140,7 +141,7 @@ final class QuestTest {
                 }
                 isTrue("the stranger speaks", ask(Person.STRANGER, "accept:offer"));
                 if (Math.random() < 0.5) {
-                    isTrue("an answer", ask(Person.STRANGER, Math.random() < 0.5 ? "+refused_cult" : "+helped_cult"));
+                    isTrue("an answer", ask(Person.STRANGER, Math.random() < 0.5 ? "essence:40" : "+helped_cult"));
                 }
                 walkTo(Person.ELDER);
             }
@@ -668,5 +669,69 @@ final class QuestTest {
         app.clickOn("Stop following");
         app.press(Keys.VK_J);
         isTrue("not on the screen any more", !app.texts().contains(Quests.name("friends")));
+    }
+
+    @Check("what an answer brings is saved with the quest: a game cut short right after keeps both")
+    void savedTogether() {
+        w.army.cap = 30;
+        accept("friends");
+        lead(MOLE, 3);
+        mode.saveRun();
+        double before = w.essenceEarned;
+        handIn("friends");
+        double after = w.essenceEarned;
+        isTrue("essence for it", after > before);
+        SaveData.finishWriting();
+        begin(SaveData.select(3), 0);
+        same("done", Stage.DONE, quests.stage("friends"));
+        near("and paid", after, w.essenceEarned, 1e-6);
+    }
+
+    @Check("the essence told is the essence received, Fortune counted")
+    void fortune() {
+        save.upgrades[Upgrade.FORTUNE.ordinal()] = 5;
+        begin(save, 0);
+        w.army.cap = 30;
+        accept("friends");
+        lead(MOLE, 3);
+        double before = w.essenceEarned;
+        handIn("friends");
+        String told = "Received: " + Math.round(w.essenceEarned - before) + " essence";
+        isTrue(told, w.events.stream().anyMatch(e -> e.text().equals(told)));
+    }
+
+    @Check("an ally who beats another beast than the right one, far away, tells the player nothing about the riddle")
+    void allyBeatsAnother() {
+        begin(SaveData.create(3), 2);
+        w.army.cap = 30;
+        accept("friends");
+        lead(MOLE, 3);
+        handIn("friends");
+        accept("riddle");
+        BotShaman ally = w.bots.get(0);
+        w.diplomacy.ally(ally.team, Unit.TEAM_PLAYER, 1e6);
+        app.steps(600);
+        mode.guards().eliteOnPaper(another(), ally);
+        app.steps(2);
+        isTrue("nothing said", !app.texts().contains(Story.text("riddle.wrong")));
+        same("it goes on", Stage.OPEN, quests.stage("riddle"));
+    }
+
+    @Check("an elite that a rival far away beats again does not come back later for it")
+    void oneClock() {
+        begin(SaveData.create(3), 1);
+        AnimalType elite = another(0);
+        BotShaman rival = w.bots.get(0);
+        w.diplomacy.ally(rival.team, Unit.TEAM_PLAYER, 1e6);
+        mode.guards().eliteOnPaper(elite, rival);
+        app.steps(60);
+        double left = mode.spotEliteRespawnLeft(mode.spotOfElite(0, elite)[0]);
+        isTrue("gone", left > 0);
+        mode.guards().eliteOnPaper(elite, rival);
+        isTrue("as before", mode.spotEliteRespawnLeft(mode.spotOfElite(0, elite)[0]) <= left);
+    }
+
+    private static AnimalType another(int i) {
+        return elites().get(i);
     }
 }

@@ -89,11 +89,11 @@ On screen a species has a fixed size, from x0.8 (its zone's weakest) to x1.2 (it
 | **Mini boss** | 2 (zones 1-9; 3 in zone 4, which has three side gates) | At a side gate, whose key it gives, or in a lair off the road | 3 defeats |
 | **Zone boss** | 1 | At the gate to the next zone, whose key it gives | 3 defeats |
 
-All of them always join the army when beaten; a full army makes room for any elite, and for a mini boss or a boss stronger than its weakest
-creature. They come back **5 minutes** later, **never stronger than
+All of them always join the army when beaten; a full army makes room for any elite, and for the first mini boss or boss of its
+species, in the place of its weakest creature, and the player is told who left; for another of the same only when it is stronger than the weakest. They come back **5 minutes** later, **never stronger than
 before**. Each has three states:
 
-1. **Army copy**: what you tame. An elite has 0.5 to 1 time the power of the zone's strongest species. Mini bosses and bosses are **lone
+1. **Army copy**: what you tame. An elite is worth about as much as the zone's strongest species: 0.37 to 7 times its power by its four stats alone (table below). Mini bosses and bosses are **lone
    wolves**: at their best as the only one of their species, they hold back in an army. There a copy is a little stronger than one of the zone's
    strongest species: a full army of them beats a boss 1.05 to 1.3 times as strong as an army of that species does. This was measured in the
    game, one by one (column `army` of `creatures.csv`). The table gives the power their four stats make: it reads lower for those whose special
@@ -182,7 +182,7 @@ species with the heroes due there beats it the first time in the simulator, befo
   n allies in the same zone get 1/n of it each, so they beat it n times. A shaman within 3 tiles of the shut gate with a whole key opens it, for
   everyone and for good; every key of that gate, whole or not, is then gone. A death keeps the keys, a new cycle does not.
 - **Ember Dragon:** its first defeat wins the cycle (+300 essence). When that run ends, the next cycle starts: enemies 1.5
-  times as tough and as hard a cycle (part of it in points), rewards +25% (the rivals' too), bosses, waystones and rivals start again.
+  times as tough and as hard in the second cycle, 2 in the third, 2.5 in the fourth (part of it in points), rewards +25% (the rivals' too), bosses, waystones and rivals start again.
 - **Ashborn Phoenix**, a legend: flies between the islets of the sea, with a third of the dragon's health and hits, a flame nova every
   8 s and one rebirth at half health; tamed, it is about as strong as the dragon. Twice the dragon's rewards. Reborn where it fell 3 seconds
   after its death, so that it can be hunted again and again; left alone, it flies on to another islet.
@@ -224,7 +224,7 @@ species with the heroes due there beats it the first time in the simulator, befo
 |---|---|
 | Out of combat | 1.5% of his health a second, after 7 s without a fight |
 | Camp hut within 4 tiles | 10% a second for him, his army and his heroes, in a fight or not; in a village for him only ([the army's camp](#the-armys-camp) heals the others) |
-| Potion | 25%, him only. Dropped by 3.5% of kills (+2% a rank of Herbalism), 3 by a boss; stays 30 s on the ground |
+| Potion | 25%, him only. Dropped by 3.5% of kills (+2% a rank of Herbalism), 3 by a boss, a mini boss or the phoenix; stays 30 s on the ground |
 | **Rally** (ability 1, every 30 s) | 15% for him, 25% for the army and heroes |
 
 ### Damage and movement
@@ -298,11 +298,12 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 
 ### Fence, guards and people
 
-- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Plot`). Shamans and the wild on the ground go round it, through the gates; one sees, shoots and flies over it. A rival's army leaps over it, and yours does on the order to attack; else yours stays out (below).
+- **An army far behind** (more than 8 tiles from its place) walks back at 1.3 times its own speed; nearer, it keeps up with its shaman's steps.
+- **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Plot`). Shamans and the wild on the ground go round it, through the gates; one sees, shoots and flies over it. An army leaps over it on the order to attack; else it stays out, a rival's as yours (below).
 - **Gravel roads** (`GravelRoads`) lead from the camp hut to each door, out of both gates and to the army's camp, on open ground.
 - **Six guards** (`Watch`, `Guard`), two at each gate and two at the army's camp, with sword and shield. One of the two stays; the other walks along the roads to a door (1.5 tiles a second), waits there 2 to 6 s, and comes back for 7 to 17 s.
   They run (3.8 tiles a second) at any wild one inside the fence or within 1.8 tiles of a gate, up to 6 tiles outside it when it attacks somebody of the village or a shaman's side inside it, and strike from up close. What they kill brings nothing to anybody,
-  and they never strike the last blow on a creature a shaman fights.
+  and they leave the last blow on a creature to the shaman whose side struck it in the last 15 s.
 - **The wild comes near** (`Prowlers`): no pack appears inside the fence. While a shaman is within 40 tiles, every 9 to 19 s the nearest calm ordinary pack within 30 tiles of the village walks up to its fence, 1.5 to 6 tiles from it and 3 from the army's camp. One
   time in eight a pack that sees a gate walks in instead, where the guards meet it: about one every two minutes. Not during the Trainer's fights. Whoever chases somebody over the fence takes a gate too. Measured with a new shaman who only stands there,
   12 times 15 minutes: some wild one within 7 tiles of the fence about half of the time (55% before the army had its camp), no guard down.
@@ -330,7 +331,7 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 - A rival at war with you brings its whole army in when it goes after you there; else it does as you do.
 - **K** calls the whole army in; when the order ends it goes back, and guards who are still angry leave it alone there.
 - A run that goes on in the village, and the end of a fight of the Trainer's, find the army at its camp at once.
-- Rivals' armies follow their shaman anywhere.
+- A rival's army waits at the camp too while its shaman is in the village.
 
 ### Quests
 
@@ -353,8 +354,8 @@ Written in `story.properties` (`Quests`, `Riddle`, `LostPet`). Kept after a fall
 - **An answer lit in gold** brings more than the others beside it: the Hive Mother left to Brannoc (an answer between stars in `story.properties`). The other colours tell what an answer brings.
 - What an elite leaves is seen within 9 tiles of the middle of its enclosure: from just outside. A win from before the quest does not count: the elite comes back after 5 minutes.
 - **The dark path**: the first time everyone of a zone's village lies hurt at once, before the morning brings them back, and the last of them fell to your side, a shadow spreads over that zone in 4 minutes and stays: it is darker there, by day and by night. The guards count, those of the army's camp too; the animals do not. Once a zone; the journal and the map tell which. A new cycle begins in the light. Today only zone 1 has a village.
-- **The price of helping the stranger**, 10 minutes of play later (`quest.offer.minutes`): every rival who is no ally gains a level, and the Smith asks 25% more, unless you told the Elder before.
-- The stranger is the rival farthest from the fire who is no ally, settled when you come within 18 tiles; on Abomination, the one whose level is nearest to yours.
+- **The price of helping the stranger**, 10 minutes of play later (`quest.offer.minutes`), once you are out of the village: the map is stolen, every rival who is no ally gains a level, and the Smith asks 25% more, unless you told the Elder before.
+- The stranger is the rival farthest from the fire who is no ally and at least 32 tiles from it, settled when you come within 18 tiles; without one, a visitor; on Abomination, the one whose level is nearest to yours; when all have just fallen, the first who is back.
 - The rabbit sees you within 3 tiles, stays 1.4 tiles behind. The wild leaves it in peace; brought down by your army, on order, it waits again where it hid the next morning.
 
 ## Army
@@ -384,7 +385,7 @@ Heroes do not count. Rivals follow the same rules (`World.armyCap`).
 | Rule | Effect |
 |---|---|
 | **Chance** | 50% a creature killed by your side, 60% one of your class's family, +5% a rank of Taming. Elites, mini bosses, bosses: always |
-| **Full army** | The new creature takes the place of the weakest one, only if it is stronger (an elite or a boss always does) |
+| **Full army** | The new creature takes the place of the weakest one, only if it is stronger (an elite, and the first mini boss or boss of its species, always does) |
 | **Splitters** | Their small copies keep 35% health and 60% damage, also after you walk away and back |
 | **Start of a run** | One creature a rank of Companions: the strongest zone 1 species of your level, or at a waystone the strongest of the zone before |
 | **Endless** | Starts with 3 creatures of the weakest species |
@@ -628,7 +629,7 @@ with no hero, level 10 with no rivals, 10 000 gold at once, the Dragon before an
 - **Aim:** the Ember Dragon beaten in about 24 hours of play, an easy start, each zone harder than the one before. Tuned with
   rivals playing whole games (`tools/bench/dragon.sh`): they beat it at 20.5 to 26.7 hours, 24.3 in the middle, and those far from you at
   23.9 to 28.1, 25.1 in the middle. Work log: [FEATURE-DIFFICULTY.md](FEATURE-DIFFICULTY.md).
-- **Alone and in a team:** each tuning is tested with both, since allies divide their kills and fight at a part of their power. The times above are a team's; a rival alone is still to be measured with these guards.
+- **Alone and in a team:** each tuning is tested with both, since allies divide their kills and fight at a part of their power. The times above are a team's of an older version. In 6.9.9, with today's guards: a rival alone 22.1 to 22.6 hours, a team 17.7 to 21.9.
 - **The levers:** `Progression.ZONE_STEPS` (how far apart species are) and `AnimalType.GUARD_POWER` (how long a zone lasts).
 - **By hand:** the debug panel's Tune tab (F12) multiplies the toughness, force, attack speed, speed, reach, size and pack of a
   species, each on its own; kept in `tuning.csv`, on top of everything above.

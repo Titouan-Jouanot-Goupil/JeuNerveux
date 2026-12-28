@@ -13,7 +13,11 @@ import com.example.app.game.World;
 import com.example.app.game.bots.BotShaman;
 import com.example.app.game.bots.Difficulty;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 import static com.example.app.Checks.isTrue;
 import static com.example.app.Checks.same;
@@ -265,7 +269,7 @@ final class StrangerTest {
             meet();
             double essence = w.essenceEarned;
             if (refused) {
-                isTrue("refused", ask(Person.STRANGER, "+refused_cult"));
+                isTrue("refused", ask(Person.STRANGER, "essence:40"));
                 isTrue("something for it", w.essenceEarned > essence);
             }
             int staff = level(STAFF), before = w.bots.get(0).level;
@@ -329,5 +333,64 @@ final class StrangerTest {
         isTrue("a reward", ask(Person.ELDER, "gift:armor"));
         same("a level", armor + 1, level(ARMOR));
         same("done", Stage.DONE, mode.quests().stage("ambush"));
+    }
+
+    @Check("on Abomination the ambush waits for a rival when every one of them has just fallen")
+    void ambushWaits() throws ReflectiveOperationException {
+        begin(1, Difficulty.ABOMINATION);
+        BotShaman b = w.bots.get(0);
+        var back = BotShaman.class.getDeclaredField("respawnTimer");
+        back.setAccessible(true);
+        b.dead = true;
+        for (int i = 0; i < 200 && !mode.quests().places().isEmpty(); i++) {
+            back.set(b, 8.0);
+            double[] to = place();
+            w.player.setPosition(to[0], to[1]);
+            app.steps(1);
+        }
+        isTrue("nobody yet", b.dead && who() == null);
+        app.steps(60 * 10);
+        same("it comes", b, who());
+        same("the ambush", Stage.OPEN, mode.quests().stage("ambush"));
+    }
+
+    @Check("the map is stolen while the shaman is out of the village, never under their eyes")
+    void stolenInAbsence() {
+        meet();
+        isTrue("helped", ask(Person.STRANGER, "+helped_cult"));
+        double x = w.player.x, y = w.player.y;
+        Village.Villager elder = mode.village().of(Person.ELDER);
+        w.player.setPosition(elder.x(), elder.y() + w.ts);
+        save.calendar += 601;
+        app.steps(5);
+        isTrue("not in sight", !save.remembered.contains("cult_ahead"));
+        w.player.setPosition(x, y);
+        app.steps(5);
+        isTrue("once away", save.remembered.contains("cult_ahead"));
+    }
+
+    @Check("the prints stay on one side of the road until they leave it, and no two steps are the same")
+    void wanderingPrints() {
+        Set<String> steps = new HashSet<>();
+        List<double[]> prints = prints();
+        for (int i = 1; i < prints.size(); i++) {
+            steps.add(Math.round(prints.get(i)[0] - prints.get(i - 1)[0]) + "," + Math.round(prints.get(i)[1] - prints.get(i - 1)[1]));
+        }
+        isTrue(steps.size() + " kinds of step among " + prints.size(), steps.size() > prints.size() * 0.6);
+        for (double[] p : prints) {
+            isTrue("beside the road, not on it", mode.tilesFromRoad(1, (int) (p[0] / w.ts), (int) (p[1] / w.ts)) >= 1.5);
+        }
+    }
+
+    /** The place of each print. */
+    private List<double[]> prints() {
+        List<double[]> all = new ArrayList<>();
+        for (int i = 0; i < 300 && !atFire(); i++) {
+            double[] to = place();
+            all.add(to);
+            w.player.setPosition(to[0], to[1]);
+            app.steps(1);
+        }
+        return all;
     }
 }

@@ -22,6 +22,7 @@ import com.example.app.game.bots.BotShaman;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -278,6 +279,29 @@ final class FightRulesTest {
         } finally {
             UiFile.apply(Map.of());
         }
+    }
+
+    @Check("every blow in sight says what it took: to one of the player's side, by it, and between others")
+    void everyBlow() {
+        app.villageAway();
+        Unit bear = minion(AnimalType.BEAR);
+        Unit wolf = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 2 * w.ts, w.player.y), mole = add(AnimalType.byId("mole"), Unit.TEAM_WILD, w.player.x, w.player.y + 2 * w.ts);
+        Unit far = add(AnimalType.WOLF, Unit.TEAM_WILD, w.player.x + 60 * w.ts, w.player.y);
+        for (Unit u : List.of(bear, wolf, mole, far)) {
+            u.baseMaxHp = u.maxHp = u.hp = 1e18;
+        }
+        w.effects.clear();
+        w.damage(bear, 1234 * bear.points.hard, wolf);
+        w.damage(wolf, 2345 * wolf.points.hard, bear);
+        w.damage(mole, 3456 * mole.points.hard, wolf);
+        w.damage(far, 4567 * far.points.hard, bear);
+        Drawn drawn = new Drawn();
+        WorldRenderer.draw(w, drawn.gfx);
+        String text = drawn.calls.stream().filter(c -> c.startsWith("drawString")).collect(Collectors.joining("\n"));
+        for (String number : List.of("-" + Text.num(1234), Text.num(2345), Text.num(3456))) {
+            isTrue(number, text.contains(number));
+        }
+        isTrue("nothing for a blow out of sight", !text.contains(Text.num(4567)));
     }
 
     @Check("a healer heals the wounded of its army, and how much shows, but where its rule says never")

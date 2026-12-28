@@ -5,6 +5,7 @@ import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
 import com.example.app.game.EndlessMode;
 import com.example.app.game.Progression;
+import com.example.app.game.Records;
 import com.example.app.game.SaveData;
 import com.example.app.game.Unit;
 import com.example.app.game.World;
@@ -160,5 +161,19 @@ final class BossTest {
             }
             same("the dragon at wave " + n, n == 50, b != null && b.type.id.equals("ember_dragon"));
         }
+    }
+
+    @Check("Endless put away, as a phone does when the player is called: the record so far is written, and the run counts once at its end")
+    void endlessPutAway() {
+        HeadlessApp app = new HeadlessApp();
+        app.start();
+        app.startRun(new EndlessMode());
+        app.steps(1);
+        World w = app.world();
+        w.stats.kills = 1e6 + Records.get().endlessBestScore;
+        int runs = Records.get().endlessRuns, best = Records.get().endlessBestScore;
+        app.setAside();
+        isTrue("the record", Records.get().endlessBestScore > best);
+        same("no run ended", runs, Records.get().endlessRuns);
     }
 }

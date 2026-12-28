@@ -61,7 +61,7 @@ final class PauseMenu {
         button(g, x, y, WIDTH, "Resume", true, run::closeMenu);
         y += STEP;
         if (saveFailed) {
-            Ui.textCentered(g, "The game could not be saved: is the disk full?", cx, 184, TextStyle.SMALL_BOLD, Rgb.of(235, 90, 80));
+            Ui.textCenteredFit(g, "The game could not be saved: is the disk full?", cx, 184, 320, TextStyle.SMALL_BOLD, Rgb.of(235, 90, 80));
         }
         if (world.mode.canSaveRun() && world.player != null && !world.player.dead) {
             button(g, x, y, WIDTH, saveFailed ? "Quit without saving" : "Save and quit", true, this::saveAndQuit);

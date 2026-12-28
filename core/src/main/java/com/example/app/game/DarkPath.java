@@ -27,8 +27,8 @@ public final class DarkPath {
 
     /** Nobody is left standing in that zone's village. */
     void nobodyLeft(int zone) {
-        if (isDark(zone)) {
-            return;
+        if (isDark(zone) || mode.nextCycleBegun()) {
+            return;     // as the end of a won cycle shows, the save is that of the next one
         }
         save.darkSince[zone] = save.calendar;
         save.saveSoon();

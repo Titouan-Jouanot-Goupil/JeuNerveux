@@ -50,7 +50,7 @@ final class TamingTest {
         near("4 ranks", 0.7, joined(world(save), AnimalType.MOUSE), 0.045);
     }
 
-    @Check("elites, mini bosses and bosses always join, without a charge of the Taming Bell; a full army makes room for any elite, and for a mini boss or a boss when it holds a weaker creature")
+    @Check("elites, mini bosses and bosses always join, without a charge of the Taming Bell; a full army makes room for any elite, and for the first mini boss or boss of its species, and the player is told who left; another of the same only for a weaker one")
     void strongOnes() {
         World w = world(SaveData.create(0));
         w.sureTames = 3;
@@ -60,7 +60,12 @@ final class TamingTest {
         }
         int full = w.army.minions.size();
         isTrue("nobody said it yet", w.events.stream().noneMatch(e -> e.text().contains("lone wolf")));
-        isTrue("no weaker mini boss in the place of the strongest species", w.tryCapture(beaten(w, AnimalType.miniBossesOf(0).get(0))) == null);
+        AnimalType mini = AnimalType.miniBossesOf(0).get(0);
+        isTrue("a mini boss in the place of the strongest species", w.tryCapture(beaten(w, mini)) != null);
+        same("told who left", 1L, w.events.stream().filter(e -> e.text().equals(mini.displayName + " joins you, " + strongest.displayName + " leaves: your army was full")).count());
+        same("the player is told once why a mini boss is worth its hero", 1L, w.events.stream().filter(e -> e.text().contains("lone wolf")).count());
+        w.army.minions.stream().filter(u -> u.type == mini).forEach(u -> u.dmg *= 1e6);
+        isTrue("no second one", w.tryCapture(beaten(w, mini)) == null);
         for (AnimalType t : AnimalType.values()) {
             if (t.alwaysTamed && (t.isElite() || t.zone > 0)) {
                 w.army.minions.forEach(u -> u.dmg = 0);      // any other is stronger
@@ -68,7 +73,6 @@ final class TamingTest {
                 same("the army with " + t.id, full, w.army.minions.size());
             }
         }
-        same("the player is told once why a mini boss is worth its hero", 1L, w.events.stream().filter(e -> e.text().contains("lone wolf")).count());
         same("charges", 3, w.sureTames);
         for (AnimalType t : AnimalType.values()) {
             same(t.id + " is sure to join", t.boss || AnimalType.elites().contains(t), t.alwaysTamed);

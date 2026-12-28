@@ -19,7 +19,7 @@ public enum Action {
     INTERACT("Trade with merchants", "Trade"),
     TALK("Talk"),
     RIVALS("Army: attack rivals or not"),
-    LEADERBOARD("Rival shamans (at a camp hut)", "Rivals"),
+    LEADERBOARD("Rival shamans", "Rivals"),
     HEROES("Hero panel", "Heroes"),
     CAMP("Camp upgrades (at a camp hut)", "Camp"),
     BESTIARY("Bestiary (species stats)", "Bestiary"),

@@ -64,8 +64,8 @@ public final class Minimap {
     private Pixels fogged;
     private int foggedVersion = -1;
     private FogMap foggedFrom;
-    private int mode;           // 0 minimap, 1 world map, 2 hidden
     public boolean visible = true;
+    private int mode;           // 0 minimap, 1 world map, 2 hidden
 
     /** What the maps mark, by the rules of ui.properties (Shown); read once a picture. */
     private boolean marksArmy, marksRivals, marksHuts, marksMerchants;
@@ -614,6 +614,7 @@ public final class Minimap {
         g.setColor(VIEW);
         g.drawRect(v.x(w.camera.getCameraWorldX()), v.y(w.camera.getCameraWorldY()),
                 (int) (w.host.screenWidth * (scale / w.ts)), (int) (w.host.screenHeight * (scale / w.ts)));
+        drawKnownFlock(g, w, v, new int[]{x0, y0, dw, dh});
         drawQuest(g, w, v, x0, y0, dw, dh);
         drawPlayer(g, w, v, 3);
         g.setClip(oldClip);
@@ -665,13 +666,22 @@ public final class Minimap {
     private void drawFlyers(Gfx g, World w, AdventureMode adv, View v) {
         Merchants m = adv.merchants();
         for (int f = 0; f < Merchants.FLOCKS; f++) {
-            if (m.isPlaced(f) && w.player.distanceTo(m.x(f), m.y(f)) <= NEAR_FLOCK_TILES * w.ts) {
+            if (f != Merchants.ALWAYS_KNOWN && m.isPlaced(f) && w.player.distanceTo(m.x(f), m.y(f)) <= NEAR_FLOCK_TILES * w.ts) {
                 drawBirdMark(g, v.x(m.x(f)), v.y(m.y(f)), Merchants.COLORS[f], 4);
             }
         }
         Phoenix ph = adv.phoenix();
         if (ph != null && ph.nearShaman(NEAR_FLOCK_TILES * w.ts)) {
             drawFlameMark(g, v.x(ph.x()), v.y(ph.y()));
+        }
+    }
+
+    /** The flock that is always known, at the edge of the map when it is farther. */
+    private void drawKnownFlock(Gfx g, World w, View v, int[] at) {
+        int f = Merchants.ALWAYS_KNOWN;
+        if (marksMerchants && w.player != null && w.mode instanceof AdventureMode adv && adv.merchants().isPlaced(f)) {
+            int x = Math.clamp(v.x(adv.merchants().x(f)), at[0] + 8, at[0] + at[2] - 8), y = Math.clamp(v.y(adv.merchants().y(f)), at[1] + 9, at[1] + at[3] - 6);
+            drawBirdMark(g, x, y, Merchants.COLORS[f], 4);
         }
     }
 
@@ -789,7 +799,7 @@ public final class Minimap {
         SaveData save = SaveData.get();
         long season = Weather.seasonIndex(save.calendar);
         for (int f = 0; f < Merchants.FLOCKS; f++) {
-            boolean found = save.roostSeason == season && (save.roostSeen & (1 << f)) != 0;
+            boolean found = f == Merchants.ALWAYS_KNOWN || save.roostSeason == season && (save.roostSeen & (1 << f)) != 0;
             int[] r = found ? m.roostOf(f, season) : null;
             if (r != null) {
                 int x = ox + (int) (r[2] * scale), y = oy + (int) (r[3] * scale);

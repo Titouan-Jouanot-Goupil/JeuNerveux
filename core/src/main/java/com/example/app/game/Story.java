@@ -60,6 +60,16 @@ public final class Story {
         return texts.getOrDefault(key, key);
     }
 
+    /** That text as a number; 10, and a word in the log, when a player's own copy of the file has none there. */
+    static double number(String key) {
+        try {
+            return Double.parseDouble(text(key).trim());
+        } catch (NumberFormatException e) {
+            System.out.println("[STORY] " + key + " is no number: 10 instead");
+            return 10;
+        }
+    }
+
     /** The same, with these in the places {0}, {1}... */
     public static String text(String key, String... with) {
         String text = text(key);

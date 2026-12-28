@@ -74,6 +74,10 @@ public abstract class GameMode {
         return false;
     }
 
+    /** The player is called away and may never come back to a run that cannot be saved: what it earned so far is kept. */
+    public void setAside() {
+    }
+
     /** Keep the run in progress so it can be resumed (only when {@link #canSaveRun()}). */
     public void saveRun() {
     }

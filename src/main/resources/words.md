@@ -13,7 +13,7 @@ reads the code.
 | Rival | A shaman the game plays. Up to five in a save, each with its own personality. | `BotShaman` |
 | Personality | How a rival treats the others: Kind, Traitor, Honorable, Vengeful or Mercenary. | `Personality` |
 | Party | A shaman, their army and their heroes. | a team |
-| Class | What a shaman chose to be, at a camp hut: a Warrior or a Hunter. It changes the way their army fights, and is kept after a death. | `ShamanClass`, `Build` |
+| Class | What a shaman chose to be, at a camp hut or with the Trainer: a Warrior or a Hunter. It changes the way their army fights, and is kept after a death. | `ShamanClass`, `Build` |
 | Warrior | The class that leads close fighters. The army takes less damage and stands between the shaman and the foes. | `ShamanClass.WARRIOR` |
 | Hunter | The class that leads shooters. The army attacks faster and shoots while it walks back. | `ShamanClass.HUNTER` |
 | Ally | A shaman at peace with you for a few minutes. In the same zone, all that a kill brings is divided between you, and each keeps a part of its total power only. | `Diplomacy`, `Allies` |
@@ -75,7 +75,7 @@ reads the code.
 | Guard | One of the village with a sword and a shield, who walks its roads or watches over the army's camp, and fights the wild that gets in, and your army if you attack. | `Guard`, `Watch` |
 | Gravel road | What leads from the camp hut to each door of a village and out of its gates. | `GravelRoads`, `Plot` |
 | Quest | What one of the village asks, for a reward. The journal keeps them all; one is followed on the screen and the maps. | `Quests` |
-| Stranger | A member of the cult who waits by a fire in the second zone, with an offer: one of the rivals. | `Stranger`, `Trail` |
+| Stranger | A member of the cult who waits by a fire in the second zone, with an offer: one of the rivals, or a visitor when none can be there. | `Stranger`, `Trail` |
 | Journal | The list of your quests, what each asks and what you found out. | `JournalPanel` |
 | Gate | The way from a zone to the next. A shaman with its key opens it for everyone, for good. | `WorldInfo.Gate` |
 | Side gate | A short cut between two zones, with a key of its own. | `sideGates` |

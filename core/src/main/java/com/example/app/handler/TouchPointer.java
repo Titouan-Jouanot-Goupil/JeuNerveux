@@ -93,6 +93,11 @@ public final class TouchPointer {
         }
         mouse.release(true);
         tap = false;
+        if (onMap && fingers.size() == 1) {     // the finger left after a zoom goes on pulling the map
+            int[] left = fingers.values().iterator().next();
+            aim(left[0], left[1]);
+            mouse.press(true);
+        }
     }
 
     /** The fingers are gone without a click: the game was left. */

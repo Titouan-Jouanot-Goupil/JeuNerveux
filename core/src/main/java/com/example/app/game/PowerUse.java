@@ -36,6 +36,12 @@ public final class PowerUse {
         return on == p;
     }
 
+    /** It stops at once: the class that knew it is gone. */
+    void stop() {
+        on = null;
+        left = 0;
+    }
+
     /** Seconds it still works; 0 when it does not. */
     public double left() {
         return left;

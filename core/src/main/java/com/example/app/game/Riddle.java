@@ -50,7 +50,7 @@ public final class Riddle {
     /** Minutes of play before a rival can be first, all of them while the quest is not accepted; 0: one can be from now on. */
     int minutesLeft() {
         double played = quests.stage(QUEST) == Quests.Stage.NEW ? 0 : (save.calendar - save.quests.since(QUEST)) / 60;
-        return (int) Math.max(0, Math.ceil(Double.parseDouble(Story.text("quest.riddle.minutes")) - played));
+        return (int) Math.max(0, Math.ceil(Story.number("quest.riddle.minutes") - played));
     }
 
     /** That only the first shaman has it, and what the others do about it; empty when there is nobody else. */
@@ -119,10 +119,12 @@ public final class Riddle {
         }
     }
 
-    /** A rival beat that one: an ally, wherever the player is, did it for both; another may take the quest. */
+    /** A rival beat that one: an ally who beats the right one, wherever the player is, did it for both; another may take the quest. */
     void beatenBy(BotShaman rival, AnimalType elite) {
         if (w.diplomacy.allied(rival.team, Unit.TEAM_PLAYER)) {
-            beaten(elite);
+            if (elite == culprit()) {
+                beaten(elite);      // another one says nothing: the player was not there
+            }
         } else if (goesOn() && elite == culprit() && minutesLeft() == 0) {
             quests.lose(QUEST, rival.name + " beat the " + elite.displayName + " first");
         }

@@ -1,5 +1,7 @@
 package com.example.app.game;
 
+import com.example.app.core.Rgb;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -83,7 +85,7 @@ final class Deeds {
         } else if (read(deed) != null) {
             read(deed).does.run();
         }
-        save.saveSoon();
+        mode.saveRunSoon();     // the quest and what it brought, never one without the other
     }
 
     // ------------------------------------------------------------------ REWARDS
@@ -91,7 +93,7 @@ final class Deeds {
     private void earn(int gold, int essence) {
         w.addGold(gold);
         w.addEssence(essence);
-        received(gold > 0 ? gold + " gold" : essence + " essence", gold > 0 ? Rank.GOLD : Rank.ESSENCE);
+        received(gold > 0 ? gold + " gold" : Math.round(essence * w.essenceMul) + " essence", gold > 0 ? Rank.GOLD : Rank.ESSENCE);
     }
 
     /** Told in the colour of what it is worth. */
@@ -123,12 +125,18 @@ final class Deeds {
     private void receive(Item it) {
         if (save.items[it.ordinal()] < it.max) {
             save.items[it.ordinal()]++;
+            received(it.displayName, Rank.of(it));
+        } else {
+            w.event("No room for more: " + it.displayName, Rgb.of(170, 175, 185));
         }
-        received(it.displayName, Rank.of(it));
     }
 
     /** A level more, or the first zone's piece for who has none. */
     private void gift(Equipment.Kind k) {
+        if (save.equipment.has(k) && save.equipment.nextLevelPrice(k) < 0) {
+            w.event("Already at its best: " + Equipment.name(k, save.equipment.zone(k)), Rgb.of(170, 175, 185));
+            return;
+        }
         if (save.equipment.has(k)) {
             save.equipment.upgrade(k);
         } else {

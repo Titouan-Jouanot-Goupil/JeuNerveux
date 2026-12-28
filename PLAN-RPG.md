@@ -321,13 +321,13 @@ in the versions below. **How** is [idea] everywhere, unless the user said it.
 
 | What | State |
 |---|---|
-| French: "checkpoint", not "borne"; the Mercenary "retourne sa veste" for a higher offer | to do |
-| Every damage shown; gold stars, truly drawn, for a zone's danger | to do |
-| The birds of the first level always on the maps; the others only once found | to do |
-| Brannoc's texts, Maren's words on the other shamans, the size of the answers one can choose (seen at Pip's) | to do |
-| An army far behind walks at its own speed x1.3, and runs no more | to do |
-| The stranger's prints: on one side of the road, less regular, rounder at the corners | to do |
-| "The map has disappeared" is not told when no rival came to the village (the true theft: step 4, below) | to do |
+| French: "checkpoint", not "borne"; the Mercenary "retourne sa veste" for a higher offer | done, 6.15.0 |
+| Every damage shown; gold stars, truly drawn, for a zone's danger | done, 6.15.0 |
+| The birds of the first level always on the maps; the others only once found | done, 6.15.0 |
+| Brannoc's texts, Maren's words on the other shamans, the size of the answers one can choose (seen at Pip's) | done, 6.15.0 |
+| An army far behind walks at its own speed x1.3, and runs no more | done, 6.15.0 |
+| The stranger's prints: on one side of the road, less regular, rounder at the corners | done, 6.15.0 |
+| The map is stolen only while you are out of the village, and the banner says so (the true theft: step 4, below) | done, 6.15.0 |
 
 **A version of its own for each of these, before step 2:**
 

@@ -58,7 +58,7 @@ final class PowersPage {
         String learn = teachers.isEmpty() ? "" : teachers.stream().map(t -> "the " + t.displayName).collect(Collectors.joining(" and "))
                 + (teachers.size() == 1 ? " teaches" : " teach") + " one more" + (teachers.size() == 1 ? "" : " each") + ", if you are in the fight. ";
         return (learn.isEmpty() ? "" : Character.toUpperCase(learn.charAt(0)) + learn.substring(1))
-                + "You take one along at a time, changed at a camp hut, and call it out with " + Keybinds.first(Action.POWER)
+                + "You take one along at a time, changed at a camp hut, and call it out with " + app.keyH.name(Action.POWER)
                 + ". It stays with you after a death. Another class has its own powers, from the same bosses.";
     }
 

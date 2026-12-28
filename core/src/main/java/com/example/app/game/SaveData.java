@@ -265,6 +265,11 @@ public final class SaveData {
         return writeFailed;
     }
 
+    /** A file beside the saves, the records or the achievements, was written or could not be: told as for a save. */
+    static void wrote(boolean isDone) {
+        writeFailed = !isDone;
+    }
+
     /** Delete a slot, its backup and its explored map (cannot be undone). A damaged save is put aside, not deleted. */
     public static void delete(int slot) {
         finishWriting();

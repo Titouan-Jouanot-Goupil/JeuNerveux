@@ -161,8 +161,12 @@ public class Unit {
         atkTimer = Math.random() * 0.5;
     }
 
-    /** That side took this much health from it. */
-    void hurtBy(int side, double health) {
+    /** World time when a shaman's side last struck it. */
+    private double foughtAt = Double.NEGATIVE_INFINITY;
+
+    /** That side took this much health from it, at that world time. */
+    void hurtBy(int side, double health, double now) {
+        foughtAt = now;
         if (takenBy == null) {
             takenBy = new double[Diplomacy.TEAMS];
         }
@@ -174,9 +178,9 @@ public class Unit {
         return takenBy == null ? 0 : takenBy[side];
     }
 
-    /** A shaman's side took some of its health. */
-    boolean isFought() {
-        return takenBy != null;
+    /** A shaman's side is fighting it: its last blow is some seconds old. */
+    boolean isFought(double now) {
+        return now - foughtAt < 15;
     }
 
     /** It hurt the player's side, at that world time: its whole pack is at it. */

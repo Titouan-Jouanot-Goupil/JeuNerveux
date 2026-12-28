@@ -19,6 +19,10 @@ import java.util.stream.IntStream;
  */
 public final class ControlsPanel {
 
+    /** All the keys on one page would be too low to be read. */
+    private static final int PAGES = 2;
+
+    private int page;
     private Action waitingAction;
     private int waitingSlot;
     private String message = "";
@@ -30,6 +34,7 @@ public final class ControlsPanel {
 
     public void open() {
         open = true;
+        page = 0;
         waitingAction = null;
         message = "";
     }
@@ -60,10 +65,11 @@ public final class ControlsPanel {
             return;
         }
 
-        // Every action: the leaderboard key too since the leaderboard opens at a camp hut (debug mode only from 4.20.1, #22)
-        Action[] actions = Action.values();
-        int rowH = Math.min(28, (app.screenHeight - 20 - 156) / actions.length), slotW = 120, labelW = 250;
-        int pw = labelW + Keybinds.SLOTS * (slotW + 8) + 40, ph = 76 + actions.length * rowH + 80;
+        Action[] all = Action.values();
+        int rows = (all.length + PAGES - 1) / PAGES;
+        List<Action> actions = Arrays.asList(all).subList(page * rows, Math.min(all.length, (page + 1) * rows));
+        int rowH = Math.min(28, (app.screenHeight - 20 - 156) / rows), slotW = 120, labelW = 250;
+        int pw = labelW + Keybinds.SLOTS * (slotW + 8) + 40, ph = 76 + rows * rowH + 80;
         int px = (app.screenWidth - pw) / 2, py = Math.max(10, (app.screenHeight - ph) / 2);
         Ui.panel(g, px, py, pw, ph, Ui.PANEL_SEE);
         Ui.textCentered(g, "Controls", app.screenWidth / 2, py + 38, TextStyle.H1, Ui.GOLD);
@@ -79,7 +85,8 @@ public final class ControlsPanel {
             }
             y += rowH;
         }
-        boolean red = message.isEmpty() && Arrays.stream(actions).anyMatch(ControlsPanel::shares);
+        y = py + 74 + rows * rowH;
+        boolean red = message.isEmpty() && Arrays.stream(all).anyMatch(ControlsPanel::shares);
         String said = red ? "Red: several controls have this key" : message;
         Ui.textCentered(g, Ui.fit(g, said, TextStyle.SMALL_BOLD, pw - 48), app.screenWidth / 2, y + 18, TextStyle.SMALL_BOLD, Ui.GOLD);
         int by = py + ph - 52;
@@ -89,6 +96,10 @@ public final class ControlsPanel {
             waitingAction = null;
             app.keyH.capturing = false;
             message = "Default keys restored";
+        }
+        if (Ui.button(g, app.keyH, px + pw / 2 - 95, by, 190, 38, "More keys (" + (page + 1) + "/" + PAGES + ")", waitingAction == null)) {
+            page = (page + 1) % PAGES;
+            message = "";
         }
         if (Ui.button(g, app.keyH, px + pw - 224, by, 200, 38, "Done", true)) {
             close(app);

@@ -150,7 +150,7 @@ tasks.register('gameExe', Zip) {
     group = 'build'
     dependsOn packGame
     from exeFolder
-    archiveFileName = "TheDarkCultsHope-${rootProject.version}-${windows ? 'windows' : System.getProperty('os.name').toLowerCase().split(' ')[0]}.zip"
+    archiveFileName = "TheDarkCultsHope-${rootProject.version}-${windows ? 'windows' : System.getProperty('os.name').toLowerCase().split(' ')[0]}${firstLanguage == 'english' ? '' : "-$firstLanguage"}.zip"
     destinationDirectory = rootProject.layout.projectDirectory
     preserveFileTimestamps = true       // else a player reads 1980 beside each file
     useFileSystemPermissions()       // the program stays one that can be started, on Linux

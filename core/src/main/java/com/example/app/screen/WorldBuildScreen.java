@@ -31,7 +31,7 @@ public class WorldBuildScreen implements Screen {
                     fraction = f;
                 }, new ArrayList<>());
                 done = true;
-            } catch (Exception e) {
+            } catch (Exception | Error e) {     // too little memory is an error: without it the screen would wait for ever
                 e.printStackTrace();
                 error = e.getMessage() == null ? e.toString() : e.getMessage();
             }

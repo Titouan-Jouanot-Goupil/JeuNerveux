@@ -95,7 +95,7 @@ public final class Guards {
     public void eliteOnPaper(AnimalType elite, BotShaman rival) {
         adv.quests().riddle.beatenBy(rival, elite);
         int[] spot = adv.spotOfElite(elite.zone, elite);
-        if (spot != null && withPlayer(rival.team)) {
+        if (spot != null && withPlayer(rival.team) && spawner.spotEliteRespawnLeft(spot[0]) <= 0) {
             spawner.onSpotEliteKilled(spot[0]);
         }
     }

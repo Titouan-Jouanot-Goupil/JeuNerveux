@@ -87,7 +87,11 @@ public class PlayScreen implements Screen {
             DebugPanel.update(app, world);
         }
         if (!pause.settingsOpen()) {
+            boolean wasOpen = menuOpen();
             menuKeys();
+            if (wasOpen && !menuOpen()) {
+                app.keyH.clearPressed();        // the key that closed it was for the menu: "1" ends a talk, it calls no Rally
+            }
             mapKey();
             worldMapControls();
         }
@@ -324,6 +328,8 @@ public class PlayScreen implements Screen {
         waitForPlayer();
         if (world.mode.canSaveRun()) {
             world.mode.saveRun();
+        } else {
+            world.mode.setAside();
         }
     }
 

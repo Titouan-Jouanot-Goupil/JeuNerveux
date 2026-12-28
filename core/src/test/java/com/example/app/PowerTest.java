@@ -435,4 +435,12 @@ final class PowerTest {
             isTrue(p + " is explained", Story.has(id + ".does") && p.does().endsWith("."));
         }
     }
+
+    @Check("a power that works stops with the class that knew it")
+    void otherClass() {
+        callOut(Power.TAUNT);
+        isTrue("on", w.bonus.power.isOn(Power.TAUNT));
+        w.become(ShamanClass.HUNTER);
+        isTrue("off", !w.bonus.power.isOn(Power.TAUNT) && w.bonus.power.recharge() > 0);
+    }
 }

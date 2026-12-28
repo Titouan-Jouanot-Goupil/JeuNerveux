@@ -93,7 +93,8 @@ final class Watch {
         Unit foe = g.foe;
         double blow = g.body.blow();
         g.body.atkTimer = g.body.atkInterval;
-        w.damage(foe, foe.isFought() ? Math.max(0, Math.min(blow, foe.toughness() - 1)) : blow, g.body);
+        // The last blow is left to the shaman who fights it, not to one who has long gone: it would never fall
+        w.damage(foe, foe.isFought(w.time) ? Math.max(0, Math.min(blow, foe.toughness() - 1)) : blow, g.body);
         w.effects.ring(foe.x, foe.y - foe.px * 0.3, 2, foe.px * 0.4, Palette.WHITE, 0.2);
     }
 }

@@ -1394,7 +1394,7 @@ public class BotShaman {
         w.joinWhereItFell(m, victim, unit);
         if (army.minions.size() >= armyCap()) {
             Unit weakest = army.weakest();
-            if (weakest == null || !victim.type.isElite() && Army.power(weakest) >= Army.power(m)) {
+            if (weakest == null || !army.alwaysTakes(victim.type) && Army.power(weakest) >= Army.power(m)) {
                 return;
             }
             removeUnit(weakest);
@@ -2137,18 +2137,21 @@ public class BotShaman {
         return true;
     }
 
+    /** Seconds an elite that is back stands there before a rival on paper may take it: a player who waits for it sees it. */
+    public static final double SEEN_FIRST = 10;
+
     /**
      * An elite it fought is gone from its spot until it comes back, for every rival: each with an elite of its own, three of them
      * beat it three times over and grew that much too fast.
      */
     private void goneOnPaper(AnimalType elite) {
-        guardLater(elite, DebugFlags.bossRespawn);
+        guardLater(elite, DebugFlags.bossRespawn + SEEN_FIRST);
         if (dead) {
             return;
         }
         adv.guards().eliteOnPaper(elite, this);
         for (BotShaman other : w.bots) {
-            other.guardLater(elite, DebugFlags.bossRespawn);
+            other.guardLater(elite, DebugFlags.bossRespawn + SEEN_FIRST);
         }
     }
 

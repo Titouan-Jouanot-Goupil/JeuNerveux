@@ -67,10 +67,10 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.14.1.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.15.0.jar
 ```
 
-Or as a program for Windows that needs no Java: `build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, and `TheDarkCultsHope-<version>-windows.zip` at the root (about 80 MB), to unpack before playing:
+Or as a program for Windows that needs no Java: `build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, and `TheDarkCultsHope-<version>-windows.zip` at the root (about 29 MB; `-windows-french.zip` when built with `-Pfirst=french`), to unpack before playing:
 
 ```powershell
 .\gradlew.bat gameExe
@@ -84,7 +84,7 @@ Or as an installer, one file to give to players, `TheDarkCultsHope-<version>-set
 
 ### Android phone
 
-Builds `TheDarkCultsHope-6.14.1.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
+Builds `TheDarkCultsHope-6.15.0.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
 [README-LARGE.md](README-LARGE.md), "Android".
 
 ```powershell
@@ -134,7 +134,7 @@ Keys can be changed in **Controls** (title screen or pause menu).
 | 1, 2, 3 | Rally, War Cry, Spirit Bolt |
 | 4, 5, 6 | Healing Draught, Taming Bell, Calming Incense |
 | E or F, T | Trade with merchants, talk to a rival or to the village |
-| H, C, U, L | Heroes, class, camp upgrades, rivals' leaderboard (at a camp hut) |
+| H, C, U, L | Heroes, class, camp upgrades (at a camp hut), rivals' leaderboard (anywhere) |
 | B, J, M | Bestiary, journal of your quests, map (mouse wheel to zoom) |
 | V | Follow the next of your quests |
 | R, G, K | Your army attacks or ignores: the rivals, the wild, the village |

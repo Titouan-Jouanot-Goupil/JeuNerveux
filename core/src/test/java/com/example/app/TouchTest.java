@@ -13,6 +13,7 @@ import com.example.app.game.World;
 import com.example.app.handler.Keybinds;
 import com.example.app.handler.Lens;
 import com.example.app.handler.TouchPad;
+import com.example.app.handler.TouchPointer;
 import com.example.app.screen.TouchControls;
 
 import java.util.ArrayList;
@@ -410,5 +411,21 @@ final class TouchTest {
         pad.down(2, -100, 400);
         pad.move(2, 600, 400);
         same("the stick's lean", TouchPad.REACH, pad.stick()[2]);
+    }
+
+    @Check("one finger left on the world map after a zoom with two goes on pulling the map, without being lifted")
+    void fingerLeft() {
+        TouchPointer pointer = new TouchPointer(app.mouseH, lens);
+        pointer.down(1, 300, 300, true);
+        pointer.down(2, 400, 300, true);
+        pointer.move(2, 460, 300);
+        pointer.up(1);
+        app.mouseH.beginFrame(true);
+        isTrue("held", app.mouseH.leftClickPressed);
+        same("where the finger is", 460, app.mouseH.getScreenX());
+        pointer.up(2);
+        app.mouseH.beginFrame(true);
+        app.mouseH.beginFrame(true);
+        isTrue("let go", !app.mouseH.leftClickPressed);
     }
 }

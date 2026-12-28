@@ -59,7 +59,9 @@ public final class Records {
         props.setProperty("lastSlot", String.valueOf(lastSlot));
         try {
             SafeFile.write(SaveData.dir().resolve(FILE), true, out -> props.store(out, GameVersion.NAME + " records"));
+            SaveData.wrote(true);
         } catch (Exception e) {
+            SaveData.wrote(false);
             System.err.println("Could not write the records: " + e);
         }
     }

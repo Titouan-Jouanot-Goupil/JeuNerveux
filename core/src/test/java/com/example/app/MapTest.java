@@ -2,11 +2,13 @@ package com.example.app;
 
 import com.example.app.Checks.Check;
 import com.example.app.core.Gfx;
+import com.example.app.core.Rgb;
 import com.example.app.core.UiFile;
 import com.example.app.game.Achievements;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.Exploration;
 import com.example.app.game.FogMap;
+import com.example.app.game.Merchants;
 import com.example.app.game.Minimap;
 import com.example.app.game.ModeHud;
 import com.example.app.game.Person;
@@ -294,5 +296,37 @@ final class MapTest {
         int far = (int) (phoenix.x() / w.ts), low = (int) (phoenix.y() / w.ts);
         isTrue("it moved on the map", Math.hypot(far - col, low - row) > 100);
         isTrue("flying where it is", allCreatures().contains("Ashborn Phoenix, flying @" + (far + 9) + "," + (low + 4)));
+    }
+
+    @Check("the merchant birds of the first zones are on the world map wherever they are, the other flocks only once found")
+    void birdsOfTheFirstZones() {
+        SaveData.get().roostSeen = 0;
+        List<String> calls = worldMap().calls;
+        same("the first flock", 1L, marks(calls, Merchants.COLORS[0]));
+        for (int f = 1; f < Merchants.FLOCKS; f++) {
+            same("flock " + f, 0L, marks(calls, Merchants.COLORS[f]));
+        }
+    }
+
+    private static long marks(List<String> calls, Rgb c) {
+        long n = 0;
+        for (int i = 1; i < calls.size(); i++) {
+            n += calls.get(i).startsWith("fillOval") && calls.get(i - 1).equals("setColor " + c) ? 1 : 0;
+        }
+        return n;
+    }
+
+    @Check("a zone entered tells how dangerous it is in gold stars, one more each zone")
+    void stars() {
+        AdventureMode adv = (AdventureMode) w.mode;
+        for (int zone : new int[]{1, 4}) {
+            int[] at = adv.entrance(zone);
+            w.player.setPosition((at[0] + 0.5) * w.ts, (at[1] + 0.5) * w.ts);
+            app.steps(5);
+            Drawn drawn = new Drawn();
+            ModeHud.drawHud(adv, drawn.gfx);
+            same("stars of zone " + (zone + 1), zone + 1L, drawn.calls.stream().filter(c -> c.startsWith("fillPolygon")).count() / 2);
+            isTrue("no star written", drawn.calls.stream().noneMatch(c -> c.startsWith("drawString") && c.contains("*")));
+        }
     }
 }

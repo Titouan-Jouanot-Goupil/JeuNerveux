@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.14.1, 2026-12-27)
+# Handoff: where The Dark Cult's Hope stands (after 6.15.0, 2026-12-28)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -88,6 +88,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
   - 6.14.0: at Brannoc's, the answer that brings more (the Hive Mother left to him) is lit in gold; who kept her can still give her later, against the 50 essence.
 - **6.11.1 to 6.14.0 pushed on 2026-12-27**, on the user's word ("Yes"): `rpg` and `phone`.
 - 6.14.1: Brannoc gives 50 essence for bringing the Hive Mother, whether she is left to him or kept; given later, only the level of the staff, and nothing to pay (the user's rule). **Pushed on 2026-12-27**, on the user's word ("Push").
+- **6.15.0**, not pushed: the small points of the user's list of 2026-12-28 and the bugs of the audit. The first mini boss or boss of its species always joins a full army; armies far behind walk at 1.3 times their speed; every blow is told in numbers. The ten larger versions of that list wait in PLAN-RPG.md, before step 2.
   - The pace of 6.10.0, measured both ways and not tuned again: the dragon after 17.7 to 21.9 hours in a team, 22.1 to 22.6 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
   - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
@@ -168,7 +169,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **5.4.32** makes zone 6's rock solid, closes a gap beside the side gate between zones 2 and 6, and tunes zones 8 to 10 again.
 - **5.4.31** keeps the audit's gains: `gradlew check` refuses code worse than `tools/quality-limits.properties`, and so does each commit
   (`tools/hooks`, turned on for this PC). The audit of 5.13.0 (2026-12-23: 15.1 on average) had its bugs
-  fixed in 5.14.0 to 5.15.2, but for what waits below; that of 5.31.0 in 5.31.1 to 5.31.3. That of 6.14.1 (2026-12-27: 14.7 as found) changed nothing in the code: its bugs wait for the user's word.
+  fixed in 5.14.0 to 5.15.2, but for what waits below; that of 5.31.0 in 5.31.1 to 5.31.3. That of 6.14.1 (2026-12-27: 14.7 as found) in 6.15.0, but for what waits below.
 - **The port:** the game runs on libGDX alone (Windows, Linux, macOS); its built jar has no Swing. Android (step 3) came with 6.6.0.
 - **5.4.20 to 5.4.30** answer the audit of 2026-12-22 (`AUDIT.md`: ten notes and what to do): files that survive a crash,
   rivals that start again with each cycle, one menu at a time, rule tests and a check on GitHub, dead code out, the giant methods cut into
@@ -198,7 +199,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 | The dragon beaten far away | An allied rival who beats the Ember Dragon in your zone while you are far wins your cycle too, as #60 shares every kill. Keep it? |
 | #46 | "H while walking" does nothing for them; not reproduced: which keys do they hold? |
 | The phone app | On their own phone: is it fast enough (Menu, Graphics, "Slow phone" otherwise), does it sound right, are the letters and buttons large enough, are the buttons in the right places? |
-| Audit | Done on 6.14.1 (`AUDIT.md`, in the main folder, not in git): nothing serious, nine medium bugs, about 25 small ones. Which ones to fix? Should a mini boss always join a full army, as the texts promise, or only when it is stronger than the weakest there, as today? |
+| Audit | Done on 6.14.1 (`AUDIT.md`, in the main folder, not in git): nothing serious; its nine medium bugs and most of the small ones are fixed in 6.15.0. Left: the left column that can reach the order buttons (version 8 of their list), "too strong to care" (goes away with version 2), a kill of an ally lost during a Trainer's fight, saves of 6.4.0 to 6.9.3 whose Elder pays twice, a failed write as the window closes |
 
 The user closes the issues themselves. `BalanceSim tune` still leaves zones 1-2 alone (`Tuning.SANDBOX_ZONES`) although they may now
 be tuned: change it before the next tune they ask for.

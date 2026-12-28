@@ -5,9 +5,12 @@ import com.example.app.tile.TileDress;
 import com.example.app.tile.TileDress.Layer;
 import com.example.app.tile.TileDress.Look;
 import com.example.app.tile.TileFile;
+import com.example.app.tile.Tiles;
 
 import java.io.IOException;
 import java.io.StringReader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 
@@ -86,5 +89,22 @@ final class TileTest {
         same("frame at the start", 0, water.frame(0));
         same("half a second later, at 3 a second", 1, water.frame(0.5));
         same("round again after 4 frames", 0, water.frame(4 / 3.0 + 0.01));
+    }
+
+    @Check("the first number the tile painter gives a new tile is the one after the game's own")
+    void firstNumber() throws Exception {
+        int last = 0;
+        for (var f : Tiles.class.getFields()) {
+            last = Math.max(last, f.getInt(null));
+        }
+        Properties painter = new Properties();
+        Path found = Path.of("").toAbsolutePath();
+        while (!Files.exists(found.resolve("editors/configs/tile-painter.properties"))) {
+            found = found.getParent();
+        }
+        try (var in = Files.newBufferedReader(found.resolve("editors/configs/tile-painter.properties"))) {
+            painter.load(in);
+        }
+        same("new.first", String.valueOf(last + 1), painter.getProperty("new.first"));
     }
 }

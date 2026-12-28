@@ -158,6 +158,40 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M277 | v6.13.0 | A light installer for Windows, in French if wanted | Done |
 | M278 | v6.14.0 | Brannoc's better offer is lit, and waits | Done |
 | M279 | v6.14.1 | Brannoc gives 50 essence either way | Done |
+| M280 | v6.15.0 | Their list of 2026-12-28, the small points, and the bugs of the audit | Done |
+
+## M280 — v6.15.0: the small points of their list, and the bugs of the audit
+
+Asked by the user, 2026-12-28: "Add all the following in the plan if not trivial to do now. You can fix the issues."
+
+From their list:
+
+- French: "checkpoint" stays "checkpoint"; the Mercenary "retourne sa veste" for a higher offer.
+- Every blow in sight says what it took: in red on the player's side, in white by it, in grey among the others.
+- A zone's danger in gold stars, drawn, no longer "***".
+- The merchant birds of the first zones are always on both maps, the other flocks once found.
+- An army more than 8 tiles behind walks back at 1.3 times its own speed; it ran at up to twice its speed and more. Rivals' armies too.
+- The stranger's prints stay on one side of the road until they leave it, swing and turn, no two steps the same. "When the world begins anew, we will remember you" says more plainly what the cult believes.
+- Old Maren's map is stolen only while the shaman is out of the village, and the banner says so. The true theft is in step 4.
+- Old Maren no longer says that nobody helps the other shamans; Brannoc counts the fights that are left to win; the answers of a talk are in one size.
+
+From the audit of 6.14.1:
+
+- A full army takes the first mini boss or boss of its species in the place of its weakest creature, and the player is told who left. For another of the same, only when it is stronger. The same rule for rivals.
+- Guards bring down a creature that nobody has struck for 15 s: struck once by a shaman, it could stay for ever and wear the resting army down.
+- A level gained makes a Hunter's trained shooters stronger at once.
+- The key that closes a menu does nothing else: "1" at the end of a talk called Rally.
+- The controls are on two pages: their boxes were 7 pixels high.
+- Endless put away writes the record so far. A game cut short after a talk keeps the quest and its reward together.
+- On Abomination the ambush of the second zone waits when every rival has just fallen.
+- The essence told counts Fortune; nothing is told as received when there is no room for it, or the piece is at its best.
+- An ally's win over another beast says nothing about the riddle. An elite beaten again on paper comes back no later. A power stops with its class. A finger left after a zoom pulls the map. Records and achievements that cannot be written are told.
+- The tile painter's first new number is 42 (41 is the gravel's); a zip whose first language is French says so in its name.
+- Wrong statements corrected in MECHANICS, README, README-LARGE and the guide.
+
+Checked: a new test for each rule above that a test can see (18), run on 6.14.1 too, where they fail, and here, where they pass. The tile painter's test reads the corrected file, so it passes on both. The whole suite. Pictures in a hidden window: the prints, a fight, the stars, the controls.
+
+Not tested: the zip in French, on the phone, with a save of the user's; how the slower armies and the mini bosses change the length of a game is being measured.
 
 ## M279 — v6.14.1: Brannoc gives 50 essence either way
 

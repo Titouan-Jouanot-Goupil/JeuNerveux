@@ -58,7 +58,7 @@ public final class Stranger {
 
     /** One of the rivals, for good: the one farthest away, not an ally; on Abomination, the one whose level is nearest to the player's. */
     private void settle() {
-        if (rival() != null || save.remembered.contains(VISITOR)) {
+        if (rival() != null || save.remembered.contains(VISITOR) && !merciless()) {
             return;
         }
         BotShaman best = null;
@@ -68,6 +68,10 @@ public final class Stranger {
                 best = b;
             }
         }
+        if (best == null && merciless()) {
+            return;     // every one of them has just fallen: they will be back
+        }
+        save.remembered.remove(VISITOR);
         quests.remember(best == null ? VISITOR : WHO + best.index);
         System.out.println("[QUEST] the stranger is " + name());
     }
@@ -157,10 +161,13 @@ public final class Stranger {
         }
     }
 
-    /** Some minutes after it was helped, the cult has the map: each rival who is no ally is a level ahead, and the village knows who told. */
+    /**
+     * Some minutes after it was helped, once the shaman is out of the village, the cult has the map: each rival who is no ally is a level ahead,
+     * and the village knows who told.
+     */
     private void payLater() {
-        double minutes = Double.parseDouble(Story.text("quest.offer.minutes"));
-        if (!save.remembered.contains(HELPED) || save.calendar - save.quests.since(OFFER) < minutes * 60 || !quests.remember(PAID)) {
+        boolean isWatched = w.player == null || mode.inVillage(w.player.x, w.player.y);
+        if (!save.remembered.contains(HELPED) || isWatched || save.calendar - save.quests.since(OFFER) < Story.number("quest.offer.minutes") * 60 || !quests.remember(PAID)) {
             return;
         }
         List<BotShaman> ahead = new ArrayList<>(w.bots);
