@@ -439,6 +439,7 @@ What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
 
 - "One story line : once the world was not separated into zones, but when the dragon came he made up these gates that separate zones and the cities were separated this way. Some cities fell because they relied on some resources the others cities brought them. Only remain villages there. The rivals have the same goel after all : free every city and villages. But they also want to modify the heart of the world and this is bad."
 - Why there is always another boss after one is beaten: "The dragon keep them alive because they are its guards."
+- After the dragon's fall: "No, never again, but the mini bosses that waits into their lairs and not near gates are abandoned by the dragon because useless to it. So they appear again by walking to their lairs. When the dragon is fallen they are not affected"
 - Who falls: "They were badly hurt, never dead [...]; you could see who carries and heals them or they crawl on the ground until they reach their home and bed (remind that we will be able to enter houses)"
 
 ## Current state

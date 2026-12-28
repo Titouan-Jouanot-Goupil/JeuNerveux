@@ -30,7 +30,9 @@ The game is called **The Dark Cult's Hope** [user, 2026-12-25, who checked that 
 1. **Once the world was one**, without zones. Its cities lived from what each brought to the others.
 2. **The dragon came and made the gates.** They cut the world into zones, and the cities from one another.
 3. **The cities that lived from the others fell**; only villages remain there. That is why zones 1, 4, 6 and 9 have a city and the six others a little village (step 3).
-4. **The bosses and mini bosses are the dragon's guards**: it keeps them alive, so one that is beaten is back at its gate.
+4. **The bosses, and the mini bosses at the side gates, are the dragon's guards**: it keeps them alive, so one that is beaten is back at its gate. **Once the dragon has fallen, none of them ever comes back** [user, 2026-12-28: "No, never again"].
+   - **The mini bosses of the lairs, away from the gates, are useless to the dragon, which abandoned them.** One that is beaten walks back to its lair, and the dragon's fall changes nothing for them [user, 2026-12-28].
+   - Since step 3 gives bosses a lair too, what counts is the gate: who keeps one is a guard, wherever it sleeps (understood).
 5. **The rivals want what you want**: to free every city and every village. But they also want to change **the heart of the world**, and that is what makes it bad. The destruction of the table above is what comes of it (understood).
 
 What follows from it, to build in its step:
@@ -85,7 +87,8 @@ To be emptied before the game is finished. A cause from the story is as good as 
 | Old Maren's map | A timer and a message | A rival comes, hurts her and takes it in her house; you can stop them [user] | Step 4 |
 | The rivals a level ahead after it | A level given to each who is no ally | Only who holds the map, and whom they show it to, gains by it: they know the way to the gates [idea] | Step 4 |
 | The village knows that you helped the cult | It knows when the timer ends, though nobody saw you | Somebody saw you by the fire, or a cult member brought down says who told [idea] | Step 4 |
-| Bosses and mini bosses | Back 5 minutes later, out of nothing | The dragon keeps them alive, because they are its guards [user, 2026-12-28]; they come out of the ground, the sky, the forest [user] | The list's version 7 |
+| Bosses, and mini bosses at a gate | Back 5 minutes later, out of nothing, also after the dragon's fall | The dragon keeps them alive, because they are its guards; never again once it has fallen [user, 2026-12-28]. They come out of the ground, the sky, the forest [user] | The list's version 7 |
+| Mini bosses of the lairs | Back 5 minutes later, out of nothing | Abandoned by the dragon: they walk back to their lair, seen on the way, also after its fall [user, 2026-12-28] | The list's version 7 |
 | Elites | Back 5 minutes later, out of nothing | They guard nothing: another strong one of the species takes the empty enclosure, and is seen coming [idea] | The list's version 7 |
 | Packs in the open land | They are there when you come near | They come out of dens, woods and water, or walk in from farther [idea] | The list's version 7 |
 | A creature beaten joins you | It fell, then stands beside you | What a shaman does: he heals its spirit; shown at the place where it fell, told by the Elder [idea] | The list's version 7 |
@@ -900,7 +903,8 @@ The user answered every question open on 2026-12-25; the answers are in the step
 
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
-| 5 | The dragon keeps its guards alive and made the gates: what becomes of both once it has fallen? Today the bosses come back all the same, and the game goes on until the player ends the cycle | The gates fall and the cities find one another again; no guard comes back, those already in an army stay |
+| before the list's version 7 | The dragon falls once a cycle, and no guard comes back after it: a hero needs 3 defeats, so the dragon could be neither a hero nor the pet, which the user allowed ("Dragon and phenix is autorized"), and a boss beaten once or twice before could not become one any more | One defeat of the dragon is enough for its hero; the game says before its fight that the guards will not come back |
+| 5 | The dragon made the gates: what becomes of them once it has fallen? | They fall too, and the cities find one another again; the guards already in an army stay |
 | 7 | The dragon came and cut the world: is the pure dragon the same one, or another whose power it had taken? | Another, who was there first: giving the power back then makes the world one again |
 | 2 | How much half a class gives | Half of each bonus, measured |
 | before 2 | Levels no longer give strength, but a Hunter's training does, by level | The training goes to the Hunter's gear: its staff says how strong a shooter gets, up to today's share |
