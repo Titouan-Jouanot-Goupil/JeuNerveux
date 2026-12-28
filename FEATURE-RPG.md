@@ -386,6 +386,51 @@ Asked about every open point, in eleven groups. In the user's words where they w
 | Several players | Two on one computer first; betrayal always possible; the great power is for the first who takes it; a traitor can join the cult |
 | Heroes of the late bosses | Leave the 60 kills |
 
+### The user's list, 2026-12-28, in their words
+
+What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
+
+- **Language:** "Checkpoint can stay checkpoint in french (its better than "borne")"
+- **Guide:** "The guide should be empty at the start and fill progressively when you discover new things (not to spoil the game)"
+- **The creatures:**
+  - "Health can go way higher than now : between 1 and 2 million maximum is fine (for the army version). That way you can allow more health and less defense (and tune the other stats), same for strength (maximum 9999 damages, for the army version), strength higher than penetration is better (some creatures can reverse these rules but the majority no)"
+  - "When they drop potion on the ground we can take them to regenerate our shaman, this also increase a counter of potions, when we reach 10 we have a full potion that can regenerate our army and us (like the ones sold but the birds)"
+  - "Attacked creatures strikes back, even if they are waaaay stronger than what is attacking them. Hostile creatures always attack even if you are waaay weaker."
+- **Heroes:** "Increasing the levels of heroes should improve their health, strength, defense or penetration, maximum 2 of the 4. It depends on their speciality : defense, attack... (im thinking about golems that have way more defense than health). Upgrade what fits the best species."
+- **Army:** "They should not run when too far from you : they move at their speed x 1.3 when far"
+- **Shamans:** "Now that they can have more than 3 kind of potions they have to choose 3 among all they have (thus they have a crate containing all their loot at villages and cities)."
+- **Players:** "Add auto-trip that allows players to send their shamans to a destination : they can travel to cities or villages; they can start from anywhere; the shaman is in auto mode to travel so it walks automatically to the wanted city / village; the shaman try to avoid combat (ignore the wild); the time goes x2; the shaman follows the road; the shaman try (but can go if no other options) to avoid a zone it isn't meant to be (not enough level yet); if you bump into the phenix the auto-trip is disabled so that you can see the phenix"
+- **Gear:**
+  - "Only the gear should improve strength, defense and penetration, levels only improve health"
+  - "There will be gear for every classes and for every zones so there will be 40 different designs, not only the planned 10 today"
+- **Rivals / The cult of the shadow:**
+  - "They are from the same cult but they can have divergent opinions that's why they can fight sometimes (this is only justifications)"
+  - "I got the notification : the map of the elder has disappeared (but not any rivals was at the village of zone 1) -> for them to get the map they have to hurt the elder (kill it but a npc never die like shamans, they get badly hurt and come back) and then get the map from her house"
+- **The mercenary:** "In french : "Une offre plus haute lui fais retourner sa veste""
+- **NPCs:** "When we see the ash phenix for the first time a new quest is unlocked by the elder : learning more about this legendary creature"
+- **Seller:**
+  - "There is a seller : he sells potions (the actually existing) and a new one : a potion that allow to spawn a lot of elites (when you are near an altar the eiltes respawns like bosses)."
+  - "He also sells a potion that allows to earn 2 heroe kill er kill"
+  - "Speed potion"
+- **Birds:** "We always now where are the level one birds, not the other ones"
+- **Brannoc:** "Check the text he says"
+- **The elder:** "Check the explanations about the other shamans that are not helped by anything"
+- **Pip:** "The font size of our choices"
+- **The stranger:**
+  - "The feet path for the stranger quest is weird (go on a side of the road and go on the other side sometimes) and not enough curvy / random : add noises to the placement of feet and make it more curvy around corners, this apply to a lot of things (not everything), perfectly straight lines are not really beautiful often."
+  - "What the stranger means by "Quand tu recommenceras tu ne me verra plus près du feu ... ?" (the english version says the same in english)"
+- **UI:**
+  - "I want every damages to be displayed"
+  - "there will be no leaderboard displayed for players (only debug) later"
+  - "The mouse should not be a mouse but something that fits more the game"
+  - "MMake the full screen different : i don't want black vertical bars anymore : full screen may have a bigger view if necessary : don't stretch the view"
+  - "For the danger indication i want true gold stars, not the current "*""
+  - "Does the current ui fit the game ? Is the design going along with the design of the creatures, shamans, ground ? Propose upgrades"
+- **Animation:**
+  - "Bosses, mini bosses and elites don't appear from nowhere, there must be an animation when they spawn : digging from the ground, descending the sky, coming from the forest, ..."
+  - "The designs of species are made weirdly : we see their design slide over their skin, like if we were focusing our camera on a zone of a bigger design that never change in the animation (ask if you don't understand), make a tool to detect that : different colored dots of the designs should be at the same distance from the border of the design (the border of the skin, not the border of the 32x32 picture) for every frames of the animation"
+- **Phone:** "For the ui i want every button to be at the right (because at the left we have the joystick and our inch is taken by that, our right inch is free)"
+
 ## Current state
 
 6.0.0 to 6.5.0 are built: the first powers in 6.1.0, the village in 6.2.0, the journal and five quests in 6.3.0, the stranger in 6.4.0, the user's first remarks in 6.5.0 (clearer talks, fence and guards, people who can be brought down). 6.8.0 (2026-12-26) keeps the army out of the village: it rests at a guarded camp along the fence, and the strongest creature of heroes and army walks in with its shaman. Step 1 is whole: next, the user plays and judges (four questions in PLAN-RPG.md, "How to judge it"). The questions left are at the end of PLAN-RPG.md.

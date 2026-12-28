@@ -3,7 +3,7 @@
 Written on 2026-12-25 from [FEATURE-RPG.md](FEATURE-RPG.md) (the design and every word behind it), the 62 GitHub issues and the code of 5.31.3.
 This file says in which order, FEATURE-RPG.md says what and why. Read again whole on 2026-12-27 against the game (6.14.1), the user's decisions and itself.
 
-**Built: step 1**, the base (6.0.0 to 6.4.0), then all that the user asked for while playing it, up to 6.14.1 (the table of step 1). It waits for one word of theirs: go on with step 2, change, or stop ("How to judge it").
+**Built: step 1**, the base (6.0.0 to 6.4.0), then all that the user asked for while playing it, up to 6.14.1 (the table of step 1). Next, on their list of 2026-12-28: the audit's bugs with the small points (6.15.x), then ten versions before step 2 ("The user's list of 2026-12-28").
 
 Marks as there: **[user]** = asked or decided by the user, **[idea]** = the AI's proposal, to accept or change.
 
@@ -46,6 +46,7 @@ Each step ends with a game that can be played and kept if the work stops there. 
 - **Written for "a shaman", never for "the player"**: rivals can then use builds, and several players become possible (step 8).
 - **What makes this game enjoyable** [user, 2026-12-25], and what each version gets a note for: it is "challenging but not too hard", and "different classes gives really different
   gameplay but same odd of winning as long as we play well our class".
+- **Perfectly straight lines are seldom beautiful** [user, 2026-12-28]: what grows, walks or is built by hand gets a little noise and round corners. Not everything: menus stay straight.
 - **Texts, quests and powers live in files** that can be changed without touching the code, as the creatures do today.
 - Every new rule has its test, every step its milestone, and the pace is measured with whole games before the user is asked to play.
 - **What the user asked for on the way holds for all that comes:**
@@ -311,6 +312,50 @@ they can be missed, a light installer for Windows, and the Hive Mother given to 
 
 Kept for the steps they belong to: as many species for each class (step 2), houses one enters, any number of quests, lairs for bosses (step 3), the dark arc (step 5).
 
+### The user's list of 2026-12-28
+
+Their words are in FEATURE-RPG.md, "The user's list, 2026-12-28". The rows marked "now" are small: they come with the audit's bugs (6.15.x). The others go where they belong,
+in the versions below. **How** is [idea] everywhere, unless the user said it.
+
+**Small ones, now (6.15.x):**
+
+| What | State |
+|---|---|
+| French: "checkpoint", not "borne"; the Mercenary "retourne sa veste" for a higher offer | to do |
+| Every damage shown; gold stars, truly drawn, for a zone's danger | to do |
+| The birds of the first level always on the maps; the others only once found | to do |
+| Brannoc's texts, Maren's words on the other shamans, the size of the answers one can choose (seen at Pip's) | to do |
+| An army far behind walks at its own speed x1.3, and runs no more | to do |
+| The stranger's prints: on one side of the road, less regular, rounder at the corners | to do |
+| "The map has disappeared" is not told when no rival came to the village (the true theft: step 4, below) | to do |
+
+**A version of its own for each of these, before step 2:**
+
+| Order | What the user wants | How | To watch |
+|---|---|---|---|
+| 1. **The numbers of the creatures** | Health up to 1 or 2 million at most and strength up to 9,999 at most, both for a creature of the army; more health and less defense; strength above penetration for most, a few reverse it. Hero levels raise at most two of health, strength, defense and penetration, by what the species is good at (a golem: defense). The shaman's levels raise only its health; strength, defense and penetration come from the gear alone | One new column in `creatures.csv` for the species' specialty: the two stats its hero grows. The curve of the zones is spread again between those ceilings, then every fight is compared with today's, as in 6.10.0 | One tuning for all of it, a rival alone and rivals who ally. A Hunter's training also gives strength by level: it must move to the gear ("To settle"). Numbers in millions must fit on the screens and the phone |
+| 2. **Everybody fights back** | A creature that is attacked strikes back, however much stronger it is; a hostile one always attacks, however weak you are | The rule "too strong to care" goes away (`World.ignores`), for the rivals' creatures too | It was made so that a weak army cannot nibble a boss down; the boss that strikes back does the same. Long-term: the start must stay easy. Measured with the numbers above, in the same tuning |
+| 3. **Potions** | What a creature drops heals the shaman when taken, and counts: ten make one full potion, which heals the army and you as the birds' does. Three kinds carried, chosen among all one owns; the rest waits in a **crate**, in every village and city | A little flask on the ground, a counter 0 to 10 beside the draught; the crate stands beside the hut; keys 4, 5 and 6 stay | The Elder says rivals live by the same rules: their potions follow. A phone shows three buttons, as today |
+| 4. **The Seller** | A fifth person of the village. He sells today's potions and three new ones: one that makes many elites come (near their enclosure they come back like bosses), one that counts two hero kills a kill, one of speed | He opens a shop like the birds'. Lengths and prices measured. The birds keep the finer goods (charts, charms later) | Two hero kills a kill halves an hour of farming: a high price. In cities and villages alike (step 3) |
+| 5. **The auto-trip** | From anywhere to a village or a city: the shaman walks there by itself, along the road, leaves the wild alone, avoids the zones above its level unless there is no other way; time goes twice as fast; it stops if you meet the phoenix, so that you can see it | Chosen on the world map, with the way finder of the rivals (`BotWalk`) and F12's autopilot; any key, or being attacked, gives the hand back | Only zone 1 has a village today: until step 3, also to the checkpoints one has opened [idea]. Twice the speed for everybody, rivals too; a slow phone may not follow: then it goes at the speed it can |
+| 6. **The creatures' pictures** | The patterns of a species slide over its skin as it moves. A tool must find it: a colored dot of the pattern stays at the same distance from the edge of the **skin** (not of the picture) in every picture of an animation | The tool follows marked dots through each animation and lists the species where they move by more than a square. Then the patterns are drawn in the body's own measures (`art`, `Moves`) instead of the picture's | 153 species: the tool in the tests, so that a new species cannot do it again |
+| 7. **How the strong ones come** | Bosses, mini bosses and elites do not appear out of nothing: out of the ground, down from the sky, out of the forest... | One way for each kind of species, about a second and a half, during which it cannot be hit nor hit; its place shows it is coming | Also for the lairs of step 3 |
+| 8. **The screen** | A cursor that fits the game; a full screen without black bars, with a wider view and nothing stretched; every button of the phone on the right, since the left thumb holds the stick | The cursor: the shaman's staff head, or a claw. Full screen: the view gets as wide as the screen, up to 21:9, as the phone already does. Phone: the orders and the quest move to the right, above the abilities | More seen at once is more to draw: measured on a slow computer |
+| 9. **The look of the menus** | "Does the current ui fit the game ?" The AI's answer: only half. Creatures and ground are warm, drawn by hand, with fur, wood and stone; the menus are flat dark blue boxes with a thin gold line, as in any program | [idea] Panels as carved wood with a frame of rope and bone, buttons as worn stone that sinks when pressed, titles on a cloth banner, bars as filled horns, a paper background for the journal, the map and the guide; little pictures instead of words where one is enough. First a picture of three looks to choose from, then one menu, then all | The letters stay ("Keep the pixel font"). The UI editor keeps working |
+| 10. **The guide fills up** | Empty at the start; each page comes when you discover the thing | A page opens when it is first met, held, learnt or told; a "!" on the guide's button; known by the save, not by the computer | What one needs at once (moving, fighting) is told by the tutorials of step 3 |
+
+**In a later step, where it belongs:**
+
+| What | Where |
+|---|---|
+| Gear for every class in every zone: 4 classes x 10 zones = **40 designs**, not 10 | Step 2 (gear), and the looks kept in `docs/looks` |
+| Only gear gives strength, defense, penetration | Order 1 above, then step 2 |
+| The first time one sees the phoenix, or its ashes, Maren has a new quest: to learn more about this legendary creature | Step 3 (quests). It can come sooner, with today's village; it is the way to step 5 |
+| The cult's members serve one cult but do not agree on everything: that is why they sometimes fight | Step 4: it is the reason told in the game, by the stranger and by Maren |
+| To get the Elder's map, a rival must come to the village, hurt her badly (nobody of a village dies: she comes back), then take the map in her house | Step 4, once houses can be entered (step 3). Rivals far from you do it on paper, with the time it takes; you can stop them |
+| No leaderboard for players, only for debugging | Step 4, when the rivals become the cult. The key L then goes too |
+| Perfectly straight lines are seldom beautiful: a little noise for prints, fences, rows, borders | Every step: a rule for all that is drawn from now on, not for everything |
+
 ### What is not in it
 
 Charms, new rules for the cult, the other two builds, builds for rivals, new species, a balance past zone 2, the great destruction, several players, music for the
@@ -369,6 +414,8 @@ The ordinary species that live in each zone today (counted in `creatures.csv`; a
 
 [user, 2026-12-25] "The gear defines our class, we dont choose our class with a switch", at a later step than 6.0.0. It is put here [idea], since the four builds need their
 own gear in every zone and the prices are tuned again anyway.
+
+**A gear of its own for each class in each zone** [user, 2026-12-28]: 4 classes x 10 zones, "so there will be 40 different designs, not only the planned 10 today", seen on the shaman. And only the gear gives strength, defense and penetration; levels give health.
 
 **It grows with the zones** [user, 2026-12-25]: "early gear gives little bonuses for specific classes and later gear gives powers that enhance the class even more".
 In the tables below the zones, the numbers and the powers are [idea], but for the Hunter's two powers, which are the user's.
@@ -477,6 +524,8 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 
 ## Step 3: the island's people
 
+Also from the list of 2026-12-28 (above): the Seller and the crate in every place, the auto-trip between them, Maren's quest about the phoenix.
+
 - **A place to live in every zone** [user, 2026-12-26: "Earlier i choosed in which zones will live the cities. The other zones will have little vilages like the one existing in zone 1. Zone 1's village will become a city later"]:
 
   | Zones | What stands there |
@@ -540,6 +589,8 @@ To settle before it is built: how much half a class gives, so that mixing is wor
 - Measured: any shaman, player or rival, who does the quests is not slower to the dragon than one who does not, or the race punishes the RPG. Quests make every shaman stronger, so the 24 hours are tuned again at the end of this step.
 
 ## Step 4: the Cult of the Shadow
+
+Also from the list of 2026-12-28 (above): members of one cult who do not agree on everything, and so fight at times; the Elder's map, taken only by who comes, hurts her and enters her house; no leaderboard for players.
 
 Decided by the user, in FEATURE-RPG.md "Relations with the cult":
 
@@ -815,6 +866,9 @@ The user answered every question open on 2026-12-25; the answers are in the step
 | Step | Question | Used without another word, unless the user says otherwise |
 |---|---|---|
 | 2 | How much half a class gives | Half of each bonus, measured |
+| before 2 | Levels no longer give strength, but a Hunter's training does, by level | The training goes to the Hunter's gear: its staff says how strong a shooter gets, up to today's share |
+| before 2 | Nothing nibbled down, nothing left alone: do small harmless creatures (a mouse) also strike back at a late shaman? | Yes, all of them; only the hostile ones begin |
+| before 2 | How does the auto-trip end when something attacks? | It goes on, and stops when the shaman is under half of its health |
 | 3 | Charms, still wanted? | Asked again |
 | 3 | Which quests are only for the first shaman? | One in each place at most, never one the long story needs |
 | 3 | Who lives in a little village? | The four of zone 1, under other names and with other stories: Elder, Trainer, Smith, Keeper |
