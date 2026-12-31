@@ -63,7 +63,10 @@ The first story is the **hope cycle**, the corrupted world the **dark cycle**; b
 
 - **Never both at once**: their powers would consume their shaman at once [user]. Who has one and beats the other keeps the new one; the first goes back to the wild [idea]. So nobody is consumed by accident.
 - **One pet at a time**, the dragon or the phoenix; a whistle calls the other one, whenever one likes [user].
-- **They are stronger once beaten often enough, as heroes are, but they are no heroes in the hope cycle** [user].
+- **They are stronger once beaten often enough, as heroes are, but they are no heroes in the hope cycle** [user]: they take none of the five places, they are creatures of the army as strong as heroes [user, 2026-12-31, who had first asked that they replace the weakest chosen hero by themselves].
+- **The dragon is that strong once beaten three times**, all three in one cycle if one can [user, 2026-12-31; before: after three won cycles]. The achievement is for the third defeat [idea].
+- **The phoenix can be let go** whenever one likes: it flies over the islets again, to be beaten once more [user, 2026-12-31].
+- **The guards of the gates are there while the dragon is wild** [user, 2026-12-31]: they stop coming back when a shaman beats it, and come back with it when it is wild again. The mini bosses of the lairs walk back in any case.
 - **Rivals live by the same rules** [user, 2026-12-28].
 - **The phoenix amulet**, from the Elder during the apocalypse, shows the phoenix on the map at all times [user]. **Nests** stand where it lands [user]: one sees where it comes, even while it is away. There are 8 islets and it rests 90 to 180 s on one, so an islet is empty most of the time today.
 - Built with the list's version 7. Today a beaten phoenix joins the army and flies all the same, and an army can hold several dragons. What it changes for the strongest armies is measured, and a save that holds several is told what becomes of them [idea].
@@ -461,13 +464,30 @@ From the user's own file, copied whole into FEATURE-RPG.md. **How** is [idea] un
 | 16. **Over the water** | With the Wind Feathers one meets flying species; those that walk cannot follow, and go round the water at twice your speed | Your own army too? Today the whole party flies |
 | 17. **Rally calls the army back** | The spell that heals also makes the army run to you, away from an attack such as the dragon's | Rivals too |
 | 18. **More songs**: three for each zone at least | Written like today's, in text files; F10 shows the name of the one that plays, so that the user can speak of it | 20 new songs or more: listened to by the user a zone at a time |
-| 19. **Species that are not another one's variant**; the Magma Titan and the Magma Golem look nearly the same | The user chooses which ones change; each gets a body, a name and a way of fighting of its own | With the pictures (6) and the classes of step 2 |
+| 19. **Species that are not another one's variant**; the Magma Titan and the Magma Golem look nearly the same | Twelve go, chosen by the user (below); each new one gets a body, a name and a way of fighting of its own, at the same place with the same strength | With the pictures (6) and the classes of step 2. A save's hero of a species that goes becomes the one of its successor |
+
+**The twelve species that go** [user, 2026-12-31]. The scorpions, beetles, slimes, golems, trolls, spiders, worms and the Sun Scarab stay. Who takes their place is [idea], to be chosen by the user on pictures:
+
+| Zone | Goes | In its place, for example |
+|---|---|---|
+| 2 | Thorn Wolf (elite) | Bramble Weasel |
+| 2 | Shadow Owl (elite) | Hollow Raven |
+| 2 | Elder Stag (mini boss) | Old Treant |
+| 5 | Thunder Hawk (elite) | Storm Ray, a ray that glides on the wind |
+| 7 | Frost Wolf | Wolverine |
+| 7 | Snow Owl | Skua |
+| 7 | Aurora Stag (elite) | Musk Ox |
+| 7 | Frost Mammoth (boss) | Glacier Crab |
+| 8 | Deep Mole | Blind Olm |
+| 9 | Ash Wolf | Ember Strider, a bird that runs |
+| 9 | Magma Titan (boss) | Volcano Tortoise |
+| 10 | Lava Drake (elite) | Cinder Bat |
 
 **In a step:** travellers and workers on the road between two cities once its gates are open, carrying goods as before the dragon: step 3 (it was an [idea], the user wants it).
 
 **For the finished game, on `Incremental`:** the phoenix always shown on the map once zone 10 is reached; a second cycle that is worth playing (today one starts with the heroes of the first, against enemies only half stronger). A version of its own on that branch, on the user's word.
 
-**To settle with the user:** the licence. That of 6.14.1 (MIT) let anybody sell the game; they want nobody but themselves to. Copies already published keep the old one.
+**The licence:** all rights reserved [user, 2026-12-31], since 6.15.0. What was published before under the MIT License keeps it for good.
 
 ### What is not in it
 
@@ -982,6 +1002,7 @@ The user answered every question open on 2026-12-25; the answers are in the step
 |---|---|---|
 | 5 | Does the phoenix's great power consume its holder as well? | Yes, more slowly: the phoenix is reborn, which is how it bears it |
 | 5 | The dragon can be beaten in its shaman's army: is that a second way to take the great power, without the phoenix's? | Yes, but a hard one: with the great power awake the dragon fights at its full strength |
+| 5 | The phoenix can be let go to be beaten again: the dragon too? | Yes, the same way: it flies back to its lair with its power, and its guards come back. Who holds the power would give it up |
 | 5 | The phoenix is with somebody when the dragon is beaten, and its power wakes | It stays with that shaman, whose power is then the answer to the dragon's |
 | 7 | The pet is the dragon or the phoenix: and who has unlocked neither? | The strongest hero, any species, as decided on 2026-12-25 |
 | 7 | The pure dragon is given the great power of a body long dead, and the dark phoenix must fall: both powers near one shaman | The dark phoenix's stays in its ashes: nobody takes it in the dark cycle, where it sleeps |

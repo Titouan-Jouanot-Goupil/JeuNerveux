@@ -851,3 +851,14 @@ I also corrected one line: players slow the cult by breaking the alliances betwe
 Your rules are marked [user] and my suggestions [idea]. The open questions are under "To settle", for when you want to make it clearer.
 
 The Game version handoff status works on the same branch, so it will find this extra commit there. It touches none of the game's files.
+
+## The user's answers of 2026-12-31
+
+Asked about what did not fit together in the notes of 2026-12-31:
+
+- Does the dragon or phoenix one has beaten take one of the five hero places in a hope cycle? "No place": it joins the army as a creature as strong as a hero.
+- How to beat the only phoenix again? "Let it go": it flies over the islets again.
+- Do the guards of the gates come back when the dragon is wild again? "Yes, while it is wild".
+- When is the dragon as strong as a hero? "Three defeats", also in one cycle.
+- Which species are replaced? "Deep Mole, Lava Drake, Magma Titan"; "Wolves" (Thorn, Frost and Ash Wolf), "Owls and hawks" (Shadow Owl, Snow Owl, Thunder Hawk); "Stags and mammoths" (Elder Stag, Aurora Stag, Frost Mammoth). Not the Sun Scarab, the slimes, the golems, the scorpions and beetles, the trolls and spiders, the worms.
+- The licence? "All rights reserved, is it an issue that the first commits have in it the MIT license ?"
