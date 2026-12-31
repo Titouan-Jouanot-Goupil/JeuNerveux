@@ -447,6 +447,118 @@ What becomes of each line is in PLAN-RPG.md, "The user's list of 2026-12-28".
 - Only one of each: "there must be only one dragon and one phenix at once in the game. Wether the dragon is in your army or as heroe or in the wild, same for the phenix : it respawns from its ashes and once you make it your heroe there is no wild phenix. To farm the phenix you have to take other heroes."
 - Who falls: "They were badly hurt, never dead [...]; you could see who carries and heals them or they crawl on the ground until they reach their home and bed (remind that we will be able to enter houses)"
 
+### The user's notes, 2026-12-28 to 2026-12-31, in their words
+
+What becomes of each line is in PLAN-RPG.md, "The two cycles, the dragon and the phoenix" and "The user's notes of 2026-12-28 to 2026-12-31".
+
+Said just before, on the two creatures:
+
+- "Yes, same rules. The dragon : once dead in our army and we don't have its heroe it doesn't respawns; once dead in our army as heroe it respawns in zone 10 where it was waiting before, then it flies to us and the heroe is back this way. The further we are from zone 10 and the more we have to wait for the dragon to be back (the dragon really fly to us), if we are in a cycle-one-like cycle the dragon waits in zone 10 even if we have the heroe until we beat it or a rival beats it. The last one to beat it have it in its army / army as heroe. For the phenix it is different : the last one to have beaten it have its power and its heroe if beaten enough; we must have its heroe to have it in our army; never in our army as army, only as heroe. We can't have both phenix and dragon in our army (otherwise we would be consumed instantly by their power)"
+- "When we have beaten the phenix or dragon enough and can have its heroe, the heroe is selected automatically against the weakest heroe we had selected. even if we are not at our hut."
+
+Then the notes themselves:
+
+#### 27/12/2026 Not sent
+#### Corrections :
+- Heroe for dragon and phenix means when they are in an army they are stronger like heroes does but they are never heroes in a cycle-one-like cycle (=hope-cycle).
+- Hope-cycle : dragon and phenix always in an army or wild, never as heroe and never dead.
+- Dark-cycle : dragon and phenix can be pet (not heroes) if we have unlocked their heroe while in hope-cycle, we have to choose between the dragon and the phenix as pet (we can change when we want by calling them with a whistle). Always one pet at once, never more.
+
+#### Dragon
+#### Hope cycle
+- There is always one ember dragon (not more not less) in a cycle-one-like cycle (=hope-cycle), it never dies unless the world is destroyed and its great power consumes the dragon and the shaman owning it (but before dying it lays an egg : its child).
+- The last shaman to have beaten the dragon (wild or in an army) have the dragon in its army (and have +1 heroe kill for this).
+- If the dragon dies or the shaman owning the dragon dies, or abandon run (and another shaman haven't beaten them) the dragon flies back to its spawn.
+- The great powers lives in the body of the dragon and the phenix, a shaman have a great power by having them in its army (never both at once) because they are linked with their owner shaman.
+
+#### Dark cycle
+- In a cycle-two-like cycle (=dark-cycle) the dragon can be in the army of the shaman as pet (its an ember dragon and the pure dragon is different), there can be many ember dragon pet in the dark-cycle (one per shaman).
+- Its great power in dark-cycle is contained in the body of the shaman that destroyed the world.
+
+#### Phenix
+#### Hope cycle
+- There is always one phenix (not more not less) in a cycle-one-like cycle (=hope-cycle), it never dies, it borns again from its ashes.
+- The last shaman to have beaten the phenix (wild or in an army) have the phenix in its army (and have +1 heroe kill).
+- If the phenix dies or the shaman owning the phenix dies, or abandon run (and another shaman haven't beaten them) the phenix flies like normal.
+- We can always see the phenix in the map by earning the phenix-amulet given by the elder when the world is in its apocalypse cycle (between hope-cycle and dark-cycle : when the dragon has been beaten and the great power is awake)
+
+#### Dark cycle
+- In a cycle-two-like cycle (=dark-cycle) the phenix can be in the army of the shaman as pet (its a hope-cycle phenix and the corrupted phenix is different), there can be many hope-cycle phenix pet in the dark-cycle (one per shaman).
+- Its great power is asleep because the great power of the dragon is sealed in the body of the shaman that destroyed the world.
+
+#### 28/12/2026
+Found some issues (check them)
+#### Idea
+Make sure when a zone is finished we can go back to it later to gain something :
+- new quests unlocked later
+- bonus when we have every heroe of a zone
+- another bonus when an heroe is level 20 (add a potion that allow to make the wild spawn x3 faster and another that attract every species near us : like pheromone. Maybe a* pathfinding for the wild will be necessary here, mini bosses and bosses spawns x3 faster too and elites too the night)
+- quests that asks us to go back to previous zones
+- the gates have health and defense, in the weaker zone we are too weak to open them by force, we need the key, but from the strong zone we can destroy the gate because they are weaker than our army
+- How to make sure some quests in every villages and cities are mandatory to do otherwise you will struggle a lot to go forward ?
+    - Some gear can only be earned through these quests
+    - Everytime we should learn something that make our trip easier we should learn it through the quests : powers, heroe, gear, potions, ...
+
+#### Potential bugs
+- The power calculation may not be perfect : the rivals farm scorpions in zone 4 instead of sand worms to defeat bosses (it seems, not sure about that)
+- The dunes sphynx's lairs is half in the walls of another zone
+
+#### Strategy
+- Zones 4 leads to zone 5, but zone 5 is reachable from zone 2, we can farm the species of zone 5 before killing the boss. Same for the other higher zones, it reduces the time necessary to beat a zone by a lot so we will need to find solutions :
+    - Killing a boss make us able to tame the species in the next zone because they see us as worthy, otherwise they can be killed but never tamed (the heroe still gains levels and we can call it), this allow to farm stronger species to level up our shaman and buy stronger gear from the next zones but it is not too fast that way
+    - The gear's power of the next zone is fully unlocked when the boss of the zone is killed once. Full attack strength, .... Having the gear of the next zone should remain better than having the one of the current zone but make it not too strong while the boss hasn't be killed.
+    - Most of the quests from the zone we haven't unlocked yet are inaccessible because npcs judges that we are too weak to do them
+
+#### Gear
+- The bonuses of old gear addup with the ones you wear now.
+- When you float above water with the wings you should encounter flying species. Also non flying species should not be able to follow you : they move around the water to reach you (and they move at 2x you speed)
+
+#### UI
+- Zone 4 has so many species that we can't see them all in the heroe tab
+- Message to say that you should buy birds detector because the one you had is broken now
+
+#### Leaderboard
+The leaderboard should only take into account the raw power to sort shamans, not how many bosses beaten and other.
+
+#### Logic
+When we tame stronger species than the ones in our army, the removed ones from our army doesn't disappear, they go back to their spot in their zone and are wild again (they wait 10 seconds before becoming wild again), if they are far enough they disappear too (because no shaman near)
+
+#### Song
+We need more songs : at least 3 per zone because it is too repetitive, display in debug mode (F10) which song is playing so that i can talk about them
+
+#### Army
+When they are far from their shaman they walk at x1.2 the speed of the shaman (that way they are able to catch up)
+
+#### License
+Add a license that prevent anyone from selling the game (only my should be able to sell the game)
+
+#### Curve
+For the rpg the curve will be way slower :
+- the first specie of zone n+1 is only as strong as the 3thrd weakest or 4th weakest specie of the zone n
+- the maximum health of the heroe we have should be 9999, same for the shaman, wild can have way more
+- the maximum strength for species should be 9999, same for shaman
+- the maximum damage inflicted at once by species and in our army or not is max 9999
+
+#### 31/12/2026
+#### Problems
+- The compiler for phone has an error
+- The designes of the magma titan and the magma golem are almost the same
+- Some species are variants of other species : mole, deep mole; drake, lava drake, ... some must be replaced by completely new species, ask me which species need to change
+- I went to an isle where the phenix usually go but i didn't see it
+
+#### Idea
+- when we use our rlly sort that heals our army, our army should also rush toward us to avoid attacks (for example the ones of the dragon)
+- New achievement : open the door guarded by the old grey badger
+- When the gates are open we see travelers and workers on the road between two cities to send resources, like before the dragon
+- There should be nests where the phenix lands
+
+#### Animation
+The dragon has a special attack but there is not a beautiful animation that go with it
+
+#### Incremental branch
+- There is no possibility to now where is the phenix at any moment when we have reached zone 10, add it
+- Cycle 2 in incremental is useless : we spawn with the heroes we had in cycle 1 and enemies are only 50% stronger
+
 ## Current state
 
 6.0.0 to 6.5.0 are built: the first powers in 6.1.0, the village in 6.2.0, the journal and five quests in 6.3.0, the stranger in 6.4.0, the user's first remarks in 6.5.0 (clearer talks, fence and guards, people who can be brought down). 6.8.0 (2026-12-26) keeps the army out of the village: it rests at a guarded camp along the fence, and the strongest creature of heroes and army walks in with its shaman. Step 1 is whole: next, the user plays and judges (four questions in PLAN-RPG.md, "How to judge it"). The questions left are at the end of PLAN-RPG.md.
