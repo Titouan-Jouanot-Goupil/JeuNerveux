@@ -160,6 +160,15 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M279 | v6.14.1 | Brannoc gives 50 essence either way | Done |
 | M280 | v6.15.0 | Their list of 2026-12-28, the small points, and the bugs of the audit | Done |
 | M281 | v6.16.0 | The user's notes: the phone build, zone 4's heroes, the sphinx out of the rock, small changes | Done |
+| M282 | v6.16.1 | The licence: all rights reserved | Done |
+
+## M282 (v6.16.1) All rights reserved
+
+The user wants nobody else to sell the game, and chose "All rights reserved" (2026-12-31). `LICENSE` says so, with two sentences the game needs: who receives a copy from the author may play it, and the libraries keep the rights their own licenses give (LGPL: they can be changed and replaced). `THIRD-PARTY.txt` of the jar and of the app follow.
+
+What was published under the MIT License, added on 2026-12-08, keeps it: that cannot be taken back.
+
+**Checked:** the whole check; the text is in the jar and in the app. **Not checked:** by a lawyer.
 
 ## M281 (v6.16.0) The user's notes of 2026-12-31: what was broken, and the small changes
 
