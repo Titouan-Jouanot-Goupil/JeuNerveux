@@ -166,7 +166,7 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 
 The user wants nobody else to sell the game, and chose "All rights reserved" (2026-12-31). `LICENSE` says so, with two sentences the game needs: who receives a copy from the author may play it, and the libraries keep the rights their own licenses give (LGPL: they can be changed and replaced). `THIRD-PARTY.txt` of the jar and of the app follow.
 
-What was published under the MIT License, added on 2026-12-08, keeps it: that cannot be taken back.
+What was published under the MIT License, added on 2026-12-08, keeps it: that cannot be taken back. That ends with 6.14.1: the commits of 6.15.0 and 6.16.0 had not been pushed yet, and were given the new licence first, on the user's word. Nothing else in them changed.
 
 **Checked:** the whole check; the text is in the jar and in the app. **Not checked:** by a lawyer.
 
