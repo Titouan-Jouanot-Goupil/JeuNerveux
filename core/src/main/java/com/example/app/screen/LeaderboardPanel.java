@@ -16,6 +16,7 @@ import com.example.app.handler.Keybinds;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -67,9 +68,7 @@ public final class LeaderboardPanel {
         Ui.strip(g, px, pw, py + 4, 78 + rows.size() * rowH);
         Ui.strip(g, px, pw, py + ph - 30, 26);
         Ui.text(g, "Rival shamans", px + 20, py + 38, TextStyle.H1, Ui.GOLD);
-        // "The leader board should not show total power in game (only in debug)": the debug numbers (F10), as
-        Ui.textRight(g, Column.POWER.shows(w) ? "Ranked by bosses beaten, level, power"
-                : "Ranked by bosses beaten, then level", px + pw - 20, py + 36, TextStyle.SMALL, Ui.MUTED);
+        Ui.textRight(g, "Ranked by power", px + pw - 20, py + 36, TextStyle.SMALL, Ui.MUTED);
         List<Column> columns = Arrays.stream(Column.values()).filter(c -> c.shows(w)).toList();
         int y = py + 70, x = px + 46;
         for (Column c : columns) {
@@ -129,8 +128,7 @@ public final class LeaderboardPanel {
             rows.add(new Row(b.name, b.personality.displayName, b.color, b.personality.color, b.level, b.zone, bosses, b.power(), Text.whole(b.kills),
                     b.shamanKills, String.valueOf(b.deaths), w.diplomacy.relationWithPlayer(b.team), false, b.dead));
         }
-        rows.sort((a, b) -> a.bosses != b.bosses ? b.bosses - a.bosses : a.level != b.level ? b.level - a.level
-                : Double.compare(b.power, a.power));
+        rows.sort(Comparator.comparingDouble((Row r) -> r.power).reversed());
         return rows;
     }
 }

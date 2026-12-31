@@ -39,7 +39,12 @@ public final class HeroPanel {
     private static final Rgb HP_OK = Rgb.of(120, 215, 120), HP_HURT = Rgb.of(240, 175, 70), HP_LOW = Rgb.of(240, 90, 80);
     private static final Rgb ON_FIELD = Rgb.of(255, 225, 120);
 
-    private static final int CARD_W = 172;
+    /** Cards a row, and in a zone with more species than four rows of them hold. */
+    private static final int A_ROW = 4, A_LONG_ROW = 5, ROWS = 4, GAP = 8;
+
+    /** The size of a card. */
+    private record Size(int w, int h) {
+    }
 
     /** Page shown: the zone the creatures come from. */
     private static int page;
@@ -69,8 +74,11 @@ public final class HeroPanel {
         CardRules show = CardRules.of(w);
         // ("the screen is darker everywhere... not good"): the dark only behind the texts and cards (4 a row, 102 high with
         // their gap), and the footer
+        List<AnimalType> cards = cards(w, show);
+        int cols = cards.size() > A_ROW * ROWS ? A_LONG_ROW : A_ROW, rowGap = 6;
+        Size size = new Size((pw - 28 - (cols - 1) * GAP) / cols, show.numbers ? 96 : 84);
         Ui.frame(g, px, py, pw, ph);
-        Ui.strip(g, px, pw, py + 4, 116 + (cards(w, show).size() + 3) / 4 * (show.numbers ? 102 : 90));
+        Ui.strip(g, px, pw, py + 4, 116 + (cards.size() + cols - 1) / cols * (size.h + rowGap));
         Ui.strip(g, px, pw, py + ph - 30, 26);
         ShamanClass mine = w.bonus.build().shamanClass();
         Ui.textCentered(g, (mine == null ? "" : mine.displayName + "  -  ") + "Heroes  " + r.deployedCount() + "/" + HeroRoster.MAX_DEPLOYED + " deployed",
@@ -84,12 +92,10 @@ public final class HeroPanel {
                 : "No species found yet: defeat a creature to learn about its kind", app.screenWidth / 2, py + 114,
                         TextStyle.BODY_BOLD, known > 0 ? Ui.TEXT : Ui.MUTED);
 
-        // Up to 16 species per zone (10 regular, 3 elites, 2 mini bosses, the boss): 4 columns of cards, taller while the
-        // heroes' health and attack show (show.hero_stats)
-        int cols = 4, gap = 8, rowGap = 6, ch = show.numbers ? 96 : 84;
-        int gx = px + (pw - (cols * CARD_W + (cols - 1) * gap)) / 2, gy = py + 122, i = 0;
-        for (AnimalType t : cards(w, show)) {
-            card(app, g, w, t, gx + (i % cols) * (CARD_W + gap), gy + (i / cols) * (ch + rowGap), ch, show);
+        // Cards taller while the heroes' health and attack show (show.hero_stats)
+        int gx = px + (pw - (cols * size.w + (cols - 1) * GAP)) / 2, gy = py + 122, i = 0;
+        for (AnimalType t : cards) {
+            card(app, g, w, t, gx + (i % cols) * (size.w + GAP), gy + (i / cols) * (size.h + rowGap), size, show);
             i++;
         }
         Ui.keysHint(g, app.keyH, "[" + Keybinds.first(Action.HEROES) + "] or [Esc] to close", app.screenWidth / 2, py + ph - 14);
@@ -132,22 +138,22 @@ public final class HeroPanel {
         return n > 0 ? " (" + n + ")" : "";
     }
 
-    private static void card(App app, Gfx g, World w, AnimalType t, int cx, int cy, int ch, CardRules show) {
+    private static void card(App app, Gfx g, World w, AnimalType t, int cx, int cy, Size size, CardRules show) {
         HeroRoster r = w.heroes;
-        boolean unlocked = r.isUnlocked(t), deployed = r.deployed[t.ordinal()], hover = unlocked && Ui.hover(app.keyH, cx, cy, CARD_W, ch);
+        boolean unlocked = r.isUnlocked(t), deployed = r.deployed[t.ordinal()], hover = unlocked && Ui.hover(app.keyH, cx, cy, size.w, size.h);
         Rgb kind = kindColor(t);
-        int last = cy + ch - 6;
+        int last = cy + size.h - 6;
         g.setColor(!unlocked ? LOCKED : (deployed ? DEPLOYED : READY));
-        g.fillRoundRect(cx, cy, CARD_W, ch, 10, 10);
+        g.fillRoundRect(cx, cy, size.w, size.h, 10, 10);
         g.setColor(hover ? Ui.GOLD : (deployed ? Rgb.of(200, 170, 70) : kind != null ? kind.darker() : Rgb.of(90, 90, 100)));
         g.setStroke(2f);
-        g.drawRoundRect(cx, cy, CARD_W, ch, 10, 10);
+        g.drawRoundRect(cx, cy, size.w, size.h, 10, 10);
 
         // The name over the whole card; its kind (elite, mini boss, boss, legend) at the right of the last line
-        Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, CARD_W - 12), cx + 6, cy + 16, TextStyle.SMALL_BOLD, unlocked
+        Ui.text(g, Ui.fit(g, t.displayName, TextStyle.SMALL_BOLD, size.w - 12), cx + 6, cy + 16, TextStyle.SMALL_BOLD, unlocked
                 ? Ui.TEXT : Ui.MUTED);
         if (kind != null && show.kind) {
-            Ui.textRight(g, t.kindLabel(), cx + CARD_W - 6, last, TextStyle.SMALL_BOLD, kind);
+            Ui.textRight(g, t.kindLabel(), cx + size.w - 6, last, TextStyle.SMALL_BOLD, kind);
         }
         Sprite icon = g.art().animal(t, false, Art.V_NORMAL, 44, 0);
         Object old = g.getComposite();
@@ -159,8 +165,8 @@ public final class HeroPanel {
 
         // Beside the portrait: level, kills (with F10 health and attack); on the last line, in reserve or on the field
         if (unlocked) {
-            levelLines(g, r, t, cx + 54, cy, CARD_W - 60, show);
-            healthLines(g, r, t, cx + 54, cy, CARD_W - 60, show);
+            levelLines(g, r, t, cx + 54, cy, size.w - 60, show);
+            healthLines(g, r, t, cx + 54, cy, size.w - 60, show);
         } else if (show.kills) {
             Ui.text(g, "Kills " + Text.whole(r.kills[t.ordinal()]) + "/" + HeroRoster.killsToUnlock(t), cx + 54, cy + 41, TextStyle.SMALL, Ui.MUTED);
         }
@@ -217,7 +223,9 @@ public final class HeroPanel {
         }
         if (show.numbers) {
             // Under the portrait, over the whole card
-            Ui.text(g, Ui.fit(g, (onField ? Stats.of(u) : r.stats(t)).letters(), TextStyle.SMALL, CARD_W - 10), x - 48, cy + 77, TextStyle.SMALL, Ui.TEXT);
+            Stats stats = onField ? Stats.of(u) : r.stats(t);
+            String letters = g.stringWidth(TextStyle.SMALL, stats.letters()) <= width + 50 ? stats.letters() : stats.tight();
+            Ui.text(g, Ui.fit(g, letters, TextStyle.SMALL, width + 50), x - 48, cy + 77, TextStyle.SMALL, Ui.TEXT);
         }
     }
 

@@ -97,7 +97,8 @@ public class World {
     // Tunables
     public static final double MINION_ENGAGE_TILES = 5.5;   // minions look for enemies this far
     public static final double MINION_LEASH_TILES = 8.5;    // ...but only near the shaman
-    private static final double FAR_BEHIND = 8, HURRIES = 1.3;      // this far from its place (tiles) a creature hurries: its own speed, times this
+    // This far from its place (tiles) a creature goes this many times as fast as its shaman; near it, at most this many times its own speed
+    private static final double FAR_BEHIND = 8, CATCHES_UP = 1.2, NEAR_PACE = 1.3;
     /** How the player's army reaches him. */
     private final ArmyWays toShaman = new ArmyWays(this);
     public static final double AGGRO_TILES = 5.0;           // aggressive animals notice you
@@ -770,9 +771,10 @@ public class World {
         double d = u.distanceTo(place[0], place[1]) / ts;
         if (d > 0.4) {
             u.moveToward(first[0], first[1]);
-            // Near him it keeps up with his steps; far behind it walks back at a pace of its own, never at a run
-            double withHim = shaman.effectiveSpeed() / Math.max(1, u.speed) * (d > 1.5 ? 1.2 : 0.9);
-            u.moveSpeedMul = d > FAR_BEHIND ? HURRIES : Math.max(Math.min(HURRIES, 0.8 + d / 3), withHim);
+            // Far behind it goes a little faster than he does, whatever its own speed: a slow creature would never catch up. Not on
+            // the way to the camp, where nobody walks before it
+            double asHim = shaman.effectiveSpeed() / Math.max(1, u.speed);
+            u.moveSpeedMul = d > FAR_BEHIND ? toCamp != null ? NEAR_PACE : CATCHES_UP * asHim : Math.max(Math.min(NEAR_PACE, 0.8 + d / 3), asHim * (d > 1.5 ? CATCHES_UP : 0.9));
         } else {
             u.stop();
         }

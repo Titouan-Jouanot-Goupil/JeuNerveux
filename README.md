@@ -67,7 +67,7 @@ In a new terminal, set `JAVA_HOME` first, as in Dev. One runnable jar (about 25 
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.15.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.16.0.jar
 ```
 
 Or as a program for Windows that needs no Java: `build/exe/TheDarkCultsHope/TheDarkCultsHope.exe`, and `TheDarkCultsHope-<version>-windows.zip` at the root (about 29 MB; `-windows-french.zip` when built with `-Pfirst=french`), to unpack before playing:
@@ -84,7 +84,7 @@ Or as an installer, one file to give to players, `TheDarkCultsHope-<version>-set
 
 ### Android phone
 
-Builds `TheDarkCultsHope-6.15.0.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
+Builds `TheDarkCultsHope-6.16.0.apk` at the root; open it on the phone to install it. It needs Google's Android tools and a full JDK 21:
 [README-LARGE.md](README-LARGE.md), "Android".
 
 ```powershell

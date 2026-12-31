@@ -177,11 +177,51 @@ final class WorldSites {
         info.gates.add(g);
     }
 
+    /** A mini boss of a gate has at most this share of rock around it, this far (tiles): its altar would stand in the wall. */
+    private static final double ROCK_AROUND = 0.15;
+    private static final int ROOM_AROUND = 7, GUARD_AWAY = 12;
+
+    /** The share of the ground around a tile that nobody can walk on, trees and stones left out: those are cleared. */
+    private double rockAround(int spot) {
+        int all = 0, rock = 0;
+        for (int r = -ROOM_AROUND; r <= ROOM_AROUND; r++) {
+            for (int c = -ROOM_AROUND; c <= ROOM_AROUND; c++) {
+                int col = spot % cols + c, row = spot / cols + r;
+                if (c * c + r * r <= ROOM_AROUND * ROOM_AROUND) {
+                    all++;
+                    rock += col < 0 || row < 0 || col >= cols || row >= rows || land.tcls[land.idx(col, row)] != LAND ? 1 : 0;
+                }
+            }
+        }
+        return (double) rock / all;
+    }
+
+    /** The mini bosses of the gates whose altar would stand in the rock go a little farther from it. The last of all: no other place is found from here. */
+    void giveMiniBossesRoom() {
+        for (WorldInfo.Gate g : info.gates) {
+            if (g.guard == null || rockAround(land.idx(g.guard[0], g.guard[1])) <= ROCK_AROUND) {
+                continue;
+            }
+            Flood f = walkedFrom(g.id, g.a);
+            int spot = f.first(i -> f.dist[i] >= GUARD_AWAY && land.walkableClosed(i) && rockAround(i) <= ROCK_AROUND);
+            if (spot >= 0) {
+                g.guard = new int[]{spot % cols, spot / cols};
+                land.clearCircle(g.guard[0], g.guard[1], 5);
+                report.add("The mini boss of side gate " + g.id + " stands at " + g.guard[0] + "," + g.guard[1] + ", out of the rock");
+            }
+        }
+    }
+
+    /** Zone a, walked from the tiles of a gate. */
+    private Flood walkedFrom(int id, int a) {
+        return land.flood().sources(i -> land.tgate[i] == id && land.isGate(i))
+                .spread(i -> land.walkable(i) && land.zone(i) == a && land.tgate[i] < 0);
+    }
+
     /** A walkable tile of zone a about 12 tiles (walking) from the gate tiles of a gate. */
     private int[] guardSpot(int id, int a) {
-        Flood f = land.flood().sources(i -> land.tgate[i] == id && land.isGate(i))
-                .spread(i -> land.walkable(i) && land.zone(i) == a && land.tgate[i] < 0);
-        int spot = f.first(i -> f.dist[i] >= 12 && land.walkableClosed(i));
+        Flood f = walkedFrom(id, a);
+        int spot = f.first(i -> f.dist[i] >= GUARD_AWAY && land.walkableClosed(i));
         if (spot < 0) {
             spot = f.last();
         }

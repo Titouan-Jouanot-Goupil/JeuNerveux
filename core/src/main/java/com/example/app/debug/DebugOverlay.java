@@ -44,6 +44,7 @@ public final class DebugOverlay {
         }
         long heap = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024);
         out.add(String.format(Locale.ROOT, "%d FPS, worst frame %.1f ms, heap %d MB", app.getFps(), app.getWorstFrameMs(), heap));
+        out.add("music: " + (app.playing() == null ? "none" : app.playing().name()));
         out.add(String.format(Locale.ROOT, "units %d (wild %d), packs %d, regions %d", alive, wild, w.packs.size(),
                 w.host.tileM.isStreamed() ? w.host.tileM.regions.loadedRegions() : 0));
         if (w.player != null) {

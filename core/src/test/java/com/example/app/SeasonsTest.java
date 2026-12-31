@@ -3,9 +3,11 @@ package com.example.app;
 import com.example.app.Checks.Check;
 import com.example.app.game.AdventureMode;
 import com.example.app.game.AnimalType;
+import com.example.app.game.Item;
 import com.example.app.game.Merchants;
 import com.example.app.game.Mistral;
 import com.example.app.game.SaveData;
+import com.example.app.game.Shop;
 import com.example.app.game.Weather;
 import com.example.app.game.World;
 
@@ -21,13 +23,15 @@ final class SeasonsTest {
 
     private static final double SEASON = 48 * 60;
 
+    private final HeadlessApp app;
     private final World w;
     private final AdventureMode mode;
 
     SeasonsTest() {
         SaveData save = SaveData.create(4);
         save.bots.setProperty("bots.count", "0");
-        w = HeadlessApp.adventure(save).world();
+        app = HeadlessApp.adventure(save);
+        w = app.world();
         mode = (AdventureMode) w.mode;
     }
 
@@ -89,5 +93,24 @@ final class SeasonsTest {
         isTrue("west in the south", south[0] < 0 && Math.abs(south[1]) < -south[0] / 2);
         isTrue("north in the west", west[1] < 0 && Math.abs(west[0]) < -west[1] / 2);
         near("its speed", Mistral.SPEED_TILES * wind.gust() * w.ts, Math.hypot(north[0], north[1]), 1e-6);
+    }
+
+    @Check("a new season tells who had this season's Roost Chart that it is out of date, and says no such thing to the others")
+    void chartOutOfDate() throws ReflectiveOperationException {
+        isTrue("without one", !told().contains("Roost Chart"));
+        SaveData.get().gold = 1e12;
+        isTrue("one is bought", Shop.buy(w, SaveData.get(), Item.ROOST_CHART));
+        isTrue("with one", told().contains("your Roost Chart is out of date"));
+        isTrue("and none for the season after", !told().contains("Roost Chart"));
+    }
+
+    /** What the screen says as the next season begins. */
+    private String told() throws ReflectiveOperationException {
+        app.steps(2);
+        SaveData.get().calendar += Weather.leftInSeason(SaveData.get().calendar) - 0.01;
+        app.steps(2);
+        var line = mode.getClass().getDeclaredField("bannerSub");
+        line.setAccessible(true);
+        return String.valueOf(line.get(mode));
     }
 }

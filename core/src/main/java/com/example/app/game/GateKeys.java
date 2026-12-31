@@ -141,6 +141,9 @@ public final class GateKeys {
         String who = rival == null ? "the player" : rival.name;
         System.out.printf("[KEY] %s opened gate %d (zones %d-%d)%n", who, gate.id, gate.a + 1, gate.b + 1);
         adv.onGateOpened(gate, rival);
+        if (rival == null && !gate.route) {
+            Achievements.onPlayerGate(w, adv.miniOf(gate));
+        }
         save.saveSoon();
     }
 

@@ -28,12 +28,12 @@ import java.util.List;
 public final class WorldBuilder {
 
     /** Bump when the builder changes: cached worlds are rebuilt. */
-    public static final int VERSION = 11;
+    public static final int VERSION = 12;
     /**
      * Last builder version that changed the layout (tiles, zones, gates). Saves keep their explored map and side
      * gates while it stays the same (4 only added the merchant roosts, 5 cleared the islets, 6 added the mini boss
      * lairs, 7 the elite spots, 8 moved them further from the road, 9 thinned the forest, 10 made the rock of the peaks
-     * solid and closed a gap beside a side gate and 11 shut the elites in, so it is still 3).
+     * solid and closed a gap beside a side gate, 11 shut the elites in and 12 gave the mini bosses of the side gates room, so it is still 3).
      */
     public static final int LAYOUT_VERSION = 3;
     public static final double TARGET_ROAD_TILES = 540;
@@ -113,6 +113,7 @@ public final class WorldBuilder {
         new Enclosures(land, info, report).build();
         sites.writeRoadWaypoints();
         land.thinForest(info);
+        sites.giveMiniBossesRoom();
         new WorldShares(land, report).take(TileFile.GAME.shares());
         land.reportCover();
         WorldStore.save(info, land.ground, land.decor, land.obstacle, land.tzone);

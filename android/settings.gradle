@@ -8,6 +8,17 @@ pluginManagement {
 }
 rootProject.name = 'android'
 
+// Google's tools where they are usually put, written down when nobody said where they are: Android's build asks for it in this file
+def named = file('local.properties')
+if (!named.exists() && !System.getenv('ANDROID_HOME') && !System.getenv('ANDROID_SDK_ROOT')) {
+    def usual = ['Android/Sdk', 'AppData/Local/Android/Sdk', 'Library/Android/sdk'].collect { new File(System.getProperty('user.home'), it) }
+    def found = usual.find { new File(it, 'platforms').directory }
+    if (found == null) {
+        throw new GradleException("Google's Android tools were not found in ${usual.join(', ')}: write their folder in android/local.properties, as sdk.dir=...")
+    }
+    named.text = "sdk.dir=${found.path.replace('\\', '/')}\n"
+}
+
 // The game itself: its rules, its data and its drawing, shared with the computer's
 includeBuild('..') {
     dependencySubstitution {

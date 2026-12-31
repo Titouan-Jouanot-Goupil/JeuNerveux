@@ -298,7 +298,7 @@ Around the first camp hut, where no pack appears (`Village`, `Person`, `Building
 
 ### Fence, guards and people
 
-- **An army far behind** (more than 8 tiles from its place) walks back at 1.3 times its own speed; nearer, it keeps up with its shaman's steps.
+- **An army far behind** (more than 8 tiles from its place) walks back at 1.2 times its shaman's speed, whatever its own (at 1.3 times its own on the way to the camp); nearer, it keeps up with his steps.
 - **A fence** closes the village from the sea to the rock, with two gates, north and east (`Fence`, `Plot`). Shamans and the wild on the ground go round it, through the gates; one sees, shoots and flies over it. An army leaps over it on the order to attack; else it stays out, a rival's as yours (below).
 - **Gravel roads** (`GravelRoads`) lead from the camp hut to each door, out of both gates and to the army's camp, on open ground.
 - **Six guards** (`Watch`, `Guard`), two at each gate and two at the army's camp, with sword and shield. One of the two stays; the other walks along the roads to a door (1.5 tiles a second), waits there 2 to 6 s, and comes back for 7 to 17 s.
@@ -618,7 +618,7 @@ those they only joined.
 
 ## Achievements
 
-23, earned once for every save; none makes anything stronger (`Achievements`). Rivals: ally with a Traitor, be betrayed, hire a
+24, earned once for every save; none makes anything stronger (`Achievements`). Rivals: ally with a Traitor, be betrayed, hire a
 Mercenary, beat a rival, beat them all, win an Honorable's challenge. Progress: first boss, every boss, zone 5, zone 10, 100
 creatures tamed, every species, 10 heroes, the whole island seen (even darkened), the whole island explored (97% of its land: the rest is deep
 in the mountains), a hero at level 20, the Phoenix, the Dragon. Feats: a boss before any rival, a boss

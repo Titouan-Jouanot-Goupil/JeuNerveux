@@ -1290,7 +1290,8 @@ public class AdventureMode extends GameMode implements OpenWorldSpawner.Rules {
             int season = (int) (s % 4);
             System.out.printf("[SEASON] %s of year %d (calendar %.0f s)%n", Weather.NAMES[season], Weather.yearOf(save.calendar),
                     save.calendar);
-            banner(Weather.NAMES[season], "The merchant birds are migrating", 5);
+            banner(Weather.NAMES[season], save.roostSeen == Merchants.ALL_SEEN ? "The merchant birds are migrating: your Roost Chart is out of date"
+                    : "The merchant birds are migrating", 5);
         }
     }
 

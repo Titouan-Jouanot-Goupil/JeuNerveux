@@ -76,7 +76,7 @@ natives inside, about 25 MB), built at the root of the repository and not kept i
 ```
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.15.0.jar
+& "$env:JAVA_HOME\bin\java" -jar TheDarkCultsHope-6.16.0.jar
 ```
 
 The same jar as a program with its own Java, for players who have none:
@@ -130,12 +130,9 @@ would also do what F11 and L do here. If the picture stays black in fullscreen, 
 
 The game as an app for Android 8 and newer, about 13 MB, for phones with an ARM processor (nearly all) and for virtual phones. It asks for no permission and never goes online.
 
-**Needed once on the computer:** Google's Android tools (here in `C:\Users\Pc\Android\Sdk`: platform 36, build tools 36, platform tools), their folder named in
-`android/local.properties` (`sdk.dir=C:/Users/Pc/Android/Sdk`, not in git), and a full JDK 21 such as Temurin: IntelliJ's own Java lacks `jlink`, which Android's build calls.
-
-```powershell
-$env:JAVA_HOME = "C:\Users\Pc\.jdks\temurin-21.0.13.1"
-```
+**Needed once on the computer:** Google's Android tools (here in `C:\Users\Pc\Android\Sdk`: platform 36, build tools 36, platform tools), and a full JDK 21 such as Temurin.
+The build finds both by itself: the tools in `Android/Sdk` of your folder (or `AppData/Local/Android/Sdk`), written then in `android/local.properties` (not in git), where you name any other
+folder as `sdk.dir=...`; the JDK among those installed, when Gradle runs on IntelliJ's own Java, which lacks `jlink`.
 
 ```powershell
 .\gradlew.bat -p android apk
@@ -154,7 +151,7 @@ first, which deletes the saves. The Play Store would want a key of its own.
 - **What an older Android lacks:** `PhoneTest` refuses the Java calls known to be missing; on the finished app `tools/AndroidCalls.java` compares every call with Android's own list:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.15.0.apk
+& "$env:JAVA_HOME\bin\java" tools/AndroidCalls.java C:/Users/Pc/Android/Sdk TheDarkCultsHope-6.16.0.apk
 ```
 
 - **The icon** is the game's shaman, drawn by `tools.AppIcon` (module `art`).
@@ -260,7 +257,7 @@ it is shown in red in each of them.
 | C | Your class and its powers; chosen and changed at a camp hut |
 | X (Num 0) | Call out your power |
 | U | Camp upgrades, at a camp hut (game paused) |
-| L | Leaderboard of the rivals, anywhere |
+| L | Leaderboard of the rivals, by power, anywhere |
 | B | Bestiary: species met, their level, kills and tamings; their army strength at a camp hut |
 | J | Journal: your quests, and which one is followed on the screen and the maps (game paused) |
 | M | Minimap / world map / hidden |
@@ -447,7 +444,7 @@ Up to five rivals share a save, one a personality, chosen when it is made (`game
   and how many were tamed show with the debug overlays (F10) only.
 - When each menu opens, and when each of its parts, of the HUD and of the maps' marks shows, is a rule of `ui.properties`
   (`game.Shown`), a tab per menu in the UI editor. A new part gets its rule in both: a test compares them.
-- 23 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
+- 24 achievements are earned once for every save (`game/Achievements`), listed on the title screen and in the pause menu.
 - **The guide**, on the title screen and in the pause menu: potions, items, abilities and powers explained (`game/Uses`, its words in
   [story.properties](src/main/resources/story.properties)); on a computer the mouse over one of them on the screen says the same (rule `show.hud_explain`), and the first
   potion of a save is told. Then **the game's words** (species, elite, boss, rival, run, cycle...), one list, [words.md](src/main/resources/words.md) (`game/Words`). A new thing gets its word there, and screens, documents and code keep to it.
@@ -570,7 +567,7 @@ a `world.png` placed in `<user home>/.myapp/theDarkCultsHope/maps/` replaces it 
 Check a picture without the game:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.15.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.16.0.jar com.example.app.world.WorldBuilder my_world.png build\world-test
 ```
 
 The shipped picture was made by `tools/AdaptMap.java` from Gemini's `docs/maps/gemini_world_v2.jpg` (labels erased, regions
@@ -771,7 +768,7 @@ Work logs: [FEATURE-EDITORS.md](FEATURE-EDITORS.md), [FEATURE-LIVE-EDITORS.md](F
 Tools of the rules run from the game's jar, in the project's folder:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.15.0.jar com.example.app.tools.BalanceSim
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.16.0.jar com.example.app.tools.BalanceSim
 ```
 
 | Tool | Purpose |
@@ -779,7 +776,7 @@ Tools of the rules run from the game's jar, in the project's folder:
 | `world.WorldBuilder <png> <out dir>` | Builds a world from a picture, prints its report, writes a preview |
 | `tools.SpeciesReport` | Each species' rung, level, four stats, pack and weight, with warnings |
 | `tools.BalanceSim [mode]` | The fight simulator, see below |
-| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.15.0.jar tools/MechanicsTables.java` |
+| `tools/MechanicsTables.java` | Writes the tables of MECHANICS.md: `java -cp TheDarkCultsHope-6.16.0.jar tools/MechanicsTables.java` |
 
 | `BalanceSim` mode | What it does |
 |---|---|
@@ -840,7 +837,7 @@ The picture tools need the sprite code; build it with `.\gradlew.bat :art:classe
   folder so that it does not touch yours:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.15.0.jar
+& "$env:JAVA_HOME\bin\java" "-Djn.autopilot=120" "-Djn.saves=test_saves" "-Djn.shots=shots" -jar TheDarkCultsHope-6.16.0.jar
 ```
 
 - **A real game played alone** (`-Djn.autopilot.mode=play`, or F12, Autopilot, play): the rivals' brain on the player's shaman (`PlayerBot`), so a
@@ -936,7 +933,7 @@ and `MusicTest` says so, as it does when a piece is cut at the top or twice as l
 `<user home>/.myapp/theDarkCultsHope/music/`: it is played in place of the game's. To hear it without playing:
 
 ```powershell
-& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.15.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
+& "$env:JAVA_HOME\bin\java" -cp TheDarkCultsHope-6.16.0.jar com.example.app.debug.MusicFile zone-1 zone-1.wav
 ```
 
 ## Quality

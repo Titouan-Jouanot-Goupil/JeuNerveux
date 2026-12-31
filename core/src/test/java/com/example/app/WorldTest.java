@@ -192,4 +192,21 @@ final class WorldTest {
         }
         throw new AssertionError("no rock within 60 tiles");
     }
+
+    @Check("a mini boss stands with room around it: rock and water take at most a fifth of the ground within 7 tiles")
+    void roomForMiniBosses() {
+        for (WorldInfo.Gate g : info.sideGates()) {
+            int all = 0, rock = 0;
+            for (int r = -7; r <= 7; r++) {
+                for (int c = -7; c <= 7; c++) {
+                    if (c * c + r * r <= 49) {
+                        all++;
+                        int tile = (g.guard[1] + r) * info.cols + g.guard[0] + c;
+                        rock += at(ZONE, tile) == NO_ZONE ? 1 : 0;
+                    }
+                }
+            }
+            isTrue("room at " + g.guard[0] + "," + g.guard[1] + ": " + rock + " of " + all, rock * 5 <= all);
+        }
+    }
 }

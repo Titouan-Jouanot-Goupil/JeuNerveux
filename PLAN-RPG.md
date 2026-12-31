@@ -447,7 +447,7 @@ From the user's own file, copied whole into FEATURE-RPG.md. **How** is [idea] un
 | "The rivals farm scorpions in zone 4 instead of sand worms" | Not a fault of the power: scorpions are one rung lower, and rivals go to the sandworms as soon as their army can, at about level 17. They strike the scorpions met on the way |
 | "I went to an isle where the phenix usually go but i didn't see it" | Not a fault: 8 islets, one phoenix, 90 to 180 s on each. Nests and the amulet will tell (above) |
 
-**Small ones, with those faults (6.16.0):** a message when the season changes and the birds' chart is out of date; the leaderboard sorted by power alone; an army far behind walks at 1.2 times the shaman's speed, so that it catches up; the song that plays, shown with F10; an achievement for the gate of the Old Grey Badger.
+**Small ones, done with those faults in 6.16.0:** a message when the season changes and the birds' chart is out of date; the leaderboard sorted by power alone; an army far behind walks at 1.2 times the shaman's speed, so that it catches up; the song that plays, shown with F10; an achievement for the gate of the Old Grey Badger.
 
 **Versions of their own, after the ten above; the order is the user's to choose:**
 

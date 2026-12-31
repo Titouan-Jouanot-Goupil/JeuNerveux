@@ -37,6 +37,7 @@ public final class Achievements {
         ALL_EXPLORED("No stone unturned", "Explore the whole island."),
         // 4.20.59
         HERO_100("Legend of its kind", "Raise a hero to level " + HeroRoster.MAX_LEVEL + ", its last."),
+        BADGER_GATE("Past the badger", "Open the gate that the Old Grey Badger guards."),
         PHOENIX("Ashes to ashes", "Defeat the Ashborn Phoenix."),
         DRAGON("Dragonslayer", "Defeat the Ember Dragon."),
         // Feats
@@ -181,6 +182,13 @@ public final class Achievements {
         }
         if (w.level >= 10 && w.bots.isEmpty() && DebugFlags.bots) {
             unlock(w, Id.LONE_SHAMAN);
+        }
+    }
+
+    /** The player opened the gate that this mini boss guards. */
+    static void onPlayerGate(World w, AnimalType guard) {
+        if (guard == AnimalType.byId("old_badger")) {
+            unlock(w, Id.BADGER_GATE);
         }
     }
 

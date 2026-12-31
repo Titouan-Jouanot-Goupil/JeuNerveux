@@ -50,6 +50,14 @@ def copyLicenses = tasks.register('copyLicenses', Sync) {
     }
 }
 
+// Android's build calls jlink, which IntelliJ's own Java lacks: a complete one is then looked for on this computer
+if (!file(System.getProperty('java.home') + '/jmods').directory) {
+    java.toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+        vendor = JvmVendorSpec.ADOPTIUM
+    }
+}
+
 android {
     namespace = 'com.darkcultshope.rpg'
     compileSdk = 36

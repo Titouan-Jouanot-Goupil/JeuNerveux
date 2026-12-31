@@ -28,6 +28,11 @@ public record Stats(double health, double defense, double strength, double penet
         return "D " + Points.told(defense) + "  S " + told(strength) + "  P " + Points.told(penetration);
     }
 
+    /** The same where there is little room. */
+    public String tight() {
+        return "D" + Points.told(defense) + " S" + told(strength) + " P" + Points.told(penetration);
+    }
+
     /** A strength as the screens tell it: 5.4, 210, 12.3K. */
     public static String told(double strength) {
         return strength < 10 ? Points.told(strength) : Text.num(strength);

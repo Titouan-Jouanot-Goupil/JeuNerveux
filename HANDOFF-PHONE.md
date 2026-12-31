@@ -1,4 +1,4 @@
-# Handoff: where The Dark Cult's Hope stands (after 6.15.0, 2026-12-28)
+# Handoff: where The Dark Cult's Hope stands (after 6.16.0, 2026-12-31)
 
 A brief for a new session: what is done and what waits. The rules to work by are in [AGENTS.md](AGENTS.md). Then read, by subject:
 [README-LARGE.md](README-LARGE.md) (how the project is built and tested), [MECHANICS.md](MECHANICS.md) (the numbers), and the work
@@ -91,6 +91,7 @@ logs `FEATURE-*.md` (what was tried). The step-by-step story of the port is in
 - **6.15.0**, not pushed: the small points of the user's list of 2026-12-28 and the bugs of the audit. The first mini boss or boss of its species always joins a full army; armies far behind walk at 1.3 times their speed; every blow is told in numbers. The ten larger versions of that list wait in PLAN-RPG.md, before step 2. Its pace, not tuned: a team as before (17.8 to 20.9 hours), a lone rival about 2 hours sooner (19.8 to 21.1).
   - The pace of 6.10.0, measured both ways and not tuned again: the dragon after 17.7 to 21.9 hours in a team, 22.1 to 22.6 alone. In a team that is about 5 hours short of the aim, zones 6 to 10 too short (README-LARGE.md); alone only zone 8; to tune with the user's word once the species of step 2 are in.
   - Written into the plan only: roughly as many species of every class in every zone, for the same odds (step 2; too few shooters is why the user plays the Warrior alone), houses one enters, any number of quests, lairs with a corridor (step 3), the dark arc's condition (step 5).
+- **6.16.0**, not pushed: what the user's notes of 2026-12-31 (`TOREMOVE.md`, their own file) found broken, and their small changes: M281. The notes are whole in FEATURE-RPG.md; nine more versions and "The two cycles, the dragon and the phoenix" in PLAN-RPG.md.
 - **Outplayed**: the user wants to record the game with it. Nothing to change in the game: its Screen recorder does it (README-LARGE.md, "Recording the game with Outplayed"). Not tried with a real recording.
 - **Every open question of the plan was answered by the user on 2026-12-25** (table in FEATURE-RPG.md, "The user's answers"; those left are at the end of PLAN-RPG.md, some found on 2026-12-27 by reading the plan against itself).
 - **5.31.1 to 5.31.3**: the audit of 5.31.0, on the incremental game alone (`AUDIT.md`, not in git: 15.0 out of 20 as found, 15.8 once fixed), and all its bugs fixed, "Fix all the bugs":

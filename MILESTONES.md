@@ -159,6 +159,25 @@ Newest first below the table. Versions 1.2 to 4.20: [docs/archive/MILESTONES-V1-
 | M278 | v6.14.0 | Brannoc's better offer is lit, and waits | Done |
 | M279 | v6.14.1 | Brannoc gives 50 essence either way | Done |
 | M280 | v6.15.0 | Their list of 2026-12-28, the small points, and the bugs of the audit | Done |
+| M281 | v6.16.0 | The user's notes: the phone build, zone 4's heroes, the sphinx out of the rock, small changes | Done |
+
+## M281 (v6.16.0) The user's notes of 2026-12-31: what was broken, and the small changes
+
+**Mended:**
+- **The phone app could not be built in the user's folder:** nobody had said there where Google's Android tools are. The build looks in their usual places and writes it down (`android/settings.gradle`); it also finds a complete Java 21 by itself when it is started with IntelliJ's own, which lacks `jlink`.
+- **Zone 4's heroes did not fit in their panel:** 17 species, room for 16. A zone with more than 16 shows five cards a row; their three stats stand closer together there.
+- **The Dune Sphinx stood in the rock between zones 4 and 9:** a mini boss of a side gate now has at most 15% of rock within 7 tiles. Only this one moved, 3 tiles; every other place of the island stays (`WorldSites.giveMiniBossesRoom`). The worlds kept on the disk are built anew once.
+
+**New, asked for by the user:**
+- An army far behind walks at 1.2 times its shaman's speed, whatever its own, so that a slow creature catches up (1.3 times its own before). On the way to the camp nothing changes.
+- The leaderboard sorts by power alone.
+- When the season changes, who had this season's Roost Chart is told that it is out of date.
+- The achievement "Past the badger": open the gate that the Old Grey Badger guards.
+- F10 shows the name of the music that plays.
+
+**Looked at, no fault:** rivals hunt sandworms as soon as their army can (about level 17) and strike the scorpions they meet on the way; the phoenix rests 90 to 180 s on one of 8 islets, so most are empty.
+
+**Checked:** 441 tests (5 new: each fails on 6.14.1); the whole check; the hero panel, the sphinx's altar and F10 seen on pictures; the app built with IntelliJ's Java and without `local.properties`. **Not tested:** the app on a phone, the hero panel in French, whole games: how far the faster catching up changes the pace was not measured.
 
 ## M280 — v6.15.0: the small points of their list, and the bugs of the audit
 

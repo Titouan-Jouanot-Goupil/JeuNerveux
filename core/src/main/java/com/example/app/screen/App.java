@@ -202,6 +202,11 @@ public abstract class App implements Host.Display {
         musicOn = !musicOn;
     }
 
+    /** The music one hears now, null: silence. */
+    public Track playing() {
+        return playing;
+    }
+
     private void playMusic() {
         Track heard = soundtrack.step(screen.music(), STEP), now = musicOn ? heard : null;
         if (!Objects.equals(now, playing)) {
